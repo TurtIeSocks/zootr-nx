@@ -31,43 +31,62 @@ export function DriftBar() {
 
 /** The bar itself: Review and the run's way to use the changes. */
 function Bar({ id }: { id: string }) {
-  const { changes, panes, from } = useScopeDrift();
-  const blocked = useSeeds((s) => s.blocked);
-  const busy = useSeeds((s) => s.busy);
-  const started = useRuns(
-    (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
-  );
   return (
     <FloatingBar
       message={
         <p>
-          <b className="font-semibold">
-            {started
-              ? `${paneWords(panes)} changed`
-              : driftWords(changes.length + panes.length, from)}
-          </b>{" "}
-          <Help topic="drift" />
+          <Words id={id} /> <Help topic="drift" />
         </p>
       }
     >
       <DriftReview side="top">
         <Button variant="ghost">Review</Button>
       </DriftReview>
-      <WhyButton
-        disabled={busy}
-        why={blocked}
-        onWhy={() => fix(blocked)}
-        onClick={() => void (started ? restyleRun(id) : generateRun(id, null))}
-      >
-        {busy ? (
-          <Loader2 className="animate-spin" />
-        ) : started ? (
-          <Paintbrush />
-        ) : (
-          <Dices />
-        )}
-        {started ? "Apply to This Run" : "Generate Again"}
-      </WhyButton>
+      <Apply id={id} />
     </FloatingBar>
+  );
+}
+
+/** What differs, in bold. Subscribes to the scope's drift and whether the
+ * run started. */
+function Words({ id }: { id: string }) {
+  const { changes, panes, from } = useScopeDrift();
+  const started = useRuns(
+    (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
+  );
+  return (
+    <b className="font-semibold">
+      {started
+        ? `${paneWords(panes)} changed`
+        : driftWords(changes.length + panes.length, from)}
+    </b>
+  );
+}
+
+/** The run's way to use the changes: restyle a started run, or generate
+ * again. Subscribes to the seeds' blocked reason and busy flag, and
+ * whether the run started. */
+function Apply({ id }: { id: string }) {
+  const blocked = useSeeds((s) => s.blocked);
+  const busy = useSeeds((s) => s.busy);
+  const started = useRuns(
+    (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
+  );
+  return (
+    <WhyButton
+      disabled={busy}
+      why={blocked}
+      onWhy={() => fix(blocked)}
+      onClick={() => void (started ? restyleRun(id) : generateRun(id, null))}
+    >
+      {busy ? (
+        <Loader2 className="animate-spin" />
+      ) : started ? (
+        <Paintbrush />
+      ) : (
+        <Dices />
+      )}
+      {started ? "Apply to This Run" : "Generate Again"}
+    </WhyButton>
   );
 }

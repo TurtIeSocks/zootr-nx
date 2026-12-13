@@ -1,15 +1,15 @@
 import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Outside, OutsideItem, PlandoItem, Section } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { Tip } from "@/components/tip";
-import { Button } from "@/components/ui/button";
 import { GotArt } from "@/features/tracker";
 import { hasAll, words } from "@/lib/matching";
 import { itemLabels, itemText, levelsTip } from "@/lib/plando";
 import { cn } from "@/lib/utils";
 
-/** Props for {@link ItemDrawer}. */
-interface ItemDrawerProps {
+/** Props for {@link PlandoDrawer}. */
+interface PlandoDrawerProps {
   items: PlandoItem[];
   /** What the game has beyond the pool, greyed with why. */
   outside: OutsideItem[];
@@ -49,12 +49,12 @@ interface Row {
 /** Every item the game has, as the Items page orders it, beside the map:
  * each group's pool items to pick, then the rest greyed, saying why. The
  * one picked is stamped onto each pin clicked until it's put down. */
-export function ItemDrawer({
+export function PlandoDrawer({
   items,
   outside,
   stamp,
   onStamp,
-}: ItemDrawerProps) {
+}: PlandoDrawerProps) {
   const [query, setQuery] = useState("");
   const groups = useMemo(() => {
     const ws = words(query);
@@ -131,15 +131,13 @@ export function ItemDrawer({
             <span className="min-w-0 flex-1 truncate">
               Pinning <span className="font-medium">{picked.name}</span>
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
+            <GhostButton
               aria-label="Put the item down"
               onClick={() => onStamp(null)}
             >
               <X className="size-4" />
               Esc
-            </Button>
+            </GhostButton>
           </>
         ) : (
           <span className="text-ink-muted">

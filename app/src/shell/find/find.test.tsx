@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { TOPICS } from "@/lib/help-topics";
-import { SettingsView } from "@/routes/settings/settings-view";
+import { Settings as SettingsRoute } from "@/routes/settings/settings";
 import { Find } from "@/shell/find/find";
 import { Topbar } from "@/shell/topbar";
 import { useConfig } from "@/stores/config";
@@ -39,7 +39,7 @@ function Harness() {
   return (
     <>
       <Topbar />
-      {tab === "Settings" && <SettingsView />}
+      {tab === "Settings" && <SettingsRoute />}
       <Find />
     </>
   );

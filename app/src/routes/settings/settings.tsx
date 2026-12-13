@@ -16,7 +16,7 @@ import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
-export function SettingsView() {
+export function Settings() {
   const section = useRoute((s) => s.section);
   if (section === "logs") return <LogsView />;
   return (

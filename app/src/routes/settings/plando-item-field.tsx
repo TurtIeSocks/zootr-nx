@@ -2,7 +2,7 @@ import type { PlandoItem } from "@/bindings";
 import { NameField } from "@/components/name-field";
 import { levelsTip } from "@/lib/plando";
 
-/** Props for {@link ItemField}. */
+/** Props for {@link PlandoItemField}. */
 interface ItemFieldProps {
   /** The items to pick, by the label each shows (`itemLabels`). */
   items: Map<string, PlandoItem>;
@@ -13,7 +13,12 @@ interface ItemFieldProps {
 
 /** The plando's item picker: a progressive line is found by any of its
  * levels, and its suggestion lists them. */
-export function ItemField({ items, value, onChange, onEnter }: ItemFieldProps) {
+export function PlandoItemField({
+  items,
+  value,
+  onChange,
+  onEnter,
+}: ItemFieldProps) {
   return (
     <NameField
       label="Item"

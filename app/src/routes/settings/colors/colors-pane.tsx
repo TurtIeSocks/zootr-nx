@@ -40,7 +40,7 @@ import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
-import { PaneActions } from "@/routes/settings/reset-button";
+import { PaneActions } from "@/routes/settings/shared/pane-actions";
 import { useConfig } from "@/stores/config";
 import { saveDraft, useDraft } from "@/stores/draft";
 import { HudPreview } from "./hud-preview";

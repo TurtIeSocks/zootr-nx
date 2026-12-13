@@ -11,7 +11,7 @@ import { full } from "@/lib/config";
 import { RequestProvider } from "@/lib/request-provider";
 import { ScopeContext } from "@/lib/scope";
 import { RandomizeButton } from "@/routes/settings/randomize-button";
-import { PaneResetButton } from "@/routes/settings/reset-button";
+import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
 import { useConfig } from "@/stores/config";
 import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { dropRoll, keepRoll } from "@/stores/roll-undo";

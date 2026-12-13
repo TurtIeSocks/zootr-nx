@@ -1,19 +1,22 @@
 import { PanelRightClose, PanelRightOpen } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   commands,
   type MapState,
-  type PlandoCheck,
   type PlandoOptions,
   type Row,
   type Spot,
 } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { LoadGate } from "@/components/load-gate";
-import { Button } from "@/components/ui/button";
 import {
   createPanel,
-  MapCard,
-  type MapCardProps,
   MapView,
   PanelContext,
   useCard,
@@ -21,20 +24,12 @@ import {
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { known } from "@/lib/map/levels";
-import {
-  itemLabels,
-  type Plando,
-  place,
-  plandoRows,
-  unplace,
-} from "@/lib/plando";
-import { useRequest } from "@/lib/request";
+import { type Plando, place, plandoRows, unplace } from "@/lib/plando";
 import { useLoad } from "@/lib/use-load";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
-import { ItemDrawer } from "@/routes/settings/plando-drawer";
-import { ItemField } from "@/routes/settings/plando-item-field";
-import { NeedsSetting } from "@/routes/settings/plando-parts";
+import { PlandoCard } from "@/routes/settings/plando-card";
+import { PlandoDrawer } from "@/routes/settings/plando-drawer";
 import { init, useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
 
@@ -118,7 +113,6 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     options.checks.find((c) => c.hash === hash);
   const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   const store = useSaveDraft();
-  const [drawer, setDrawer] = useUi.usePath("plando.drawer");
   const [stamp, setStamp] = useState<string | null>(null);
   useEffect(() => {
     if (!stamp) return;
@@ -134,10 +128,6 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     const hash = check.hash;
     void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
   };
-  const showDrawer = (open: boolean) => {
-    setDrawer(open);
-    if (!open) setStamp(null);
-  };
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-7 items-center gap-2">
@@ -145,19 +135,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
           {off > 0 &&
             `${count(off, "check")} aren't on the map. Pin them from the table`}
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={drawer}
-          onClick={() => showDrawer(!drawer)}
-        >
-          {drawer ? (
-            <PanelRightClose className="size-4" />
-          ) : (
-            <PanelRightOpen className="size-4" />
-          )}
-          Items
-        </Button>
+        <ItemsToggle onClose={() => setStamp(null)} />
       </div>
       <div
         ref={box}
@@ -181,14 +159,12 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
             keep="plando"
           />
         </div>
-        {drawer && (
-          <ItemDrawer
-            items={options.items}
-            outside={options.outside}
-            stamp={stamp}
-            onStamp={setStamp}
-          />
-        )}
+        <DrawerSlot
+          items={options.items}
+          outside={options.outside}
+          stamp={stamp}
+          onStamp={setStamp}
+        />
       </div>
       <PlandoCard
         check={checkOf(card.picked.hash)}
@@ -212,107 +188,32 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   );
 }
 
-/** Props for {@link PlandoCard}. */
-interface PlandoCardProps extends MapCardProps {
-  check: PlandoCheck | undefined;
-  /** Clicked, so it offers the item picker, where hovered it only shows. */
-  pinned: boolean;
-  plando: Plando;
-  options: PlandoOptions;
-}
-
-/** A check in a card beside its pin: where it is, what it held, and once
- * clicked, the item to pin there. */
-function PlandoCard({
-  check,
-  pinned,
-  plando,
-  options,
-  ...card
-}: PlandoCardProps) {
-  if (!check) return null;
-  const actor = plando[check.hash];
-  const name = options.items.find((i) => i.actor === actor)?.name ?? actor;
+/** Opens and closes the item drawer, and tells `onClose` when it closes.
+ * Subscribes to whether the drawer is open. */
+function ItemsToggle({ onClose }: { onClose: () => void }) {
+  const [drawer, setDrawer] = useUi.usePath("plando.drawer");
   return (
-    <MapCard
-      {...card}
-      label={pinned ? "Plando check" : "Plando check preview"}
-      className="flex w-96 flex-col gap-2"
+    <GhostButton
+      aria-pressed={drawer}
+      onClick={() => {
+        setDrawer(!drawer);
+        if (drawer) onClose();
+      }}
     >
-      <div>
-        <p className="font-semibold">{check.place}</p>
-        <p className="text-ink-muted text-xs">
-          {check.area} · Vanilla: {check.vanilla}
-        </p>
-      </div>
-      {!pinned ? (
-        <p>{name ? `Pinned: ${name}` : "Free: the seed picks its item"}</p>
-      ) : check.needs ? (
-        <NeedsSetting setting={check.needs} />
+      {drawer ? (
+        <PanelRightClose className="size-4" />
       ) : (
-        <PinItem
-          key={check.hash}
-          check={check}
-          current={name}
-          options={options}
-        />
+        <PanelRightOpen className="size-4" />
       )}
-    </MapCard>
+      Items
+    </GhostButton>
   );
 }
 
-/** Props for {@link PinItem}. */
-interface PinItemProps {
-  check: PlandoCheck;
-  /** The pinned item's name, if any. */
-  current: string | undefined;
-  options: PlandoOptions;
-}
-
-/** The item picker for one check, Pin, and Unpin once pinned. */
-function PinItem({ check, current, options }: PinItemProps) {
-  const store = useSaveDraft();
-  const { busy } = useRequest();
-  const [item, setItem] = useState(current ?? "");
-  const items = useMemo(() => itemLabels(options.items), [options]);
-  const actor = items.get(item.trim())?.actor;
-  const pin = () => {
-    if (actor) void store(place(check.hash, actor));
-  };
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex gap-2">
-        <ItemField
-          items={items}
-          value={item}
-          onChange={setItem}
-          onEnter={pin}
-        />
-        <Button
-          variant="secondary"
-          disabled={busy || !actor || item.trim() === current}
-          onClick={pin}
-        >
-          Pin
-        </Button>
-        {current !== undefined && (
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              setItem("");
-              void store(unplace(check.hash));
-            }}
-          >
-            Unpin
-          </Button>
-        )}
-      </div>
-      {item.trim() && !actor && (
-        <p className="text-ink-muted text-xs">
-          Not an item the pool holds. Pick one from the list
-        </p>
-      )}
-    </div>
-  );
+/** The item drawer beside the map while it's open. Subscribes to whether
+ * it is. */
+function DrawerSlot(props: ComponentProps<typeof PlandoDrawer>) {
+  const drawer = useUi((s) => s.plando.drawer);
+  if (!drawer) return null;
+  return <PlandoDrawer {...props} />;
 }

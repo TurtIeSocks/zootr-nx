@@ -11,7 +11,7 @@ import {
 } from "@/bindings";
 import { type FullConfig, full, type Settings } from "@/lib/config";
 import { ScopeContext, scopeOf } from "@/lib/scope";
-import { SettingsView } from "@/routes/settings/settings-view";
+import { Settings as SettingsRoute } from "@/routes/settings/settings";
 import { useConfig } from "@/stores/config";
 import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { useRoute } from "@/stores/route";
@@ -129,7 +129,7 @@ export function show({
   useRoute.setPath("section", section);
   render(
     <ScopeContext.Provider value={scopeOf(row?.run.id ?? null)}>
-      <SettingsView />
+      <SettingsRoute />
     </ScopeContext.Provider>,
   );
   return row ? (onChange as unknown as typeof setConfig) : setConfig;

@@ -19,7 +19,7 @@ import {
   withForced,
 } from "@/lib/settings";
 import { useLoad } from "@/lib/use-load";
-import { LockedBy } from "@/routes/settings/setting-row";
+import { LockedBy } from "@/routes/settings/locked-by";
 import { useConfig } from "@/stores/config";
 import { changeDraft, draftNow, useDraft } from "@/stores/draft";
 
@@ -64,6 +64,17 @@ const TIP = (on: boolean) =>
     ? "Every piece of gear at its top tier, full ammo, every song, every trade item and twenty hearts"
     : "Start with nothing";
 
+/** The settings as they stand now, read at the moment of a change. */
+const now = () => draftNow().settings;
+
+/** Saves `next` as `def`'s value, or unsets it at the default. Emptied, it
+ * saves `{}`, since unset is the default. */
+const saveStart = async (def: SettingDef, next: Start) => {
+  const kept =
+    def.kind.type === "inventory" && sameStart(next, def.kind.default);
+  await changeDraft({ [def.id]: kept ? undefined : next });
+};
+
 /** The starting inventory as the Save page's grid, on a new game, with
  * cells of its own for heart containers and rupees. Each click saves the
  * setting. What a choice's pick gives shows
@@ -96,50 +107,20 @@ export function StartInventory({ def }: StartInventoryProps) {
     [start, forcers, givers, settings],
   );
   const view = useLoad(loadItems, load, true);
-  const arming = useMemo(() => ({ start, settings }), [start, settings]);
-  const armed = useLoad(withArsenal, arming);
-  /** The settings as they stand now, read at the moment of a change. */
-  const now = () => draftNow().settings;
-  /** Saves `next`, or unsets it at the default. Emptied, it saves `{}`,
-   * since unset is the default. */
-  const save = async (next: Start) => {
-    const kept =
-      def.kind.type === "inventory" && sameStart(next, def.kind.default);
-    await changeDraft({ [def.id]: kept ? undefined : next });
-  };
   if (view.status === "error") return <DumpError error={view.error} />;
   if (view.status === "loading") {
     return <Spinner />;
   }
   return (
     <div className="flex flex-col gap-1">
-      <AllNone
-        of={def.label}
-        would={(on) =>
-          on
-            ? armed.status !== "ok" || !sameStart(armed.data, start)
-            : Object.keys(start).length > 0
-        }
-        onPick={async (on) =>
-          save(
-            on
-              ? await withArsenal({
-                  start: startOf(def, now()),
-                  settings: now(),
-                })
-              : {},
-          )
-        }
-        already={ALREADY}
-        tip={TIP}
-        className="pl-0"
-      />
+      <InventoryAllNone def={def} />
       <ItemsEditor
         view={view.data}
         locks={[...givers.map((g) => `From ${g.name}`), ...view.data.bars]}
         onClick={async (at: number, intent: Intent) => {
           const current = now();
-          await save(
+          await saveStart(
+            def,
             await call(
               commands.startClick(startOf(def, current), at, intent, current),
             ),
@@ -150,5 +131,42 @@ export function StartInventory({ def }: StartInventoryProps) {
         <LockedBy key={f.id} parent={f} />
       ))}
     </div>
+  );
+}
+
+/** The grid's All and None. Subscribes to the draft's settings, and loads
+ * what the full arsenal would be, to say whether All would change any. */
+function InventoryAllNone({ def }: StartInventoryProps) {
+  const settings = useDraft((s) => s.config.settings);
+  const value = settings[def.id];
+  const start = useMemo(
+    () => startOf(def, value === undefined ? {} : { [def.id]: value }),
+    [def, value],
+  );
+  const arming = useMemo(() => ({ start, settings }), [start, settings]);
+  const armed = useLoad(withArsenal, arming);
+  return (
+    <AllNone
+      of={def.label}
+      would={(on) =>
+        on
+          ? armed.status !== "ok" || !sameStart(armed.data, start)
+          : Object.keys(start).length > 0
+      }
+      onPick={async (on) =>
+        saveStart(
+          def,
+          on
+            ? await withArsenal({
+                start: startOf(def, now()),
+                settings: now(),
+              })
+            : {},
+        )
+      }
+      already={ALREADY}
+      tip={TIP}
+      className="pl-0"
+    />
   );
 }

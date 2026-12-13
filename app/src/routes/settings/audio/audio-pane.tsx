@@ -46,7 +46,7 @@ import { readTracks } from "@/lib/catalogs";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
-import { PaneActions } from "@/routes/settings/reset-button";
+import { PaneActions } from "@/routes/settings/shared/pane-actions";
 import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { usePlayer } from "./use-player";

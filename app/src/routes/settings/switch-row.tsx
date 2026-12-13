@@ -26,8 +26,6 @@ interface SwitchRowProps {
 /** A row whose switch saves one setting, in the scope around it (the
  * defaults, or the open run's draft), saying why if it can't. */
 export function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
-  const save = useRequestState();
-  const scope = useScope();
   return (
     <SettingsSection>
       <Row {...field}>
@@ -35,13 +33,11 @@ export function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
           <TooltipTrigger asChild>
             {/* A disabled switch takes no hover, so its wrapper says why. */}
             <span tabIndex={blocked ? 0 : undefined}>
-              <Switch
-                id={field.id}
+              <SaveSwitch
+                field={field}
                 checked={checked}
-                disabled={!!blocked || save.busy}
-                onCheckedChange={(on) =>
-                  save.run(() => saveDraft(change(on), scope))
-                }
+                change={change}
+                blocked={blocked}
               />
             </span>
           </TooltipTrigger>
@@ -49,5 +45,20 @@ export function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
         </Tooltip>
       </Row>
     </SettingsSection>
+  );
+}
+
+/** The switch itself, held off while its save runs. Subscribes to the
+ * request and the scope it saves in. */
+function SaveSwitch({ field, checked, change, blocked }: SwitchRowProps) {
+  const save = useRequestState();
+  const scope = useScope();
+  return (
+    <Switch
+      id={field.id}
+      checked={checked}
+      disabled={!!blocked || save.busy}
+      onCheckedChange={(on) => save.run(() => saveDraft(change(on), scope))}
+    />
   );
 }

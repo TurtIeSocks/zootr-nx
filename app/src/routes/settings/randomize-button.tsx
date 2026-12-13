@@ -5,7 +5,7 @@ import { rollPatch, undoPatch } from "@/lib/randomize";
 import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
-import { useConfig, useDevTools } from "@/stores/config";
+import { useConfig } from "@/stores/config";
 import { changeDraft, draftNow, loadDraft, useLoadDraft } from "@/stores/draft";
 import { dropRoll, keepRoll, undoable, useRollUndo } from "@/stores/roll-undo";
 import { useRuns } from "@/stores/runs";
@@ -17,28 +17,38 @@ const RANDOMIZE_TIP =
 
 /** Randomize beside Reset, and an Undo while the draft is still the
  * roll's. Held off while a request runs or a seed is generating. Call it
- * inside a request. */
+ * inside a request. Subscribes to whether there is a roll to undo. */
 export function RandomizeButton() {
+  const scope = runOf(useScope());
+  useLoadDraft(scope);
+  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
+  return (
+    <>
+      <Roll />
+      {back && <Undo />}
+    </>
+  );
+}
+
+/** Rolls the settings. Subscribes to the request and to whether a seed is
+ * generating. */
+function Roll() {
   const { busy, run } = useRequest();
   const generating = useSeeds((s) => s.generating);
   const scope = runOf(useScope());
-  const ap = useRuns(
-    (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
-  );
-  useLoadDraft(scope);
-  const experimental = useDevTools();
-  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
-  const off = busy || generating;
   const roll = () =>
     run(async () => {
       if (scope !== null) await loadDraft(scope);
       const before = draftNow().settings;
+      const ap =
+        useRuns.getState().rows.find((r) => r.run.id === scope)?.run.kind
+          .type === "ap";
       const patch = rollPatch({
         schema: useConfig.getState().schema,
         settings: before,
         random: Math.random,
         target: ap ? "archipelago" : "seed",
-        experimental,
+        experimental: useConfig.getState().config.dev_tools,
       });
       await changeDraft(patch);
       keepRoll({
@@ -47,6 +57,22 @@ export function RandomizeButton() {
         after: patched(before, patch),
       });
     });
+  return (
+    <Tip tip={RANDOMIZE_TIP}>
+      <Button variant="ghost" disabled={busy || generating} onClick={roll}>
+        <Shuffle />
+        Randomize settings
+      </Button>
+    </Tip>
+  );
+}
+
+/** Puts the settings back to before the roll. Subscribes to the request
+ * and to whether a seed is generating. */
+function Undo() {
+  const { busy, run } = useRequest();
+  const generating = useSeeds((s) => s.generating);
+  const scope = runOf(useScope());
   const undo = () =>
     run(async () => {
       const last = undoable(
@@ -59,19 +85,9 @@ export function RandomizeButton() {
       await changeDraft(last.before);
     });
   return (
-    <>
-      <Tip tip={RANDOMIZE_TIP}>
-        <Button variant="ghost" disabled={off} onClick={roll}>
-          <Shuffle />
-          Randomize settings
-        </Button>
-      </Tip>
-      {back && (
-        <Button variant="ghost" disabled={off} onClick={undo}>
-          <Undo2 />
-          Undo
-        </Button>
-      )}
-    </>
+    <Button variant="ghost" disabled={busy || generating} onClick={undo}>
+      <Undo2 />
+      Undo
+    </Button>
   );
 }

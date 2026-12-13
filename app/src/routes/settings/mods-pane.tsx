@@ -1,7 +1,8 @@
 import { PageHeader } from "@/components/page-header";
 import { MOD_FIELDS } from "@/lib/app-fields";
+import { AddModButton } from "@/routes/settings/add-mod-button";
 import { ModsHelp } from "@/routes/settings/mods-help";
-import { AddModButton, ModsList } from "@/routes/settings/mods-list";
+import { ModsList } from "@/routes/settings/mods-list";
 import { SwitchRow } from "@/routes/settings/switch-row";
 import { useDraft } from "@/stores/draft";
 

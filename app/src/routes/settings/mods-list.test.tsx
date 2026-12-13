@@ -16,7 +16,8 @@ import {
 } from "vitest";
 import { commands, type ModNote, type Overlay } from "@/bindings";
 import { full } from "@/lib/config";
-import { AddModButton, ModsList } from "@/routes/settings/mods-list";
+import { AddModButton } from "@/routes/settings/add-mod-button";
+import { ModsList } from "@/routes/settings/mods-list";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
