@@ -265,3 +265,82 @@ export function attrValue(attr) {
 /** How many times `name` is read under `n`. */
 export const reads = (n, name) =>
   collect(n, "JS_REFERENCE_IDENTIFIER").filter((r) => txt(r) === name).length;
+
+/** React's own hooks: local state and effects, not subscriptions. */
+export const REACT = new Set([
+  "use",
+  "useActionState",
+  "useContext",
+  "useDeferredValue",
+  "useEffect",
+  "useId",
+  "useImperativeHandle",
+  "useInsertionEffect",
+  "useLayoutEffect",
+  "useOptimistic",
+  "useReducer",
+  "useRef",
+  "useState",
+  "useSyncExternalStore",
+  "useTransition",
+]);
+/** Hooks whose result is what they read, passed through. */
+export const PASS = new Set(["useMemo", "useCallback"]);
+
+/** The names a function's parameters bind. */
+export function params(fn) {
+  const list = child(fn, "JS_PARAMETERS");
+  if (list) return bound(list);
+  const only = kids(fn)[0];
+  return only?.kind === "JS_IDENTIFIER_BINDING" ? [txt(only)] : [];
+}
+
+/** The hooks a function calls itself, not those of a function inside it. */
+export function hookCalls(n, out = [], top = true) {
+  if (!top && FN.has(n.kind)) return out;
+  const hook = hookCall(n);
+  if (hook) out.push(hook);
+  for (const c of n.children()) hookCalls(c, out, false);
+  return out;
+}
+
+/** What a function's own statements bind from hooks. `subs`: each
+ * subscription (a store selector, or a custom hook's result) with the names
+ * it binds. `carried`: for each name, the subscriptions its value was made
+ * from, and whether it's a function. `madeFrom`: the subscriptions a node's
+ * names were made from. */
+export function hooksOf(fn) {
+  const carried = new Map();
+  const subs = [];
+  const madeFrom = (n) => {
+    const out = new Set();
+    for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
+      for (const sub of carried.get(txt(ref))?.subs ?? []) out.add(sub);
+    return out;
+  };
+  for (const statement of body(fn).statements ?? []) {
+    for (const d of declaredBy(statement)) {
+      const init = initOf(d);
+      if (!init) continue;
+      const hook = hookCall(init);
+      let names = bound(kids(d)[0]);
+      if (hook && !PASS.has(hook.last)) {
+        if (REACT.has(hook.last)) continue;
+        // `usePath` gives the value, then its setter.
+        if (hook.last === "usePath") names = names.slice(0, 1);
+        const sub = { node: hook.call, names, store: selectsStore(hook) };
+        subs.push(sub);
+        for (const name of names)
+          carried.set(name, { subs: new Set([sub]), fn: false });
+      } else {
+        const from = madeFrom(init);
+        const isFn = FN.has(init.kind) || hook?.last === "useCallback";
+        for (const name of names) {
+          if (from.size > 0) carried.set(name, { subs: from, fn: isFn });
+          else carried.delete(name);
+        }
+      }
+    }
+  }
+  return { subs, carried, madeFrom };
+}

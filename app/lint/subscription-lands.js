@@ -7,57 +7,26 @@ import {
   attrName,
   attrValue,
   body,
-  bound,
-  child,
-  collect,
   components,
   declaredBy,
   elementName,
   FN,
   hookCall,
+  hooksOf,
   initOf,
   JSX,
   kids,
-  selectsStore,
+  PASS,
+  params,
   txt,
 } from "./lib/ast.js";
 
-/** React's own hooks: local state and effects, not subscriptions. */
-const REACT = new Set([
-  "use",
-  "useActionState",
-  "useContext",
-  "useDeferredValue",
-  "useEffect",
-  "useId",
-  "useImperativeHandle",
-  "useInsertionEffect",
-  "useLayoutEffect",
-  "useOptimistic",
-  "useReducer",
-  "useRef",
-  "useState",
-  "useSyncExternalStore",
-  "useTransition",
-]);
-/** Hooks whose result is what they read, passed through. */
-const PASS = new Set(["useMemo", "useCallback"]);
 const WRAP = new Set(["JS_PARENTHESIZED_EXPRESSION", "JSX_TAG_EXPRESSION"]);
 const BRANCH = new Set(["JS_CONDITIONAL_EXPRESSION", "JS_LOGICAL_EXPRESSION"]);
 
-/** The names a function's parameters bind, which hide the component's. */
-function params(fn) {
-  const list = child(fn, "JS_PARAMETERS");
-  if (list) return bound(list);
-  const only = kids(fn)[0];
-  return only?.kind === "JS_IDENTIFIER_BINDING" ? [txt(only)] : [];
-}
-
 function check(component, report) {
-  /** What each name of the component carries: the subscriptions it was made
-   * from, and whether it's a function. */
-  const carried = new Map();
-  const subs = [];
+  const { subs, carried } = hooksOf(component.fn);
+  for (const sub of subs) sub.lands = [];
   const carry = (st, node) => {
     const name = txt(node);
     return st.hidden.has(name) ? undefined : carried.get(name);
@@ -131,50 +100,17 @@ function check(component, report) {
     for (const c of n.children()) visit(c, { ...st, chain: false });
   }
 
-  /** The subscriptions a value was made from. */
-  function madeFrom(n) {
-    const out = new Set();
-    for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
-      for (const sub of carried.get(txt(ref))?.subs ?? []) out.add(sub);
-    return out;
-  }
-
   const start = { nested: false, chain: false, owner: null, hidden: new Set() };
   const { statements, expression } = body(component.fn);
   if (expression) visit(expression, { ...start, chain: true });
   for (const statement of statements ?? []) {
     const declared = declaredBy(statement);
-    if (declared.length === 0) {
-      visit(statement, start);
-      continue;
-    }
+    if (declared.length === 0) visit(statement, start);
+    // A hook's own arguments can read what an earlier one gave.
     for (const d of declared) {
       const init = initOf(d);
-      if (!init) continue;
       const hook = hookCall(init);
-      let names = bound(kids(d)[0]);
-      if (hook && !PASS.has(hook.last)) {
-        visit(init, start);
-        if (REACT.has(hook.last)) continue;
-        // `usePath` gives the value, then its setter.
-        if (hook.last === "usePath") names = names.slice(0, 1);
-        const sub = {
-          node: hook.call,
-          names,
-          store: selectsStore(hook),
-          lands: [],
-        };
-        subs.push(sub);
-        for (const name of names)
-          carried.set(name, { subs: new Set([sub]), fn: false });
-      } else {
-        const from = madeFrom(init);
-        const fn = FN.has(init.kind) || hook?.last === "useCallback";
-        for (const name of names) {
-          if (from.size > 0) carried.set(name, { subs: from, fn });
-          else carried.delete(name);
-        }
-      }
+      if (hook && !PASS.has(hook.last)) visit(init, start);
     }
   }
 
