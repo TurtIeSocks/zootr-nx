@@ -6,6 +6,7 @@ import {
   type DevNear,
   type DevState,
   type DevSwitches,
+  type DevValue,
   type GameClock,
   type GameOptions,
   type Goal,
@@ -41,6 +42,13 @@ export type MapRead = {
   | { status: "ok"; list: DevActor[] }
   | { status: "error"; error: string }
 );
+
+/** A read of `name`: what the game holds, or why it couldn't say. */
+export interface ValueRead {
+  name: string;
+  value?: DevValue;
+  error?: string;
+}
 
 /** An actor Live actors hid, hidden again after each load of its map. */
 export interface HiddenActor {
@@ -104,6 +112,8 @@ interface Dev {
   };
   /** The GameData value picked in Set. */
   gameValue: string;
+  /** The last read of the name picked in Set. */
+  valueRead?: ValueRead;
   /** Live actors: none of it kept once the app closes. */
   live: {
     read: LiveRead;

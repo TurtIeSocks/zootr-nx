@@ -8,20 +8,20 @@ import { RECENT_VALUES } from "@/dev/requests";
 import { DevCard } from "@/dev/shared/cards";
 import { FieldStar, StarredField } from "@/dev/shared/stars";
 import { StarredNames } from "@/dev/starred-names";
-import { load, type useValue } from "@/dev/values-tab/use-value";
+import {
+  load,
+  readValue,
+  useShown,
+  useValueName,
+} from "@/dev/values-tab/use-value";
 import { call } from "@/lib/api";
 import { SAVED, stepsOf } from "@/lib/quest-step";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { remember, useUi } from "@/stores/ui";
 
-type Shown = ReturnType<typeof useValue>;
-
 /** The name field, then what the picked name is and holds, a field for
  * its type, and Set. Or why it couldn't be read. */
-export function GameDataCard({ value: shown }: { value: Shown }) {
-  const { name, value, error, again } = shown;
-  const writable = value && !value.expr && value.info.input !== "read";
-
+export function GameDataCard() {
   return (
     <DevCard title="GameData" icon={Variable}>
       <div className="flex gap-1.5">
@@ -29,24 +29,41 @@ export function GameDataCard({ value: shown }: { value: Shown }) {
         <FieldStar kind="values" path="dev.set.name" />
       </div>
       <StarredNames kind="values" onPick={load} />
-      {error && <p className="mt-2 text-danger-ink text-xs">{error}</p>}
-      {value && (
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
-          <dt className="text-ink-faint">Type</dt>
-          <dd className="type-mono">{value.info.kind}</dd>
-          {!value.expr && (
-            <>
-              <dt className="text-ink-faint">Default</dt>
-              <dd className="type-mono break-all">
-                {value.info.default ?? "—"}
-              </dd>
-              <dt className="text-ink-faint">Game Holds</dt>
-              <dd className="type-mono break-all">{value.live ?? "—"}</dd>
-            </>
-          )}
-        </dl>
-      )}
-      {value && !value.expr && (
+      <ReadError />
+      <ShownValue />
+    </DevCard>
+  );
+}
+
+/** Why the picked name couldn't be read. */
+function ReadError() {
+  const error = useShown((read) => read?.error);
+
+  if (!error) return null;
+  return <p className="mt-2 text-danger-ink text-xs">{error}</p>;
+}
+
+/** What the picked name is and holds, then a field for its type, Read
+ * again and Set, unless it's a formula. */
+function ShownValue() {
+  const value = useShown((read) => read?.value);
+
+  if (!value) return null;
+  return (
+    <>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
+        <dt className="text-ink-faint">Type</dt>
+        <dd className="type-mono">{value.info.kind}</dd>
+        {!value.expr && (
+          <>
+            <dt className="text-ink-faint">Default</dt>
+            <dd className="type-mono break-all">{value.info.default ?? "—"}</dd>
+            <dt className="text-ink-faint">Game Holds</dt>
+            <dd className="type-mono break-all">{value.live ?? "—"}</dd>
+          </>
+        )}
+      </dl>
+      {!value.expr && (
         <>
           <div className="mt-3 flex items-start gap-1.5">
             <ValueField info={value.info} />
@@ -54,25 +71,26 @@ export function GameDataCard({ value: shown }: { value: Shown }) {
               size="icon"
               variant="ghost"
               aria-label="Read again"
-              onClick={again}
+              onClick={() => void readValue()}
             >
               <RefreshCw />
             </Button>
-            {writable && <SetValueButton again={again} />}
+            {value.info.input !== "read" && <SetValueButton />}
           </div>
           {origin(value) && (
             <p className="mt-1.5 text-ink-faint text-xs">{origin(value)}</p>
           )}
-          {name && <SavedStep name={name} />}
+          <SavedStep />
         </>
       )}
-    </DevCard>
+    </>
   );
 }
 
 /** For a quest's saved step: a note that writing it leaves the quest
  * where it was, and a way to move the quest itself in Give. */
-function SavedStep({ name }: { name: string }) {
+function SavedStep() {
+  const name = useValueName();
   const quests = useDev((s) => s.options.quests);
   const challenge = name.startsWith(SAVED) ? name.slice(SAVED.length) : "";
   if (!stepsOf(quests, challenge)) return null;
@@ -99,7 +117,7 @@ function SavedStep({ name }: { name: string }) {
 
 /** Writes the field to the picked name, then reads it back either way. A
  * write that works heads Recent. */
-function SetValueButton({ again }: { again: () => void }) {
+function SetValueButton() {
   const can = useCanSend();
 
   return (
@@ -121,7 +139,7 @@ function SetValueButton({ again }: { again: () => void }) {
             );
             return said;
           } finally {
-            again();
+            void readValue();
           }
         });
       }}
