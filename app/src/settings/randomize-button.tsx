@@ -26,11 +26,9 @@ export function RandomizeButton() {
     (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
   );
   const experimental = useDevTools();
-  const settings = useDraft((s) => s.config.settings);
-  const back = undoable(
-    useRollUndo((s) => s.snapshot),
-    scope,
-    settings,
+  const snapshot = useRollUndo((s) => s.snapshot);
+  const back = useDraft(
+    (s) => undoable(snapshot, scope, s.config.settings) !== null,
   );
   const off = busy || generating;
   const roll = () =>
@@ -52,9 +50,14 @@ export function RandomizeButton() {
     });
   const undo = () =>
     run(async () => {
-      if (!back) return;
+      const last = undoable(
+        useRollUndo.getState().snapshot,
+        scope,
+        draftNow().settings,
+      );
+      if (!last) return;
       dropRoll();
-      await changeDraft(back.before);
+      await changeDraft(last.before);
     });
   return (
     <>

@@ -17,7 +17,7 @@ import {
   Type,
   Volume2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { Overlay } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { linkClass } from "@/components/styles";
@@ -40,8 +40,10 @@ import {
   type Listed,
   modName,
   type Overlap,
+  textLines,
   tilde,
 } from "@/settings/mods";
+import { useSeeds } from "@/stores/seeds";
 
 const KIND_ICONS: Record<Kind, LucideIcon> = {
   models: Box,
@@ -59,9 +61,6 @@ export interface ModCardProps {
   mod: Overlay;
   listed: Listed | undefined;
   overlap: Overlap | null;
-  /** What the last seed left of the mod's text lines, each with the lines
-   * it counts. */
-  lines: { line: string; pieces: string[] }[];
   toggle: (on: boolean) => void;
   remove: () => void;
   /** Opens the folder in the file browser. */
@@ -77,13 +76,14 @@ export function ModCard({
   mod,
   listed,
   overlap,
-  lines,
   toggle,
   remove,
   reveal,
   locate,
 }: ModCardProps) {
   const name = modName(mod.path);
+  const [seedNotes] = useSeeds.usePath("modNotes");
+  const lines = useMemo(() => textLines(seedNotes, name), [seedNotes, name]);
   const sort = useSortable({ id: mod.path });
   const files = filesOf(listed);
   const kinds = files ? kindsOf(files.files) : [];

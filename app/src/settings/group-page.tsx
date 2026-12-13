@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import type { SettingDef } from "@/bindings";
 import { divided } from "@/components/styles";
 import { GROUP_HELP } from "@/help/topics";
@@ -40,12 +40,18 @@ export interface GroupPageProps {
 export function GroupPage({ group }: GroupPageProps) {
   const [schema] = useConfig.usePath("schema");
   const devTools = useDevTools();
-  const defs = schema.filter(
-    (d) => d.group === group && (devTools || !d.experimental),
-  );
-  const grids = defs.filter((d) => d.kind.type === "inventory");
-  const rest = defs.filter((d) => d.kind.type !== "inventory");
-  const sections = [...new Set(rest.map((d) => d.section))];
+  const { defs, grids, rest, sections } = useMemo(() => {
+    const defs = schema.filter(
+      (d) => d.group === group && (devTools || !d.experimental),
+    );
+    const rest = defs.filter((d) => d.kind.type !== "inventory");
+    return {
+      defs,
+      grids: defs.filter((d) => d.kind.type === "inventory"),
+      rest,
+      sections: [...new Set(rest.map((d) => d.section))],
+    };
+  }, [schema, group, devTools]);
   return (
     <>
       <PageHeader

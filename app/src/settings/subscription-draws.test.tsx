@@ -1,0 +1,110 @@
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Target } from "@/bindings";
+import { full } from "@/lib/config";
+import { RequestProvider } from "@/lib/request-provider";
+import { RandomizeButton } from "@/settings/randomize-button";
+import { PaneResetButton } from "@/settings/reset-button";
+import {
+  type Card,
+  useCards,
+  useTargetsEdited,
+} from "@/settings/targets-cards";
+import { useConfig } from "@/stores/config";
+
+/** How often each control drew: Randomize ends in a shuffle icon, a pane's
+ * reset leads with its rotate icon, and the probes count themselves. */
+const draws = vi.hoisted(() => ({ randomize: 0, reset: 0, edited: 0 }));
+vi.mock("lucide-react", async (original) => {
+  const real = await original<typeof import("lucide-react")>();
+  const counted =
+    (Icon: typeof real.Shuffle, key: keyof typeof draws) => (props: object) => {
+      draws[key]++;
+      return <Icon {...props} />;
+    };
+  return {
+    ...real,
+    Shuffle: counted(real.Shuffle, "randomize"),
+    RotateCcw: counted(real.RotateCcw, "reset"),
+  };
+});
+
+beforeEach(() => {
+  useConfig.setPath("schema", []);
+  useConfig.setPath("config", full({}));
+});
+
+afterEach(cleanup);
+
+const edit = (settings: Record<string, boolean>) =>
+  act(() => useConfig.setPath("config.settings", settings));
+
+test("a setting edit does not draw Randomize again", () => {
+  render(
+    <RequestProvider>
+      <RandomizeButton />
+    </RequestProvider>,
+  );
+  const before = draws.randomize;
+  edit({ "fake-a": true });
+  edit({ "fake-a": true, "fake-b": true });
+  expect(draws.randomize - before).toBe(0);
+});
+
+test("a setting edit does not draw a colors reset again", () => {
+  render(
+    <RequestProvider>
+      <PaneResetButton pane="colors" />
+    </RequestProvider>,
+  );
+  const before = draws.reset;
+  edit({ "fake-a": true });
+  edit({ "fake-a": true, "fake-b": true });
+  expect(draws.reset - before).toBe(0);
+});
+
+const target = (name: string): Target => ({
+  name,
+  app: "app",
+  mod_dir: "mods",
+});
+
+/** Sets the targets' cards, as the form does. */
+let set: (update: (cards: Card[]) => Card[]) => void = () => {};
+
+// biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
+function Form() {
+  const [targets] = useConfig.usePath("config.targets");
+  [, set] = useCards(targets);
+  return null;
+}
+
+/** The sidebar's flag, counting its draws. */
+// biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
+function Flag() {
+  draws.edited++;
+  return <>{String(useTargetsEdited())}</>;
+}
+
+test("an edit to a target card draws the sidebar's edited flag only when it flips", () => {
+  useConfig.setPath("config.targets", [target("Main")]);
+  const view = render(
+    <>
+      <Form />
+      <Flag />
+    </>,
+  );
+  const rename = (name: string) =>
+    act(() =>
+      set((cards) => cards.map((c) => ({ ...c, draft: { ...c.draft, name } }))),
+    );
+  rename("Main 1");
+  expect(view.container.textContent).toBe("true");
+  const before = draws.edited;
+  rename("Main 12");
+  rename("Main 123");
+  expect(view.container.textContent).toBe("true");
+  expect(draws.edited - before).toBe(0);
+  rename("Main");
+  expect(view.container.textContent).toBe("false");
+});

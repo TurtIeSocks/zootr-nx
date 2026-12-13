@@ -28,13 +28,16 @@ interface Held {
   /** The saved targets the edits started from, as JSON. */
   base?: string;
   cards?: Card[];
+  /** The cards differ from the saved targets, worked out once as they
+   * change so the sidebar's dot needn't compare them on every keystroke. */
+  edited?: boolean;
 }
 
 const useHeld = create<Held>()(() => ({}));
 
 /** Drops the edits, so the cards start from the saved targets. */
 export const dropTargetsDraft = () =>
-  useHeld.setState({ base: undefined, cards: undefined });
+  useHeld.setState({ base: undefined, cards: undefined, edited: undefined });
 
 /** The draft cards of `targets`, a way to change them and a way to start
  * over. They outlive the page, and saved targets that change drop them. */
@@ -47,21 +50,22 @@ export function useCards(targets: Target[]) {
   const set = (update: (cards: Card[]) => Card[]) => {
     const now = useHeld.getState();
     const from = now.base === base && now.cards ? now.cards : cards;
-    useHeld.setState({ base, cards: update(from) });
+    const next = update(from);
+    useHeld.setState({
+      base,
+      cards: next,
+      edited: isEdited(
+        targets,
+        next.map((c) => c.draft),
+      ),
+    });
   };
   return [cards, set, dropTargetsDraft] as const;
 }
 
 /** Whether the targets hold edits not saved yet. */
 export function useTargetsEdited() {
-  const targets = useConfig((s) => s.config.targets);
-  const base = JSON.stringify(targets);
-  const held = useHeld((s) => (s.base === base ? s.cards : undefined));
-  return (
-    !!held &&
-    isEdited(
-      targets,
-      held.map((c) => c.draft),
-    )
-  );
+  const [targets] = useConfig.usePath("config.targets");
+  const base = useMemo(() => JSON.stringify(targets), [targets]);
+  return useHeld((s) => s.base === base && s.edited === true);
 }

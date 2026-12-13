@@ -53,7 +53,11 @@ interface ScopeBannerProps {
  * started one the page is locked for. */
 export function ScopeBanner({ editable }: ScopeBannerProps) {
   const id = runOf(useScope());
-  const row = useRuns((s) => s.rows.find((r) => r.run.id === id));
+  const named = useRuns((s) => s.rows.find((r) => r.run.id === id)?.run.name);
+  const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
+  const since = useRuns(
+    (s) => s.rows.find((r) => r.run.id === id)?.run.started,
+  );
   const copy = useRequestState({ inline: true });
   const [asking, setAsking] = useState(false);
   if (id === null) {
@@ -64,10 +68,9 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
       </Banner>
     );
   }
-  const name = row?.run.name ?? "this playthrough";
-  const started = row?.state === "started";
+  const name = named ?? "this playthrough";
+  const started = state === "started";
   if (started && !editable) {
-    const since = row?.run.started;
     return (
       <>
         <Banner
@@ -91,7 +94,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
   }
   const use = started
     ? "Apply to This Run to use a change."
-    : row?.state === "ready"
+    : state === "ready"
       ? "Generate again to use a change."
       : "";
   return (

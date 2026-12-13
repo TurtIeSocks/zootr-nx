@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { commands, type Finding, type TargetStatus } from "@/bindings";
+import { commands, type Finding } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Field } from "@/components/field";
@@ -243,7 +243,12 @@ function TargetCard({
   const saved = isSaved(targets, draft);
   const name = draft.name.trim();
   const title = draft.name || "New Target";
-  const found = useSeeds((s) => s.status.targets.find((t) => t.name === name));
+  const appGone = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === name)?.app === false,
+  );
+  const dirGone = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
+  );
   // Read once, so clearing the fields doesn't close the section on them.
   const [advancedOpen] = useState(() =>
     advanced.some((f) => draft[f.key] !== ""),
@@ -327,7 +332,10 @@ function TargetCard({
         <BuildNote name={name} />
         {findings && <TargetFindings findings={findings} />}
         {FIELDS.map((field) =>
-          fieldRow(field, saved ? missing(found, field.key) : undefined),
+          fieldRow(
+            field,
+            saved ? missing(field.key, appGone, dirGone) : undefined,
+          ),
         )}
         <details className="text-[13px]" open={advancedOpen}>
           <summary className="cursor-pointer text-ink-muted">Advanced</summary>
@@ -342,10 +350,9 @@ function TargetCard({
 
 /** What a saved target's `key` field names that status didn't find, if
  * anything. */
-function missing(found: TargetStatus | undefined, key: string) {
-  if (!found) return undefined;
-  if (key === "app" && !found.app) return "App not found";
-  if (key === "mod_dir" && !found.mod_dir) return "Mod folder not found";
+function missing(key: string, appGone: boolean, dirGone: boolean) {
+  if (key === "app" && appGone) return "App not found";
+  if (key === "mod_dir" && dirGone) return "Mod folder not found";
   return undefined;
 }
 

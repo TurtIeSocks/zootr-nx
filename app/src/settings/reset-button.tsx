@@ -4,7 +4,13 @@ import type { SettingDef } from "@/bindings";
 import { SplitButton, type SplitOption } from "@/components/split-button";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
-import { changesAnything, NO_PANES, type Pane, resetPane } from "@/lib/drift";
+import {
+  changesAnything,
+  NO_PANES,
+  type Pane,
+  type PaneBase,
+  resetPane,
+} from "@/lib/drift";
 import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
@@ -147,18 +153,23 @@ interface PaneResetButtonProps {
 /** A pane's draft back to none set or to its seed's. Locked palettes
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
-  const config = useDraft((s) => s.config);
-  const base = useDriftBase();
-  const reset = (to: typeof NO_PANES): Reset => {
-    const change = resetPane(pane, to);
-    return {
-      run: () => saveDraft(change),
-      changes: changesAnything(change, config),
-    };
-  };
+  const base = useDriftBase() ?? NO_PANES;
+  const defaults = useDraft((s) =>
+    changesAnything(resetPane(pane, NO_PANES), s.config),
+  );
+  const seed = useDraft((s) =>
+    changesAnything(resetPane(pane, base), s.config),
+  );
+  const reset = (to: PaneBase, changes: boolean): Reset => ({
+    run: () => saveDraft(resetPane(pane, to)),
+    changes,
+  });
   return (
     <ResetSplit
-      resets={{ defaults: reset(NO_PANES), seed: reset(base ?? NO_PANES) }}
+      resets={{
+        defaults: reset(NO_PANES, defaults),
+        seed: reset(base, seed),
+      }}
       words={PANE_WORDS[pane]}
     />
   );
