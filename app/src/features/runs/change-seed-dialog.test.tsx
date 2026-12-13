@@ -184,3 +184,26 @@ test("a seed being made turns the button off without drawing the dialog around i
   expect(drawn.frames - before).toBe(0);
   act(() => useSeeds.setPath("busy", false));
 });
+
+test("a share string with a dot shows the backend's error, and the one without it still reads", async () => {
+  spyReroll();
+  const read = vi
+    .spyOn(commands, "shareSettings")
+    .mockImplementation(async (code) =>
+      code.endsWith(".")
+        ? { status: "error", error: "FakeCut" }
+        : {
+            status: "ok",
+            data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+          },
+    );
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  const box = screen.getByRole("textbox", { name: /Share string/ });
+  fireEvent.change(box, { target: { value: "ZR2-FAKE." } });
+  expect(await screen.findByText("FakeCut")).toBeTruthy();
+  fireEvent.change(box, { target: { value: "ZR2-FAKE" } });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  expect(read).toHaveBeenCalledTimes(2);
+});

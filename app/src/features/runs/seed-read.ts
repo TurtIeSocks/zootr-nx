@@ -32,16 +32,21 @@ export function seedReadOf(text: string, shared: ShareRead | undefined) {
 export const seedReady = (read: SeedRead) =>
   read.kind === "number" || read.kind === "code";
 
+/** Keeps `read` as the store's read of share string `code`, a plain key:
+ * a string can hold a dot, which a path would split on. */
+const keep = (code: string, read: ShareRead) =>
+  useSeeds.setState((s) => ({ shares: { ...s.shares, [code]: read } }));
+
 /** Reads the share string `text` holds, if any, once: the backend is asked
  * the first time a string is typed and its answer kept in the seeds store
  * for every box that shows it. Call it where the text changes. */
 export async function readShare(text: string) {
   const code = shareCode(text);
-  if (!code || useSeeds.getState().shares[code]) return;
-  useSeeds.setPath(`shares.${code}`, { kind: "reading" });
+  if (!code || Object.hasOwn(useSeeds.getState().shares, code)) return;
+  keep(code, { kind: "reading" });
   const r = await commands.shareSettings(code);
-  useSeeds.setPath(
-    `shares.${code}`,
+  keep(
+    code,
     r.status === "ok"
       ? { kind: "code", shared: r.data }
       : { kind: "bad", error: r.error },
