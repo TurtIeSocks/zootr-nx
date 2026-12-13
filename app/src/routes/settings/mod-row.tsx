@@ -1,29 +1,29 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { type Dispatch, type SetStateAction, use } from "react";
+import { use } from "react";
 import { commands, type Overlay } from "@/bindings";
 import { call } from "@/lib/api";
 import { useRequest } from "@/lib/request";
 import { useScope } from "@/lib/scope";
 import { ListingsContext } from "@/routes/settings/listings-context";
 import { ModCard } from "@/routes/settings/mod-card";
+import { useMods } from "@/routes/settings/shown-context";
 import { useChangeMods } from "@/routes/settings/use-change-mods";
 import { saveDraft } from "@/stores/draft";
 
 /** Props for {@link ModRow}. */
 interface ModRowProps {
-  /** The list as shown now, and which of it this card is. */
-  mods: Overlay[];
+  /** Which of the load order's mods this card is. */
   at: number;
-  setShown: Dispatch<SetStateAction<Overlay[] | null>>;
 }
 
 /** One mod's card, with what it does when switched, removed, shown or
  * located. Subscribes to the load order's request, the scope and the
  * folders' listings. */
-export function ModRow({ mods, at, setShown }: ModRowProps) {
+export function ModRow({ at }: ModRowProps) {
+  const mods = useMods();
   const { run } = useRequest();
   const scope = useScope();
-  const change = useChangeMods(setShown);
+  const change = useChangeMods();
   const { listed, shared } = use(ListingsContext);
   const mod = mods[at] as Overlay;
   return (

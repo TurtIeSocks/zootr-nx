@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { HardDrive, type LucideIcon, Palette, Sparkles } from "lucide-react";
-import { type Dispatch, type SetStateAction, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Overlay } from "@/bindings";
 import { Card } from "@/components/card";
 import { MOD_FIELDS } from "@/lib/app-fields";
@@ -23,6 +23,7 @@ import { RequestProvider } from "@/lib/request-provider";
 import { AddModButton } from "@/routes/settings/add-mod-button";
 import { ListingsContext } from "@/routes/settings/listings-context";
 import { ModRow } from "@/routes/settings/mod-row";
+import { ShownContext, useMods } from "@/routes/settings/shown-context";
 import { useChangeMods } from "@/routes/settings/use-change-mods";
 import { useListings } from "@/routes/settings/use-listings";
 import { useDraft } from "@/stores/draft";
@@ -55,18 +56,13 @@ function LoadOrder() {
       description="Top wins. Drag a mod to move it; where two change the same thing, the higher one's stays."
       meta={mods.length > 0 && `${on} of ${mods.length} on`}
     >
-      <RequestProvider>
-        <ModStack mods={mods} setShown={setShown} />
-      </RequestProvider>
+      <ShownContext value={{ shown, setShown }}>
+        <RequestProvider>
+          <ModStack />
+        </RequestProvider>
+      </ShownContext>
     </Card>
   );
-}
-
-/** Props for {@link ModStack} and {@link ModRows}. */
-interface ModsProps {
-  /** The list as shown now: the draft's, or the one just dropped. */
-  mods: Overlay[];
-  setShown: Dispatch<SetStateAction<Overlay[] | null>>;
 }
 
 /** A fixed layer of the stack: dashed, with no controls. */
@@ -94,8 +90,9 @@ function Layer(props: {
 
 /** The stack inside the card: the fixed layers around the mods, which can
  * be dragged into order. */
-function ModStack({ mods, setShown }: ModsProps) {
-  const change = useChangeMods(setShown);
+function ModStack() {
+  const mods = useMods();
+  const change = useChangeMods();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
@@ -129,7 +126,7 @@ function ModStack({ mods, setShown }: ModsProps) {
             name="The seed"
             about="item names, hints, chests and everything the randomizer changes"
           />
-          <ModRows mods={mods} setShown={setShown} />
+          <ModRows />
           {mods.length === 0 && <Empty />}
           <Layer
             icon={HardDrive}
@@ -145,7 +142,8 @@ function ModStack({ mods, setShown }: ModsProps) {
 
 /** A card for each mod, with what each shares with the mods above it.
  * Lists each folder's files, for the cards to read. */
-function ModRows({ mods, setShown }: ModsProps) {
+function ModRows() {
+  const mods = useMods();
   const listed = useListings(mods.map((m) => m.path));
   const shared = useMemo(
     () =>
@@ -158,7 +156,7 @@ function ModRows({ mods, setShown }: ModsProps) {
   return (
     <ListingsContext value={{ listed, shared }}>
       {mods.map((mod, at) => (
-        <ModRow key={mod.path} mods={mods} at={at} setShown={setShown} />
+        <ModRow key={mod.path} at={at} />
       ))}
     </ListingsContext>
   );
