@@ -6,12 +6,11 @@ import { useUi } from "@/stores/ui";
 /** The underlined strip of tabs, icon over label. Arrow keys move along
  * it. */
 export function Tabs() {
-  const open = useUi((s) => s.dev.tab);
-
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
+    const open = useUi.getState().dev.tab;
     const at = TABS.findIndex((t) => t.id === open);
     const next = TABS[(at + step + TABS.length) % TABS.length];
     if (!next) return;
@@ -27,18 +26,16 @@ export function Tabs() {
       className="flex border-line border-b bg-surface px-2"
     >
       {TABS.map((t) => (
-        <Tab key={t.id} {...t} selected={t.id === open} />
+        <Tab key={t.id} {...t} />
       ))}
     </div>
   );
 }
 
-function Tab({
-  id,
-  label,
-  icon: Icon,
-  selected,
-}: (typeof TABS)[number] & { selected: boolean }) {
+/** One tab. Subscribes to whether it is the open one and, for Actors, to
+ * how many are hidden. */
+function Tab({ id, label, icon: Icon }: (typeof TABS)[number]) {
+  const selected = useUi((s) => s.dev.tab === id);
   const count = useDev((s) => (id === "actors" ? s.live.hidden.length : 0));
 
   return (

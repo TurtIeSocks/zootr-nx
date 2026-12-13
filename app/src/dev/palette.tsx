@@ -38,34 +38,33 @@ const top = (labels: string[], query: string) =>
 /** Every result for `query`: places for Link's age, items, GameData names
  * and saved setups. */
 function useHits(query: string): Hit[] {
-  const options = useDev((s) => s.options);
+  const places = useDev((s) => s.options.places);
+  const items = useDev((s) => s.options.items);
+  const names = useDev((s) => s.options.names);
   const child = useDev((s) => s.game.state?.child);
   const tests = useDev((s) => s.tests.names);
 
   return useMemo(() => {
-    const places = new Map(
-      spots(options.places, child, "").map((s) => [
-        `${area(s.map)} · ${s.spot}`,
-        s,
-      ]),
+    const spotByLabel = new Map(
+      spots(places, child, "").map((s) => [`${area(s.map)} · ${s.spot}`, s]),
     );
     return [
-      ...top([...places.keys()], query).map((label) => ({
+      ...top([...spotByLabel.keys()], query).map((label) => ({
         tab: "warp" as const,
         label,
         sends: true,
         run: () => {
-          const spot = places.get(label);
+          const spot = spotByLabel.get(label);
           if (spot) void warpTo(spot);
         },
       })),
-      ...top(options.items, query).map((label) => ({
+      ...top(items, query).map((label) => ({
         tab: "give" as const,
         label,
         sends: true,
         run: () => void give(label, 1),
       })),
-      ...top(options.names, query).map((label) => ({
+      ...top(names, query).map((label) => ({
         tab: "values" as const,
         label,
         sends: false,
@@ -81,7 +80,7 @@ function useHits(query: string): Hit[] {
         run: () => void apply(label),
       })),
     ];
-  }, [options, child, tests, query]);
+  }, [places, items, names, child, tests, query]);
 }
 
 /** Opens `tab` with `query` in its search. */

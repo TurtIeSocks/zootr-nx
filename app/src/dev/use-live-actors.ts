@@ -1,9 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { commands, type DevNear } from "@/bindings";
+import { type ActorView, viewOf } from "@/dev/sort";
 import { matches, tag } from "@/dev/tag";
 import { call, keep, message, same } from "@/lib/api";
 import { count } from "@/lib/format";
 import { type HiddenActor, type LiveRead, useDev } from "@/stores/dev";
+import { useUi } from "@/stores/ui";
 
 /** How often Follow reads again. */
 export const FOLLOW_MS = 2000;
@@ -100,19 +102,21 @@ function without(hashes: string[]): HiddenActor[] {
 export const named = (actor: string, tag: string | null) =>
   tag ? `${actor} ${tag}` : actor;
 
-/** Hides `near`'s model, or shows it again, keeping the hidden list.
- * `tag` tells it from others of its name in what it says. */
+/** Hides `near`'s model, or shows it again, keeping the hidden list under
+ * the map it was last read on. `tag` tells it from others of its name in
+ * what it says. */
 export async function toggle(
   near: DevNear,
-  map: string,
   tag: string | null,
 ): Promise<string> {
+  const gone = new Error(`${near.actor} isn't live anymore. Refresh the list`);
+  const read = useDev.getPath("live.read");
+  if (read.status !== "ok") throw gone;
+  const { map } = read;
   const on = near.hidden === "shown";
   const found = await call(commands.devHide([near.hash], on));
   reads++;
-  if (!found.includes(near.hash)) {
-    throw new Error(`${near.actor} isn't live anymore. Refresh the list`);
-  }
+  if (!found.includes(near.hash)) throw gone;
   mark([near.hash], on ? "ours" : "shown");
   const { hash, actor, label } = near;
   const rest = without([hash]);
@@ -201,23 +205,27 @@ export interface LiveRow {
   tag: string | null;
 }
 
-type LiveRows =
-  | { status: "ok"; map: string; rows: LiveRow[] }
-  | Exclude<LiveRead, { status: "ok" }>;
-
-/** The last read, its rows matching the search, in distance order. Tags
- * count over every row, so a search keeps each one's `#n`. */
-export function useLiveRows(): LiveRows {
+/** The last read as the list shows it: its rows matching the search, in
+ * the picked order, and the starred ones of those. Tags count over every
+ * row, so a search keeps each one's `#n`. */
+export function useLiveRows(): ActorView<LiveRow> {
   const read = useDev((s) => s.live.read);
   const query = useDev((s) => s.live.query);
+  const sort = useUi((s) => s.dev.sort.nearby);
+  const stars = useUi((s) => s.dev.stars.actors);
 
   return useMemo(() => {
     if (read.status !== "ok") return read;
     const rows = read.list
       .map((near) => ({ near, tag: tag(read.list, near) }))
       .filter(({ near }) => matches(near, query));
-    return { status: "ok", map: read.map, rows };
-  }, [read, query]);
+    return viewOf(rows, sort, stars, ({ near, tag }) => ({
+      name: near.actor,
+      tag,
+      distance: near.distance ?? undefined,
+      hash: near.hash,
+    }));
+  }, [read, query, sort, stars]);
 }
 
 /** A chip of the hidden strip: the actor, its tag, and whether it's hidden

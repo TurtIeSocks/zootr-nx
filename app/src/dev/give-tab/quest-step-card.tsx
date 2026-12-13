@@ -1,12 +1,11 @@
 import { Signpost } from "lucide-react";
-import { useState } from "react";
+import { type PropsWithChildren, useState } from "react";
 import { commands } from "@/bindings";
 import { QuestStepPicker } from "@/components/quest-step-picker";
 import { Button } from "@/components/ui/button";
 import { DevCard } from "@/dev/shared/cards";
 import { FieldStar } from "@/dev/shared/stars";
 import { StarredNames } from "@/dev/starred-names";
-import { useStars } from "@/dev/stars";
 import { useDevValue } from "@/dev/use-dev-value";
 import { call } from "@/lib/api";
 import { SAVED, stepOf, stepsOf } from "@/lib/quest-step";
@@ -17,13 +16,7 @@ import { useUi } from "@/stores/ui";
  * scenes do, and shows what its saved copy holds. Set only writes the
  * save's copy, which the quest ignores. */
 export function QuestStepCard() {
-  const quests = useDev((s) => s.options.quests);
-  const [pick, setPick] = useUi.usePath("dev.quest");
-  const challenge = stepsOf(quests, pick.challenge.trim())
-    ? pick.challenge.trim()
-    : "";
   const [round, setRound] = useState(0);
-  const starred = useStars("quests");
 
   return (
     <DevCard
@@ -31,44 +24,53 @@ export function QuestStepCard() {
       icon={Signpost}
       meta="through the game's quest system"
     >
-      <QuestStepPicker
-        quests={quests}
-        value={pick}
-        onChange={setPick}
-        starred={starred.list}
-        star={
-          <FieldStar
-            kind="quests"
-            value={pick.challenge}
-            names={Object.keys(quests)}
-          />
-        }
-      >
+      <QuestField>
         <MoveButton onMoved={() => setRound((r) => r + 1)} />
-      </QuestStepPicker>
+      </QuestField>
       <StarredNames
         kind="quests"
-        onPick={(challenge) => setPick({ challenge, step: "" })}
+        onPick={(challenge) =>
+          useUi.setPath("dev.quest", { challenge, step: "" })
+        }
       />
-      {challenge && <SavedCopy challenge={challenge} round={round} />}
+      <SavedCopy round={round} />
     </DevCard>
+  );
+}
+
+/** The quest and its step, the starred quests suggested first, then what
+ * acts on the pick. */
+function QuestField({ children }: PropsWithChildren) {
+  const quests = useDev((s) => s.options.quests);
+  const [pick, setPick] = useUi.usePath("dev.quest");
+  const starred = useUi((s) => s.dev.stars.quests);
+
+  return (
+    <QuestStepPicker
+      quests={quests}
+      value={pick}
+      onChange={setPick}
+      starred={starred}
+      star={<FieldStar kind="quests" path="dev.quest.challenge" />}
+    >
+      {children}
+    </QuestStepPicker>
   );
 }
 
 /** Sends the step, once a quest with steps is picked and the game can be
  * read. */
 function MoveButton({ onMoved }: { onMoved: () => void }) {
-  const quests = useDev((s) => s.options.quests);
-  const pick = useUi((s) => s.dev.quest);
   const can = useCanSend();
-  const step = stepOf(quests, pick);
-  const quest = pick.challenge.trim();
+  const quests = useDev((s) => s.options.quests);
+  const step = useUi((s) => stepOf(quests, s.dev.quest));
 
   return (
     <Button
       variant="secondary"
       disabled={!can || !step}
       onClick={async () => {
+        const quest = useUi.getState().dev.quest.challenge.trim();
         await send("step", `move ${quest} to ${step}`, () =>
           call(commands.devStep(quest, step)),
         );
@@ -80,10 +82,24 @@ function MoveButton({ onMoved }: { onMoved: () => void }) {
   );
 }
 
-/** What the quest's saved `Step_` copy holds, read when the quest is
- * picked and after each Move. */
-function SavedCopy({ challenge, round }: { challenge: string; round: number }) {
-  const name = `${SAVED}${challenge}`;
+/** What the picked quest's saved `Step_` copy holds, once the pick names
+ * a quest the game has. */
+function SavedCopy({ round }: { round: number }) {
+  const quests = useDev((s) => s.options.quests);
+  const challenge = useUi((s) => s.dev.quest.challenge.trim());
+  if (!stepsOf(quests, challenge)) return null;
+
+  return (
+    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 text-[12.5px]">
+      <dt className="text-ink-faint">Saved Copy</dt>
+      <SavedValue name={`${SAVED}${challenge}`} round={round} />
+    </dl>
+  );
+}
+
+/** A saved copy's name and what it holds, read when the quest is picked
+ * and after each Move (`round`). */
+function SavedValue({ name, round }: { name: string; round: number }) {
   const read = useDevValue(name, round);
   const text = !read
     ? "…"
@@ -92,11 +108,8 @@ function SavedCopy({ challenge, round }: { challenge: string; round: number }) {
       : read.error;
 
   return (
-    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 text-[12.5px]">
-      <dt className="text-ink-faint">Saved Copy</dt>
-      <dd className="type-mono truncate">
-        {name} = {text}
-      </dd>
-    </dl>
+    <dd className="type-mono truncate">
+      {name} = {text}
+    </dd>
   );
 }
