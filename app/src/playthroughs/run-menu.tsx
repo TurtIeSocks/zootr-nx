@@ -41,13 +41,7 @@ interface RunMenuProps {
 
 /** The dialogs the menu opens. */
 type Dialog =
-  | "favorite"
-  | "new"
-  | "target"
-  | "edit"
-  | "seed"
-  | "restore"
-  | "delete";
+  "favorite" | "new" | "target" | "edit" | "seed" | "restore" | "delete";
 
 /** The Share submenu: each way to share the run, as the page's Share
  * button lists them. */

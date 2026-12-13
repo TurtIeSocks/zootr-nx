@@ -58,13 +58,7 @@ export type ResetTo = "defaults" | "seed";
 
 /** The way to share a run the Share button leads with: the one used last. */
 export type ShareTo =
-  | "string"
-  | "seed"
-  | "settings"
-  | "everything"
-  | "mod"
-  | "save"
-  | "spoiler";
+  "string" | "seed" | "settings" | "everything" | "mod" | "save" | "spoiler";
 
 /** What the dev panel stars beside places: placement hashes (as text),
  * item names, GameData names and quests. */

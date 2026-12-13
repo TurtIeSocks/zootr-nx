@@ -28,8 +28,7 @@ export interface ActorRow {
 /** The map's rows matching the search, why they couldn't be read, or
  * still reading. */
 type Rows =
-  | { status: "ok"; rows: ActorRow[] }
-  | Exclude<Actors, { status: "ok" }>;
+  { status: "ok"; rows: ActorRow[] } | Exclude<Actors, { status: "ok" }>;
 
 /** Before any map's actors are read. */
 const DEFAULT_ACTORS: Extract<Actors, { status: "loading" }> = {
