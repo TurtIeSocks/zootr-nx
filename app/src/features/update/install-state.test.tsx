@@ -12,7 +12,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { install, installable, type Progress } from "@/features/update/install";
 import { ReleaseCard } from "@/features/update/release-card";
 import { UpdateAlert } from "@/features/update/update-alert";
-import { useRestart } from "@/features/update/use-install";
+import { restart, useRestart } from "@/features/update/use-install";
 import { toast, toasts } from "@/lib/toast";
 import { useUpdate } from "@/stores/update";
 
@@ -216,4 +216,17 @@ test("a running install outlives the places that show it, and a click starts no 
   fireEvent.click(button);
   expect(install).toHaveBeenCalledTimes(1);
   expect(installable).toHaveBeenCalledTimes(1);
+});
+
+test("a second click in another place while an install runs starts no second", async () => {
+  vi.mocked(install).mockReturnValue(new Promise(() => {}));
+  render(<UpdateAlert />);
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "v0.2.0 is ready" }));
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+  for (const b of screen.getAllByRole("button", { name: "Installing…" }))
+    fireEvent.click(b);
+  await act(async () => restart());
+  expect(install).toHaveBeenCalledTimes(1);
 });
