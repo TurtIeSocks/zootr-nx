@@ -27,6 +27,30 @@ pub(super) enum Rule {
     Any(Vec<Rule>),
 }
 
+impl Rule {
+    /// Into `out`, each group of two or more actors an `Items` counts.
+    fn groups(&self, out: &mut Vec<Vec<u16>>) {
+        match self {
+            Rule::Items(actors, _) if actors.len() > 1 => out.push(actors.clone()),
+            Rule::All(rules) | Rule::Any(rules) => rules.iter().for_each(|r| r.groups(out)),
+            _ => {}
+        }
+    }
+
+    /// Each actor as `class` counts it.
+    fn classed(&mut self, class: &[u16]) {
+        match self {
+            Rule::Items(actors, _) => {
+                actors.iter_mut().for_each(|a| *a = class[*a as usize]);
+                actors.sort_unstable();
+                actors.dedup();
+            }
+            Rule::All(rules) | Rule::Any(rules) => rules.iter_mut().for_each(|r| r.classed(class)),
+            _ => {}
+        }
+    }
+}
+
 /// Items still to find, by actor, with how many copies, sorted by actor.
 pub(super) type Set = Vec<(u16, u32)>;
 
@@ -73,6 +97,9 @@ pub struct Fewest {
     pub(super) by_flag: HashMap<u32, Vec<usize>>,
     /// The sources that give each actor, by its number.
     pub(super) by_item: Vec<Vec<usize>>,
+    /// The actor each counts as: itself, or with [`Fewest::classed`] the
+    /// first of the actors rules count between them.
+    class: Vec<u16>,
 }
 
 impl Fewest {
@@ -102,9 +129,71 @@ impl Fewest {
             edges: world.edges.iter().map(|e| rule(&e.need)).collect(),
             sources: world.sources.iter().map(|s| rule(&s.need)).collect(),
             locations: world.locations.iter().map(|l| rule(&l.need)).collect(),
+            class: (0..names.len() as u16).collect(),
             names,
             by_flag,
             by_item,
+        }
+    }
+
+    /// The same rules with each group of actors a rule counts between
+    /// them (a bag's sizes, the scales, Hookshot and Longshot) as one,
+    /// joined across rules that share one: a set then names the group
+    /// once, where the actors alone make a set for each.
+    pub(super) fn classed(mut self) -> Self {
+        fn root(class: &mut [u16], a: u16) -> u16 {
+            let up = class[a as usize];
+            if up == a {
+                return a;
+            }
+            let r = root(class, up);
+            class[a as usize] = r;
+            r
+        }
+        let mut groups = vec![];
+        for r in self
+            .edges
+            .iter()
+            .chain(&self.sources)
+            .chain(&self.locations)
+        {
+            r.groups(&mut groups);
+        }
+        for g in groups {
+            for &a in &g[1..] {
+                let (x, y) = (root(&mut self.class, g[0]), root(&mut self.class, a));
+                self.class[x.max(y) as usize] = x.min(y);
+            }
+        }
+        for a in 0..self.class.len() as u16 {
+            root(&mut self.class, a);
+        }
+        let class = &self.class;
+        for r in self
+            .edges
+            .iter_mut()
+            .chain(&mut self.sources)
+            .chain(&mut self.locations)
+        {
+            r.classed(class);
+        }
+        for (a, &c) in class.iter().enumerate() {
+            if c as usize != a {
+                let moved = std::mem::take(&mut self.by_item[a]);
+                self.by_item[c as usize].extend(moved);
+            }
+        }
+        self
+    }
+
+    /// What a set calls actor `a`: its name, or its group's, its actors'
+    /// names joined.
+    pub(super) fn name(&self, a: u16) -> String {
+        let members = (0..self.class.len()).filter(|&b| self.class[b] == a);
+        let names: Vec<&str> = members.map(|b| self.names[b].as_str()).collect();
+        match &names[..] {
+            [] | [_] => self.names[a as usize].clone(),
+            _ => names.join("|"),
         }
     }
 
@@ -161,9 +250,9 @@ impl Fewest {
         }
         (out.into_iter())
             .map(|(h, set)| {
-                let names = set.iter().flat_map(|&(a, n)| {
-                    std::iter::repeat_n(self.names[a as usize].clone(), n as usize)
-                });
+                let names = set
+                    .iter()
+                    .flat_map(|&(a, n)| std::iter::repeat_n(self.name(a), n as usize));
                 (h, names.collect())
             })
             .collect()
@@ -173,20 +262,28 @@ impl Fewest {
 impl Fewest {
     /// Copies held, by actor.
     pub(super) fn held(&self, have: &Have) -> Vec<u32> {
-        (self.names.iter())
-            .map(|n| have.items.get(n).copied().unwrap_or(0))
-            .collect()
+        let mut out = vec![0u32; self.names.len()];
+        for (n, &c) in self.names.iter().zip(&self.class) {
+            let held = have.items.get(n).copied().unwrap_or(0);
+            out[c as usize] = out[c as usize].saturating_add(held);
+        }
+        out
     }
 
     /// Copies there are to find, by actor: `pool`'s for an item a source
     /// gives too, else any number.
     pub(super) fn pool(&self, pool: &HashMap<&str, u32>) -> Vec<u32> {
-        (self.names.iter().enumerate())
-            .map(|(a, n)| match self.by_item[a].is_empty() {
-                true => u32::MAX,
-                false => pool.get(n.as_str()).copied().unwrap_or(0),
-            })
-            .collect()
+        let mut out = vec![0u32; self.names.len()];
+        for (n, &c) in self.names.iter().zip(&self.class) {
+            let copies = pool.get(n.as_str()).copied().unwrap_or(0);
+            out[c as usize] = out[c as usize].saturating_add(copies);
+        }
+        for (a, out) in out.iter_mut().enumerate() {
+            if self.by_item[a].is_empty() {
+                *out = u32::MAX;
+            }
+        }
+        out
     }
 }
 

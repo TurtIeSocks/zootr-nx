@@ -416,6 +416,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             }
             let ctx = logic::benchmark::ctx(romfs)?;
             let mut rows = logic::benchmark::rows(&book, &ctx, place.as_deref())?;
+            logic::benchmark::whole::judge(romfs, &mut rows)?;
             if maintainer_verified {
                 rows.retain(|r| r.label == logic::benchmark::Label::Verified);
             }
