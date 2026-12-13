@@ -1,0 +1,30 @@
+// Every zustand store hook in app/src. src/lib/lint-stores.test.ts keeps
+// this list in step with the stores.
+`$hook()` where {
+  $hook <: or {
+    `useAp`,
+    `useAppLog`,
+    `useAttention`,
+    `useChecks`,
+    `useConfig`,
+    `useDev`,
+    `useHeld`,
+    `useItems`,
+    `useLive`,
+    `useMap`,
+    `useNearby`,
+    `useReport`,
+    `useRollUndo`,
+    `useRoute`,
+    `useRunDrafts`,
+    `useRunLog`,
+    `useRuns`,
+    `useSearchFolds`,
+    `useSeeds`,
+    `useSetup`,
+    `useShell`,
+    `useUi`,
+    `useUpdate`
+  },
+  register_diagnostic(span=$hook, message="Subscribes to the whole store with no selector: select the one value this component uses (zustand-subscription-patterns skill).")
+}

@@ -1,0 +1,8 @@
+`$hook($s => $body)` where {
+  $hook <: r"use[A-Z]\w*",
+  $body <: or {
+    `($obj)` where $obj <: object(),
+    array()
+  },
+  register_diagnostic(span=$hook, message="Builds a new object or array every store write: select each value on its own, or use usePath (zustand-subscription-patterns skill).")
+}
