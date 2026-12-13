@@ -7,7 +7,7 @@ import { GroupHead } from "@/dev/shared/cards";
 import { StarRow } from "@/dev/shared/stars";
 import { toggled } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
-import { usePlaces } from "@/dev/warp-tab/use-places";
+import { useRecent, useShown, useStarred } from "@/dev/warp-tab/use-places";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
@@ -17,7 +17,11 @@ export function Places() {
   return (
     <>
       <PlaceSearch />
-      <PlaceList />
+      <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
+        <StarredAreas />
+        <RecentAreas />
+        <ShownAreas />
+      </div>
     </>
   );
 }
@@ -35,25 +39,28 @@ function PlaceSearch() {
   );
 }
 
-/** The scrolling list of starred, recent and area groups. Subscribes,
- * through `usePlaces`, to what it lists. */
-function PlaceList() {
-  const { stars, lately, shown } = usePlaces();
+function StarredAreas() {
+  const starred = useStarred();
+  return <PlaceGroup title="Starred" spots={starred} kind="starred" />;
+}
+
+function RecentAreas() {
+  const recent = useRecent();
+  return <PlaceGroup title="Recent" spots={recent} kind="recent" />;
+}
+
+function ShownAreas() {
+  const shown = useShown();
+
   return (
-    <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
-      {stars.length > 0 && (
-        <PlaceGroup title="Starred" spots={stars} kind="starred" />
-      )}
-      {lately.length > 0 && (
-        <PlaceGroup title="Recent" spots={lately} kind="recent" />
-      )}
+    <>
       {shown.map((a) => (
         <PlaceGroup key={a.area} title={a.area} spots={a.spots} kind="area" />
       ))}
       {shown.length === 0 && (
         <p className="px-3 py-2 text-ink-faint text-xs">No places match</p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -68,7 +75,10 @@ function PlaceGroup({
   spots: Spot[];
   kind: "starred" | "recent" | "area";
 }) {
+  if (spots.length === 0) return null;
+
   const one = kind === "area";
+
   return (
     <div>
       <GroupHead title={title} count={spots.length} sticky={one} />
