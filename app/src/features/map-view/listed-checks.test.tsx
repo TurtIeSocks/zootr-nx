@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { TAG_NAMES } from "@/features/map-view/check-query";
-import { ListedChecks } from "@/features/map-view/map-list";
+import { ListedChecks } from "@/features/map-view/listed-checks";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { row } from "@/routes/checks/fixture";
 import { useUi } from "@/stores/ui";

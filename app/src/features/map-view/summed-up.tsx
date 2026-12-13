@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { commands, type DevSets, type SetItem } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { InlineError } from "@/components/callout";
-import { Button } from "@/components/ui/button";
 import { seedName, unkey } from "@/features/map-view/seed-name";
 import { SHOWN } from "@/features/map-view/summed-shown";
 import { call } from "@/lib/api";
@@ -19,21 +19,9 @@ const loadSets = async (key: string): Promise<DevSets> => {
 const itemsOf = (set: SetItem[]) =>
   set.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name));
 
-/** Whether the run's seed has the check in logic. */
-function Status({ sets }: { sets: DevSets }) {
-  if (!sets.seed || sets.in_logic == null || !sets.dealt) return null;
-  const said = sets.in_logic ? "In logic" : "Out of logic";
-  return (
-    <p className="mt-1 text-xs">
-      <span className="text-ink-faint">Status: </span>
-      <span className="font-medium text-ink">{said}</span>
-      <span className="text-ink-faint"> on {seedName(sets.seed)}</span>
-    </p>
-  );
-}
-
 /** Step 5: the item sets that get the check, area, room and check
- * together, cheapest first, and whether the run's seed has it in logic. Searched when the card opens. */
+ * together, cheapest first, and whether the run's seed has it in logic.
+ * Searched when the card opens. */
 export function SummedUp({ hash, version }: { hash: string; version: number }) {
   const seed = useChecks((s) => s.id);
   const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
@@ -82,14 +70,9 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
         </ol>
       )}
       {sets.sets.length > SHOWN && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-0.5 -ml-2"
-          onClick={() => setAll(!all)}
-        >
+        <GhostButton className="mt-0.5 -ml-2" onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show all ${sets.sets.length}`}
-        </Button>
+        </GhostButton>
       )}
       {sets.capped && (all || sets.sets.length <= SHOWN) && (
         <p className="mt-0.5 text-ink-muted text-xs">
@@ -103,5 +86,18 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
           : "For a seed with every shuffle on."}
       </p>
     </div>
+  );
+}
+
+/** Whether the run's seed has the check in logic. */
+function Status({ sets }: { sets: DevSets }) {
+  if (!sets.seed || sets.in_logic == null || !sets.dealt) return null;
+  const said = sets.in_logic ? "In logic" : "Out of logic";
+  return (
+    <p className="mt-1 text-xs">
+      <span className="text-ink-faint">Status: </span>
+      <span className="font-medium text-ink">{said}</span>
+      <span className="text-ink-faint"> on {seedName(sets.seed)}</span>
+    </p>
   );
 }

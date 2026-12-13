@@ -8,10 +8,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type MapPart } from "@/bindings";
-import { RoomWarps } from "@/features/map-view/area-warp";
 import type { DevView } from "@/features/map-view/dev-view";
 import { keep } from "@/features/map-view/fixture";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
+import { RoomWarps } from "@/features/map-view/room-warps";
 
 afterEach(() => {
   cleanup();

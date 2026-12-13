@@ -1,0 +1,194 @@
+import { type RefObject, useImperativeHandle, useMemo } from "react";
+import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
+import { AreaBadges } from "@/features/map-view/area-badges";
+import { AreaWarps } from "@/features/map-view/area-warps";
+import { CheckPins } from "@/features/map-view/check-pins";
+import { DoorBadges } from "@/features/map-view/door-badges";
+import { ExitMarks } from "@/features/map-view/exit-marks";
+import { FollowedLink } from "@/features/map-view/followed-link";
+import { placeOf } from "@/features/map-view/grottos";
+import { usePanel } from "@/features/map-view/panel-store";
+import { rowsAt } from "@/features/map-view/pin-rows";
+import { SpreadScope } from "@/features/map-view/spread-scope";
+import { StoneMarks } from "@/features/map-view/stone-marks";
+import { useZoom } from "@/features/map-view/use-zoom";
+import {
+  type Box,
+  isDungeon,
+  type Level,
+  pinsOn,
+  stonesOn,
+} from "@/lib/map/levels";
+import { schemeUrl } from "@/lib/platform";
+
+/** Props for {@link MapSvg}. */
+interface MapSvgProps {
+  state: MapState;
+  /** The rows the filter keeps: only theirs get pins. */
+  rows: Row[];
+  /** Every row, for the counts on badges. */
+  all: Row[];
+  doors: DoorRow[];
+  level: Level;
+  /** The area shown, none on the world map. */
+  area: Area | undefined;
+  /** The level's picture, none when there is no art for it. */
+  frame: Box | null;
+  /** The pictures to lay under the pins. */
+  pictures: string[];
+  /** A picture didn't load. */
+  onMissing: (name: string) => void;
+  onLevel: (level: Level) => void;
+  picked: string | null;
+  onPick: (row: Row) => void;
+  onHover?: (row: Row | null) => void;
+  stones: Stone[];
+  onPickStone?: (stone: Stone) => void;
+  onHoverStone?: (stone: Stone | null) => void;
+  onMove?: () => void;
+  hidden?: Set<string>;
+  art?: boolean;
+  keep?: string;
+  /** Takes the function that zooms the map by a factor, for its buttons. */
+  zoomBy: RefObject<((k: number) => void) | null>;
+}
+
+/** The level's pictures, with its badges, exits, stones and pins over them,
+ * as one SVG: wheel to zoom about the pointer, drag to pan, double-click to
+ * see it whole. The zoom and pan are its own, so a pan redraws only this.
+ * Its pins are memoized, so keep the callbacks handed in stable. */
+export function MapSvg({
+  state,
+  rows,
+  all,
+  doors,
+  level,
+  area,
+  frame,
+  pictures,
+  onMissing,
+  onLevel,
+  picked,
+  onPick,
+  onHover,
+  stones,
+  onPickStone,
+  onHoverStone,
+  onMove,
+  hidden,
+  art,
+  keep,
+  zoomBy,
+}: MapSvgProps) {
+  const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
+  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
+  useImperativeHandle(zoomBy, () => zoom);
+  const dev = usePanel((s) => s.dev.on);
+  const r = box[2] / 110;
+  const byHash = useMemo(
+    () => new Map(rows.map((r) => [r.spot.hash, r])),
+    [rows],
+  );
+  // Only the pins drawn push each other aside. A grotto's checks and
+  // stones stand at its mouth, so they ring it.
+  const place = useMemo(() => placeOf(state), [state]);
+  // Kept, because every one of these is work over the whole level and the
+  // map redraws on a poll: `fanOut` sorts and compares every pin against
+  // every other, which is 7 ms at a thousand pins and 18 ms at two thousand.
+  const shown = useMemo(
+    () => pinsOn(state, level).filter((p) => rowsAt(p, byHash).length > 0),
+    [state, level, byHash],
+  );
+  const said = useMemo(
+    () =>
+      stonesOn(state, level).filter((p) =>
+        stones.some((s) => s.name === p.name),
+      ),
+    [state, level, stones],
+  );
+  const allByHash = useMemo(
+    () => new Map(all.map((r) => [r.spot.hash, r])),
+    [all],
+  );
+  if (!frame) return null;
+  return (
+    <svg
+      ref={svg}
+      role="img"
+      aria-label={area ? `Map of ${area.label}` : "World map"}
+      viewBox={box.join(" ")}
+      className="size-full cursor-grab touch-none select-none active:cursor-grabbing"
+      {...handlers}
+    >
+      {pictures.map((name) => (
+        <image
+          key={name}
+          href={schemeUrl("zootr-map", `${name}.png`)}
+          x={frame[0]}
+          y={frame[1]}
+          width={frame[2]}
+          height={frame[3]}
+          preserveAspectRatio="none"
+          onError={() => onMissing(name)}
+        />
+      ))}
+      {!area && (
+        <AreaBadges
+          state={state}
+          level={level}
+          hidden={hidden}
+          allByHash={allByHash}
+          r={r}
+          onLevel={onLevel}
+        />
+      )}
+      {!area && dev && <AreaWarps state={state} age={level.age} r={r} />}
+      {area && !isDungeon(area) && (
+        <DoorBadges
+          state={state}
+          level={level}
+          area={area}
+          frame={frame}
+          doors={doors}
+          allByHash={allByHash}
+          r={r}
+          onLevel={onLevel}
+        />
+      )}
+      <ExitMarks
+        state={state}
+        level={level}
+        area={area}
+        frame={frame}
+        r={r}
+        onLevel={onLevel}
+      />
+      <SpreadScope shown={shown} said={said} place={place} r={r}>
+        <StoneMarks
+          said={said}
+          stones={stones}
+          r={r}
+          picked={picked}
+          onPickStone={onPickStone}
+          onHoverStone={onHoverStone}
+        />
+        <CheckPins
+          shown={shown}
+          byHash={byHash}
+          r={r}
+          picked={picked}
+          onPick={onPick}
+          onHover={onHover}
+          art={art}
+        />
+      </SpreadScope>
+      <FollowedLink
+        state={state}
+        level={level}
+        r={r * (area ? 1.8 : 2.4)}
+        whole={whole}
+        setBox={setBox}
+      />
+    </svg>
+  );
+}

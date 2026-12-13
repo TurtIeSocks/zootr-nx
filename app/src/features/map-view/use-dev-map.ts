@@ -7,7 +7,7 @@ import {
   type PlandoPins,
 } from "@/bindings";
 import { useDevLogic } from "@/features/map-view/dev-logic";
-import { type DevView, devMap } from "@/features/map-view/dev-view";
+import { drawMap } from "@/features/map-view/dev-view";
 import { call } from "@/lib/api";
 import { useMapDev } from "@/lib/map/dev-mode";
 import { useRequestState } from "@/lib/request";
@@ -48,21 +48,30 @@ export function useDevMap(state: MapState) {
   const quick = useLoad(loadShortcuts, on, true);
   const shortcuts =
     on && quick.status === "ok" ? (quick.data ?? undefined) : undefined;
-  const drawn = useMemo(() => {
-    const pinned = (s: MapState) => new Set(s.pins.map((p) => p.hash));
-    const more = { warping, logic, reload, parts, shortcuts };
-    if (!pins) {
-      const view: DevView = { on, undealt: new Set(), pinned: pinned(state) };
-      return { state, all: rows, doors, view: { ...view, ...more } };
-    }
-    const dev = devMap(state, rows, doors, pins);
-    const view = { on, undealt: dev.undealt, pinned: pinned(dev.state) };
-    return {
-      state: dev.state,
-      all: dev.rows,
-      doors: dev.doors,
-      view: { ...view, ...more },
-    };
-  }, [on, pins, state, rows, doors, warping, logic, reload, parts, shortcuts]);
-  return { ...drawn, error: failed ?? unread ?? unparted };
+  return useMemo(
+    () =>
+      drawMap(on, state, rows, doors, pins, {
+        warping,
+        logic,
+        reload,
+        parts,
+        shortcuts,
+        error: failed ?? unread ?? unparted,
+      }),
+    [
+      on,
+      pins,
+      state,
+      rows,
+      doors,
+      warping,
+      logic,
+      reload,
+      parts,
+      shortcuts,
+      failed,
+      unread,
+      unparted,
+    ],
+  );
 }

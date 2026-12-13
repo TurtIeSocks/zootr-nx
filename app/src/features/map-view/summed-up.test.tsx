@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type DevSets } from "@/bindings";
-import { SummedUp } from "@/features/map-view/summed";
 import { SHOWN } from "@/features/map-view/summed-shown";
+import { SummedUp } from "@/features/map-view/summed-up";
 import { useChecks } from "@/stores/checks";
 
 afterEach(() => {

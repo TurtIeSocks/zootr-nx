@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { Got, Row } from "@/bindings";
-import { CheckPin } from "@/features/map-view/pins";
+import { CheckPin } from "@/features/map-view/check-pin";
 import { iconUrl } from "@/features/tracker/icons";
 import { row } from "@/routes/checks/fixture";
 import { useItems } from "@/stores/items";

@@ -1,77 +1,15 @@
-import { Locate, LocateFixed, LocateOff } from "lucide-react";
 import { useEffect } from "react";
 import type { Here, MapState } from "@/bindings";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { LinkMark } from "@/features/map-view/pins";
-import { step, useMode } from "@/features/map-view/use-follow";
-import { levelOf, linkOn } from "@/lib/map/follow";
+import { LinkMark } from "@/features/map-view/link-mark";
+import { usePanel } from "@/features/map-view/panel-store";
+import { useMode } from "@/features/map-view/use-follow";
+import { linkOn } from "@/lib/map/follow";
 import { type Box, inside, type Level } from "@/lib/map/levels";
-
-/** What the button shows in each mode: its look, icon, name and tooltip. */
-const LOOKS = {
-  off: {
-    variant: "secondary",
-    Icon: Locate,
-    name: "Follow",
-    tip: "Follow Link",
-  },
-  following: {
-    variant: "default",
-    Icon: LocateFixed,
-    name: "Following",
-    tip: "Following Link. Click to stop",
-  },
-  on: {
-    variant: "selected",
-    Icon: Locate,
-    name: "Follow",
-    tip: "Back to Link",
-  },
-} as const;
 
 /** Where `level` draws Link's mark and which way it points, if at all. */
 function markOf(state: MapState, level: Level, here: Here) {
   const at = linkOn(state, level, here);
   return at && { x: at[0], z: at[1], yaw: here.yaw ?? 0 };
-}
-
-/** The Follow button for over the map, its state in its tooltip. */
-export function FollowButton() {
-  const store = usePanelStore();
-  const start = usePanel((s) => s.mode);
-  const mode = useMode(start);
-  const look = LOOKS[mode];
-  const lost = usePanel((s) => s.here === null) && mode !== "off";
-  const Icon = lost ? LocateOff : look.Icon;
-  const press = () => {
-    const { state, here } = store.getState();
-    step(start, { type: "button", level: here ? levelOf(state, here) : null });
-  };
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant={look.variant}
-          className="shadow-md"
-          aria-label={lost ? "No game" : look.name}
-          aria-pressed={mode === "following"}
-          onClick={press}
-        >
-          <Icon />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="left">
-        {lost ? "No game running" : look.tip}
-      </TooltipContent>
-    </Tooltip>
-  );
 }
 
 /** Props for {@link FollowedLink}. */

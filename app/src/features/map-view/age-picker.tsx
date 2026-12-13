@@ -1,36 +1,8 @@
-import type { MapState } from "@/bindings";
 import { Segmented } from "@/components/ui/segmented";
 import { GLASS } from "@/features/map-view/glass";
-import { areaOf, isDungeon, type Level } from "@/lib/map/levels";
+import type { PickerProps } from "@/features/map-view/picker-props";
+import { areaOf, isDungeon } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
-
-/** Props for {@link FloorPicker} and {@link AgePicker}. */
-interface PickerProps {
-  state: MapState;
-  level: Level;
-  onLevel: (level: Level) => void;
-}
-
-/** A dungeon's floors, the highest on top, as the game stacks them down
- * its map's left side. Nothing for one floor, or outside a dungeon. */
-export function FloorPicker({ state, level, onLevel }: PickerProps) {
-  const area = areaOf(state, level);
-  const floors =
-    area && isDungeon(area) ? (state.floors[area.pictures[0]] ?? []) : [];
-  if (floors.length < 2) return null;
-  return (
-    <Segmented
-      vertical
-      aria-label="Floor"
-      className={GLASS}
-      options={[...floors]
-        .reverse()
-        .map((f) => ({ id: f.label, label: f.label }))}
-      value={level.floor ?? ""}
-      onValueChange={(floor) => onLevel({ ...level, floor })}
-    />
-  );
-}
 
 /** Auto, child or adult: an area's map for that age, and only the checks
  * that age can get. Auto takes Link's age in the running game. On the world

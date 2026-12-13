@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type DevLogic } from "@/bindings";
+import { CheckPin } from "@/features/map-view/check-pin";
 import type { DevView } from "@/features/map-view/dev-view";
 import { LogicBanner } from "@/features/map-view/logic-banner";
 import { MapLayers } from "@/features/map-view/map-layers";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
-import { CheckPin } from "@/features/map-view/pins";
 import { RULE_LOOKS } from "@/features/map-view/rule-looks";
 import { row } from "@/routes/checks/fixture";
 
