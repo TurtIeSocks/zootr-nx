@@ -1,1 +1,1 @@
-export { LogsView } from "./logs-view";
+export { Logs } from "./logs";

@@ -36,6 +36,9 @@ const BADGES: Record<Level, "danger" | "gold" | "default"> = {
   debug: "default",
 };
 
+/** The levels Errors only hides. */
+const QUIET: Level[] = ["info", "warn"];
+
 /** The log the page shows: the app's, or in a run the run's. */
 const Source = createContext(useAppLog);
 
@@ -48,6 +51,53 @@ function useShown() {
   return useMemo(
     () => visible(lines, grep, hidden, dev),
     [lines, grep, hidden, dev],
+  );
+}
+
+/** The app's own log, live, or in a run the run's: what its file kept,
+ * then its new lines. */
+export function Logs() {
+  const run = useRoute((s) => s.run);
+  if (run === null) return <LogsOf run={false} />;
+  return <RunLogs key={run} run={run} />;
+}
+
+/** Follows run `run`'s log while the page shows it. */
+function RunLogs({ run }: { run: string }) {
+  useEffect(() => followRunLog(run), [run]);
+  return (
+    <Source.Provider value={useRunLog}>
+      <LogsOf run />
+    </Source.Provider>
+  );
+}
+
+/** The page over the log in {@link Source}. It reads nothing itself: only
+ * {@link LogLines} follows the lines. The app's log alone clears the
+ * sidebar's dot. */
+function LogsOf({ run }: { run: boolean }): ReactNode {
+  return (
+    <LogScope>
+      <LogPage
+        note={<FileNote run={run} />}
+        tools={
+          <>
+            <LogsGrep />
+            <div className="flex items-center gap-2 text-ink-muted text-xs">
+              <ErrorsSwitch />
+              Errors only
+            </div>
+            <LevelsMenu />
+            <LinesCopyButton<AppLog["lines"][number]> textOf={textOf} />
+            <LogsFileButton run={run} />
+          </>
+        }
+      >
+        {!run && <Attend />}
+        <LogsError />
+        <LogLines />
+      </LogPage>
+    </LogScope>
   );
 }
 
@@ -76,28 +126,23 @@ function LevelsMenu() {
   );
 }
 
-/** The levels Errors only hides. */
-const QUIET: Level[] = ["info", "warn"];
-
-/** A shortcut for hiding info and warn: on while both are hidden. */
-function ErrorsOnly() {
+/** The switch that hides info and warn: on while both are hidden.
+ * Subscribes to the hidden levels. */
+function ErrorsSwitch() {
   const [hidden, setHidden] = useUi.usePath("logs.hidden");
   const on = QUIET.every((l) => hidden.includes(l));
   return (
-    <div className="flex items-center gap-2 text-ink-muted text-xs">
-      <Switch
-        aria-label="Errors only"
-        checked={on}
-        onCheckedChange={(next) =>
-          setHidden(
-            next
-              ? [...hidden, ...QUIET.filter((l) => !hidden.includes(l))]
-              : hidden.filter((l) => !QUIET.includes(l)),
-          )
-        }
-      />
-      Errors only
-    </div>
+    <Switch
+      aria-label="Errors only"
+      checked={on}
+      onCheckedChange={(next) =>
+        setHidden(
+          next
+            ? [...hidden, ...QUIET.filter((l) => !hidden.includes(l))]
+            : hidden.filter((l) => !QUIET.includes(l)),
+        )
+      }
+    />
   );
 }
 
@@ -147,6 +192,23 @@ function LogsError() {
   return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
+/** The lines shown, in a box that follows new ones. */
+function LogLines() {
+  const shown = useShown();
+  const source = useContext(Source);
+  return (
+    <Tail
+      shown={shown}
+      next={() => source.getState().next}
+      empty="Nothing logged yet"
+    >
+      {shown.map((l) => (
+        <LogRow key={l.id} line={l} />
+      ))}
+    </Tail>
+  );
+}
+
 /** One line: when, how bad, and what. A cut-off line shows whole on
  * hover. Memoized, and it reads its own pick. */
 const LogRow = memo(function LogRow({
@@ -174,64 +236,3 @@ const LogRow = memo(function LogRow({
     </div>
   );
 });
-
-/** The app's own log, live, or in a run the run's: what its file kept,
- * then its new lines. */
-export function LogsView() {
-  const run = useRoute((s) => s.run);
-  if (run === null) return <Logs run={false} />;
-  return <RunLogs key={run} run={run} />;
-}
-
-/** Follows run `run`'s log while the page shows it. */
-function RunLogs({ run }: { run: string }) {
-  useEffect(() => followRunLog(run), [run]);
-  return (
-    <Source.Provider value={useRunLog}>
-      <Logs run />
-    </Source.Provider>
-  );
-}
-
-/** The page over the log in {@link Source}. It reads nothing itself: only
- * {@link LogLines} follows the lines. The app's log alone clears the
- * sidebar's dot. */
-function Logs({ run }: { run: boolean }): ReactNode {
-  return (
-    <LogScope>
-      <LogPage
-        note={<FileNote run={run} />}
-        tools={
-          <>
-            <LogsGrep />
-            <ErrorsOnly />
-            <LevelsMenu />
-            <LinesCopyButton<AppLog["lines"][number]> textOf={textOf} />
-            <LogsFileButton run={run} />
-          </>
-        }
-      >
-        {!run && <Attend />}
-        <LogsError />
-        <LogLines />
-      </LogPage>
-    </LogScope>
-  );
-}
-
-/** The lines shown, in a box that follows new ones. */
-function LogLines() {
-  const shown = useShown();
-  const source = useContext(Source);
-  return (
-    <Tail
-      shown={shown}
-      next={() => source.getState().next}
-      empty="Nothing logged yet"
-    >
-      {shown.map((l) => (
-        <LogRow key={l.id} line={l} />
-      ))}
-    </Tail>
-  );
-}

@@ -8,7 +8,7 @@ import { Colors } from "@/routes/settings/colors";
 import { DriftBar } from "@/routes/settings/drift-bar";
 import { GroupPage } from "@/routes/settings/group-page";
 import { LocationsPane } from "@/routes/settings/locations-pane";
-import { LogsView } from "@/routes/settings/logs";
+import { Logs } from "@/routes/settings/logs";
 import { ModsPane } from "@/routes/settings/mods-pane";
 import { PlandoPane } from "@/routes/settings/plando-pane";
 import { ScopeBanner } from "@/routes/settings/scope-banner";
@@ -18,7 +18,7 @@ import { useRuns } from "@/stores/runs";
 /** A settings group's page, or one of the app's panes, in the page frame. */
 export function Settings() {
   const section = useRoute((s) => s.section);
-  if (section === "logs") return <LogsView />;
+  if (section === "logs") return <Logs />;
   return (
     <Page wide={WIDE.has(section)}>
       {OWN.has(section) ? (

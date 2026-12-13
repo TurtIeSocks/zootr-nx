@@ -10,7 +10,7 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import type { AppLogState, Line } from "@/bindings";
 import { showInLogs, useAttention, useLogsDot } from "@/lib/logs/attention";
-import { LogsView } from "@/routes/settings/logs/logs-view";
+import { Logs as LogsView } from "@/routes/settings/logs/logs";
 import { init } from "@/stores/app-log";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
