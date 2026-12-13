@@ -68,7 +68,7 @@ function GiveCount() {
   return (
     <div className="flex h-8 shrink-0 items-center rounded-md border border-control-border bg-surface">
       <GhostIconButton
-        title="One fewer"
+        aria-label="One fewer"
         disabled={count <= 1}
         onClick={() => setCount(clamp(count - 1))}
       >
@@ -88,7 +88,7 @@ function GiveCount() {
         onBlur={() => setCleared(false)}
       />
       <GhostIconButton
-        title="One more"
+        aria-label="One more"
         disabled={count >= MAX_COUNT}
         onClick={() => setCount(clamp(count + 1))}
       >

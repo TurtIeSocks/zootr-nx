@@ -71,7 +71,11 @@ function ChipButton({ name, onClick }: { name: string; onClick: () => void }) {
   const can = useCanSend();
 
   return (
-    <GhostIconButton title={`Show ${name}`} disabled={!can} onClick={onClick}>
+    <GhostIconButton
+      aria-label={`Show ${name}`}
+      disabled={!can}
+      onClick={onClick}
+    >
       <X />
     </GhostIconButton>
   );

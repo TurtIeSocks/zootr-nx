@@ -92,7 +92,7 @@ function LiveButton() {
 
   return (
     <GhostIconButton
-      title="Refresh"
+      aria-label="Refresh"
       disabled={disabled}
       onClick={() => void readLive()}
     >

@@ -120,7 +120,7 @@ function HistoryButton() {
 
   return (
     <GhostIconButton
-      title={open ? "Hide the last results" : "Show the last results"}
+      aria-label={open ? "Hide the last results" : "Show the last results"}
       aria-expanded={open}
       disabled={disabled}
       onClick={() => setOpen(!open)}
