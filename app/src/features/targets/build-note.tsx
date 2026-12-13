@@ -45,6 +45,16 @@ function withHint(text: string, byHand: boolean) {
  * when it's built: a badge, Rebuild when it has a command, what's wrong,
  * and the rebuild's steps while it runs and after. */
 export function BuildNote({ name }: { name: string }) {
+  return (
+    <RequestProvider inline>
+      <BuildDetails name={name} />
+    </RequestProvider>
+  );
+}
+
+/** The status itself, for {@link BuildNote}, which keeps the rebuild's
+ * request through the build going away and coming back. */
+function BuildDetails({ name }: { name: string }) {
   const build = useBuild(name);
   const rebuilt = useSeeds((s) => s.rebuilt);
   if (!build) return null;
@@ -52,25 +62,23 @@ export function BuildNote({ name }: { name: string }) {
   const byHand =
     stale(build) && build.status.kind !== "unaccepted" && !build.command;
   return (
-    <RequestProvider inline>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Badge variant={variant}>{label}</Badge>
-          {build.command && <RebuildButton name={name} />}
-          <StopButton name={name} />
-        </div>
-        {build.text && (
-          <Callout
-            tone={build.status.kind === "refused" ? "danger" : "gold"}
-            icon={TriangleAlert}
-          >
-            <ErrorWords text={withHint(build.text, byHand)} />
-          </Callout>
-        )}
-        {rebuilt === name && <GenerateSteps />}
-        <RequestError />
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <Badge variant={variant}>{label}</Badge>
+        {build.command && <RebuildButton name={name} />}
+        <StopButton name={name} />
       </div>
-    </RequestProvider>
+      {build.text && (
+        <Callout
+          tone={build.status.kind === "refused" ? "danger" : "gold"}
+          icon={TriangleAlert}
+        >
+          <ErrorWords text={withHint(build.text, byHand)} />
+        </Callout>
+      )}
+      {rebuilt === name && <GenerateSteps />}
+      <RequestError />
+    </div>
   );
 }
 
