@@ -6,7 +6,7 @@ import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
 import { useConfig, useDevTools } from "@/stores/config";
-import { changeDraft, draftNow } from "@/stores/draft";
+import { changeDraft, draftNow, loadDraft, useLoadDraft } from "@/stores/draft";
 import { dropRoll, keepRoll, undoable, useRollUndo } from "@/stores/roll-undo";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -25,11 +25,13 @@ export function RandomizeButton() {
   const ap = useRuns(
     (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
   );
+  useLoadDraft(scope);
   const experimental = useDevTools();
   const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
   const off = busy || generating;
   const roll = () =>
     run(async () => {
+      if (scope !== null) await loadDraft(scope);
       const before = draftNow().settings;
       const patch = rollPatch({
         schema: useConfig.getState().schema,

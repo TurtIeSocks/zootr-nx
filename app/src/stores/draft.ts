@@ -116,15 +116,21 @@ export function useDraft<T>(select: (s: ConfigState) => T): T {
   return useDraftOf(runOf(useScope()), select);
 }
 
+/** Loads run `run`'s draft on mount without subscribing to it, so the
+ * caller never redraws on a draft edit. Null loads nothing. */
+export function useLoadDraft(run: string | null) {
+  useEffect(() => {
+    if (run !== null) void loadDraft(run).catch(() => {});
+  }, [run]);
+}
+
 /** {@link useDraft} for run `run`'s draft, or Global's with null, whatever
  * scope is around the component. */
 export function useDraftOf<T>(
   run: string | null,
   select: (s: ConfigState) => T,
 ): T {
-  useEffect(() => {
-    if (run !== null) void loadDraft(run).catch(() => {});
-  }, [run]);
+  useLoadDraft(run);
   // Both stores are read inside the subscription, so the caller redraws
   // only when what it selected changes, not on every write to a run's
   // draft. Global has no draft of its own: a run's draft changing never
