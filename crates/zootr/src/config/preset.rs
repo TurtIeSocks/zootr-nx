@@ -206,6 +206,7 @@ mod tests {
             }),
             game: Some("FakeHost".into()),
             release: Some(Release::V100),
+            harness: false,
         };
         let json = serde_json::to_value(&full).unwrap();
         let keys = |v: &serde_json::Value| -> Vec<String> {

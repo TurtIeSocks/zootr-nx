@@ -88,6 +88,7 @@ enum Command {
 }
 
 fn main() -> Result<()> {
+    zootr::config::Side::Harness.take();
     match Cli::parse().command {
         Command::Serve {
             starts,

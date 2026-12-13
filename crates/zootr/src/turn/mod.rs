@@ -213,23 +213,27 @@ const LOOK: std::time::Duration = std::time::Duration::from_millis(500);
 const LAUNCH: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// The maintainer pressed Play: take this machine's game in the queue at
-/// once, and give it back once `running` says the game quit. Does nothing
-/// without a queue, and the queue not answering never stops Play.
-pub fn plays(turn: TurnConfig, running: impl FnMut() -> bool + Send + 'static) {
+/// once, and give it back once `running` says the game quit, on the
+/// returned thread. Does nothing without a queue, and the queue not
+/// answering never stops Play.
+pub fn plays(
+    turn: TurnConfig,
+    running: impl FnMut() -> bool + Send + 'static,
+) -> Option<std::thread::JoinHandle<()>> {
     if !turn.remote() || turn.here.is_empty() {
-        return;
+        return None;
     }
     let game = turn.here.clone();
     if let Err(e) = turn.ask(Ask::Take { game: game.clone() }) {
         eprintln!("taking {game} in the turn queue: {e:#}");
-        return;
+        return None;
     }
-    std::thread::spawn(move || {
+    Some(std::thread::spawn(move || {
         quits(running);
         if let Err(e) = turn.ask(Ask::Leave { game }) {
             eprintln!("giving the game back to the turn queue: {e:#}");
         }
-    });
+    }))
 }
 
 /// Returns once the game came up and quit, or never came up within two

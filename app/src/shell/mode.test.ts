@@ -10,7 +10,8 @@ const ready = runRow({}, { state: "ready" });
 test("the sidebar's mode follows the run's state and kind", () => {
   expect(modeOf(null, undefined)).toBe("outside");
   expect(modeOf("fake-run", runRow())).toBe("unstarted");
-  expect(modeOf("fake-run", ready)).toBe("unstarted");
+  // Generated, not played: its tracker beside its settings.
+  expect(modeOf("fake-run", ready)).toBe("ready");
   expect(modeOf("fake-run", started)).toBe("started");
   expect(modeOf("fake-run", runRow({ kind: { type: "ap", file: "" } }))).toBe(
     "ap-unstarted",
@@ -22,11 +23,20 @@ test("the sidebar's mode follows the run's state and kind", () => {
       runRow({ kind: { type: "ap", file: "" } }, { state: "started" }),
     ),
   ).toBe("started");
+  // An AP run's slot file is its seed: no tracker until it's played.
+  expect(
+    modeOf(
+      "fake-run",
+      runRow({ kind: { type: "ap", file: "" } }, { state: "ready" }),
+    ),
+  ).toBe("ap-unstarted");
   // Not read yet.
   expect(modeOf("fake-run", undefined)).toBe("unstarted");
 });
 
 test("each mode lists its own Settings pages", () => {
+  expect(lists("ready", "Shuffles")).toBe(true);
+  expect(lists("ready", "colors")).toBe(true);
   expect(lists("outside", "Shuffles")).toBe(true);
   expect(lists("outside", "targets")).toBe(true);
   expect(lists("unstarted", "Shuffles")).toBe(true);

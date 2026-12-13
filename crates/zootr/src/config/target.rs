@@ -89,6 +89,10 @@ pub struct Target {
     /// (a game that picks its patch by the build IDs in the file names).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<Release>,
+    /// The play harness's own game: agents launch and install only here,
+    /// and the app never makes a run on it ([`Side`](super::Side)).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub harness: bool,
 }
 
 impl Target {
@@ -259,7 +263,7 @@ impl Target {
 pub const HARNESS: (&str, &str) = ("ZOOTR_HARNESS", "1");
 
 /// What an env or harness line names for the run's save folder.
-const SAVE: &str = "{save}";
+pub(super) const SAVE: &str = "{save}";
 
 /// `env` with `{save}` filled in by `save`, or the lines naming it left out
 /// when there's none.

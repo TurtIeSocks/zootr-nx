@@ -53,6 +53,9 @@ pub use seed::shuffle_command;
 
 pub fn run() -> Result<()> {
     crate::logging::to_stderr();
+    // Agents run the CLI: it plays and installs on the harness's games,
+    // never the maintainer's (`shuffle --hand` alone takes hers).
+    zootr::config::Side::Harness.take();
     let cli = Cli::parse();
     let path = || -> Result<PathBuf> {
         Ok(match cli.game.clone() {

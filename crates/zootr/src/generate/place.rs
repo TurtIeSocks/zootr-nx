@@ -327,6 +327,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         }
     }
 

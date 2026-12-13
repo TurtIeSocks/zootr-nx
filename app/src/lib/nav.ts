@@ -110,7 +110,8 @@ export const groupIcon = (group: string) => GROUP_ICONS[group] ?? Settings2;
 
 /** What the sidebar shows: outside every run, or inside one by its state
  * and kind. */
-export type Mode = "outside" | "unstarted" | "ap-unstarted" | "started";
+export type Mode =
+  "outside" | "unstarted" | "ready" | "ap-unstarted" | "started";
 
 /** One sidebar item: a tab (the Playthroughs page is Play outside a run),
  * an own pane, every schema group, or a hairline between two runs of items. */
@@ -152,6 +153,14 @@ export const SIDEBAR: Record<Mode, Block[]> = {
     { title: "App", entries: own("settings", "targets", "logs") },
   ],
   unstarted: [
+    { title: "Settings", entries: RANDOMIZER },
+    { title: "Cosmetics", entries: COSMETICS },
+    { entries: LOGS },
+  ],
+  // Generated, not played: its seed's tracker from a new file, and its
+  // settings still open to change before Generate again.
+  ready: [
+    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
     { title: "Settings", entries: RANDOMIZER },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },

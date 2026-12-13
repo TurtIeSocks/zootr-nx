@@ -1,9 +1,9 @@
-//! Test runs: a seed the CLI installs onto this machine's own game also
-//! becomes a run, shown only with developer tools on.
+//! Test runs: a seed `zootr shuffle --hand` installs onto one of the
+//! maintainer's games becomes a run she plays from the app.
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context, Result, ensure};
 
 use super::migrate::{adopted, taking};
 use super::{Kind, Playthrough, Runs};
@@ -38,16 +38,26 @@ impl Runs {
     }
 }
 
-/// Makes a test run for History entry `seed`, which the CLI just installed
-/// ([`Runs::add_test`]). Nothing for a slot's game: runs are this
-/// machine's own.
-pub fn record_test(seed: u32, file: Option<&Path>) -> Result<()> {
+/// The run for History entry `seed`, which `zootr shuffle --hand` just
+/// installed onto one of the maintainer's games: a test run
+/// ([`Runs::add_test`]), or the run that has it already. Refused on a
+/// slot: runs are this machine's own.
+pub fn hand_run(seed: u32, file: Option<&Path>) -> Result<String> {
     let config = Config::load()?;
-    if crate::turn::slot(&config.turn).is_some() {
-        return Ok(());
-    }
+    ensure!(
+        crate::turn::slot(&config.turn).is_none(),
+        "a slot's game has no runs: hand a seed over on this machine's own game"
+    );
     let history = History::load()?;
-    Runs::edit(|runs| runs.add_test(&config, &history, seed, file).map(drop))
+    Runs::edit(|runs| {
+        if let Some(run) = runs.add_test(&config, &history, seed, file)? {
+            return Ok(run.id.clone());
+        }
+        (runs.runs.iter())
+            .find(|r| r.seed_id() == Some(seed))
+            .map(|r| r.id.clone())
+            .context("no game the app plays takes this seed's build")
+    })
 }
 
 #[cfg(test)]

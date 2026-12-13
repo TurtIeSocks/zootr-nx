@@ -3,10 +3,12 @@
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Result, bail, ensure};
 
 use super::args::{Install, Shuffle};
+use crate::config::{Config, Side, Target};
 use crate::history::Label;
+use crate::playthroughs::{self, Runs};
 use crate::progress::{self, Run};
 use crate::settings::Settings;
 use crate::{generate, presets, settings, starting};
@@ -117,6 +119,10 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
 }
 
 pub(super) fn shuffle(game: &Path, args: Shuffle) -> Result<()> {
+    ensure!(
+        !(args.install.hand && args.again > 0),
+        "--hand hands over one seed: leave --again off"
+    );
     let first = args.asked.seed.unwrap_or_else(generate::time_seed);
     for seed in first..=first.saturating_add(args.again) {
         let extras = args.asked.styled(seed)?;
@@ -140,7 +146,7 @@ pub(super) fn ap_open(game: &Path, file: &Path, args: Install) -> Result<()> {
 }
 
 /// Builds the seed and installs it, or writes `--mod-dir`, then records it.
-/// An install also makes it a test run, an Archipelago one of `file`.
+/// With `--hand`, onto the maintainer's game and played there ([`hand`]).
 fn install(
     game: &Path,
     seed: u64,
@@ -149,6 +155,11 @@ fn install(
     args: Install,
     file: Option<&Path>,
 ) -> Result<()> {
+    if args.hand {
+        crate::turn::hold(&crate::turn::session())?;
+        // The one command that takes her side: every load from here on.
+        Side::Player.take();
+    }
     let label = Label {
         name: args.name.clone(),
         note: args.note.clone(),
@@ -158,12 +169,38 @@ fn install(
         generate::place_warned(game, seed, settings, extras, label, args.to(), run)?;
     behind.iter().for_each(|line| eprintln!("{line}"));
     println!("{placed}");
-    if let Some(id) = placed.history.filter(|_| placed.installed)
-        && let Err(e) = crate::playthroughs::record_test(id, file)
-    {
-        eprintln!("Couldn't make it a test run: {e:#}");
+    if let Some(e) = placed.unrecorded {
+        return Err(e);
     }
-    placed.unrecorded.map_or(Ok(()), Err)
+    match (args.hand, placed.history.filter(|_| placed.installed)) {
+        (false, _) => Ok(()),
+        (true, Some(id)) => hand(id, file),
+        (true, None) => bail!("not installed, so not handed over"),
+    }
+}
+
+/// `--hand`: plays History entry `seed`, just installed, on the
+/// maintainer's game as her Play does, then waits for the game to quit
+/// and copies its save back to the run, as the app's watch would.
+fn hand(seed: u32, file: Option<&Path>) -> Result<()> {
+    let id = playthroughs::hand_run(seed, file)?;
+    let opened = playthroughs::play(&id, || Ok(()), || ())?;
+    println!(
+        "{} is open on {}, and the game is the maintainer's now",
+        opened.run.name, opened.target.name
+    );
+    crate::turn::quits(|| opened.target.game_up());
+    drop(opened.launching);
+    let config = Config::load()?;
+    Runs::edit(|runs| runs.returned(&config, &id, Target::running))?;
+    if let Some(queue) = opened.queue {
+        let _ = queue.join();
+    }
+    println!(
+        "The game quit: {}'s save is back in its run",
+        opened.run.name
+    );
+    Ok(())
 }
 
 #[cfg(test)]

@@ -72,6 +72,11 @@ impl SettingsFile {
         self.rewrite(&keys, add)
     }
 
+    /// Every line, filled in for a mod in `mod_dir` and `control`.
+    pub(super) fn lines_for(&self, mod_dir: &Path, control: Option<&Path>) -> Result<Vec<String>> {
+        self.filled(mod_dir, control, |_| true)
+    }
+
     /// The lines `keep` passes, with `{romfs}`, `{cheats}` and `{control}`
     /// filled in.
     fn filled(

@@ -270,6 +270,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let line = SettingsFile {
             file: env.clone(),
@@ -306,6 +307,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let targets = [
             target("a", "m1", false),
@@ -349,6 +351,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let targets = [target("a"), target("b")];
         let (run, v111) = (Run::silent(), Release::V111);
@@ -401,6 +404,7 @@ mod tests {
             rebuild: None,
             game: None,
             release,
+            harness: false,
         };
         let targets = [
             target("base", Some(Release::V100)),
@@ -444,6 +448,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         use crate::game::Release;
         use crate::patch::Hook;
@@ -529,6 +534,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         };
         let targets = [target("a"), target("b")];
         let fresh = || {

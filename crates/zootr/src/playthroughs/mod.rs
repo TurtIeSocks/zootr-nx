@@ -15,6 +15,7 @@
 //! ```
 
 mod exports;
+mod launch;
 mod loans;
 mod migrate;
 mod playing;
@@ -39,6 +40,7 @@ use serde_json::Value;
 use crate::config::{Config, Draft, Target};
 use crate::history::{History, Summary};
 
+pub use launch::{Opened, play};
 pub use playing::{Holds, stamp_of};
 pub use progress::{PLAY_TIME, Progress, progress};
 pub use scope::Scope;
@@ -48,7 +50,7 @@ pub use snapshots::{Snapshot, Why};
 use store::INDEX;
 pub use store::dir;
 pub(crate) use store::held_beside;
-pub use tested::record_test;
+pub use tested::hand_run;
 
 /// The log of a run's own lines, in its logs folder.
 pub const APP_LOG: &str = "app.log";
@@ -107,7 +109,8 @@ pub struct Playthrough {
     /// Its save folder: `<id>/save` beside the index, or a target's own
     /// save folder for the run migrated from its installed seed.
     pub save: PathBuf,
-    /// Made by the CLI, shown only with developer tools on.
+    /// Handed over by `zootr shuffle --hand`, likely a branch's build:
+    /// Continue keeps any build of its seed ([`crate::generate::keeps`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub test: bool,
     /// Fields a newer build wrote, kept for it.
@@ -196,18 +199,6 @@ pub struct Runs {
     foreign: Vec<Value>,
     /// The index's fields this build doesn't know.
     other: serde_json::Map<String, Value>,
-}
-
-/// [`Runs::vacate`] on the runs this machine's app keeps, when it keeps
-/// any.
-pub fn vacate(target: &Target) -> Result<()> {
-    let dir = store::dir()?;
-    if !dir.join(INDEX).exists() {
-        return Ok(());
-    }
-    let _held = store::hold(&dir)?;
-    let mut runs = Runs::load_from(&dir)?;
-    runs.vacate(&Config::load()?, target, &History::load()?)
 }
 
 impl Runs {

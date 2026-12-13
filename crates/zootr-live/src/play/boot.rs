@@ -193,8 +193,6 @@ fn launch(input: &mut impl Input, target: &Target, save: Option<&Path>) -> Resul
             );
             let to = (target.save_dir.as_ref())
                 .with_context(|| format!("{} has no save folder to restore into", target.name))?;
-            crate::playthroughs::vacate(target)
-                .context("giving the save folder back to its run")?;
             kept::restore(from, to).context("restoring the save")?;
             input.launch(None)
         }
@@ -387,6 +385,7 @@ mod tests {
             rebuild: None,
             game: None,
             release: None,
+            harness: false,
         }
     }
 

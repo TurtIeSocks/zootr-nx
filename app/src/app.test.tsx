@@ -219,6 +219,7 @@ const titles = () =>
 
 const GROUPS = ["General", "Cutscenes"];
 const COSMETICS = ["Colors", "Audio"];
+const TRACKER = ["Checks", "Map", "Items", "Timeline", "Live", "Spoiler Log"];
 
 /** The sidebar's items in order, its hairlines marked, then the group
  * titles. Reads the nav and nothing of the foot. */
@@ -257,11 +258,12 @@ test("Defaults' hairline sits between the randomizer pages and Colors", () => {
   ]);
 });
 
-test("a run not started lists its settings, with the run as the way to Play", () => {
+test("a ready run lists its tracker and its settings, with the run as the way to Play", () => {
   sidebar(run("ready", { name: "Ganon's Gauntlet" }));
   expect(labels()).toEqual([
     "Playthroughs",
     "Ganon's GauntletReady to play · Emu 1.1.1",
+    ...TRACKER,
     ...GROUPS,
     "Plando",
     "Locations",
@@ -269,7 +271,7 @@ test("a run not started lists its settings, with the run as the way to Play", ()
     ...COSMETICS,
     "Logs",
   ]);
-  expect(titles()).toEqual(["Settings", "Cosmetics"]);
+  expect(titles()).toEqual(["Tracker", "Settings", "Cosmetics"]);
   // The way back is first, and the run's item has no separate Play beside it.
   expect(nav().queryByRole("button", { name: /^Play$/ })).toBeNull();
   expect(labels().at(-1)).toBe("Logs");

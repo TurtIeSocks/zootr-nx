@@ -13,7 +13,8 @@ import type { Route } from "@/stores/route";
 export function modeOf(run: string | null, row: RunRow | undefined): Mode {
   if (run === null) return "outside";
   if (row?.state === "started") return "started";
-  return row?.run.kind.type === "ap" ? "ap-unstarted" : "unstarted";
+  if (row?.run.kind.type === "ap") return "ap-unstarted";
+  return row?.state === "ready" ? "ready" : "unstarted";
 }
 
 /** Whether `mode`'s sidebar lists the Settings page `section`. */
