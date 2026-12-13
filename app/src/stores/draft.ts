@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import { dotPath } from "zustand-dot";
 import type { Scope } from "@/bindings";
 import { commands, type Draft } from "@/bindings";
 import { call } from "@/lib/api";
@@ -40,7 +41,9 @@ interface RunDrafts {
 }
 
 /** The runs' drafts, as the backend last held them. */
-export const useRunDrafts = create<RunDrafts>()(() => ({ drafts: {} }));
+export const useRunDrafts = create<RunDrafts>()(
+  dotPath((): RunDrafts => ({ drafts: {} })),
+);
 
 const reading = new Map<string, Promise<FullDraft>>();
 
@@ -53,9 +56,7 @@ export function loadDraft(id: string): Promise<FullDraft> {
     read = call(commands.runDraft(id))
       .then((d) => {
         const draft = fullDraft(d);
-        useRunDrafts.setState((s) => ({
-          drafts: { ...s.drafts, [id]: draft },
-        }));
+        useRunDrafts.setPath(`drafts.${id}`, draft);
         return draft;
       })
       .finally(() => reading.delete(id));
@@ -71,7 +72,7 @@ export async function refreshDraft(id: string) {
   const read = await commands.runDraft(id);
   if (read.status !== "ok") return;
   const draft = fullDraft(read.data);
-  useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+  useRunDrafts.setPath(`drafts.${id}`, draft);
 }
 
 /** Drops what is kept of run `id`'s draft, so the next read asks again. */
@@ -121,7 +122,8 @@ export function useDraftOf<T>(
   run: string | null,
   select: (s: ConfigState) => T,
 ): T {
-  const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
+  // Global has no draft of its own, and no run has an empty id.
+  const [draft] = useRunDrafts.usePath(`drafts.${run ?? ""}`);
   useEffect(() => {
     if (run !== null) void loadDraft(run).catch(() => {});
   }, [run]);
@@ -168,7 +170,7 @@ export function saveDraft(
     if (Object.keys(mine).length > 0) {
       const draft = { ...before, ...mine } as FullDraft;
       await call(commands.runSaveDraft(id, draft));
-      useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+      useRunDrafts.setPath(`drafts.${id}`, draft);
     }
     return Object.keys(rest).length > 0
       ? saveConfig(rest as Partial<FullConfig>)
