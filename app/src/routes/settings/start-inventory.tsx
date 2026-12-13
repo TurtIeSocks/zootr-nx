@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type PropsWithChildren, use, useMemo } from "react";
 import {
   commands,
   type Intent,
@@ -19,6 +19,7 @@ import {
   withForced,
 } from "@/lib/settings";
 import { useLoad } from "@/lib/use-load";
+import { ArsenalContext } from "@/routes/settings/arsenal-context";
 import { LockedBy } from "@/routes/settings/locked-by";
 import { useConfig } from "@/stores/config";
 import { changeDraft, draftNow, useDraft } from "@/stores/draft";
@@ -82,19 +83,42 @@ const saveStart = async (def: SettingDef, next: Start) => {
  * own path shows held and locked, naming the setting, and stays out of the
  * setting's count. */
 export function StartInventory({ def }: StartInventoryProps) {
+  return (
+    <ArsenalProvider def={def}>
+      <StartGrid def={def} />
+    </ArsenalProvider>
+  );
+}
+
+/** Loads the full arsenal over the setting's start, as the grid loads its
+ * items: at the same moment, whatever the grid shows meanwhile. Subscribes
+ * to the draft's settings. */
+function ArsenalProvider({
+  def,
+  children,
+}: StartInventoryProps & PropsWithChildren) {
+  const settings = useDraft((s) => s.config.settings);
+  const value = settings[def.id];
+  const start = useMemo(
+    () => startOf(def, value === undefined ? {} : { [def.id]: value }),
+    [def, value],
+  );
+  const arming = useMemo(() => ({ start, settings }), [start, settings]);
+  const armed = useLoad(withArsenal, arming);
+  return <ArsenalContext value={{ start, armed }}>{children}</ArsenalContext>;
+}
+
+/** The grid itself, once its items load. Subscribes to the draft's
+ * settings and the schema. */
+function StartGrid({ def }: StartInventoryProps) {
   const settings = useDraft((s) => s.config.settings);
   const schema = useConfig((s) => s.schema);
-  const value = settings[def.id];
+  const { start } = use(ArsenalContext);
   const forcers = useMemo(
     () => startForcers(schema, settings),
     [schema, settings],
   );
   const givers = useMemo(() => giversOf(schema, settings), [schema, settings]);
-  /** The setting's own words, without what other settings force. */
-  const start = useMemo(
-    () => startOf(def, value === undefined ? {} : { [def.id]: value }),
-    [def, value],
-  );
   const load = useMemo(
     () => ({
       start: withForced(
@@ -134,17 +158,10 @@ export function StartInventory({ def }: StartInventoryProps) {
   );
 }
 
-/** The grid's All and None. Subscribes to the draft's settings, and loads
- * what the full arsenal would be, to say whether All would change any. */
+/** The grid's All and None, whether All would change any of its cells.
+ * Reads the arsenal loaded for the grid. */
 function InventoryAllNone({ def }: StartInventoryProps) {
-  const settings = useDraft((s) => s.config.settings);
-  const value = settings[def.id];
-  const start = useMemo(
-    () => startOf(def, value === undefined ? {} : { [def.id]: value }),
-    [def, value],
-  );
-  const arming = useMemo(() => ({ start, settings }), [start, settings]);
-  const armed = useLoad(withArsenal, arming);
+  const { start, armed } = use(ArsenalContext);
   return (
     <AllNone
       of={def.label}
