@@ -6,8 +6,9 @@ import { RequestProvider } from "@/lib/request-provider";
 import { RandomizeButton } from "@/settings/randomize-button";
 import { PaneResetButton } from "@/settings/reset-button";
 import {
-  type Card,
-  useCards,
+  changeCard,
+  dropTargetsDraft,
+  useCardKeys,
   useTargetsEdited,
 } from "@/settings/targets-cards";
 import { useConfig } from "@/stores/config";
@@ -34,7 +35,10 @@ beforeEach(() => {
   useConfig.setPath("config", full({}));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  dropTargetsDraft();
+});
 
 const edit = (settings: Record<string, boolean>) =>
   act(() => useConfig.setPath("config.settings", settings));
@@ -69,13 +73,12 @@ const target = (name: string): Target => ({
   mod_dir: "mods",
 });
 
-/** Sets the targets' cards, as the form does. */
-let set: (update: (cards: Card[]) => Card[]) => void = () => {};
+/** The cards' keys, as the form reads them. */
+let keys: string[] = [];
 
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Form() {
-  const [targets] = useConfig.usePath("config.targets");
-  [, set] = useCards(targets);
+  keys = useCardKeys();
   return null;
 }
 
@@ -95,9 +98,7 @@ test("an edit to a target card draws the sidebar's edited flag only when it flip
     </>,
   );
   const rename = (name: string) =>
-    act(() =>
-      set((cards) => cards.map((c) => ({ ...c, draft: { ...c.draft, name } }))),
-    );
+    act(() => changeCard(keys[0] as string, { name }));
   rename("Main 1");
   expect(view.container.textContent).toBe("true");
   const before = draws.edited;
