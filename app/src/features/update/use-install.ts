@@ -55,10 +55,30 @@ export async function startInstall() {
 export const failedInstall = (error: string) =>
   `The update didn't install. Try again, or download it from the release page\n\n${error}`;
 
-/** Starts the install and keeps a failure for the card to show inline. */
+/** How many cards are open to show a failure. */
+let cards = 0;
+
+/** Marks a card open while it shows, with no failure from before it
+ * opened, and none left behind when it closes. */
+export function useCardOpen() {
+  useEffect(() => {
+    cards++;
+    useUpdate.setPath("error", null);
+    return () => {
+      cards--;
+      useUpdate.setPath("error", null);
+    };
+  }, []);
+}
+
+/** Starts the install and keeps a failure for the card to show inline. A
+ * card closed by then has no room for it: it's a toast. */
 export function installInCard() {
   useUpdate.setPath("error", null);
-  startInstall().catch((e: unknown) => useUpdate.setPath("error", message(e)));
+  startInstall().catch((e: unknown) => {
+    if (cards > 0) useUpdate.setPath("error", message(e));
+    else toast.error(failedInstall(message(e)));
+  });
 }
 
 /** Starts the install from a Restart that has no room for its error

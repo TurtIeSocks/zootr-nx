@@ -166,3 +166,33 @@ test("strict mode asks the updater once, and a failed install frees the button",
   await act(async () => fail("signature mismatch"));
   expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy();
 });
+
+test("a failure after the card closed toasts and isn't there when it opens again", async () => {
+  let fail: (e: string) => void = () => {};
+  vi.mocked(install).mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+  );
+  const first = render(<ReleaseCard release={RELEASE} />);
+  const keep = renderHook(() => useRestart("0.2.0"));
+  await act(async () => {});
+  fireEvent.click(screen.getByRole("button", { name: "Install & Restart" }));
+  first.unmount();
+  await act(async () => fail("signature mismatch"));
+  expect(toasts().map((t) => t.text)).toEqual([
+    expect.stringContaining("The update didn't install"),
+  ]);
+  render(<ReleaseCard release={RELEASE} />);
+  await act(async () => {});
+  expect(screen.queryByText(/The update didn't install/)).toBeNull();
+  keep.unmount();
+});
+
+test("a card that opens never shows a failure from before it opened", async () => {
+  useUpdate.setState({ error: "old failure" });
+  render(<ReleaseCard release={RELEASE} />);
+  await act(async () => {});
+  expect(screen.queryByText(/The update didn't install/)).toBeNull();
+});

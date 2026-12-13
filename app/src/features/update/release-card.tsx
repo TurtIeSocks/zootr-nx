@@ -1,5 +1,4 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect } from "react";
 import { GhostButton } from "@/components/buttons/ghost";
 import { Callout, InlineError } from "@/components/callout";
 import { Tip } from "@/components/tip";
@@ -9,6 +8,7 @@ import { ReleaseLink } from "@/features/update/release-link";
 import {
   failedInstall,
   installInCard,
+  useCardOpen,
   useOffer,
 } from "@/features/update/use-install";
 import { CLOSE_GAME } from "@/lib/config";
@@ -114,7 +114,7 @@ function InstallStatus() {
  * Subscribes to the failure. */
 function InstallError() {
   const error = useUpdate((s) => s.error);
-  useEffect(() => () => useUpdate.setPath("error", null), []);
+  useCardOpen();
   return <InlineError error={error ? failedInstall(error) : undefined} />;
 }
 
