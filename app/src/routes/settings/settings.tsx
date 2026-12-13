@@ -3,7 +3,7 @@ import { Page } from "@/components/page-header";
 import { TargetsPane } from "@/features/targets";
 import { RequestProvider } from "@/lib/request-provider";
 import { AppSettings } from "@/routes/settings/app-settings";
-import { AudioPane } from "@/routes/settings/audio";
+import { Audio } from "@/routes/settings/audio";
 import { ColorsPane } from "@/routes/settings/colors";
 import { DriftBar } from "@/routes/settings/drift-bar";
 import { GroupPage } from "@/routes/settings/group-page";
@@ -84,7 +84,7 @@ const PANES: Partial<Record<string, ReactNode>> = {
   locations: <LocationsPane />,
   mods: <ModsPane />,
   colors: <ColorsPane />,
-  audio: <AudioPane />,
+  audio: <Audio />,
 };
 
 /** Props for {@link Group}. */
