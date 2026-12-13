@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -14,7 +15,22 @@ import { row } from "@/routes/checks/fixture";
 import { MapTab } from "@/routes/map/map-tab";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
+
+/** How often the page's frame drew: it draws with the tab's own
+ * component, which a map error must leave alone. */
+const drawn = vi.hoisted(() => ({ frames: 0 }));
+vi.mock("@/components/page-header", async (original) => {
+  const real = await original<typeof import("@/components/page-header")>();
+  return {
+    ...real,
+    PanelPage: (props: React.ComponentProps<typeof real.PanelPage>) => {
+      drawn.frames++;
+      return real.PanelPage(props);
+    },
+  };
+});
 
 /** Link's age in the mocked game. */
 const game = vi.hoisted(() => ({ child: true, at: [5, 0, 7] }));
@@ -84,6 +100,7 @@ vi.mock("@/bindings", () => ({
 
 afterEach(() => {
   cleanup();
+  useMap.setState({ error: undefined });
   useUi.setPath("checks.filter", "all");
   useUi.setPath("mapDev", false);
   useConfig.setPath("config.dev_tools", false);
@@ -676,4 +693,12 @@ test("the list beside the map has this map's checks, then those off it", async (
   expect(list.getByRole("heading", { name: "On the map (1)" })).toBeTruthy();
   // No check off the map matches: its section goes.
   expect(list.queryByRole("list", { name: "Not on the map" })).toBeNull();
+});
+
+test("a map error leaves the page's frame alone", async () => {
+  await open();
+  const before = drawn.frames;
+  act(() => useMap.setState({ error: "Fake map failure" }));
+  expect(await screen.findByText(/Fake map failure/)).toBeTruthy();
+  expect(drawn.frames).toBe(before);
 });
