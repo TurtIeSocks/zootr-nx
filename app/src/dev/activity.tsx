@@ -55,7 +55,10 @@ function EntryIcon({ entry }: { entry: Entry }) {
 }
 
 function ErrorGate({ children }: React.PropsWithChildren) {
-  const failed = useDev((s) => !s.activity.running && !s.activity.log[0]?.ok);
+  const failed = useDev((s) => {
+    const last = s.activity.log.at(0);
+    return !s.activity.running && last && !last.ok;
+  });
 
   return (
     <div
