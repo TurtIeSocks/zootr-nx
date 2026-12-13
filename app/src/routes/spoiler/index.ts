@@ -1,1 +1,1 @@
-export { SpoilerView } from "./spoiler-view";
+export { Spoiler } from "./spoiler";
