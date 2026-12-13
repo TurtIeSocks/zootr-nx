@@ -3,7 +3,7 @@ import { act } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PaletteView } from "@/bindings";
 import { full } from "@/lib/config";
-import { ColorsPane } from "@/routes/settings/colors/colors-pane";
+import { Colors as ColorsPane } from "@/routes/settings/colors/colors";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 

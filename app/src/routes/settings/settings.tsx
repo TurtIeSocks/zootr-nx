@@ -4,7 +4,7 @@ import { TargetsPane } from "@/features/targets";
 import { RequestProvider } from "@/lib/request-provider";
 import { AppSettings } from "@/routes/settings/app-settings";
 import { Audio } from "@/routes/settings/audio";
-import { ColorsPane } from "@/routes/settings/colors";
+import { Colors } from "@/routes/settings/colors";
 import { DriftBar } from "@/routes/settings/drift-bar";
 import { GroupPage } from "@/routes/settings/group-page";
 import { LocationsPane } from "@/routes/settings/locations-pane";
@@ -83,7 +83,7 @@ const PANES: Partial<Record<string, ReactNode>> = {
   plando: <PlandoPane />,
   locations: <LocationsPane />,
   mods: <ModsPane />,
-  colors: <ColorsPane />,
+  colors: <Colors />,
   audio: <Audio />,
 };
 

@@ -5,7 +5,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { PaletteView, Picked } from "@/bindings";
 import { TipButton } from "@/components/tip-button";
 import { Segmented } from "@/components/ui/segmented";
-import { DrawFailed } from "@/routes/settings/colors/loading";
+import { DrawFailed } from "@/routes/settings/colors/draw-failed";
 import { useUi } from "@/stores/ui";
 import {
   drop,
