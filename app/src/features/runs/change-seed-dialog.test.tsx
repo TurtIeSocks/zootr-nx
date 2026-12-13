@@ -133,6 +133,32 @@ test("a share string shows what it holds and is sent whole", async () => {
   );
 });
 
+test("a share string is read once, and the button waits for that read", async () => {
+  spyReroll();
+  let answer: (v: unknown) => void = () => {};
+  const read = vi.spyOn(commands, "shareSettings").mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve as (v: unknown) => void;
+      }),
+  );
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Share string/ }), {
+    target: { value: "ZR2-FAKE" },
+  });
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  act(() =>
+    answer({
+      status: "ok",
+      data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+    }),
+  );
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
 test("it waits while the run's game runs, and says to close it", () => {
   act(() =>
     useSeeds.setPath("status", {

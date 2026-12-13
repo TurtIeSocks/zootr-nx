@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Field } from "@/components/field";
 import { Input } from "@/components/ui/input";
-import type { SeedRead } from "@/features/runs/seed-read";
+import { readShare, seedReadOf, useShareRead } from "@/features/runs/seed-read";
 import { changesFromBase, changeWords } from "@/features/runs/source-counts";
 import { count } from "@/lib/format";
 import { useConfig } from "@/stores/config";
@@ -10,7 +10,6 @@ import { useConfig } from "@/stores/config";
 interface SeedEntryProps {
   value: string;
   onChange: (text: string) => void;
-  read: SeedRead;
   /** What a seed number alone keeps, said under it: where its settings
    * come from. */
   numberNote: string;
@@ -19,13 +18,9 @@ interface SeedEntryProps {
 /** A box for a share string or a seed number, with what it holds under
  * it: a share string's seed, how many settings it changes and how many
  * checks it pins; a number's settings. */
-export function SeedEntry({
-  value,
-  onChange,
-  read,
-  numberNote,
-}: SeedEntryProps) {
+export function SeedEntry({ value, onChange, numberNote }: SeedEntryProps) {
   const id = useId();
+  const read = seedReadOf(value, useShareRead(value));
   const schema = useConfig((s) => s.schema);
   const changes =
     read.kind === "code"
@@ -58,7 +53,10 @@ export function SeedEntry({
         className="font-mono"
         placeholder="ZR2-… or a whole number"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          void readShare(e.target.value);
+        }}
       />
     </Field>
   );

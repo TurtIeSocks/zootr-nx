@@ -6,7 +6,6 @@ import { FavoriteChoice } from "@/features/runs/favorite-choice";
 import { Hint } from "@/features/runs/hint";
 import { RunPick } from "@/features/runs/run-pick";
 import { SeedEntry } from "@/features/runs/seed-entry";
-import type { SeedRead } from "@/features/runs/seed-read";
 import { SlotFileField } from "@/features/runs/slot-file-field";
 import { changesFromBase, changeWords } from "@/features/runs/source-counts";
 import type { Start, StartKind } from "@/features/runs/start";
@@ -18,8 +17,6 @@ interface SourcePickerProps {
   value: Start;
   /** Holds still between renders: the picker is memoized on it. */
   onChange: (patch: Partial<Start>) => void;
-  /** What the share string or seed typed in is. */
-  seed: SeedRead;
 }
 
 /** "Settings start from": a bordered list of radio rows, the picked one
@@ -29,7 +26,6 @@ interface SourcePickerProps {
 export const SourcePicker = memo(function SourcePicker({
   value,
   onChange,
-  seed,
 }: SourcePickerProps) {
   const rows = useRuns((s) => s.rows);
   const devTools = useDevTools();
@@ -66,7 +62,6 @@ export const SourcePicker = memo(function SourcePicker({
         <SeedEntry
           value={value.share}
           onChange={(share) => onChange({ share })}
-          read={seed}
           numberNote="settings from your defaults"
         />
       </Choice>

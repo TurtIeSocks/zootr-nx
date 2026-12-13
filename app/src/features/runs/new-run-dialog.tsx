@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { NameField } from "@/features/runs/name-field";
 import { NoteField } from "@/features/runs/note-field";
 import { type RunDraft, useTargetNames } from "@/features/runs/run-draft";
-import { seedReady, useSeedRead } from "@/features/runs/seed-read";
+import { useSeedReady } from "@/features/runs/seed-read";
 import { draftSource } from "@/features/runs/source-counts";
 import { SourcePicker } from "@/features/runs/source-picker";
 import type { Start } from "@/features/runs/start";
@@ -76,15 +76,13 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   );
   const slot = start.kind === "slot";
   const shared = start.kind === "share";
-  const seed = useSeedRead(start.share);
+  const seedReady = useSeedReady(start.share);
   const file = start.file.trim();
   const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
   return (
     <RequestForm
       submit="Create playthrough"
-      disabled={
-        !draft.target || (slot && !file) || (shared && !seedReady(seed))
-      }
+      disabled={!draft.target || (slot && !file) || (shared && !seedReady)}
       onSubmit={async () => {
         const made = await createRun(
           draft.target,
@@ -126,7 +124,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Settings start from</Label>
-        <SourcePicker value={start} onChange={pick} seed={seed} />
+        <SourcePicker value={start} onChange={pick} />
       </div>
       <TargetField draft={draft} onChange={change} label="Plays on" />
     </RequestForm>

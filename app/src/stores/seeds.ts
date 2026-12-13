@@ -8,6 +8,7 @@ import {
   type End,
   type ModNote,
   type Scope,
+  type SharedBuild,
   STEPS,
   type Status,
   type Step,
@@ -66,6 +67,13 @@ export interface Steps {
   failure?: string;
 }
 
+/** What reading a share string came to: on its way, what it holds, or why
+ * it isn't one. */
+export type ShareRead =
+  | { kind: "reading" }
+  | { kind: "code"; shared: SharedBuild }
+  | { kind: "bad"; error: string };
+
 /** What a Play button or menu asks before it launches. */
 export interface PlayAsk {
   /** The target whose game build lacks the installed hook patch, while the
@@ -113,6 +121,9 @@ interface Seeds {
   /** What each Play button or menu asks before it launches, by its own key,
    * so its click and its dialogs share it. */
   asks: Record<string, PlayAsk>;
+  /** The latest read of each share string typed into a seed box, by the
+   * string, so the box and the button that waits on it select the one. */
+  shares: Record<string, ShareRead>;
 }
 
 /** The seeds store. Start it with {@link init}. */
@@ -134,6 +145,7 @@ export const useSeeds = create<Seeds>()(
       modNotes: [],
       installing: null,
       asks: {},
+      shares: {},
     }),
   ),
 );

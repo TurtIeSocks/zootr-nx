@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useRunPlayed } from "@/features/runs/progress";
 import { playedFor } from "@/features/runs/row-text";
 import { SeedEntry } from "@/features/runs/seed-entry";
-import { seedReady, useSeedRead } from "@/features/runs/seed-read";
+import { useSeedReady } from "@/features/runs/seed-read";
 import { CLOSE_GAME } from "@/lib/config";
 import { rerollRun } from "@/stores/run-play";
 import { useSeeds, useTargetRunning } from "@/stores/seeds";
@@ -32,9 +32,7 @@ export function ChangeSeedDialog({
   const running = useTargetRunning(row.run.target);
   const [pick, setPick] = useState<"random" | "given">("random");
   const [text, setText] = useState("");
-  const read = useSeedRead(text);
   const started = row.state === "started";
-  const ready = pick === "random" || seedReady(read);
   return (
     <BasicDialog
       open={open}
@@ -56,7 +54,6 @@ export function ChangeSeedDialog({
         <SeedEntry
           value={text}
           onChange={setText}
-          read={read}
           numberNote="settings stay as they are"
         />
       )}
@@ -64,7 +61,7 @@ export function ChangeSeedDialog({
       <CancelFooter>
         <ChangeButton
           row={row}
-          ready={ready}
+          text={pick === "random" ? null : text}
           onChange={() => {
             onClose();
             void rerollRun(row.run.id, pick === "random" ? null : text.trim());
@@ -116,20 +113,21 @@ function WipeWarning({ row }: { row: RunRow }) {
 /** Props for {@link ChangeButton}. */
 interface ChangeButtonProps {
   row: RunRow;
-  /** The seed asked for can be built. */
-  ready: boolean;
+  /** The share string or seed asked for, or null for a random one. */
+  text: string | null;
   onChange: () => void;
 }
 
-/** The button that changes the seed, off while a seed is being made or the
- * game runs. Subscribes to both. */
-function ChangeButton({ row, ready, onChange }: ChangeButtonProps) {
+/** The button that changes the seed, off while a seed is being made, the
+ * game runs or the seed asked for can't be built. Subscribes to those. */
+function ChangeButton({ row, text, onChange }: ChangeButtonProps) {
+  const ready = useSeedReady(text ?? "");
   const busy = useSeeds((s) => s.busy);
   const running = useTargetRunning(row.run.target);
   return (
     <Button
       variant={row.state === "started" ? "destructive" : "default"}
-      disabled={busy || running || !ready}
+      disabled={busy || running || !(text === null || ready)}
       onClick={onChange}
     >
       Change seed
