@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { type Node, TREE } from "@/tree";
+import { FEATURES, type Node, TREE } from "@/tree";
 
 const SRC = __dirname;
 const ROUTES = join(SRC, "routes");
@@ -31,6 +31,14 @@ test("every node is a folder with an index", () => {
     (folder) => !existsSync(join(ROUTES, ...folder, "index.ts")),
   ).map((folder) => folder.join("/"));
   expect(missing).toEqual([]);
+});
+
+test("every feature in the zone is a folder with an index", () => {
+  expect(
+    FEATURES.filter(
+      (name) => !existsSync(join(SRC, "features", name, "index.ts")),
+    ),
+  ).toEqual([]);
 });
 
 test("a folder under a node is a node of its own, or shared", () => {
@@ -75,24 +83,27 @@ interface Biome {
   overrides: { includes: string[]; linter?: { rules?: { style?: object } } }[];
 }
 
-test("the lint zone is the tree's routes", () => {
+test("the lint zone is the tree's routes and features", () => {
   const biome = JSON.parse(
     readFileSync(join(SRC, "..", "..", "biome.json"), "utf8"),
   ) as Biome;
-  const tops = Object.keys(TREE);
+  const zone = [
+    ...Object.keys(TREE).map((top) => `app/src/routes/${top}`),
+    ...FEATURES.map((name) => `app/src/features/${name}`),
+  ];
   // A plugin is on for the whole app, or for the zone.
   const zoned = biome.plugins.filter((p) => p.includes[0] !== "app/src/**");
   expect(zoned.length).toBeGreaterThan(0);
   for (const plugin of zoned)
     expect(plugin.includes, plugin.path).toEqual([
-      ...tops.map((top) => `app/src/routes/${top}/**`),
+      ...zone.map((folder) => `${folder}/**`),
       ...TESTS,
     ]);
   const cap = biome.overrides.find(
     (o) => "noExcessiveLinesPerFile" in (o.linter?.rules?.style ?? {}),
   );
   expect(cap?.includes).toEqual([
-    ...tops.map((top) => `app/src/routes/${top}/**/*.tsx`),
+    ...zone.map((folder) => `${folder}/**/*.tsx`),
     "!**/*.test.tsx",
   ]);
 });

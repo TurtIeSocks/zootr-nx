@@ -30,6 +30,11 @@ export const TREE = {
   timeline: { label: "Timeline", kind: "tab" },
 } as const satisfies Record<string, Node>;
 
+/** The features in the lint zone, by folder name under `src/features`: what
+ * more than one route shows. Nobody navigates to one, so it has no label
+ * and no node. */
+export const FEATURES: readonly string[] = [];
+
 type Children<N> = N extends { children: infer C } ? C : never;
 
 /** The ids of a node's tabs: each tab folder's name without its `-tab`. */
