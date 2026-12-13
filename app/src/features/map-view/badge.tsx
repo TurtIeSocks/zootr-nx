@@ -29,6 +29,7 @@ interface BadgeProps {
  * a pie of its checks by status round its count. */
 export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
   const counts = tally(rows);
+  // Slices by status, clockwise from the top.
   const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), 0);
   let from = 0;
   return (
