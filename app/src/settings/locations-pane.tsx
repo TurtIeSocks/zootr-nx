@@ -5,7 +5,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { CardHeader, CardNote } from "@/components/card";
 import { DumpError } from "@/components/needs-dump";
 import { SearchInput } from "@/components/search-input";
@@ -13,12 +13,11 @@ import { Button } from "@/components/ui/button";
 import type { Listed } from "@/lib/exclude";
 import { byArea, exclude, filtered, include, listable } from "@/lib/exclude";
 import { count } from "@/lib/format";
-import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { PaneResetButton } from "@/settings/reset-button";
 import { usePlandoOptions } from "@/settings/use-plando-options";
-import { useSaveDraft } from "@/settings/use-save-config";
+import { useSaveNow } from "@/settings/use-save-config";
 import { PageHeader } from "@/shell/page-header";
 import { useDraft } from "@/stores/draft";
 
@@ -51,12 +50,15 @@ function Draft() {
   const shown = useMemo(() => filtered(checks, query), [checks, query]);
   const areas = useMemo(() => byArea(checks).map((a) => a.area), [checks]);
   const everyOpen = areas.length > 0 && areas.every((a) => open.has(a));
-  const toggle = (area: string) =>
-    setOpen((was) => {
-      const next = new Set(was);
-      if (!next.delete(area)) next.add(area);
-      return next;
-    });
+  const toggle = useCallback(
+    (area: string) =>
+      setOpen((was) => {
+        const next = new Set(was);
+        if (!next.delete(area)) next.add(area);
+        return next;
+      }),
+    [],
+  );
   const reading = loading && !options;
   return (
     <>
@@ -116,12 +118,33 @@ function Resting({ checks }: { checks: Listed[] }) {
   );
 }
 
+/** Which way a button moves a check: `exclude` sends it from the Included
+ * column to the Excluded one, `include` the way back. The column is the
+ * one the check leaves. */
+type Move = "exclude" | "include";
+
+/** What each move does to the list, how its buttons read and which way its
+ * arrow points. */
+const MOVES = {
+  exclude: {
+    change: exclude,
+    verb: "Exclude",
+    title: "Included",
+    note: "Shuffled like any check",
+    Arrow: ArrowRight,
+  },
+  include: {
+    change: include,
+    verb: "Include",
+    title: "Excluded",
+    note: "Hold filler only",
+    Arrow: ArrowLeft,
+  },
+} as const;
+
 /** Props for {@link Column}. */
 interface ColumnProps {
-  /** What its buttons do to a check: `exclude` sends it from the Included
-   * column to the Excluded one, `include` the way back. The column is the
-   * one the check leaves. */
-  move: "exclude" | "include";
+  move: Move;
   /** Every check the filter shows, in both columns. */
   shown: Listed[];
   open: ReadonlySet<string>;
@@ -132,8 +155,8 @@ interface ColumnProps {
 }
 
 /** One column: the filtered checks on its side of the draft's list as a
- * tree by area, with a button to move every check it shows and one on each
- * row. */
+ * tree by area, with a button to move every check it shows. It keeps the
+ * tree's structure only, each area and row draws itself. */
 function Column({
   move,
   shown,
@@ -142,15 +165,9 @@ function Column({
   onToggle,
   reading,
 }: ColumnProps) {
-  const store = useSaveDraft();
-  const { busy } = useRequest();
+  const save = useSaveNow();
   const listed = useDraft((s) => s.config.exclude);
-  const change = move === "exclude" ? exclude : include;
-  const verb = move === "exclude" ? "Exclude" : "Include";
-  const title = move === "exclude" ? "Included" : "Excluded";
-  const note =
-    move === "exclude" ? "Shuffled like any check" : "Hold filler only";
-  const Arrow = move === "exclude" ? ArrowRight : ArrowLeft;
+  const { change, verb, title, note } = MOVES[move];
   const checks = useMemo(() => {
     const names = new Set(listed);
     return shown.filter((c) => names.has(c.name) === (move === "include"));
@@ -165,8 +182,8 @@ function Column({
           <Button
             size="sm"
             variant="secondary"
-            disabled={busy || checks.length === 0}
-            onClick={() => store(change(checks.map((c) => c.name)))}
+            disabled={checks.length === 0}
+            onClick={() => save(change(checks.map((c) => c.name)))}
           >
             {verb} Visible
           </Button>
@@ -178,53 +195,112 @@ function Column({
         </CardNote>
       ) : (
         <ul aria-label={title} className="max-h-[60vh] overflow-y-auto pb-2">
-          {areas.map(({ area, checks }) => {
-            const shown = searching || open.has(area);
-            return (
-              <li key={area}>
-                <button
-                  type="button"
-                  aria-expanded={shown}
-                  disabled={searching}
-                  onClick={() => onToggle(area)}
-                  className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1 text-left font-medium text-[13px] hover:bg-surface-hover"
-                >
-                  <ChevronRight
-                    className={cn(
-                      "size-3.5 shrink-0 text-ink-faint transition-transform",
-                      shown && "rotate-90",
-                    )}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{area}</span>
-                  <span className="text-ink-faint text-xs tabular-nums">
-                    {checks.length}
-                  </span>
-                </button>
-                {shown && (
-                  <ul>
-                    {checks.map((c) => (
-                      <li key={c.name}>
-                        <button
-                          type="button"
-                          aria-label={`${verb} ${c.name}`}
-                          disabled={busy}
-                          onClick={() => store(change([c.name]))}
-                          className="group flex w-full cursor-pointer items-center gap-1 py-1 pr-2 pl-8 text-left text-[13px] hover:bg-surface-hover disabled:cursor-default disabled:opacity-50"
-                        >
-                          <span className="min-w-0 flex-1 truncate">
-                            {c.place}
-                          </span>
-                          <Arrow className="size-3.5 shrink-0 text-ink-faint group-hover:text-ink" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
+          {areas.map(({ area, checks }) => (
+            <Area
+              key={area}
+              area={area}
+              move={move}
+              checks={checks}
+              shown={searching || open.has(area)}
+              searching={searching}
+              onToggle={onToggle}
+            />
+          ))}
         </ul>
       )}
     </section>
   );
 }
+
+/** Props for {@link Area}. */
+interface AreaProps {
+  area: string;
+  move: Move;
+  /** The area's checks on this column's side. */
+  checks: Listed[];
+  /** Its rows show. */
+  shown: boolean;
+  searching: boolean;
+  onToggle: (area: string) => void;
+}
+
+/** One area of a column: its header and, when open, its rows. Draws again
+ * only when its own checks, or whether it's open, change. */
+const Area = memo(function Area({
+  area,
+  move,
+  checks,
+  shown,
+  searching,
+  onToggle,
+}: AreaProps) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={shown}
+        disabled={searching}
+        onClick={() => onToggle(area)}
+        className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1 text-left font-medium text-[13px] hover:bg-surface-hover"
+      >
+        <ChevronRight
+          className={cn(
+            "size-3.5 shrink-0 text-ink-faint transition-transform",
+            shown && "rotate-90",
+          )}
+        />
+        <span className="min-w-0 flex-1 truncate">{area}</span>
+        <span className="text-ink-faint text-xs tabular-nums">
+          {checks.length}
+        </span>
+      </button>
+      {shown && (
+        <ul>
+          {checks.map((c) => (
+            <Row key={c.name} name={c.name} place={c.place} move={move} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}, sameArea);
+
+/** Whether an area would draw what it drew: the checks compare by
+ * identity, which `shown` keeps while the options and the filter hold. */
+function sameArea(was: AreaProps, now: AreaProps) {
+  return (
+    was.area === now.area &&
+    was.move === now.move &&
+    was.shown === now.shown &&
+    was.searching === now.searching &&
+    was.onToggle === now.onToggle &&
+    was.checks.length === now.checks.length &&
+    was.checks.every((c, i) => c === now.checks[i])
+  );
+}
+
+/** Props for {@link Row}. */
+interface RowProps {
+  name: string;
+  place: string;
+  move: Move;
+}
+
+/** One check's row: a click anywhere on it moves it to the other column. */
+const Row = memo(function Row({ name, place, move }: RowProps) {
+  const save = useSaveNow();
+  const { change, verb, Arrow } = MOVES[move];
+  return (
+    <li>
+      <button
+        type="button"
+        aria-label={`${verb} ${name}`}
+        onClick={() => save(change([name]))}
+        className="group flex w-full cursor-pointer items-center gap-1 py-1 pr-2 pl-8 text-left text-[13px] hover:bg-surface-hover"
+      >
+        <span className="min-w-0 flex-1 truncate">{place}</span>
+        <Arrow className="size-3.5 shrink-0 text-ink-faint group-hover:text-ink" />
+      </button>
+    </li>
+  );
+});
