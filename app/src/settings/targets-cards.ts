@@ -6,8 +6,10 @@ import type { RequestController } from "@/lib/request";
 import {
   BLANK,
   type Draft,
+  type DraftField,
   importedDraft,
   isEdited,
+  isSaved,
   namesVariable,
   problem,
   toDraft,
@@ -28,6 +30,10 @@ interface Held {
   drafts: Record<string, Draft>;
   /** What each card's last Check found, until its draft changes. */
   findings: Record<string, Finding[] | undefined>;
+  /** Whether each card is what's saved under its name, worked out when
+   * the card changes, so its Copy and Download needn't compare on every
+   * stroke. */
+  kept: Record<string, boolean>;
   /** The cards differ from the saved targets, worked out once as they
    * change so nothing compares them on every keystroke. */
   edited: boolean;
@@ -43,13 +49,17 @@ let lastKey = 0;
 function started(saved: Target[]) {
   const keys = saved.map(() => String(++lastKey));
   const drafts: Record<string, Draft> = {};
+  const kept: Record<string, boolean> = {};
   saved.forEach((t, i) => {
-    drafts[keys[i] as string] = toDraft(t);
+    const key = keys[i] as string;
+    drafts[key] = toDraft(t);
+    kept[key] = isSaved(saved, drafts[key]);
   });
   return {
     saved,
     keys,
     drafts,
+    kept,
     findings: {} as Held["findings"],
     edited: false,
     invalid: "",
@@ -70,10 +80,12 @@ const changed = (
   keys: string[],
   drafts: Record<string, Draft>,
   findings: Record<string, Finding[] | undefined>,
+  kept: Record<string, boolean>,
 ): Partial<Held> => ({
   keys,
   drafts,
   findings,
+  kept,
   edited: isEdited(
     s.saved,
     keys.map((k) => drafts[k] as Draft),
@@ -100,7 +112,10 @@ useConfig.subscribePath("config.targets", (targets) => {
 function addDraft(draft: Draft) {
   const key = String(++lastKey);
   useHeld.setState((s) =>
-    changed(s, [...s.keys, key], { ...s.drafts, [key]: draft }, s.findings),
+    changed(s, [...s.keys, key], { ...s.drafts, [key]: draft }, s.findings, {
+      ...s.kept,
+      [key]: isSaved(s.saved, draft),
+    }),
   );
 }
 
@@ -113,14 +128,16 @@ export const importCard = (t: Target) =>
 
 /** Changes the fields of card `key`, and drops what its Check found. */
 export const changeCard = (key: string, patch: Partial<Draft>) =>
-  useHeld.setState((s) =>
-    changed(
+  useHeld.setState((s) => {
+    const draft = { ...(s.drafts[key] as Draft), ...patch };
+    return changed(
       s,
       s.keys,
-      { ...s.drafts, [key]: { ...(s.drafts[key] as Draft), ...patch } },
+      { ...s.drafts, [key]: draft },
       { ...s.findings, [key]: undefined },
-    ),
-  );
+      { ...s.kept, [key]: isSaved(s.saved, draft) },
+    );
+  });
 
 /** Keeps what a Check found on card `key`. */
 export const checkCard = (key: string, found: Finding[]) =>
@@ -131,11 +148,13 @@ export const removeCard = (key: string) =>
   useHeld.setState((s) => {
     const { [key]: _draft, ...drafts } = s.drafts;
     const { [key]: _found, ...findings } = s.findings;
+    const { [key]: _kept, ...kept } = s.kept;
     return changed(
       s,
       s.keys.filter((k) => k !== key),
       drafts,
       findings,
+      kept,
     );
   });
 
@@ -169,9 +188,21 @@ export const namesAVariable = () => {
 /** The cards' keys, in order. */
 export const useCardKeys = () => useHeld.usePath("keys")[0];
 
-/** Card `key`'s draft. */
-export const useCardDraft = (key: string) =>
-  useHeld.usePath(`drafts.${key}`)[0];
+/** Field `field` of card `key`'s draft. */
+export const useCardField = (key: string, field: keyof Draft) =>
+  useHeld.usePath(`drafts.${key}.${field}`)[0];
+
+/** Whether card `key` is what's saved under its name. */
+export const useCardSaved = (key: string) => useHeld.usePath(`kept.${key}`)[0];
+
+/** Whether card `key` fills any of `fields`, read in a handler or once as
+ * the card opens. */
+export const cardFills = (key: string, fields: DraftField[]) =>
+  fields.some((f) => useHeld.getState().drafts[key]?.[f.key] !== "");
+
+/** The target card `key` would save as, read in a handler. */
+export const cardTarget = (key: string) =>
+  toTarget(useHeld.getState().drafts[key] as Draft);
 
 /** What card `key`'s last Check found. */
 export const useCardFindings = (key: string) =>

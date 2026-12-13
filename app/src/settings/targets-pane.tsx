@@ -29,6 +29,8 @@ import { ImportTargetDialog } from "@/settings/import-target-dialog";
 import { TargetFindings } from "@/settings/target-findings";
 import {
   addCard,
+  cardFills,
+  cardTarget,
   changeCard,
   checkCard,
   importCard,
@@ -36,9 +38,10 @@ import {
   removeCard,
   resetCards,
   saveCards,
-  useCardDraft,
+  useCardField,
   useCardFindings,
   useCardKeys,
+  useCardSaved,
   useInvalid,
   useSaveNotes,
   useTargetsEdited,
@@ -47,14 +50,12 @@ import {
   ADVANCED_FIELDS,
   type DraftField,
   FIELDS,
-  isSaved,
   shown,
-  toTarget,
   VARIABLES,
   worksIn,
 } from "@/settings/targets-draft";
 import { PageHeader } from "@/shell/page-header";
-import { useConfig, useDevTools } from "@/stores/config";
+import { useDevTools } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
 /** The apps that run the game, edited together and saved at once. The
@@ -174,20 +175,21 @@ interface TargetCardProps {
   cardKey: string;
 }
 
-/** One target's fields, with Check, Remove, and Copy and Download once
- * it's saved. It reads its own draft and findings, so a keystroke in
- * another card doesn't draw it. */
+/** One target's title and buttons, with Check, Remove, and Copy and
+ * Download once it's saved, over its fields. It reads only what it
+ * draws itself and each field its own value, so a keystroke in another
+ * card or field doesn't draw it. */
 function TargetCard({ cardKey }: TargetCardProps) {
-  const draft = useCardDraft(cardKey);
+  const typed = useCardField(cardKey, "name");
+  const release = useCardField(cardKey, "release");
   const findings = useCardFindings(cardKey);
+  const saved = useCardSaved(cardKey);
   const devTools = useDevTools();
   const advanced = shown(ADVANCED_FIELDS, devTools);
-  const [targets] = useConfig.usePath("config.targets");
   const { run } = useRequest();
   const { copied, flash } = useCopied();
-  const saved = isSaved(targets, draft);
-  const name = draft.name.trim();
-  const title = draft.name || "New Target";
+  const name = typed.trim();
+  const title = typed || "New Target";
   const appGone = useSeeds(
     (s) => s.status.targets.find((t) => t.name === name)?.app === false,
   );
@@ -195,9 +197,7 @@ function TargetCard({ cardKey }: TargetCardProps) {
     (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
   );
   // Read once, so clearing the fields doesn't close the section on them.
-  const [advancedOpen] = useState(() =>
-    advanced.some((f) => draft[f.key] !== ""),
-  );
+  const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
   const copy = () =>
     run(async () => {
       await navigator.clipboard.writeText(
@@ -207,7 +207,7 @@ function TargetCard({ cardKey }: TargetCardProps) {
     });
   const check = () =>
     run(async () =>
-      checkCard(cardKey, await call(commands.checkTarget(toTarget(draft)))),
+      checkCard(cardKey, await call(commands.checkTarget(cardTarget(cardKey)))),
     );
   const download = () =>
     run(async () => {
@@ -219,19 +219,12 @@ function TargetCard({ cardKey }: TargetCardProps) {
     });
   const unsaved = "Save this target to share it";
   const fieldRow = (field: DraftField, warn?: string) => (
-    <TargetField
-      key={field.key}
-      id={`${cardKey}-${field.key}`}
-      field={field}
-      value={draft[field.key]}
-      warn={warn}
-      onChange={(value) => changeCard(cardKey, { [field.key]: value })}
-    />
+    <CardField key={field.key} cardKey={cardKey} field={field} warn={warn} />
   );
 
   return (
     <Card
-      title={draft.release ? `${title} (${draft.release})` : title}
+      title={release ? `${title} (${release})` : title}
       action={
         <>
           <TipButton
@@ -299,6 +292,30 @@ function missing(key: string, appGone: boolean, dirGone: boolean) {
   if (key === "app" && appGone) return "App not found";
   if (key === "mod_dir" && dirGone) return "Mod folder not found";
   return undefined;
+}
+
+/** Props for {@link CardField}. */
+interface CardFieldProps {
+  cardKey: string;
+  field: DraftField;
+  /** Replaces the hint while set. */
+  warn?: string;
+}
+
+/** A card's field, bound to its value in the store: the generic
+ * {@link TargetField} drawn by what it holds alone, so a keystroke draws
+ * this field and no other. */
+function CardField({ cardKey, field, warn }: CardFieldProps) {
+  const value = useCardField(cardKey, field.key);
+  return (
+    <TargetField
+      id={`${cardKey}-${field.key}`}
+      field={field}
+      value={value}
+      warn={warn}
+      onChange={(next) => changeCard(cardKey, { [field.key]: next })}
+    />
+  );
 }
 
 /** Props for {@link TargetField}. */

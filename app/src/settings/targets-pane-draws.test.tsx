@@ -6,9 +6,10 @@ import { TargetsPane } from "@/settings/targets-pane";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
-/** How often the form and its cards drew: a card ends its buttons with a
- * trash icon, and only the form draws the page header. */
-const draws = vi.hoisted(() => ({ cards: 0, form: 0 }));
+/** How often the form, its cards and their fields drew: a card ends its
+ * buttons with a trash icon, only the form draws the page header, and
+ * every field draws a labelled `Field`. */
+const draws = vi.hoisted(() => ({ cards: 0, form: 0, fields: 0 }));
 vi.mock("lucide-react", async (original) => {
   const real = await original<typeof import("lucide-react")>();
   return {
@@ -16,6 +17,16 @@ vi.mock("lucide-react", async (original) => {
     Trash2: (props: object) => {
       draws.cards++;
       return <real.Trash2 {...props} />;
+    },
+  };
+});
+vi.mock("@/components/field", async (original) => {
+  const real = await original<typeof import("@/components/field")>();
+  return {
+    ...real,
+    Field: (props: Parameters<typeof real.Field>[0]) => {
+      draws.fields++;
+      return <real.Field {...props} />;
     },
   };
 });
@@ -66,4 +77,20 @@ test("a keystroke in one card draws neither the form nor the other cards", () =>
   expect(draws.form - before.form).toBe(0);
   // One draw per keystroke, the edited card's own: the other two stay put.
   expect(draws.cards - before.cards).toBe(2);
+});
+
+test("a keystroke in one field draws only that field", () => {
+  render(<TargetsPane />);
+  const app = screen.getAllByDisplayValue("/a")[1] as HTMLInputElement;
+  // The first edit flips the card's Copy and Download off, which its
+  // buttons draw.
+  fireEvent.change(app, { target: { value: "/a1" } });
+  const before = { ...draws };
+  fireEvent.change(app, { target: { value: "/a12" } });
+  fireEvent.change(app, { target: { value: "/a123" } });
+  expect(app.value).toBe("/a123");
+  // The counter sees a field draw: the edited one, once a keystroke.
+  expect(draws.fields - before.fields).toBe(2);
+  expect(draws.cards - before.cards).toBe(0);
+  expect(draws.form - before.form).toBe(0);
 });
