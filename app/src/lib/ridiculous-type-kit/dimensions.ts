@@ -77,13 +77,7 @@ export type IsFlex<S extends string> = S extends `${infer N}fr`
   : false;
 
 export type Dimension =
-  | "length"
-  | "angle"
-  | "time"
-  | "percent"
-  | "number"
-  | "flex"
-  | "resolution";
+  "length" | "angle" | "time" | "percent" | "number" | "flex" | "resolution";
 
 // Order matters: unit-bearing dimensions are checked before bare number.
 export type DimensionOf<S extends string> =

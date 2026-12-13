@@ -36,14 +36,7 @@ export const sectionOf = (label: string): Section | null => {
 
 /** How a toolbar button changes a section's place or width. */
 export type Move =
-  | "left"
-  | "right"
-  | "up"
-  | "down"
-  | "narrower"
-  | "wider"
-  | "hide"
-  | "show";
+  "left" | "right" | "up" | "down" | "narrower" | "wider" | "hide" | "show";
 
 /** The sections after one move, or null when that move can't go further.
  * `slots` caps how wide the section can get. */

@@ -28,8 +28,7 @@ export const hasLogic = ({ spots, events }: Spoiler) =>
 
 /** A check, or an item Link gets outside the shuffle. */
 export type Card =
-  | { kind: "check"; spot: Spot }
-  | { kind: "source"; name: string };
+  { kind: "check"; spot: Spot } | { kind: "source"; name: string };
 
 /** A round and what it collects. */
 export interface Column {

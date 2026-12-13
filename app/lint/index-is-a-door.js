@@ -1,0 +1,47 @@
+// An `index.ts` is a folder's door: it re-exports, by name, what the folder
+// offers the rest of the app. At most one component, named for the folder.
+import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
+import {
+  child,
+  exportsOf,
+  isComponentName,
+  kids,
+  pascal,
+  place,
+} from "./lib/ast.js";
+
+export const indexIsADoor = defineRule({
+  query: ast("JS_MODULE"),
+  run(module, ctx) {
+    const { dir, base } = place(ctx.filePath);
+    if (base !== "index") return;
+    const error = (node, message) => registerDiagnostic(node, "error", message);
+    const list = child(module, "JS_MODULE_ITEM_LIST");
+    for (const item of list ? kids(list) : [])
+      if (item.kind !== "JS_EXPORT")
+        error(item, "An index only re-exports. Put code in a file of its own.");
+
+    const folder = dir.at(-1) ?? "";
+    const wanted = pascal(folder);
+    const offered = [];
+    for (const e of exportsOf(module)) {
+      if (e.star) error(e.node, "Name what this folder offers: no `export *`.");
+      else if (!e.from || !/^\.\/[^/]+$/.test(e.from))
+        error(
+          e.node,
+          "An index re-exports from the files of its own folder (`./file`).",
+        );
+      else if (!e.type && isComponentName(e.name)) offered.push(e);
+    }
+    const own = offered.find((e) => e.name === wanted);
+    for (const e of offered) {
+      if (e === own) continue;
+      error(
+        e.node,
+        own || e !== offered[0]
+          ? `${folder}/ offers one component, ${own?.name ?? offered[0].name}. ${e.name} is another folder's, or belongs in components/.`
+          : `${e.name} isn't named for its folder. ${folder}/ offers ${wanted}.`,
+      );
+    }
+  },
+});

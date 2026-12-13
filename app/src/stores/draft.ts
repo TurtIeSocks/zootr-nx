@@ -165,8 +165,7 @@ export function draftNow(scope: Scope = currentScope()): FullConfig {
  * draft laid over the config. Fields the draft doesn't keep, like the
  * saved sets, go to the config whatever the scope. */
 export type DraftChange =
-  | Partial<FullConfig>
-  | ((c: FullConfig) => Partial<FullConfig>);
+  Partial<FullConfig> | ((c: FullConfig) => Partial<FullConfig>);
 
 /** The last run draft save still to finish. */
 let queue: Promise<unknown> = Promise.resolve();

@@ -212,12 +212,7 @@ export type HwbString =
   | `hwb(${number} ${number}% ${number}% / ${number}%)`;
 
 export type ColorString =
-  | HexString
-  | RgbString
-  | HslString
-  | OklchString
-  | OklabString
-  | HwbString;
+  HexString | RgbString | HslString | OklchString | OklabString | HwbString;
 
 export interface ColorStringMap {
   hex: HexString;
