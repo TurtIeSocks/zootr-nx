@@ -91,7 +91,7 @@ beforeEach(() => {
     query: "",
   });
   useDev.setPath("game", { state: state("FakeHill_Child") });
-  useDev.setPath("activity", { log: [], running: null });
+  useDev.setPath("activity", { open: false, log: [], running: null });
   useUi.setPath("dev.actors.tab", "nearby");
 });
 

@@ -26,7 +26,9 @@ export function InfinitySwitches() {
   return (
     <div className="grid grid-cols-3 gap-2">
       {SWITCHES.map((s) => (
-        <SwitchChip key={s.name} {...s} />
+        <Tip key={s.name} tip={s.tip} wrap>
+          <SwitchChip {...s} />
+        </Tip>
       ))}
     </div>
   );
@@ -37,29 +39,26 @@ function SwitchChip({
   name,
   label,
   icon: Icon,
-  tip,
-}: (typeof SWITCHES)[number]) {
+}: Omit<(typeof SWITCHES)[number], "tip">) {
   const [on] = useDev.usePath(`game.state.switches.${name}`, false);
   const can = useCanSend();
   const what = `infinite ${label.toLowerCase()}`;
 
   return (
-    <Tip tip={tip} wrap>
-      <button
-        type="button"
-        aria-pressed={on}
-        disabled={!can}
-        onClick={() =>
-          send("switch", `turn ${what} ${on ? "off" : "on"}`, async () => {
-            const now = await setSwitches(name, !on);
-            return `Infinite ${label.toLowerCase()} ${now[name] ? "on" : "off"}`;
-          })
-        }
-        className="inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 font-medium text-[12.5px] text-ink-muted transition-colors duration-(--duration-fast) enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:border-transparent aria-pressed:bg-primary-soft aria-pressed:text-primary-ink [&_svg]:size-3.5 [&_svg]:shrink-0"
-      >
-        <Icon aria-hidden />
-        <span className="truncate">{label}</span>
-      </button>
-    </Tip>
+    <button
+      type="button"
+      aria-pressed={on}
+      disabled={!can}
+      onClick={() =>
+        send("switch", `turn ${what} ${on ? "off" : "on"}`, async () => {
+          const now = await setSwitches(name, !on);
+          return `Infinite ${label.toLowerCase()} ${now[name] ? "on" : "off"}`;
+        })
+      }
+      className="inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 font-medium text-[12.5px] text-ink-muted transition-colors duration-(--duration-fast) enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:border-transparent aria-pressed:bg-primary-soft aria-pressed:text-primary-ink [&_svg]:size-3.5 [&_svg]:shrink-0"
+    >
+      <Icon aria-hidden />
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

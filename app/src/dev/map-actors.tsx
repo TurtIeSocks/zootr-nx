@@ -10,7 +10,7 @@ import { StarRow } from "@/dev/star-button";
 import { useStar, useStars } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
 import { type ActorRow, useActors } from "@/dev/use-actors";
-import { named } from "@/dev/use-live-actors";
+import { named, useActorMapLabel } from "@/dev/use-live-actors";
 import { cn } from "@/lib/utils";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
@@ -79,14 +79,14 @@ export function MapGate({ children }: PropsWithChildren) {
  * (`list="warp"`) also picks that spot. */
 export function MapActors({ list }: { list: "warp" | "all" }) {
   const [query, setQuery] = useUi.usePath("dev.teleport.actors");
-  const map = useDev((s) => s.game.state?.map);
+  const placeholder = useActorMapLabel();
 
   return (
     <>
       <div className="flex items-center gap-2">
         <SearchInput
           label="Search actors"
-          placeholder={`Actors in ${map}`}
+          placeholder={placeholder}
           boxClassName="flex-1"
           value={query}
           onChange={setQuery}
@@ -118,11 +118,11 @@ interface Shown extends ActorRow {
 /** The starred placements of this map, then every one matching the
  * search, in the list's order. Or why there are none to show. */
 function ActorLists({ list }: { list: "warp" | "all" }) {
-  const map = useDev((s) => s.game.state?.map);
   const actors = useActors();
-  const [sort] = useUi.usePath(`dev.sort.${list}`);
+  const sort = useUi((s) => s.dev.sort[list]);
   const link = useLinkPos(sort === "near");
   const stars = useStars("actors");
+  const label = useActorMapLabel();
 
   const note = (text: string) => <ListNote>{text}</ListNote>;
   const rows = useMemo(
@@ -159,7 +159,7 @@ function ActorLists({ list }: { list: "warp" | "all" }) {
           <ul aria-label="Starred actors">{rowsOf(starred)}</ul>
         </>
       )}
-      <ul aria-label={`Actors in ${map}`} className="pt-1">
+      <ul aria-label={label} className="pt-1">
         {actors.status === "error"
           ? note(actors.error)
           : actors.status === "loading"

@@ -1,9 +1,9 @@
-import { type ComponentType, useEffect } from "react";
+import React from "react";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
 import { Activity } from "@/dev/activity";
 import { ActorsTab, LiveReads } from "@/dev/actors-tab";
 import { GiveTab } from "@/dev/give-tab";
-import { Header } from "@/dev/header";
+import { Header } from "@/dev/header/header";
 import { openPalette, openTab, PANEL, TABS, tabId } from "@/dev/nav";
 import { NotRunning } from "@/dev/not-running";
 import { Palette } from "@/dev/palette";
@@ -16,12 +16,12 @@ import { init, useDev } from "@/stores/dev";
 import { type DevTab, useUi } from "@/stores/ui";
 
 /** Each tab's body. */
-const BODIES: Record<DevTab, ComponentType> = {
-  warp: WarpTab,
-  actors: ActorsTab,
-  give: GiveTab,
-  values: ValuesTab,
-  tests: TestsTab,
+const BODIES: Record<DevTab, React.JSX.Element> = {
+  warp: <WarpTab />,
+  actors: <ActorsTab />,
+  give: <GiveTab />,
+  values: <ValuesTab />,
+  tests: <TestsTab />,
 };
 
 /** L and R step through the tabs, the controller's place going along. */
@@ -38,7 +38,7 @@ const PAD: PadOptions = {
  * unpinned, and the controller drives it as an overlay a left stick click
  * brought up. */
 export function DevWindow() {
-  useEffect(() => {
+  React.useEffect(() => {
     void init();
   }, []);
   usePaletteKey(openPalette);
@@ -62,7 +62,6 @@ export function DevWindow() {
 function Body() {
   const tab = useUi((s) => s.dev.tab);
   const stopped = useDev((s) => !s.game.state && !!s.game.error && !s.browsing);
-  const Tab = BODIES[tab];
 
   return (
     <div
@@ -71,7 +70,7 @@ function Body() {
       aria-labelledby={tabId(tab)}
       className="flex min-h-0 flex-1 flex-col overflow-auto p-3"
     >
-      {stopped ? <NotRunning /> : <Tab />}
+      {stopped ? <NotRunning /> : BODIES[tab]}
     </div>
   );
 }
@@ -81,6 +80,7 @@ function DevError() {
   const error = useDev((s) => s.error);
 
   if (!error) return null;
+
   return (
     <p className="bg-danger-soft px-3 py-1.5 text-danger-ink text-xs">
       {error}

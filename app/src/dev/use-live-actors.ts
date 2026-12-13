@@ -201,11 +201,13 @@ export interface LiveRow {
   tag: string | null;
 }
 
+type LiveRows =
+  | { status: "ok"; map: string; rows: LiveRow[] }
+  | Exclude<LiveRead, { status: "ok" }>;
+
 /** The last read, its rows matching the search, in distance order. Tags
  * count over every row, so a search keeps each one's `#n`. */
-export function useLiveRows():
-  | { status: "ok"; map: string; rows: LiveRow[] }
-  | Exclude<LiveRead, { status: "ok" }> {
+export function useLiveRows(): LiveRows {
   const read = useDev((s) => s.live.read);
   const query = useDev((s) => s.live.query);
 
@@ -240,4 +242,9 @@ export function useHiddenChips(): HiddenChip[] {
       live: h.map === map && ours.has(h.hash),
     }));
   }, [hidden, read]);
+}
+
+export function useActorMapLabel() {
+  const map = useDev((s) => s.game.state?.map);
+  return map ? `Live actors in ${map}` : "Loading...";
 }

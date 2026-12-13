@@ -1,9 +1,10 @@
 import { Eye, EyeOff, Navigation, RefreshCw, X } from "lucide-react";
 import { memo, useMemo } from "react";
+import type { DevNear } from "@/bindings";
+import { GhostButton, GhostIconButton } from "@/components/buttons/ghost";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
 import { SwitchField } from "@/components/toggle-field";
-import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Ago } from "@/dev/activity";
 import { DevCard, GroupHead } from "@/dev/dev-card";
@@ -22,6 +23,7 @@ import {
   showAll,
   showOne,
   toggle,
+  useActorMapLabel,
   useHiddenChips,
   useLiveReads,
   useLiveRows,
@@ -67,7 +69,11 @@ function Nearby() {
   return (
     <>
       <HiddenCard />
-      <LiveControls />
+      <div className="flex items-center gap-2">
+        <LiveSearchInput />
+        <SortToggle list="nearby" />
+        <LiveFollowSwitch />
+      </div>
       <LiveList />
     </>
   );
@@ -76,35 +82,40 @@ function Nearby() {
 /** The actors hidden so far, each shown again with its ×, or all at once. */
 function HiddenCard() {
   const chips = useHiddenChips();
-  const can = useCanSend();
 
   if (chips.length === 0) return null;
+
   return (
     <DevCard title="Hidden" meta="hidden again after each load">
       <ul aria-label="Hidden actors" className="flex flex-wrap gap-1.5">
         {chips.map((chip) => (
           <li key={chip.hidden.hash}>
-            <Chip chip={chip} />
+            <Chip {...chip} />
           </li>
         ))}
       </ul>
       <div className="mt-1.5 flex justify-end">
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!can}
-          onClick={() => send("hide", "show every hidden actor", showAll)}
-        >
-          Show All
-        </Button>
+        <ShowAllButton />
       </div>
     </DevCard>
   );
 }
 
-/** One hidden actor, dimmed while it isn't hidden in the game now. */
-function Chip({ chip: { hidden, tag, live } }: { chip: HiddenChip }) {
+function ShowAllButton() {
   const can = useCanSend();
+
+  return (
+    <GhostButton
+      disabled={!can}
+      onClick={() => send("hide", "show every hidden actor", showAll)}
+    >
+      Show All
+    </GhostButton>
+  );
+}
+
+/** One hidden actor, dimmed while it isn't hidden in the game now. */
+function Chip({ hidden, tag, live }: HiddenChip) {
   const name = named(hidden.actor, tag);
 
   return (
@@ -116,42 +127,49 @@ function Chip({ chip: { hidden, tag, live } }: { chip: HiddenChip }) {
     >
       {hidden.actor}
       {tag && <span className="text-ink-faint">{tag}</span>}
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label={`Show ${name}`}
-        disabled={!can}
+      <ChipButton
+        name={name}
         onClick={() => send("hide", `show ${name}`, () => showOne(hidden, tag))}
-      >
-        <X />
-      </Button>
+      />
     </span>
   );
 }
 
-/** The search and Follow. */
-function LiveControls() {
+function ChipButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const can = useCanSend();
+
+  return (
+    <GhostIconButton title={`Show ${name}`} disabled={!can} onClick={onClick}>
+      <X />
+    </GhostIconButton>
+  );
+}
+
+function LiveSearchInput() {
   const [query, setQuery] = useDev.usePath("live.query");
+
+  return (
+    <SearchInput
+      label="Search live actors"
+      placeholder="Search nearby actors"
+      boxClassName="flex-1"
+      value={query}
+      onChange={setQuery}
+    />
+  );
+}
+
+function LiveFollowSwitch() {
   const [follow, setFollow] = useDev.usePath("live.follow");
 
   return (
-    <div className="flex items-center gap-2">
-      <SearchInput
-        label="Search live actors"
-        placeholder="Search nearby actors"
-        boxClassName="flex-1"
-        value={query}
-        onChange={setQuery}
-      />
-      <SortToggle list="nearby" />
-      <SwitchField
-        id="live-follow"
-        label="Follow"
-        labelClassName="text-xs"
-        checked={follow}
-        onChange={setFollow}
-      />
-    </div>
+    <SwitchField
+      id="live-follow"
+      label="Follow"
+      labelClassName="text-xs"
+      checked={follow}
+      onChange={setFollow}
+    />
   );
 }
 
@@ -159,10 +177,8 @@ function LiveControls() {
  * picked order at the last read. Or why there are none to show. */
 function LiveList() {
   const live = useLiveRows();
-  const map = useDev((s) => s.game.state?.map);
-  const ready = useDev((s) => s.ready);
+  const label = useActorMapLabel();
   const sort = useUi((s) => s.dev.sort.nearby);
-  const stars = useStars("actors");
   const rows = useMemo(
     () =>
       live.status === "ok"
@@ -173,10 +189,6 @@ function LiveList() {
           }))
         : [],
     [live, sort],
-  );
-  const starred = useMemo(
-    () => rows.filter((r) => stars.list.includes(r.near.hash)),
-    [rows, stars.list],
   );
 
   return (
@@ -194,25 +206,10 @@ function LiveList() {
             }
           />
         </div>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label="Refresh"
-          disabled={!ready}
-          onClick={() => void readLive()}
-        >
-          <RefreshCw />
-        </Button>
+        <LiveButton />
       </div>
-      {live.status === "ok" && starred.length > 0 && (
-        <>
-          <GroupHead title="Starred" count={starred.length} />
-          <ul aria-label="Starred live actors">
-            <LiveRows rows={starred} map={live.map} />
-          </ul>
-        </>
-      )}
-      <ul aria-label={`Live actors in ${map}`}>
+      {live.status === "ok" && <StarredRows map={live.map} rows={rows} />}
+      <ul aria-label={label}>
         {live.status === "ok" ? (
           <LiveRows rows={rows} map={live.map} />
         ) : (
@@ -225,6 +222,40 @@ function LiveList() {
   );
 }
 
+function StarredRows({ map, rows }: { map: string; rows: LiveRow[] }) {
+  const { list } = useStars("actors");
+
+  const starred = useMemo(
+    () => rows.filter((r) => list.includes(r.near.hash)),
+    [rows, list],
+  );
+
+  if (starred.length === 0) return null;
+
+  return (
+    <>
+      <GroupHead title="Starred" count={starred.length} />
+      <ul aria-label="Starred live actors">
+        <LiveRows rows={starred} map={map} />
+      </ul>
+    </>
+  );
+}
+
+function LiveButton() {
+  const disabled = useDev((s) => !s.ready);
+
+  return (
+    <GhostIconButton
+      title="Refresh"
+      disabled={disabled}
+      onClick={() => void readLive()}
+    >
+      <RefreshCw />
+    </GhostIconButton>
+  );
+}
+
 /** How long ago the last read came. */
 function ReadAgo() {
   const at = useDev((s) => s.live.at);
@@ -233,6 +264,7 @@ function ReadAgo() {
 
 function LiveRows({ rows, map }: { rows: LiveRow[]; map: string }) {
   if (rows.length === 0) return <ListNote>No actors match</ListNote>;
+
   return rows.map((row) => (
     <li key={row.near.hash}>
       {row.near.hidden === "game" ? (
@@ -280,7 +312,6 @@ const sameActor = (a: LiveActorProps, b: LiveActorProps) =>
  * beside, on hover, takes Link to it on the side picked in Warp. Memoized,
  * so a read that didn't change it skips its redraw. */
 const LiveActor = memo(function LiveActor({ row, map }: LiveActorProps) {
-  const can = useCanSend();
   const hidden = row.near.hidden === "ours";
   const { actor, hash } = row.near;
   const name = named(actor, row.tag);
@@ -296,25 +327,35 @@ const LiveActor = memo(function LiveActor({ row, map }: LiveActorProps) {
         )
       }
       className={cn(hidden && "text-ink-muted")}
-      actions={
-        <Tip tip="Warp beside">
-          <button
-            type="button"
-            aria-label={`Warp beside ${name}`}
-            disabled={!can}
-            onClick={() => void warpBeside(actor, hash)}
-            className={cn(HOVER_ACTION, "text-ink-muted")}
-          >
-            <Navigation />
-          </button>
-        </Tip>
-      }
+      actions={<WarpButton name={name} {...row.near} />}
     >
       {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
       <RowText row={row} struck={hidden} />
     </StarRow>
   );
 }, sameActor);
+
+interface WarpButtonProps extends Pick<DevNear, "actor" | "hash"> {
+  name: string;
+}
+
+function WarpButton({ actor, hash, name }: WarpButtonProps) {
+  const can = useCanSend();
+
+  return (
+    <Tip tip="Warp beside">
+      <button
+        type="button"
+        aria-label={`Warp beside ${name}`}
+        disabled={!can}
+        onClick={() => void warpBeside(actor, hash)}
+        className={cn(HOVER_ACTION, "text-ink-muted")}
+      >
+        <Navigation />
+      </button>
+    </Tip>
+  );
+}
 
 /** An actor the game keeps hidden: shown, not toggled, since a show never
  * undoes the game's own hide. */
