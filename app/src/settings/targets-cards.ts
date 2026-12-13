@@ -108,6 +108,10 @@ useConfig.subscribePath("config.targets", (targets) => {
   if (!same(targets, useHeld.getState().saved)) resetCards();
 });
 
+/** Forgets what the page said last, as it goes: the save notes and why
+ * Save refused. The edits stay. */
+export const leaveTargets = () => useHeld.setState({ notes: [], invalid: "" });
+
 /** Adds a card holding `draft`. */
 function addDraft(draft: Draft) {
   const key = String(++lastKey);

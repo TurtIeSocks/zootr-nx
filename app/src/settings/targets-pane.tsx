@@ -8,7 +8,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { commands } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
@@ -34,6 +34,7 @@ import {
   changeCard,
   checkCard,
   importCard,
+  leaveTargets,
   namesAVariable,
   removeCard,
   resetCards,
@@ -60,8 +61,10 @@ import { useSeeds } from "@/stores/seeds";
 
 /** The apps that run the game, edited together and saved at once. The
  * edits live in the cards' store: saved targets that change start the
- * cards again, and a reload of the same ones keeps them. */
+ * cards again, and a reload of the same ones keeps them. The save notes
+ * and why Save refused go when the page does. */
 export function TargetsPane() {
+  useEffect(() => leaveTargets, []);
   return (
     <RequestProvider inline>
       <TargetsForm />
