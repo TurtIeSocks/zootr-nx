@@ -45,6 +45,30 @@ export function sortRows<T>(
     .map(({ row }) => row);
 }
 
+/** A list of actors as its component shows it: the rows matching the
+ * search, in the picked order, and the starred ones of those. Or still
+ * reading, or why it couldn't be read. */
+export type ActorView<R> =
+  | { status: "ok"; rows: R[]; starred: R[] }
+  | { status: "loading" }
+  | { status: "error"; error: string };
+
+/** `rows` as a list shows them: in `by`'s order, and those of them whose
+ * hash is in `stars`. */
+export function viewOf<R>(
+  rows: R[],
+  by: ActorSort,
+  stars: string[],
+  key: (row: R) => SortKey & { hash: string },
+): Extract<ActorView<R>, { status: "ok" }> {
+  const sorted = sortRows(rows, by, key);
+  return {
+    status: "ok",
+    rows: sorted,
+    starred: sorted.filter((row) => stars.includes(key(row).hash)),
+  };
+}
+
 /** How often Link's position is read while a list sorts by it. */
 export const LINK_EVERY_MS = 2000;
 
