@@ -7,7 +7,12 @@ import { WhyButton } from "@/components/why-button";
 import { runOf, useScope } from "@/lib/scope";
 import { generateRun, restyleRun } from "@/stores/run-play";
 import { useRuns } from "@/stores/runs";
-import { driftWords, paneWords, useScopeDrift } from "@/stores/scope-drift";
+import {
+  driftWords,
+  paneWords,
+  useDrifting,
+  useScopeDrift,
+} from "@/stores/scope-drift";
 import { useSeeds } from "@/stores/seeds";
 import { fix, useShell } from "@/stores/shell";
 
@@ -19,9 +24,8 @@ import { fix, useShell } from "@/stores/shell";
 export function DriftBar() {
   const id = runOf(useScope());
   const found = useRuns((s) => s.rows.some((r) => r.run.id === id));
-  const { changes, panes } = useScopeDrift();
+  const drifted = useDrifting();
   const unsaved = useShell((s) => (s.unsaved ?? 0) > 0);
-  const drifted = changes.length + panes.length > 0;
   return id !== null && found && drifted && !unsaved && <Bar id={id} />;
 }
 

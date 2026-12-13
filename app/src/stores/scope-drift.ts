@@ -94,6 +94,16 @@ export function useScopeDrift(): DriftView {
   return useDraft((s) => measure(s.schema, s.config, row));
 }
 
+/** Whether the scope's draft differs from its run's seed in anything:
+ * a boolean, so a reader redraws when that flips, not on every edit. */
+export function useDrifting() {
+  const row = useScopeRow();
+  return useDraft((s) => {
+    const view = measure(s.schema, s.config, row);
+    return view.changes.length + view.panes.length > 0;
+  });
+}
+
 /** The seed drift is measured from, or null for the defaults. */
 export const useDriftBase = () => useScopeRow()?.seed ?? null;
 

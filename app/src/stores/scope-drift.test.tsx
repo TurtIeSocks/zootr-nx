@@ -1,6 +1,12 @@
+import { act, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { expect, test } from "vitest";
 import { full } from "@/lib/config";
-import { measure, paneWords } from "@/stores/scope-drift";
+import { ScopeContext } from "@/lib/scope";
+import { useConfig } from "@/stores/config";
+import { fullDraft, useRunDrafts } from "@/stores/draft";
+import { useRuns } from "@/stores/runs";
+import { measure, paneWords, useDrifting } from "@/stores/scope-drift";
 import { runRow, summary, toggleDef } from "@/test/fixtures";
 
 const schema = [toggleDef("x")];
@@ -64,4 +70,35 @@ test("what changed in words: colors, music or both", () => {
   expect(paneWords([palette])).toBe("Colors");
   expect(paneWords([pool])).toBe("Music");
   expect(paneWords([pool, palette])).toBe("Colors and Music");
+});
+
+test("a run's drift reader redraws when it starts and stops, not on each edit", () => {
+  const two = [toggleDef("x"), toggleDef("y")];
+  useConfig.setPath("schema", two);
+  useRunDrafts.setPath("drafts.r1", fullDraft());
+  const row = runRow({ id: "r1" }, { state: "ready", seed });
+  useRuns.setState({ rows: [row], loaded: true });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ScopeContext value={{ Run: "r1" }}>{children}</ScopeContext>
+  );
+  let draws = 0;
+  const { result } = renderHook(
+    () => {
+      draws++;
+      return useDrifting();
+    },
+    { wrapper },
+  );
+  expect(draws).toBeGreaterThan(0);
+  expect(result.current).toBe(false);
+  const edit = (settings: Record<string, boolean>) =>
+    act(() => useRunDrafts.setPath("drafts.r1", fullDraft({ settings })));
+  edit({ x: true });
+  expect(result.current).toBe(true);
+  const before = draws;
+  edit({ x: true, y: true });
+  edit({ y: true });
+  expect(draws - before).toBe(0);
+  edit({});
+  expect(result.current).toBe(false);
 });
