@@ -19,13 +19,11 @@ import {
   useShareOptions,
 } from "@/features/generate";
 import { ChangeSeedDialog } from "@/features/runs/change-seed-dialog";
+import { DeleteDialog } from "@/features/runs/delete-dialog";
+import { EditDialog } from "@/features/runs/edit-dialog";
 import { NewRunDialog } from "@/features/runs/new-run-dialog";
 import { RestoreDialog } from "@/features/runs/restore-dialog";
-import {
-  DeleteDialog,
-  EditDialog,
-  TargetDialog,
-} from "@/features/runs/run-dialogs";
+import { TargetDialog } from "@/features/runs/target-dialog";
 import { call, message } from "@/lib/api";
 import { useRequestState } from "@/lib/request";
 import { ScopeContext, scopeOf } from "@/lib/scope";
@@ -45,31 +43,6 @@ interface RunMenuProps {
 /** The dialogs the menu opens. */
 type Dialog =
   "favorite" | "new" | "target" | "edit" | "seed" | "restore" | "delete";
-
-/** The Share submenu: each way to share the run, as the page's Share
- * button lists them. */
-function ShareSub({ row }: { row: RunRow }) {
-  const { options } = useShareOptions(row);
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <Share2 />
-        Share
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent>
-        {SHARE_ORDER.map((to) => {
-          const { icon: Icon, label, why, act } = options[to];
-          return (
-            <DropdownMenuItem key={to} disabled={why !== false} onSelect={act}>
-              <Icon />
-              {label}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  );
-}
 
 /** A run's menu. On its page: Save settings as favorite, New playthrough
  * with these, Change target (until it starts), Open save folder, then
@@ -193,4 +166,34 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
       {play.dialogs}
     </>
   );
+}
+
+/** The Share submenu: each way to share the run, as the page's Share
+ * button lists them. */
+function ShareSub({ row }: { row: RunRow }) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <Share2 />
+        Share
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <ShareItems row={row} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+/** The Share submenu's items. Subscribes to what each way to share needs. */
+function ShareItems({ row }: { row: RunRow }) {
+  const { options } = useShareOptions(row);
+  return SHARE_ORDER.map((to) => {
+    const { icon: Icon, label, why, act } = options[to];
+    return (
+      <DropdownMenuItem key={to} disabled={why !== false} onSelect={act}>
+        <Icon />
+        {label}
+      </DropdownMenuItem>
+    );
+  });
 }

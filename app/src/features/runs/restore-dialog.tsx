@@ -20,6 +20,45 @@ interface RestoreDialogProps {
   onClose: () => void;
 }
 
+/** Restores a run's save from one of its snapshots, asked twice: the pick,
+ * then the restore. Not while its game runs. For the run's menu on its
+ * page and on Home. */
+export function RestoreDialog({ row, open, onClose }: RestoreDialogProps) {
+  const [snapshots, setSnapshots] = useState<SaveSnapshot[]>();
+  useEffect(() => {
+    if (!open) return;
+    setSnapshots(undefined);
+    let live = true;
+    call(commands.runSnapshots(row.run.id))
+      .then((list) => live && setSnapshots(list))
+      .catch((e) => {
+        if (!live) return;
+        setSnapshots([]);
+        toast.error(message(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, row.run.id]);
+  return (
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title="Restore a Save"
+      description={`Put back ${row.run.name}'s save as it was`}
+    >
+      <RequestProvider inline>
+        <RestoreBody
+          key={String(open)}
+          row={row}
+          snapshots={snapshots}
+          onClose={onClose}
+        />
+      </RequestProvider>
+    </BasicDialog>
+  );
+}
+
 /** A snapshot's line: when, why, play time and checks found. */
 function SnapshotLine({ snapshot }: { snapshot: SaveSnapshot }) {
   const facts = [
@@ -46,20 +85,10 @@ interface RestoreBodyProps {
 
 /** The list to pick from, then the ask before the restore. */
 function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
-  const { busy, run } = useRequest();
   const running = useTargetRunning(row.run.target);
   const [picked, setPicked] = useState<string>();
   const [asking, setAsking] = useState(false);
   const chosen = snapshots?.find((s) => s.name === picked);
-  const restore = () =>
-    run(async () => {
-      if (!chosen) return;
-      await call(commands.runRestore(row.run.id, chosen.name));
-      await load();
-      rereadProgress(row);
-      toast.success(`Restored the save from ${savedAt(chosen.at)}`);
-      onClose();
-    });
   if (asking && chosen) {
     return (
       <>
@@ -81,13 +110,7 @@ function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
             </Button>
           }
         >
-          <Button
-            variant="destructive"
-            disabled={busy || running}
-            onClick={() => void restore()}
-          >
-            Restore
-          </Button>
+          <RestoreButton row={row} chosen={chosen} onClose={onClose} />
         </CancelFooter>
       </>
     );
@@ -137,41 +160,33 @@ function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
   );
 }
 
-/** Restores a run's save from one of its snapshots, asked twice: the pick,
- * then the restore. Not while its game runs. For the run's menu on its
- * page and on Home. */
-export function RestoreDialog({ row, open, onClose }: RestoreDialogProps) {
-  const [snapshots, setSnapshots] = useState<SaveSnapshot[]>();
-  useEffect(() => {
-    if (!open) return;
-    setSnapshots(undefined);
-    let live = true;
-    call(commands.runSnapshots(row.run.id))
-      .then((list) => live && setSnapshots(list))
-      .catch((e) => {
-        if (!live) return;
-        setSnapshots([]);
-        toast.error(message(e));
-      });
-    return () => {
-      live = false;
-    };
-  }, [open, row.run.id]);
+/** Props for {@link RestoreButton}. */
+interface RestoreButtonProps {
+  row: RunRow;
+  chosen: SaveSnapshot;
+  onClose: () => void;
+}
+
+/** The button that puts the chosen snapshot back, off while the request
+ * runs or the game does. Subscribes to the request and the game. */
+function RestoreButton({ row, chosen, onClose }: RestoreButtonProps) {
+  const { busy, run } = useRequest();
+  const running = useTargetRunning(row.run.target);
+  const restore = () =>
+    run(async () => {
+      await call(commands.runRestore(row.run.id, chosen.name));
+      await load();
+      rereadProgress(row);
+      toast.success(`Restored the save from ${savedAt(chosen.at)}`);
+      onClose();
+    });
   return (
-    <BasicDialog
-      open={open}
-      onClose={onClose}
-      title="Restore a Save"
-      description={`Put back ${row.run.name}'s save as it was`}
+    <Button
+      variant="destructive"
+      disabled={busy || running}
+      onClick={() => void restore()}
     >
-      <RequestProvider inline>
-        <RestoreBody
-          key={String(open)}
-          row={row}
-          snapshots={snapshots}
-          onClose={onClose}
-        />
-      </RequestProvider>
-    </BasicDialog>
+      Restore
+    </Button>
   );
 }

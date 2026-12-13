@@ -15,6 +15,20 @@ import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { runRow, summary } from "@/test/fixtures";
 
+/** How often the dialog's frame drew: it draws with the dialog's own
+ * component, which a seed being made elsewhere must leave alone. */
+const drawn = vi.hoisted(() => ({ frames: 0 }));
+vi.mock("@/components/dialogs", async (original) => {
+  const real = await original<typeof import("@/components/dialogs")>();
+  return {
+    ...real,
+    BasicDialog: (props: React.ComponentProps<typeof real.BasicDialog>) => {
+      drawn.frames++;
+      return real.BasicDialog(props);
+    },
+  };
+});
+
 beforeEach(() => mockIPC(() => {}));
 afterEach(() => {
   cleanup();
@@ -131,4 +145,16 @@ test("it waits while the run's game runs, and says to close it", () => {
   show(row("started"));
   expect((change() as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText(/Close the game first/)).toBeTruthy();
+});
+
+test("a seed being made turns the button off without drawing the dialog around it", () => {
+  show(row("ready"));
+  const before = drawn.frames;
+  // The counter sees a draw at all.
+  expect(before).toBeGreaterThan(0);
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  act(() => useSeeds.setPath("busy", true));
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  expect(drawn.frames - before).toBe(0);
+  act(() => useSeeds.setPath("busy", false));
 });
