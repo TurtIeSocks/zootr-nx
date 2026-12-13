@@ -66,6 +66,16 @@ export interface Steps {
   failure?: string;
 }
 
+/** What a Play button or menu asks before it launches. */
+export interface PlayAsk {
+  /** The target whose game build lacks the installed hook patch, while the
+   * question about it is open. */
+  target?: string;
+  /** How many settings changed since the seed, while the question about
+   * them is open. */
+  changes?: number;
+}
+
 /** The targets' status, the seed history, and the actions that write them. */
 interface Seeds {
   /** Status and history have been read once. */
@@ -100,6 +110,9 @@ interface Seeds {
   modNotes: ModNote[];
   /** The History entry being installed, or null while none is. */
   installing: number | null;
+  /** What each Play button or menu asks before it launches, by its own key,
+   * so its click and its dialogs share it. */
+  asks: Record<string, PlayAsk>;
 }
 
 /** The seeds store. Start it with {@link init}. */
@@ -120,6 +133,7 @@ export const useSeeds = create<Seeds>()(
       rebuilt: null,
       modNotes: [],
       installing: null,
+      asks: {},
     }),
   ),
 );
