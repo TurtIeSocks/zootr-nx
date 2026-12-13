@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 /** The mark with `data-pin` `hash` within `box`, for a card to sit beside,
  * or null with none. It looks again whenever marks come or go under `box`
- * (a level change takes its pins away), not when they only move, so the
+ * (a level change takes its pins away) or one's `data-pin` changes (a
+ * twin takes over a done check's pin), not when they only move, so the
  * caller needn't draw for that. */
 export function useAnchor(
   box: React.RefObject<HTMLElement | null>,
@@ -23,7 +24,12 @@ export function useAnchor(
     find();
     if (!root || !hash) return;
     const watch = new MutationObserver(find);
-    watch.observe(root, { childList: true, subtree: true });
+    watch.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-pin"],
+    });
     return () => watch.disconnect();
   }, [box, hash]);
   return anchor;

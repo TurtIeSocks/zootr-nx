@@ -68,7 +68,23 @@ test("it follows the hash it's given", () => {
   expect(view.result.current).toBe(box.current.querySelector('[data-pin="b"]'));
 });
 
-test("it draws nothing more when what changed isn't its mark, or only a mark's attributes did", async () => {
+test("it follows a mark's data-pin changing in place", async () => {
+  const { box } = boxOf("a", "b");
+  const { view } = anchored(box, "b");
+  const lead = box.current.querySelector<HTMLElement>('[data-pin="a"]');
+  const twin = box.current.querySelector<HTMLElement>('[data-pin="b"]');
+  act(() => {
+    lead?.setAttribute("data-pin", "c");
+    twin?.setAttribute("data-pin", "d");
+  });
+  await settle();
+  expect(view.result.current).toBeNull();
+  act(() => lead?.setAttribute("data-pin", "b"));
+  await settle();
+  expect(view.result.current).toBe(lead);
+});
+
+test("it draws nothing more when what changed isn't its mark, or only a mark's other attributes did", async () => {
   const { box } = boxOf("a", "b");
   const { view, draws } = anchored(box, "b");
   const before = draws();
