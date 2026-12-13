@@ -3,15 +3,9 @@ import type { Spot } from "@/bindings";
 import { DataTable } from "@/components/data-table";
 import { SearchInput } from "@/components/search-input";
 import { Tip } from "@/components/tip";
-import {
-  areaOf,
-  itemOf,
-  placeOf,
-  rule,
-  ruleText,
-  search,
-} from "@/lib/spoiler/rows";
+import { areaOf, itemOf, placeOf, rule, ruleText } from "@/lib/spoiler/rows";
 import { cn } from "@/lib/utils";
+import { foundChecks } from "@/routes/spoiler/found-checks";
 import { GivenAtStart } from "@/routes/spoiler/given-at-start";
 import { HeroStar } from "@/routes/spoiler/hero-star";
 import { PickButton } from "@/routes/spoiler/pick-button";
@@ -69,7 +63,7 @@ function ChecksSearch() {
 function CheckCount() {
   const { spoiler } = useSpoiler();
   const query = useUi((s) => s.spoiler.query);
-  const shown = search(spoiler.spots, query);
+  const shown = foundChecks(spoiler.spots, query);
   return (
     <span className="text-[13px] text-ink-muted">
       {shown.length} of {spoiler.spots.length} checks
@@ -98,7 +92,7 @@ function ChecksTable() {
         </>
       }
     >
-      {search(spoiler.spots, query).map((s) => (
+      {foundChecks(spoiler.spots, query).map((s) => (
         <CheckRow key={s.hash} spot={s} />
       ))}
     </DataTable>
