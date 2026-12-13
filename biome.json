@@ -103,6 +103,12 @@
       "includes": [
         "app/src/**"
       ]
+    },
+    {
+      "path": "./app/lint/key.grit",
+      "includes": [
+        "app/src/**"
+      ]
     }
   ]
 }
