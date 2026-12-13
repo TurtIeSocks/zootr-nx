@@ -15,7 +15,7 @@ import type {
   Pending,
   SlotRow,
 } from "@/bindings";
-import { SaveView } from "@/routes/save/save-view";
+import { Save } from "@/routes/save/save";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
@@ -205,7 +205,7 @@ const tile = (label: string) =>
 
 /** The page, once the newest slot's grid is in. */
 async function open() {
-  render(<SaveView />);
+  render(<Save />);
   await waitFor(() => expect(tile("Hookshot")).toBeTruthy());
 }
 

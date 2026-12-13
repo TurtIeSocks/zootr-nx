@@ -101,6 +101,8 @@ interface SlotButtonProps {
 
 /** One slot: when it was written and a short summary of the save. */
 function SlotButton({ row, picked, onPick }: SlotButtonProps) {
+  const { said, details } = errorParts(row.error ?? "");
+  const words = <span className="text-danger-ink">{said}</span>;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a row of facts, not a bare radio
     <button
@@ -118,7 +120,11 @@ function SlotButton({ row, picked, onPick }: SlotButtonProps) {
       <span className="w-14 font-semibold">Slot {row.slot}</span>
       <span className="w-16 text-ink-muted">{ago(row.stamp)}</span>
       {row.error ? (
-        <SlotError error={row.error} />
+        details ? (
+          <Tip tip={details}>{words}</Tip>
+        ) : (
+          words
+        )
       ) : (
         <span className="flex flex-1 gap-4">
           {row.child !== null && <span>{row.child ? "Child" : "Adult"}</span>}
@@ -166,11 +172,4 @@ function Gems({ cells }: { cells: Cell[] }) {
       ))}
     </span>
   );
-}
-
-/** Why a slot couldn't be read, its details on hover. */
-function SlotError({ error }: { error: string }) {
-  const { said, details } = errorParts(error);
-  const words = <span className="text-danger-ink">{said}</span>;
-  return details ? <Tip tip={details}>{words}</Tip> : words;
 }

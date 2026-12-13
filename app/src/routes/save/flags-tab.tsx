@@ -1,31 +1,15 @@
-import {
-  ChevronDown,
-  ChevronRight,
-  RotateCcw,
-  TriangleAlert,
-} from "lucide-react";
-import { useState } from "react";
-import type { FlagGroup, FlagRow, FlagsView, Info } from "@/bindings";
+import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
+import type { FlagGroup, FlagsView } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { NativeSelect } from "@/components/native-select";
 import { SearchInput } from "@/components/search-input";
 import { divided } from "@/components/styles";
-import { Tip } from "@/components/tip";
-import { TipButton } from "@/components/tip-button";
 import { CheckboxField } from "@/components/toggle-field";
-import { ChangedDot } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { StagedInput } from "@/features/items-editor";
-import { useRequestState } from "@/lib/request";
-import { stage } from "@/lib/save/tabs";
 import { cn } from "@/lib/utils";
-import {
-  elementKind,
-  isArray,
-  kindOptions,
-  kindWord,
-} from "@/routes/save/flag-kinds";
+import { kindOptions, kindWord } from "@/routes/save/flag-kinds";
+import { FlagRow } from "@/routes/save/flag-row";
 import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
@@ -45,7 +29,12 @@ export function FlagsTab({ view }: FlagsTabProps) {
         Flags go straight into the save, unchecked. A wrong value can stall a
         quest, so change only what you know.
       </Callout>
-      <FlagFilters kinds={view.kinds} />
+      <div className="flex items-center gap-3">
+        <FlagSearch />
+        <TypeSelect kinds={view.kinds} />
+        <FlagToggle field="changed" label="Changed" />
+        <FlagToggle field="staged" label="Staged" />
+      </div>
       {view.groups.length === 0 ? (
         <p className="text-ink-muted text-xs">Nothing matches</p>
       ) : (
@@ -57,54 +46,6 @@ export function FlagsTab({ view }: FlagsTabProps) {
           </div>
         </Card>
       )}
-    </div>
-  );
-}
-
-/** Search, the type, and the Changed and Staged filters. */
-function FlagFilters({ kinds }: { kinds: string[] }) {
-  const [search, setSearch] = useUi.usePath("save.flags.search");
-  const [picked, setPicked] = useUi.usePath("save.flags.kinds");
-  const dev = useDevTools();
-  const options = kindOptions(kinds, dev);
-  const word = picked[0] && kindWord(picked[0], dev);
-  const [changed, setChanged] = useUi.usePath("save.flags.changed");
-  const [staged, setStaged] = useUi.usePath("save.flags.staged");
-  return (
-    <div className="flex items-center gap-3">
-      <SearchInput
-        label="Filter flags by name, hash or label"
-        boxClassName="flex-1"
-        value={search}
-        onChange={setSearch}
-      />
-      <NativeSelect
-        aria-label="Type"
-        className="w-32"
-        value={word ?? ""}
-        onChange={(e) =>
-          setPicked(options.find((o) => o.word === e.target.value)?.kinds ?? [])
-        }
-      >
-        <option value="">Every Type</option>
-        {options.map((o) => (
-          <option key={o.word} value={o.word}>
-            {o.word}
-          </option>
-        ))}
-      </NativeSelect>
-      <CheckboxField
-        label="Changed"
-        checked={changed}
-        onChange={setChanged}
-        className="gap-1.5"
-      />
-      <CheckboxField
-        label="Staged"
-        checked={staged}
-        onChange={setStaged}
-        className="gap-1.5"
-      />
     </div>
   );
 }
@@ -140,18 +81,14 @@ function Group({ group }: { group: FlagGroup }) {
       {group.open && (
         <div className="flex flex-col pb-2">
           {group.rows.map((r) => (
-            <Row key={r.hash} row={r} />
+            <FlagRow key={r.hash} row={r} />
           ))}
           {shown < group.count && (
             <div className="px-9 pt-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setOpen(group.name, shown + PAGE)}
-              >
+              <GhostButton onClick={() => setOpen(group.name, shown + PAGE)}>
                 {shown.toLocaleString()} of {group.count.toLocaleString()}{" "}
                 shown. Show more
-              </Button>
+              </GhostButton>
             </div>
           )}
         </div>
@@ -160,92 +97,68 @@ function Group({ group }: { group: FlagGroup }) {
   );
 }
 
-/** A row's field, for one element. */
-const infoOf = (row: FlagRow): Info => ({
-  kind: elementKind(row.kind),
-  input: row.input,
-  choices: row.choices,
-  default: row.default,
-});
-
-/** One value: its name and type, then its field, or one per element for
- * an array once opened. */
-function Row({ row }: { row: FlagRow }) {
-  const [open, setOpenRow] = useState(false);
-  const dev = useDevTools();
-  const array = isArray(row.kind);
-  const reset = useRequestState();
-  const edit = (index: number) => (value: string) =>
-    stage([{ hash: row.hash, index, value }]);
-  const resettable =
-    row.changed && row.default !== null && row.input !== "read" && !array;
+/** Filters the flags by name, hash or label. */
+function FlagSearch() {
+  const [search, setSearch] = useUi.usePath("save.flags.search");
   return (
-    <div className="flex flex-col gap-1 py-1 pr-3 pl-9 text-[13px]">
-      <div className="flex items-center gap-3">
-        <Tip tip={row.name}>
-          <span className="min-w-0 flex-1 truncate font-mono">
-            {row.name}
-            {row.label && (
-              <span className="ml-2 font-sans text-ink-muted">{row.label}</span>
-            )}
-          </span>
-        </Tip>
-        {row.staged && (
-          <>
-            <ChangedDot className="size-2" />
-            <span className="sr-only">Staged</span>
-          </>
-        )}
-        <span className="w-24 shrink-0 text-ink-muted text-xs">
-          {kindWord(row.kind, dev)}
-        </span>
-        <div className="w-56 shrink-0">
-          {row.values.length === 0 ? (
-            <span className="text-ink-muted text-xs">
-              {row.size} bytes, read only
-            </span>
-          ) : array ? (
-            <Button variant="ghost" size="sm" onClick={() => setOpenRow(!open)}>
-              {open ? "Hide" : "Show"} {row.values.length} elements
-            </Button>
-          ) : (
-            <StagedInput
-              info={infoOf(row)}
-              value={row.values[0] ?? ""}
-              label={row.name}
-              onCommit={edit(0)}
-            />
-          )}
-        </div>
-        <TipButton
-          label={`Reset ${row.name}`}
-          tip={`Back to ${row.default}`}
-          variant="ghost"
-          className={cn(!resettable && "invisible")}
-          onClick={() => {
-            const to = row.default;
-            if (to !== null) reset.run(() => edit(0)(to));
-          }}
-        >
-          <RotateCcw />
-        </TipButton>
-      </div>
-      {array && open && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 pl-4">
-          {row.values.map((v, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: an element is its position
-            <div key={i} className="flex flex-col gap-0.5">
-              <span className="text-ink-muted text-xs">[{i}]</span>
-              <StagedInput
-                info={infoOf(row)}
-                value={v}
-                label={`${row.name}[${i}]`}
-                onCommit={edit(i)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <SearchInput
+      label="Filter flags by name, hash or label"
+      boxClassName="flex-1"
+      value={search}
+      onChange={setSearch}
+    />
+  );
+}
+
+/** Props for {@link TypeSelect}. */
+interface TypeSelectProps {
+  kinds: string[];
+}
+
+/** Picks the type of value to show. Subscribes to the first type picked and
+ * to dev tools, which name types differently. */
+function TypeSelect({ kinds }: TypeSelectProps) {
+  const first = useUi((s) => s.save.flags.kinds[0]);
+  const dev = useDevTools();
+  const options = kindOptions(kinds, dev);
+  const word = first && kindWord(first, dev);
+  return (
+    <NativeSelect
+      aria-label="Type"
+      className="w-32"
+      value={word ?? ""}
+      onChange={(e) =>
+        useUi.setPath(
+          "save.flags.kinds",
+          options.find((o) => o.word === e.target.value)?.kinds ?? [],
+        )
+      }
+    >
+      <option value="">Every Type</option>
+      {options.map((o) => (
+        <option key={o.word} value={o.word}>
+          {o.word}
+        </option>
+      ))}
+    </NativeSelect>
+  );
+}
+
+/** Props for {@link FlagToggle}. */
+interface FlagToggleProps {
+  field: "changed" | "staged";
+  label: string;
+}
+
+/** Shows only the values `field` says apply. */
+function FlagToggle({ field, label }: FlagToggleProps) {
+  const [on, setOn] = useUi.usePath(`save.flags.${field}`);
+  return (
+    <CheckboxField
+      label={label}
+      checked={on}
+      onChange={setOn}
+      className="gap-1.5"
+    />
   );
 }
