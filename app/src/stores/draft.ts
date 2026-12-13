@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import type { Scope } from "@/bindings";
@@ -122,21 +122,37 @@ export function useDraftOf<T>(
   run: string | null,
   select: (s: ConfigState) => T,
 ): T {
-  // Global has no draft of its own: its selector reads nothing, so a run's
-  // draft changing never redraws it. A run id is plain alphanumerics.
-  const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
   useEffect(() => {
     if (run !== null) void loadDraft(run).catch(() => {});
   }, [run]);
-  return useConfig((s) => select(through(s, run, draft)));
+  // Both stores are read inside the subscription, so the caller redraws
+  // only when what it selected changes, not on every write to a run's
+  // draft. Global has no draft of its own: a run's draft changing never
+  // reaches it.
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const stops = [useConfig.subscribe(notify)];
+      if (run !== null) stops.push(useRunDrafts.subscribe(notify));
+      return () => stops.forEach((stop) => void stop());
+    },
+    [run],
+  );
+  return useSyncExternalStore(subscribe, () => select(stateOf(run)));
 }
+
+/** The config state with run `run`'s draft laid over its config, as the
+ * stores hold them now. */
+const stateOf = (run: string | null) =>
+  through(
+    useConfig.getState(),
+    run,
+    run === null ? undefined : useRunDrafts.getState().drafts[run],
+  );
 
 /** The draft of `scope` as it is now, laid over the config, for code
  * outside a component. */
 export function draftNow(scope: Scope = currentScope()): FullConfig {
-  const run = runOf(scope);
-  const draft = run === null ? undefined : useRunDrafts.getState().drafts[run];
-  return through(useConfig.getState(), run, draft).config;
+  return stateOf(runOf(scope)).config;
 }
 
 /** What a draft change may be: the fields it sets, or worked out from the

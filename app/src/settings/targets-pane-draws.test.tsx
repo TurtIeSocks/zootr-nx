@@ -53,6 +53,9 @@ afterEach(() => {
 
 test("a keystroke in one card draws neither the form nor the other cards", () => {
   render(<TargetsPane />);
+  // The counters see a draw at all: one form, three cards.
+  expect(draws.form).toBeGreaterThan(0);
+  expect(draws.cards).toBeGreaterThanOrEqual(3);
   const name = screen.getByDisplayValue("FakeTwo");
   // The first edit shows the unsaved bar, which is the form's neighbour.
   fireEvent.change(name, { target: { value: "FakeTwo 1" } });
