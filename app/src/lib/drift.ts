@@ -145,6 +145,34 @@ export const changesAnything = (change: Change, config: FullConfig) =>
       ),
   );
 
+/** What resetting each pane to a base would do to a config, by base and
+ * then config: worked out once per change, not by every reader on every
+ * write. */
+const resets = new WeakMap<
+  PaneBase,
+  WeakMap<FullConfig, Partial<Record<Pane, boolean>>>
+>();
+
+/** Whether resetting `pane` to `base` would change anything in `config`,
+ * kept for the pair so every reader of it asks once. */
+export function resetChanges(pane: Pane, base: PaneBase, config: FullConfig) {
+  let byConfig = resets.get(base);
+  if (!byConfig) {
+    byConfig = new WeakMap();
+    resets.set(base, byConfig);
+  }
+  let panes = byConfig.get(config);
+  if (!panes) {
+    panes = {};
+    byConfig.set(config, panes);
+  }
+  const kept = panes[pane];
+  if (kept !== undefined) return kept;
+  const changes = changesAnything(resetPane(pane, base), config);
+  panes[pane] = changes;
+  return changes;
+}
+
 /** `rec` with its keys sorted, so two holding the same compare the same. */
 const normal = (rec: unknown) =>
   rec && typeof rec === "object" && !Array.isArray(rec)

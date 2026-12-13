@@ -6,7 +6,7 @@ import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
 import { useConfig, useDevTools } from "@/stores/config";
-import { changeDraft, draftNow, useDraft } from "@/stores/draft";
+import { changeDraft, draftNow } from "@/stores/draft";
 import { dropRoll, keepRoll, undoable, useRollUndo } from "@/stores/roll-undo";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -26,10 +26,7 @@ export function RandomizeButton() {
     (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
   );
   const experimental = useDevTools();
-  const snapshot = useRollUndo((s) => s.snapshot);
-  const back = useDraft(
-    (s) => undoable(snapshot, scope, s.config.settings) !== null,
-  );
+  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
   const off = busy || generating;
   const roll = () =>
     run(async () => {

@@ -4,18 +4,17 @@ import type { SettingDef } from "@/bindings";
 import { SplitButton, type SplitOption } from "@/components/split-button";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
-import {
-  changesAnything,
-  NO_PANES,
-  type Pane,
-  type PaneBase,
-  resetPane,
-} from "@/lib/drift";
+import { NO_PANES, type Pane, resetPane } from "@/lib/drift";
 import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { defaults, isChanged, type Patch } from "@/lib/settings";
 import { changeDraft, saveDraft, useDraft } from "@/stores/draft";
-import { useDriftBase, useScopeDrift } from "@/stores/scope-drift";
+import {
+  driftBaseNow,
+  useDriftedIn,
+  useHasSeed,
+  usePaneResets,
+} from "@/stores/scope-drift";
 import { type ResetTo, useUi } from "@/stores/ui";
 
 /** One way to reset: what it runs, and whether it would change anything. */
@@ -47,7 +46,7 @@ interface ResetSplitProps {
 function ResetSplit({ resets, words }: ResetSplitProps) {
   const { run } = useRequest();
   const [lead, setLead] = useUi.usePath("settings.reset");
-  const base = useDriftBase();
+  const hasSeed = useHasSeed();
   const the = runOf(useScope()) === null ? "the last seed" : "this seed";
   const option = (to: ResetTo, o: Omit<SplitOption, "act">): SplitOption => ({
     ...o,
@@ -67,14 +66,14 @@ function ResetSplit({ resets, words }: ResetSplitProps) {
       icon: History,
       label: `Reset to ${the === "this seed" ? "This" : "Last"} Seed`,
       line: words.seed(the),
-      why: base
+      why: hasSeed
         ? !resets.seed.changes && `Already ${the}'s ${words.noun}`
         : "No seed built yet",
     }),
   };
   // With no seed built, resetting to the seed can't act at all, so the
   // defaults lead until there's one.
-  const shown: ResetTo = lead === "seed" && !base ? "defaults" : lead;
+  const shown: ResetTo = lead === "seed" && !hasSeed ? "defaults" : lead;
   return (
     <SplitButton
       variant="ghost"
@@ -96,13 +95,14 @@ export function ResetButton({ defs }: ResetButtonProps) {
   const changed = useDraft((s) =>
     defs.some((d) => isChanged(d, s.config.settings)),
   );
-  const base = useDriftBase();
-  const drifted = useScopeDrift().changes.some((c) =>
-    defs.some((d) => d.id === c.def.id),
-  );
-  const seed: Patch = Object.fromEntries(
-    defs.map((d) => [d.id, base?.settings[d.id] as Patch[string]]),
-  );
+  const run = runOf(useScope());
+  const drifted = useDriftedIn(defs);
+  const seed = (): Patch => {
+    const base = driftBaseNow(run);
+    return Object.fromEntries(
+      defs.map((d) => [d.id, base?.settings[d.id] as Patch[string]]),
+    );
+  };
   return (
     <ResetSplit
       resets={{
@@ -110,7 +110,7 @@ export function ResetButton({ defs }: ResetButtonProps) {
           run: () => changeDraft(defaults(defs)),
           changes: changed,
         },
-        seed: { run: () => changeDraft(seed), changes: drifted },
+        seed: { run: () => changeDraft(seed()), changes: drifted },
       }}
       words={{
         defaults: "Every setting here back to its default",
@@ -153,22 +153,24 @@ interface PaneResetButtonProps {
 /** A pane's draft back to none set or to its seed's. Locked palettes
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
-  const base = useDriftBase() ?? NO_PANES;
-  const defaults = useDraft((s) =>
-    changesAnything(resetPane(pane, NO_PANES), s.config),
-  );
-  const seed = useDraft((s) =>
-    changesAnything(resetPane(pane, base), s.config),
-  );
-  const reset = (to: PaneBase, changes: boolean): Reset => ({
-    run: () => saveDraft(resetPane(pane, to)),
+  const run = runOf(useScope());
+  const defaults = usePaneResets(pane, "defaults");
+  const seed = usePaneResets(pane, "seed");
+  const reset = (to: ResetTo, changes: boolean): Reset => ({
+    run: () =>
+      saveDraft(
+        resetPane(
+          pane,
+          to === "seed" ? (driftBaseNow(run) ?? NO_PANES) : NO_PANES,
+        ),
+      ),
     changes,
   });
   return (
     <ResetSplit
       resets={{
-        defaults: reset(NO_PANES, defaults),
-        seed: reset(base, seed),
+        defaults: reset("defaults", defaults),
+        seed: reset("seed", seed),
       }}
       words={PANE_WORDS[pane]}
     />

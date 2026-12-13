@@ -1,12 +1,20 @@
 import { useMemo } from "react";
 import type { RunRow, SettingDef, Summary } from "@/bindings";
 import type { FullConfig, Settings } from "@/lib/config";
-import { PANE_OF, type PaneChange, paneChanges } from "@/lib/drift";
+import {
+  NO_PANES,
+  PANE_OF,
+  type Pane,
+  type PaneChange,
+  paneChanges,
+  resetChanges,
+} from "@/lib/drift";
 import { count } from "@/lib/format";
 import { runOf, useScope } from "@/lib/scope";
 import { type Change, isChanged, settingsChanges } from "@/lib/settings";
 import { useDraft } from "@/stores/draft";
-import { useRunRow } from "@/stores/runs";
+import { rowIn, useRunRow, useRuns } from "@/stores/runs";
+import type { ResetTo } from "@/stores/ui";
 
 /** What a draft differs in, and from what. */
 export interface DriftView {
@@ -106,6 +114,34 @@ export function useDrifting() {
 
 /** The seed drift is measured from, or null for the defaults. */
 export const useDriftBase = () => useScopeRow()?.seed ?? null;
+
+/** The seed drift is measured from for run `run`, read in a handler. */
+export const driftBaseNow = (run: string | null) =>
+  rowIn(useRuns.getState().rows, run)?.seed ?? null;
+
+/** Whether a seed has been built to measure from. */
+export function useHasSeed() {
+  const id = runOf(useScope());
+  return useRuns((s) => rowIn(s.rows, id)?.seed != null);
+}
+
+/** Whether resetting `pane` to the defaults or to the seed would change
+ * the scope's draft: a boolean, worked out once per draft. */
+export function usePaneResets(pane: Pane, to: ResetTo) {
+  const seed = useDriftBase();
+  const base = to === "seed" ? (seed ?? NO_PANES) : NO_PANES;
+  return useDraft((s) => resetChanges(pane, base, s.config));
+}
+
+/** Whether a setting of `defs` differs from the seed. */
+export function useDriftedIn(defs: SettingDef[]) {
+  const row = useScopeRow();
+  return useDraft((s) =>
+    measure(s.schema, s.config, row).changes.some((c) =>
+      defs.some((d) => d.id === c.def.id),
+    ),
+  );
+}
 
 /** No settings: the defaults, as a base that keeps its identity. */
 const NONE: Settings = {};

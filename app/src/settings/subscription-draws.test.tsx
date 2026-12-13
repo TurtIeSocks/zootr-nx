@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Target } from "@/bindings";
 import { full } from "@/lib/config";
@@ -14,6 +14,7 @@ import {
 } from "@/settings/targets-cards";
 import { useConfig } from "@/stores/config";
 import { fullDraft, useRunDrafts } from "@/stores/draft";
+import { dropRoll, keepRoll } from "@/stores/roll-undo";
 
 /** How often each control drew: Randomize ends in a shuffle icon, a pane's
  * reset leads with its rotate icon, and the probes count themselves. */
@@ -40,6 +41,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   dropTargetsDraft();
+  dropRoll();
+  vi.restoreAllMocks();
 });
 
 const edit = (settings: Record<string, boolean>) =>
@@ -70,6 +73,43 @@ test("a setting edit does not draw a colors reset again", () => {
   edit({ "fake-a": true });
   edit({ "fake-a": true, "fake-b": true });
   expect(draws.reset - before).toBe(0);
+});
+
+/** Settings `fake-0` to `fake-19`, all on. */
+const ALL_ON = Object.fromEntries(
+  Array.from({ length: 20 }, (_, i) => [`fake-${i}`, true]),
+);
+
+test("a settings edit works out whether Undo holds once", () => {
+  useConfig.setPath("config.settings", ALL_ON);
+  keepRoll({ run: null, before: {}, after: ALL_ON });
+  render(
+    <RequestProvider>
+      <RandomizeButton />
+    </RequestProvider>,
+  );
+  expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  const stringify = vi.spyOn(JSON, "stringify");
+  // The last key differs, so the comparison reads every setting.
+  edit({ ...ALL_ON, "fake-19": false });
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  // One comparison of 20 settings, each stringified on both sides.
+  const settings = stringify.mock.calls.filter(([v]) => typeof v === "boolean");
+  expect(settings.length).toBe(40);
+});
+
+test("a settings edit works out whether a colors reset changes anything once", () => {
+  render(
+    <RequestProvider>
+      <PaneResetButton pane="colors" />
+    </RequestProvider>,
+  );
+  const stringify = vi.spyOn(JSON, "stringify");
+  edit({ "fake-a": true });
+  // With no seed both ways reset to the same base, compared once: both
+  // sides stringified.
+  const compared = stringify.mock.calls.filter(([v]) => !Array.isArray(v));
+  expect(compared.length).toBe(2);
 });
 
 /** Writes run `r1`'s draft, as a save of it does. */
