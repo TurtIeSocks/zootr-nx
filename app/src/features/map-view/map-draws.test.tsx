@@ -129,3 +129,15 @@ test("Link moving, a zoom button and the pin size draw no frame, and hovering dr
   );
   expect(hovered.pins).toBe(0);
 });
+
+test("collecting one check draws the pin that changed, not every pin", async () => {
+  const { rows } = await mounted();
+  expect(draws.pins).toBeGreaterThanOrEqual(N);
+  const collected = await counted(() => {
+    const next = rows.slice();
+    next[5] = { ...rows[5], status: "done", checked: true } as Row;
+    useChecks.setState({ rows: next });
+  });
+  expect(collected.pins).toBeGreaterThan(0);
+  expect(collected.pins).toBeLessThan(5);
+});
