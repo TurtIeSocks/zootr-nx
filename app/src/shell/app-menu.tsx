@@ -18,15 +18,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Changelog, useCheck, useNewer, useRestart } from "@/features/update";
 import { ago } from "@/lib/format";
+import { RELEASES_REPO, type Release } from "@/lib/release";
 import { cn } from "@/lib/utils";
 import { reportBug } from "@/stores/report";
 import { useUpdate } from "@/stores/update";
-import { Changelog } from "@/update/changelog";
-import { RELEASES_REPO, type Release } from "@/update/release";
-import { useCheck } from "@/update/use-check";
-import { useRestart } from "@/update/use-install";
-import { useNewer } from "@/update/use-newer";
 
 /** The app's name, set in its display face. */
 const Wordmark = ({ className }: { className?: string }) => (

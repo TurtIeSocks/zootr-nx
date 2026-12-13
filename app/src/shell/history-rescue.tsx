@@ -4,12 +4,11 @@ import { commands } from "@/bindings";
 import { ArmedButton } from "@/components/armed-button";
 import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
+import { ReleaseCard, ReleaseLink } from "@/features/update";
 import { call, message } from "@/lib/api";
+import { RELEASES_REPO } from "@/lib/release";
 import { refresh } from "@/stores/seeds";
 import { useUpdate } from "@/stores/update";
-import { ReleaseLink } from "@/update/notes";
-import { RELEASES_REPO } from "@/update/release";
-import { ReleaseCard } from "@/update/update-alert";
 
 /** Where every release is, for a build that heard of none. */
 const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;

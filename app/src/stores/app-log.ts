@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands, events, type Line } from "@/bindings";
 import { message } from "@/lib/api";
-import { type AppLog, add, EMPTY } from "@/logs/lines";
+import { type AppLog, add, EMPTY } from "@/lib/logs/lines";
 import { once } from "@/stores/once";
 
 /** The app's own log, which runs in the backend, picked back up from it

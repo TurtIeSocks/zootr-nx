@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands, events, type Line } from "@/bindings";
 import { call, message } from "@/lib/api";
-import { type AppLog, add, EMPTY } from "@/logs/lines";
+import { type AppLog, add, EMPTY } from "@/lib/logs/lines";
 
 /** The open run's log: what its `app.log` kept, then its lines as the app
  * logs them. Follow a run with {@link followRunLog}. */

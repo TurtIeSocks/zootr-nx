@@ -9,16 +9,19 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands } from "@/bindings";
+import { install, installable } from "@/features/update/install";
 import { SidebarFoot } from "@/shell/foot";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { useUpdate } from "@/stores/update";
-import { install, installable } from "@/update/install";
 
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
-vi.mock("@/update/install", () => ({ installable: vi.fn(), install: vi.fn() }));
+vi.mock("@/features/update/install", () => ({
+  installable: vi.fn(),
+  install: vi.fn(),
+}));
 
 const webview = vi.hoisted(() => ({ open: false }));
 vi.mock("@tauri-apps/api/webviewWindow", () => ({

@@ -63,7 +63,7 @@
     },
     {
       "includes": [
-        "app/src/dev/**/*.tsx",
+        "app/src/routes/dev/**/*.tsx",
         "!**/*.test.tsx"
       ],
       "linter": {
@@ -136,9 +136,18 @@
       ]
     },
     {
+      "path": "./app/lint/imports-point-down.js",
+      "includes": [
+        "app/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!app/src/test/**"
+      ]
+    },
+    {
       "path": "./app/lint/one-export-per-file.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -146,7 +155,7 @@
     {
       "path": "./app/lint/inline-single-use.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -154,7 +163,7 @@
     {
       "path": "./app/lint/use-base-component.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -162,7 +171,7 @@
     {
       "path": "./app/lint/private-to-folder.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -170,7 +179,7 @@
     {
       "path": "./app/lint/index-is-a-door.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -178,7 +187,7 @@
     {
       "path": "./app/lint/subscription-lands.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -186,7 +195,7 @@
     {
       "path": "./app/lint/select-raw-value.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -194,7 +203,7 @@
     {
       "path": "./app/lint/hook-returns-one-value.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -202,7 +211,7 @@
     {
       "path": "./app/lint/memo-earns-its-place.js",
       "includes": [
-        "app/src/dev/**",
+        "app/src/routes/dev/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]

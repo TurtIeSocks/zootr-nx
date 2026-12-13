@@ -1,5 +1,6 @@
 // An `index.ts` is a folder's door: it re-exports, by name, what the folder
 // offers the rest of the app. At most one component, named for the folder.
+// A feature is what several routes show, so its door offers any number.
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   child,
@@ -33,13 +34,14 @@ export const indexIsADoor = defineRule({
         );
       else if (!e.type && isComponentName(e.name)) offered.push(e);
     }
+    if (dir[0] === "features" && dir.length === 2) return;
     const own = offered.find((e) => e.name === wanted);
     for (const e of offered) {
       if (e === own) continue;
       error(
         e.node,
         own || e !== offered[0]
-          ? `${folder}/ offers one component, ${own?.name ?? offered[0].name}. ${e.name} is another folder's, or belongs in components/.`
+          ? `${folder}/ offers one component, ${own?.name ?? offered[0].name}. ${e.name} is another folder's, or belongs in features/ or components/.`
           : `${e.name} isn't named for its folder. ${folder}/ offers ${wanted}.`,
       );
     }

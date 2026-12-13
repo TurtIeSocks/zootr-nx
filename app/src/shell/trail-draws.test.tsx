@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { useTrail } from "@/lib/trail";
 import { useLanding, useMode } from "@/shell/hooks";
-import { useTrail } from "@/shell/trail";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { runRow } from "@/test/fixtures";

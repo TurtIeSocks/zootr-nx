@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { Dev } from "@/dev";
+import { Dev } from "@/routes/dev";
 import { useDev } from "@/stores/dev";
 import { resetGame } from "@/test/dev-game";
 

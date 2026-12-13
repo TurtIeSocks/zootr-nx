@@ -16,7 +16,7 @@ import {
 import { count } from "@/lib/format";
 import { useRequest } from "@/lib/request";
 import { type SetKinds, sameDraft, savedSets } from "@/lib/saved-sets";
-import { useSaveDraft } from "@/settings/use-save-config";
+import { useSaveDraft } from "@/lib/use-save-config";
 import { useDraft } from "@/stores/draft";
 
 /** What a {@link SavedSets} card calls its sets and what they hold. */

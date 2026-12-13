@@ -1,6 +1,5 @@
 import { expect, test } from "vitest";
 import type { PlandoOptions } from "@/bindings";
-import { row } from "@/checks/fixture";
 import { type FullConfig, full } from "@/lib/config";
 import {
   checkLabels,
@@ -14,6 +13,7 @@ import {
   unplace,
   unsaved,
 } from "@/lib/plando";
+import { row } from "@/routes/checks/fixture";
 
 const check = (hash: string, area: string, place: string) => ({
   hash,

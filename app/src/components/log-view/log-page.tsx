@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import { PanelPage } from "@/components/page-header";
 import { RequestProvider } from "@/lib/request-provider";
-import { PanelPage } from "@/shell/page-header";
 
 /** Props for {@link LogPage}. */
 interface LogPageProps {

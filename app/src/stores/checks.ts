@@ -12,6 +12,7 @@ import {
   type StandingEvent,
   type Stone,
 } from "@/bindings";
+import { call, message } from "@/lib/api";
 import {
   flip,
   isCounted,
@@ -19,9 +20,8 @@ import {
   rehint,
   restand,
   update,
-} from "@/checks/rows";
-import { type AreaHint, hintsByArea, readInGame } from "@/checks/stones";
-import { call, message } from "@/lib/api";
+} from "@/lib/checks/rows";
+import { type AreaHint, hintsByArea, readInGame } from "@/lib/checks/stones";
 import { once } from "@/stores/once";
 import { onTracked, trackedRun } from "@/stores/tracked";
 

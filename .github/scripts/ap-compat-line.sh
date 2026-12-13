@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The hidden line a release's notes end with, naming the AP contract
 # (`AP_COMPAT` in crates/zootr/src/ap/mod.rs) it carries an Archipelago game
-# on under. The app's update notice reads it (app/src/update/release.ts) to
+# on under. The app's update notice reads it (app/src/lib/release.ts) to
 # warn when an update can't continue the installed AP game.
 set -euo pipefail
 src="$(dirname "$0")/../../crates/zootr/src/ap/mod.rs"

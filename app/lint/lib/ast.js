@@ -42,8 +42,8 @@ export const pascal = (file) =>
     .join("");
 
 /** A file's path under `src`, as its folders and its name without the
- * extension: `src/dev/header/age-picker.tsx` is `{ dir: ["dev", "header"],
- * base: "age-picker", ext: "tsx" }`. */
+ * extension: `src/routes/dev/header/age-picker.tsx` is
+ * `{ dir: ["routes", "dev", "header"], base: "age-picker", ext: "tsx" }`. */
 export function place(filePath) {
   const path = String(filePath).replaceAll("\\", "/");
   const at = path.lastIndexOf("/src/");
@@ -57,6 +57,27 @@ export function place(filePath) {
     ext: dot < 0 ? "" : file.slice(dot + 1),
   };
 }
+
+/** Where an import leads, as its parts under `src`, or undefined for a
+ * package. `dir` is the importing file's folder. */
+export function target(spec, dir) {
+  if (spec.startsWith("@/")) return spec.slice(2).split("/");
+  if (!spec.startsWith(".")) return undefined;
+  const out = [...dir];
+  for (const part of spec.split("/")) {
+    if (part === "..") out.pop();
+    else if (part !== ".") out.push(part);
+  }
+  return out;
+}
+
+/** How high a top folder sits: a file imports from its own layer or one
+ * below. The root files and the shell are on top, then the routes, then
+ * the features they show, then the plain components, then the rest (lib,
+ * stores, bindings, styles). */
+export const layer = (top) =>
+  ({ routes: 3, features: 2, components: 1 })[top] ?? (BOTTOM.has(top) ? 0 : 4);
+const BOTTOM = new Set(["bindings", "lib", "stores", "styles", "test", "tree"]);
 
 /** The declarators a variable statement declares itself, not those of a
  * function inside it. */

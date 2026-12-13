@@ -1,15 +1,10 @@
 import { Globe, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { LiveDot } from "@/components/status-pill";
 import { Tip } from "@/components/tip";
 import { Badge, ChangedDot } from "@/components/ui/badge";
-import { MAC } from "@/lib/platform";
-import { cn } from "@/lib/utils";
-import { useLogsDot } from "@/logs/attention";
-import { usePendingCount } from "@/save/tabs";
-import { useTargetsEdited } from "@/settings/targets-cards";
-import { AppMenu } from "@/shell/app-menu";
-import { SidebarFoot } from "@/shell/foot";
-import { useMode } from "@/shell/hooks";
+import { useTargetsEdited } from "@/features/targets";
+import { useLogsDot } from "@/lib/logs/attention";
 import {
   type Block,
   type Entry,
@@ -20,9 +15,14 @@ import {
   TAB_ICONS,
   type Tab,
   tabLabel,
-} from "@/shell/nav";
+} from "@/lib/nav";
+import { MAC } from "@/lib/platform";
+import { usePendingCount } from "@/lib/save/tabs";
+import { cn } from "@/lib/utils";
+import { AppMenu } from "@/shell/app-menu";
+import { SidebarFoot } from "@/shell/foot";
+import { useMode } from "@/shell/hooks";
 import { RunHeader } from "@/shell/run-header";
-import { LiveDot } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useDraft } from "@/stores/draft";

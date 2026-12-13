@@ -18,17 +18,17 @@ import {
   type Value,
   type WarpSpot,
 } from "@/bindings";
-import type { Folds } from "@/checks/folds";
-import type { Sort } from "@/checks/nearby";
-import type { Filter } from "@/checks/rows";
 import { call, message } from "@/lib/api";
+import type { Folds } from "@/lib/checks/folds";
+import type { Sort } from "@/lib/checks/nearby";
+import type { Filter } from "@/lib/checks/rows";
+import { KIND_ORDER } from "@/lib/map/check-kinds";
+import type { Follow } from "@/lib/map/follow";
+import { type Level as MapLevel, WORLD } from "@/lib/map/levels";
+import type { Reveal } from "@/lib/map/reveal";
+import { SAVE_UI, type SaveUi } from "@/lib/save/state";
+import type { SpoilerTab } from "@/lib/spoiler/rows";
 import { THEMES, type Theme } from "@/lib/theme";
-import { KIND_ORDER } from "@/map/check-kinds";
-import type { Follow } from "@/map/follow";
-import { type Level as MapLevel, WORLD } from "@/map/levels";
-import type { Reveal } from "@/map/reveal";
-import type { SpoilerTab } from "@/play/spoiler/rows";
-import { SAVE_UI, type SaveUi } from "@/save/state";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
 import { dropGone } from "@/stores/ui-gone";
 import type { TabOf, TREE } from "@/tree";
@@ -104,7 +104,7 @@ export interface Ui {
   /** A pop out's mode, the side of the game it docks to, whether it's
    * collapsed to its bar, and as an overlay: its spot on the game, when it
    * shows and whether it takes clicks (null for its own default, see
-   * `pop-out/overlay.ts`). Its look is every mode's. */
+   * `features/window-frame/overlay.ts`). Its look is every mode's. */
   pop: {
     mode: PopMode;
     side: DockSide;

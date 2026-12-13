@@ -5,7 +5,7 @@ import {
   ownPane,
   type Section,
   SIDEBAR,
-} from "@/shell/nav";
+} from "@/lib/nav";
 import type { Route } from "@/stores/route";
 
 /** The sidebar to show: outside every run, or a run's by its state and

@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, Info, Loader2, X } from "lucide-react";
 import { Toast as ToastPrimitive } from "radix-ui";
 import { useState } from "react";
 import { errorParts } from "@/lib/api";
+import { showInLogs } from "@/lib/logs/attention";
 import {
   SHOWN_MS,
   type ToastItem,
@@ -10,7 +11,6 @@ import {
   useToasts,
 } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { showInLogs } from "@/logs/attention";
 import { reportBug } from "@/stores/report";
 
 /** What each kind shows beside its words. */

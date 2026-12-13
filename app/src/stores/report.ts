@@ -6,8 +6,8 @@ import {
   type Report,
   type ReportKind,
   reportUrl,
-} from "@/checks/report";
-import { trailNow } from "@/shell/trail";
+} from "@/lib/checks/report";
+import { trailNow } from "@/lib/trail";
 
 /** What the Report a bug dialog holds, and whether it's open. */
 interface ReportStore extends Report {

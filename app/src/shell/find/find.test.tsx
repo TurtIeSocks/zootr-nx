@@ -7,10 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { TOPICS } from "@/help/topics";
-import { SettingsView } from "@/settings/settings-view";
+import { TOPICS } from "@/lib/help-topics";
+import { SettingsView } from "@/routes/settings/settings-view";
 import { Find } from "@/shell/find/find";
-import { Topbar } from "@/shell/page-header";
+import { Topbar } from "@/shell/topbar";
 import { useConfig } from "@/stores/config";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";

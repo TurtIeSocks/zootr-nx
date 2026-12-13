@@ -4,9 +4,10 @@ import { expect, test } from "vitest";
 import { type Node, TREE } from "@/tree";
 
 const SRC = __dirname;
+const ROUTES = join(SRC, "routes");
 const TESTS = ["!**/*.test.ts", "!**/*.test.tsx"];
 
-/** Every node's folder, as its parts under `src`. */
+/** Every node's folder, as its parts under `src/routes`. */
 function folders(
   children: Record<string, Node>,
   at: string[] = [],
@@ -21,13 +22,13 @@ const FOLDERS = folders(TREE);
 
 /** The folders inside one, by name. */
 const inside = (folder: string[]) =>
-  readdirSync(join(SRC, ...folder), { withFileTypes: true })
+  readdirSync(join(ROUTES, ...folder), { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name);
 
 test("every node is a folder with an index", () => {
   const missing = FOLDERS.filter(
-    (folder) => !existsSync(join(SRC, ...folder, "index.ts")),
+    (folder) => !existsSync(join(ROUTES, ...folder, "index.ts")),
   ).map((folder) => folder.join("/"));
   expect(missing).toEqual([]);
 });
@@ -43,12 +44,38 @@ test("a folder under a node is a node of its own, or shared", () => {
   expect(loose).toEqual([]);
 });
 
+/** Every file under `dir`. */
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+  );
+
+// The lint holds every import to its layer, but can't tell a folder from
+// a file: the root files and the shell are the only ones that may import a
+// route, so this reads theirs.
+test("the root and the shell reach a route through its index", () => {
+  const above = [
+    join(SRC, "app.tsx"),
+    join(SRC, "main.tsx"),
+    ...files(join(SRC, "shell")).filter((f) => !f.includes(".test.")),
+  ];
+  const named = above.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/from "@\/routes\/([^"]+)"/g)].map(
+      (m) => m[1] ?? "",
+    ),
+  );
+  expect(named.length).toBeGreaterThan(0);
+  expect(
+    named.filter((route) => !existsSync(join(ROUTES, route, "index.ts"))),
+  ).toEqual([]);
+});
+
 interface Biome {
   plugins: { path: string; includes: string[] }[];
   overrides: { includes: string[]; linter?: { rules?: { style?: object } } }[];
 }
 
-test("the lint zone is the tree's top folders", () => {
+test("the lint zone is the tree's routes", () => {
   const biome = JSON.parse(
     readFileSync(join(SRC, "..", "..", "biome.json"), "utf8"),
   ) as Biome;
@@ -58,14 +85,14 @@ test("the lint zone is the tree's top folders", () => {
   expect(zoned.length).toBeGreaterThan(0);
   for (const plugin of zoned)
     expect(plugin.includes, plugin.path).toEqual([
-      ...tops.map((top) => `app/src/${top}/**`),
+      ...tops.map((top) => `app/src/routes/${top}/**`),
       ...TESTS,
     ]);
   const cap = biome.overrides.find(
     (o) => "noExcessiveLinesPerFile" in (o.linter?.rules?.style ?? {}),
   );
   expect(cap?.includes).toEqual([
-    ...tops.map((top) => `app/src/${top}/**/*.tsx`),
+    ...tops.map((top) => `app/src/routes/${top}/**/*.tsx`),
     "!**/*.test.tsx",
   ]);
 });

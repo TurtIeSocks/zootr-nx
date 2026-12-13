@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
-import type { HelpTopic } from "@/help/topics";
+import type { HelpTopic } from "@/lib/help-topics";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link Card}. */

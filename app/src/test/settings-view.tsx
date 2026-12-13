@@ -11,7 +11,7 @@ import {
 } from "@/bindings";
 import { type FullConfig, full, type Settings } from "@/lib/config";
 import { ScopeContext, scopeOf } from "@/lib/scope";
-import { SettingsView } from "@/settings/settings-view";
+import { SettingsView } from "@/routes/settings/settings-view";
 import { useConfig } from "@/stores/config";
 import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { useRoute } from "@/stores/route";

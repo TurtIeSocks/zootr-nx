@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { InlineError } from "@/components/callout";
 import { Help } from "@/components/help";
 import { Label } from "@/components/ui/label";
-import type { HelpTopic } from "@/help/topics";
+import type { HelpTopic } from "@/lib/help-topics";
 
 /** Props for {@link Field}. */
 export interface FieldProps {
