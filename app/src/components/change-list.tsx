@@ -25,7 +25,7 @@ interface ChangeListProps {
  * panes' entries under each pane, each as "Name  old → new" with the old
  * value struck through. */
 export function ChangeList({ changes, panes = [] }: ChangeListProps) {
-  const [groups] = useConfig.usePath("groups");
+  const groups = useConfig((s) => s.groups);
   return (
     <ul className="flex flex-col gap-0.5 text-[12.5px]">
       {groups.flatMap(({ name }) => {

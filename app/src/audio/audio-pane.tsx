@@ -159,8 +159,8 @@ function Actions() {
 
 /** The tracks by pool, each pool's mode on top. */
 function Pools({ tracks, error }: ReturnType<typeof useCatalog>) {
-  const [art] = useConfig.usePath("config.game_assets");
-  const [game] = useConfig.usePath("config.game");
+  const art = useConfig((s) => s.config.game_assets);
+  const game = useConfig((s) => s.config.game);
   const [tab, setTab] = useState<PoolTab>("area");
   const player = usePlayer();
   const listen = art && game !== null;

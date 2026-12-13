@@ -41,9 +41,9 @@ export function GenerateSteps({
   done = true,
   run,
 }: GenerateStepsProps) {
-  const [failure] = useSeeds.usePath("steps.failure");
-  const [runAp] = useSeeds.usePath("steps.ap");
-  const [mine] = useSeeds.usePath("steps.of.run");
+  const failure = useSeeds((s) => s.steps?.failure);
+  const runAp = useSeeds((s) => s.steps?.ap);
+  const mine = useSeeds((s) => s.steps?.of?.run);
   useListed(run ?? "");
   if (run !== undefined && mine !== run) return null;
   return (
@@ -71,8 +71,8 @@ function useListed(run: string) {
 /** What the last seed's mods lost to the seed or each other, once it's
  * built: where two mods or a mod and the seed changed the same thing. */
 function ModNotes() {
-  const [notes] = useSeeds.usePath("modNotes");
-  const [generating] = useSeeds.usePath("generating");
+  const notes = useSeeds((s) => s.modNotes);
+  const generating = useSeeds((s) => s.generating);
   if (generating || notes.length === 0) return null;
   return (
     <Callout tone="gold" icon={CircleAlert} className="items-start">
@@ -108,10 +108,10 @@ function Note({ note }: { note: ModNote }) {
 
 /** The run's steps, or nothing before one ran in this folder. */
 function StepList({ ap, done }: { ap: boolean; done: boolean }) {
-  const [steps] = useSeeds.usePath("steps");
-  const [generating] = useSeeds.usePath("generating");
+  const steps = useSeeds((s) => s.steps);
+  const generating = useSeeds((s) => s.generating);
   // A rebuild's run has no log of its own.
-  const [rebuilt] = useSeeds.usePath("rebuilt");
+  const rebuilt = useSeeds((s) => s.rebuilt);
   const [open, setOpen] = useState(false);
   // A run that failed before its first step has nothing to show.
   if (!steps || (!steps.rows.length && !generating)) return null;

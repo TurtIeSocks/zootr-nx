@@ -35,11 +35,11 @@ const onGame = (mode: string) => mode === "docked" || mode === "overlay";
  * while there's no game.
  */
 export function useWindowFrame(fits: boolean): Frame | null {
-  const [mode] = useUi.usePath("pop.mode");
-  const [side] = useUi.usePath("pop.side");
-  const [collapsed] = useUi.usePath("pop.collapsed");
-  const [show] = useUi.usePath("pop.show");
-  const [clicks] = useUi.usePath("pop.clicks");
+  const mode = useUi((s) => s.pop.mode);
+  const side = useUi((s) => s.pop.side);
+  const collapsed = useUi((s) => s.pop.collapsed);
+  const show = useUi((s) => s.pop.show);
+  const clicks = useUi((s) => s.pop.clicks);
   const [game, setGame] = useState<Frame | null>(null);
   const shown = useRef(false);
 

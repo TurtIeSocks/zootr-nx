@@ -34,8 +34,8 @@ const loadShortcuts = (on: boolean): Promise<MapShortcut[] | null> =>
  * or logic it couldn't read. */
 export function useDevMap(state: MapState) {
   const on = useMapDev();
-  const [rows] = useChecks.usePath("rows");
-  const [doors] = useChecks.usePath("doors");
+  const rows = useChecks((s) => s.rows);
+  const doors = useChecks((s) => s.doors);
   const every = useLoad(loadPins, on, true);
   const pins = on && every.status === "ok" ? every.data : null;
   const failed = on && every.status === "error" ? every.error : undefined;

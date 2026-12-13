@@ -31,7 +31,7 @@ interface Asking {
 /** The slots, one row each with what's in it. Picking another with edits
  * pending asks first. */
 export function SlotList({ rows }: SlotListProps) {
-  const [slot] = useUi.usePath("save.slot");
+  const slot = useUi((s) => s.save.slot);
   const pending = usePendingCount();
   // What was asked outlives the dialog's closing, so it reads the same
   // while it fades out.

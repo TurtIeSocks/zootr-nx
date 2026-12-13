@@ -13,7 +13,7 @@ import { saveConfig, useConfig } from "@/stores/config";
 /** The app's own settings, apart from the randomizer's. Each path field
  * starts again when its path is saved. */
 export function AppSettings() {
-  const [game] = useConfig.usePath("config.game");
+  const game = useConfig((s) => s.config.game);
   return (
     <>
       <PageHeader title="Settings" />
@@ -34,7 +34,7 @@ export function AppSettings() {
  * person turns it on, since zootr-nx ships none of the game's art. Needs a
  * dump, and says so while there's none. */
 function GameAssets() {
-  const [checked] = useConfig.usePath("config.game_assets");
+  const checked = useConfig((s) => s.config.game_assets);
   const dump = useConfig((s) => s.config.game !== null);
   return (
     <SwitchRow
@@ -48,7 +48,7 @@ function GameAssets() {
 
 /** Shows or hides everything only developers need. */
 function DevTools() {
-  const [checked] = useConfig.usePath("config.dev_tools");
+  const checked = useConfig((s) => s.config.dev_tools);
   return (
     <SwitchRow
       field={APP_FIELDS.devTools}
@@ -61,8 +61,8 @@ function DevTools() {
 /** The command the map's dev mode opens a logic file with, saved when the
  * field loses focus or on Enter. Shown with developer tools on. */
 function EditorCommand() {
-  const [devTools] = useConfig.usePath("config.dev_tools");
-  const [saved] = useConfig.usePath("config.editor");
+  const devTools = useConfig((s) => s.config.dev_tools);
+  const saved = useConfig((s) => s.config.editor);
   const [draft, setDraft] = useState<string | null>(null);
   const save = useRequestState();
   if (!devTools) return null;
@@ -93,7 +93,7 @@ function EditorCommand() {
 
 /** Whether the app asks GitHub for a newer release. */
 function UpdateCheck() {
-  const [off] = useConfig.usePath("config.no_update_check");
+  const off = useConfig((s) => s.config.no_update_check);
   return (
     <SwitchRow
       field={APP_FIELDS.updateCheck}

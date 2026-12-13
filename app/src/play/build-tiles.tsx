@@ -81,8 +81,8 @@ export function Tiles({
   defaults = false,
   query = "",
 }: TilesProps) {
-  const [schema] = useConfig.usePath("schema");
-  const [groups] = useConfig.usePath("groups");
+  const schema = useConfig((s) => s.schema);
+  const groups = useConfig((s) => s.groups);
   const devTools = useDevTools();
   const [open, setOpen] = useState<string[]>([]);
   const ws = words(query);

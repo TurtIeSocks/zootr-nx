@@ -66,7 +66,7 @@ export function ListNote({ children }: { children: ReactNode }) {
 
 /** Its children, once the game says which map Link is on. */
 export function MapGate({ children }: PropsWithChildren) {
-  const [map] = useDev.usePath("game.state.map");
+  const map = useDev((s) => s.game.state?.map);
 
   if (!map) {
     return <p className="text-ink-faint text-xs">Waiting for the map</p>;
@@ -79,7 +79,7 @@ export function MapGate({ children }: PropsWithChildren) {
  * (`list="warp"`) also picks that spot. */
 export function MapActors({ list }: { list: "warp" | "all" }) {
   const [query, setQuery] = useUi.usePath("dev.teleport.actors");
-  const [map] = useDev.usePath("game.state.map");
+  const map = useDev((s) => s.game.state?.map);
 
   return (
     <>
@@ -118,7 +118,7 @@ interface Shown extends ActorRow {
 /** The starred placements of this map, then every one matching the
  * search, in the list's order. Or why there are none to show. */
 function ActorLists({ list }: { list: "warp" | "all" }) {
-  const [map] = useDev.usePath("game.state.map");
+  const map = useDev((s) => s.game.state?.map);
   const actors = useActors();
   const [sort] = useUi.usePath(`dev.sort.${list}`);
   const link = useLinkPos(sort === "near");

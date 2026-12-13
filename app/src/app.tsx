@@ -80,10 +80,10 @@ function start() {
 
 /** Starts the stores and shows the app once the config and history load. */
 export function App() {
-  const [config] = useConfig.usePath("loaded");
-  const [seeds] = useSeeds.usePath("loaded");
-  const [error] = useConfig.usePath("error");
-  const [failed] = useSeeds.usePath("pollError");
+  const config = useConfig((s) => s.loaded);
+  const seeds = useSeeds((s) => s.loaded);
+  const error = useConfig((s) => s.error);
+  const failed = useSeeds((s) => s.pollError);
   useEffect(start, []);
   // The config loaded but the history didn't: offer the ways out.
   if (config && !seeds && !error && failed) {
@@ -100,8 +100,8 @@ export function App() {
  * a playthrough is missing, until it's done or skipped, then the app. Decided
  * once the runs are read, so saving the dump in the stepper doesn't end it. */
 function First() {
-  const [open] = useSetup.usePath("open");
-  const [done] = useUi.usePath("welcome.done");
+  const open = useSetup((s) => s.open);
+  const done = useUi((s) => s.welcome.done);
   const settled = useRuns((s) => s.loaded || s.error !== undefined);
   useEffect(() => {
     if (open === undefined && settled) decideSetup();

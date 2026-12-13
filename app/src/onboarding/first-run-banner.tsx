@@ -8,8 +8,8 @@ import { useSetup } from "@/stores/setup";
  * the first-launch stepper made. It closes on its own once the run has a
  * seed. */
 export function FirstRunBanner() {
-  const [run] = useRoute.usePath("run");
-  const [first] = useSetup.usePath("firstRun");
+  const run = useRoute((s) => s.run);
+  const first = useSetup((s) => s.firstRun);
   const row = useRunRow(run);
   if (run === null || run !== first || row?.state !== "new") return null;
   return (

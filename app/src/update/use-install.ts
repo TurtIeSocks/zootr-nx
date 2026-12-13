@@ -14,8 +14,8 @@ export function useInstall(version: string) {
   const [update, setUpdate] = useState<Update | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [running] = useSeeds.usePath("running");
-  const [release] = useUpdate.usePath("release");
+  const running = useSeeds((s) => s.running);
+  const release = useUpdate((s) => s.release);
   useEffect(() => {
     if (!release) return;
     let live = true;

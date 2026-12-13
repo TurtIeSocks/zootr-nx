@@ -36,7 +36,7 @@ const link =
 function useDetails(row: Row | undefined) {
   const [details, setDetails] = useState<Details | null>(null);
   const hash = row?.spot.hash;
-  const [id] = useChecks.usePath("id");
+  const id = useChecks((s) => s.id);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new status means new details
   useEffect(() => {
     if (hash == null || id === null) return;
@@ -122,7 +122,7 @@ export function CheckInfo({
   showWhere = false,
 }: CheckInfoProps) {
   const rows = useChecks((s) => s.rows);
-  const [start] = useChecks.usePath("start");
+  const start = useChecks((s) => s.start);
   const details = useDetails(row);
   const spots = useMemo(() => rows.map((r) => r.spot), [rows]);
   const { spot } = row;

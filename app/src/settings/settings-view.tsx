@@ -17,7 +17,7 @@ import { useRuns } from "@/stores/runs";
 
 /** A settings group's page, or one of the app's panes, in the page frame. */
 export function SettingsView() {
-  const [section] = useRoute.usePath("section");
+  const section = useRoute((s) => s.section);
   if (section === "logs") return <LogsView />;
   return (
     <Page wide={WIDE.has(section)}>
@@ -50,7 +50,7 @@ interface ScopedProps {
  * run the page is read-only: its rows stay readable, their controls dim
  * and go inert. */
 function Scoped({ editable, children }: ScopedProps) {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   const locked = useRuns(
     (s) => s.rows.find((r) => r.run.id === run)?.state === "started",
   );

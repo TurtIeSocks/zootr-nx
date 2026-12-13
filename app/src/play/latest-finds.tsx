@@ -42,7 +42,7 @@ const latest = (moments: Moment[]): Found[] =>
 
 /** The last five things Link found, from the run's timeline. */
 export function LatestFinds({ seed }: { seed: number }) {
-  const [done] = useChecks.usePath("done");
+  const done = useChecks((s) => s.done);
   const key = useMemo<Key>(() => ({ id: seed, done }), [seed, done]);
   const loaded = useLoad(loadTimeline, key, true);
   const timeline = loaded.status === "ok" ? loaded.data : undefined;
@@ -124,8 +124,8 @@ function Jump({ tab, icon: Icon, name, line }: JumpProps) {
 /** The checks line: how many are left and how many logic reaches now, once
  * the run's checks are read. */
 function useChecksLine(row: RunRow): string {
-  const [id] = useChecks.usePath("id");
-  const [rows] = useChecks.usePath("rows");
+  const id = useChecks((s) => s.id);
+  const rows = useChecks((s) => s.rows);
   return useMemo(() => {
     if (id === null || String(id) !== row.run.seed)
       return "What's left to find";

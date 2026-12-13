@@ -32,11 +32,11 @@ function stepLine(steps: Steps) {
  * failure is toasted by the action that ran it. Mount it once, in the
  * main window. */
 export function GenerationToasts() {
-  const [steps] = useSeeds.usePath("steps");
-  const [generating] = useSeeds.usePath("generating");
-  const [rebuilt] = useSeeds.usePath("rebuilt");
-  const [stopping] = useSeeds.usePath("stopping");
-  const [listed] = useSeeds.usePath("listed");
+  const steps = useSeeds((s) => s.steps);
+  const generating = useSeeds((s) => s.generating);
+  const rebuilt = useSeeds((s) => s.rebuilt);
+  const stopping = useSeeds((s) => s.stopping);
+  const listed = useSeeds((s) => s.listed);
   const onPage = !!steps && listed.includes(stepsOf(steps));
   const was = useRef(false);
 

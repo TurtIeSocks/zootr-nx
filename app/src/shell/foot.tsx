@@ -75,7 +75,7 @@ function Part({ found, running, page, onOpen, children }: PartProps) {
 /** The game dump and the targets in one row: ready to play, or the problem
  * named in red. Its popover lists each. */
 function StatusRow() {
-  const [status] = useSeeds.usePath("status");
+  const status = useSeeds((s) => s.status);
   const [open, setOpen] = useState(false);
   const bad = problems(status);
   const n = status.targets.length;

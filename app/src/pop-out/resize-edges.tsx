@@ -33,7 +33,7 @@ const STUCK: Record<"x" | "y", Record<Edge, string>> = {
  * so it shows that it can be, and a bar on each edge of the game's
  * picture it's stuck to. */
 export function ResizeEdges() {
-  const [on] = useUi.usePath("pop.on");
+  const on = useUi((s) => s.pop.on);
   const stuck = [
     on?.snap_x && STUCK.x[on.snap_x],
     on?.snap_y && STUCK.y[on.snap_y],

@@ -106,7 +106,7 @@ function MoveButton({
   icon: Icon,
   label,
 }: MoveButtonProps) {
-  const [sections] = useItems.usePath("options.sections");
+  const sections = useItems((s) => s.options.sections);
   const next = move(sections, section, m, slots);
   return (
     <Button

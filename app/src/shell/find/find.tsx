@@ -48,7 +48,7 @@ const CHECKED: Record<Checked, string> = {
 
 /** The pages, kept until the groups, dev tools or an install change. */
 function usePageHits(): Hit[] {
-  const [groups] = useConfig.usePath("groups");
+  const groups = useConfig((s) => s.groups);
   const devTools = useDevTools();
   const mode = useMode();
   return useMemo(
@@ -64,7 +64,7 @@ function usePageHits(): Hit[] {
 
 /** The settings, kept until the schema or dev tools change. */
 function useSettingHits(): Hit[] {
-  const [schema] = useConfig.usePath("schema");
+  const schema = useConfig((s) => s.schema);
   const devTools = useDevTools();
   const mode = useMode();
   return useMemo(
@@ -75,15 +75,15 @@ function useSettingHits(): Hit[] {
 
 /** The actions, kept until what they say or can do changes. */
 function useActionHits(): Hit[] {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   const row = useRunRow(run);
   const target = row?.run.target;
   const devTools = useDevTools();
-  const [blocked] = useSeeds.usePath("blocked");
-  const [busy] = useSeeds.usePath("busy");
-  const [generating] = useSeeds.usePath("generating");
-  const [theme] = useUi.usePath("theme");
-  const [mapDev] = useUi.usePath("mapDev");
+  const blocked = useSeeds((s) => s.blocked);
+  const busy = useSeeds((s) => s.busy);
+  const generating = useSeeds((s) => s.generating);
+  const theme = useUi((s) => s.theme);
+  const mapDev = useUi((s) => s.mapDev);
   const build = useBuild(target);
   const running = useTargetRunning(target);
   return useMemo(
@@ -129,7 +129,7 @@ function useActionHits(): Hit[] {
 function useCheckHits(): Hit[] {
   const seeded = useChecks((s) => s.id !== null);
   const started = useMode() === "started";
-  const [rows] = useChecks.usePath("rows");
+  const rows = useChecks((s) => s.rows);
   return useMemo(
     () => (seeded && started ? checks(rows) : []),
     [seeded, started, rows],
@@ -154,7 +154,7 @@ const close = () => useShell.setPath("find", false);
 
 /** The search over the whole app: pages, settings, actions and checks. Opens on ⌘K (Ctrl+K) or the top bar's button. */
 export function Find() {
-  const [shown] = useShell.usePath("find");
+  const shown = useShell((s) => s.find);
   usePaletteKey(open);
   if (!shown) return null;
   return <FindDialog />;
@@ -166,7 +166,7 @@ function FindDialog() {
   /** What a run that's still open says, by hit id. */
   const [said, setSaid] = useState<Record<string, string>>({});
   const hits = useHits();
-  const [recent] = useUi.usePath("find.recent");
+  const recent = useUi((s) => s.find.recent);
   // A scope with nothing typed lists its whole group.
   const found = query.trim()
     ? search(hits, query)

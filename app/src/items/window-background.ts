@@ -7,9 +7,9 @@ import { useUi } from "@/stores/ui";
  * whole window. True while it does, so the tiles' own box paints none: two
  * layers of a see-through color would stack into a deeper one. */
 export function useWindowBackground(): boolean {
-  const [ready] = useItems.usePath("loaded");
-  const [background] = useItems.usePath("options.background");
-  const [look] = useUi.usePath("pop.look.background");
+  const ready = useItems((s) => s.loaded);
+  const background = useItems((s) => s.options.background);
+  const look = useUi((s) => s.pop.look.background);
 
   useEffect(() => {
     if (ready) document.body.style.background = background;

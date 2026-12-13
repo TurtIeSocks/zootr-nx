@@ -38,7 +38,7 @@ export interface GroupPageProps {
  * settings first reach them. Call it inside a request, which the header's
  * reset runs in. */
 export function GroupPage({ group }: GroupPageProps) {
-  const [schema] = useConfig.usePath("schema");
+  const schema = useConfig((s) => s.schema);
   const devTools = useDevTools();
   const { defs, grids, rest, sections } = useMemo(() => {
     const defs = schema.filter(
@@ -166,7 +166,7 @@ const useLockingIds = (defs: SettingDef[]) =>
 /** Why a section's items are locked on, a line for each parent. */
 function LockedNotes({ defs }: DefsProps) {
   const ids = useLockingIds(defs);
-  const [schema] = useConfig.usePath("schema");
+  const schema = useConfig((s) => s.schema);
   if (!ids) return null;
   return ids.split(" ").map((id) => {
     const parent = schema.find((d) => d.id === id);

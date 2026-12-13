@@ -34,8 +34,8 @@ const SIZES: { id: IconSize; label: string }[] = (
 
 /** The Items tab: the grid, its options and the Pop Out button. */
 export function ItemsView() {
-  const [loaded] = useItems.usePath("loaded");
-  const [error] = useItems.usePath("error");
+  const loaded = useItems((s) => s.loaded);
+  const error = useItems((s) => s.error);
   useEffect(() => {
     if (!useItems.getState().loaded) void load();
   }, []);
@@ -132,7 +132,7 @@ function PopOutButton() {
 
 /** Says the icons are still being built from the dump. */
 function Building() {
-  const [art] = useItems.usePath("art");
+  const art = useItems((s) => s.art);
   if (art !== "building") return null;
   return (
     <Callout icon={LoaderCircle} className="[&>svg]:animate-spin">
@@ -147,7 +147,7 @@ const set = (patch: Partial<Options>) =>
 
 /** The tile size. */
 function Size() {
-  const [size] = useItems.usePath("options.size");
+  const size = useItems((s) => s.options.size);
   return (
     <Segmented
       full
@@ -165,7 +165,7 @@ function Size() {
  * any color; the key buttons below it are shortcuts, on a row of their own
  * so the narrow sidebar never squeezes the picker out. */
 function Background() {
-  const [background] = useItems.usePath("options.background");
+  const background = useItems((s) => s.options.background);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -190,8 +190,8 @@ function Background() {
 /** The color laid over missing items. Following the background, they
  * look faded; a color of their own keeps them whole under a color key. */
 function Missing() {
-  const [missing] = useItems.usePath("options.missing");
-  const [background] = useItems.usePath("options.background");
+  const missing = useItems((s) => s.options.missing);
+  const background = useItems((s) => s.options.background);
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -225,7 +225,7 @@ function Missing() {
 
 /** Whether each section draws its title. */
 function Titles() {
-  const [titles] = useItems.usePath("options.titles");
+  const titles = useItems((s) => s.options.titles);
   return (
     <div className="flex items-center justify-between gap-2">
       <Label htmlFor="items-titles">Section titles</Label>
@@ -240,7 +240,7 @@ function Titles() {
 
 /** The space between sections and between columns. */
 function Spacing() {
-  const [gap] = useItems.usePath("options.gap");
+  const gap = useItems((s) => s.options.gap);
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor="items-gap" className="justify-between">
@@ -262,7 +262,7 @@ function Spacing() {
 
 /** A Show button for each hidden section. */
 function Hidden() {
-  const [hidden] = useItems.usePath("hidden");
+  const hidden = useItems((s) => s.hidden);
   if (hidden.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap gap-1.5">

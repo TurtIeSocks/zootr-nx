@@ -41,7 +41,7 @@ export function usePlay(row: RunRow, play: RequestController): Play {
   const { id, target: name } = row.run;
   const build = useBuild(name);
   const running = useTargetRunning(name);
-  const [busy] = useSeeds.usePath("busy");
+  const busy = useSeeds((s) => s.busy);
   const [asking, setAsking] = useState<string>();
   const [pending, setPending] = useState<number>();
   const start = () => play.run(() => launchRun(id));

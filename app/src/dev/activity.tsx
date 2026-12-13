@@ -43,8 +43,8 @@ function EntryIcon({ entry }: { entry: Entry }) {
 /** The line at the window's foot: what's running, else the newest result
  * and how long ago, with the last results a click away. */
 export function Activity() {
-  const [log] = useDev.usePath("activity.log");
-  const [running] = useDev.usePath("activity.running");
+  const log = useDev((s) => s.activity.log);
+  const running = useDev((s) => s.activity.running);
   const [open, setOpen] = useState(false);
   const last = log[0];
   const failed = !running && last && !last.ok;

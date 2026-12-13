@@ -6,7 +6,7 @@ import { useUi } from "@/stores/ui";
 /** The underlined strip of tabs, icon over label. Arrow keys move along
  * it. */
 export function Tabs() {
-  const [open] = useUi.usePath("dev.tab");
+  const open = useUi((s) => s.dev.tab);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

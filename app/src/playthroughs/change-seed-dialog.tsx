@@ -67,7 +67,7 @@ export function ChangeSeedDialog({
   open,
   onClose,
 }: ChangeSeedDialogProps) {
-  const [busy] = useSeeds.usePath("busy");
+  const busy = useSeeds((s) => s.busy);
   const running = useTargetRunning(row.run.target);
   const [pick, setPick] = useState<"random" | "given">("random");
   const [text, setText] = useState("");

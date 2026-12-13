@@ -11,7 +11,7 @@ import { init as initSeeds } from "@/stores/seeds";
  * until a level is picked by hand. A pin's check shows below, as in the
  * Map tab. `bare`, it's the minimap: no controls, for over the game. */
 export function MapWindow({ bare = false }: { bare?: boolean }) {
-  const [state] = useMap.usePath("state");
+  const state = useMap((s) => s.state);
   useMapDevKey(useDevTools());
 
   useEffect(() => {

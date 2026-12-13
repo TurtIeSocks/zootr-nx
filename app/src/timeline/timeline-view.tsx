@@ -58,7 +58,7 @@ interface TimelineProps {
 /** Seed `id`'s timeline, loaded again as the installed seed's checks and
  * area loads move. */
 function Timeline({ id, live }: TimelineProps) {
-  const [done] = useChecks.usePath("done");
+  const done = useChecks((s) => s.done);
   const visits = useVisits(live);
   const n = live ? done : 0;
   const key = useMemo<Key>(() => ({ id, done: n, visits }), [id, n, visits]);

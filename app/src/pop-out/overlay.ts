@@ -59,7 +59,7 @@ export function backdrop(look: Look): CSSProperties | undefined {
  * being arranged. The bar holds the mode button then, so the page's own
  * can hide. */
 export function useBar(): boolean {
-  const [mode] = useUi.usePath("pop.mode");
+  const mode = useUi((s) => s.pop.mode);
   const arranging = useArranging();
   return hasBar(mode) || arranging;
 }
@@ -87,7 +87,7 @@ export function listening<T>(
 /** Whether the overlays are being arranged, as the app says. */
 export function useArranging(): boolean {
   const [arranging, setArranging] = useState(false);
-  const [mode] = useUi.usePath("pop.mode");
+  const mode = useUi((s) => s.pop.mode);
   useEffect(() => {
     if (mode !== "overlay") return;
     let live = true;
@@ -108,7 +108,7 @@ export function useArranging(): boolean {
  * Null when it isn't an overlay, where `:hover` works. */
 export function useHovered(): boolean | null {
   const [hovered, setHovered] = useState(false);
-  const [mode] = useUi.usePath("pop.mode");
+  const mode = useUi((s) => s.pop.mode);
   useEffect(() => {
     if (mode !== "overlay") return;
     const label = getCurrentWindow().label;

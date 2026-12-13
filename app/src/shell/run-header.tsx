@@ -42,7 +42,7 @@ function lineOf(row: RunRow, version: string | undefined) {
 function RunNav({ row }: { row: RunRow }) {
   const version = useConfig((s) => versionOf(row, s.config.targets));
   const playing = useSeeds((s) => isPlaying(row, s.status.targets));
-  const [tab] = useRoute.usePath("tab");
+  const tab = useRoute((s) => s.tab);
   const progress = useRunProgress(row);
   const current = tab === "Play";
   return (
@@ -73,7 +73,7 @@ function RunNav({ row }: { row: RunRow }) {
 /** The top of the sidebar inside a run: the way back to Playthroughs, then
  * the run itself, which is the nav item for Play. */
 export function RunHeader() {
-  const [run] = useRoute.usePath("run");
+  const run = useRoute((s) => s.run);
   const row = useRunRow(run);
   return (
     <div className="mb-4 flex flex-col gap-2">

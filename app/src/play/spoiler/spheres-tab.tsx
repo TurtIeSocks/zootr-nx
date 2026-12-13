@@ -167,7 +167,7 @@ function useGlows(): Map<string, Glow> {
  * related to the pick glow. */
 export function SpheresTab() {
   const { spoiler } = useSpoiler();
-  const [heroOnly] = useUi.usePath("spoiler.heroOnly");
+  const heroOnly = useUi((s) => s.spoiler.heroOnly);
   const glows = useGlows();
   return (
     <div className="flex min-h-full gap-3 px-5 py-4">

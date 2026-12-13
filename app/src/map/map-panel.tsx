@@ -134,8 +134,8 @@ function PanelMap({ corner, follow }: PanelMapProps) {
   const hidden = usePanel((s) => s.hidden);
   const bare = usePanel((s) => s.bare);
   const mode = usePanel((s) => s.mode);
-  const [picked] = useChecks.usePath("picked");
-  const [stones] = useChecks.usePath("stones");
+  const picked = useChecks((s) => s.picked);
+  const stones = useChecks((s) => s.stones);
   const onLevel = useCallback(
     (level: Level) => step(mode, { type: "pick", level }),
     [mode],
@@ -232,7 +232,7 @@ function PanelCards({ box }: { box: React.RefObject<HTMLElement | null> }) {
   usePanel((s) => s.hidden);
   const bare = usePanel((s) => s.bare);
   const all = usePanel((s) => s.all);
-  const [stones] = useChecks.usePath("stones");
+  const stones = useChecks((s) => s.stones);
   const card = useCard(box);
   // Not while the minimap's being arranged.
   const arranging = useArranging();

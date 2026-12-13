@@ -59,9 +59,9 @@ export interface ItemsGridProps {
 
 /** The grid from the items store, as both windows draw it. */
 export function ItemsGrid({ edit, bare }: ItemsGridProps) {
-  const [sections] = useItems.usePath("options.sections");
-  const [background] = useItems.usePath("options.background");
-  const [gap] = useItems.usePath("options.gap");
+  const sections = useItems((s) => s.options.sections);
+  const background = useItems((s) => s.options.background);
+  const gap = useItems((s) => s.options.gap);
   // An empty column isn't drawn, so the pop out trims to what's shown.
   const columns = columnsOf(sections, TRACKER_COLUMNS);
   return (
@@ -96,7 +96,7 @@ export function GridSection({ placement, edit }: GridSectionProps) {
   const all = useItems((s) => s.cells);
   const cells = useMemo(() => inSection(all, section), [all, section]);
   const size = useItems((s) => PIXELS[s.options.size]);
-  const [titles] = useItems.usePath("options.titles");
+  const titles = useItems((s) => s.options.titles);
   const ink = useInk();
   return (
     <section

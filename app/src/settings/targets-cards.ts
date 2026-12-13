@@ -198,7 +198,7 @@ export const namesAVariable = () => {
 };
 
 /** The cards' keys, in order. */
-export const useCardKeys = () => useHeld.usePath("keys")[0];
+export const useCardKeys = () => useHeld((s) => s.keys);
 
 /** Field `field` of card `key`'s draft. */
 export const useCardField = (key: string, field: keyof Draft) =>
@@ -221,10 +221,10 @@ export const useCardFindings = (key: string) =>
   useHeld.usePath(`findings.${key}`)[0];
 
 /** What the last save changed on its own. */
-export const useSaveNotes = () => useHeld.usePath("notes")[0];
+export const useSaveNotes = () => useHeld((s) => s.notes);
 
 /** Why the form couldn't be saved as it was. */
-export const useInvalid = () => useHeld.usePath("invalid")[0];
+export const useInvalid = () => useHeld((s) => s.invalid);
 
 /** Whether the targets hold edits not saved yet. */
-export const useTargetsEdited = () => useHeld.usePath("edited")[0];
+export const useTargetsEdited = () => useHeld((s) => s.edited);

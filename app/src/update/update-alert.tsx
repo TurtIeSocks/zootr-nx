@@ -63,8 +63,8 @@ function InstallStatus({ update, progress, error }: InstallState) {
 
 /** Where a source build's update comes from, in place of the install. */
 function SourceNote() {
-  const [release] = useUpdate.usePath("release");
-  const [commit] = useUpdate.usePath("commit");
+  const release = useUpdate((s) => s.release);
+  const commit = useUpdate((s) => s.commit);
   if (release) return null;
   return (
     <p className="text-ink-faint text-xs">

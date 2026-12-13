@@ -9,8 +9,8 @@ export type SaveTab = "items" | "flags" | "presets";
 
 /** What's waiting to be saved, as the commands take it. */
 export function usePending(): Pending {
-  const [presets] = useUi.usePath("save.presets");
-  const [edits] = useUi.usePath("save.edits");
+  const presets = useUi((s) => s.save.presets);
+  const edits = useUi((s) => s.save.edits);
   return useMemo(() => ({ presets, edits }), [presets, edits]);
 }
 

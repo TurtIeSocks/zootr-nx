@@ -26,7 +26,7 @@ export function useSpoiler(): SpoilerState {
  * which has no rounds to show, or Entrances chosen on a seed without them. */
 export function useShownTab(): SpoilerTab {
   const { spoiler } = useSpoiler();
-  const [tab] = useUi.usePath("spoiler.tab");
+  const tab = useUi((s) => s.spoiler.tab);
   const shown = tab !== "entrances" || spoiler.entrances.length > 0;
   return hasLogic(spoiler) && shown ? tab : "checks";
 }

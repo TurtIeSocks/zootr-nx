@@ -13,9 +13,9 @@ import { init, useMap } from "@/stores/map";
  * the Checks tab is, with a list of the checks it shows beside it.
  * Follow starts off here, on in the pop out. Dev mode needs no seed. */
 export function MapTab() {
-  const [loaded] = useMap.usePath("loaded");
-  const [checks] = useChecks.usePath("loaded");
-  const [error] = useMap.usePath("error");
+  const loaded = useMap((s) => s.loaded);
+  const checks = useChecks((s) => s.loaded);
+  const error = useMap((s) => s.error);
   useEffect(() => {
     void init();
   }, []);
@@ -27,8 +27,8 @@ export function MapTab() {
 }
 
 function Loaded() {
-  const [state] = useMap.usePath("state");
-  const [error] = useMap.usePath("error");
+  const state = useMap((s) => s.state);
+  const error = useMap((s) => s.error);
   const dev = useMapDev();
   // Here, not in the panel, so it works before a seed is installed too.
   useMapDevKey(useDevTools());

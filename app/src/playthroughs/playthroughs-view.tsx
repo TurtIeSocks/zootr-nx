@@ -35,9 +35,9 @@ function Continue({ row }: { row: RunRow }) {
 /** Where the app opens: the run played last to continue, then every run
  * grouped by where it is. With none, what a playthrough is. */
 export function PlaythroughsView() {
-  const [rows] = useRuns.usePath("rows");
-  const [loaded] = useRuns.usePath("loaded");
-  const [error] = useRuns.usePath("error");
+  const rows = useRuns((s) => s.rows);
+  const loaded = useRuns((s) => s.loaded);
+  const error = useRuns((s) => s.error);
   const devTools = useDevTools();
   const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
   const groups = useMemo(() => groupRuns(runs), [runs]);

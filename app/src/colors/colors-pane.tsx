@@ -150,8 +150,8 @@ function Actions({ palettes }: { palettes: PaletteView[] }) {
 /** The palettes by group, and the preview beside them. */
 function Palettes({ palettes, loading, error }: ReturnType<typeof useCatalog>) {
   const colors = useDraft((s) => s.config.colors);
-  const [art] = useConfig.usePath("config.game_assets");
-  const [game] = useConfig.usePath("config.game");
+  const art = useConfig((s) => s.config.game_assets);
+  const game = useConfig((s) => s.config.game);
   const mods = useDraft((s) => s.config.overlays);
   /** The on mods: a change draws every preview again through them. */
   const modded = onMods(mods);
@@ -393,7 +393,7 @@ interface SwatchProps {
  * code. */
 function Swatch({ hex, name, label, onChange }: SwatchProps) {
   const store = useSaveDraft();
-  const [recents] = useConfig.usePath("config.color_recents");
+  const recents = useConfig((s) => s.config.color_recents);
   return (
     <div className="flex flex-col gap-0.5">
       {name && <span className="text-ink-muted text-xs">{name}</span>}

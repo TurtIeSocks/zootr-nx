@@ -13,7 +13,7 @@ const NONE: never[] = [];
 
 /** The saved test setups in one card, each applied live with a click. */
 export function TestsTab() {
-  const [names] = useDev.usePath("tests.names");
+  const names = useDev((s) => s.tests.names);
 
   return (
     <div className="flex flex-col gap-2.5">

@@ -124,8 +124,8 @@ export function MapView({
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
   const [missing, setMissing] = useState<string[]>([]);
   const dev = usePanel((s) => s.dev.on);
-  const [background] = useUi.usePath("mapBackground");
-  const [pinSize] = useUi.usePath("mapPinSize");
+  const background = useUi((s) => s.mapBackground);
+  const pinSize = useUi((s) => s.mapPinSize);
   const area = areaOf(state, level);
   const { age } = level;
   const back = useMemo(

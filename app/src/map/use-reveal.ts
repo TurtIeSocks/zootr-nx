@@ -13,7 +13,7 @@ const NONE: Unseen = { unmapped: [], unvisited: [] };
  * and whether it can't tell for want of a game, when none are left out.
  * Dev mode leaves none out. */
 export function useReveal(state: MapState | null, dev = false) {
-  const [setting] = useUi.usePath("mapReveal");
+  const setting = useUi((s) => s.mapReveal);
   const reveal = dev ? "all" : setting;
   /** What the game would leave out: null with no game. */
   const [unseen, setUnseen] = useState<Unseen | null>(NONE);

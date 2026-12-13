@@ -45,9 +45,9 @@ interface PopOutProps {
  */
 export function PopOut({ title, fits = false, children }: PopOutProps) {
   const game = useWindowFrame(fits);
-  const [mode] = useUi.usePath("pop.mode");
-  const [collapsed] = useUi.usePath("pop.collapsed");
-  const [look] = useUi.usePath("pop.look");
+  const mode = useUi((s) => s.pop.mode);
+  const collapsed = useUi((s) => s.pop.collapsed);
+  const look = useUi((s) => s.pop.look);
   const floats = mode !== "window";
   const bar = useBar();
   const arranging = useArranging();

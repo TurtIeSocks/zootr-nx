@@ -92,7 +92,7 @@ export function useRoom(box: RefObject<HTMLElement | null>): number {
 
 /** The widths drawn: the saved ones, fit to the room. */
 function useDrawn(): Widths {
-  const [saved] = useUi.usePath("live.columns");
+  const saved = useUi((s) => s.live.columns);
   return fitTo(saved, useContext(Room));
 }
 

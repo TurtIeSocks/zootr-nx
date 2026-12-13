@@ -233,7 +233,7 @@ interface RowActionsProps {
 function RowActions({ row }: RowActionsProps) {
   const { copied, copy } = useCopied();
   const { run } = useRequest();
-  const [state] = useLive.usePath("status.state");
+  const state = useLive((s) => s.status.state);
   return (
     <span className="absolute inset-y-0 right-2 flex items-center gap-0.5 bg-surface-hover pl-2 group-data-selected/row:bg-primary-soft opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/row:opacity-100">
       <RowButton

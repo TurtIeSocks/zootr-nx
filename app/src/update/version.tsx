@@ -5,9 +5,9 @@ import { useUpdate } from "@/stores/update";
  * or the commit a source build came from, whose version is only the last
  * release's. The tip has both. */
 export function Version() {
-  const [current] = useUpdate.usePath("current");
-  const [commit] = useUpdate.usePath("commit");
-  const [release] = useUpdate.usePath("release");
+  const current = useUpdate((s) => s.current);
+  const commit = useUpdate((s) => s.commit);
+  const release = useUpdate((s) => s.release);
   const version = current && `v${current}`;
   const source = !release && commit;
   const tip = [version, commit].filter(Boolean).join(" · ");

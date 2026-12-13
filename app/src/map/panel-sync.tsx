@@ -21,11 +21,11 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const filterPath = usePanel((s) => s.filter);
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
-  const [hiddenKinds] = useUi.usePath("mapHiddenKinds");
-  const [query] = useUi.usePath("map.query");
+  const hiddenKinds = useUi((s) => s.mapHiddenKinds);
+  const query = useUi((s) => s.map.query);
   const [filter] = useUi.usePath(filterPath);
-  const [kept] = useUi.usePath("map.follow");
-  const [autoSet] = useUi.usePath("mapAuto");
+  const kept = useUi((s) => s.map.follow);
+  const autoSet = useUi((s) => s.mapAuto);
   // The minimap is on at his age whatever the settings say.
   const auto = bare || autoSet;
   const on = bare || (kept?.mode ?? mode) !== "off";

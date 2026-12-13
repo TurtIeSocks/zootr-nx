@@ -68,7 +68,7 @@ export function SaveView() {
   const run = useRoute((s) => s.run);
   const slotsKey = useMemo(() => ({ version, run }), [version, run]);
   const slots = useLoad(loadSlots, slotsKey, true);
-  const [slot] = useUi.usePath("save.slot");
+  const slot = useUi((s) => s.save.slot);
   const [done, setDone] = useState<SaveEdit>();
   const reload = () => setVersion((v) => v + 1);
   return (
@@ -105,7 +105,7 @@ export function SaveView() {
  * takes the picked slot's stamp once it's read again after a save. It
  * draws nothing, so the page doesn't redraw as the slot and stamp move. */
 function FollowSlots({ slots }: { slots: Loaded<SlotRow[]> }) {
-  const [slot] = useUi.usePath("save.slot");
+  const slot = useUi((s) => s.save.slot);
   const [stamp, setStamp] = useUi.usePath("save.stamp");
   useEffect(() => {
     if (slots.status !== "ok") return;
@@ -151,7 +151,7 @@ function ItemsLoader({ viewKey }: { viewKey: ViewKey }) {
 }
 
 function FlagsLoader({ viewKey }: { viewKey: ViewKey }) {
-  const [query] = useUi.usePath("save.flags");
+  const query = useUi((s) => s.save.flags);
   const key = useMemo(() => ({ ...viewKey, query }), [viewKey, query]);
   const flags = useLoad(loadFlags, key, true);
   return <Loading loaded={flags}>{(v) => <FlagsTab view={v} />}</Loading>;
@@ -204,11 +204,11 @@ interface SaveBarProps {
  * since it was read asks to reload first. */
 function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const pending = usePending();
-  const [slot] = useUi.usePath("save.slot");
+  const slot = useUi((s) => s.save.slot);
   const save = useRequestState({ inline: true });
   const [stale, setStale] = useState<number>();
   const n = usePendingCount();
-  const [running] = useSeeds.usePath("running");
+  const running = useSeeds((s) => s.running);
   // Nothing pending (a save, Discard, a slot switch) ends what it warned of.
   useEffect(() => {
     if (n === 0) setStale(undefined);

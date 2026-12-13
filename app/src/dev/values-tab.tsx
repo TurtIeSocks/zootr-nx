@@ -87,7 +87,7 @@ const load = (name: string) => useUi.setPath("dev.set.name", name);
 /** A BoolExp's formula. The game keeps no value for it, so each name in
  * it loads that name, to set instead. */
 function Formula({ expr }: { expr: string }) {
-  const [names] = useDev.usePath("options.names");
+  const names = useDev((s) => s.options.names);
 
   // Each part keyed by where it starts in the formula.
   let at = 0;
@@ -127,7 +127,7 @@ function Formula({ expr }: { expr: string }) {
 
 /** The names set lately, with the value set, each loaded with a click. */
 function RecentValues() {
-  const [recent] = useUi.usePath("dev.recent.values");
+  const recent = useUi((s) => s.dev.recent.values);
   if (recent.length === 0) return null;
 
   return (
@@ -155,7 +155,7 @@ function RecentValues() {
 /** For a quest's saved step: a note that writing it leaves the quest
  * where it was, and a way to move the quest itself in Give. */
 function SavedStep({ name }: { name: string }) {
-  const [quests] = useDev.usePath("options.quests");
+  const quests = useDev((s) => s.options.quests);
   const challenge = name.startsWith(SAVED) ? name.slice(SAVED.length) : "";
   if (!stepsOf(quests, challenge)) return null;
 
@@ -215,7 +215,7 @@ function SetValueButton({ again }: { again: () => void }) {
 
 /** The GameData name to read, suggested from the game's names. */
 function ValueSelect() {
-  const [names] = useDev.usePath("options.names");
+  const names = useDev((s) => s.options.names);
   const [name, setName] = useUi.usePath("dev.set.name");
   const stars = useStars("values");
 
@@ -244,8 +244,8 @@ function isName(names: string[], name: string) {
 /** What the picked name is and holds, reread when the name changes or
  * `again` is called. Each read fills the field with what it holds. */
 function useValue() {
-  const [unsafeName] = useUi.usePath("dev.set.name");
-  const [names] = useDev.usePath("options.names");
+  const unsafeName = useUi((s) => s.dev.set.name);
+  const names = useDev((s) => s.options.names);
 
   const name = isName(names, unsafeName.trim()) ? unsafeName.trim() : "";
 

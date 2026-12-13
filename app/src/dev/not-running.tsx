@@ -5,8 +5,8 @@ import { useDev } from "@/stores/dev";
 
 /** What the body shows while the game can't be read: how to start it. */
 export function NotRunning() {
-  const [target] = useDev.usePath("target");
-  const [running] = useDev.usePath("activity.running.what");
+  const target = useDev((s) => s.target);
+  const running = useDev((s) => s.activity.running?.what);
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">

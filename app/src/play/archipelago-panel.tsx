@@ -29,7 +29,7 @@ export function SlotCard({ row }: { row: RunRow }) {
   const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
   const slot = row.seed?.ap_slot;
   const apworld = useApworld();
-  const [busy] = useSeeds.usePath("busy");
+  const busy = useSeeds((s) => s.busy);
   const why = busy ? "A seed is already being made" : "";
   const [error, setError] = useState<string>();
   // A drop turned away shows its reason while it still holds.
@@ -148,8 +148,8 @@ export function RoomCard({ row }: { row: RunRow }) {
 /** The host's apworld. A release build saves its own copy, so it always
  * matches the app. A build without one links the release's. */
 function useApworld() {
-  const [version] = useUpdate.usePath("current");
-  const [nightly] = useUpdate.usePath("nightly");
+  const version = useUpdate((s) => s.current);
+  const nightly = useUpdate((s) => s.nightly);
   const [bundled, setBundled] = useState(false);
   useEffect(() => {
     commands

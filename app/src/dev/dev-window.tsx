@@ -60,7 +60,7 @@ export function DevWindow() {
 /** The open tab's body, or how to start the game while it can't be read
  * and no tab was picked since. */
 function Body() {
-  const [tab] = useUi.usePath("dev.tab");
+  const tab = useUi((s) => s.dev.tab);
   const stopped = useDev((s) => !s.game.state && !!s.game.error && !s.browsing);
   const Tab = BODIES[tab];
 
@@ -78,7 +78,7 @@ function Body() {
 
 /** Why the dev options didn't load. */
 function DevError() {
-  const [error] = useDev.usePath("error");
+  const error = useDev((s) => s.error);
 
   if (!error) return null;
   return (

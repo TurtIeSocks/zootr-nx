@@ -62,13 +62,13 @@ const VIEWS = [
 /** Says what the watcher is doing, when the session falls back to autosaves, and
  * why. */
 function SourceNote() {
-  const [state] = useLive.usePath("status.state");
+  const state = useLive((s) => s.status.state);
   const stated = useLive((s) =>
     "reason" in s.status ? s.status.reason : null,
   );
-  const [sessionReason] = useLive.usePath("session.reason");
-  const [source] = useLive.usePath("session.source");
-  const [unsaved] = useLive.usePath("unsaved");
+  const sessionReason = useLive((s) => s.session?.reason);
+  const source = useLive((s) => s.session?.source);
+  const unsaved = useLive((s) => s.unsaved);
   const on = state === "Recording";
   const reason = stated ?? (on && sessionReason);
   return (
@@ -91,7 +91,7 @@ function SourceNote() {
 
 /** How many values are muted this session, listing them on hover. */
 function MutedCount() {
-  const [muted] = useLive.usePath("muted");
+  const muted = useLive((s) => s.muted);
   if (muted.length === 0) return null;
   const more = muted.length - MUTED_LISTED;
   return (
@@ -113,7 +113,7 @@ function MutedCount() {
 
 /** What the log says with nothing in it. */
 function Empty() {
-  const [state] = useLive.usePath("status.state");
+  const state = useLive((s) => s.status.state);
   return state === "Recording"
     ? "Waiting for changes"
     : "Recording starts when the game does";
@@ -133,11 +133,11 @@ function ViewPicker() {
 
 /** The lines shown, after the view and the filter, folded if folding. */
 function useShown() {
-  const [items] = useLive.usePath("items");
-  const [quiet] = useUi.usePath("live.quiet");
-  const [grep] = useUi.usePath("live.grep");
-  const [folding] = useUi.usePath("live.fold");
-  const [hidden] = useUi.usePath("live.hiddenKinds");
+  const items = useLive((s) => s.items);
+  const quiet = useUi((s) => s.live.quiet);
+  const grep = useUi((s) => s.live.grep);
+  const folding = useUi((s) => s.live.fold);
+  const hidden = useUi((s) => s.live.hiddenKinds);
   return useMemo(() => {
     const shown = visible(items, quiet, grep, hidden);
     return folding ? fold(shown) : shown;
@@ -168,7 +168,7 @@ function TypesMenu() {
 /** Marks the log with what happened, from a popover that M also opens.
  * Only while recording, since the session writes it. */
 function MarkButton() {
-  const [state] = useLive.usePath("status.state");
+  const state = useLive((s) => s.status.state);
   const [open, setOpen] = useState(false);
   const on = state === "Recording";
   useEffect(() => {
@@ -264,19 +264,19 @@ function FoldButton() {
 
 /** Shows the session log in its folder. */
 function LiveLogButton() {
-  const [log] = useLive.usePath("session.log");
+  const log = useLive((s) => s.session?.log);
   return <OpenLogButton log={log} what="session log" />;
 }
 
 /** Why the live store last failed. */
 function LiveError() {
-  const [failed] = useLive.usePath("error");
+  const failed = useLive((s) => s.error);
   return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
 /** How many older rows went to the session log only. */
 function Dropped() {
-  const [dropped] = useLive.usePath("dropped");
+  const dropped = useLive((s) => s.dropped);
   if (dropped === 0) return null;
   return (
     <p className="px-4 py-1 font-sans text-ink-faint">
@@ -364,7 +364,7 @@ function LivePage() {
  * redraws as rows arrive; each row already drawn skips its redraw. */
 function Log() {
   const shown = useShown();
-  const [log] = useLive.usePath("session.log");
+  const log = useLive((s) => s.session?.log);
   const fresh = useFresh(log ?? null);
   const box = useRef<HTMLDivElement>(null);
   const room = useRoom(box);
