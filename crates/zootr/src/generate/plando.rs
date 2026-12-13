@@ -27,6 +27,9 @@ pub struct PlandoCheck {
     pub area: String,
     /// Its name (`Spot::name`).
     pub place: String,
+    /// Its stable name (`check_names`), which the exclusion list keeps it
+    /// by. None where its region hasn't been named: it can't be listed.
+    pub name: Option<String>,
     /// What it holds in the vanilla game.
     pub vanilla: String,
     /// The setting that would deal it, when these settings don't.
@@ -183,6 +186,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
             hash: s.hash,
             area: s.area_name.clone(),
             place: s.name().to_owned(),
+            name: crate::check_names::of(s.hash).map(str::to_owned),
             vanilla: names.item(&s.vanilla),
             needs,
         })
@@ -426,6 +430,12 @@ mod tests {
                 .iter()
                 .all(|c| !c.area.is_empty() && !c.place.is_empty())
         );
+        let named: Vec<_> = got.checks.iter().filter(|c| c.name.is_some()).collect();
+        assert!(!named.is_empty(), "the exclusion list keeps checks by name");
+        for c in named {
+            let name = c.name.as_deref().unwrap();
+            assert_eq!(crate::check_names::named(name), Some(c.hash), "{name}");
+        }
         assert!(got.items.iter().any(|i| i.actor == item::SWORD_KOKIRI));
         let hookshot = got.items.iter().find(|i| i.actor == item::HOOKSHOT);
         assert!(

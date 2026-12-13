@@ -31,6 +31,10 @@ export const placeOf = (r: Row) =>
 /** The row's area by name. */
 export const areaOf = (r: Row) => r.spot.area_name || r.spot.area;
 
+/** Whether the row counts toward the totals: a check on the player's
+ * exclusion list holds filler only, and still ticks, but is left out. */
+export const isCounted = (r: Row) => !r.spot.excluded;
+
 /** Checked, or set aside. */
 export const isDone = (r: Row) => r.checked || r.mark?.kind === "Skipped";
 
@@ -106,9 +110,9 @@ export function areas(rows: Row[], query: string, filter: Filter): Area[] {
     .sort(([a], [b]) => byName(a, b))
     .map(([name, all]) => ({
       name,
-      done: all.filter(isDone).length,
-      total: all.length,
-      inLogic: all.filter(isInLogic).length,
+      done: all.filter((r) => isCounted(r) && isDone(r)).length,
+      total: all.filter(isCounted).length,
+      inLogic: all.filter((r) => isCounted(r) && isInLogic(r)).length,
       rows: all
         .filter(keep)
         .filter((r) =>

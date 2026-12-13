@@ -37,6 +37,9 @@ pub struct Favorite {
         specta(type = Option<std::collections::BTreeMap<String, String>>)
     )]
     pub place: Option<Fixed>,
+    /// The exclusion list it keeps: checks by name that hold filler only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exclude: Option<Vec<String>>,
     /// The colors as the Colors pane asked for them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colors: Option<crate::colors::Draft>,
@@ -199,6 +202,7 @@ mod tests {
             time: 0,
             settings,
             place: None,
+            exclude: None,
             colors: None,
             audio: None,
         }
@@ -208,6 +212,7 @@ mod tests {
     fn draft(name: &str) -> Favorite {
         Favorite {
             place: Some(Fixed::from([(7, item::HOOKSHOT.to_string())])),
+            exclude: Some(vec!["KF Fake Chest".into()]),
             colors: Some(PaletteDraft::from([(
                 "kokiri-tunic".into(),
                 Pick::Mode(Mode::Random),
@@ -226,12 +231,14 @@ mod tests {
         // A favorite saved before the panes were kept says nothing about them.
         let old = serde_json::to_string(&mine("Old", Settings::new())).unwrap();
         assert!(!old.contains("place") && !old.contains("colors"), "{old}");
+        assert!(!old.contains("exclude"), "{old}");
         let read: Favorite = serde_json::from_str(&old).unwrap();
         assert_eq!((read.place, read.colors, read.audio), (None, None, None));
+        assert_eq!(read.exclude, None);
 
         // An empty pane is "nothing here", not silence: it clears.
         let cleared: Favorite = serde_json::from_str(
-            r#"{"name":"Cleared","time":0,"settings":{},"place":{},"colors":{},"audio":{}}"#,
+            r#"{"name":"Cleared","time":0,"settings":{},"place":{},"exclude":[],"colors":{},"audio":{}}"#,
         )
         .unwrap();
         assert_eq!(
@@ -242,6 +249,7 @@ mod tests {
                 Some(AudioDraft::default())
             )
         );
+        assert_eq!(cleared.exclude, Some(vec![]));
     }
 
     #[test]

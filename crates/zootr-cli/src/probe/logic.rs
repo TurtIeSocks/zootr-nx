@@ -439,6 +439,7 @@ pub(super) fn seeds(
     let world = crate::logic::World::build(romfs, &book, &ctx, &checks)?;
     let sim = crate::logic::spend::Sim::new(&world, &book, &ctx)?;
     let fixed = crate::shuffle::Fixed::new();
+    pool(&world, &checks, &fixed, &new_game)?;
     let run = crate::progress::Run::silent();
     let (mut beaten, mut last) = (0, None);
     for seed in 1..=seeds {
@@ -452,6 +453,30 @@ pub(super) fn seeds(
     if let Some(last) = last {
         println!("last failure: {last}");
     }
+    Ok(())
+}
+
+/// The pool as a seed deals it, impossible checks left out: its items
+/// logic mentions, its filler, and the provable checks to spare.
+fn pool(
+    world: &crate::logic::World,
+    checks: &[crate::checks::ItemCheck],
+    fixed: &crate::shuffle::Fixed,
+    new_game: &crate::settings::NewGame,
+) -> Result<()> {
+    let start = crate::fill::start(new_game);
+    let deal = crate::shuffle::deal(checks, fixed, new_game)?;
+    let gone = crate::fill::impossible(world, checks, &deal, &start);
+    let deal = crate::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
+    let provable = crate::fill::provable(world, checks, &deal, &start).len();
+    let mentioned = world.items();
+    let important = deal.items.iter().filter(|i| mentioned.contains(*i)).count();
+    let filler = deal.items.len() - important;
+    let spare = provable.saturating_sub(important);
+    println!(
+        "{} free checks, {provable} provable; the pool holds {important} items logic mentions and {filler} filler, so {spare} provable checks to spare",
+        deal.free.len()
+    );
     Ok(())
 }
 

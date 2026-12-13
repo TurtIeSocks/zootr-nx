@@ -19,6 +19,7 @@ const check = (hash: string, area: string, place: string) => ({
   hash,
   area,
   place,
+  name: null,
   vanilla: "Green Rupee",
   needs: null,
 });

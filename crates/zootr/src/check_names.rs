@@ -78,6 +78,11 @@ pub fn of(hash: u64) -> Option<&'static str> {
     all().get(&hash).map(String::as_str)
 }
 
+/// The check called `name`, by hash.
+pub fn named(name: &str) -> Option<u64> {
+    all().iter().find(|(_, n)| *n == name).map(|(h, _)| *h)
+}
+
 /// Every check's name, by hash.
 pub(crate) fn all() -> &'static BTreeMap<u64, String> {
     &names().names

@@ -25,6 +25,7 @@ import { RunHeader } from "@/shell/run-header";
 import { LiveDot } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import {
@@ -238,12 +239,25 @@ function PlandoOn() {
   );
 }
 
+/** How many checks the next seed's list leaves to filler, when it does. */
+function ExcludedOn() {
+  const n = useDraft((s) => s.config.exclude.length);
+  return (
+    n > 0 && (
+      <Tip focusable tip={`${n} excluded`}>
+        <Badge variant="info">{n}</Badge>
+      </Tip>
+    )
+  );
+}
+
 /** A block's key: its title, or its first entry. */
 const blockKey = (b: Block) => b.title ?? JSON.stringify(b.entries[0]);
 
 /** What an own pane's item carries beside its name. */
 function PaneBadge({ section }: { section: Section }) {
   if (section === "plando") return <PlandoOn />;
+  if (section === "locations") return <ExcludedOn />;
   if (section === "logs") return <LogsDot />;
   return null;
 }

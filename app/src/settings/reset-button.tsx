@@ -132,6 +132,11 @@ const PANE_WORDS: Record<Pane, ResetWords> = {
     seed: (the) => `The pins ${the} had`,
     noun: "pins",
   },
+  locations: {
+    defaults: "Every check back in the shuffle",
+    seed: (the) => `The exclusion list ${the} had`,
+    noun: "exclusions",
+  },
 };
 
 /** Props for {@link PaneResetButton}. */

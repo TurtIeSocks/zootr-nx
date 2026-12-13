@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Lightbulb,
   ListChecks,
+  ListX,
   type LucideIcon,
   Map as MapIcon,
   MonitorPlay,
@@ -79,6 +80,7 @@ export const APP_PANES: [Section, string, LucideIcon][] = [
 /** The randomizer's own panes, after the schema's groups. */
 export const RANDOMIZER_PANES: [Section, string, LucideIcon][] = [
   ["plando", "Plando", Pin],
+  ["locations", "Locations", ListX],
   ["mods", "Mods", Package],
   ["colors", "Colors", Palette],
   ["audio", "Audio", Music],
@@ -133,7 +135,7 @@ const PLAYTHROUGHS: Entry = {
 };
 const own = (...sections: Section[]): Entry[] =>
   sections.map((section) => ({ section }));
-const RANDOMIZER: Entry[] = ["groups", ...own("plando", "mods")];
+const RANDOMIZER: Entry[] = ["groups", ...own("plando", "locations", "mods")];
 const COSMETICS = own("colors", "audio");
 const LOGS = own("logs");
 

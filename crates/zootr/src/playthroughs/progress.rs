@@ -21,7 +21,8 @@ pub struct Progress {
     /// Checks done, as the Checks page counts them: checked, got by hand
     /// or skipped.
     pub found: u32,
-    /// The seed's checks, less those it left out as impossible.
+    /// The seed's checks, less those it left out as impossible and those
+    /// the player's exclusion list holds to filler.
     pub total: u32,
     /// Stones and medallions held, of nine.
     pub rewards: u32,
@@ -41,7 +42,7 @@ pub fn progress(
     cells: &[Cell],
     save: &Save,
 ) -> Progress {
-    let shown = || spots.iter().filter(|s| !s.impossible);
+    let shown = || spots.iter().filter(|s| !s.impossible && !s.excluded);
     let done = |s: &&Spot| {
         checked.contains(&s.hash) || matches!(marks.get(&s.hash), Some(Mark::Got | Mark::Skipped))
     };
@@ -94,8 +95,13 @@ mod tests {
             spot(3, false),
             spot(4, false),
             spot(5, true),
+            Spot {
+                excluded: true,
+                ..spot(6, false)
+            },
         ];
-        let checked = BTreeSet::from([1, 5]);
+        // An excluded check still ticks, and counts toward neither side.
+        let checked = BTreeSet::from([1, 5, 6]);
         let marks = BTreeMap::from([
             (2, Mark::Got),
             (3, Mark::Skipped),

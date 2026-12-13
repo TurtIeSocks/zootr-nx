@@ -15,6 +15,7 @@ export type FullDraft = Required<Draft>;
 const DRAFT_KEYS: readonly string[] = [
   "settings",
   "place",
+  "exclude",
   "colors",
   "audio",
   "overlays",
@@ -25,6 +26,7 @@ const DRAFT_KEYS: readonly string[] = [
 export const fullDraft = (d: Draft = {}): FullDraft => ({
   settings: {},
   place: {},
+  exclude: [],
   colors: {},
   audio: {},
   overlays: [],

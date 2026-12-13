@@ -178,6 +178,7 @@ impl Kind {
             Kind::Ap { file } => Ok(Draft {
                 settings: crate::ap::ApSeed::read(file)?.full_settings(),
                 place: Default::default(),
+                exclude: Default::default(),
                 ..global.clone()
             }),
         }
@@ -484,6 +485,7 @@ impl Runs {
                 let draft = Draft {
                     settings: settings(file)?,
                     place: Default::default(),
+                    exclude: Default::default(),
                     ..run.draft.clone()
                 };
                 let kind = Kind::Ap {
@@ -777,6 +779,7 @@ mod tests {
             file: "/fake/old.apznx".into(),
         };
         run.draft.place = [(1, "Item_A".into())].into();
+        run.draft.exclude = vec!["FakeCheck".into()];
         run.draft.colors = [(
             "hair".to_owned(),
             crate::colors::Pick::Mode(crate::colors::Mode::Random),
@@ -799,7 +802,7 @@ mod tests {
             }
         );
         assert_eq!(run.draft.settings["slot"], "/fake/new.apznx");
-        assert!(run.draft.place.is_empty());
+        assert!(run.draft.place.is_empty() && run.draft.exclude.is_empty());
         assert_eq!(run.draft.colors.len(), 1);
         // Once it has started the file is locked, and nothing else changes.
         runs.get_mut(&id).unwrap().started = Some(1);

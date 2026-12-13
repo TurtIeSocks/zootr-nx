@@ -453,6 +453,8 @@ pub mod tests {
             way: vec![],
             playthrough: vec![],
             unprovable: vec![],
+            excluded: vec![],
+            unknown_excluded: vec![],
             start: Default::default(),
             entrances: vec![],
             key_rings: vec![],

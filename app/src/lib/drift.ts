@@ -11,13 +11,18 @@ import type { FullConfig, Settings } from "@/lib/config";
 import type { Change } from "@/lib/saved-sets";
 
 /** The panes beside the settings whose drafts drift counts. */
-export type Pane = "colors" | "audio" | "plando";
+export type Pane = "colors" | "audio" | "plando" | "locations";
 
 /** What the panes' drafts are measured from: a seed's, as asked. */
-export type PaneBase = Pick<Summary, "colors" | "audio" | "place">;
+export type PaneBase = Pick<Summary, "colors" | "audio" | "place" | "exclude">;
 
 /** The panes with nothing set: what the defaults are. */
-export const NO_PANES: PaneBase = { colors: {}, audio: {}, place: {} };
+export const NO_PANES: PaneBase = {
+  colors: {},
+  audio: {},
+  place: {},
+  exclude: [],
+};
 
 /** A draft a source keeps — a seed's or a favorite's. A pane it says nothing
  * about is absent, and stays exactly as it is. */
@@ -25,6 +30,7 @@ export type Draft = {
   colors?: PaneBase["colors"] | null;
   audio?: PaneBase["audio"] | null;
   place?: PaneBase["place"] | null;
+  exclude?: PaneBase["exclude"] | null;
 };
 
 /** A draft with its settings: what a History row or a favorite row keeps. */
@@ -36,6 +42,7 @@ export const named = (base: Draft, c: FullConfig): PaneBase => ({
   colors: base.colors ?? c.colors,
   audio: base.audio ?? c.audio,
   place: base.place ?? c.place,
+  exclude: base.exclude ?? c.exclude,
 });
 
 /** One pane entry that differs from the base: a palette, a pool, a track
@@ -44,7 +51,8 @@ export type PaneChange =
   | { kind: "palette"; key: string; before?: ColorPick; after?: ColorPick }
   | { kind: "pool"; key: Pool; before?: PoolMode; after?: PoolMode }
   | { kind: "track"; key: string; before?: string; after?: string }
-  | { kind: "pin"; key: string; before?: string; after?: string };
+  | { kind: "pin"; key: string; before?: string; after?: string }
+  | { kind: "excluded"; key: string; before?: string; after?: string };
 
 /** The pane each kind of change is on. */
 export const PANE_OF: Record<PaneChange["kind"], Pane> = {
@@ -52,6 +60,7 @@ export const PANE_OF: Record<PaneChange["kind"], Pane> = {
   pool: "audio",
   track: "audio",
   pin: "plando",
+  excluded: "locations",
 };
 
 /** `rec` without the entries that say what an unset one means. */
@@ -66,12 +75,17 @@ function differ<T>(a: Record<string, T>, b: Record<string, T>) {
     .map((key) => ({ key, before: a[key], after: b[key] }));
 }
 
+/** A name list as the record {@link differ} compares: each name to a
+ * mark, so a name only one side lists shows as added or dropped. */
+const listed = (names: string[]) =>
+  Object.fromEntries(names.map((n) => [n, "excluded"]));
+
 /** Every palette, pool, track and pin `config` sets differently from
  * `base`. Vanilla palettes and pools count as unset, as the backend reads
  * them. */
 export function paneChanges(
   base: PaneBase,
-  config: Pick<FullConfig, "colors" | "audio" | "place">,
+  config: Pick<FullConfig, "colors" | "audio" | "place" | "exclude">,
 ): PaneChange[] {
   const pools = (d: AudioDraft) => unset(d.pools, "vanilla" as PoolMode);
   return [
@@ -90,6 +104,10 @@ export function paneChanges(
     })),
     ...differ(base.place, config.place).map((c) => ({
       kind: "pin" as const,
+      ...c,
+    })),
+    ...differ(listed(base.exclude), listed(config.exclude)).map((c) => ({
+      kind: "excluded" as const,
       ...c,
     })),
   ];
@@ -112,6 +130,8 @@ export function resetPane(pane: Pane, base: PaneBase): Change {
       return () => ({ audio: tidy(base.audio) });
     case "plando":
       return () => ({ place: { ...base.place } });
+    case "locations":
+      return () => ({ exclude: [...base.exclude] });
   }
 }
 

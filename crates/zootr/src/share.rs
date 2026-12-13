@@ -182,6 +182,25 @@ mod tests {
     }
 
     #[test]
+    fn a_code_carries_the_exclusion_list_and_an_empty_one_adds_nothing() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let names = crate::check_names::all().values().take(100).cloned();
+        let extras = Extras {
+            exclude: names.collect(),
+            ..Default::default()
+        };
+        let code = encode(7, &settings, &extras);
+        assert_eq!(decode(&code).unwrap().extras, extras);
+        // A hundred names from every area fit one chat message (Step 0:
+        // 1692 characters; a list grouped by area, half that).
+        assert!(code.len() < 2000, "{} characters", code.len());
+        let plain = encode(7, &settings, &Extras::default());
+        let json = zstd::bulk::decompress(&from_base64(&plain[4..]).unwrap(), MAX_JSON).unwrap();
+        let json = String::from_utf8(json).unwrap();
+        assert!(!json.contains("exclude"), "{json}");
+    }
+
+    #[test]
     fn each_prefix_says_whether_a_seed_comes_with_it() {
         let settings = Settings::from([("open-forest".into(), true.into())]);
         let extras = Extras::default();

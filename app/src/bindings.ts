@@ -1090,6 +1090,11 @@ export type Draft = {
 	 */
 	place?: { [key in string]: string },
 	/**
+	 *  The exclusion list the next seed gets: checks by their stable names
+	 *  that hold filler only.
+	 */
+	exclude?: string[],
+	/**
 	 *  The Colors pane's draft: palette id to Vanilla, Random or a color.
 	 *  Random is drawn when a seed is built.
 	 */
@@ -1193,6 +1198,8 @@ export type Favorite = {
 	settings: { [key in string]: Value },
 	/**  The plando it pins: chest hash to the item it holds. */
 	place?: { [key in string]: string } | null,
+	/**  The exclusion list it keeps: checks by name that hold filler only. */
+	exclude?: string[] | null,
 	/**  The colors as the Colors pane asked for them. */
 	colors?: { [key in string]: Pick } | null,
 	/**  The music as the Audio pane asked for it. */
@@ -1898,6 +1905,11 @@ export type PlandoCheck = {
 	area: string,
 	/**  Its name (`Spot::name`). */
 	place: string,
+	/**
+	 *  Its stable name (`check_names`), which the exclusion list keeps it
+	 *  by. None where its region hasn't been named: it can't be listed.
+	 */
+	name: string | null,
 	/**  What it holds in the vanilla game. */
 	vanilla: string,
 	/**  The setting that would deal it, when these settings don't. */
@@ -2054,7 +2066,10 @@ export type Progress = {
 	 *  or skipped.
 	 */
 	found: number,
-	/**  The seed's checks, less those it left out as impossible. */
+	/**
+	 *  The seed's checks, less those it left out as impossible and those
+	 *  the player's exclusion list holds to filler.
+	 */
 	total: number,
 	/**  Stones and medallions held, of nine. */
 	rewards: number,
@@ -2558,6 +2573,12 @@ export type Spot = {
 	 */
 	impossible?: boolean,
 	/**
+	 *  On the player's exclusion list and dealt on its seed: it holds
+	 *  filler only. The tracker dims it and leaves it out of its totals,
+	 *  and it still ticks (`fill::Filled::excluded`).
+	 */
+	excluded?: boolean,
+	/**
 	 *  The Bools its stand-ins set once taken, which tick it without the
 	 *  hook (`pickups::taken`).
 	 */
@@ -2752,6 +2773,8 @@ export type Summary = {
 	audio: AudioDraft,
 	/**  The plando: chest hash to the item it holds. */
 	place: { [key in string]: string },
+	/**  The exclusion list: checks by name that hold filler only. */
+	exclude: string[],
 	/**  The player keeps it from trimming and Clear. */
 	starred: boolean,
 	/**  The black screen rescues the app saw on it, oldest first. */

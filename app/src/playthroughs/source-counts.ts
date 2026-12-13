@@ -14,6 +14,7 @@ export function changesFromBase(schema: SettingDef[], source: Draft): number {
       colors: source.colors ?? {},
       audio: source.audio ?? {},
       place: source.place ?? {},
+      exclude: source.exclude ?? [],
     }).length
   );
 }
@@ -26,6 +27,7 @@ export const changeWords = (n: number) =>
 export const draftSource = (d: FullDraft): Draft => ({
   settings: d.settings,
   place: d.place,
+  exclude: d.exclude,
   colors: d.colors,
   audio: d.audio,
 });

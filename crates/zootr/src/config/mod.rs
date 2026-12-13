@@ -200,6 +200,7 @@ impl Config {
         let draft = self.draft.extras();
         Extras {
             place: draft.place,
+            exclude: draft.exclude,
             overlays: draft.overlays,
             no_randomizer_tab: draft.no_randomizer_tab,
             ..test
@@ -396,6 +397,9 @@ pub(crate) mod tests {
         config.draft.place = fixed.clone();
         assert_eq!(config.extras().place, fixed);
         assert_eq!(config.extras().give, [item::BOMB], "the test setup stays");
+        assert!(config.extras().exclude.is_empty());
+        config.draft.exclude = vec!["FakeCheck".into()];
+        assert_eq!(config.extras().exclude, ["FakeCheck"]);
         let json = serde_json::to_value(&config).unwrap();
         assert_eq!(json["place"][u64::MAX.to_string()], item::HOOKSHOT.get());
         assert_eq!(
@@ -405,6 +409,7 @@ pub(crate) mod tests {
         assert_eq!(serde_json::from_value::<Config>(json).unwrap(), config);
         let bare = serde_json::to_value(Config::default()).unwrap();
         assert!(bare.get("plandos").is_none() && bare.get("place").is_none());
+        assert!(bare.get("exclude").is_none(), "an empty list isn't written");
     }
 
     /// A fresh empty folder under the system temp dir.

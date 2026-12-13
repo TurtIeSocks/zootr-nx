@@ -109,6 +109,7 @@ test("pages are those of the sidebar for the run's state", () => {
     "Playthroughs",
     "Shuffles",
     "Plando",
+    "Locations",
     "Mods",
     "Colors",
     "Audio",
@@ -124,6 +125,7 @@ test("pages are those of the sidebar for the run's state", () => {
     expect(titles("unstarted")).not.toContain(t);
   expect(titles("ap-unstarted")).not.toContain("Shuffles");
   expect(titles("ap-unstarted")).not.toContain("Plando");
+  expect(titles("ap-unstarted")).not.toContain("Locations");
   expect(titles("ap-unstarted")).toContain("Mods");
   expect(titles("unstarted")).toContain("Mods");
   expect(titles("started")).not.toContain("Mods");

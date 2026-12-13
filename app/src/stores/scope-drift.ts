@@ -72,7 +72,9 @@ export function measure(
       ? []
       : settingsChanges(schema, seed.settings, config.settings),
     panes: paneChanges(seed, config).filter(
-      (c) => !started || PANE_OF[c.kind] !== "plando",
+      (c) =>
+        !started ||
+        (PANE_OF[c.kind] !== "plando" && PANE_OF[c.kind] !== "locations"),
     ),
     base: seed,
     from: "this seed",

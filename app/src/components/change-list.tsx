@@ -16,7 +16,7 @@ import { useConfig } from "@/stores/config";
 /** Props for {@link ChangeList}. */
 interface ChangeListProps {
   changes: Change[];
-  /** The palettes, pools, tracks and pins that differ too, after the
+  /** The palettes, pools, tracks, pins and exclusions that differ too, after the
    * settings. */
   panes?: PaneChange[];
 }
@@ -70,6 +70,7 @@ const PANES: [Pane, string][] = [
   ["colors", "Colors"],
   ["audio", "Audio"],
   ["plando", "Plando"],
+  ["locations", "Locations"],
 ];
 
 /** A color pick in words. */
@@ -155,6 +156,11 @@ function usePaneNames(changes: PaneChange[]) {
           before: value(c.before),
           after: value(c.after),
         };
+      }
+      case "excluded": {
+        const value = (v?: string) =>
+          v === undefined ? "In the shuffle" : "Filler only";
+        return { label: c.key, before: value(c.before), after: value(c.after) };
       }
     }
   };

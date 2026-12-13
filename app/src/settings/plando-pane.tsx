@@ -1,6 +1,6 @@
 import { Loader2, Map as MapIcon, Table2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { commands, type PlandoCheck, type PlandoOptions } from "@/bindings";
+import { useMemo, useState } from "react";
+import type { PlandoCheck, PlandoOptions } from "@/bindings";
 import { CardHeader, CardNote } from "@/components/card";
 import { DataTable } from "@/components/data-table";
 import { FolderCount, FolderTabs } from "@/components/folder-tabs";
@@ -10,7 +10,6 @@ import { SavedSets } from "@/components/saved-sets";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { call, message } from "@/lib/api";
 import { count } from "@/lib/format";
 import {
   checkLabels,
@@ -21,15 +20,15 @@ import {
 } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
-import { useScope } from "@/lib/scope";
 import { ItemField } from "@/settings/plando-item-field";
 import { PlandoMap } from "@/settings/plando-map";
 import { NeedsSetting } from "@/settings/plando-parts";
 import { PaneResetButton } from "@/settings/reset-button";
+import { usePlandoOptions } from "@/settings/use-plando-options";
 import { useSaveDraft } from "@/settings/use-save-config";
 import { useSettingLabel } from "@/settings/use-setting-label";
 import { PageHeader } from "@/shell/page-header";
-import { useConfig, useDevTools } from "@/stores/config";
+import { useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { useUi } from "@/stores/ui";
 
@@ -64,41 +63,11 @@ export function PlandoPane() {
 /** The draft's pins. */
 const usePins = () => useDraft((s) => s.config.place);
 
-/** What the draft can pick from with the current settings, kept while a
- * newer read is on its way so the table doesn't blink on each edit. */
-function useOptions(plando: Plando) {
-  const settings = useDraft((s) => s.config.settings);
-  const scope = useScope();
-  const [game] = useConfig.usePath("config.game");
-  const [options, setOptions] = useState<PlandoOptions>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(true);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reads again whenever the draft, the settings or the dump change
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    call(commands.plandoOptions(scope))
-      .then((o) => {
-        if (!live) return;
-        setOptions(o);
-        setError(undefined);
-      })
-      .catch((e) => live && setError(message(e)))
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [plando, settings, game, scope]);
-
-  return { options, error, loading };
-}
-
 /** The draft: its pins as a table with a row to pin an item, or on the
  * map, in folders, and the deal's error over both. */
 function Draft() {
   const pins = usePins();
-  const { options, error, loading } = useOptions(pins);
+  const { options, error, loading } = usePlandoOptions(pins);
   const [view, setView] = useUi.usePath("plando.view");
   const n = Object.keys(pins).length;
   return (

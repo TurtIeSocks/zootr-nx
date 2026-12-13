@@ -197,7 +197,13 @@ test("Create from a favorite loads the favorite into the new run", async () => {
 
 test("Create from another playthrough loads that run's draft", async () => {
   spyCreate();
-  const draft = { settings: { a: true }, place: {}, colors: {}, audio: {} };
+  const draft = {
+    settings: { a: true },
+    place: {},
+    exclude: [],
+    colors: {},
+    audio: {},
+  };
   useRunDrafts.setState({
     drafts: { r1: { ...draft, overlays: [], no_randomizer_tab: false } },
   });
