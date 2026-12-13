@@ -104,8 +104,6 @@ export function SlotCard({ row }: { row: RunRow }) {
   );
 }
 
-/** The last part of a path. */
-
 /** Props for {@link DropZone}. */
 interface DropZoneProps {
   /** Gets a `.apznx` dropped on the window. */
