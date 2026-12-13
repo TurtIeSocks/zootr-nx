@@ -1,8 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { RunRow } from "@/bindings";
-import { RunMark } from "@/components/run-mark";
 import { Ping } from "@/components/status-pill";
-import { useRunProgress } from "@/features/runs";
+import { RunProgressMark } from "@/features/runs";
 import { isPlaying, playedAgo, STATE_LABELS, versionOf } from "@/lib/runs";
 import { cn } from "@/lib/utils";
 import { useConfig } from "@/stores/config";
@@ -43,7 +42,6 @@ function RunNav({ row }: { row: RunRow }) {
   const version = useConfig((s) => versionOf(row, s.config.targets));
   const playing = useSeeds((s) => isPlaying(row, s.status.targets));
   const tab = useRoute((s) => s.tab);
-  const progress = useRunProgress(row);
   const current = tab === "Play";
   return (
     <button
@@ -56,7 +54,7 @@ function RunNav({ row }: { row: RunRow }) {
           "bg-surface shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] hover:bg-surface",
       )}
     >
-      <RunMark state={row.state} progress={progress} size="sm" />
+      <RunProgressMark row={row} size="sm" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-sm leading-[19px]">
           {row.run.name}

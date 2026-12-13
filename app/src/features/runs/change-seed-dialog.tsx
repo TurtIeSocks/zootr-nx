@@ -5,7 +5,7 @@ import type { RunRow } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
-import { useRunProgress } from "@/features/runs/progress";
+import { useRunPlayed } from "@/features/runs/progress";
 import { playedFor } from "@/features/runs/row-text";
 import { SeedEntry } from "@/features/runs/seed-entry";
 import { seedReady, useSeedRead } from "@/features/runs/seed-read";
@@ -101,7 +101,7 @@ function Pick({
 /** What a started run is told before its save goes: it's wiped, a
  * snapshot is kept, and how long it has been played. */
 function WipeWarning({ row }: { row: RunRow }) {
-  const played = useRunProgress(row)?.played;
+  const played = useRunPlayed(row);
   return (
     <Callout tone="gold" icon={TriangleAlert}>
       <b className="font-semibold">

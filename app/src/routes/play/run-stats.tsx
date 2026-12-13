@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
 import type { RunRow } from "@/bindings";
-import { playedFor, useRunProgress } from "@/features/runs";
+import {
+  playedFor,
+  useRunFound,
+  useRunPlayed,
+  useRunRewards,
+  useRunSongs,
+  useRunTotal,
+} from "@/features/runs";
 import { count } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -11,8 +18,8 @@ export function RunStats({ row }: { row: RunRow }) {
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
         <ChecksStat row={row} />
-        <PipsStat row={row} label="Dungeon rewards" of={9} field="rewards" />
-        <PipsStat row={row} label="Songs" of={12} field="songs" />
+        <RewardsStat row={row} />
+        <SongsStat row={row} />
         <PlayedStat row={row} />
       </div>
     </div>
@@ -20,16 +27,13 @@ export function RunStats({ row }: { row: RunRow }) {
 }
 
 /** The checks tile, with a bar of how many are found. Subscribes to the
- * run's progress. */
+ * checks found and in all. */
 function ChecksStat({ row }: { row: RunRow }) {
-  const progress = useRunProgress(row);
-  const share = progress?.total ? progress.found / progress.total : 0;
+  const found = useRunFound(row);
+  const total = useRunTotal(row);
+  const share = total && found !== undefined ? found / total : 0;
   return (
-    <Stat
-      label="Checks"
-      value={progress?.found.toLocaleString("en-US")}
-      of={progress?.total}
-    >
+    <Stat label="Checks" value={found?.toLocaleString("en-US")} of={total}>
       <span
         aria-hidden
         className="mt-auto h-1.5 overflow-hidden rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset"
@@ -43,30 +47,20 @@ function ChecksStat({ row }: { row: RunRow }) {
   );
 }
 
-/** Props for {@link PipsStat}. */
-interface PipsStatProps {
-  row: RunRow;
-  label: string;
-  of: number;
-  /** Which of the progress's counts it shows. */
-  field: "rewards" | "songs";
+/** The dungeon rewards tile. Subscribes to the rewards held. */
+function RewardsStat({ row }: { row: RunRow }) {
+  return <PipsStat label="Dungeon rewards" of={9} value={useRunRewards(row)} />;
 }
 
-/** A tile of a count out of `of`, with a dot for each. Subscribes to the
- * run's progress. */
-function PipsStat({ row, label, of, field }: PipsStatProps) {
-  const value = useRunProgress(row)?.[field];
-  return (
-    <Stat label={label} value={value} of={of}>
-      <Pips on={value ?? 0} of={of} />
-    </Stat>
-  );
+/** The songs tile. Subscribes to the songs held. */
+function SongsStat({ row }: { row: RunRow }) {
+  return <PipsStat label="Songs" of={12} value={useRunSongs(row)} />;
 }
 
-/** The time played tile, with the run's sessions under it. Subscribes to the
- * run's progress. */
+/** The time played tile, with the run's sessions under it. Subscribes to
+ * the time played. */
 function PlayedStat({ row }: { row: RunRow }) {
-  const played = useRunProgress(row)?.played;
+  const played = useRunPlayed(row);
   return (
     <Stat
       label="Played"
@@ -74,6 +68,34 @@ function PlayedStat({ row }: { row: RunRow }) {
     >
       <span className="text-ink-muted text-xs">
         {count(row.run.launches ?? 0, "session")}
+      </span>
+    </Stat>
+  );
+}
+
+/** A tile of a count out of `of`, with a dot for each. */
+function PipsStat({
+  label,
+  of,
+  value,
+}: {
+  label: string;
+  of: number;
+  value: number | undefined;
+}) {
+  return (
+    <Stat label={label} value={value} of={of}>
+      {/* `value` of `of` as a row of dots, hidden from screen readers since
+          the number says it. */}
+      <span aria-hidden className="flex gap-1">
+        {Array.from({ length: of }, (_, i) => (
+          <i
+            // biome-ignore lint/suspicious/noArrayIndexKey: the dots never move
+            key={i}
+            data-on={i < (value ?? 0) || undefined}
+            className="size-2 rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset data-on:bg-primary data-on:ring-primary"
+          />
+        ))}
       </span>
     </Stat>
   );
@@ -111,22 +133,5 @@ function Stat({ label, value, of, className, children }: StatProps) {
       </p>
       {children}
     </section>
-  );
-}
-
-/** `on` of `of` as a row of dots, hidden from screen readers since the
- * number says it. */
-function Pips({ on, of }: { on: number; of: number }) {
-  return (
-    <span aria-hidden className="flex gap-1">
-      {Array.from({ length: of }, (_, i) => (
-        <i
-          // biome-ignore lint/suspicious/noArrayIndexKey: the dots never move
-          key={i}
-          data-on={i < on || undefined}
-          className="size-2 rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset data-on:bg-primary data-on:ring-primary"
-        />
-      ))}
-    </span>
   );
 }
