@@ -19,10 +19,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Changelog, useCheck, useNewer, useRestart } from "@/features/update";
+import { CLOSE_GAME } from "@/lib/config";
 import { ago } from "@/lib/format";
 import { RELEASES_REPO, type Release } from "@/lib/release";
 import { cn } from "@/lib/utils";
 import { reportBug } from "@/stores/report";
+import { useSeeds } from "@/stores/seeds";
 import { useUpdate } from "@/stores/update";
 
 /** The app's name, set in its display face. */
@@ -82,15 +84,18 @@ const Rule = () => <div className="-mx-1 my-1 h-px bg-line" />;
 
 /** The first line when an update is ready. */
 function Restart({ release, close }: { release: Release; close: () => void }) {
-  const { update, progress, why, go } = useRestart(release.version);
+  const go = useRestart(release.version);
+  const update = useUpdate((s) => s.installable);
+  const progress = useUpdate((s) => s.progress);
+  const running = useSeeds((s) => s.running);
   if (!update) return null;
   return (
     <Item
       icon={<Download aria-hidden />}
       hint={progress ? "Installing…" : `v${release.version}`}
-      why={progress ? "Installing" : why}
+      why={progress ? "Installing" : running && CLOSE_GAME}
       onClick={() => {
-        go();
+        void go();
         close();
       }}
     >

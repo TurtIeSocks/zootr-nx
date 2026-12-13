@@ -45,6 +45,8 @@ export const FEATURES: readonly string[] = [
   "items-editor",
   "onboarding",
   "tracker",
+  "update",
+  "window-frame",
 ];
 
 type Children<N> = N extends { children: infer C } ? C : never;

@@ -76,6 +76,8 @@
         "app/src/features/items-editor/**/*.tsx",
         "app/src/features/onboarding/**/*.tsx",
         "app/src/features/tracker/**/*.tsx",
+        "app/src/features/update/**/*.tsx",
+        "app/src/features/window-frame/**/*.tsx",
         "!**/*.test.tsx"
       ],
       "linter": {
@@ -172,6 +174,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -192,6 +196,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -212,6 +218,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -232,6 +240,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -252,6 +262,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -272,6 +284,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -292,6 +306,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -312,6 +328,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -332,6 +350,8 @@
         "app/src/features/items-editor/**",
         "app/src/features/onboarding/**",
         "app/src/features/tracker/**",
+        "app/src/features/update/**",
+        "app/src/features/window-frame/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]

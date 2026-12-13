@@ -1,55 +1,77 @@
-import type { Update } from "@tauri-apps/plugin-updater";
-import { useEffect, useState } from "react";
-import { install, installable, type Progress } from "@/features/update/install";
+import { useEffect } from "react";
+import { install, installable } from "@/features/update/install";
 import { message } from "@/lib/api";
-import { CLOSE_GAME } from "@/lib/config";
 import { toast } from "@/lib/toast";
-import { useSeeds } from "@/stores/seeds";
 import { useUpdate } from "@/stores/update";
 
-/** Install & restart, once the updater can install `version`, and never
- * on a source build: the release could hold less than its commit. Held
- * while a game runs: the restart would drop its bridge and tracker. */
-export function useInstall(version: string) {
-  const [update, setUpdate] = useState<Update | null>(null);
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const running = useSeeds((s) => s.running);
-  const release = useUpdate((s) => s.release);
+/** Asks the updater whether it can install `version`, once however many
+ * places show it, and never on a source build: the release could hold less
+ * than its commit. The answer stays for the app's life; none is asked
+ * again by the next place that shows it. */
+export function useOffer(version: string) {
   useEffect(() => {
-    if (!release) return;
-    let live = true;
-    void installable(version).then((u) => live && setUpdate(u));
-    return () => {
-      live = false;
-    };
-  }, [version, release]);
-  const go = () => {
-    if (!update) return;
-    setError(null);
-    setProgress({ done: 0, total: null });
-    install(update, setProgress).catch((e: unknown) => {
-      setProgress(null);
-      setError(message(e));
+    if (!useUpdate.getState().release) return;
+    if (useUpdate.getState().offered === version) return;
+    useUpdate.setState({ offered: version, installable: null });
+    void installable(version).then((update) => {
+      if (useUpdate.getState().offered !== version) return;
+      if (update) useUpdate.setPath("installable", update);
+      else useUpdate.setPath("offered", null);
     });
-  };
-  return { update, progress, error, running, go };
+  }, [version]);
 }
 
-export type InstallState = ReturnType<typeof useInstall>;
+/** Downloads and installs what the updater offered, and restarts on it.
+ * Rejects with the failure; whoever started it says so. */
+export async function startInstall() {
+  const { installable: update, progress } = useUpdate.getState();
+  if (!update || progress) return;
+  useUpdate.setPath("progress", { done: 0, total: null });
+  try {
+    await install(update, (p) => useUpdate.setPath("progress", p));
+  } catch (e) {
+    useUpdate.setPath("progress", null);
+    throw e;
+  }
+}
 
 /** What a failed install says: the way out first, the error after. */
 export const failedInstall = (error: string) =>
   `The update didn't install. Try again, or download it from the release page\n\n${error}`;
 
-/** The install as a Restart that has no room for its error beside it (the
- * foot's line, the app menu): a failure is a toast. `why` is what holds it
- * back, or false. */
-export function useRestart(version: string) {
-  const state = useInstall(version);
-  const { error, running } = state;
+/** How many cards are open to show a failure. */
+let cards = 0;
+
+/** Marks a card open while it shows, with no failure from before it
+ * opened, and none left behind when it closes. */
+export function useCardOpen() {
   useEffect(() => {
-    if (error) toast.error(failedInstall(error));
-  }, [error]);
-  return { ...state, why: running && CLOSE_GAME };
+    cards++;
+    useUpdate.setPath("error", null);
+    return () => {
+      cards--;
+      useUpdate.setPath("error", null);
+    };
+  }, []);
+}
+
+/** Starts the install and keeps a failure for the card to show inline. A
+ * card closed by then has no room for it: it's a toast. */
+export function installInCard() {
+  useUpdate.setPath("error", null);
+  startInstall().catch((e: unknown) => {
+    if (cards > 0) useUpdate.setPath("error", message(e));
+    else toast.error(failedInstall(message(e)));
+  });
+}
+
+/** Starts the install from a Restart that has no room for its error
+ * beside it (the foot's line, the app menu): a failure is a toast. */
+export const restart = () =>
+  startInstall().catch((e: unknown) => toast.error(failedInstall(message(e))));
+
+/** Asks the updater about `version` for a Restart, and gives its handler. */
+export function useRestart(version: string) {
+  useOffer(version);
+  return restart;
 }

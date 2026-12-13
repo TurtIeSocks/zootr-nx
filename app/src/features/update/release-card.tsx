@@ -7,8 +7,9 @@ import { Notes } from "@/features/update/notes";
 import { ReleaseLink } from "@/features/update/release-link";
 import {
   failedInstall,
-  type InstallState,
-  useInstall,
+  installInCard,
+  useCardOpen,
+  useOffer,
 } from "@/features/update/use-install";
 import { CLOSE_GAME } from "@/lib/config";
 import { day, type Release } from "@/lib/release";
@@ -26,7 +27,7 @@ interface ReleaseCardProps {
  * release page, its notes, then skip and the install when the updater has
  * it, or for a source build, how to update it. */
 export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
-  const install = useInstall(release.version);
+  useOffer(release.version);
   return (
     <>
       <div className="flex items-start justify-between gap-3 border-line border-b px-4 py-2.5">
@@ -54,32 +55,39 @@ export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
           ) : (
             <span />
           )}
-          <InstallButton {...install} />
+          <InstallButton />
         </div>
-        <InstallStatus {...install} />
+        <InstallStatus />
         <SourceNote />
       </div>
     </>
   );
 }
 
-/** The install's button, across from skip. */
-function InstallButton({ update, progress, running, go }: InstallState) {
+/** The install's button, across from skip. Subscribes to the updater's
+ * offer, the download's progress and whether a game runs. */
+function InstallButton() {
+  const update = useUpdate((s) => s.installable);
+  const progress = useUpdate((s) => s.progress);
+  const running = useSeeds((s) => s.running);
   if (!update) return null;
   return (
     <WhyButton
       size="sm"
       disabled={progress !== null}
       why={running && CLOSE_GAME}
-      onClick={go}
+      onClick={installInCard}
     >
       {progress ? "Installing…" : "Install & Restart"}
     </WhyButton>
   );
 }
 
-/** What holds the install back, how far it got, or why it failed. */
-function InstallStatus({ update, progress, error }: InstallState) {
+/** How far the install got, and why it failed. Subscribes to the
+ * updater's offer and the download's progress. */
+function InstallStatus() {
+  const update = useUpdate((s) => s.installable);
+  const progress = useUpdate((s) => s.progress);
   if (!update) return null;
   const share = progress?.total ? progress.done / progress.total : null;
   return (
@@ -97,9 +105,17 @@ function InstallStatus({ update, progress, error }: InstallState) {
           />
         </div>
       )}
-      <InlineError error={error ? failedInstall(error) : undefined} />
+      <InstallError />
     </>
   );
+}
+
+/** Why the install failed, where it was started, until the card closes.
+ * Subscribes to the failure. */
+function InstallError() {
+  const error = useUpdate((s) => s.error);
+  useCardOpen();
+  return <InlineError error={error ? failedInstall(error) : undefined} />;
 }
 
 /** Where a source build's update comes from, in place of the install. */

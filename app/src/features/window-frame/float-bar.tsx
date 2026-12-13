@@ -4,13 +4,12 @@ import type { MouseEvent } from "react";
 import { FLOAT_BAR } from "@/bindings";
 import { GhostIconButton } from "@/components/buttons/ghost";
 import { openModeMenu } from "@/features/window-frame/mode-menu";
+import { useGameFrame } from "@/stores/game-frame";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link FloatBar}. */
 interface FloatBarProps {
   title: string;
-  /** Docked, with no game window to dock to. */
-  waiting: boolean;
 }
 
 /** Collapses the pop out to its bar, or opens it again. */
@@ -22,7 +21,7 @@ const toggle = () => useUi.setPath("pop.collapsed", (c) => !c);
  * drags by it. A docked one sits where the game puts it, so dragging it
  * floats it first.
  */
-export function FloatBar({ title, waiting }: FloatBarProps) {
+export function FloatBar({ title }: FloatBarProps) {
   const mode = useUi((s) => s.pop.mode);
   // An overlay drags while it's arranged, the only time it has a bar.
   const drags = mode === "floating" || mode === "overlay" || undefined;
@@ -46,9 +45,7 @@ export function FloatBar({ title, waiting }: FloatBarProps) {
       {mode !== "overlay" && <CollapseButton />}
       <span data-tauri-drag-region={drags} className="min-w-0 flex-1 truncate">
         {title}
-        {waiting && (
-          <span className="text-ink-faint"> · Waiting for the game</span>
-        )}
+        <WaitingNote />
       </span>
       <GhostIconButton
         aria-label="Window mode"
@@ -79,4 +76,13 @@ function CollapseButton() {
       {collapsed ? <ChevronRight /> : <ChevronDown />}
     </GhostIconButton>
   );
+}
+
+/** Says the bar is docked with no game window to dock to. Subscribes to
+ * whether it's docked and whether a game frame is known. */
+function WaitingNote() {
+  const docked = useUi((s) => s.pop.mode === "docked");
+  const seen = useGameFrame((s) => s.frame !== null);
+  if (!docked || seen) return null;
+  return <span className="text-ink-faint"> · Waiting for the game</span>;
 }

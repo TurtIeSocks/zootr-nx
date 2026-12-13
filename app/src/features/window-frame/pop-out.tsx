@@ -44,7 +44,7 @@ interface PopOutProps {
  * controller only while its window is key.
  */
 export function PopOut({ title, fits = false, children }: PopOutProps) {
-  const game = useWindowFrame(fits);
+  useWindowFrame(fits);
   const mode = useUi((s) => s.pop.mode);
   const look = useUi((s) => s.pop.look);
   const floats = mode !== "window";
@@ -103,7 +103,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       onFocus={press}
       onBlur={leave}
     >
-      {bar && <FloatBar title={title} waiting={mode === "docked" && !game} />}
+      {bar && <FloatBar title={title} />}
       {arranging && <ResizeEdges />}
       <Page>{children}</Page>
     </div>

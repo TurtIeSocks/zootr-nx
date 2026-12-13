@@ -8,6 +8,7 @@
     `useChecks`,
     `useConfig`,
     `useDev`,
+    `useGameFrame`,
     `useHeld`,
     `useItems`,
     `useLive`,
