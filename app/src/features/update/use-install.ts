@@ -4,41 +4,20 @@ import { message } from "@/lib/api";
 import { toast } from "@/lib/toast";
 import { useUpdate } from "@/stores/update";
 
-/** How many places show an install now. */
-let watchers = 0;
-
-/** Forgets the offer and everything of the install. */
-const forget = () =>
-  useUpdate.setState({
-    offered: null,
-    installable: null,
-    progress: null,
-    error: null,
-  });
-
 /** Asks the updater whether it can install `version`, once however many
  * places show it, and never on a source build: the release could hold less
- * than its commit. Forgets the offer when the last place goes, unless an
- * install runs: that is forgotten when it ends. */
+ * than its commit. The answer stays for the app's life; none is asked
+ * again by the next place that shows it. */
 export function useOffer(version: string) {
   useEffect(() => {
     if (!useUpdate.getState().release) return;
-    watchers++;
-    if (useUpdate.getState().offered !== version) {
-      useUpdate.setState({ offered: version, installable: null });
-      void installable(version).then((update) => {
-        if (useUpdate.getState().offered === version)
-          useUpdate.setPath("installable", update);
-      });
-    }
-    return () => {
-      watchers--;
-      // A place that mounts again at once (strict mode) keeps the lookup,
-      // and a running install outlives the places that show it.
-      queueMicrotask(() => {
-        if (watchers === 0 && !useUpdate.getState().progress) forget();
-      });
-    };
+    if (useUpdate.getState().offered === version) return;
+    useUpdate.setState({ offered: version, installable: null });
+    void installable(version).then((update) => {
+      if (useUpdate.getState().offered !== version) return;
+      if (update) useUpdate.setPath("installable", update);
+      else useUpdate.setPath("offered", null);
+    });
   }, [version]);
 }
 
@@ -52,7 +31,6 @@ export async function startInstall() {
     await install(update, (p) => useUpdate.setPath("progress", p));
   } catch (e) {
     useUpdate.setPath("progress", null);
-    if (watchers === 0) forget();
     throw e;
   }
 }

@@ -230,3 +230,15 @@ test("a second click in another place while an install runs starts no second", a
   await act(async () => restart());
   expect(install).toHaveBeenCalledTimes(1);
 });
+
+test("an answer of none is asked again by the next place that shows the offer", async () => {
+  vi.mocked(installable).mockResolvedValueOnce(null);
+  const first = render(<UpdateAlert />);
+  await act(async () => {});
+  expect(screen.queryByRole("button", { name: "Restart" })).toBeNull();
+  first.unmount();
+  render(<UpdateAlert />);
+  await act(async () => {});
+  expect(installable).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy();
+});
