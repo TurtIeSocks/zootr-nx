@@ -1,5 +1,6 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -168,4 +169,32 @@ test("Play says why it can't start a target already running", () => {
   expect(play().getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(play());
   expect(launch).not.toHaveBeenCalled();
+});
+
+test("an ask made after its button is gone doesn't show when it mounts again", async () => {
+  built(STALE);
+  let release: () => void = () => {};
+  vi.spyOn(commands, "runDraft").mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        release = () => resolve({ status: "error", error: "FakeLate" });
+      }),
+  );
+  const ui = render(
+    <RequestProvider>
+      <PlayButton row={row} />
+    </RequestProvider>,
+  );
+  fireEvent.click(play());
+  ui.unmount();
+  await act(async () => {
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  render(
+    <RequestProvider>
+      <PlayButton row={row} />
+    </RequestProvider>,
+  );
+  expect(screen.queryByText("Rebuild FakeOne first?")).toBeNull();
 });

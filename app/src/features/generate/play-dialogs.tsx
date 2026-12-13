@@ -4,8 +4,11 @@ import { PendingDialog } from "@/features/generate/pending-dialog";
 import { RebuildDialog } from "@/features/generate/rebuild-dialog";
 import {
   askKey,
+  closeAsks,
   launchOrAsk,
+  openAsks,
   type PlayOwner,
+  setAsk,
   startLaunch,
 } from "@/features/generate/use-play";
 import { useRequest } from "@/lib/request";
@@ -24,12 +27,10 @@ interface PlayDialogsProps {
  * it unmounts. */
 export function PlayDialogs({ row, owner }: PlayDialogsProps) {
   const at = askKey(row, owner);
-  useEffect(
-    () => () => {
-      useSeeds.setPath("asks", ({ [at]: _, ...rest }) => rest);
-    },
-    [at],
-  );
+  useEffect(() => {
+    openAsks(at);
+    return () => closeAsks(at);
+  }, [at]);
   return (
     <>
       <PendingAsk row={row} owner={owner} />
@@ -47,7 +48,7 @@ function PendingAsk({ row, owner }: PlayDialogsProps) {
   return (
     <PendingDialog
       changes={changes}
-      onClose={() => useSeeds.setPath(`asks.${at}`, {})}
+      onClose={() => setAsk(at, {})}
       onPlay={() => launchOrAsk(row, run, at)}
       onGenerate={() => void generateRun(row.run.id, null)}
     />
@@ -65,7 +66,7 @@ function RebuildAsk({ row, owner }: PlayDialogsProps) {
     <RebuildDialog
       name={name}
       build={build}
-      onClose={() => useSeeds.setPath(`asks.${at}`, {})}
+      onClose={() => setAsk(at, {})}
       onPlay={() => void startLaunch(row.run.id, run)}
       onRebuild={() =>
         run(async () => {
