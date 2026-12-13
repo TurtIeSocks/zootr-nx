@@ -76,10 +76,8 @@ export function devMap(
 }
 
 /** What dev mode reads beside the map: the parts of its view that come from
- * requests, and why a request failed. */
-export type DevMore = Omit<DevView, "on" | "undealt" | "pinned"> & {
-  error?: string;
-};
+ * requests. */
+export type DevMore = Omit<DevView, "on" | "undealt" | "pinned">;
 
 /** The map, rows and doors to draw, and the view of dev mode with `more`:
  * the seed's own with no `pins`, or in dev mode every pinnable check's. */
@@ -89,12 +87,12 @@ export function drawMap(
   rows: Row[],
   doors: DoorRow[],
   pins: PlandoPins | null,
-  { error, ...more }: DevMore,
+  more: DevMore,
 ) {
   const pinned = (s: MapState) => new Set(s.pins.map((p) => p.hash));
   if (!pins) {
     const view: DevView = { on, undealt: new Set(), pinned: pinned(state) };
-    return { state, all: rows, doors, view: { ...view, ...more }, error };
+    return { state, all: rows, doors, view: { ...view, ...more } };
   }
   const dev = devMap(state, rows, doors, pins);
   const view = { on, undealt: dev.undealt, pinned: pinned(dev.state) };
@@ -103,6 +101,12 @@ export function drawMap(
     all: dev.rows,
     doors: dev.doors,
     view: { ...view, ...more },
-    error,
   };
 }
+
+/** `drawn` with why dev mode couldn't draw what it meant to, if it
+ * couldn't. */
+export const withError = (
+  drawn: ReturnType<typeof drawMap>,
+  error: string | undefined,
+) => ({ ...drawn, error });

@@ -7,7 +7,7 @@ import {
   type PlandoPins,
 } from "@/bindings";
 import { useDevLogic } from "@/features/map-view/dev-logic";
-import { drawMap } from "@/features/map-view/dev-view";
+import { drawMap, withError } from "@/features/map-view/dev-view";
 import { call } from "@/lib/api";
 import { useMapDev } from "@/lib/map/dev-mode";
 import { useRequestState } from "@/lib/request";
@@ -48,7 +48,7 @@ export function useDevMap(state: MapState) {
   const quick = useLoad(loadShortcuts, on, true);
   const shortcuts =
     on && quick.status === "ok" ? (quick.data ?? undefined) : undefined;
-  return useMemo(
+  const drawn = useMemo(
     () =>
       drawMap(on, state, rows, doors, pins, {
         warping,
@@ -56,22 +56,9 @@ export function useDevMap(state: MapState) {
         reload,
         parts,
         shortcuts,
-        error: failed ?? unread ?? unparted,
       }),
-    [
-      on,
-      pins,
-      state,
-      rows,
-      doors,
-      warping,
-      logic,
-      reload,
-      parts,
-      shortcuts,
-      failed,
-      unread,
-      unparted,
-    ],
+    [on, pins, state, rows, doors, warping, logic, reload, parts, shortcuts],
   );
+  const error = failed ?? unread ?? unparted;
+  return useMemo(() => withError(drawn, error), [drawn, error]);
 }

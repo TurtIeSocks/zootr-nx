@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { DoorRow } from "@/bindings";
-import { devMap, drawMap } from "@/features/map-view/dev-view";
+import { devMap, drawMap, withError } from "@/features/map-view/dev-view";
 import { pin, state } from "@/features/map-view/fixture";
 import { row } from "@/routes/checks/fixture";
 
@@ -49,9 +49,10 @@ test("dev mode sees through every door, keeping one already seen", () => {
 test("with no pins loaded, the map is the seed's, its view carrying the error", () => {
   const seeded = state({ pins: [pin("1", "FakeField_Child", 1, 1)] });
   const dealt = row("1", "Fake Field", "Near");
-  const drawn = drawMap(true, seeded, [dealt], [], null, {
-    error: "no pins",
-  });
+  const drawn = withError(
+    drawMap(true, seeded, [dealt], [], null, {}),
+    "no pins",
+  );
   expect(drawn.state).toBe(seeded);
   expect(drawn.all).toEqual([dealt]);
   expect(drawn.error).toBe("no pins");
@@ -69,5 +70,4 @@ test("with pins loaded, the map is dev mode's, its view naming what's undealt", 
   expect(drawn.state.pins.map((p) => p.hash)).toEqual(["9"]);
   expect([...drawn.view.undealt]).toEqual(["9"]);
   expect([...drawn.view.pinned]).toEqual(["9"]);
-  expect(drawn.error).toBeUndefined();
 });
