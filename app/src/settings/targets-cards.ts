@@ -67,7 +67,12 @@ function started(saved: Target[]) {
 }
 
 const useHeld = create<Held>()(
-  dotPath((): Held => ({ ...started([]), notes: [] })),
+  dotPath(
+    (): Held => ({
+      ...started(useConfig.getState().config.targets),
+      notes: [],
+    }),
+  ),
 );
 
 /** The cards' drafts in order, read in a handler. */
@@ -143,9 +148,12 @@ export const changeCard = (key: string, patch: Partial<Draft>) =>
     );
   });
 
-/** Keeps what a Check found on card `key`. */
-export const checkCard = (key: string, found: Finding[]) =>
-  useHeld.setPath(`findings.${key}`, found);
+/** Keeps what a Check found on card `key`, unless the card went while it
+ * ran. */
+export function checkCard(key: string, found: Finding[]) {
+  if (useHeld.getState().keys.includes(key))
+    useHeld.setPath(`findings.${key}`, found);
+}
 
 /** Removes card `key`. */
 export const removeCard = (key: string) =>
