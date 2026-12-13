@@ -122,8 +122,9 @@ export function useDraftOf<T>(
   run: string | null,
   select: (s: ConfigState) => T,
 ): T {
-  // Global has no draft of its own, and no run has an empty id.
-  const [draft] = useRunDrafts.usePath(`drafts.${run ?? ""}`);
+  // Global has no draft of its own: its selector reads nothing, so a run's
+  // draft changing never redraws it. A run id is plain alphanumerics.
+  const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
   useEffect(() => {
     if (run !== null) void loadDraft(run).catch(() => {});
   }, [run]);
