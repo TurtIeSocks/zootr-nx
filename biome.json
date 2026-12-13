@@ -136,6 +136,15 @@
       ]
     },
     {
+      "path": "./app/lint/imports-point-down.js",
+      "includes": [
+        "app/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!app/src/test/**"
+      ]
+    },
+    {
       "path": "./app/lint/one-export-per-file.js",
       "includes": [
         "app/src/routes/dev/**",

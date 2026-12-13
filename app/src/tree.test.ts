@@ -44,6 +44,32 @@ test("a folder under a node is a node of its own, or shared", () => {
   expect(loose).toEqual([]);
 });
 
+/** Every file under `dir`. */
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+  );
+
+// The lint holds every import to its layer, but can't tell a folder from
+// a file: the root files and the shell are the only ones that may import a
+// route, so this reads theirs.
+test("the root and the shell reach a route through its index", () => {
+  const above = [
+    join(SRC, "app.tsx"),
+    join(SRC, "main.tsx"),
+    ...files(join(SRC, "shell")).filter((f) => !f.includes(".test.")),
+  ];
+  const named = above.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/from "@\/routes\/([^"]+)"/g)].map(
+      (m) => m[1] ?? "",
+    ),
+  );
+  expect(named.length).toBeGreaterThan(0);
+  expect(
+    named.filter((route) => !existsSync(join(ROUTES, route, "index.ts"))),
+  ).toEqual([]);
+});
+
 interface Biome {
   plugins: { path: string; includes: string[] }[];
   overrides: { includes: string[]; linter?: { rules?: { style?: object } } }[];
