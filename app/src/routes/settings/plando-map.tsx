@@ -19,7 +19,8 @@ import {
   createPanel,
   MapView,
   PanelContext,
-  useCard,
+  usePanel,
+  usePanelStore,
 } from "@/features/map-view";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
@@ -28,7 +29,8 @@ import { type Plando, place, plandoRows, unplace } from "@/lib/plando";
 import { useLoad } from "@/lib/use-load";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
-import { PlandoCard } from "@/routes/settings/plando-card";
+import { HoveredPlandoCard } from "@/routes/settings/hovered-plando-card";
+import { PickedPlandoCard } from "@/routes/settings/picked-plando-card";
 import { PlandoDrawer } from "@/routes/settings/plando-drawer";
 import { init, useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
@@ -86,11 +88,8 @@ interface DrawnProps {
 }
 
 function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
-  const [kept, setLevel] = useUi.usePath("plando.level");
-  const level = known(base, kept);
-  const [picked, setPicked] = useState<string | null>(null);
+  const panel = usePanelStore();
   const box = useRef<HTMLDivElement>(null);
-  const card = useCard(box, [picked, setPicked]);
   const rows = useMemo(
     () => plandoRows(spots, options, plando),
     [spots, options, plando],
@@ -111,7 +110,6 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   const off = options.checks.filter((c) => !onMap.has(c.hash)).length;
   const checkOf = (hash: string | null) =>
     options.checks.find((c) => c.hash === hash);
-  const hover = (r: Row | null) => (r ? card.enter(r.spot.hash) : card.leave());
   const store = useSaveDraft();
   const [stamp, setStamp] = useState<string | null>(null);
   useEffect(() => {
@@ -124,7 +122,8 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   // already. A check the settings don't deal still opens its card.
   const pick = (r: Row) => {
     const check = checkOf(r.spot.hash);
-    if (!stamp || !check || check.needs) return setPicked(r.spot.hash);
+    if (!stamp || !check || check.needs)
+      return panel.setState({ own: r.spot.hash });
     const hash = check.hash;
     void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
   };
@@ -145,19 +144,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
         )}
       >
         <div className="flex min-w-0 flex-1">
-          <MapView
-            state={state}
-            rows={rows}
-            all={rows}
-            doors={[]}
-            level={level}
-            onLevel={setLevel}
-            picked={picked}
-            onPick={pick}
-            onHover={hover}
-            art
-            keep="plando"
-          />
+          <PlandoView base={base} state={state} rows={rows} onPick={pick} />
         </div>
         <DrawerSlot
           items={options.items}
@@ -166,25 +153,40 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
           onStamp={setStamp}
         />
       </div>
-      <PlandoCard
-        check={checkOf(card.picked.hash)}
-        anchor={card.picked.anchor}
-        pinned
-        plando={plando}
-        options={options}
-        onClose={card.unpick}
-      />
-      <PlandoCard
-        check={checkOf(card.hovered.hash)}
-        anchor={card.hovered.anchor}
-        pinned={false}
-        plando={plando}
-        options={options}
-        onClose={card.unhover}
-        onEnter={card.stay}
-        onLeave={card.leave}
-      />
+      <PickedPlandoCard box={box} plando={plando} options={options} />
+      <HoveredPlandoCard box={box} plando={plando} options={options} />
     </div>
+  );
+}
+
+/** Props for {@link PlandoView}. */
+interface PlandoViewProps {
+  base: MapState;
+  state: MapState;
+  rows: Row[];
+  onPick: (row: Row) => void;
+}
+
+/** The map itself, at the level last left on `base` and with the map's own
+ * pick marked. Subscribes to that level and that pick. */
+function PlandoView({ base, state, rows, onPick }: PlandoViewProps) {
+  const [kept, setLevel] = useUi.usePath("plando.level");
+  const picked = usePanel((s) => s.own);
+  const { hoverRow } = usePanelStore().getState();
+  return (
+    <MapView
+      state={state}
+      rows={rows}
+      all={rows}
+      doors={[]}
+      level={known(base, kept)}
+      onLevel={setLevel}
+      picked={picked}
+      onPick={onPick}
+      onHover={hoverRow}
+      art
+      keep="plando"
+    />
   );
 }
 

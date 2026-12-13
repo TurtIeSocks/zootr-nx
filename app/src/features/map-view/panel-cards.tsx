@@ -1,93 +1,128 @@
 import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
-import { usePanel } from "@/features/map-view/panel-store";
+import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { StoneCard } from "@/features/map-view/stone-card";
-import { useCard } from "@/features/map-view/use-card";
+import { useAnchor } from "@/features/map-view/use-anchor";
+import { useHovered } from "@/features/map-view/use-hovered";
 import { useMinimapDrawer } from "@/features/map-view/use-minimap-drawer";
 import { useArranging } from "@/features/window-frame";
 import { stoneOf } from "@/lib/checks/stones";
 import { useChecks } from "@/stores/checks";
 
+/** The map's box, to find the marks in. */
+type Box = React.RefObject<HTMLElement | null>;
+
 /** The picked check's or stone's card, and the hovered one's, each beside
  * its mark. On the minimap the card opens in its drawer, beside it: here
- * it would be clipped by the map and cover it. */
-export function PanelCards({
-  box,
-}: {
-  box: React.RefObject<HTMLElement | null>;
-}) {
-  // What the marks are drawn from: when it changes, the marks the cards
-  // sit beside may have gone, so `useCard` looks for them again.
-  usePanel((s) => s.rows);
-  usePanel((s) => s.level);
-  usePanel((s) => s.hidden);
+ * it would be clipped by the map and cover it. It subscribes to whether
+ * this is the minimap. */
+export function PanelCards({ box }: { box: Box }) {
   const bare = usePanel((s) => s.bare);
-  const card = useCard(box);
-  // Not while the minimap's being arranged.
-  const arranging = useArranging();
-  const drawn = card.hovered.hash ?? card.picked.hash;
-  useMinimapDrawer(bare, arranging ? null : drawn, () => {
-    card.unpick();
-    card.unhover();
-  });
-  if (bare) return null;
-  const { picked, hovered } = card;
+  return (
+    <>
+      <HoveredCards box={box} />
+      {bare ? <MinimapDrawer /> : <PickedCards box={box} />}
+    </>
+  );
+}
+
+/** The Checks tab's pick closes. */
+const unpick = () => useChecks.setPath("picked", null);
+
+/** The picked mark's card, beside it, once there's a pick. It subscribes
+ * to the pick. */
+function PickedCards({ box }: { box: Box }) {
+  const picked = useChecks((s) => s.picked);
+  if (!picked) return null;
+  return (
+    <>
+      <CardOfCheck hash={picked} box={box} pinned onClose={unpick} />
+      <CardOfStone hash={picked} box={box} onClose={unpick} />
+    </>
+  );
+}
+
+/** The hovered mark's card, beside it, while there's a hover, and not on
+ * the minimap, which has no cards here. It subscribes to the pick, the
+ * hover and the minimap. */
+function HoveredCards({ box }: { box: Box }) {
+  const bare = usePanel((s) => s.bare);
+  const hovered = useHovered(useChecks((s) => s.picked));
+  const { unhover, stay, leave } = usePanelStore().getState();
+  if (bare || !hovered) return null;
   return (
     <>
       <CardOfCheck
-        hash={picked.hash}
-        anchor={picked.anchor}
-        pinned
-        onClose={card.unpick}
-      />
-      <CardOfCheck
-        hash={hovered.hash}
-        anchor={hovered.anchor}
+        hash={hovered}
+        box={box}
         pinned={false}
-        onClose={card.unhover}
-        onEnter={card.stay}
-        onLeave={card.leave}
+        onClose={unhover}
+        onEnter={stay}
+        onLeave={leave}
       />
       <CardOfStone
-        hash={picked.hash}
-        anchor={picked.anchor}
-        onClose={card.unpick}
-      />
-      <CardOfStone
-        hash={hovered.hash}
-        anchor={hovered.anchor}
-        onClose={card.unhover}
-        onEnter={card.stay}
-        onLeave={card.leave}
+        hash={hovered}
+        box={box}
+        onClose={unhover}
+        onEnter={stay}
+        onLeave={leave}
       />
     </>
   );
 }
 
+/** Keeps the minimap's drawer showing the hovered card's check or, with
+ * none, the picked one's. It subscribes to the hover, the pick and
+ * whether the minimap's being arranged. */
+function MinimapDrawer() {
+  const store = usePanelStore();
+  const hover = usePanel((s) => s.hover);
+  const picked = useChecks((s) => s.picked);
+  // Not while the minimap's being arranged.
+  const arranging = useArranging();
+  useMinimapDrawer(true, arranging ? null : (hover ?? picked), () => {
+    unpick();
+    store.getState().unhover();
+  });
+  return null;
+}
+
 /** Props for {@link CardOfCheck}: the card's, with the mark's hash for its
- * row. */
-type CardOfCheckProps = Omit<ComponentProps<typeof CheckCard>, "row"> & {
-  hash: string | null;
+ * row, and the box to find the mark in. */
+type CardOfCheckProps = Omit<
+  ComponentProps<typeof CheckCard>,
+  "row" | "anchor"
+> & {
+  hash: string;
+  box: Box;
 };
 
-/** The card of the check marked `hash`, if the map has it. It subscribes to
- * that row, so a change to another row doesn't redraw it. */
-function CardOfCheck({ hash, ...card }: CardOfCheckProps) {
+/** The card of the check marked `hash`, if the map has it, beside its
+ * mark. It subscribes to that row, so a change to another row doesn't
+ * redraw it. */
+function CardOfCheck({ hash, box, ...card }: CardOfCheckProps) {
   const row = usePanel((s) => s.all.find((r) => r.spot.hash === hash));
-  return <CheckCard row={row} {...card} />;
+  const anchor = useAnchor(box, hash);
+  return <CheckCard row={row} anchor={anchor} {...card} />;
 }
 
 /** Props for {@link CardOfStone}: the card's, with the mark's key for its
- * stone. */
-type CardOfStoneProps = Omit<ComponentProps<typeof StoneCard>, "stone"> & {
-  hash: string | null;
+ * stone, and the box to find the mark in. */
+type CardOfStoneProps = Omit<
+  ComponentProps<typeof StoneCard>,
+  "stone" | "anchor"
+> & {
+  hash: string;
+  box: Box;
 };
 
-/** The card of the gossip stone marked `hash`, if there is one. It
- * subscribes to that stone, so a change to another doesn't redraw it. */
-function CardOfStone({ hash, ...card }: CardOfStoneProps) {
+/** The card of the gossip stone marked `hash`, if there is one, beside its
+ * mark. It subscribes to that stone, so a change to another doesn't redraw
+ * it. */
+function CardOfStone({ hash, box, ...card }: CardOfStoneProps) {
   const stone = useChecks((s) =>
     s.stones.find((st) => st.name === stoneOf(hash)),
   );
-  return <StoneCard stone={stone} {...card} />;
+  const anchor = useAnchor(box, hash);
+  return <StoneCard stone={stone} anchor={anchor} {...card} />;
 }
