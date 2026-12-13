@@ -60,6 +60,24 @@
           }
         }
       }
+    },
+    {
+      "includes": [
+        "app/src/dev/**/*.tsx",
+        "!**/*.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 250
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "assist": {
@@ -115,6 +133,46 @@
       "path": "./app/lint/use-path-for-pairs.js",
       "includes": [
         "app/src/**"
+      ]
+    },
+    {
+      "path": "./app/lint/one-export-per-file.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./app/lint/inline-single-use.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./app/lint/use-base-component.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./app/lint/private-to-folder.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./app/lint/index-is-a-door.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
       ]
     }
   ]
