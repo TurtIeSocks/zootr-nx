@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Event, Numbered, Session, Snapshot } from "@/bindings";
-import { LiveView } from "@/routes/live/live-view";
+import { Live } from "@/routes/live/live";
 import { init } from "@/stores/live";
 import { useUi } from "@/stores/ui";
 import { toasted } from "@/test/toasts";
@@ -106,7 +106,7 @@ const send = (hash: number, name: string, label: string | null = null) =>
 /** Renders once the page has its snapshot. */
 async function loaded() {
   await act(init);
-  render(<LiveView />);
+  render(<Live />);
 }
 
 /** The game starts and the watcher records it. */
@@ -239,7 +239,7 @@ test("Quiet and the filter are still set after leaving the tab", async () => {
     target: { value: "e573" },
   });
   cleanup();
-  render(<LiveView />);
+  render(<Live />);
   expect(screen.getByLabelText("Filter lines")).toHaveProperty("value", "e573");
   expect(screen.getByText("#e573f564")).toBeTruthy();
 });
@@ -251,12 +251,12 @@ test("rows new since you last looked flash, and every row in a new session", asy
   expect(flashes("PlayerStatus.CurrentRupee")).toBe(true);
   cleanup();
   send(2, "After.Leaving");
-  render(<LiveView />);
+  render(<Live />);
   expect(flashes("PlayerStatus.CurrentRupee")).toBe(false);
   expect(flashes("After.Leaving")).toBe(true);
   cleanup();
   backend.send({ type: "Started", session: { ...session, log: "/m.log" } });
-  render(<LiveView />);
+  render(<Live />);
   expect(flashes("PlayerStatus.CurrentRupee")).toBe(true);
 });
 

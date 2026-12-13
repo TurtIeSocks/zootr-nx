@@ -1,0 +1,64 @@
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { Event, Numbered, Session } from "@/bindings";
+import { Live } from "@/routes/live/live";
+import { init, useLive } from "@/stores/live";
+
+const session: Session = {
+  source: "Live",
+  reason: null,
+  log: "/l.log",
+  unsaved: null,
+  started: "22:51",
+};
+
+const backend = vi.hoisted(() => ({
+  listener: undefined as ((e: { payload: Numbered }) => void) | undefined,
+  next: 0,
+}));
+const send = (event: Event) =>
+  act(() => backend.listener?.({ payload: { seq: backend.next++, event } }));
+
+vi.mock("@/bindings", () => ({
+  events: {
+    liveEvent: {
+      listen: (cb: (e: { payload: Numbered }) => void) => {
+        backend.listener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+  },
+  commands: {
+    liveState: () =>
+      Promise.resolve({
+        status: { state: "Waiting", reason: null },
+        events: [],
+        dropped: 0,
+        next: 0,
+      }),
+  },
+}));
+
+/** How often the log's frame drew. */
+const drawn = vi.hoisted(() => ({ tail: 0 }));
+vi.mock("@/components/log-view/tail", async (original) => {
+  const real = await original<typeof import("@/components/log-view/tail")>();
+  return {
+    Tail: (props: Parameters<typeof real.Tail>[0]) => {
+      drawn.tail++;
+      return real.Tail(props);
+    },
+  };
+});
+
+afterEach(cleanup);
+
+test("a new session log does not draw the log's frame again", async () => {
+  await act(init);
+  render(<Live />);
+  send({ type: "Started", session });
+  send({ type: "Status", status: { state: "Recording", session } });
+  const before = drawn.tail;
+  act(() => useLive.setPath("session.log", "/m.log"));
+  expect(drawn.tail - before).toBe(0);
+});

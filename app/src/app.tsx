@@ -11,7 +11,7 @@ import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
 import { ChecksView } from "@/routes/checks";
 import { Items } from "@/routes/items";
-import { LiveView } from "@/routes/live";
+import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
 import { PlayView } from "@/routes/play";
 import { PlaythroughsView } from "@/routes/playthroughs";
@@ -44,7 +44,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Map: MapTab,
   Items,
   Timeline,
-  Live: LiveView,
+  Live,
   Spoiler: SpoilerView,
   Settings: SettingsView,
 };
