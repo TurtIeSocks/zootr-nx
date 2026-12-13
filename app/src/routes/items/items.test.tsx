@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Cell, ItemsState, Section, TrackerOptions } from "@/bindings";
-import { ItemsView } from "@/routes/items/items-view";
+import { Items } from "@/routes/items/items";
 import { TrackerWindow } from "@/routes/pop-out/tracker-window/tracker-window";
 import { init, stop, useItems } from "@/stores/items";
 import { useRoute } from "@/stores/route";
@@ -124,7 +124,7 @@ vi.mock("@tauri-apps/api/window", () => ({
 /** Starts the store, as the app does, then renders the Items tab. */
 function showItems() {
   void init();
-  return render(<ItemsView />);
+  return render(<Items />);
 }
 
 /** The fixtures a test may swap, put back after it. */
@@ -153,7 +153,7 @@ test("opening the tab loads again after a failed load at startup", async () => {
     expect(useItems.getState().error).toBe("renaming history.json"),
   );
   backend.loadFail = undefined;
-  render(<ItemsView />);
+  render(<Items />);
   expect(await screen.findByRole("region", { name: "Inventory" })).toBeTruthy();
   expect(screen.queryByText("renaming history.json")).toBeNull();
 });

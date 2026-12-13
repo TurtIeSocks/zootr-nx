@@ -10,7 +10,7 @@ import { timeCommands } from "@/lib/timing";
 import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
 import { ChecksView } from "@/routes/checks";
-import { ItemsView } from "@/routes/items";
+import { Items } from "@/routes/items";
 import { LiveView } from "@/routes/live";
 import { MapTab } from "@/routes/map";
 import { PlayView } from "@/routes/play";
@@ -42,7 +42,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Save: SaveView,
   Checks: ChecksView,
   Map: MapTab,
-  Items: ItemsView,
+  Items: Items,
   Timeline,
   Live: LiveView,
   Spoiler: SpoilerView,

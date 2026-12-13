@@ -1,1 +1,1 @@
-export { ItemsView } from "./items-view";
+export { Items } from "./items";
