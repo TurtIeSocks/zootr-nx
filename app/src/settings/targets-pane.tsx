@@ -8,8 +8,8 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
-import { commands, type Finding, type TargetStatus } from "@/bindings";
+import { useEffect, useState } from "react";
+import { commands } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Card } from "@/components/card";
 import { Field } from "@/components/field";
@@ -27,77 +27,56 @@ import { useCopied } from "@/lib/use-copied";
 import { BuildNote } from "@/settings/build-note";
 import { ImportTargetDialog } from "@/settings/import-target-dialog";
 import { TargetFindings } from "@/settings/target-findings";
-import { keyed, useCards } from "@/settings/targets-cards";
+import {
+  addCard,
+  cardFills,
+  cardTarget,
+  changeCard,
+  checkCard,
+  importCard,
+  leaveTargets,
+  namesAVariable,
+  removeCard,
+  resetCards,
+  saveCards,
+  useCardField,
+  useCardFindings,
+  useCardKeys,
+  useCardSaved,
+  useInvalid,
+  useSaveNotes,
+  useTargetsEdited,
+} from "@/settings/targets-cards";
 import {
   ADVANCED_FIELDS,
-  BLANK,
-  type Draft,
   type DraftField,
   FIELDS,
-  importedDraft,
-  isEdited,
-  isSaved,
-  namesVariable,
-  problem,
   shown,
-  toTarget,
   VARIABLES,
   worksIn,
 } from "@/settings/targets-draft";
 import { PageHeader } from "@/shell/page-header";
-import { saveConfig, useConfig, useDevTools } from "@/stores/config";
+import { useDevTools } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 
-/** The apps that run the game, edited together and saved at once. Saved
- * targets that change start the form again; a reload of the same ones keeps
- * its edits. */
+/** The apps that run the game, edited together and saved at once. The
+ * edits live in the cards' store: saved targets that change start the
+ * cards again, and a reload of the same ones keeps them. The save notes
+ * and why Save refused go when the page does. */
 export function TargetsPane() {
-  const [targets] = useConfig.usePath("config.targets");
-  // Kept here, since the save that sets them starts the form again.
-  const [notes, setNotes] = useState<string[]>([]);
+  useEffect(() => leaveTargets, []);
   return (
-    <RequestProvider key={JSON.stringify(targets)} inline>
-      <TargetsForm notes={notes} onSaved={setNotes} />
+    <RequestProvider inline>
+      <TargetsForm />
     </RequestProvider>
   );
 }
 
-/** Props for {@link TargetsForm}. */
-interface TargetsFormProps {
-  /** What the last save changed on its own. */
-  notes: string[];
-  onSaved: (notes: string[]) => void;
-}
-
-/** The drafts, one card each, with Add and Import in the header, and a bar
- * with Save floating at the foot while they differ from the saved targets.
- * Copying a target and saving them all share the request, one at a time. */
-function TargetsForm({ notes, onSaved }: TargetsFormProps) {
-  const [targets] = useConfig.usePath("config.targets");
-  const [cards, setCards, resetCards] = useCards(targets);
-  const drafts = cards.map((c) => c.draft);
-  /** Why the form couldn't be saved as it was. */
-  const [invalid, setInvalid] = useState("");
-  const { busy, error, run } = useRequest();
-
-  const save = () => {
-    const bad = problem(drafts);
-    setInvalid(bad);
-    if (bad) return;
-    const next = drafts.map(toTarget);
-    const picked = useConfig.getPath("config.picked");
-    run(async () =>
-      onSaved(
-        await saveConfig({
-          targets: next,
-          picked: next.some((t) => t.name === picked)
-            ? picked
-            : (next[0]?.name ?? null),
-        }),
-      ),
-    );
-  };
-
+/** The cards, one each, with Add and Import in the header. Copying a
+ * target and saving them all share the request, one at a time. It knows
+ * only which cards there are: each draws its own fields. */
+function TargetsForm() {
+  const keys = useCardKeys();
   return (
     <>
       <PageHeader
@@ -106,78 +85,58 @@ function TargetsForm({ notes, onSaved }: TargetsFormProps) {
         description="Where you play: what Play opens, and the folder the game loads mods from. Install writes the seed to every target."
         actions={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => setCards((cs) => [...cs, keyed(BLANK)])}
-            >
+            <Button variant="secondary" onClick={addCard}>
               <Plus /> Add a Target
             </Button>
-            <ImportTargetDialog
-              onImport={(t) =>
-                setCards((cs) => [
-                  ...cs,
-                  keyed(
-                    importedDraft(
-                      cs.map((c) => c.draft),
-                      t,
-                    ),
-                  ),
-                ])
-              }
-            />
+            <ImportTargetDialog onImport={importCard} />
           </>
         }
       />
-      {notes.map((note) => (
-        <Callout key={note} tone="info" icon={FolderInput}>
-          {note}
-        </Callout>
+      <SaveNotes />
+      {keys.map((key) => (
+        <TargetCard key={key} cardKey={key} />
       ))}
-      {cards.map(({ key, draft, findings }) => (
-        <TargetCard
-          key={key}
-          id={String(key)}
-          draft={draft}
-          findings={findings}
-          onChecked={(found) =>
-            setCards((cs) =>
-              cs.map((c) => (c.key === key ? { ...c, findings: found } : c)),
-            )
-          }
-          onChange={(patch) =>
-            setCards((cs) =>
-              cs.map((c) =>
-                c.key === key ? { key, draft: { ...c.draft, ...patch } } : c,
-              ),
-            )
-          }
-          onRemove={() => setCards((cs) => cs.filter((c) => c.key !== key))}
-        />
-      ))}
-      <VariablesCard open={drafts.some(namesVariable)} />
-      {isEdited(targets, drafts) && (
-        <UnsavedBar
-          message="Unsaved changes to targets"
-          error={invalid || error}
-          busy={busy}
-          saveLabel="Save Targets"
-          onDiscard={() => {
-            setInvalid("");
-            resetCards();
-          }}
-          onSave={save}
-        />
-      )}
+      <VariablesCard />
+      <TargetsBar />
     </>
+  );
+}
+
+/** What the last save changed on its own. */
+function SaveNotes() {
+  const notes = useSaveNotes();
+  return notes.map((note) => (
+    <Callout key={note} tone="info" icon={FolderInput}>
+      {note}
+    </Callout>
+  ));
+}
+
+/** A bar with Save floating at the foot while the cards differ from the
+ * saved targets. */
+function TargetsBar() {
+  const edited = useTargetsEdited();
+  const invalid = useInvalid();
+  const { busy, error, run } = useRequest();
+  if (!edited) return null;
+  return (
+    <UnsavedBar
+      message="Unsaved changes to targets"
+      error={invalid || error}
+      busy={busy}
+      saveLabel="Save Targets"
+      onDiscard={resetCards}
+      onSave={() => saveCards(run)}
+    />
   );
 }
 
 /** Every variable a field can name, at the foot of the page: open while
  * a target names one. */
-function VariablesCard({ open }: { open: boolean }) {
+function VariablesCard() {
   const devTools = useDevTools();
   // Read once, so typing a variable doesn't spring it open.
-  const [initial] = useState(open);
+  const [initial] = useState(namesAVariable);
   return (
     <Card>
       <details open={initial} className="px-4 py-3 text-[13px]">
@@ -215,39 +174,33 @@ function VariablesCard({ open }: { open: boolean }) {
 
 /** Props for {@link TargetCard}. */
 interface TargetCardProps {
-  /** Unique on the page, for the field ids. */
-  id: string;
-  draft: Draft;
-  /** What the last Check found, until the draft changes. */
-  findings?: Finding[];
-  onChecked: (findings: Finding[]) => void;
-  onChange: (patch: Partial<Draft>) => void;
-  onRemove: () => void;
+  /** The card's key in the store, unique on the page, for the field ids. */
+  cardKey: string;
 }
 
-/** One target's fields, with Check, Remove, and Copy and Download once
- * it's saved. */
-function TargetCard({
-  id,
-  draft,
-  findings,
-  onChecked,
-  onChange,
-  onRemove,
-}: TargetCardProps) {
+/** One target's title and buttons, with Check, Remove, and Copy and
+ * Download once it's saved, over its fields. It reads only what it
+ * draws itself and each field its own value, so a keystroke in another
+ * card or field doesn't draw it. */
+function TargetCard({ cardKey }: TargetCardProps) {
+  const typed = useCardField(cardKey, "name");
+  const release = useCardField(cardKey, "release");
+  const findings = useCardFindings(cardKey);
+  const saved = useCardSaved(cardKey);
   const devTools = useDevTools();
   const advanced = shown(ADVANCED_FIELDS, devTools);
-  const [targets] = useConfig.usePath("config.targets");
   const { run } = useRequest();
   const { copied, flash } = useCopied();
-  const saved = isSaved(targets, draft);
-  const name = draft.name.trim();
-  const title = draft.name || "New Target";
-  const found = useSeeds((s) => s.status.targets.find((t) => t.name === name));
-  // Read once, so clearing the fields doesn't close the section on them.
-  const [advancedOpen] = useState(() =>
-    advanced.some((f) => draft[f.key] !== ""),
+  const name = typed.trim();
+  const title = typed || "New Target";
+  const appGone = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === name)?.app === false,
   );
+  const dirGone = useSeeds(
+    (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
+  );
+  // Read once, so clearing the fields doesn't close the section on them.
+  const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
   const copy = () =>
     run(async () => {
       await navigator.clipboard.writeText(
@@ -257,7 +210,7 @@ function TargetCard({
     });
   const check = () =>
     run(async () =>
-      onChecked(await call(commands.checkTarget(toTarget(draft)))),
+      checkCard(cardKey, await call(commands.checkTarget(cardTarget(cardKey)))),
     );
   const download = () =>
     run(async () => {
@@ -269,19 +222,12 @@ function TargetCard({
     });
   const unsaved = "Save this target to share it";
   const fieldRow = (field: DraftField, warn?: string) => (
-    <TargetField
-      key={field.key}
-      id={`${id}-${field.key}`}
-      field={field}
-      value={draft[field.key]}
-      warn={warn}
-      onChange={(value) => onChange({ [field.key]: value })}
-    />
+    <CardField key={field.key} cardKey={cardKey} field={field} warn={warn} />
   );
 
   return (
     <Card
-      title={draft.release ? `${title} (${draft.release})` : title}
+      title={release ? `${title} (${release})` : title}
       action={
         <>
           <TipButton
@@ -316,7 +262,7 @@ function TargetCard({
             label={`Remove ${title}`}
             tip="Remove this target"
             variant="ghost"
-            onClick={onRemove}
+            onClick={() => removeCard(cardKey)}
           >
             <Trash2 />
           </TipButton>
@@ -327,7 +273,10 @@ function TargetCard({
         <BuildNote name={name} />
         {findings && <TargetFindings findings={findings} />}
         {FIELDS.map((field) =>
-          fieldRow(field, saved ? missing(found, field.key) : undefined),
+          fieldRow(
+            field,
+            saved ? missing(field.key, appGone, dirGone) : undefined,
+          ),
         )}
         <details className="text-[13px]" open={advancedOpen}>
           <summary className="cursor-pointer text-ink-muted">Advanced</summary>
@@ -342,11 +291,34 @@ function TargetCard({
 
 /** What a saved target's `key` field names that status didn't find, if
  * anything. */
-function missing(found: TargetStatus | undefined, key: string) {
-  if (!found) return undefined;
-  if (key === "app" && !found.app) return "App not found";
-  if (key === "mod_dir" && !found.mod_dir) return "Mod folder not found";
+function missing(key: string, appGone: boolean, dirGone: boolean) {
+  if (key === "app" && appGone) return "App not found";
+  if (key === "mod_dir" && dirGone) return "Mod folder not found";
   return undefined;
+}
+
+/** Props for {@link CardField}. */
+interface CardFieldProps {
+  cardKey: string;
+  field: DraftField;
+  /** Replaces the hint while set. */
+  warn?: string;
+}
+
+/** A card's field, bound to its value in the store: the generic
+ * {@link TargetField} drawn by what it holds alone, so a keystroke draws
+ * this field and no other. */
+function CardField({ cardKey, field, warn }: CardFieldProps) {
+  const value = useCardField(cardKey, field.key);
+  return (
+    <TargetField
+      id={`${cardKey}-${field.key}`}
+      field={field}
+      value={value}
+      warn={warn}
+      onChange={(next) => changeCard(cardKey, { [field.key]: next })}
+    />
+  );
 }
 
 /** Props for {@link TargetField}. */

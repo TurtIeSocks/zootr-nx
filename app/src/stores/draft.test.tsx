@@ -95,3 +95,14 @@ test("what a run's draft doesn't keep, a saved set, goes to the config", async (
     mine: { h: "Bow" },
   });
 });
+
+test("Global doesn't redraw when a run's draft changes", async () => {
+  let renders = 0;
+  renderHook(() => {
+    renders++;
+    return useDraft((s) => s.config.settings);
+  });
+  const before = renders;
+  await act(() => saveDraft({ settings: { z: true } }, { Run: "ganon" }));
+  expect(renders).toBe(before);
+});

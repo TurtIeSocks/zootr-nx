@@ -1,5 +1,4 @@
 import { Dices, Loader2, Paintbrush } from "lucide-react";
-import type { RunRow } from "@/bindings";
 import { DriftReview } from "@/components/drift-review";
 import { FloatingBar } from "@/components/floating-bar";
 import { Help } from "@/components/help";
@@ -7,8 +6,13 @@ import { Button } from "@/components/ui/button";
 import { WhyButton } from "@/components/why-button";
 import { runOf, useScope } from "@/lib/scope";
 import { generateRun, restyleRun } from "@/stores/run-play";
-import { useRunRow } from "@/stores/runs";
-import { driftWords, paneWords, useScopeDrift } from "@/stores/scope-drift";
+import { useRuns } from "@/stores/runs";
+import {
+  driftWords,
+  paneWords,
+  useDrifting,
+  useScopeDrift,
+} from "@/stores/scope-drift";
 import { useSeeds } from "@/stores/seeds";
 import { fix, useShell } from "@/stores/shell";
 
@@ -18,20 +22,21 @@ import { fix, useShell } from "@/stores/shell";
  * run there is no seed to differ from, so no bar. A page's own unsaved
  * bar takes its place while it shows. */
 export function DriftBar() {
-  const row = useRunRow(runOf(useScope()));
-  const { changes, panes } = useScopeDrift();
+  const id = runOf(useScope());
+  const found = useRuns((s) => s.rows.some((r) => r.run.id === id));
+  const drifted = useDrifting();
   const unsaved = useShell((s) => (s.unsaved ?? 0) > 0);
-  const drifted = changes.length + panes.length > 0;
-  return row && drifted && !unsaved && <Bar row={row} />;
+  return id !== null && found && drifted && !unsaved && <Bar id={id} />;
 }
 
 /** The bar itself: Review and the run's way to use the changes. */
-function Bar({ row }: { row: RunRow }) {
+function Bar({ id }: { id: string }) {
   const { changes, panes, from } = useScopeDrift();
   const [blocked] = useSeeds.usePath("blocked");
   const [busy] = useSeeds.usePath("busy");
-  const started = row.state === "started";
-  const id = row.run.id;
+  const started = useRuns(
+    (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
+  );
   return (
     <FloatingBar
       message={

@@ -21,7 +21,7 @@ import {
   Palette,
   Sparkles,
 } from "lucide-react";
-import { type ComponentProps, useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useMemo, useState } from "react";
 import { commands, type Overlay } from "@/bindings";
 import { Card } from "@/components/card";
 import { Button } from "@/components/ui/button";
@@ -30,15 +30,8 @@ import { useRequestState } from "@/lib/request";
 import { useScope } from "@/lib/scope";
 import { MOD_FIELDS } from "@/settings/app-fields";
 import { ModCard } from "@/settings/mod-card";
-import {
-  filesOf,
-  type Listed,
-  modName,
-  overlaps,
-  textLines,
-} from "@/settings/mods";
-import { saveDraft, useDraft } from "@/stores/draft";
-import { useSeeds } from "@/stores/seeds";
+import { filesOf, type Listed, overlaps } from "@/settings/mods";
+import { draftNow, saveDraft, useDraft } from "@/stores/draft";
 
 /** Each of `paths` listed, again whenever the list changes. */
 function useListings(paths: string[]): Record<string, Listed | undefined> {
@@ -65,12 +58,12 @@ type AddModProps = Pick<ComponentProps<typeof Button>, "variant">;
 /** Picks a mod's folder and puts it at the bottom of the scope's list,
  * unless it's there already. */
 export function AddModButton({ variant }: AddModProps) {
-  const mods = useDraft((s) => s.config.overlays);
   const scope = useScope();
   const save = useRequestState();
   const add = () =>
     save.run(async () => {
       const path = await open({ directory: true });
+      const mods = draftNow(scope).overlays;
       if (!path || mods.some((m) => m.path === path)) return;
       await saveDraft({ overlays: [...mods, { path, on: true }] }, scope);
     });
@@ -117,7 +110,6 @@ export function ModsList() {
   const mods = shown ?? saved;
   const scope = useScope();
   const listed = useListings(mods.map((m) => m.path));
-  const [notes] = useSeeds.usePath("modNotes");
   const save = useRequestState();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -145,9 +137,13 @@ export function ModsList() {
     const at = (id: unknown) => mods.findIndex((m) => m.path === id);
     change(arrayMove(mods, at(active.id), at(over.id)));
   };
-  const shared = overlaps(
-    mods,
-    Object.fromEntries(mods.map((m) => [m.path, filesOf(listed[m.path])])),
+  const shared = useMemo(
+    () =>
+      overlaps(
+        mods,
+        Object.fromEntries(mods.map((m) => [m.path, filesOf(listed[m.path])])),
+      ),
+    [mods, listed],
   );
   const field = MOD_FIELDS.mods;
   const on = mods.filter((m) => m.on).length;
@@ -185,7 +181,6 @@ export function ModsList() {
                   mod={mod}
                   listed={listed[mod.path]}
                   overlap={shared[i] ?? null}
-                  lines={textLines(notes, modName(mod.path))}
                   toggle={(on) =>
                     change(mods.map((m, j) => (j === i ? { ...m, on } : m)))
                   }

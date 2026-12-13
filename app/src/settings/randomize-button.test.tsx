@@ -1,6 +1,19 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { commands } from "@/bindings";
+import { RequestProvider } from "@/lib/request-provider";
+import { ScopeContext } from "@/lib/scope";
+import { RandomizeButton } from "@/settings/randomize-button";
+import { useConfig } from "@/stores/config";
+import { forgetDraft, useRunDrafts } from "@/stores/draft";
 import { dropRoll } from "@/stores/roll-undo";
+import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
 import { installed, saved, show, toggle } from "@/test/settings-view";
@@ -63,4 +76,40 @@ test("in an Archipelago run, a setting the world leaves out stays put", async ()
   });
   fireEvent.click(screen.getByRole("button", { name: "Randomize settings" }));
   await waitFor(() => expect(saved(onChange)).toEqual({ "fake-a": true }));
+});
+
+test("Randomize alone in a run loads the run's draft and rolls from it", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.1);
+  forgetDraft("r1");
+  useRoute.setPath("run", "r1");
+  useConfig.setPath("schema", [
+    toggle("fake-a", "Fake A", { group: "Shuffles" }),
+  ]);
+  const read = vi.spyOn(commands, "runDraft").mockResolvedValue({
+    status: "ok",
+    data: { settings: { "fake-b": true } },
+  });
+  const save = vi
+    .spyOn(commands, "runSaveDraft")
+    .mockResolvedValue({ status: "ok", data: null });
+  render(
+    <RequestProvider>
+      <ScopeContext.Provider value={{ Run: "r1" }}>
+        <RandomizeButton />
+      </ScopeContext.Provider>
+    </RequestProvider>,
+  );
+  await waitFor(() =>
+    expect(useRunDrafts.getState().drafts.r1?.settings).toEqual({
+      "fake-b": true,
+    }),
+  );
+  expect(read).toHaveBeenCalledWith("r1");
+  fireEvent.click(screen.getByRole("button", { name: "Randomize settings" }));
+  await waitFor(() => expect(save).toHaveBeenCalled());
+  const draft = save.mock.calls[0]?.[1] as {
+    settings: Record<string, boolean>;
+  };
+  expect(draft.settings["fake-b"]).toBe(true);
+  forgetDraft("r1");
 });

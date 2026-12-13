@@ -500,3 +500,44 @@ test("Check tests an unsaved card's draft as it stands", async () => {
     ),
   );
 });
+
+test("the save notes go when the page does", async () => {
+  const note = "FakeTarget: installs into /m/0400486024DEC000/zootr";
+  saving.notes = [note];
+  useConfig.setPath("config", config);
+  const page = render(<TargetsPane />);
+  rename("FakeTarget edited");
+  fireEvent.click(button("Save Targets"));
+  await waitFor(() => expect(screen.getByText(note)).toBeTruthy());
+  page.unmount();
+  render(<TargetsPane />);
+  expect(screen.queryByText(note)).toBeNull();
+});
+
+test("why Save refused goes when the page does", () => {
+  useConfig.setPath("config", config);
+  const page = render(<TargetsPane />);
+  rename("");
+  fireEvent.click(button("Save Targets"));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  page.unmount();
+  render(<TargetsPane />);
+  // The edit is still held, so the bar is back, without its old complaint.
+  expect(screen.getByText("Unsaved changes to targets")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a failed save's error is gone once a save goes through", async () => {
+  show();
+  setConfig.mockRejectedValueOnce(new Error("FakeDisk is full"));
+  rename("FakeTarget edited");
+  fireEvent.click(button("Save Targets"));
+  await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  fireEvent.click(button("Save Targets"));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save Targets" })).toBeNull(),
+  );
+  rename("FakeTarget edited again");
+  expect(screen.getByText("Unsaved changes to targets")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

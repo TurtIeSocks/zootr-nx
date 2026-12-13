@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { create } from "zustand";
+import { dotPath } from "zustand-dot";
 import type { Scope } from "@/bindings";
 import { commands, type Draft } from "@/bindings";
 import { call } from "@/lib/api";
@@ -40,7 +41,9 @@ interface RunDrafts {
 }
 
 /** The runs' drafts, as the backend last held them. */
-export const useRunDrafts = create<RunDrafts>()(() => ({ drafts: {} }));
+export const useRunDrafts = create<RunDrafts>()(
+  dotPath((): RunDrafts => ({ drafts: {} })),
+);
 
 const reading = new Map<string, Promise<FullDraft>>();
 
@@ -53,9 +56,7 @@ export function loadDraft(id: string): Promise<FullDraft> {
     read = call(commands.runDraft(id))
       .then((d) => {
         const draft = fullDraft(d);
-        useRunDrafts.setState((s) => ({
-          drafts: { ...s.drafts, [id]: draft },
-        }));
+        useRunDrafts.setPath(`drafts.${id}`, draft);
         return draft;
       })
       .finally(() => reading.delete(id));
@@ -71,7 +72,7 @@ export async function refreshDraft(id: string) {
   const read = await commands.runDraft(id);
   if (read.status !== "ok") return;
   const draft = fullDraft(read.data);
-  useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+  useRunDrafts.setPath(`drafts.${id}`, draft);
 }
 
 /** Drops what is kept of run `id`'s draft, so the next read asks again. */
@@ -115,25 +116,49 @@ export function useDraft<T>(select: (s: ConfigState) => T): T {
   return useDraftOf(runOf(useScope()), select);
 }
 
+/** Loads run `run`'s draft on mount without subscribing to it, so the
+ * caller never redraws on a draft edit. Null loads nothing. */
+export function useLoadDraft(run: string | null) {
+  useEffect(() => {
+    if (run !== null) void loadDraft(run).catch(() => {});
+  }, [run]);
+}
+
 /** {@link useDraft} for run `run`'s draft, or Global's with null, whatever
  * scope is around the component. */
 export function useDraftOf<T>(
   run: string | null,
   select: (s: ConfigState) => T,
 ): T {
-  const draft = useRunDrafts((s) => (run === null ? undefined : s.drafts[run]));
-  useEffect(() => {
-    if (run !== null) void loadDraft(run).catch(() => {});
-  }, [run]);
-  return useConfig((s) => select(through(s, run, draft)));
+  useLoadDraft(run);
+  // Both stores are read inside the subscription, so the caller redraws
+  // only when what it selected changes, not on every write to a run's
+  // draft. Global has no draft of its own: a run's draft changing never
+  // reaches it.
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      const stops = [useConfig.subscribe(notify)];
+      if (run !== null) stops.push(useRunDrafts.subscribe(notify));
+      return () => stops.forEach((stop) => void stop());
+    },
+    [run],
+  );
+  return useSyncExternalStore(subscribe, () => select(stateOf(run)));
 }
+
+/** The config state with run `run`'s draft laid over its config, as the
+ * stores hold them now. */
+const stateOf = (run: string | null) =>
+  through(
+    useConfig.getState(),
+    run,
+    run === null ? undefined : useRunDrafts.getState().drafts[run],
+  );
 
 /** The draft of `scope` as it is now, laid over the config, for code
  * outside a component. */
 export function draftNow(scope: Scope = currentScope()): FullConfig {
-  const run = runOf(scope);
-  const draft = run === null ? undefined : useRunDrafts.getState().drafts[run];
-  return through(useConfig.getState(), run, draft).config;
+  return stateOf(runOf(scope)).config;
 }
 
 /** What a draft change may be: the fields it sets, or worked out from the
@@ -168,7 +193,7 @@ export function saveDraft(
     if (Object.keys(mine).length > 0) {
       const draft = { ...before, ...mine } as FullDraft;
       await call(commands.runSaveDraft(id, draft));
-      useRunDrafts.setState((s) => ({ drafts: { ...s.drafts, [id]: draft } }));
+      useRunDrafts.setPath(`drafts.${id}`, draft);
     }
     return Object.keys(rest).length > 0
       ? saveConfig(rest as Partial<FullConfig>)

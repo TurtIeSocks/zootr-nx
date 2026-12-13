@@ -1,0 +1,4 @@
+`key={$value}` where {
+  $value <: contains `JSON.stringify($_)`,
+  register_diagnostic(span=$value, message="JSON.stringify in a React key: give the item a stable id, and never remount a subtree to reset its state (zustand-subscription-patterns skill).")
+}

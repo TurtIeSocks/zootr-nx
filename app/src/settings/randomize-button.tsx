@@ -6,7 +6,7 @@ import { useRequest } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
 import { useConfig, useDevTools } from "@/stores/config";
-import { changeDraft, draftNow, useDraft } from "@/stores/draft";
+import { changeDraft, draftNow, loadDraft, useLoadDraft } from "@/stores/draft";
 import { dropRoll, keepRoll, undoable, useRollUndo } from "@/stores/roll-undo";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -25,16 +25,13 @@ export function RandomizeButton() {
   const ap = useRuns(
     (s) => s.rows.find((r) => r.run.id === scope)?.run.kind.type === "ap",
   );
+  useLoadDraft(scope);
   const experimental = useDevTools();
-  const settings = useDraft((s) => s.config.settings);
-  const back = undoable(
-    useRollUndo((s) => s.snapshot),
-    scope,
-    settings,
-  );
+  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
   const off = busy || generating;
   const roll = () =>
     run(async () => {
+      if (scope !== null) await loadDraft(scope);
       const before = draftNow().settings;
       const patch = rollPatch({
         schema: useConfig.getState().schema,
@@ -52,9 +49,14 @@ export function RandomizeButton() {
     });
   const undo = () =>
     run(async () => {
-      if (!back) return;
+      const last = undoable(
+        useRollUndo.getState().snapshot,
+        scope,
+        draftNow().settings,
+      );
+      if (!last) return;
       dropRoll();
-      await changeDraft(back.before);
+      await changeDraft(last.before);
     });
   return (
     <>
