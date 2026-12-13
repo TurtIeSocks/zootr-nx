@@ -42,7 +42,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Save: SaveView,
   Checks: ChecksView,
   Map: MapTab,
-  Items: Items,
+  Items,
   Timeline,
   Live: LiveView,
   Spoiler: SpoilerView,
