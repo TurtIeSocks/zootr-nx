@@ -1,15 +1,13 @@
 import { RefreshCw, Variable } from "lucide-react";
 import { commands, type DevValue, type Info } from "@/bindings";
-import { NameField } from "@/components/name-field";
 import { linkClass } from "@/components/styles";
 import { Button } from "@/components/ui/button";
 import { ValueInput } from "@/components/value-input";
 import { openTab } from "@/dev/nav";
 import { RECENT_VALUES } from "@/dev/requests";
 import { DevCard } from "@/dev/shared/cards";
-import { FieldStar } from "@/dev/shared/stars";
+import { FieldStar, StarredField } from "@/dev/shared/stars";
 import { StarredNames } from "@/dev/starred-names";
-import { useStars } from "@/dev/stars";
 import { load, type useValue } from "@/dev/values-tab/use-value";
 import { call } from "@/lib/api";
 import { SAVED, stepsOf } from "@/lib/quest-step";
@@ -26,7 +24,11 @@ export function GameDataCard({ value: shown }: { value: Shown }) {
 
   return (
     <DevCard title="GameData" icon={Variable}>
-      <ValueSelect />
+      <div className="flex gap-1.5">
+        <StarredField label="GameData Name" kind="values" path="dev.set.name" />
+        <FieldStar kind="values" path="dev.set.name" />
+      </div>
+      <StarredNames kind="values" onPick={load} />
       {error && <p className="mt-2 text-danger-ink text-xs">{error}</p>}
       {value && (
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
@@ -126,29 +128,6 @@ function SetValueButton({ again }: { again: () => void }) {
     >
       Set
     </Button>
-  );
-}
-
-/** The GameData name to read, suggested from the game's names. */
-function ValueSelect() {
-  const names = useDev((s) => s.options.names);
-  const [name, setName] = useUi.usePath("dev.set.name");
-  const stars = useStars("values");
-
-  return (
-    <>
-      <div className="flex gap-1.5">
-        <NameField
-          label="GameData Name"
-          names={names}
-          value={name}
-          onChange={setName}
-          first={stars.list}
-        />
-        <FieldStar kind="values" value={name} names={names} />
-      </div>
-      <StarredNames kind="values" onPick={load} />
-    </>
   );
 }
 

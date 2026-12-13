@@ -1,15 +1,13 @@
 import { Gift, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { GhostIconButton } from "@/components/buttons/ghost";
-import { NameField } from "@/components/name-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { give, giveLabel } from "@/dev/requests";
 import { DevCard } from "@/dev/shared/cards";
-import { FieldStar, PickRow } from "@/dev/shared/stars";
+import { FieldStar, PickRow, StarredField } from "@/dev/shared/stars";
 import { StarredNames } from "@/dev/starred-names";
-import { useStars } from "@/dev/stars";
-import { useCanSend, useDev } from "@/stores/dev";
+import { useCanSend } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
 /** The most Give gives at once. */
@@ -21,7 +19,8 @@ export function GiveCard() {
   return (
     <DevCard title="Give" icon={Gift}>
       <div className="flex gap-1.5">
-        <GiveSelect />
+        <StarredField label="Item" kind="items" path="dev.give.item" />
+        <FieldStar kind="items" path="dev.give.item" />
         <GiveCount />
         <GiveButton />
       </div>
@@ -31,27 +30,6 @@ export function GiveCard() {
       />
       <RecentGives />
     </DevCard>
-  );
-}
-
-/** The item to give, suggested from the game's item names. */
-function GiveSelect() {
-  const items = useDev((s) => s.options.items);
-  const [item, setItem] = useUi.usePath("dev.give.item");
-
-  const stars = useStars("items");
-
-  return (
-    <>
-      <NameField
-        label="Item"
-        names={items}
-        value={item}
-        onChange={setItem}
-        first={stars.list}
-      />
-      <FieldStar kind="items" value={item} names={items} />
-    </>
   );
 }
 
