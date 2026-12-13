@@ -1,1 +1,1 @@
-export { LiveView } from "./live-view";
+export { Live } from "./live";

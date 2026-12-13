@@ -59,6 +59,22 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
+/** How often the stepper's own component drew: it draws the request
+ * provider around the steps, which a config change must leave alone. */
+const drawn = vi.hoisted(() => ({ steppers: 0 }));
+vi.mock("@/lib/request-provider", async (original) => {
+  const real = await original<typeof import("@/lib/request-provider")>();
+  return {
+    ...real,
+    RequestProvider: (
+      props: React.ComponentProps<typeof real.RequestProvider>,
+    ) => {
+      drawn.steppers++;
+      return real.RequestProvider(props);
+    },
+  };
+});
+
 const BLANK = { name: "FakeGame", app: "", mod_dir: "" };
 const FOUND = {
   shape: "builds_patch_in",
@@ -364,4 +380,13 @@ test("Create makes a Standard run on the target and opens its first Randomizer g
     open: false,
     firstRun: "made-id",
   });
+});
+
+test("a target added in the config leaves the stepper's own component alone", () => {
+  show({}, false);
+  const before = drawn.steppers;
+  act(() => {
+    useConfig.setPath("config.targets", [BLANK]);
+  });
+  expect(drawn.steppers).toBe(before);
 });

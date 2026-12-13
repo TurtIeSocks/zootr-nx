@@ -1,1 +1,1 @@
-export { ChecksView } from "./checks-view";
+export { Checks } from "./checks";

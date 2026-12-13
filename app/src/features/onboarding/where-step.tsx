@@ -134,7 +134,6 @@ interface TargetFormProps extends WhereStepProps {
 /** The target's fields, saved and checked from one button, with what Check
  * found above them. */
 function TargetForm({ where, draft, setWhere }: TargetFormProps) {
-  const { busy, run } = useRequest();
   const [notes, setNotes] = useState<string[]>([]);
   const why = problem([draft]);
   const patch = (p: Partial<Where>) => setWhere((w) => ({ ...w, ...p }));
@@ -154,21 +153,19 @@ function TargetForm({ where, draft, setWhere }: TargetFormProps) {
     );
     return target;
   };
-  const check = () =>
-    run(async () => {
-      const target = await save();
-      const findings = await call(commands.checkTarget(target));
-      patch({
-        added: target.name,
-        findings,
-        done: where.done || clean(findings),
-      });
+  const check = async () => {
+    const target = await save();
+    const findings = await call(commands.checkTarget(target));
+    patch({
+      added: target.name,
+      findings,
+      done: where.done || clean(findings),
     });
-  const skip = () =>
-    run(async () => {
-      const target = await save();
-      patch({ added: target.name, done: true });
-    });
+  };
+  const skip = async () => {
+    const target = await save();
+    patch({ added: target.name, done: true });
+  };
 
   return (
     <Card title="Your Target">
@@ -201,30 +198,66 @@ function TargetForm({ where, draft, setWhere }: TargetFormProps) {
         ))}
         <RequestError />
         <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="ghost"
-            disabled={busy}
+          <ChooseAnotherWay
             onClick={() =>
               patch({ ...START, added: where.added, done: where.done })
             }
-          >
-            Choose Another Way
-          </Button>
+          />
           <div className="flex gap-2">
-            <WhyButton
-              variant="secondary"
-              disabled={busy}
-              why={why}
-              onClick={skip}
-            >
-              Skip Check
-            </WhyButton>
-            <WhyButton disabled={busy} why={why} onClick={check}>
-              {where.added ? "Check Again" : "Add and Check"}
-            </WhyButton>
+            <SkipCheck why={why} onSkip={skip} />
+            <CheckButton why={why} added={where.added} onCheck={check} />
           </div>
         </div>
       </div>
     </Card>
+  );
+}
+
+/** Back to the three ways to add a target. Waits while the step's request
+ * runs, which it takes from the step. */
+function ChooseAnotherWay({ onClick }: { onClick: () => void }) {
+  const { busy } = useRequest();
+  return (
+    <Button variant="ghost" disabled={busy} onClick={onClick}>
+      Choose Another Way
+    </Button>
+  );
+}
+
+/** Props for {@link SkipCheck} and {@link CheckButton}. */
+interface CheckProps {
+  /** Why the target can't be saved yet, if it can't. */
+  why: ReturnType<typeof problem>;
+}
+
+/** Saves the target without checking it. Runs in the step's request. */
+function SkipCheck({
+  why,
+  onSkip,
+}: CheckProps & { onSkip: () => Promise<void> }) {
+  const { busy, run } = useRequest();
+  return (
+    <WhyButton
+      variant="secondary"
+      disabled={busy}
+      why={why}
+      onClick={() => run(onSkip)}
+    >
+      Skip Check
+    </WhyButton>
+  );
+}
+
+/** Saves the target and checks it. Runs in the step's request. */
+function CheckButton({
+  why,
+  added,
+  onCheck,
+}: CheckProps & { added: string | null; onCheck: () => Promise<void> }) {
+  const { busy, run } = useRequest();
+  return (
+    <WhyButton disabled={busy} why={why} onClick={() => run(onCheck)}>
+      {added ? "Check Again" : "Add and Check"}
+    </WhyButton>
   );
 }

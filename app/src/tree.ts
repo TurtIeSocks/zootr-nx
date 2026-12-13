@@ -28,7 +28,24 @@ export const TREE = {
     },
   },
   timeline: { label: "Timeline", kind: "tab" },
+  checks: { label: "Checks", kind: "tab" },
+  "map-tab": { label: "Map", kind: "tab" },
+  items: { label: "Items", kind: "tab" },
+  live: { label: "Live", kind: "tab" },
+  spoiler: { label: "Spoiler Log", kind: "tab" },
+  save: { label: "Save Editor", kind: "tab" },
+  playthroughs: { label: "Playthroughs", kind: "tab" },
 } as const satisfies Record<string, Node>;
+
+/** The features in the lint zone, by folder name under `src/features`: what
+ * more than one route shows. Nobody navigates to one, so it has no label
+ * and no node. */
+export const FEATURES: readonly string[] = [
+  "check-info",
+  "items-editor",
+  "onboarding",
+  "tracker",
+];
 
 type Children<N> = N extends { children: infer C } ? C : never;
 

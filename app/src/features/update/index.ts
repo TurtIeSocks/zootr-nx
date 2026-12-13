@@ -1,6 +1,7 @@
 export { Changelog } from "./changelog";
-export { ReleaseLink } from "./notes";
-export { ReleaseCard, UpdateAlert } from "./update-alert";
+export { ReleaseCard } from "./release-card";
+export { ReleaseLink } from "./release-link";
+export { UpdateAlert } from "./update-alert";
 export { useCheck } from "./use-check";
 export { useRestart } from "./use-install";
 export { useNewer } from "./use-newer";

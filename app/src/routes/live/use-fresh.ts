@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
-import type { Live } from "@/lib/live/rows";
-import { useLive } from "@/stores/live";
-import { useUi } from "@/stores/ui";
+import { createContext, use } from "react";
 
-/** Marks everything up to `next` as looked at. */
-const look = ({ session, next }: Live) =>
-  useUi.setPath("live.seen", { log: session?.log ?? null, id: next });
+/** What the page had looked at when it opened, and the log it's on now. */
+export interface Seen {
+  /** The log being written now. */
+  now: string | null;
+  /** The log and next id as the page opened. */
+  last: { log: string | null; id: number };
+}
 
-/** Whether a row is new since you last looked. Everything up to now counts
- * as looked at while the page is open. */
-export function useFresh(log: string | null) {
-  const [last] = useState(() => useUi.getPath("live.seen"));
-  useEffect(() => {
-    look(useLive.getState());
-    return useLive.subscribePath("next", () => look(useLive.getState()));
-  }, []);
-  return (id: number) => log !== last.log || id >= last.id;
+/** Where the page's {@link Seen} comes from, for the rows to read. */
+export const SeenContext = createContext<Seen>({
+  now: null,
+  last: { log: null, id: 0 },
+});
+
+/** Whether row `id` is new since you last looked. */
+export function useFresh(id: number) {
+  const { now, last } = use(SeenContext);
+  return now !== last.log || id >= last.id;
 }

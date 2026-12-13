@@ -9,15 +9,15 @@ import { ScopeContext, scopeOf } from "@/lib/scope";
 import { timeCommands } from "@/lib/timing";
 import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
-import { ChecksView } from "@/routes/checks";
-import { ItemsView } from "@/routes/items";
-import { LiveView } from "@/routes/live";
-import { MapTab } from "@/routes/map";
+import { Checks } from "@/routes/checks";
+import { Items } from "@/routes/items";
+import { Live } from "@/routes/live";
+import { MapTab } from "@/routes/map-tab";
 import { PlayView } from "@/routes/play";
-import { PlaythroughsView } from "@/routes/playthroughs";
-import { SaveView } from "@/routes/save";
+import { Playthroughs } from "@/routes/playthroughs";
+import { Save } from "@/routes/save";
 import { SettingsView } from "@/routes/settings";
-import { SpoilerView } from "@/routes/spoiler";
+import { Spoiler } from "@/routes/spoiler";
 import { Timeline } from "@/routes/timeline";
 import { Find } from "@/shell/find/find";
 import { HistoryRescue } from "@/shell/history-rescue";
@@ -39,13 +39,13 @@ import { init as initUpdate } from "@/stores/update";
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Play: PlayView,
-  Save: SaveView,
-  Checks: ChecksView,
+  Save,
+  Checks,
   Map: MapTab,
-  Items: ItemsView,
+  Items,
   Timeline,
-  Live: LiveView,
-  Spoiler: SpoilerView,
+  Live,
+  Spoiler,
   Settings: SettingsView,
 };
 
@@ -116,7 +116,7 @@ function Shell() {
   const { tab, section, run } = useLanding();
   const scope = useMemo(() => scopeOf(run), [run]);
   // Outside a run Play is the page of playthroughs.
-  const View = run === null && tab === "Play" ? PlaythroughsView : VIEWS[tab];
+  const View = run === null && tab === "Play" ? Playthroughs : VIEWS[tab];
   const where = useTrail().at(-1)?.label ?? tab;
   return (
     <ScopeContext.Provider value={scope}>

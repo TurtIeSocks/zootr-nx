@@ -65,6 +65,17 @@
       "includes": [
         "app/src/routes/dev/**/*.tsx",
         "app/src/routes/timeline/**/*.tsx",
+        "app/src/routes/checks/**/*.tsx",
+        "app/src/routes/map-tab/**/*.tsx",
+        "app/src/routes/items/**/*.tsx",
+        "app/src/routes/live/**/*.tsx",
+        "app/src/routes/spoiler/**/*.tsx",
+        "app/src/routes/save/**/*.tsx",
+        "app/src/routes/playthroughs/**/*.tsx",
+        "app/src/features/check-info/**/*.tsx",
+        "app/src/features/items-editor/**/*.tsx",
+        "app/src/features/onboarding/**/*.tsx",
+        "app/src/features/tracker/**/*.tsx",
         "!**/*.test.tsx"
       ],
       "linter": {
@@ -150,6 +161,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -159,6 +181,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -168,6 +201,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -177,6 +221,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -186,6 +241,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -195,6 +261,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -204,6 +281,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -213,6 +301,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
@@ -222,6 +321,17 @@
       "includes": [
         "app/src/routes/dev/**",
         "app/src/routes/timeline/**",
+        "app/src/routes/checks/**",
+        "app/src/routes/map-tab/**",
+        "app/src/routes/items/**",
+        "app/src/routes/live/**",
+        "app/src/routes/spoiler/**",
+        "app/src/routes/save/**",
+        "app/src/routes/playthroughs/**",
+        "app/src/features/check-info/**",
+        "app/src/features/items-editor/**",
+        "app/src/features/onboarding/**",
+        "app/src/features/tracker/**",
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]

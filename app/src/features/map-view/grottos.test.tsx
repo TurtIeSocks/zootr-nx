@@ -5,7 +5,7 @@ import { pin, state, stonePin } from "@/features/map-view/fixture";
 import { placeOf } from "@/features/map-view/grottos";
 import { MapPanel } from "@/features/map-view/map-panel";
 import { row } from "@/routes/checks/fixture";
-import { MapTab } from "@/routes/map/map-tab";
+import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
 
 const id = "FakeField_Child#h";

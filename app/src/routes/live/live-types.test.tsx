@@ -1,7 +1,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Event, Numbered, Session } from "@/bindings";
-import { LiveView } from "@/routes/live/live-view";
+import { Live } from "@/routes/live/live";
 import { init } from "@/stores/live";
 
 const session: Session = {
@@ -60,7 +60,7 @@ const row = (hash: number, kind: string) =>
 
 test("a row of a kind already listed does not draw the Types menu again", async () => {
   await act(init);
-  render(<LiveView />);
+  render(<Live />);
   send({ type: "Started", session });
   send({ type: "Status", status: { state: "Recording", session } });
   row(1, "Int");

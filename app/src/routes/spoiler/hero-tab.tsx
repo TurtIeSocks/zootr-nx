@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { heroAreas, itemOf, placeOf } from "@/lib/spoiler/rows";
-import { ItemIcon } from "@/routes/spoiler/icons";
+import { ItemIcon } from "@/routes/spoiler/item-icon";
 import { PickButton } from "@/routes/spoiler/pick-button";
 import { useSpoiler } from "@/routes/spoiler/spoiler-context";
 

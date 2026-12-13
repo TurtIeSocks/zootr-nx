@@ -1,7 +1,8 @@
 import { Needs } from "@/components/needs";
 import { Tip } from "@/components/tip";
 import { itemOf, ruleInWords, whereOf } from "@/lib/spoiler/rows";
-import { GivenAtStart, HeroStar } from "@/routes/spoiler/icons";
+import { GivenAtStart } from "@/routes/spoiler/given-at-start";
+import { HeroStar } from "@/routes/spoiler/hero-star";
 import { PickButton } from "@/routes/spoiler/pick-button";
 import { useSpoiler } from "@/routes/spoiler/spoiler-context";
 

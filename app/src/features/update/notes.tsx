@@ -1,5 +1,4 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight } from "lucide-react";
 import { type MouseEvent, useMemo } from "react";
 import { notesHtml } from "@/lib/release";
 import { cn } from "@/lib/utils";
@@ -36,28 +35,5 @@ export function Notes({ md, className }: NotesProps) {
       // biome-ignore lint/security/noDangerouslySetInnerHtml: notesHtml sanitizes with DOMPurify.
       dangerouslySetInnerHTML={{ __html: html }}
     />
-  );
-}
-
-/** Props for {@link ReleaseLink}. */
-export interface ReleaseLinkProps {
-  href: string;
-  children: string;
-}
-
-/** A link beside a release's name, opened in the browser. */
-export function ReleaseLink({ href, children }: ReleaseLinkProps) {
-  return (
-    <a
-      href={href}
-      className="inline-flex items-center gap-0.5 hover:text-ink hover:underline"
-      onClick={(e) => {
-        e.preventDefault();
-        void openUrl(href);
-      }}
-    >
-      {children}
-      <ArrowUpRight className="size-3" />
-    </a>
   );
 }

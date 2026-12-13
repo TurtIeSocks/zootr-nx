@@ -1,74 +1,18 @@
 import { EyeOff } from "lucide-react";
-import { useState } from "react";
-import { commands, type Spoiler } from "@/bindings";
-import { InlineError } from "@/components/callout";
-import { Help } from "@/components/help";
-import { Loading } from "@/components/load-gate";
-import { type EdgeMark, ScrollEdges } from "@/components/scroll-edges";
-import { CheckboxField } from "@/components/toggle-field";
 import { Button } from "@/components/ui/button";
-import { Segmented } from "@/components/ui/segmented";
-import { call } from "@/lib/api";
-import { hasLogic, type SpoilerTab } from "@/lib/spoiler/rows";
-import { useLoad } from "@/lib/use-load";
-import { ChecksTab } from "@/routes/spoiler/checks-tab";
-import { Detail } from "@/routes/spoiler/detail";
-import { EntrancesTab } from "@/routes/spoiler/entrances-tab";
-import { HeroTab } from "@/routes/spoiler/hero-tab";
-import { SpheresTab } from "@/routes/spoiler/spheres-tab";
-import {
-  SpoilerContext,
-  useShownTab,
-  useSpoiler,
-} from "@/routes/spoiler/spoiler-context";
+import { SpoilerBody } from "@/routes/spoiler/spoiler-body";
 import { useSeeds } from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
-import { useUi } from "@/stores/ui";
 
-/** The tabs a seed with logic shows, in order. */
-const TABS: { id: SpoilerTab; label: string }[] = [
-  { id: "spheres", label: "Spheres" },
-  { id: "hero", label: "Way of the Hero" },
-  { id: "checks", label: "All Checks" },
-];
-
-/** The tab a seed with shuffled doors adds. */
-const ENTRANCES = { id: "entrances", label: "Entrances" } as const;
-
-/** The tabs `spoiler` shows: each extra one only when the seed has it. */
-const tabsFor = (spoiler: Spoiler): { id: SpoilerTab; label: string }[] => [
-  ...TABS,
-  ...(spoiler.entrances.length ? [ENTRANCES] : []),
-];
-
-/** The tab bodies by tab. */
-const PANELS: Record<SpoilerTab, () => React.JSX.Element> = {
-  spheres: SpheresTab,
-  hero: HeroTab,
-  checks: ChecksTab,
-  entrances: EntrancesTab,
-};
-
-/** Glowing cards scrolled out of view, as dots on the scroll edges. */
-const GLOW_MARKS: EdgeMark[] = [
-  {
-    selector: "[data-glow=all],[data-glow=any]",
-    label: "needed",
-    className: "bg-gold",
-  },
-  {
-    selector: "[data-glow=unlocked]",
-    label: "unlocked",
-    className: "bg-info-ink",
-  },
-];
-
-/** Loads a seed's spoiler by its history id. */
-const loadSpoiler = (id: number) => call(commands.spoiler(id));
+/** Props for {@link SpoilerSheet}. */
+interface SpoilerSheetProps {
+  /** The seed's history id. */
+  id: number;
+}
 
 /** A seed's spoiler, covered until revealed when it's the installed seed's
  * (once per seed), so nobody sees the seed they're playing by accident. */
-export function CoveredSpoiler({ id }: SpoilerBodyProps) {
+export function SpoilerSheet({ id }: SpoilerSheetProps) {
   const installed = useSeeds((s) => s.history.installed?.id);
   const [revealed, setRevealed] = useShell.usePath("revealed");
   return id === installed && revealed !== id ? (
@@ -97,74 +41,4 @@ function Cover({ onReveal }: CoverProps) {
       <Button onClick={onReveal}>Reveal Spoiler Log</Button>
     </div>
   );
-}
-
-/** Props for {@link SpoilerBody}. */
-interface SpoilerBodyProps {
-  /** The seed's history id. */
-  id: number;
-}
-
-/** A seed's spoiler: the rounds a playthrough collects things in, the Way
- * of the Hero, and every check with its rule. Loads it, then shows it with
- * its pick in context, edge to edge in whatever frame holds it. Key it by
- * `id`, so another seed starts a fresh load and pick. */
-export function SpoilerBody({ id }: SpoilerBodyProps) {
-  const loaded = useLoad(loadSpoiler, id);
-  const [picked, pick] = useState<string>();
-  if (loaded.status === "loading") return <Loading />;
-  if (loaded.status === "error")
-    return <InlineError error={loaded.error} className="px-5 py-3" />;
-  return (
-    <SpoilerContext value={{ spoiler: loaded.data, picked, pick }}>
-      <div className="border-line border-b px-5 py-2.5">
-        <TabBar />
-      </div>
-      <ScrollEdges marks={GLOW_MARKS}>
-        <TabPanel />
-      </ScrollEdges>
-      <Detail />
-    </SpoilerContext>
-  );
-}
-
-/** The tabs, and Spheres' hero filter; or, for a seed without logic, why
- * only its checks show. */
-function TabBar() {
-  const { spoiler } = useSpoiler();
-  const tab = useShownTab();
-  const [heroOnly, setHeroOnly] = useUi.usePath("spoiler.heroOnly");
-  if (!hasLogic(spoiler))
-    return (
-      <p className="text-[13px] text-ink-muted">
-        This seed predates the rounds, the Way of the Hero and the rules, or
-        logic didn't place it, so only its checks show.
-      </p>
-    );
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex items-center gap-2">
-        <Segmented
-          options={tabsFor(spoiler)}
-          value={tab}
-          onValueChange={(next) => useUi.setPath("spoiler.tab", next)}
-        />
-        <Help topic="spoiler" />
-      </div>
-      {tab === "spheres" && (
-        <CheckboxField
-          label="Way of the Hero Only"
-          checked={heroOnly}
-          onChange={setHeroOnly}
-          className="ml-auto"
-        />
-      )}
-    </div>
-  );
-}
-
-/** The shown tab's body. */
-function TabPanel() {
-  const Panel = PANELS[useShownTab()];
-  return <Panel />;
 }

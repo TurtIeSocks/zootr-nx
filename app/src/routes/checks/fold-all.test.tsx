@@ -6,8 +6,9 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { CheckList } from "@/routes/checks/check-list";
 import { row } from "@/routes/checks/fixture";
-import { CheckList, FoldAll } from "@/routes/checks/list";
+import { FoldAll } from "@/routes/checks/fold-all";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 import { virtual } from "@/test/virtual";

@@ -1,24 +1,8 @@
-import {
-  Check,
-  Ellipsis,
-  type LucideIcon,
-  Pencil,
-  SkipForward,
-  StickyNote,
-  X,
-} from "lucide-react";
 import { memo } from "react";
 import type { Row } from "@/bindings";
 import { cellClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
@@ -32,14 +16,117 @@ import {
   StatusIcon,
 } from "@/features/check-info";
 import { nearText, useNearby } from "@/lib/checks/nearby";
-import { type Edit, isDone, nameOf } from "@/lib/checks/rows";
+import { isDone, nameOf } from "@/lib/checks/rows";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { rowId } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
+import { RowActions } from "@/routes/checks/row-actions";
 import { mark, useChecks } from "@/stores/checks";
 import { useDevTools } from "@/stores/config";
-import { openCheckText } from "@/stores/shell";
+
+/** Props for the components that show one check. */
+interface RowProps {
+  row: Row;
+}
+
+/** A check's row, with its own request for marking it: one mark at a
+ * time, and why one failed shown in the row. Memoized: a store update
+ * keeps every row it doesn't touch, so only the changed rows redraw. */
+export const CheckRow = memo(function CheckRow({
+  row,
+  ...tr
+}: RowProps & TrProps) {
+  const done = isDone(row);
+  const picked = useChecks((s) => s.picked === row.spot.hash);
+  return (
+    <RequestProvider>
+      <tr
+        {...tr}
+        id={rowId.check(row.spot.hash)}
+        data-reveal
+        className={cn(
+          "group transition-colors duration-(--duration-fast) hover:bg-surface-hover",
+          done && "text-ink-faint",
+          row.spot.excluded && "opacity-55",
+          picked && "bg-surface-hover",
+        )}
+      >
+        <td className={cn(cellClass, "w-10 pr-0")}>
+          <GotToggle row={row} />
+        </td>
+        <NameCell row={row} />
+        <td className={cellClass}>
+          {row.checked ? (
+            row.spot.item_name || row.spot.item
+          ) : (
+            <Unseen row={row} />
+          )}
+        </td>
+        <td className={cn(cellClass, "text-ink-muted")}>
+          {row.mark?.kind === "Skipped" && (
+            <Badge shape="square">Skipped</Badge>
+          )}
+          {row.mark?.kind === "Note" && row.mark.text}
+          {row.spot.given && !row.mark && (
+            <Badge shape="square">Given at Start</Badge>
+          )}
+          {row.spot.excluded && (
+            <Tip
+              focusable
+              tip="On your exclusion list: it holds filler only, and isn't counted"
+            >
+              <Badge shape="square">Filler only</Badge>
+            </Tip>
+          )}
+        </td>
+        <td className={cn(cellClass, "text-right")}>
+          <RowActions row={row} />
+        </td>
+      </tr>
+    </RequestProvider>
+  );
+});
+
+/** The check's name cell, with the holder and hash on hover while dev
+ * tools are on. Subscribes to the dev tools switch. */
+function NameCell({ row }: RowProps) {
+  const devTools = useDevTools();
+  return (
+    <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
+      <td
+        className={cn(
+          cellClass,
+          isDone(row) && "line-through decoration-line-strong",
+        )}
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <NameButton row={row} />
+          <NearBadge hash={row.spot.hash} />
+          <AgeBadge age={row.age} first={row.first} />
+          <RoomBadges row={row} />
+        </span>
+        <HintLine row={row} />
+      </td>
+    </Tip>
+  );
+}
+
+/** The check's name, a button that picks it, or lets go of it when it is
+ * picked. Subscribes to whether it is the picked one. */
+function NameButton({ row }: RowProps) {
+  const picked = useChecks((s) => s.picked === row.spot.hash);
+  return (
+    <button
+      type="button"
+      className="cursor-pointer text-left hover:underline"
+      aria-pressed={picked}
+      onClick={() => useChecks.setPath("picked", picked ? null : row.spot.hash)}
+    >
+      {nameOf(row)}
+    </button>
+  );
+}
 
 /** How far the check is from Link, while Nearest sorts the list. */
 function NearBadge({ hash }: { hash: string }) {
@@ -49,122 +136,6 @@ function NearBadge({ hash }: { hash: string }) {
     <span className="text-ink-faint text-xs tabular-nums">
       {nearText(near)}
     </span>
-  );
-}
-
-/** Props for the components that show one check. */
-interface RowProps {
-  row: Row;
-}
-
-/** One thing a row's actions do. */
-interface Action {
-  label: string;
-  /** What a screen reader hears on its inline button. */
-  aria: string;
-  icon: LucideIcon;
-  run: () => void;
-  /** Left off the inline buttons: the status icon does it. */
-  menuOnly?: boolean;
-}
-
-/** What can be done to `row`, through its request: skip, get by hand,
- * note, rename (a check with a flag), clear its mark (a marked one). Note
- * and Rename open the text dialog. */
-function useActions(row: Row): Action[] {
-  const marking = useRequest();
-  const edit = (e: Edit) => openCheckText(row.spot.hash, e);
-  const setMark = (m: Parameters<typeof mark>[1]) =>
-    marking.run(() => mark(row.spot.hash, m));
-  const name = nameOf(row);
-  return [
-    {
-      label: "Skip",
-      aria: `Skip ${name}`,
-      icon: SkipForward,
-      run: () => setMark({ kind: "Skipped" }),
-    },
-    {
-      label: "Got it",
-      aria: `Got it ${name}`,
-      icon: Check,
-      run: () => setMark({ kind: "Got" }),
-      menuOnly: true,
-    },
-    {
-      label: "Note…",
-      aria: `Note on ${name}`,
-      icon: StickyNote,
-      run: () => edit("Note"),
-    },
-    ...(row.flag !== null
-      ? [
-          {
-            label: "Rename…",
-            aria: `Rename ${name}`,
-            icon: Pencil,
-            run: () => edit("Name"),
-          },
-        ]
-      : []),
-    ...(row.mark
-      ? [
-          {
-            label: "Clear Mark",
-            aria: `Clear the mark on ${name}`,
-            icon: X,
-            run: () => setMark(null),
-          },
-        ]
-      : []),
-  ];
-}
-
-/** A row's actions: icon buttons across the row where the list is wide
- * enough, else one menu. Both are drawn, and the list's width picks one
- * (a container query), so a resize needs no redraw. */
-function RowActions({ row }: RowProps) {
-  const actions = useActions(row);
-  return (
-    <>
-      <span className="hidden justify-end gap-0.5 @4xl:flex">
-        {actions
-          .filter((a) => !a.menuOnly)
-          .map((a) => (
-            <Tip key={a.label} tip={a.label.replace("…", "")}>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={a.aria}
-                className="text-ink-faint group-focus-within:text-ink group-hover:text-ink"
-                onClick={a.run}
-              >
-                <a.icon />
-              </Button>
-            </Tip>
-          ))}
-      </span>
-      <span className="@4xl:hidden">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={`Mark ${nameOf(row)}`}
-            >
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {actions.map((a) => (
-              <DropdownMenuItem key={a.label} onSelect={a.run}>
-                {a.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </span>
-    </>
   );
 }
 
@@ -205,86 +176,3 @@ function Unseen({ row }: RowProps) {
     </Tooltip>
   );
 }
-
-/** A check's row, with its own request for marking it: one mark at a
- * time, and why one failed shown in the row. Memoized: a store update
- * keeps every row it doesn't touch, so only the changed rows redraw. */
-export const CheckRow = memo(function CheckRow({
-  row,
-  ...tr
-}: RowProps & TrProps) {
-  const devTools = useDevTools();
-  const done = isDone(row);
-  const picked = useChecks((s) => s.picked === row.spot.hash);
-  return (
-    <RequestProvider>
-      <tr
-        {...tr}
-        id={rowId.check(row.spot.hash)}
-        data-reveal
-        className={cn(
-          "group transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-          done && "text-ink-faint",
-          row.spot.excluded && "opacity-55",
-          picked && "bg-surface-hover",
-        )}
-      >
-        <td className={cn(cellClass, "w-10 pr-0")}>
-          <GotToggle row={row} />
-        </td>
-        <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
-          <td
-            className={cn(
-              cellClass,
-              done && "line-through decoration-line-strong",
-            )}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <button
-                type="button"
-                className="cursor-pointer text-left hover:underline"
-                aria-pressed={picked}
-                onClick={() =>
-                  useChecks.setPath("picked", picked ? null : row.spot.hash)
-                }
-              >
-                {nameOf(row)}
-              </button>
-              <NearBadge hash={row.spot.hash} />
-              <AgeBadge age={row.age} first={row.first} />
-              <RoomBadges row={row} />
-            </span>
-            <HintLine row={row} />
-          </td>
-        </Tip>
-        <td className={cellClass}>
-          {row.checked ? (
-            row.spot.item_name || row.spot.item
-          ) : (
-            <Unseen row={row} />
-          )}
-        </td>
-        <td className={cn(cellClass, "text-ink-muted")}>
-          {row.mark?.kind === "Skipped" && (
-            <Badge shape="square">Skipped</Badge>
-          )}
-          {row.mark?.kind === "Note" && row.mark.text}
-          {row.spot.given && !row.mark && (
-            <Badge shape="square">Given at Start</Badge>
-          )}
-          {row.spot.excluded && (
-            <Tip
-              focusable
-              tip="On your exclusion list: it holds filler only, and isn't counted"
-            >
-              <Badge shape="square">Filler only</Badge>
-            </Tip>
-          )}
-        </td>
-        <td className={cn(cellClass, "text-right")}>
-          <RowActions row={row} />
-        </td>
-      </tr>
-    </RequestProvider>
-  );
-});

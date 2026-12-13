@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { ChecksState } from "@/bindings";
 import { PanelPage } from "@/components/page-header";
-import { ChecksView } from "@/routes/checks/checks-view";
+import { Checks } from "@/routes/checks/checks";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { virtual } from "@/test/virtual";
@@ -30,7 +30,7 @@ test("the checks list scrolls on its own, a positioned container", () => {
     elsewhere: [],
   };
   useChecks.setState({ ...state, loaded: true });
-  render(<ChecksView />, virtual);
+  render(<Checks />, virtual);
   // The virtual list scrolls itself, a viewport between it and the table.
   const list = screen.getByRole("table").closest<HTMLElement>(".relative");
   expect(list?.style.overflowY).toBe("auto");
