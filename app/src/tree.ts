@@ -35,6 +35,16 @@ export const TREE = {
   spoiler: { label: "Spoiler Log", kind: "tab" },
   save: { label: "Save Editor", kind: "tab" },
   playthroughs: { label: "Playthroughs", kind: "tab" },
+  play: { label: "Play", kind: "tab" },
+  settings: {
+    label: "Settings",
+    kind: "tab",
+    children: {
+      audio: { label: "Audio", kind: "pane" },
+      colors: { label: "Colors", kind: "pane" },
+      logs: { label: "Logs", kind: "pane" },
+    },
+  },
 } as const satisfies Record<string, Node>;
 
 /** The features in the lint zone, by folder name under `src/features`: what
@@ -42,8 +52,12 @@ export const TREE = {
  * and no node. */
 export const FEATURES: readonly string[] = [
   "check-info",
+  "generate",
   "items-editor",
+  "map-view",
   "onboarding",
+  "runs",
+  "targets",
   "tracker",
   "update",
   "window-frame",
