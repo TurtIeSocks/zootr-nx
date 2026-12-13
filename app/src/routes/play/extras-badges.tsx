@@ -14,26 +14,6 @@ interface SeedProps {
   entry: Summary;
 }
 
-/** Props for {@link TipBadge}. */
-interface TipBadgeProps {
-  icon: LucideIcon;
-  label: string;
-  tip: string;
-  variant?: "info" | "ap";
-}
-
-/** A small badge that says more on hover. */
-function TipBadge({ icon: Icon, label, tip, variant = "info" }: TipBadgeProps) {
-  return (
-    <Tip focusable tip={tip}>
-      <Badge variant={variant}>
-        <Icon />
-        {label}
-      </Badge>
-    </Tip>
-  );
-}
-
 /** Marks an Archipelago slot, a plando, a test setup or a seed for the
  * base game. */
 export function ExtrasBadges({ entry }: SeedProps) {
@@ -76,5 +56,25 @@ export function ExtrasBadges({ entry }: SeedProps) {
         />
       )}
     </>
+  );
+}
+
+/** Props for {@link TipBadge}. */
+interface TipBadgeProps {
+  icon: LucideIcon;
+  label: string;
+  tip: string;
+  variant?: "info" | "ap";
+}
+
+/** A small badge that says more on hover. */
+function TipBadge({ icon: Icon, label, tip, variant = "info" }: TipBadgeProps) {
+  return (
+    <Tip focusable tip={tip}>
+      <Badge variant={variant}>
+        <Icon />
+        {label}
+      </Badge>
+    </Tip>
   );
 }

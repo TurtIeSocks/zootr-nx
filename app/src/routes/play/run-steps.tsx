@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import type { RunRow } from "@/bindings";
 import { Tip } from "@/components/tip";
+import { useRunSource } from "@/features/generate";
 import { dayOf, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useSeeds } from "@/stores/seeds";
@@ -30,13 +31,15 @@ function useBuiltIn(id: string): number | undefined {
 /** Props for {@link RunSteps}. */
 interface RunStepsProps {
   row: RunRow;
-  /** Where its settings came from: "from your defaults". */
-  from: string;
 }
 
 /** Settings, Generate, Play: done, now or next, by the run's state. The
- * Generate step says when its seed was made, and how long it took. */
-export function RunSteps({ row, from }: RunStepsProps) {
+ * Settings step says where its settings came from, and the Generate step
+ * when its seed was made and how long it took. */
+export function RunSteps({ row }: RunStepsProps) {
+  const { from: source } = useRunSource();
+  const from =
+    row.run.kind.type === "ap" ? "from its slot file" : `from ${source}`;
   const secs = useBuiltIn(row.run.id);
   const seed = row.seed;
   const took = secs === undefined ? "" : `, ${secs.toFixed(1)} s`;

@@ -13,7 +13,7 @@ import { Checks } from "@/routes/checks";
 import { Items } from "@/routes/items";
 import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
-import { PlayView } from "@/routes/play";
+import { Play } from "@/routes/play";
 import { Playthroughs } from "@/routes/playthroughs";
 import { Save } from "@/routes/save";
 import { Settings as SettingsRoute } from "@/routes/settings";
@@ -38,7 +38,7 @@ import { init as initUpdate } from "@/stores/update";
 
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
-  Play: PlayView,
+  Play,
   Save,
   Checks,
   Map: MapTab,

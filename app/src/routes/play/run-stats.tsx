@@ -4,6 +4,81 @@ import { playedFor, useRunProgress } from "@/features/runs";
 import { count } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+/** A started run's four tiles: checks, dungeon rewards, songs and time
+ * played, from the save slot its card's picker shows. */
+export function RunStats({ row }: { row: RunRow }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
+        <ChecksStat row={row} />
+        <PipsStat row={row} label="Dungeon rewards" of={9} field="rewards" />
+        <PipsStat row={row} label="Songs" of={12} field="songs" />
+        <PlayedStat row={row} />
+      </div>
+    </div>
+  );
+}
+
+/** The checks tile, with a bar of how many are found. Subscribes to the
+ * run's progress. */
+function ChecksStat({ row }: { row: RunRow }) {
+  const progress = useRunProgress(row);
+  const share = progress?.total ? progress.found / progress.total : 0;
+  return (
+    <Stat
+      label="Checks"
+      value={progress?.found.toLocaleString("en-US")}
+      of={progress?.total}
+    >
+      <span
+        aria-hidden
+        className="mt-auto h-1.5 overflow-hidden rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset"
+      >
+        <span
+          className="block h-full rounded-full bg-primary"
+          style={{ width: `${share * 100}%` }}
+        />
+      </span>
+    </Stat>
+  );
+}
+
+/** Props for {@link PipsStat}. */
+interface PipsStatProps {
+  row: RunRow;
+  label: string;
+  of: number;
+  /** Which of the progress's counts it shows. */
+  field: "rewards" | "songs";
+}
+
+/** A tile of a count out of `of`, with a dot for each. Subscribes to the
+ * run's progress. */
+function PipsStat({ row, label, of, field }: PipsStatProps) {
+  const value = useRunProgress(row)?.[field];
+  return (
+    <Stat label={label} value={value} of={of}>
+      <Pips on={value ?? 0} of={of} />
+    </Stat>
+  );
+}
+
+/** The time played tile, with the run's sessions under it. Subscribes to the
+ * run's progress. */
+function PlayedStat({ row }: { row: RunRow }) {
+  const played = useRunProgress(row)?.played;
+  return (
+    <Stat
+      label="Played"
+      value={played === undefined ? undefined : playedFor(played)}
+    >
+      <span className="text-ink-muted text-xs">
+        {count(row.run.launches ?? 0, "session")}
+      </span>
+    </Stat>
+  );
+}
+
 /** Props for {@link Stat}. */
 interface StatProps {
   label: string;
@@ -53,48 +128,5 @@ function Pips({ on, of }: { on: number; of: number }) {
         />
       ))}
     </span>
-  );
-}
-
-/** A started run's four tiles: checks, dungeon rewards, songs and time
- * played, from the save slot its card's picker shows. */
-export function RunStats({ row }: { row: RunRow }) {
-  const progress = useRunProgress(row);
-  const share = progress?.total ? progress.found / progress.total : 0;
-  const played = progress?.played;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-3">
-        <Stat
-          label="Checks"
-          value={progress?.found.toLocaleString("en-US")}
-          of={progress?.total}
-        >
-          <span
-            aria-hidden
-            className="mt-auto h-1.5 overflow-hidden rounded-full bg-surface-sunken ring-1 ring-line-strong ring-inset"
-          >
-            <span
-              className="block h-full rounded-full bg-primary"
-              style={{ width: `${share * 100}%` }}
-            />
-          </span>
-        </Stat>
-        <Stat label="Dungeon rewards" value={progress?.rewards} of={9}>
-          <Pips on={progress?.rewards ?? 0} of={9} />
-        </Stat>
-        <Stat label="Songs" value={progress?.songs} of={12}>
-          <Pips on={progress?.songs ?? 0} of={12} />
-        </Stat>
-        <Stat
-          label="Played"
-          value={played === undefined ? undefined : playedFor(played)}
-        >
-          <span className="text-ink-muted text-xs">
-            {count(row.run.launches ?? 0, "session")}
-          </span>
-        </Stat>
-      </div>
-    </div>
   );
 }

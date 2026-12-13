@@ -1,9 +1,5 @@
-import { SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
-import { TipButton } from "@/components/tip-button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { count } from "@/lib/format";
-import { useArmed } from "@/lib/use-armed";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link ListRow}. */
@@ -68,70 +64,5 @@ export function ListRow({
         {actions}
       </div>
     </li>
-  );
-}
-
-/** "differs in N changes", or nothing at none. A change is a setting or a
- * pane entry: a pin, a palette, a pool or a track. */
-export function DiffersIn({ n }: { n: number }) {
-  return n > 0 && <span>· differs in {count(n, "change")}</span>;
-}
-
-/** Props for {@link UseSettings}. */
-export interface UseSettingsProps {
-  /** How many settings and pane entries differ from the current ones. */
-  differs: number;
-  /** What using them does, said on hover. */
-  tip: string;
-  onUse: () => void;
-}
-
-/** Makes a row's draft the current one, unless it already is. */
-export function UseSettings({ differs, tip, onUse }: UseSettingsProps) {
-  return (
-    <TipButton
-      label="Use settings"
-      tip={differs === 0 ? "Nothing here differs from what you have" : tip}
-      variant="ghost"
-      disabled={differs === 0}
-      onClick={onUse}
-    >
-      <SlidersHorizontal />
-    </TipButton>
-  );
-}
-
-/** Props for {@link ConfirmButton}. */
-export interface ConfirmButtonProps {
-  label: string;
-  tip: string;
-  /** What it says once armed, waiting for the second click. */
-  confirm: string;
-  icon: ReactNode;
-  disabled?: boolean;
-  onConfirm: () => void;
-}
-
-/** An icon button that acts on a second click, saying `confirm` between. */
-export function ConfirmButton({
-  label,
-  tip,
-  confirm,
-  icon,
-  disabled,
-  onConfirm,
-}: ConfirmButtonProps) {
-  const { armed, ...handlers } = useArmed(onConfirm);
-  return (
-    <TipButton
-      label={label}
-      tip={armed ? confirm : tip}
-      variant={armed ? "destructive" : "ghost"}
-      size={armed ? "sm" : "icon-sm"}
-      disabled={disabled}
-      {...handlers}
-    >
-      {armed ? confirm : icon}
-    </TipButton>
   );
 }

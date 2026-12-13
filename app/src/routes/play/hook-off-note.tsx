@@ -9,6 +9,17 @@ import { refresh } from "@/stores/seeds";
 /** A target whose last run crashed, which starts its next run with the
  * hook off, and the button that turns it back on. */
 export function HookOffNote({ name }: { name: string }) {
+  return (
+    <Callout tone="gold" icon={TriangleAlert} action={<TurnOn name={name} />}>
+      {name}'s last run crashed, so its next start runs without the hook: no
+      Randomizer tab and no dev panel.
+    </Callout>
+  );
+}
+
+/** The button that turns `name`'s hook back on. Subscribes to the page's
+ * request, which it disables itself for while it runs. */
+function TurnOn({ name }: { name: string }) {
   const request = useRequest();
   const turnOn = () =>
     request.run(async () => {
@@ -16,22 +27,13 @@ export function HookOffNote({ name }: { name: string }) {
       await refresh();
     });
   return (
-    <Callout
-      tone="gold"
-      icon={TriangleAlert}
-      action={
-        <button
-          type="button"
-          className={linkClass}
-          disabled={request.busy}
-          onClick={() => void turnOn()}
-        >
-          Turn the hook back on
-        </button>
-      }
+    <button
+      type="button"
+      className={linkClass}
+      disabled={request.busy}
+      onClick={() => void turnOn()}
     >
-      {name}'s last run crashed, so its next start runs without the hook: no
-      Randomizer tab and no dev panel.
-    </Callout>
+      Turn the hook back on
+    </button>
   );
 }

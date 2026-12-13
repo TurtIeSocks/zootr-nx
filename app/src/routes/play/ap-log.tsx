@@ -71,7 +71,6 @@ const NEAR_END = 8;
 export function ApLog() {
   const lines = useAp((s) => s.lines);
   const [filter, setFilter] = useState<LogFilter>("all");
-  const { copied, flash } = useCopied();
   const [error, setError] = useState<string>();
   const shown = lines.filter((l) => keeps(filter, kindOf(l.text)));
   const list = useRef<HTMLOListElement>(null);
@@ -82,17 +81,6 @@ export function ApLog() {
     const el = list.current;
     if (following && el) el.scrollTop = el.scrollHeight;
   }, [shown.length, following]);
-
-  const copy = async () => {
-    const text = lines.map((l) => `${clock(l.time)} ${l.text}`).join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      setError(undefined);
-      flash("log");
-    } catch (e) {
-      setError(message(e));
-    }
-  };
 
   return (
     <section className="border-line border-t">
@@ -106,16 +94,7 @@ export function ApLog() {
               value={filter}
               onValueChange={setFilter}
             />
-            <TipButton
-              label="Copy log"
-              tip={copied ? "Copied" : "Copy the whole log"}
-              variant="ghost"
-              size="icon-sm"
-              disabled={!lines.length}
-              onClick={copy}
-            >
-              {copied ? <Check /> : <Copy />}
-            </TipButton>
+            <CopyLog onError={setError} />
           </div>
         }
       />
@@ -162,12 +141,50 @@ export function ApLog() {
   );
 }
 
+/** The button that copies the whole log. Subscribes to whether the log is
+ * empty. */
+function CopyLog({
+  onError,
+}: {
+  onError: (error: string | undefined) => void;
+}) {
+  const empty = useAp((s) => !s.lines.length);
+  const { copied, flash } = useCopied();
+  const copy = async () => {
+    const text = useAp
+      .getState()
+      .lines.map((l) => `${clock(l.time)} ${l.text}`)
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      onError(undefined);
+      flash("log");
+    } catch (e) {
+      onError(message(e));
+    }
+  };
+  return (
+    <TipButton
+      label="Copy log"
+      tip={copied ? "Copied" : "Copy the whole log"}
+      variant="ghost"
+      size="icon-sm"
+      disabled={empty}
+      onClick={copy}
+    >
+      {copied ? <Check /> : <Copy />}
+    </TipButton>
+  );
+}
+
 /** One note: its time, its kind's icon and its words. */
 function Row({ line }: { line: ApLine }) {
   const kind = kindOf(line.text);
   const { icon, tone } = LOOK[kind];
   const Icon =
     kind === "room" && line.text === "connected" ? CircleCheck : icon;
+  const got =
+    kind === "received" && /^received (.+) from (.+)$/.exec(line.text);
   return (
     <li
       data-kind={kind}
@@ -180,31 +197,23 @@ function Row({ line }: { line: ApLine }) {
       <Icon />
       <Tip tip={line.text}>
         <span className="truncate">
-          <Words kind={kind} text={line.text} />
+          {got ? (
+            <>
+              received <b className="font-medium text-primary-ink">{got[1]}</b>{" "}
+              <span className="text-ink-muted">from {got[2]}</span>
+            </>
+          ) : kind === "sent" ? (
+            <>
+              {SENT}
+              <b className="font-medium text-ink">
+                {line.text.slice(SENT.length)}
+              </b>
+            </>
+          ) : (
+            line.text
+          )}
         </span>
       </Tip>
     </li>
   );
-}
-
-/** A note's words, its items picked out. */
-function Words({ kind, text }: { kind: LineKind; text: string }) {
-  const got = kind === "received" && /^received (.+) from (.+)$/.exec(text);
-  if (got) {
-    return (
-      <>
-        received <b className="font-medium text-primary-ink">{got[1]}</b>{" "}
-        <span className="text-ink-muted">from {got[2]}</span>
-      </>
-    );
-  }
-  if (kind === "sent") {
-    return (
-      <>
-        {SENT}
-        <b className="font-medium text-ink">{text.slice(SENT.length)}</b>
-      </>
-    );
-  }
-  return text;
 }

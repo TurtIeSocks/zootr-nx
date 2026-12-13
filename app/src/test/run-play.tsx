@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
 import { full } from "@/lib/config";
 import { ScopeContext, scopeOf } from "@/lib/scope";
-import { PlayView } from "@/routes/play/play-view";
+import { Play } from "@/routes/play";
 import { useConfig } from "@/stores/config";
 import { type FullDraft, fullDraft, useRunDrafts } from "@/stores/draft";
 import { ROUTE, useRoute } from "@/stores/route";
@@ -56,7 +56,7 @@ export function showRun(
   useRoute.setState({ ...ROUTE, tab: "Play", run: row.run.id });
   const view = render(
     <ScopeContext.Provider value={scopeOf(row.run.id)}>
-      <PlayView />
+      <Play />
     </ScopeContext.Provider>,
   );
   return { ...view, setConfig, saveDraft };

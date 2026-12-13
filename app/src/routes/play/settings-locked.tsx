@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import type { RunRow } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { Button } from "@/components/ui/button";
 import { BuildOverview, useRunSource } from "@/features/generate";
 import { NewRunDialog } from "@/features/runs";
@@ -13,7 +14,6 @@ const dated = (day: string) => (day === "today" ? day : `on ${day}`);
  * they locked, View to read them in place, and a new playthrough that
  * starts from them. */
 export function SettingsLocked({ row }: { row: RunRow }) {
-  const { from, on } = useRunSource();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const started = row.run.started;
@@ -28,20 +28,11 @@ export function SettingsLocked({ row }: { row: RunRow }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold text-sm">Settings locked</h2>
-          <p className="text-[13px] text-ink-muted">
-            {on} on, from {from}
-            {started &&
-              `, fixed when you first played ${dated(dayOf(started))}`}
-          </p>
+          <Source started={started} />
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
+        <GhostButton aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? "Hide" : "View"}
-        </Button>
+        </GhostButton>
         <Button variant="secondary" size="sm" onClick={() => setCreating(true)}>
           New playthrough with these
         </Button>
@@ -57,5 +48,17 @@ export function SettingsLocked({ row }: { row: RunRow }) {
         from={row.run.id}
       />
     </section>
+  );
+}
+
+/** The line of where the settings came from and when they locked.
+ * Subscribes to the run's source. */
+function Source({ started }: { started: number | null | undefined }) {
+  const { from, on } = useRunSource();
+  return (
+    <p className="text-[13px] text-ink-muted">
+      {on} on, from {from}
+      {started && `, fixed when you first played ${dated(dayOf(started))}`}
+    </p>
   );
 }
