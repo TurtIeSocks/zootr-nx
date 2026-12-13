@@ -103,8 +103,9 @@ interface PickedLockProps extends SettingRowProps {
 }
 
 /** "Affects Other, Another", under a choice whose picks force others,
- * whatever it's picked now. Subscribes to the schema. */
-function Affects({ def }: SettingRowProps) {
+ * whatever it's picked now. Subscribes to the schema, and is memoized so
+ * the row's own redraws (its lock, needs, drift) skip the search. */
+const Affects = memo(function Affects({ def }: SettingRowProps) {
   const schema = useConfig((s) => s.schema);
   const forced = affects(def, schema);
   if (forced.length === 0) return null;
@@ -121,7 +122,7 @@ function Affects({ def }: SettingRowProps) {
       </span>
     </Hint>
   );
-}
+});
 
 /** "Not in AP: Key rings, Keysanity", under a choice for each reason the
  * Archipelago world leaves some of its picks out. */
