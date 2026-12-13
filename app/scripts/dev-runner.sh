@@ -17,13 +17,13 @@ done
 # shellcheck disable=SC2086
 cargo build $build
 app="${CARGO_TARGET_DIR:-$root/target}/debug/zootr-app"
-# Sign only a new build: signing rewrites the binary, and an installed
-# seed's stamp names the binary's time, so each sign looked like a new
-# build and reinstalled the seed.
-if [ "$app" -nt "$app.signed" ]; then
-  codesign -f -s - --entitlements "$root/crates/zootr/live.entitlements" "$app"
-  touch "$app.signed"
-else
-  echo "zootr-app: signature kept"
-fi
+# Sign on every start: a build with nothing new still copies the unsigned
+# binary over the signed one, at the time it was built, so neither its time
+# nor a marker tells a signed binary from that copy. Signing rewrites the
+# binary, and an installed seed's stamp names the binary's time, so the
+# built time goes back on after: a later sign would look like a new build
+# and reinstall the seed.
+touch -r "$app" "$app.built"
+codesign -f -s - --entitlements "$root/crates/zootr/live.entitlements" "$app"
+touch -r "$app.built" "$app"
 exec "$app" "$@"
