@@ -1,7 +1,3 @@
-import { useEffect, useState } from "react";
-import { commands } from "@/bindings";
-import { call } from "@/lib/api";
-import { useDev } from "@/stores/dev";
 import type { ActorSort } from "@/stores/ui";
 
 /** A position as the game sends it: a float it couldn't read is null. */
@@ -45,54 +41,9 @@ export function sortRows<T>(
     .map(({ row }) => row);
 }
 
-/** A list of actors as its component shows it: the rows matching the
- * search, in the picked order, and the starred ones of those. Or still
- * reading, or why it couldn't be read. */
+/** A list of actors as its component shows it: its rows in the picked
+ * order. Or still reading, or why it couldn't be read. */
 export type ActorView<R> =
-  | { status: "ok"; rows: R[]; starred: R[] }
+  | { status: "ok"; rows: R[] }
   | { status: "loading" }
   | { status: "error"; error: string };
-
-/** `rows` as a list shows them: in `by`'s order, and those of them whose
- * hash is in `stars`. */
-export function viewOf<R>(
-  rows: R[],
-  by: ActorSort,
-  stars: string[],
-  key: (row: R) => SortKey & { hash: string },
-): Extract<ActorView<R>, { status: "ok" }> {
-  const sorted = sortRows(rows, by, key);
-  return {
-    status: "ok",
-    rows: sorted,
-    starred: sorted.filter((row) => stars.includes(key(row).hash)),
-  };
-}
-
-/** How often Link's position is read while a list sorts by it. */
-export const LINK_EVERY_MS = 2000;
-
-/** Where Link stands, read while `on`: at once, on each map change, then
- * every {@link LINK_EVERY_MS}. Unknown until the first read answers, or
- * while a read fails. */
-export function useLinkPos(on: boolean): Pos | undefined {
-  const map = useDev((s) => s.game.state?.map);
-  const [at, setAt] = useState<Pos>();
-
-  useEffect(() => {
-    setAt(undefined);
-    if (!on || !map) return;
-    let live = true;
-    const read = () =>
-      call(commands.devLink())
-        .then((p) => live && setAt(p))
-        .catch(() => live && setAt(undefined));
-    void read();
-    const every = setInterval(read, LINK_EVERY_MS);
-    return () => {
-      live = false;
-      clearInterval(every);
-    };
-  }, [on, map]);
-  return at;
-}

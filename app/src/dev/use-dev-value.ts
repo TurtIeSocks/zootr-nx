@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
-import { commands, type DevValue } from "@/bindings";
+import { commands } from "@/bindings";
 import { call, message } from "@/lib/api";
-
-/** A read of `name`: what the game holds, or why it couldn't say. */
-export interface ValueRead {
-  name: string;
-  value?: DevValue;
-  error?: string;
-}
+import type { ValueRead } from "@/stores/dev";
 
 /** Reads what the game holds for `name`, again when it changes or `round`
  * moves on. An answer for a name since left is dropped, and only `name`'s

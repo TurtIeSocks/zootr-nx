@@ -1,38 +1,55 @@
 import { RefreshCw } from "lucide-react";
 import { GhostIconButton } from "@/components/buttons/ghost";
 import { LiveActor } from "@/dev/actors-tab/live-actor";
-import { ActorList } from "@/dev/shared/actors";
+import { ShownRows, StarredRows } from "@/dev/shared/actors";
 import { GroupHead } from "@/dev/shared/cards";
 import { Ago } from "@/dev/shared/time";
-import { readLive, useLiveRows } from "@/dev/use-live-actors";
+import { LIST } from "@/dev/styles";
+import { type LiveRow, readLive, useLiveRows } from "@/dev/use-live-actors";
+import { cn } from "@/lib/utils";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
 /** The starred live actors, then every one matching the search, in the
  * picked order at the last read. Or why there are none to show. */
 export function LiveList() {
-  const view = useLiveRows();
+  return (
+    <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
+      <div className="sticky top-0 z-1 flex items-center bg-surface pr-1">
+        <div className="min-w-0 flex-1">
+          <LiveTitle />
+        </div>
+        <LiveButton />
+      </div>
+      <StarredLive />
+      <ShownLive />
+    </div>
+  );
+}
+
+const liveRow = (row: LiveRow) => (
+  <li key={row.near.hash}>
+    <LiveActor row={row} />
+  </li>
+);
+
+function StarredLive() {
+  const view = useLiveRows(true);
 
   return (
-    <ActorList
-      view={view}
-      what="Live actors"
-      reading="Reading the actors…"
-      head={
-        <div className="sticky top-0 z-1 flex items-center bg-surface pr-1">
-          <div className="min-w-0 flex-1">
-            <LiveTitle />
-          </div>
-          <LiveButton />
-        </div>
-      }
-    >
-      {(row) => (
-        <li key={row.near.hash}>
-          <LiveActor row={row} />
-        </li>
-      )}
-    </ActorList>
+    <StarredRows view={view} what="Live actors">
+      {liveRow}
+    </StarredRows>
+  );
+}
+
+function ShownLive() {
+  const view = useLiveRows(false);
+
+  return (
+    <ShownRows view={view} what="Live actors" reading="Reading the actors…">
+      {liveRow}
+    </ShownRows>
   );
 }
 

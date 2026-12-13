@@ -190,6 +190,22 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    {
+      "path": "./app/lint/hook-returns-one-value.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./app/lint/memo-earns-its-place.js",
+      "includes": [
+        "app/src/dev/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   ]
 }

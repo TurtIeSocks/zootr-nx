@@ -1,18 +1,34 @@
 import { Star } from "lucide-react";
 import { SearchInput } from "@/components/search-input";
 import { warpBeside } from "@/dev/requests";
-import { ActorList, ActorText, TeleportSpot } from "@/dev/shared/actors";
+import {
+  ActorText,
+  ShownRows,
+  StarredRows,
+  TeleportSpot,
+} from "@/dev/shared/actors";
 import { StarRow } from "@/dev/shared/stars";
 import { SortToggle } from "@/dev/sort-toggle";
 import { useStar } from "@/dev/stars";
-import { type ShownActor, useActorRows } from "@/dev/use-actors";
+import { LIST } from "@/dev/styles";
+import {
+  type ShownActor,
+  useActorRows,
+  useLinkReads,
+  useMapReads,
+} from "@/dev/use-actors";
 import { named, useActorMapLabel } from "@/dev/use-live-actors";
+import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
 /** The map's placements, searched and sorted, the starred ones on top, a
  * click warping Link to the spot picked by one. Warp's list
- * (`list="warp"`) also picks that spot. */
-export function MapActors({ list }: { list: "warp" | "all" }) {
+ * (`list="warp"`) also picks that spot. Reads them, and Link's position
+ * while the list sorts by it. */
+export function MapActors({ list }: ListProps) {
+  useMapReads();
+  useLinkReads(list);
+
   return (
     <>
       <div className="flex items-center gap-2">
@@ -20,9 +36,16 @@ export function MapActors({ list }: { list: "warp" | "all" }) {
         <SortToggle list={list} />
       </div>
       {list === "warp" && <TeleportSpot />}
-      <ActorLists list={list} />
+      <div className={cn(LIST, "min-h-0 flex-1 pb-1")}>
+        <StarredActors list={list} />
+        <ShownActors list={list} />
+      </div>
     </>
   );
+}
+
+interface ListProps {
+  list: "warp" | "all";
 }
 
 /** The search over the map's placements, named for the map. */
@@ -41,24 +64,34 @@ function ActorSearch() {
   );
 }
 
-/** The starred placements of this map, then every one matching the
- * search, in the list's order. Or why there are none to show. */
-function ActorLists({ list }: { list: "warp" | "all" }) {
-  const view = useActorRows(list);
+const actorRow = (row: ShownActor) => (
+  <li key={row.placed.hash}>
+    <ActorRowView row={row} />
+  </li>
+);
+
+function StarredActors({ list }: ListProps) {
+  const view = useActorRows(list, true);
 
   return (
-    <ActorList
+    <StarredRows view={view} what="Actors">
+      {actorRow}
+    </StarredRows>
+  );
+}
+
+function ShownActors({ list }: ListProps) {
+  const view = useActorRows(list, false);
+
+  return (
+    <ShownRows
       view={view}
       what="Actors"
       reading="Reading the map…"
       className="pt-1"
     >
-      {(row) => (
-        <li key={row.placed.hash}>
-          <ActorRowView row={row} />
-        </li>
-      )}
-    </ActorList>
+      {actorRow}
+    </ShownRows>
   );
 }
 

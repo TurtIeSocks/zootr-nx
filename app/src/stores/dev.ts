@@ -2,9 +2,11 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import {
   commands,
+  type DevActor,
   type DevNear,
   type DevState,
   type DevSwitches,
+  type DevValue,
   type GameClock,
   type GameOptions,
   type Goal,
@@ -29,6 +31,24 @@ export type LiveRead =
   | { status: "loading" }
   | { status: "ok"; map: string; list: DevNear[] }
   | { status: "error"; error: string };
+
+/** A map's placed actors as its lists last read them, why they couldn't
+ * be, or still reading. */
+export type MapRead = {
+  /** The map they were read for. */
+  of: string | null;
+} & (
+  | { status: "loading" }
+  | { status: "ok"; list: DevActor[] }
+  | { status: "error"; error: string }
+);
+
+/** A read of `name`: what the game holds, or why it couldn't say. */
+export interface ValueRead {
+  name: string;
+  value?: DevValue;
+  error?: string;
+}
 
 /** An actor Live actors hid, hidden again after each load of its map. */
 export interface HiddenActor {
@@ -92,6 +112,8 @@ interface Dev {
   };
   /** The GameData value picked in Set. */
   gameValue: string;
+  /** The last read of the name picked in Set. */
+  valueRead?: ValueRead;
   /** Live actors: none of it kept once the app closes. */
   live: {
     read: LiveRead;
@@ -102,6 +124,11 @@ interface Dev {
     follow: boolean;
     query: string;
   };
+  /** The map's placed actors, read while a list of them shows. */
+  placed: MapRead;
+  /** Where Link stands, read while a list sorts by it. A float the game
+   * couldn't read is null. */
+  link?: (number | null)[];
   /** Every request's result, and the one running: one at a time across
    * the window. */
   activity: {
@@ -137,6 +164,7 @@ export const useDev = create<Dev>()(
         follow: false,
         query: "",
       },
+      placed: { of: null, status: "loading" },
       options: { places: [], spawns: [], items: [], names: [], quests: {} },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },

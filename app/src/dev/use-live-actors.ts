@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { commands, type DevNear } from "@/bindings";
-import { type ActorView, viewOf } from "@/dev/sort";
+import { type ActorView, sortRows } from "@/dev/sort";
 import { matches, tag } from "@/dev/tag";
 import { call, keep, message, same } from "@/lib/api";
 import { count } from "@/lib/format";
@@ -206,26 +206,27 @@ export interface LiveRow {
 }
 
 /** The last read as the list shows it: its rows matching the search, in
- * the picked order, and the starred ones of those. Tags count over every
- * row, so a search keeps each one's `#n`. */
-export function useLiveRows(): ActorView<LiveRow> {
+ * the picked order. With `starred`, only the starred ones of those, and
+ * stars are read only then. Tags count over every row, so a search keeps
+ * each one's `#n`. */
+export function useLiveRows(starred: boolean): ActorView<LiveRow> {
   const read = useDev((s) => s.live.read);
   const query = useDev((s) => s.live.query);
   const sort = useUi((s) => s.dev.sort.nearby);
-  const stars = useUi((s) => s.dev.stars.actors);
+  const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
 
-  return useMemo(() => {
-    if (read.status !== "ok") return read;
-    const rows = read.list
-      .map((near) => ({ near, tag: tag(read.list, near) }))
-      .filter(({ near }) => matches(near, query));
-    return viewOf(rows, sort, stars, ({ near, tag }) => ({
+  if (read.status !== "ok") return read;
+  const rows = read.list
+    .filter((n) => (stars?.includes(n.hash) ?? true) && matches(n, query))
+    .map((near) => ({ near, tag: tag(read.list, near) }));
+  return {
+    status: "ok",
+    rows: sortRows(rows, sort, ({ near, tag }) => ({
       name: near.actor,
       tag,
       distance: near.distance ?? undefined,
-      hash: near.hash,
-    }));
-  }, [read, query, sort, stars]);
+    })),
+  };
 }
 
 /** A chip of the hidden strip: the actor, its tag, and whether it's hidden
@@ -241,15 +242,13 @@ export function useHiddenChips(): HiddenChip[] {
   const hidden = useDev((s) => s.live.hidden);
   const read = useDev((s) => s.live.read);
 
-  return useMemo(() => {
-    const ours = oursOf(read);
-    const map = read.status === "ok" ? read.map : null;
-    return hidden.map((h) => ({
-      hidden: h,
-      tag: tag(hidden, h),
-      live: h.map === map && ours.has(h.hash),
-    }));
-  }, [hidden, read]);
+  const ours = oursOf(read);
+  const map = read.status === "ok" ? read.map : null;
+  return hidden.map((h) => ({
+    hidden: h,
+    tag: tag(hidden, h),
+    live: h.map === map && ours.has(h.hash),
+  }));
 }
 
 /** A list's name: what it holds, and the map Link is on. */
