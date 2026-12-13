@@ -84,7 +84,15 @@ test("the tree lists only the dealt, named checks, by area", async () => {
   expect(within(tree).queryByText("Unnamed")).toBeNull();
 });
 
-test("a row's arrow excludes one check into the draft, sorted", async () => {
+test("clicking anywhere on a check's row moves it", async () => {
+  await show(full({}));
+  open();
+  const row = within(included()).getByText("KF Fake Pot");
+  fireEvent.click(row);
+  await waitFor(() => expect(saved()?.exclude).toEqual(["KF Fake Pot"]));
+});
+
+test("a row excludes one check into the draft, sorted", async () => {
   await show(full({ exclude: ["LW Fake Target"] }));
   open();
   fireEvent.click(

@@ -203,22 +203,19 @@ function Column({
                 {shown && (
                   <ul>
                     {checks.map((c) => (
-                      <li
-                        key={c.name}
-                        className="flex items-center gap-1 pr-2 pl-8 text-[13px] hover:bg-surface-hover"
-                      >
-                        <span className="min-w-0 flex-1 truncate py-0.5">
-                          {c.place}
-                        </span>
-                        <Button
-                          size="icon-sm"
-                          variant="ghost"
+                      <li key={c.name}>
+                        <button
+                          type="button"
                           aria-label={`${verb} ${c.name}`}
                           disabled={busy}
                           onClick={() => store(change([c.name]))}
+                          className="group flex w-full cursor-pointer items-center gap-1 py-1 pr-2 pl-8 text-left text-[13px] hover:bg-surface-hover disabled:cursor-default disabled:opacity-50"
                         >
-                          <Arrow />
-                        </Button>
+                          <span className="min-w-0 flex-1 truncate">
+                            {c.place}
+                          </span>
+                          <Arrow className="size-3.5 shrink-0 text-ink-faint group-hover:text-ink" />
+                        </button>
                       </li>
                     ))}
                   </ul>
