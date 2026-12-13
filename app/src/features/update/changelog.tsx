@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import { GhostButton } from "@/components/buttons/ghost";
 import { InlineError } from "@/components/callout";
 import { Disclosure } from "@/components/disclosure";
 import { Spinner } from "@/components/load-gate";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Notes, ReleaseLink } from "@/features/update/notes";
+import { Notes } from "@/features/update/notes";
+import { ReleaseLink } from "@/features/update/release-link";
 import { message } from "@/lib/api";
 import { day, fetchReleases, type Release } from "@/lib/release";
 import { askedRepo, useUpdate } from "@/stores/update";
@@ -81,9 +82,9 @@ function Releases() {
       <div className="flex justify-center py-4">
         {status === "loading" && <Spinner />}
         {status === "more" && (
-          <Button variant="ghost" size="sm" onClick={() => setPages(pages + 1)}>
+          <GhostButton onClick={() => setPages(pages + 1)}>
             Load Older Releases
-          </Button>
+          </GhostButton>
         )}
         {status === "end" && list.length === 0 && (
           <p className="text-ink-muted text-sm">No releases yet</p>
@@ -91,13 +92,9 @@ function Releases() {
         {status === "error" && (
           <div className="flex flex-col items-center gap-2">
             <InlineError error={`Couldn't reach GitHub\n\n${error}`} />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setTries(tries + 1)}
-            >
+            <GhostButton onClick={() => setTries(tries + 1)}>
               Try Again
-            </Button>
+            </GhostButton>
           </div>
         )}
       </div>
@@ -115,16 +112,13 @@ interface ReleaseNotesProps {
 /** One release, a fold headed by its version and date. Its notes render
  * once it first opens. */
 function ReleaseNotes({ release, newest }: ReleaseNotesProps) {
-  const current = useUpdate((s) => s.current);
   const [open, setOpen] = useState(newest);
   return (
     <Disclosure
       title={
         <>
           v{release.version}
-          {release.version === current && (
-            <Badge variant="info">Current Version</Badge>
-          )}
+          <CurrentBadge version={release.version} />
         </>
       }
       meta={release.published && day(release.published)}
@@ -138,4 +132,10 @@ function ReleaseNotes({ release, newest }: ReleaseNotesProps) {
       </div>
     </Disclosure>
   );
+}
+
+/** "Current Version", when `version` is the one running. */
+function CurrentBadge({ version }: { version: string }) {
+  const current = useUpdate((s) => s.current === version);
+  return current && <Badge variant="info">Current Version</Badge>;
 }
