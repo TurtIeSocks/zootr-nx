@@ -7,6 +7,9 @@ export function modName(path: string): string {
   return last === "romfs" ? (parts.pop() ?? last) : last;
 }
 
+/** The last part of a file's path, split on either slash. */
+export const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
 /** The on mods, top first, as one string: what previews draw with.
  * Empty with none. */
 export const onMods = (mods: Overlay[]) =>

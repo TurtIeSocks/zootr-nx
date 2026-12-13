@@ -3,6 +3,7 @@ import { FileUp, FolderOpen, X } from "lucide-react";
 import { CutText } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { useApznxDrop } from "@/features/generate";
+import { fileName } from "@/lib/mods";
 import { useRequest } from "@/lib/request";
 
 /** Props for {@link SlotFileField}. */
@@ -13,7 +14,6 @@ interface SlotFileFieldProps {
 }
 
 /** The last part of a path. */
-const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /** An Archipelago slot file to drop on the window or browse for. Call it
  * inside a request: a picker that fails says why there. */

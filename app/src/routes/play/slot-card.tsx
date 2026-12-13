@@ -9,6 +9,7 @@ import { linkClass } from "@/components/styles";
 import { TipButton } from "@/components/tip-button";
 import { GenerateSteps, useApznxDrop } from "@/features/generate";
 import { call, message } from "@/lib/api";
+import { fileName } from "@/lib/mods";
 import { AP_GUIDE_URL, apworldUrl } from "@/lib/release";
 import { useCopied } from "@/lib/use-copied";
 import { replaceSlotFile } from "@/stores/runs";
@@ -104,7 +105,6 @@ export function SlotCard({ row }: { row: RunRow }) {
 }
 
 /** The last part of a path. */
-const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /** Props for {@link DropZone}. */
 interface DropZoneProps {
