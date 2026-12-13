@@ -83,7 +83,8 @@ async function counted(change: () => unknown) {
   return frame.draws - before;
 }
 
-test("hovering a pin, and picking one, draw the plando map's frame no more, though the cards come and go", async () => {
+/** The map open on the Fake Field, with its pins and no card. */
+async function open() {
   const config = full({ place: {} });
   useConfig.setPath("config", config);
   render(
@@ -96,13 +97,22 @@ test("hovering a pin, and picking one, draw the plando map's frame no more, thou
   await screen.findByRole("img", { name: "Map of Fake Field" });
   // The counter sees a draw at all.
   expect(frame.draws).toBeGreaterThan(0);
-  const pinOf = (name: string) =>
-    screen.getByRole("button", { name: new RegExp(`^${name},`) });
+}
+
+const pinOf = (name: string) =>
+  screen.getByRole("button", { name: new RegExp(`^${name},`) });
+
+test("hovering a pin draws the plando map's frame no more, though its card comes", async () => {
+  await open();
   const hovered = await counted(() => fireEvent.pointerEnter(pinOf("Near")));
   expect(
     await screen.findByRole("dialog", { name: "Plando check preview" }),
   ).toBeTruthy();
   expect(hovered).toBe(0);
+});
+
+test("picking a pin draws the plando map's frame no more, though its card comes", async () => {
+  await open();
   const picked = await counted(() => fireEvent.click(pinOf("Far")));
   expect(
     await screen.findByRole("dialog", { name: "Plando check" }),

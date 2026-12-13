@@ -61,7 +61,13 @@ async function mounted() {
     mode: "following",
     level: { area: "FakeField", age: 0, floor: null },
   });
-  useChecks.setState({ loaded: true, id: 7, rows: rows(), stones: [] });
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: rows(),
+    stones: [],
+    picked: null,
+  });
   const view = render(
     <MapPanel
       state={state({ areas: [field()], pins })}
@@ -84,19 +90,28 @@ async function counted(change: () => unknown) {
   return host.draws - before;
 }
 
-test("hovering a pin, and picking one, draw the cards' host no more, though the cards come and go", async () => {
+/** The pin of `hash` in `container`. */
+function pinOf(container: HTMLElement, hash: string) {
+  const found = container.querySelector(`g[data-pin="${hash}"]`);
+  if (!found) throw new Error(`no pin ${hash}`);
+  return found;
+}
+
+test("hovering a pin draws the cards' host no more, though its card comes", async () => {
   const { container, findByRole } = await mounted();
   // The counter sees a draw at all.
   expect(host.draws).toBeGreaterThan(0);
-  const pinOf = (hash: string) => {
-    const found = container.querySelector(`g[data-pin="${hash}"]`);
-    if (!found) throw new Error(`no pin ${hash}`);
-    return found;
-  };
-  const hovered = await counted(() => fireEvent.pointerEnter(pinOf("1")));
+  const hovered = await counted(() =>
+    fireEvent.pointerEnter(pinOf(container, "1")),
+  );
   expect(await findByRole("dialog", { name: "Check preview" })).toBeTruthy();
   expect(hovered).toBe(0);
-  const picked = await counted(() => fireEvent.click(pinOf("2")));
+});
+
+test("picking a pin draws the cards' host no more, though its card comes", async () => {
+  const { container, findByRole } = await mounted();
+  expect(host.draws).toBeGreaterThan(0);
+  const picked = await counted(() => fireEvent.click(pinOf(container, "2")));
   expect(await findByRole("dialog", { name: "Check detail" })).toBeTruthy();
   expect(picked).toBe(0);
 });
