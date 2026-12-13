@@ -1,1 +1,1 @@
-export { PlaythroughsView } from "./playthroughs-view";
+export { Playthroughs } from "./playthroughs";

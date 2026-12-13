@@ -10,7 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
-import { PlaythroughRow } from "@/routes/playthroughs/run-row";
+import { PlaythroughRow } from "@/routes/playthroughs/playthrough-row";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useRuns } from "@/stores/runs";

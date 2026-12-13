@@ -11,8 +11,8 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
 import { ContinueCard } from "@/routes/playthroughs/continue-card";
-import { PlaythroughsView } from "@/routes/playthroughs/playthroughs-view";
-import { PlaythroughRow } from "@/routes/playthroughs/run-row";
+import { PlaythroughRow } from "@/routes/playthroughs/playthrough-row";
+import { Playthroughs } from "@/routes/playthroughs/playthroughs";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -43,7 +43,7 @@ function show(rows: RunRow[], devTools = false) {
   ]);
   useConfig.setPath("config.dev_tools", devTools);
   useRuns.setState({ rows, loaded: true });
-  render(<PlaythroughsView />);
+  render(<Playthroughs />);
 }
 
 /** The rows' names, in page order. */

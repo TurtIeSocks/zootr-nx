@@ -11,22 +11,11 @@ import { uninstall, useSeeds } from "@/stores/seeds";
  * as they are. It asks first. */
 export function RestoreVanilla() {
   const installed = useSeeds((s) => s.history.installed !== null);
-  const busy = useSeeds((s) => s.busy);
-  const running = useSeeds((s) => s.running);
   const [asking, setAsking] = useState(false);
   if (!installed) return null;
   return (
     <>
-      <WhyButton
-        variant="secondary"
-        why={running && CLOSE_GAME}
-        tip="Take the mod off so the game plays vanilla"
-        disabled={busy}
-        onClick={() => setAsking(true)}
-      >
-        <CircleOff />
-        Restore vanilla game
-      </WhyButton>
+      <RestoreButton onClick={() => setAsking(true)} />
       <BasicDialog
         open={asking}
         onClose={() => setAsking(false)}
@@ -37,17 +26,53 @@ export function RestoreVanilla() {
           Your saves stay as they are. Play a playthrough to put its seed back.
         </p>
         <CancelFooter>
-          <Button
-            disabled={busy}
-            onClick={() => {
+          <ConfirmRestore
+            onConfirm={() => {
               setAsking(false);
               void uninstall();
             }}
-          >
-            Restore vanilla game
-          </Button>
+          />
         </CancelFooter>
       </BasicDialog>
     </>
+  );
+}
+
+/** Props for {@link RestoreButton}. */
+interface RestoreButtonProps {
+  onClick: () => void;
+}
+
+/** Opens the question. Subscribes to whether a game runs and to the busy
+ * flag. */
+function RestoreButton({ onClick }: RestoreButtonProps) {
+  const busy = useSeeds((s) => s.busy);
+  const running = useSeeds((s) => s.running);
+  return (
+    <WhyButton
+      variant="secondary"
+      why={running && CLOSE_GAME}
+      tip="Take the mod off so the game plays vanilla"
+      disabled={busy}
+      onClick={onClick}
+    >
+      <CircleOff />
+      Restore vanilla game
+    </WhyButton>
+  );
+}
+
+/** Props for {@link ConfirmRestore}. */
+interface ConfirmRestoreProps {
+  onConfirm: () => void;
+}
+
+/** The question's yes. Subscribes to the busy flag. */
+function ConfirmRestore({ onConfirm }: ConfirmRestoreProps) {
+  const busy = useSeeds((s) => s.busy);
+  return (
+    <Button disabled={busy} onClick={onConfirm}>
+      Restore vanilla game
+    </Button>
   );
 }

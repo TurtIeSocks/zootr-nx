@@ -16,12 +16,14 @@ interface PlaythroughRowProps {
   showTarget: boolean;
 }
 
-/** The right column: when, with a second line under it. */
-function When({
+/** One playthrough as a row: a click opens it on Play. */
+export function PlaythroughRow({
   row,
   progress,
-}: Pick<PlaythroughRowProps, "row" | "progress">) {
+  showTarget,
+}: PlaythroughRowProps) {
   const { run, seed, state } = row;
+  const note = run.note?.split("\n")[0]?.trim();
   const [first, second] =
     state === "started"
       ? [
@@ -31,24 +33,6 @@ function When({
       : state === "ready"
         ? [`Generated ${onDay(seed?.time ?? run.created)}`, "Not played yet"]
         : [`Created ${onDay(run.created)}`, undefined];
-  return (
-    <span className="text-right text-[12.5px] text-ink-muted">
-      {first}
-      {second && (
-        <small className="block text-[11.5px] text-ink-faint">{second}</small>
-      )}
-    </span>
-  );
-}
-
-/** One playthrough as a row: a click opens it on Play. */
-export function PlaythroughRow({
-  row,
-  progress,
-  showTarget,
-}: PlaythroughRowProps) {
-  const { run, seed, state } = row;
-  const note = run.note?.split("\n")[0]?.trim();
   return (
     <article className="group relative rounded-md transition-colors duration-(--duration-fast) hover:bg-surface-hover">
       <button
@@ -90,7 +74,14 @@ export function PlaythroughRow({
             Generate
           </span>
         )}
-        <When row={row} progress={progress} />
+        <span className="text-right text-[12.5px] text-ink-muted">
+          {first}
+          {second && (
+            <small className="block text-[11.5px] text-ink-faint">
+              {second}
+            </small>
+          )}
+        </span>
       </button>
       <RunMenu
         row={row}

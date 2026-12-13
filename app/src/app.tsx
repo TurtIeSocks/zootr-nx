@@ -14,7 +14,7 @@ import { Items } from "@/routes/items";
 import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
 import { PlayView } from "@/routes/play";
-import { PlaythroughsView } from "@/routes/playthroughs";
+import { Playthroughs } from "@/routes/playthroughs";
 import { Save } from "@/routes/save";
 import { SettingsView } from "@/routes/settings";
 import { Spoiler } from "@/routes/spoiler";
@@ -116,7 +116,7 @@ function Shell() {
   const { tab, section, run } = useLanding();
   const scope = useMemo(() => scopeOf(run), [run]);
   // Outside a run Play is the page of playthroughs.
-  const View = run === null && tab === "Play" ? PlaythroughsView : VIEWS[tab];
+  const View = run === null && tab === "Play" ? Playthroughs : VIEWS[tab];
   const where = useTrail().at(-1)?.label ?? tab;
   return (
     <ScopeContext.Provider value={scope}>
