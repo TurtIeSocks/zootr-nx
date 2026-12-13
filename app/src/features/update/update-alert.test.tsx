@@ -118,10 +118,9 @@ test("Install & Restart installs the update", async () => {
   await openSettled();
   fireEvent.click(installButton() as HTMLElement);
   expect(install).toHaveBeenCalledWith(UPDATE, expect.any(Function));
-  expect(screen.getByRole("button", { name: "Installing…" })).toHaveProperty(
-    "disabled",
-    true,
-  );
+  // The foot's line shows the install too, so there are two.
+  for (const b of screen.getAllByRole("button", { name: "Installing…" }))
+    expect(b).toHaveProperty("disabled", true);
   expect(screen.getByRole("progressbar")).toBeTruthy();
 });
 

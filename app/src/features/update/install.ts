@@ -1,5 +1,8 @@
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import type { Progress } from "@/stores/update";
+
+export type { Progress };
 
 /** The updater's update when it can install `version`, else null: a release
  * without updater files, a feed that lags the notice, or a failed check. */
@@ -13,12 +16,6 @@ export async function installable(version: string): Promise<Update | null> {
     console.debug("Couldn't check for an installable update", e);
     return null;
   }
-}
-
-/** Bytes downloaded so far, and the total when the server gave one. */
-export interface Progress {
-  done: number;
-  total: number | null;
 }
 
 /** Downloads `update`, checks its signature, installs it and restarts the

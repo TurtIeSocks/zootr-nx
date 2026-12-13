@@ -1,3 +1,4 @@
+import type { Update as Installable } from "@tauri-apps/plugin-updater";
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import { commands } from "@/bindings";
@@ -5,6 +6,12 @@ import { fetchLatest, newer, RELEASES_REPO, type Release } from "@/lib/release";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { once } from "@/stores/once";
 import { useUi } from "@/stores/ui";
+
+/** Bytes downloaded so far, and the total when the server gave one. */
+export interface Progress {
+  done: number;
+  total: number | null;
+}
 
 /** The update notice's state. Not saved: each launch checks again. */
 interface Update {
@@ -21,6 +28,15 @@ interface Update {
   nightly: boolean;
   /** When GitHub last answered a check, in milliseconds, or null before. */
   checked: number | null;
+  /** The version the updater was asked about, or null while nothing
+   * shows an install. */
+  offered: string | null;
+  /** The updater's handle once it can install `offered`, else null. */
+  installable: Installable | null;
+  /** How far the install's download is, or null while none runs. */
+  progress: Progress | null;
+  /** Why the card's install failed, or null. */
+  error: string | null;
 }
 
 export const useUpdate = create<Update>()(
@@ -32,6 +48,10 @@ export const useUpdate = create<Update>()(
       release: true,
       nightly: false,
       checked: null,
+      offered: null,
+      installable: null,
+      progress: null,
+      error: null,
     }),
   ),
 );
