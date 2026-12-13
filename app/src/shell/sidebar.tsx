@@ -25,6 +25,7 @@ import { RunHeader } from "@/shell/run-header";
 import { LiveDot } from "@/shell/status-pill";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { useDraft } from "@/stores/draft";
 import { useLive } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import {
