@@ -27,6 +27,7 @@ export const TREE = {
       "tests-tab": { label: "Tests", kind: "tab" },
     },
   },
+  timeline: { label: "Timeline", kind: "tab" },
 } as const satisfies Record<string, Node>;
 
 type Children<N> = N extends { children: infer C } ? C : never;

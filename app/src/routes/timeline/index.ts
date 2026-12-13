@@ -1,1 +1,1 @@
-export { TimelineView } from "./timeline-view";
+export { Timeline } from "./timeline";

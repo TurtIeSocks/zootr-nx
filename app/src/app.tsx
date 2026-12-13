@@ -18,7 +18,7 @@ import { PlaythroughsView } from "@/routes/playthroughs";
 import { SaveView } from "@/routes/save";
 import { SettingsView } from "@/routes/settings";
 import { SpoilerView } from "@/routes/spoiler";
-import { TimelineView } from "@/routes/timeline";
+import { Timeline } from "@/routes/timeline";
 import { Find } from "@/shell/find/find";
 import { HistoryRescue } from "@/shell/history-rescue";
 import { useLanding } from "@/shell/hooks";
@@ -43,7 +43,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Checks: ChecksView,
   Map: MapTab,
   Items: ItemsView,
-  Timeline: TimelineView,
+  Timeline,
   Live: LiveView,
   Spoiler: SpoilerView,
   Settings: SettingsView,
