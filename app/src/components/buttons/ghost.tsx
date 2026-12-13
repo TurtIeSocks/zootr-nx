@@ -1,14 +1,7 @@
 import { Button, type ButtonProps } from "../ui/button";
 
-/**
- * Wrapper around {@link Button} for use with ghost style buttons
- *
- * Title prop becomes `aria-label`
- */
-export type GhostButtonProps = Omit<
-  ButtonProps,
-  "size" | "variant" | "aria-label"
->;
+/** Props for the ghost buttons: {@link Button}'s, less the two they set. */
+export type GhostButtonProps = Omit<ButtonProps, "size" | "variant">;
 
 export function GhostIconButton(props: GhostButtonProps) {
   return <BaseGhostButton size="icon-xs" {...props} />;
@@ -19,5 +12,5 @@ export function GhostButton(props: GhostButtonProps) {
 }
 
 function BaseGhostButton(props: ButtonProps) {
-  return <Button variant="ghost" aria-label={props.title} {...props} />;
+  return <Button variant="ghost" {...props} />;
 }

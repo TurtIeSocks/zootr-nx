@@ -5,9 +5,6 @@ import { useDev } from "@/stores/dev";
 
 /** What the body shows while the game can't be read: how to start it. */
 export function NotRunning() {
-  const target = useDev((s) => s.target);
-  const running = useDev((s) => s.activity.running?.what);
-
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
       <Gamepad2 aria-hidden className="size-7 text-ink-muted" />
@@ -18,17 +15,26 @@ export function NotRunning() {
         Warps, gives and values wait until the game can be read. The tabs above
         still show their lists.
       </p>
-      {target && (
-        <WhyButton
-          variant="secondary"
-          className="mt-1"
-          why={running && `Wait for ${running} to finish`}
-          onClick={() => void play(target)}
-        >
-          <Play />
-          Play {target}
-        </WhyButton>
-      )}
+      <NotRunningButton />
     </div>
+  );
+}
+
+function NotRunningButton() {
+  const target = useDev((s) => s.target);
+  const running = useDev((s) => s.activity.running?.what);
+
+  if (!target) return null;
+
+  return (
+    <WhyButton
+      variant="secondary"
+      className="mt-1"
+      why={running && `Wait for ${running} to finish`}
+      onClick={() => void play(target)}
+    >
+      <Play />
+      Play {target}
+    </WhyButton>
   );
 }

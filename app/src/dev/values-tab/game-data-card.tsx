@@ -1,39 +1,26 @@
-import { History, RefreshCw, Sigma, Variable } from "lucide-react";
-import { useEffect, useState } from "react";
+import { RefreshCw, Variable } from "lucide-react";
 import { commands, type DevValue, type Info } from "@/bindings";
 import { NameField } from "@/components/name-field";
 import { linkClass } from "@/components/styles";
 import { Button } from "@/components/ui/button";
 import { ValueInput } from "@/components/value-input";
-import { DevCard } from "@/dev/dev-card";
 import { openTab } from "@/dev/nav";
 import { RECENT_VALUES } from "@/dev/requests";
-import { FieldStar, StarredNames } from "@/dev/starred-names";
+import { DevCard } from "@/dev/shared/cards";
+import { FieldStar } from "@/dev/shared/stars";
+import { StarredNames } from "@/dev/starred-names";
 import { useStars } from "@/dev/stars";
-import { useDevValue } from "@/dev/use-dev-value";
+import { load, type useValue } from "@/dev/values-tab/use-value";
 import { call } from "@/lib/api";
 import { SAVED, stepsOf } from "@/lib/quest-step";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { remember, useUi } from "@/stores/ui";
 
-/** Reads a GameData value by name and writes it back, shows how a formula
- * is worked out, and loads a name set lately. */
-export function ValuesTab() {
-  const value = useValue();
-  return (
-    <div className="flex flex-col gap-2.5">
-      <GameDataCard value={value} />
-      {value.value?.expr && <Formula expr={value.value.expr} />}
-      <RecentValues />
-    </div>
-  );
-}
-
 type Shown = ReturnType<typeof useValue>;
 
 /** The name field, then what the picked name is and holds, a field for
  * its type, and Set. Or why it couldn't be read. */
-function GameDataCard({ value: shown }: { value: Shown }) {
+export function GameDataCard({ value: shown }: { value: Shown }) {
   const { name, value, error, again } = shown;
   const writable = value && !value.expr && value.info.input !== "read";
 
@@ -77,77 +64,6 @@ function GameDataCard({ value: shown }: { value: Shown }) {
           {name && <SavedStep name={name} />}
         </>
       )}
-    </DevCard>
-  );
-}
-
-/** Loads `name` in the name field. */
-const load = (name: string) => useUi.setPath("dev.set.name", name);
-
-/** A BoolExp's formula. The game keeps no value for it, so each name in
- * it loads that name, to set instead. */
-function Formula({ expr }: { expr: string }) {
-  const names = useDev((s) => s.options.names);
-
-  // Each part keyed by where it starts in the formula.
-  let at = 0;
-  const parts = expr.split(/([\w.]+)/).map((text) => {
-    const part = { text, at };
-    at += text.length;
-    return part;
-  });
-  return (
-    <DevCard
-      title="Worked Out, Not Stored"
-      icon={Sigma}
-      meta="set the values in it"
-    >
-      <p className="text-ink-muted text-xs">
-        Worked out from the values in it, so set those instead
-      </p>
-      <p className="type-mono mt-2 break-words rounded-md bg-surface-sunken px-2.5 py-2 text-xs">
-        {parts.map(({ text, at }) =>
-          names.includes(text) ? (
-            <button
-              key={at}
-              type="button"
-              className={linkClass}
-              onClick={() => load(text)}
-            >
-              {text}
-            </button>
-          ) : (
-            <span key={at}>{text}</span>
-          ),
-        )}
-      </p>
-    </DevCard>
-  );
-}
-
-/** The names set lately, with the value set, each loaded with a click. */
-function RecentValues() {
-  const recent = useUi((s) => s.dev.recent.values);
-  if (recent.length === 0) return null;
-
-  return (
-    <DevCard title="Recent" icon={History}>
-      <ul aria-label="Recent values" className="-mx-3 -mb-1">
-        {recent.map((r) => (
-          <li key={r.name}>
-            <button
-              type="button"
-              onClick={() => load(r.name)}
-              className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[13px] hover:bg-surface-hover"
-            >
-              <span className="type-mono truncate">{r.name}</span>
-              <span className="type-mono ml-auto shrink-0 text-ink-faint">
-                {r.value}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
     </DevCard>
   );
 }
@@ -234,38 +150,6 @@ function ValueSelect() {
       <StarredNames kind="values" onPick={load} />
     </>
   );
-}
-
-/** A name the game could hold: one the list has, or a `0x` hash. */
-function isName(names: string[], name: string) {
-  return names.includes(name) || /^0x[0-9a-f]+$/i.test(name);
-}
-
-/** What the picked name is and holds, reread when the name changes or
- * `again` is called. Each read fills the field with what it holds. */
-function useValue() {
-  const unsafeName = useUi((s) => s.dev.set.name);
-  const names = useDev((s) => s.options.names);
-
-  const name = isName(names, unsafeName.trim()) ? unsafeName.trim() : "";
-
-  const [round, setRound] = useState(0);
-  const shown = useDevValue(name, round);
-
-  useEffect(() => {
-    if (shown?.value)
-      useDev.setPath(
-        "gameValue",
-        shown.value.live ?? shown.value.info.default ?? "",
-      );
-  }, [shown]);
-
-  // Nothing of the last name stays up while this one loads.
-  return {
-    ...shown,
-    name,
-    again: () => setRound((r) => r + 1),
-  };
 }
 
 /** The field for a value's type, holding the picked value. */

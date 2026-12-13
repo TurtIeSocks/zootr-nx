@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev";
 import { useDev } from "@/stores/dev";
 import { resetGame } from "@/test/dev-game";
 
@@ -22,7 +22,7 @@ export function fakeGame() {
 /** Renders the dev window and waits until requests can go and the
  * options have loaded. */
 export async function renderReady() {
-  render(<DevWindow />);
+  render(<Dev />);
   await vi.waitFor(() => expect(useDev.getState().ready).toBe(true));
   await vi.waitFor(() =>
     expect(useDev.getState().options.places).not.toHaveLength(0),

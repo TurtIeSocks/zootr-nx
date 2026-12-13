@@ -31,14 +31,15 @@ import type { SpoilerTab } from "@/play/spoiler/rows";
 import { SAVE_UI, type SaveUi } from "@/save/state";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
 import { dropGone } from "@/stores/ui-gone";
+import type { TabOf, TREE } from "@/tree";
 
 /** Live's resizable columns, in pixels. Change takes whatever is left. */
 export const COLUMNS = { time: 48, name: 360, type: 112 };
 /** Live's column widths, by column. */
 export type Widths = typeof COLUMNS;
 
-/** The dev panel's tabs. */
-export type DevTab = "warp" | "actors" | "give" | "values" | "tests";
+/** The dev panel's tabs, from the tree. */
+export type DevTab = TabOf<typeof TREE.dev>;
 
 /** A give the dev panel repeats: the item and how many. */
 export interface DevGive {

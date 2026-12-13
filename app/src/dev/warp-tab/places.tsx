@@ -1,50 +1,19 @@
 import { CornerDownRight, History, Star } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { SearchInput } from "@/components/search-input";
-import { Segmented } from "@/components/ui/segmented";
 import { area, areas, type Spot, spots } from "@/dev/areas";
-import { GroupHead } from "@/dev/dev-card";
-import { MapActors, MapGate } from "@/dev/map-actors";
 import { RECENT_PLACES, warpTo } from "@/dev/requests";
-import { StarRow } from "@/dev/star-button";
+import { GroupHead } from "@/dev/shared/cards";
+import { StarRow } from "@/dev/shared/stars";
 import { toggled } from "@/dev/stars";
 import { LIST } from "@/dev/styles";
 import { cn } from "@/lib/utils";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
-/** Warp's tabs. */
-const TABS: { id: "places" | "actors"; label: string }[] = [
-  { id: "places", label: "Places" },
-  { id: "actors", label: "Actors in Map" },
-];
-
-/** Teleport to an arrival point, or warp beside an actor of the map. */
-export function WarpTab() {
-  const [tab, setTab] = useUi.usePath("dev.teleport.tab");
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-      <Segmented
-        aria-label="Warp to"
-        full
-        options={TABS}
-        value={tab}
-        onValueChange={setTab}
-      />
-      {tab === "places" ? (
-        <Places />
-      ) : (
-        <MapGate>
-          <MapActors list="warp" />
-        </MapGate>
-      )}
-    </div>
-  );
-}
-
 /** Starred and recent places, then every arrival point for Link's age by
  * area, the area Link is in first, a click teleporting there. */
-function Places() {
+export function Places() {
   const places = useDev((s) => s.options.places);
   const child = useDev((s) => s.game.state?.child);
   const map = useDev((s) => s.game.state?.map);

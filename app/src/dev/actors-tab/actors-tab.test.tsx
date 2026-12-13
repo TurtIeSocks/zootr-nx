@@ -9,7 +9,8 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DevNear, DevState } from "@/bindings";
 import { Activity } from "@/dev/activity";
-import { ActorsTab, LiveReads } from "@/dev/actors-tab";
+import { ActorsTab } from "@/dev/actors-tab/actors-tab";
+import { LiveReads } from "@/dev/live-reads";
 import { FOLLOW_MS, RETRY_MS } from "@/dev/use-live-actors";
 import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
@@ -91,7 +92,7 @@ beforeEach(() => {
     query: "",
   });
   useDev.setPath("game", { state: state("FakeHill_Child") });
-  useDev.setPath("activity", { log: [], running: null });
+  useDev.setPath("activity", { open: false, log: [], running: null });
   useUi.setPath("dev.actors.tab", "nearby");
 });
 

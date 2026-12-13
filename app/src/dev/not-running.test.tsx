@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { send, useDev } from "@/stores/dev";
 import * as fake from "@/test/dev-game";
 import { fakeGame, openTab } from "@/test/dev-window";
@@ -16,7 +16,7 @@ fakeGame();
 /** The window with the game not running. */
 async function stopped() {
   fake.game.state = undefined;
-  render(<DevWindow />);
+  render(<Dev />);
   return screen.findByText("Start the game to use the dev panel");
 }
 

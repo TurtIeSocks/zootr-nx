@@ -8,15 +8,22 @@ import {
 } from "lucide-react";
 import { useDev } from "@/stores/dev";
 import { type DevTab, useUi } from "@/stores/ui";
+import { TREE, tabsOf } from "@/tree";
 
-/** The tabs, in order, with their labels and icons. */
-export const TABS: { id: DevTab; label: string; icon: LucideIcon }[] = [
-  { id: "warp", label: "Warp", icon: MapPin },
-  { id: "actors", label: "Actors", icon: Box },
-  { id: "give", label: "Give", icon: Gift },
-  { id: "values", label: "Values", icon: Variable },
-  { id: "tests", label: "Tests", icon: FlaskConical },
-];
+/** Each tab's icon. */
+const ICONS: Record<DevTab, LucideIcon> = {
+  warp: MapPin,
+  actors: Box,
+  give: Gift,
+  values: Variable,
+  tests: FlaskConical,
+};
+
+/** The tabs, in the tree's order, with their labels and icons. */
+export const TABS = tabsOf(TREE.dev).map((tab) => ({
+  ...tab,
+  icon: ICONS[tab.id],
+}));
 
 /** The body's id, which each tab controls. */
 export const PANEL = "dev-panel";

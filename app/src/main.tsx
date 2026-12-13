@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "@/app";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toast";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev";
 import { sectionOf, TITLES } from "@/items/layout";
 import { SectionWindow } from "@/items/section-window";
 import { TrackerWindow } from "@/items/tracker-window";
@@ -23,7 +23,7 @@ const WINDOWS: Record<string, [string, ReactNode, boolean]> = {
   tracker: ["Items", <TrackerWindow key="tracker" />, true],
   map: ["Map", <MapWindow key="map" />, false],
   minimap: ["Minimap", <MapWindow key="minimap" bare />, false],
-  dev: ["Dev", <DevWindow key="dev" />, false],
+  dev: ["Dev", <Dev key="dev" />, false],
 };
 
 /** What this window shows: a tracker section on its own, one of the pop

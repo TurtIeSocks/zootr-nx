@@ -109,6 +109,8 @@ interface Dev {
     log: Entry[];
     /** What the running request does, while one runs. */
     running: { kind: Kind; what: string } | null;
+    /** Whether the last results are shown. */
+    open: boolean;
   };
   /** The map and spot of the last teleport that worked. */
   lastWarp: { map: string; spot: string } | null;
@@ -137,7 +139,7 @@ export const useDev = create<Dev>()(
       },
       options: { places: [], spawns: [], items: [], names: [], quests: {} },
       tests: { setups: {}, goals: {}, holds: {} },
-      activity: { log: [], running: null },
+      activity: { open: false, log: [], running: null },
       lastWarp: null,
       target: null,
       palette: false,
@@ -221,7 +223,8 @@ export async function send(
   } catch (e) {
     entry = { kind, ok: false, text: `Couldn't ${what}: ${message(e)}` };
   }
-  useDev.setPath("activity", ({ log }) => ({
+  useDev.setPath("activity", ({ open, log }) => ({
+    open,
     log: [{ ...entry, at: Date.now() }, ...log].slice(0, HISTORY),
     running: null,
   }));

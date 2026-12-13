@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { send, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 import * as fake from "@/test/dev-game";
@@ -36,7 +36,7 @@ test("the history holds the last 20, newest first, a line per line of each", asy
   for (let i = 0; i < 25; i++)
     await send("set", `set ${i}`, async () => `result ${i}`);
   await send("apply", "apply Well", async () => "Applied Well\nsent to X/Y");
-  render(<DevWindow />);
+  render(<Dev />);
   fireEvent.click(
     screen.getByRole("button", { name: "Show the last results" }),
   );

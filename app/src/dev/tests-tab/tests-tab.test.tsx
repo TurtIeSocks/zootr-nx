@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { devApply, game, goal, goals, ok, saved, setup } from "@/test/dev-game";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
 
@@ -58,7 +58,7 @@ test("a setup counts its met goals, marking ones held before Apply", async () =>
 test("a setup shows its goals from the config before the game answers", async () => {
   saved.goals = ["IsGet.Item_B=true"];
   game.state = undefined;
-  render(<DevWindow />);
+  render(<Dev />);
   await openTab("Tests");
   expect(await screen.findByLabelText("Goals open")).toBeTruthy();
   expect(screen.getByText(/IsGet.Item_B=true/)).toBeTruthy();

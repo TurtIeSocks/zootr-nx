@@ -1,0 +1,53 @@
+/** What a node is in the app. */
+export type Kind = "window" | "tab" | "pane" | "part";
+
+/** A folder a person can name. */
+export interface Node {
+  /** What the app calls it. */
+  label: string;
+  kind: Kind;
+  /** The nameable folders inside it, by folder name. */
+  children?: Record<string, Node>;
+}
+
+/** The app's folders a person can name (a window, a tab, a pane, a named
+ * part), keyed by folder name under `src`. A folder's files are its
+ * private pieces and aren't listed. A new folder goes here first:
+ * `tree.test.ts` holds the folders and the lint zone to it. */
+export const TREE = {
+  dev: {
+    label: "Dev",
+    kind: "window",
+    children: {
+      header: { label: "Header", kind: "part" },
+      "warp-tab": { label: "Warp", kind: "tab" },
+      "actors-tab": { label: "Actors", kind: "tab" },
+      "give-tab": { label: "Give", kind: "tab" },
+      "values-tab": { label: "Values", kind: "tab" },
+      "tests-tab": { label: "Tests", kind: "tab" },
+    },
+  },
+} as const satisfies Record<string, Node>;
+
+type Children<N> = N extends { children: infer C } ? C : never;
+
+/** The ids of a node's tabs: each tab folder's name without its `-tab`. */
+export type TabOf<N> = {
+  [K in keyof Children<N>]: Children<N>[K] extends { kind: "tab" }
+    ? K extends `${infer Id}-tab`
+      ? Id
+      : never
+    : never;
+}[keyof Children<N>];
+
+/** A node's tabs, in the tree's order. */
+export function tabsOf<N extends Node>(
+  node: N,
+): { id: TabOf<N>; label: string }[] {
+  return Object.entries(node.children ?? {})
+    .filter(([, child]) => child.kind === "tab")
+    .map(([folder, child]) => ({
+      id: folder.replace(/-tab$/, "") as TabOf<N>,
+      label: child.label,
+    }));
+}

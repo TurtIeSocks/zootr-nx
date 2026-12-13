@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { DevWindow } from "@/dev/dev-window";
+import { Dev } from "@/dev/dev";
 import { RECENT_PLACES } from "@/dev/requests";
 import { useUi } from "@/stores/ui";
 import { devActors, devTeleport, devWarp, err, game } from "@/test/dev-game";
@@ -199,7 +199,7 @@ test("a click on an actor warps to the picked spot, Auto until a pick, which the
 test("without a map Actors in map waits for one", async () => {
   game.state = undefined;
   useUi.setPath("dev.teleport.tab", "actors");
-  render(<DevWindow />);
+  render(<Dev />);
   fireEvent.click(await screen.findByRole("tab", { name: "Warp" }));
   expect(await screen.findByText("Waiting for the map")).toBeTruthy();
   expect(devActors).not.toHaveBeenCalled();
@@ -213,7 +213,7 @@ test("the picked tabs and searches are kept in the view", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));
   fireEvent.click(screen.getByRole("tab", { name: "Tests" }));
   cleanup();
-  render(<DevWindow />);
+  render(<Dev />);
   const tests = await screen.findByRole("tab", { name: "Tests" });
   expect(tests.getAttribute("aria-selected")).toBe("true");
   fireEvent.click(screen.getByRole("tab", { name: "Warp" }));

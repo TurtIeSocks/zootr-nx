@@ -2,7 +2,7 @@ import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { type ModeItem, modeItems } from "@/pop-out/mode-menu";
+import { type ModeItem, modeItems } from "@/pop-out";
 
 /** The mode menu as a list in the page, for the controller, which can't
  * drive the system menu: the same picks, each submenu a heading over its
