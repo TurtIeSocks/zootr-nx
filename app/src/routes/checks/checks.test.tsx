@@ -26,6 +26,7 @@ import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { useRoute } from "@/stores/route";
 import { useUi } from "@/stores/ui";
+import { choose } from "@/test/choose";
 import { toasted } from "@/test/toasts";
 import { virtual } from "@/test/virtual";
 
@@ -240,12 +241,13 @@ test("a check the opening gives says so in its note", async () => {
 test("the filter shows what's left, then only marked checks", async () => {
   await show();
   await screen.findByText("Kokiri Forest");
-  const remaining = screen.getByRole("button", { name: "Remaining" });
-  fireEvent.click(remaining);
-  expect(remaining.getAttribute("aria-pressed")).toBe("true");
+  choose("Filter", "Remaining");
+  expect(screen.getByRole("combobox", { name: "Filter" }).textContent).toBe(
+    "Remaining",
+  );
   expect(screen.queryByText("Back left")).toBeNull();
   expect(screen.getByText("Front left")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Marked" }));
+  choose("Filter", "Marked");
   expect(screen.queryByText("Kokiri Forest")).toBeNull();
 });
 
@@ -300,18 +302,17 @@ test("a check with no known flag can't be renamed", async () => {
 
 test("the filter and search are still set after leaving the tab", async () => {
   await show();
-  fireEvent.click(await screen.findByRole("button", { name: "Remaining" }));
+  await screen.findByRole("combobox", { name: "Filter" });
+  choose("Filter", "Remaining");
   fireEvent.click(screen.getByLabelText("Search checks"));
   fireEvent.change(screen.getByPlaceholderText("Filter checks"), {
     target: { value: "front" },
   });
   cleanup();
   render(<Checks />, virtual);
-  expect(
-    screen
-      .getByRole("button", { name: "Remaining" })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
+  expect(screen.getByRole("combobox", { name: "Filter" }).textContent).toBe(
+    "Remaining",
+  );
   expect(
     (screen.getByPlaceholderText("Filter checks") as HTMLInputElement).value,
   ).toBe("front");
@@ -371,7 +372,7 @@ test("a mark that fails toasts why", async () => {
 test("a note being typed stays open when its check ticks out of the filter", async () => {
   await show();
   await screen.findByText("Kokiri Forest");
-  fireEvent.click(screen.getByRole("button", { name: "Remaining" }));
+  choose("Filter", "Remaining");
   await openMenu("Front left");
   fireEvent.click(await screen.findByText("Note…"));
   fireEvent.change(await screen.findByLabelText("Note"), {
@@ -538,7 +539,7 @@ test("logic's changes move a check in and out of the Available filter", async ()
   ];
   await show();
   await screen.findByText("Kokiri Forest");
-  fireEvent.click(screen.getByRole("button", { name: "Available" }));
+  choose("Filter", "Available");
   expect(screen.getByText("Open")).toBeTruthy();
   expect(screen.queryByText("Locked")).toBeNull();
   backend.stand({ statuses: [{ hash: "2", status: "in_logic" }] });

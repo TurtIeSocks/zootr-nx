@@ -17,6 +17,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
+import { choose } from "@/test/choose";
 
 /** How often the page's frame drew: it draws with the tab's own
  * component, which a map error must leave alone. */
@@ -343,9 +344,7 @@ test("in dev mode a tag searches its field, and out of it it's a word", async ()
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
   settings();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Available", pressed: false }),
-  );
+  choose("Checks", "Available");
   expect(useUi.getState().checks.filter).toBe("logic");
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),

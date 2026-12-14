@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
+import { OptionSelect } from "@/components/ui/option-select";
 import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -61,7 +62,7 @@ function FilterOptions() {
   const dev = usePanel((s) => s.dev.on);
 
   return (
-    <Segmented
+    <OptionSelect
       full
       aria-label="Checks"
       options={FILTERS}
