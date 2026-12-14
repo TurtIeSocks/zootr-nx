@@ -89,7 +89,12 @@ pub(super) fn skulltula_reach(
 /// The floor `keep` allows that a gold skulltula at `at` is taken from:
 /// the one straight under it where it pops out (it drops to its tree's
 /// foot, not to a ledge beside the tree), else the nearest.
-fn floor_of(graph: &Graph, at: [f32; 3], shows: Shows, keep: impl Fn(usize) -> bool) -> Option<Snap> {
+fn floor_of(
+    graph: &Graph,
+    at: [f32; 3],
+    shows: Shows,
+    keep: impl Fn(usize) -> bool,
+) -> Option<Snap> {
     let under = (shows == Shows::PopsOut)
         .then(|| graph.floor_under(at, REACH_MAX, &keep))
         .flatten();
@@ -578,7 +583,10 @@ pub(super) mod tests {
         let part_c = 1 | 2 << 16;
         let room = [Some(part_c), Some(1), None];
         let at = [2.0, 6.0, 2.0];
-        assert_eq!(skulltula_part(&g, &room, |_| true, 1, at, Shows::Hangs), Some(part_c));
+        assert_eq!(
+            skulltula_part(&g, &room, |_| true, 1, at, Shows::Hangs),
+            Some(part_c)
+        );
         let other = [Some(2), Some(1), None];
         assert_eq!(
             skulltula_part(&g, &other, |_| true, 1, at, Shows::Hangs),

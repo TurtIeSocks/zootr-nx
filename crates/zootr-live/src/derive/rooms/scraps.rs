@@ -239,8 +239,10 @@ mod tests {
             traced.seen.insert((a, b, via), Default::default());
         }
         let part = (Point([0.0; 3]), String::new(), None);
-        let mut parts: super::super::Parts =
-            [5, 6, 7, 8].map(|n| (n, part.clone())).into_iter().collect();
+        let mut parts: super::super::Parts = [5, 6, 7, 8]
+            .map(|n| (n, part.clone()))
+            .into_iter()
+            .collect();
         let areas: HashMap<u32, f32> = [(5, 40.0), (6, 40.0), (7, 0.5), (8, 50.0)].into();
         fold(&mut traced, &mut parts, &areas);
         assert!(parts.is_empty(), "{:?}", parts.keys());

@@ -54,9 +54,10 @@ mod spots;
 mod tuning;
 mod walks;
 pub mod watch;
+mod ways;
 
 use entries::{past_shutters, past_shutters_from};
-use floor::{Floor, catches};
+use floor::Floor;
 use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Setters, locks_in};
@@ -67,10 +68,7 @@ use reach::{
 use render::scope_files;
 use render::{CheckOut, Traced, all_of};
 use spots::flat;
-use tuning::{
-    BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE,
-    PIERRE_BODY,
-};
+use tuning::{BREAKING_FLOORS, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE, PIERRE_BODY};
 
 /// One placement for each small-key door among `placed`: the lock that
 /// names it (`keys::doors`).
@@ -466,91 +464,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
             crossings.extend(cross(a, b, (from, to), rooms::Via::Drop));
         }
-        // A floor that breaks drops Link to the floor under it. The navmesh
-        // stops at its rim, so no arc crosses it: the fall runs from the
-        // rim nearest it to the floor straight under it, through it. A
-        // breaking floor on the way down holds until it's broken in turn:
-        // Link lands on its rim (the Fire Temple's two face blocks, one
-        // over the other).
+        // A breaking floor's fall, a grotto's hole, a level gap's jump and
+        // the Hover Boots' float.
         let breaking: Vec<[f32; 3]> = (obstacles.iter())
             .filter_map(|(h, _, _)| level.placement(*h).ok())
             .filter(|p| BREAKING_FLOORS.iter().any(|f| p.name.contains(f)))
             .map(|p| p.pose.at)
             .collect();
-        for &at in &breaking {
-            let placed = |f: usize| room[f].is_some();
-            let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
-                continue;
-            };
-            let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
-            let under = graph.floor_under(below, FALL_REACH, placed);
-            let low = under.map_or(at[1] - FALL_REACH, |u| u.at[1]);
-            let Some(land) =
-                catches(&breaking, at, low).map_or(under, |q| graph.nearest_floor(q, NEAR, placed))
-            else {
-                continue;
-            };
-            let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
-            let height = rim.at[1] - land.at[1];
-            note(
-                rim.face,
-                land.face,
-                rooms::Via::Fall,
-                height,
-                None,
-                (over, land.at),
-                height,
-            );
-        }
-        // A grotto's hole drops Link to its floor, past the hole's cover.
-        for hop in grotto::holes(&graph, &level.placed, |f| room[f].is_some()) {
-            let (path, height) = ((hop.leave, hop.land), hop.leave[1] - hop.land[1]);
-            note(
-                hop.from,
-                hop.to,
-                rooms::Via::Fall,
-                height,
-                None,
-                path,
-                height,
-            );
-            crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
-        }
-        // A level gap with refused floor rising into it is no gap: the
-        // floor stands in Link's way, though the line over it is clear.
-        let open = |h: &Hop| !graph.risen(h.leave, h.land);
-        // Level jumps fall nothing; a leap falls from its edge to its floor.
-        let gaps = graph
-            .gaps(jump)
-            .into_iter()
-            .filter(open)
-            .map(|g| (g, false));
-        for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
-            let Hop {
-                from: a,
-                to: b,
-                leave: from,
-                land: to,
-            } = hop;
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
-            let fall = if leap { from[1] - to[1] } else { 0.0 };
-            note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
-            crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
-        }
-        // The Hover Boots carry Link level across a gap too wide to jump,
-        // either way: the far edge may first meet floor in no room.
-        for hop in graph.gaps(limits().hover()).into_iter().filter(open) {
-            let (from, to) = (hop.leave, hop.land);
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
-            if width <= jump {
-                continue;
-            }
-            for (a, b, path) in [
-                (hop.from, hop.to, (from, to)),
-                (hop.to, hop.from, (to, from)),
-            ] {
-                note(a, b, rooms::Via::Hover, width, None, path, 0.0);
-                crossings.extend(cross(a, b, path, rooms::Via::Hover));
+        let holes = grotto::holes(&graph, &level.placed, |f| room[f].is_some());
+        for w in ways::past_arcs(&graph, &breaking, holes, |f| room[f].is_some(), jump) {
+            note(w.from, w.to, w.via, w.metric, None, w.path, w.fall);
+            if w.crossed {
+                crossings.extend(cross(w.from, w.to, w.path, w.via));
             }
         }
         // A moving floor on a rail carries Link from the floor beside one of
