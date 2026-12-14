@@ -31,15 +31,14 @@ interface RowProps {
 }
 
 /** A check's row, with its own request for marking it: one mark at a
- * time, and why one failed shown in the row. Memoized: a store update
- * keeps every row it doesn't touch, so only the changed rows redraw. */
+ * time, and why one failed shown in the row. Its cells are memoized: a
+ * store update keeps every row it doesn't touch, so only the changed rows
+ * redraw. */
 export const CheckRow = memo(function CheckRow({
   row,
   ...tr
 }: RowProps & TrProps) {
   const picked = useChecks((s) => s.picked === row.spot.hash);
-
-  const done = isDone(row);
 
   return (
     <RequestProvider>
@@ -49,44 +48,48 @@ export const CheckRow = memo(function CheckRow({
         data-reveal
         className={cn(
           "group transition-colors duration-(--duration-fast) hover:bg-surface-hover",
-          done && "text-ink-faint",
+          isDone(row) && "text-ink-faint",
           row.spot.excluded && "opacity-55",
           picked && "bg-surface-hover",
         )}
       >
-        <td className={cn(cellClass, "w-10 pr-0")}>
-          <GotToggle row={row} />
-        </td>
-        <NameCell row={row} />
-        <td className={cellClass}>
-          {row.checked ? (
-            row.spot.item_name || row.spot.item
-          ) : (
-            <Unseen row={row} />
-          )}
-        </td>
-        <td className={cn(cellClass, "text-ink-muted")}>
-          {row.mark?.kind === "Skipped" && (
-            <Badge shape="square">Skipped</Badge>
-          )}
-          {row.mark?.kind === "Note" && row.mark.text}
-          {row.spot.given && !row.mark && (
-            <Badge shape="square">Given at Start</Badge>
-          )}
-          {row.spot.excluded && (
-            <Tip
-              focusable
-              tip="On your exclusion list: it holds filler only, and isn't counted"
-            >
-              <Badge shape="square">Filler only</Badge>
-            </Tip>
-          )}
-        </td>
-        <td className={cn(cellClass, "text-right")}>
-          <RowActions row={row} />
-        </td>
+        <CheckCells row={row} />
       </tr>
     </RequestProvider>
+  );
+});
+
+/** The row's cells. Memoized apart from the `tr`: the list moves a row's
+ * index as a search keeps fewer, and the cells have no use for it. */
+const CheckCells = memo(function CheckCells({ row }: RowProps) {
+  return (
+    <>
+      <td className={cn(cellClass, "w-10 pr-0")}>
+        <GotToggle row={row} />
+      </td>
+      <NameCell row={row} />
+      <td className={cellClass}>
+        {row.checked ? row.spot.item_name || row.spot.item : unseen(row)}
+      </td>
+      <td className={cn(cellClass, "text-ink-muted")}>
+        {row.mark?.kind === "Skipped" && <Badge shape="square">Skipped</Badge>}
+        {row.mark?.kind === "Note" && row.mark.text}
+        {row.spot.given && !row.mark && (
+          <Badge shape="square">Given at Start</Badge>
+        )}
+        {row.spot.excluded && (
+          <Tip
+            focusable
+            tip="On your exclusion list: it holds filler only, and isn't counted"
+          >
+            <Badge shape="square">Filler only</Badge>
+          </Tip>
+        )}
+      </td>
+      <td className={cn(cellClass, "text-right")}>
+        <RowActions row={row} />
+      </td>
+    </>
   );
 });
 
@@ -173,15 +176,15 @@ function GotToggle({ row }: RowProps) {
 }
 
 /** "hidden" until the game reports it, or "untracked" when it never will. */
-function Unseen({ row }: RowProps) {
-  const unseen = "text-ink-faint italic";
+function unseen(row: Row) {
+  const style = "text-ink-faint italic";
 
-  if (row.tracked) return <span className={unseen}>hidden</span>;
+  if (row.tracked) return <span className={style}>hidden</span>;
 
   return (
     <Tooltip>
       <TooltipTrigger asChild tabIndex={0}>
-        <span className={cn(unseen, "cursor-default")}>untracked</span>
+        <span className={cn(style, "cursor-default")}>untracked</span>
       </TooltipTrigger>
       <TooltipContent>Its flag isn't known, so it never ticks</TooltipContent>
     </Tooltip>
