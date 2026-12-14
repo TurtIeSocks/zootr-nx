@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Stone, StonePin } from "@/bindings";
 import { StoneMark } from "@/features/map-view/stone-mark";
 import { useSpread } from "@/features/map-view/use-spread";
@@ -19,7 +20,7 @@ interface StoneMarksProps {
 }
 
 /** A mark for each gossip stone the seed has on this level. */
-export function StoneMarks({
+export const StoneMarks = memo(function StoneMarks({
   said,
   stones,
   r,
@@ -46,4 +47,4 @@ export function StoneMarks({
       />
     );
   });
-}
+});

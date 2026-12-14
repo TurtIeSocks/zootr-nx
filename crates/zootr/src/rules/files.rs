@@ -206,27 +206,24 @@ impl Book {
         self
     }
 
-    /// The book with `expr` as the rule of each link, check and flag keyed
-    /// `key` ([`rooms::Overruled::key`]) in room `room` at `leaf`: one
-    /// entry laid over, for the held-out benchmark.
-    pub fn with_rule(mut self, leaf: &str, room: u32, key: &str, expr: &Expr) -> Result<Self> {
-        use rooms::Entry;
-        let mut laid = false;
-        let at = |r: &&mut rooms::Room| r.leaf == leaf && r.file.room == room;
-        for r in self.rooms.iter_mut().filter(at) {
-            let file = &mut r.file;
-            let links = (file.link.iter_mut()).filter(|e| e.key() == key);
-            let checks = (file.check.iter_mut()).filter(|e| e.key() == key);
-            let flags = (file.flag.iter_mut()).filter(|e| e.key() == key);
-            let rules = (links.map(|e| &mut e.expr))
-                .chain(checks.map(|e| &mut e.expr))
-                .chain(flags.map(|e| &mut e.expr));
-            for rule in rules {
-                rule.clone_from(expr);
-                laid = true;
+    /// The book with `expr` as the rule of each link, check, flag and
+    /// rupee keyed `key` ([`rooms::Overruled::key`]) in room `room` at
+    /// `leaf`: one entry laid over, for the held-out benchmark.
+    pub fn with_rule(self, leaf: &str, room: u32, key: &str, expr: &Expr) -> Result<Self> {
+        self.with_rules(&[(leaf, room, key, expr)])
+    }
+
+    /// [`Self::with_rule`] for each of `rules`, as leaf, room, key and rule:
+    /// the benchmark's book of derive's own rules.
+    pub fn with_rules(mut self, rules: &[(&str, u32, &str, &Expr)]) -> Result<Self> {
+        for &(leaf, room, key, expr) in rules {
+            let at = |r: &&mut rooms::Room| r.leaf == leaf && r.file.room == room;
+            let mut laid = false;
+            for r in self.rooms.iter_mut().filter(at) {
+                laid |= set_rule(&mut r.file, key, expr);
             }
+            ensure!(laid, "no rule `{key}` in room {room} at {leaf}");
         }
-        ensure!(laid, "no rule `{key}` in room {room} at {leaf}");
         self.take_room_checks();
         Ok(self)
     }
@@ -525,6 +522,26 @@ impl Book {
         }
         Ok(())
     }
+}
+
+/// Sets `expr` as the rule of each link, check, flag and rupee in `file`
+/// keyed `key`: whether there was one.
+fn set_rule(file: &mut rooms::RoomFile, key: &str, expr: &Expr) -> bool {
+    use rooms::Entry;
+    let links = (file.link.iter_mut()).filter(|e| e.key() == key);
+    let checks = (file.check.iter_mut()).filter(|e| e.key() == key);
+    let flags = (file.flag.iter_mut()).filter(|e| e.key() == key);
+    let rupees = (file.rupee.iter_mut()).filter(|e| e.key() == key);
+    let rules = (links.map(|e| &mut e.expr))
+        .chain(checks.map(|e| &mut e.expr))
+        .chain(flags.map(|e| &mut e.expr))
+        .chain(rupees.map(|e| &mut e.expr));
+    let mut set = false;
+    for rule in rules {
+        rule.clone_from(expr);
+        set = true;
+    }
+    set
 }
 
 #[cfg(test)]

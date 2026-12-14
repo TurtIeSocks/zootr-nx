@@ -103,8 +103,10 @@ function listed(shown: Shown[]): Listed {
   return { items, keys, counts: shown.map((s) => s.items.length) };
 }
 
-/** One row, drawn by its kind, with the list's `tr` on it. */
-function ItemRow({ item, ...tr }: { item: Item } & TrProps) {
+/** One row, by its kind, with the list's `tr` on it. A call and not a
+ * component: each kind's row holds its own memo, so nothing here draws
+ * on its own. */
+function rowOf(item: Item, tr: TrProps) {
   switch (item.kind) {
     case "check":
       return <CheckRow row={item.row} {...tr} />;
@@ -126,7 +128,7 @@ const COMPONENTS: TableComponents<unknown, Listed> = {
   ),
   TableRow: ({ context, children: _, item: _item, ...tr }) => {
     const item = context?.items[Number(tr["data-item-index"])];
-    return item ? <ItemRow item={item} {...tr} /> : null;
+    return item ? rowOf(item, tr) : null;
   },
 };
 

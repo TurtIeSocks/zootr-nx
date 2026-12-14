@@ -59,8 +59,46 @@ impl Sets {
     pub fn new(world: &World, start: &Have, pool: &HashMap<&str, u32>, keep: usize) -> Self {
         let have = world.play(start, &HashMap::new()).have;
         let fewest = Fewest::new(world);
+        Self::search(world, fewest, &have, pool, keep, &[world.start()], &|_| {
+            true
+        })
+    }
+
+    /// [`Self::new`] from the places `from` instead of the world's start,
+    /// never going where `inside` refuses: a dungeon's or an area's sets
+    /// from its ways in. Each group of actors a rule counts between them
+    /// is one item ([`Fewest::classed`]): a bomb bag, not each size.
+    pub fn within(
+        world: &World,
+        start: &Have,
+        pool: &HashMap<&str, u32>,
+        keep: usize,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+    ) -> Self {
+        let have = (world.play_in(from, inside, &|_| true, start, &HashMap::new())).have;
+        Self::search(
+            world,
+            Fewest::new(world).classed(),
+            &have,
+            pool,
+            keep,
+            from,
+            inside,
+        )
+    }
+
+    fn search(
+        world: &World,
+        fewest: Fewest,
+        have: &Have,
+        pool: &HashMap<&str, u32>,
+        keep: usize,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+    ) -> Self {
         let mut out = Self {
-            held: fewest.held(&have),
+            held: fewest.held(have),
             pool: fewest.pool(pool),
             flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
             places: vec![vec![]; world.places.len()],
@@ -68,8 +106,8 @@ impl Sets {
             fewest,
             keep,
         };
-        out.places[world.start()] = vec![Set::new()];
-        out.settle(world);
+        from.iter().for_each(|&p| out.places[p] = vec![Set::new()]);
+        out.settle(world, inside);
         out
     }
 
@@ -89,7 +127,7 @@ impl Sets {
         (minimal(found, self.keep).into_iter())
             .map(|set| {
                 (set.into_iter())
-                    .map(|(a, n)| (self.fewest.names[a as usize].clone(), n))
+                    .map(|(a, n)| (self.fewest.name(a), n))
                     .collect()
             })
             .collect()
@@ -129,10 +167,10 @@ impl Sets {
             .collect()
     }
 
-    /// Passes sets along edges and into sources until none improves. A
-    /// pass asks again only what a node that changed in the last one
-    /// feeds.
-    fn settle(&mut self, world: &World) {
+    /// Passes sets along edges and into sources until none improves, into
+    /// no place `inside` refuses. A pass asks again only what a node that
+    /// changed in the last one feeds.
+    fn settle(&mut self, world: &World, inside: &dyn Fn(usize) -> bool) {
         let f = &self.fewest;
         let (edge_asks, source_asks) = (self.asked(&f.edges), self.asked(&f.sources));
         let mut places_moved = vec![true; world.places.len()];
@@ -155,6 +193,9 @@ impl Sets {
             let mut places_now = vec![false; world.places.len()];
             let mut sources_now = vec![false; world.sources.len()];
             for (e, (rule, asks)) in world.edges.iter().zip(f.edges.iter().zip(&edge_asks)) {
+                if !inside(e.to) {
+                    continue;
+                }
                 let (bases, era, moved) = match e.from {
                     Some(from) => (&self.places[from], world.places[from].1, places_moved[from]),
                     None => {
@@ -398,6 +439,43 @@ mod tests {
             sets(&world, &Have::default(), &[], 1),
             [vec![A], vec![B, C]],
             "A brings Link in and gets it too"
+        );
+    }
+
+    /// Searched from the cave alone, a group of actors a rule counts
+    /// between them is one item, its copies counted across the group.
+    #[test]
+    fn within_a_place_a_group_of_actors_is_one_item() {
+        let either = || Need::Items {
+            actors: vec![A.into(), B.into()],
+            count: 1,
+        };
+        let both = Need::Items {
+            actors: vec![A.into(), B.into()],
+            count: 2,
+        };
+        let world = hill(
+            Need::Never,
+            vec![at(1, 1, either()), at(2, 1, all(vec![both, item(C)]))],
+            vec![],
+        );
+        let pool = HashMap::new();
+        let mut have = Have::default();
+        let within = Sets::within(&world, &have, &pool, KEEP, &[1], &|p| p == 1);
+        let ab = format!("{A}|{B}");
+        assert_eq!(within.of(&world, 1), [vec![(ab.clone(), 1)]]);
+        assert_eq!(within.of(&world, 2), [vec![(ab.clone(), 2), (C.into(), 1)]]);
+        assert_eq!(
+            Sets::new(&world, &have, &pool, KEEP).of(&world, 1),
+            Vec::<Vec<(String, u32)>>::new(),
+            "the hill's way in is never"
+        );
+        have.add(B);
+        let within = Sets::within(&world, &have, &pool, KEEP, &[1], &|p| p == 1);
+        assert_eq!(
+            within.of(&world, 2),
+            [vec![(ab, 1), (C.into(), 1)]],
+            "B held is a copy"
         );
     }
 

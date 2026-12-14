@@ -21,7 +21,7 @@ use crate::logic::bypass::Without;
 use crate::logic::nothing::{self, Bare, Set};
 use crate::logic::scope::{self, Scope};
 use crate::rules::rooms::tree::AREAS;
-use crate::rules::{Book, Ctx, Have, Need, data, parse};
+use crate::rules::{Book, Ctx, Have, Need, data};
 use crate::world::Era;
 
 /// The rule files a room folder's hand entries are in.
@@ -118,8 +118,7 @@ pub fn rows(
             );
             (looser, stricter) = (looser || l, stricter || s);
         }
-        row.verdict = Verdict::of(looser, stricter);
-        row.cause = row.verdict.cause(&parse(&row.hand)?, &parse(&row.derived)?);
+        row.judged(Verdict::of(looser, stricter), super::By::Reach)?;
     }
     Ok(rows)
 }

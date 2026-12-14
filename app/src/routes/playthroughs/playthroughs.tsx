@@ -86,7 +86,7 @@ function Runs() {
                 {g.rows.map((r) => (
                   <PlaythroughRow
                     key={r.run.id}
-                    row={r}
+                    id={r.run.id}
                     showTarget={showTarget}
                   />
                 ))}

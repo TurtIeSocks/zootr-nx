@@ -141,3 +141,16 @@ test("collecting one check draws the pin that changed, not every pin", async () 
   expect(collected.pins).toBeGreaterThan(0);
   expect(collected.pins).toBeLessThan(5);
 });
+
+test("a check's status moving draws the pin that changed, and none of the map's controls", async () => {
+  const { rows } = await mounted();
+  expect(draws.frame).toBeGreaterThan(0);
+  const moved = await counted(() => {
+    const next = rows.slice();
+    next[5] = { ...rows[5], status: { needs: { items: ["Hookshot"] } } } as Row;
+    useChecks.setState({ rows: next });
+  });
+  expect(moved.pins).toBeGreaterThan(0);
+  expect(moved.pins).toBeLessThan(5);
+  expect(moved.frame).toBe(0);
+});

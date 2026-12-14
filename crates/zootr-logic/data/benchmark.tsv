@@ -1,65 +1,72 @@
 place	key	verdict	cause
 bottom-of-the-well	room-00-entrance: link to 1 by Jump	stricter	hazards
-bottom-of-the-well	room-01-main-hall: check 10905582354954996284	looser	hazards
+bottom-of-the-well	room-01-main-hall: check 10905582354954996284	match	-
 bottom-of-the-well	room-01-main-hall: check 11930162108790178481	looser	songs
+bottom-of-the-well	room-01-main-hall: check 12165938013608963606	match	-
 bottom-of-the-well	room-01-main-hall: check 12988877782812797760	looser	songs
 bottom-of-the-well	room-01-main-hall: check 13474828754365101442	looser	songs
-bottom-of-the-well	room-01-main-hall: check 14099813182838914319	looser	hazards
+bottom-of-the-well	room-01-main-hall: check 14099813182838914319	match	-
 bottom-of-the-well	room-01-main-hall: check 16040130639953056224	looser	songs
 bottom-of-the-well	room-01-main-hall: check 17838185570985597937	looser	songs
-bottom-of-the-well	room-01-main-hall: check 18246106759865127065	looser	hazards
-bottom-of-the-well	room-01-main-hall: check 2092886772595448761	looser	hazards
-bottom-of-the-well	room-01-main-hall: check 2443543311722520559	looser	hazards
+bottom-of-the-well	room-01-main-hall: check 18246106759865127065	match	-
+bottom-of-the-well	room-01-main-hall: check 2092886772595448761	match	-
+bottom-of-the-well	room-01-main-hall: check 2443543311722520559	match	-
 bottom-of-the-well	room-01-main-hall: check 3141423279806923469	looser	songs
 bottom-of-the-well	room-01-main-hall: check 5429815628949128345	looser	songs
 bottom-of-the-well	room-01-main-hall: check 5918144893760685177	looser	songs
-bottom-of-the-well	room-01-main-hall: check 631709185320708287	looser	hazards
-bottom-of-the-well	room-01-main-hall: check 8397646530660039355	looser	hazards
+bottom-of-the-well	room-01-main-hall: check 631709185320708287	match	-
+bottom-of-the-well	room-01-main-hall: check 8397646530660039355	match	-
 bottom-of-the-well	room-01-main-hall: check 8604373745978042051	looser	songs
-bottom-of-the-well	room-01-main-hall: check 8975637636514249074	looser	hazards
+bottom-of-the-well	room-01-main-hall: check 8975637636514249074	match	-
 bottom-of-the-well	room-01-main-hall: check 9098987026005330221	looser	songs
+bottom-of-the-well	room-01-main-hall: link from l to 9 by Drop	stricter	hazards
 bottom-of-the-well	room-01-main-hall: link to 2 by Crawl	looser	songs
 bottom-of-the-well	room-01-main-hall: link to 3 by Walk	looser	songs
-bottom-of-the-well	room-01-main-hall: link to 5 by Climb	looser	hazards
-bottom-of-the-well	room-01-main-hall: link to 5 by Walk	looser	hazards
+bottom-of-the-well	room-01-main-hall: link to 5b by Climb	looser	hazards
+bottom-of-the-well	room-01-main-hall: link to 5b by Walk	looser	hazards
 bottom-of-the-well	room-01-main-hall: link to 7 by Swim	looser	geometry
 bottom-of-the-well	room-01-main-hall: link to 9 by Drop	stricter	hazards
 bottom-of-the-well	room-03-gibdo-room: check 17649154319341333603	looser	other
-bottom-of-the-well	room-05-skulltula-cell: check 12165938013608963606	match	-
 bottom-of-the-well	room-05-skulltula-cell: check 7460556442932201772	match	-
-bottom-of-the-well	room-05-skulltula-cell: link to 9 by Drop	stricter	hazards
+bottom-of-the-well	room-05-skulltula-cell: link from b to 9 by Drop	stricter	hazards
 bottom-of-the-well	room-07-like-like-cell: check 3889761319471426870	match	-
 bottom-of-the-well	room-08-dead-hand-room: check 3307762411934841364	looser	flags
 bottom-of-the-well	room-08-dead-hand-room: check 6539220255102910600	looser	flags
-bottom-of-the-well	room-09-basement: check 11141178457141260693	match	-
-bottom-of-the-well	room-09-basement: check 11505128767127996486	match	-
-bottom-of-the-well	room-09-basement: check 14603693818119288124	match	-
-bottom-of-the-well	room-09-basement: check 17529505535892353824	match	-
-bottom-of-the-well	room-09-basement: check 6527832079093591587	match	-
-bottom-of-the-well	room-09-basement: check 9022198436374961374	match	-
-bottom-of-the-well	room-09-basement: check 9157903178214713404	match	-
-bottom-of-the-well	room-09-basement: check 9341058477314100352	match	-
+bottom-of-the-well	room-09-basement: check 11141178457141260693	stricter	blocks
+bottom-of-the-well	room-09-basement: check 11505128767127996486	stricter	blocks
+bottom-of-the-well	room-09-basement: check 14603693818119288124	stricter	blocks
+bottom-of-the-well	room-09-basement: check 17529505535892353824	stricter	blocks
+bottom-of-the-well	room-09-basement: check 6527832079093591587	stricter	blocks
+bottom-of-the-well	room-09-basement: check 9022198436374961374	stricter	blocks
+bottom-of-the-well	room-09-basement: check 9157903178214713404	stricter	blocks
+bottom-of-the-well	room-09-basement: check 9341058477314100352	stricter	blocks
 bottom-of-the-well	room-11-scrub-chest-room: check 6064359710907908886	looser	hazards
+death-mountain-crater	map-adult: link from b to 1f by Hover	looser	geometry
+death-mountain-crater	map-adult: link from b to 1f by Jump	looser	geometry
+death-mountain-crater	map-child: check 14962149652005504200	match	-
+death-mountain-crater	map-child: check 2137181062354999972	match	-
+death-mountain-crater	map-child: check 9089638521355540295	match	-
 death-mountain-trail	map-adult: check 17669199296215821346	looser	blocks
 death-mountain-trail	map-adult: check 351345377871782696	stricter	enemies
 death-mountain-trail	map-adult: check 832677387023638406	looser	blocks
 death-mountain-trail	map-child: check 351345377871782696	stricter	enemies
 deku-tree	room-00-lobby: check 185722044654914961	looser	enemies
 deku-tree	room-00-lobby: link from b to 3 by Jump	looser	geometry
-deku-tree	room-00-lobby: link to 0b by Climb	looser	enemies
+deku-tree	room-00-lobby: link to 0b by Climb	looser	other
 deku-tree	room-00-lobby: link to 1 by Hover	looser	geometry
 deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
+deku-tree	room-00-lobby: link to 4 by Drop	stricter	geometry
 deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	match	-
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry
 deku-tree	room-02-slingshot-room: link to 1 by Walk	match	-
-deku-tree	room-03-compass-room: check 11368028582977069031	looser	geometry
-deku-tree	room-03-compass-room: check 13609975487234437568	looser	enemies
-deku-tree	room-03-compass-room: check 1816878459590690022	looser	geometry
-deku-tree	room-03-compass-room: check 1977371275298064713	looser	geometry
-deku-tree	room-03-compass-room: check 9284193025315608699	looser	geometry
-deku-tree	room-04-basement: check 12889104996486369065	stricter	blocks
-deku-tree	room-04-basement: check 16101480770659370603	stricter	enemies
-deku-tree	room-04-basement: check 18075358844331090388	stricter	enemies
+deku-tree	room-03-compass-room: check 11368028582977069031	looser	other
+deku-tree	room-03-compass-room: check 13609975487234437568	looser	other
+deku-tree	room-03-compass-room: check 1816878459590690022	looser	other
+deku-tree	room-03-compass-room: check 1977371275298064713	looser	other
+deku-tree	room-03-compass-room: check 9284193025315608699	looser	other
+deku-tree	room-04-basement: check 12889104996486369065	looser	other
+deku-tree	room-04-basement: check 16101480770659370603	looser	enemies
+deku-tree	room-04-basement: check 18075358844331090388	looser	enemies
 deku-tree	room-04-basement: link to 0 by Climb	match	-
 deku-tree	room-04-basement: link to 5 by Walk	looser	blocks
 deku-tree	room-04-basement: link to 8 by Crawl	looser	flags
@@ -67,19 +74,19 @@ deku-tree	room-04-basement: link to 9 by Climb	looser	flags
 deku-tree	room-04-basement: link to 9 by Drop	looser	flags
 deku-tree	room-06-water-room: link to 7 by Jump	looser	geometry
 deku-tree	room-06-water-room: link to 7 by Walk	looser	geometry
-deku-tree	room-07-block-and-torch-room: check 16523077681389688437	stricter	other
-deku-tree	room-07-block-and-torch-room: check 2540384747854371104	stricter	other
+deku-tree	room-07-block-and-torch-room: check 16523077681389688437	looser	other
+deku-tree	room-07-block-and-torch-room: check 2540384747854371104	looser	other
 deku-tree	room-07-block-and-torch-room: flag #f85ceb3f	looser	blocks
 deku-tree	room-07-block-and-torch-room: link to 8 by Walk	looser	blocks
 deku-tree	room-08-above-gohma: check 17501688996789643983	looser	flags
 deku-tree	room-08-above-gohma: link to 4 by Crawl	match	-
-deku-tree	room-09-scrub-puzzle: check 16597323285320397604	stricter	hazards
-deku-tree	room-09-scrub-puzzle: check 2222711177065858733	stricter	hazards
-deku-tree	room-09-scrub-puzzle: check 729508615351641392	stricter	hazards
+deku-tree	room-09-scrub-puzzle: check 16597323285320397604	looser	other
+deku-tree	room-09-scrub-puzzle: check 2222711177065858733	looser	other
+deku-tree	room-09-scrub-puzzle: check 729508615351641392	looser	other
 deku-tree	room-09-scrub-puzzle: flag #d2f46f66	match	-
 deku-tree	room-10-gohma-room: check 17948245526767051747	looser	enemies
 desert-colossus	map-adult: link from h to 1d by Drop	match	-
-dodongos-cavern	room-01-main-hall: check 7524527082521156886	match	-
+dodongos-cavern	room-01-main-hall: check 7524527082521156886	looser	blocks
 dodongos-cavern	room-01-main-hall: link from b to 10b by Walk	looser	geometry
 dodongos-cavern	room-01-main-hall: link from b to 12 by Jump	looser	flags
 dodongos-cavern	room-01-main-hall: link from b to 12 by Walk	looser	geometry
@@ -107,14 +114,14 @@ dodongos-cavern	room-08-dodongo-torch-room: link to 5 by Jump	looser	geometry
 dodongos-cavern	room-08-dodongo-torch-room: link to 5 by Walk	looser	geometry
 dodongos-cavern	room-08-dodongo-torch-room: link to 9 by Hover	looser	flags
 dodongos-cavern	room-08-dodongo-torch-room: link to 9 by Jump	looser	flags
-dodongos-cavern	room-10-bomb-staircase: check 12253889300578348965	match	-
-dodongos-cavern	room-10-bomb-staircase: check 8470399761714006011	stricter	reach
+dodongos-cavern	room-10-bomb-staircase: check 12253889300578348965	looser	blocks
+dodongos-cavern	room-10-bomb-staircase: check 8470399761714006011	looser	enemies
 dodongos-cavern	room-10-bomb-staircase: link from b to 1b by Jump	looser	geometry
 dodongos-cavern	room-10-bomb-staircase: link from b to 1b by Walk	looser	geometry
 dodongos-cavern	room-10-bomb-staircase: link to 10b by Walk	looser	blocks
 dodongos-cavern	room-12-armos-room: flag #03061f09	looser	blocks
 dodongos-cavern	room-12-armos-room: link to 1b by Walk	looser	flags
-dodongos-cavern	room-13-blade-trap-room: check 10636680471375736003	match	-
+dodongos-cavern	room-13-blade-trap-room: check 10636680471375736003	looser	other
 dodongos-cavern	room-13-blade-trap-room: check 11582649900854566065	looser	enemies
 dodongos-cavern	room-13-blade-trap-room: check 13297656785343605627	looser	enemies
 dodongos-cavern	room-13-blade-trap-room: check 3941834049759865192	looser	enemies
@@ -123,7 +130,7 @@ dodongos-cavern	room-13-blade-trap-room: link to 13b by Jump	looser	reach
 dodongos-cavern	room-13-blade-trap-room: link to 13b by Walk	looser	reach
 dodongos-cavern	room-14-fire-wall-corridor: link to 15 by Jump	looser	enemies
 dodongos-cavern	room-14-fire-wall-corridor: link to 15 by Walk	looser	enemies
-dodongos-cavern	room-16-upper-lizalfos-room: check 850464708089653824	match	-
+dodongos-cavern	room-16-upper-lizalfos-room: check 850464708089653824	looser	flags
 dodongos-cavern	room-17-eye-switch-bridge: link to 13b by Walk	looser	enemies
 dodongos-cavern	room-19-block-room: flag #0fd4f9c9	looser	blocks
 dodongos-cavern	room-19-block-room: flag #6e5f3718	looser	blocks
@@ -142,7 +149,7 @@ fire-temple	room-02-darunia-door: check 5818975214008540983	looser	reach
 fire-temple	room-02-darunia-door: link to 17 by Walk	looser	geometry
 fire-temple	room-03-lower-flare-dancer: flag #09efdbb8	match	-
 fire-temple	room-03-lower-flare-dancer: flag #bded4a86	match	-
-fire-temple	room-04-goron-fire-wall-cell: check 16785682308850448108	match	-
+fire-temple	room-04-goron-fire-wall-cell: check 16785682308850448108	looser	flags
 fire-temple	room-05-boulder-maze: check 12751796212121957464	looser	blocks
 fire-temple	room-05-boulder-maze: link to 16 by Jump	looser	geometry
 fire-temple	room-05-boulder-maze: link to 16 by Walk	looser	geometry
@@ -153,10 +160,10 @@ fire-temple	room-10-fire-wall-maze: link to 21 by Jump	looser	geometry
 fire-temple	room-10-fire-wall-maze: link to 21 by Walk	looser	geometry
 fire-temple	room-10-fire-wall-maze: link to 24 by Drop	looser	blocks
 fire-temple	room-10-fire-wall-maze: link to 24 by Walk	looser	blocks
-fire-temple	room-13-hammer-chest-room: check 12083259659219538030	match	-
+fire-temple	room-13-hammer-chest-room: check 12083259659219538030	looser	other
 fire-temple	room-16-compass-room: check 16713240760352215634	looser	flags
 fire-temple	room-18-flying-tile-room: check 14706322686481615109	stricter	enemies
-fire-temple	room-19-like-like-room: check 6789992996625105554	stricter	enemies
+fire-temple	room-19-like-like-room: check 6789992996625105554	looser	other
 fire-temple	room-21-block-push-room: link to 10 by Hover	looser	geometry
 fire-temple	room-21-block-push-room: link to 10 by Jump	looser	geometry
 fire-temple	room-21-block-push-room: link to 10 by Walk	looser	geometry
@@ -232,7 +239,7 @@ gerudo-training-ground	room-03-wolfos-room: rupee 13198507528048466310	match	-
 gerudo-training-ground	room-03-wolfos-room: rupee 14408488134523816378	match	-
 gerudo-training-ground	room-03-wolfos-room: rupee 15349616442720873517	match	-
 gerudo-training-ground	room-03-wolfos-room: rupee 9877205116342061532	match	-
-gerudo-training-ground	room-04-statue-room: check 11563468890171962383	match	-
+gerudo-training-ground	room-04-statue-room: check 11563468890171962383	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Jump	looser	flags
 gerudo-training-ground	room-04-statue-room: link from b to 8b by Walk	looser	flags
 gerudo-training-ground	room-04-statue-room: link to 4b by Longshot	stricter	reach
@@ -254,21 +261,22 @@ gerudo-training-ground	room-08-central-maze: check 1883068192328530224	match	-
 gerudo-training-ground	room-08-central-maze: check 196331300747102419	match	-
 gerudo-training-ground	room-08-central-maze: check 4320448574091221496	looser	hazards
 gerudo-training-ground	room-08-central-maze: check 8186301369655588602	match	-
-gerudo-training-ground	room-08-central-maze: check 9911316961118170383	match	-
+gerudo-training-ground	room-08-central-maze: check 9911316961118170383	looser	other
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Jump	looser	flags
 gerudo-training-ground	room-08-central-maze: link from b to 4b by Walk	looser	flags
-gerudo-training-ground	room-08-central-maze: link from c to 8r by Door	looser	other
+gerudo-training-ground	room-08-central-maze: link from c to 8r by Door	match	-
+gerudo-training-ground	room-08-central-maze: link from v to 8t by Climb	looser	geometry
 gerudo-training-ground	room-09-underwater-room: check 3717705376223508790	looser	songs
 gerudo-training-ground	room-09-underwater-room: rupee 14916358415073176190	looser	hazards
 gerudo-training-ground	room-09-underwater-room: rupee 15974290870850886067	looser	songs
 gerudo-training-ground	room-09-underwater-room: rupee 17242164039040252401	looser	songs
 gerudo-training-ground	room-09-underwater-room: rupee 2227933132469324312	looser	songs
 gerudo-training-ground	room-09-underwater-room: rupee 980294080683028356	looser	songs
-gerudo-training-ground	room-10-like-like-room: check 11754783663699171680	match	-
+gerudo-training-ground	room-10-like-like-room: check 11754783663699171680	looser	flags
 gerudo-training-ground	room-10-like-like-room: check 3750231902048775592	looser	blocks
-gerudo-training-ground	room-10-like-like-room: check 5329807728555596183	match	-
-gerudo-training-ground	room-10-like-like-room: check 6897789835137994741	match	-
-gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	match	-
+gerudo-training-ground	room-10-like-like-room: check 5329807728555596183	looser	hazards
+gerudo-training-ground	room-10-like-like-room: check 6897789835137994741	looser	flags
+gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	looser	other
 gerudo-training-ground	room-10-like-like-room: flag #108dfa5a	match	-
 gerudo-training-ground	room-10-like-like-room: flag #db00f008	match	-
 gerudo-valley	map-adult: check 13612880783193811229	looser	blocks
@@ -286,6 +294,7 @@ hyrule-field	map-child: check 10364468093017215295	looser	events
 hyrule-field	map-child: check 15889002414176907668	looser	enemies
 hyrule-field	map-child: check 17445672702269453589	looser	reach
 hyrule-field	map-child: check 2967378296224661060	looser	events
+hyrule-field	map-child: check 4115284299259285529	looser	geometry
 hyrule-field	map-child: check 474136620438465634	looser	geometry
 hyrule-field	map-child: check 9814903750835309225	looser	blocks
 ice-cavern	room-00-entrance: check 13545259034644162992	match	-
@@ -297,21 +306,21 @@ ice-cavern	room-03-spinning-blade-room: link to 4 by Hover	looser	hazards
 ice-cavern	room-03-spinning-blade-room: link to 4 by Walk	looser	hazards
 ice-cavern	room-03-spinning-blade-room: link to 7 by Hover	looser	hazards
 ice-cavern	room-03-spinning-blade-room: link to 7 by Walk	looser	hazards
-ice-cavern	room-05-map-room: check 11498802739257120175	stricter	flags
+ice-cavern	room-05-map-room: check 11498802739257120175	match	-
 ice-cavern	room-05-map-room: flag #db47af35	match	-
 ice-cavern	room-06-compass-room: check 15011057361189787608	looser	hazards
 ice-cavern	room-06-compass-room: check 17314383705983097019	looser	hazards
-ice-cavern	room-08-block-puzzle: check 14822647495538506998	stricter	reach
+ice-cavern	room-08-block-puzzle: check 14822647495538506998	looser	enemies
 ice-cavern	room-08-block-puzzle: check 4128092231168513176	looser	songs
 ice-cavern	room-08-block-puzzle: link to 9 by Jump	looser	blocks
 ice-cavern	room-08-block-puzzle: link to 9 by Walk	looser	blocks
 ice-cavern	room-09-freezard-hall: link to 10 by Jump	looser	hazards
-ice-cavern	room-10-iron-boots-room: check 6859289214373847284	match	-
+ice-cavern	room-10-iron-boots-room: check 6859289214373847284	looser	flags
 ice-cavern	room-10-iron-boots-room: flag #3e9fae66	match	-
 ice-cavern	room-10-iron-boots-room: link to 9 by Drop	looser	flags
 ice-cavern	room-10-iron-boots-room: link to 9 by Jump	looser	flags
-ice-cavern	room-11-back-exit: check 2926506116712030829	match	-
-ice-cavern	room-11-back-exit: check 3530383460685013192	match	-
+ice-cavern	room-11-back-exit: check 2926506116712030829	looser	other
+ice-cavern	room-11-back-exit: check 3530383460685013192	looser	other
 inside-ganons-castle	room-01-lobby: check 10177407372807102311	looser	events
 inside-ganons-castle	room-01-lobby: check 13727300571360846696	looser	events
 inside-ganons-castle	room-01-lobby: check 14939864650084270773	match	-
@@ -337,7 +346,7 @@ inside-ganons-castle	room-10-fire-trial-room: flag #7a447d5e	looser	hazards
 inside-ganons-castle	room-10-fire-trial-room: link to 11 by Jump	looser	hazards
 inside-ganons-castle	room-10-fire-trial-room: link to 11 by Walk	looser	hazards
 inside-ganons-castle	room-12-light-trial-chest-room: flag #ce91ac58	looser	hazards
-inside-ganons-castle	room-13-light-trial-lullaby-room: check 15320975652699461295	match	-
+inside-ganons-castle	room-13-light-trial-lullaby-room: check 15320975652699461295	looser	hazards
 inside-ganons-castle	room-13-light-trial-lullaby-room: flag #03384d24	looser	songs
 inside-ganons-castle	room-13-light-trial-lullaby-room: link to 14 by Door	match	-
 inside-ganons-castle	room-14-light-trial-boulder-room: flag #1af5aa9e	looser	reach
@@ -386,27 +395,24 @@ lost-woods	map-adult: check 17479747339356189279	match	-
 lost-woods	map-child: check 17479747339356189279	looser	geometry
 market	map-child: check 16881481538337649070	looser	hazards
 market	map-child: check 6781536951709667179	looser	hazards
+sacred-forest-meadow	map-child: check 11584460719857891610	looser	songs
 sacred-forest-meadow	map-child: check 1764383515296652106	looser	songs
 shadow-temple	room-05-beamos-junction: link to 6 by Walk	stricter	hazards
 shadow-temple	room-05-beamos-junction: link to 7 by Walk	stricter	hazards
 shadow-temple	room-06-spinning-blade-room: link to 17 by Ride	looser	geometry
 shadow-temple	room-08-guillotine-corridor: link to 9 by Ride	match	-
-shadow-temple	room-09-guillotine-hall: link from c to 12 by Jump	looser	geometry
-shadow-temple	room-09-guillotine-hall: link from c to 12 by Walk	looser	geometry
 shadow-temple	room-09-guillotine-hall: link to 8 by Ride	match	-
 shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
-shadow-temple	room-12-invisible-spikes: link to 9c by Jump	looser	geometry
-shadow-temple	room-12-invisible-spikes: link to 9c by Walk	looser	geometry
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
 shadow-temple	room-14-wind-room: link from b to 14 by Door	looser	hazards
 shadow-temple	room-16-gibdo-room: link from b to 17 by Ride	match	-
 shadow-temple	room-16-gibdo-room: link to 14 by Hookshot	looser	hazards
 shadow-temple	room-16-gibdo-room: link to 14 by Longshot	looser	hazards
 shadow-temple	room-17-boat-room: check 1269682677594157588	looser	songs
-shadow-temple	room-17-boat-room: check 17044246235202554271	match	-
-shadow-temple	room-17-boat-room: check 17234756865109480535	match	-
+shadow-temple	room-17-boat-room: check 17044246235202554271	looser	songs
+shadow-temple	room-17-boat-room: check 17234756865109480535	looser	songs
 shadow-temple	room-17-boat-room: check 3535930098895909483	looser	songs
 shadow-temple	room-17-boat-room: check 3756369741882798824	looser	songs
 shadow-temple	room-17-boat-room: check 645964684709624210	looser	songs
@@ -419,8 +425,8 @@ shadow-temple	room-17-boat-room: link from b to 22 by Walk	looser	blocks
 shadow-temple	room-17-boat-room: link to 16b by Ride	match	-
 shadow-temple	room-17-boat-room: link to 6 by Ride	match	-
 shadow-temple	room-18-floormaster-junction: link to 19 by Door	stricter	flags
-shadow-temple	room-19-boss-key-room: check 9221365632831348137	looser	blocks
-shadow-temple	room-19-boss-key-room: check 9852624243105848451	looser	blocks
+shadow-temple	room-19-boss-key-room: check 9221365632831348137	stricter	other
+shadow-temple	room-19-boss-key-room: check 9852624243105848451	stricter	other
 shadow-temple	room-20-skull-pot-alcove: check 10270336409167849808	looser	blocks
 shadow-temple	room-24-bongo-bongo-room: check 17599164808183510748	looser	enemies
 spirit-temple	room-02-child-stalfos-room: check 17242888119418843110	looser	enemies
@@ -440,10 +446,10 @@ spirit-temple	room-07-statue-hall: flag #e9f2539b	looser	blocks
 spirit-temple	room-07-statue-hall: link from b to 18 by Jump	looser	flags
 spirit-temple	room-07-statue-hall: link to 4 by Climb	looser	geometry
 spirit-temple	room-09-sun-block-room: flag #834c77fa	stricter	other
-spirit-temple	room-10-sun-block-alcove: check 10127391959410674946	match	-
+spirit-temple	room-10-sun-block-alcove: check 10127391959410674946	looser	enemies
 spirit-temple	room-13-adult-junction: flag #918ed889	looser	enemies
 spirit-temple	room-14-compass-room: check 15633505270333176438	looser	reach
-spirit-temple	room-15-boulder-room: check 8120267919866495114	match	-
+spirit-temple	room-15-boulder-room: check 8120267919866495114	looser	enemies
 spirit-temple	room-15-boulder-room: flag #dc943ffa	looser	songs
 spirit-temple	room-18-mirror-room: flag #0f91b475	looser	blocks
 spirit-temple	room-18-mirror-room: flag #bfc10905	looser	blocks
@@ -459,7 +465,7 @@ spirit-temple	room-30-mirror-hall: link to 31 by Jump	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: flag #79d251c2	looser	blocks
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Hover	looser	geometry
 spirit-temple	room-31-dinolfos-mirror-room: link to 30 by Jump	looser	geometry
-spirit-temple	room-33-twinrova-room: check 4720088048159616469	looser	enemies
+spirit-temple	room-33-twinrova-room: check 4720088048159616469	match	-
 water-temple	room-00-lobby: link from b to 24 by Jump	looser	geometry
 water-temple	room-00-lobby: link to 4 by Drop	looser	songs
 water-temple	room-00-lobby: link to 4 by Walk	looser	songs
@@ -474,7 +480,7 @@ water-temple	room-03-compass-room: check 16424266294822218796	looser	songs
 water-temple	room-03-compass-room: check 4495046968780299020	looser	songs
 water-temple	room-03-compass-room: check 4630615646721664618	looser	songs
 water-temple	room-07-longshot-room: check 18059711820131847165	looser	reach
-water-temple	room-08-shell-blade-room: check 2503861086004941173	looser	songs
+water-temple	room-08-shell-blade-room: check 2503861086004941173	match	-
 water-temple	room-11-blade-corridor: link to 23 by Jump	looser	songs
 water-temple	room-17-map-room: flag #4b9c4e36	looser	songs
 water-temple	room-17-map-room: link to 25 by Walk	looser	songs
@@ -485,7 +491,7 @@ water-temple	room-21-bottomless-pit: check 6304980196399281219	looser	songs
 water-temple	room-21-bottomless-pit: check 7109345210051555604	looser	songs
 water-temple	room-21-bottomless-pit: check 7934783801419233385	looser	songs
 water-temple	room-23-morpha-room: check 14426685265732353862	looser	reach
-water-temple	room-24-boulder-corridor: check 186694424287048567	match	-
+water-temple	room-24-boulder-corridor: check 186694424287048567	looser	enemies
 water-temple	room-25-shell-blade-alcove: check 4399424945134189769	looser	other
 zora-fountain	map-adult: check 10247339190834717086	looser	hazards
 zora-fountain	map-adult: check 10518148330968147601	looser	hazards

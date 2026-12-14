@@ -3,7 +3,7 @@
 //! the Randomizer favorite and every ability shuffle on, so holding
 //! nothing means nothing.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -34,6 +34,12 @@ pub fn settings() -> Settings {
     out
 }
 
+/// Each item the checks hold and the shuffles' bags add, a copy a line.
+fn pool<'a>(new_game: &NewGame, checks: &'a [checks::ItemCheck]) -> impl Iterator<Item = &'a str> {
+    let added = crate::starter_bags::added(new_game);
+    checks.iter().map(crate::keys::held).chain(added)
+}
+
 /// The world with [`settings`], and where its live checks stand.
 pub struct Bare {
     pub new_game: NewGame,
@@ -55,9 +61,7 @@ impl Bare {
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;
-        let added = crate::starter_bags::added(&new_game);
-        let pool = every.iter().map(crate::keys::held).chain(added);
-        let everything = fill::everything(&fill::start(&new_game), pool);
+        let everything = fill::everything(&fill::start(&new_game), pool(&new_game, &every));
         Ok(Self {
             new_game,
             ctx,
@@ -66,6 +70,15 @@ impl Bare {
             rooms,
             checks: every,
         })
+    }
+
+    /// The copies of each item the checks and the shuffles' bags give.
+    pub fn pool(&self) -> HashMap<&str, u32> {
+        let mut out = HashMap::new();
+        for item in pool(&self.new_game, &self.checks) {
+            *out.entry(item).or_default() += 1;
+        }
+        out
     }
 
     /// What Link holds at `scope` at `era`: the favorite's start, which is

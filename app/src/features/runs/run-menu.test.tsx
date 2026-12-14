@@ -42,7 +42,7 @@ const run = (state: RunRow["state"]): RunRow =>
 
 const show = (row: RunRow) => {
   useRuns.setState({ rows: [row], loaded: true });
-  return render(<PlaythroughRow row={row} showTarget={false} />);
+  return render(<PlaythroughRow id={row.run.id} showTarget={false} />);
 };
 
 const trigger = () =>

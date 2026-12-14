@@ -23,6 +23,7 @@ use crate::world::Era;
 
 pub mod held_out;
 pub mod keys;
+pub mod whole;
 mod words;
 pub use words::{Cause, Label};
 
@@ -77,6 +78,29 @@ impl Verdict {
     }
 }
 
+/// What a row's verdict was read from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum By {
+    /// The two entries' needs, each alone.
+    Need,
+    /// The check's whole need under each book ([`whole`]).
+    Whole,
+    /// Logic played with the one entry laid over ([`held_out`]).
+    Reach,
+}
+
+impl By {
+    pub const ALL: [By; 3] = [By::Need, By::Whole, By::Reach];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            By::Need => "need",
+            By::Whole => "whole",
+            By::Reach => "reach",
+        }
+    }
+}
+
 /// One hand entry at one leaf, against the derived entry it replaced.
 #[derive(Debug)]
 pub struct Row {
@@ -90,6 +114,20 @@ pub struct Row {
     pub label: Label,
     pub hand: String,
     pub derived: String,
+    /// The check a check row is for.
+    pub check: Option<u64>,
+    pub by: By,
+}
+
+impl Row {
+    /// Gives the row `verdict`, read `by`, its cause read again from the
+    /// needs as written.
+    fn judged(&mut self, verdict: Verdict, by: By) -> Result<()> {
+        self.verdict = verdict;
+        self.by = by;
+        self.cause = verdict.cause(&parse(&self.hand)?, &parse(&self.derived)?);
+        Ok(())
+    }
 }
 
 /// The ctx the benchmark resolves needs with: the always list's settings,
@@ -265,6 +303,8 @@ fn row(book: &Book, ctx: &Ctx, rupees: &Rupees, node: &str, o: &Overruled) -> Re
         label: Label::of(&o.evidence),
         hand: o.needs.clone(),
         derived: o.derived.0.clone(),
+        check: o.key.strip_prefix("check ").and_then(|h| h.parse().ok()),
+        by: By::Need,
     })
 }
 
@@ -502,6 +542,14 @@ pub fn report(rows: &[Row]) -> String {
             count(&|r| r.cause == Some(c)).join("\t")
         ));
     }
+    out.push_str(&format!("\nby\t{}\n", verdicts.join("\t")));
+    for b in By::ALL {
+        out.push_str(&format!(
+            "{}\t{}\n",
+            b.word(),
+            count(&|r| r.by == b).join("\t")
+        ));
+    }
     out.push_str(&format!("\nevidence\t{}\n", verdicts.join("\t")));
     for l in Label::ALL {
         out.push_str(&format!(
@@ -513,8 +561,9 @@ pub fn report(rows: &[Row]) -> String {
     out.push('\n');
     for r in rows.iter().filter(|r| r.verdict != Verdict::Match) {
         out.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\thand: {}\tderived: {}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\thand: {}\tderived: {}\n",
             r.verdict.word(),
+            r.by.word(),
             r.cause.map_or("-", Cause::word),
             r.label.word(),
             r.place,
@@ -707,6 +756,8 @@ mod tests {
             label: Label::Play,
             hand: "hookshot".into(),
             derived: "always".into(),
+            check: None,
+            by: By::Need,
         }
     }
 
@@ -744,7 +795,8 @@ mod tests {
             return;
         };
         let book = Book::load().unwrap();
-        let rows = rows(&book, &ctx(&romfs).unwrap(), None).unwrap();
+        let mut rows = rows(&book, &ctx(&romfs).unwrap(), None).unwrap();
+        whole::judge(&romfs, &mut rows).unwrap();
         let path = Path::new(crate::rules::LOGIC_DIR).join(FILE);
         if std::env::var("ZOOTR_BENCHMARK").as_deref() == Ok("update") {
             std::fs::write(&path, text(&rows)).unwrap();
