@@ -1,8 +1,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ColorPicker } from "./color-picker";
 
-afterEach(cleanup);
+// jsdom has no canvas, and says so each time the pad asks for one.
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 test("a color picked while open is committed to the recents row on close", () => {
   const onChange = vi.fn();
