@@ -48,7 +48,9 @@ export function NameField({
   first = [],
   also,
 }: NameFieldProps) {
+  // biome-ignore lint/plugin/subscriptionLands: the input's events write it and the list reads it
   const [open, setOpen] = useState(false);
+  // biome-ignore lint/plugin/subscriptionLands: the input's keys and the list's rows write it and read it
   const [active, setActive] = useState(0);
 
   const listed = ahead(names, first);

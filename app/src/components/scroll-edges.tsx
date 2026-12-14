@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -47,18 +48,42 @@ export function ScrollEdges({
 }: ScrollEdgesProps) {
   const ref = useRef<HTMLDivElement>(null);
 
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={ref}
+        className={cn("flex min-h-0 flex-1 flex-col overflow-auto", className)}
+      >
+        {children}
+      </div>
+      <EdgeButtons scroller={ref} marks={marks} />
+    </div>
+  );
+}
+
+/** Props for {@link EdgeButtons}. */
+interface EdgeButtonsProps {
+  /** The scroller the buttons are over. */
+  scroller: RefObject<HTMLDivElement | null>;
+  marks: EdgeMark[];
+}
+
+/** The buttons on the edges with more past them. It measures the scroller
+ * as it scrolls, so what's past an edge draws only these. */
+function EdgeButtons({ scroller, marks }: EdgeButtonsProps) {
+  // biome-ignore lint/plugin/subscriptionLands: one measure writes both sides, and each button reads its own
   const [edges, setEdges] = useState<{ left: Edge; right: Edge }>({
     left: null,
     right: null,
   });
 
   const scroll = (by: number) => {
-    const el = ref.current;
+    const el = scroller.current;
     el?.scrollBy({ left: by * el.clientWidth * STEP, behavior: "smooth" });
   };
 
   const measure = useCallback(() => {
-    const el = ref.current;
+    const el = scroller.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
     const past = (side: "left" | "right") =>
@@ -78,13 +103,14 @@ export function ScrollEdges({
       const next = { left, right };
       return JSON.stringify(next) === JSON.stringify(was) ? was : next;
     });
-  }, [marks]);
+  }, [marks, scroller]);
 
   // Content, glows and size all move what's past an edge.
   useEffect(() => {
-    const el = ref.current;
+    const el = scroller.current;
     if (!el) return;
     measure();
+    el.addEventListener("scroll", measure);
     const changes = new MutationObserver(measure);
     changes.observe(el, { childList: true, subtree: true, attributes: true });
     const sizes =
@@ -93,20 +119,14 @@ export function ScrollEdges({
         : new ResizeObserver(measure);
     sizes?.observe(el);
     return () => {
+      el.removeEventListener("scroll", measure);
       changes.disconnect();
       sizes?.disconnect();
     };
-  }, [measure]);
+  }, [scroller, measure]);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div
-        ref={ref}
-        onScroll={measure}
-        className={cn("flex min-h-0 flex-1 flex-col overflow-auto", className)}
-      >
-        {children}
-      </div>
+    <>
       {edges.left && (
         <EdgeButton side="left" marks={edges.left} onClick={() => scroll(-1)} />
       )}
@@ -117,7 +137,7 @@ export function ScrollEdges({
           onClick={() => scroll(1)}
         />
       )}
-    </div>
+    </>
   );
 }
 

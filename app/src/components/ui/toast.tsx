@@ -41,6 +41,7 @@ export function Toaster() {
 
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
+  // biome-ignore lint/plugin/subscriptionLands: the toggle writes it and the details beside it read it
   const [open, setOpen] = useState(false);
 
   const { kind, text, step, fraction, action, onOpen, at } = item;

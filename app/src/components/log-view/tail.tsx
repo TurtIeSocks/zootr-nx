@@ -2,6 +2,7 @@ import { ArrowDown } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -31,18 +32,15 @@ export function Tail({ shown, next, box: given, empty, children }: TailProps) {
   const store = useLogStore();
 
   const [follow, setFollow] = useState(true);
-  const [seen, setSeen] = useState(0);
 
   const box = given ?? own;
 
-  const waiting = follow ? 0 : shown.filter((r) => r.id >= seen).length;
   const scrolled = () => {
     const el = box.current;
     if (!el) return;
     const bottom = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
     if (bottom === follow) return;
     setFollow(bottom);
-    if (!bottom) setSeen(next());
   };
 
   // The lines a range or ⌘A picks from, as drawn.
@@ -71,17 +69,49 @@ export function Tail({ shown, next, box: given, empty, children }: TailProps) {
           </p>
         )}
       </div>
-      {waiting > 0 && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
-          onClick={() => setFollow(true)}
-        >
-          {waiting} new
-          <ArrowDown />
-        </Button>
-      )}
+      <NewLines
+        follow={follow}
+        shown={shown}
+        next={next}
+        onJump={() => setFollow(true)}
+      />
     </div>
+  );
+}
+
+/** Props for {@link NewLines}. */
+interface NewLinesProps extends Pick<TailProps, "shown" | "next"> {
+  /** Whether the box follows new lines. */
+  follow: boolean;
+  /** Called to follow again. */
+  onJump: () => void;
+}
+
+/** Over the box while it's scrolled up, counting the lines that arrived since
+ * it stopped following. It keeps the line it stopped at itself, so only it
+ * draws as lines arrive. */
+function NewLines({ follow, shown, next, onJump }: NewLinesProps) {
+  const [seen, setSeen] = useState(0);
+
+  const stamp = useEffectEvent(() => setSeen(next()));
+
+  const waiting = follow ? 0 : shown.filter((r) => r.id >= seen).length;
+
+  useLayoutEffect(() => {
+    if (!follow) stamp();
+  }, [follow]);
+
+  if (waiting === 0) return null;
+
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="absolute bottom-3 left-1/2 -translate-x-1/2 shadow-md"
+      onClick={onJump}
+    >
+      {waiting} new
+      <ArrowDown />
+    </Button>
   );
 }
