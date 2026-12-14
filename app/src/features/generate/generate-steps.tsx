@@ -3,23 +3,13 @@ import { useEffect, useState } from "react";
 import type { ModNote } from "@/bindings";
 import { Callout, InlineError } from "@/components/callout";
 import { linkClass } from "@/components/styles";
+import { seconds } from "@/features/generate/seconds";
+import { StepHint } from "@/features/generate/step-hint";
+import { StepTime } from "@/features/generate/step-time";
 import { type StepRow, type Steps, stepName, useSeeds } from "@/stores/seeds";
 
 /** A note naming this many pieces or fewer shows them without a click. */
 const OPEN_UP_TO = 5;
-
-/** How long a step runs before its hint shows, in milliseconds. */
-const HINT_AFTER = 10_000;
-
-/** Seconds as the step list shows them. */
-const seconds = (secs: number) => `${secs.toFixed(1)} s`;
-
-/** Why a step that runs long may be slow, where something helps. */
-function hint(row: StepRow) {
-  if (row.step === "dump" && row.detail.startsWith("extracting")) {
-    return "A first run extracts about 230 MB of the dump once. Later seeds reuse it.";
-  }
-}
 
 /** Props for {@link GenerateSteps}. */
 interface GenerateStepsProps {
@@ -202,15 +192,7 @@ function StepLine({ row, failed, running }: StepLineProps) {
   // A failed step stops its clock even before the run's answer lands.
   const ticking = state === "running";
 
-  const now = useNow(ticking);
-
   const { Icon, label, className } = MARKS[state];
-  const secs = ticking
-    ? (now - row.started) / 1000
-    : state === "failed"
-      ? null
-      : row.secs;
-  const long = ticking && now - row.started > HINT_AFTER;
 
   return (
     <li className="flex flex-col">
@@ -218,30 +200,11 @@ function StepLine({ row, failed, running }: StepLineProps) {
         <Icon aria-label={label} className={`size-3.5 ${className}`} />
         <span>{stepName(row.step)}</span>
         {row.detail && <span className="text-ink-muted">{row.detail}</span>}
-        {secs !== null && (
-          <span className="ml-auto font-mono text-ink-muted">
-            {seconds(secs)}
-          </span>
-        )}
+        <StepTime row={row} ticking={ticking} failed={state === "failed"} />
       </span>
-      {long && hint(row) && (
-        <span className="pl-5.5 text-ink-muted">{hint(row)}</span>
-      )}
+      <StepHint row={row} ticking={ticking} />
     </li>
   );
-}
-
-/** `Date.now()`, kept current while `ticking`. */
-function useNow(ticking: boolean) {
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(timer);
-  }, [ticking]);
-
-  return now;
 }
 
 /** How a run that was stopped ended. */

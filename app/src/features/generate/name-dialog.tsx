@@ -51,7 +51,9 @@ interface NameFormProps {
 
 /** The name dialog's form, saving through the request around it. */
 function NameForm({ label, onSave, onSaved }: NameFormProps) {
+  // biome-ignore lint/plugin: the field writes the name and the submit reads it.
   const [name, setName] = useState(label?.name ?? "");
+  // biome-ignore lint/plugin: the field writes the note and the submit reads it.
   const [note, setNote] = useState(label?.note ?? "");
 
   return (
