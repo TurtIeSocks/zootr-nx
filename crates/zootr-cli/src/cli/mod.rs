@@ -24,7 +24,7 @@ use play::{
 use research::{
     census, chest_events, cutscenes, flags, flow, items, logic, logic_sample, logic_set,
 };
-use running::{ap_connect, dev, find, give, live, mem, set};
+use running::{ap_connect, click, dev, find, give, live, mem, set, take};
 use save::save_command;
 use seed::shuffle;
 use selftest::selftest;
@@ -256,6 +256,8 @@ pub fn run() -> Result<()> {
         Command::Quit { session } => quit_command(&session),
         Command::Live { grep, all, named } => live(&romfs()?, grep, all, named),
         Command::Give { actor, count } => give(&romfs()?, &actor, count),
+        Command::Take { actor } => take(&actor),
+        Command::Click { cell, down } => click(&romfs()?, &cell, down),
         Command::Set { name, value } => set(&romfs()?, &name, &value),
         Command::Dev(Dev::Find { kind, text, json }) => find(&romfs()?, kind, &text, json),
         Command::Dev(Dev::Running(cmd)) => {

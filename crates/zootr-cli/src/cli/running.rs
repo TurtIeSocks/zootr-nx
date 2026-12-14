@@ -143,6 +143,29 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn click(romfs: &Romfs, label: &str, down: bool) -> Result<()> {
+    use zootr::history::History;
+    use zootr::inventory::{Intent, Inventory, Pouch};
+    use zootr::settings::NewGame;
+
+    let inv = Inventory::new(romfs)?;
+    let settings = History::load()?.installed_entry()?.settings.clone();
+    let pouch = Pouch::load(romfs)?.seeded(&NewGame::from_settings(&settings, &[])?);
+    let at = (inv.cells().iter())
+        .position(|c| c.label == label)
+        .with_context(|| format!("no cell {label}"))?;
+    let intent = if down { Intent::Down } else { Intent::Up };
+    let view = crate::dev::Dev::new(attach(true)?)?.click(&inv, &pouch, at, intent)?;
+    println!("{label}: tier {}", view.cells[at].tier);
+    Ok(())
+}
+
+pub(super) fn take(actor: &str) -> Result<()> {
+    crate::dev::Dev::new(attach(true)?)?.take_item(actor)?;
+    println!("took {actor}, open the menu again to see it");
+    Ok(())
+}
+
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
     match live::set_named(romfs, name, value, attach) {
         Ok(set) => println!("{}", said(&set, false)?),

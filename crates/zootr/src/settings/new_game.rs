@@ -393,7 +393,13 @@ impl NewGame {
             barren_hints: number_of(&schema, settings, BARREN_HINTS) as usize,
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
-            give: presets::gives(&picked)?,
+            give: [
+                presets::gives(&picked)?,
+                (super::unshuffled(&toggles_on(settings)).iter())
+                    .map(|a| a.to_string())
+                    .collect(),
+            ]
+            .concat(),
             progress: [
                 presets::progress(&picked)?,
                 crate::carpenters::start::progress(gerudo_fortress),
@@ -442,87 +448,33 @@ fn choice_edits(
     .concat()
 }
 
-/// Every toggle that's on, by id, counting parents, and each setting's
-/// value as rules name it ([`value_word`]).
-pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
-    let schema = schema();
-    let settings = &super::with_picks(&schema, settings);
-    let on = (schema.iter())
-        .filter(|d| is_on(&schema, settings, &d.id))
-        .map(|d| d.id.clone());
-    let values = (schema.iter()).filter_map(|d| {
-        let value = match &d.kind {
-            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(&schema, settings, &d.id))],
-            Kind::Choice {
-                default, options, ..
-            } => (settings.get(&d.id))
-                .and_then(Value::as_str)
-                .filter(|v| options.iter().any(|o| o.id == *v))
-                .unwrap_or(default),
-            // Rules never read a number: the code that needs one reads it.
-            Kind::Inventory { .. } | Kind::Number { .. } => return None,
-        };
-        Some(value_word(&d.id, value))
-    });
-    on.chain(values).collect()
-}
-
-/// `on` with the default value word of every setting it names no value
-/// for. A new game from settings names them all; one built by hand (a
-/// test's) reads the defaults, as `shuffle-jump=off`, for the rest.
-pub(crate) fn valued(on: &BTreeSet<String>) -> BTreeSet<String> {
-    let id = |w: &str| w.split_once('=').map(|(id, _)| id.to_owned());
-    let named: BTreeSet<String> = on.iter().filter_map(|w| id(w)).collect();
-    let defaults = toggles_on(&Settings::new()).into_iter();
-    let missing = defaults.filter(|w| id(w).is_some_and(|i| !named.contains(&i)));
-    on.iter().cloned().chain(missing).collect()
-}
-
-/// A toggle's value words.
-pub(super) const ON: &str = "on";
-const OFF: &str = "off";
-
-/// How rules name setting `id` holding `value`: `id=value`, a choice's
-/// option or a toggle's `on` or `off`.
-pub(crate) fn value_word(id: &str, value: &str) -> String {
-    format!("{id}={value}")
-}
-
-/// Every word a rule may read after `setting:`: each toggle's id, and each
-/// setting's values ([`value_word`]).
-pub(crate) fn toggles() -> BTreeSet<String> {
-    let words = schema().into_iter().flat_map(|d| {
-        let values: Vec<String> = match &d.kind {
-            Kind::Toggle { .. } => {
-                vec![d.id.clone(), value_word(&d.id, ON), value_word(&d.id, OFF)]
-            }
-            Kind::Choice { options, .. } => {
-                (options.iter()).map(|o| value_word(&d.id, &o.id)).collect()
-            }
-            Kind::Inventory { .. } | Kind::Number { .. } => vec![],
-        };
-        values
-    });
-    words.collect()
-}
-
-/// Whether setting `id` is on: its own value or default, or its parent's.
-pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
-    schema.iter().find(|d| d.id == id).is_some_and(|d| {
-        let own = match d.kind {
-            Kind::Toggle { default } => {
-                settings.get(id).and_then(Value::as_bool).unwrap_or(default)
-            }
-            Kind::Choice { .. } | Kind::Inventory { .. } | Kind::Number { .. } => false,
-        };
-        own || d.parent.is_some_and(|p| is_on(schema, settings, p))
-            || super::forced(schema, settings).0.contains(&id)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What a new game with no ability shuffled is handed: each ability's
+    /// item, so Link lifts, swims and jumps as in the vanilla game.
+    fn unshuffled_abilities() -> Vec<String> {
+        [
+            crate::power_bracelet::BRACELET,
+            crate::bronze_scale::SCALE,
+            crate::rocs_feather::FEATHER,
+        ]
+        .map(|a| a.to_string())
+        .to_vec()
+    }
+
+    #[test]
+    fn a_shuffled_ability_is_found_not_handed_over() {
+        let on = |id: &str| Settings::from([(id.into(), true.into())]);
+        let game = NewGame::from_settings(&on(SHUFFLE_LIFT), &[]).unwrap();
+        assert!(
+            !game
+                .give
+                .contains(&crate::power_bracelet::BRACELET.to_string())
+        );
+        assert_eq!(game.give.len(), 2);
+    }
     use crate::cutscenes::played_set;
     use crate::known::flag;
     use crate::presets::ADULT_DEKU_TREE;
@@ -663,7 +615,7 @@ mod tests {
                 barren_hints: 0,
                 spawn: None,
                 fields: vec![],
-                give: vec![],
+                give: unshuffled_abilities(),
                 progress: vec![],
                 ints: vec![],
                 major: BTreeSet::new(),
@@ -737,7 +689,7 @@ mod tests {
         let played = played_set(crate::known::field::GANON_CASTLE_ADULT_FIELD_RAINBOW);
         assert_eq!(added, [played]);
         assert_eq!(game.bridge, Bridge::Open);
-        assert!(game.give.is_empty() && game.progress.is_empty());
+        assert!(game.give == unshuffled_abilities() && game.progress.is_empty());
         for quest in [
             crate::known::flow::ALL_SAGE,
             crate::known::flow::DEFEAT_GANON,
@@ -765,7 +717,7 @@ mod tests {
         assert!(added.contains(&format!("{tower}=true")));
         assert_eq!(added.len(), 15, "{added:?}");
         assert_eq!(game.trials, Trials::Done);
-        assert!(game.give.is_empty() && game.progress.is_empty());
+        assert!(game.give == unshuffled_abilities() && game.progress.is_empty());
         let quest = crate::known::flow::DEFEAT_GANON;
         assert!(!game.defaults.iter().any(|d| steps(d, quest)));
         let bridge = crate::known::field::GANON_CASTLE_ADULT_FIELD_RAINBOW;
@@ -944,9 +896,9 @@ mod tests {
         };
         let normal = game("normal");
         assert_eq!(normal.gerudo_fortress, GerudoFortress::Normal);
-        assert!(normal.progress.is_empty() && normal.give.is_empty());
+        assert!(normal.progress.is_empty() && normal.give == unshuffled_abilities());
         let fast = game("fast");
-        assert!(fast.progress.is_empty() && fast.give.is_empty());
+        assert!(fast.progress.is_empty() && fast.give == unshuffled_abilities());
         assert!(fast.on.contains(FORTRESS_FAST));
         let freed = game("freed");
         assert_eq!(

@@ -76,19 +76,16 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
-/// [`crate::magic::meter::copied_from`]'s, for Roc's Feather.
-pub fn copied_from(hash: u32) -> Option<u32> {
-    gamedata::is_get_copied_from(hash, NAME, LIKE.get())
-}
-
 /// Its rows: the Stone of Agony's, under its own name. The pouch row drops
 /// the Stone's deal, which had the Equipment page show the feather's cell
-/// only while Link held the Stone.
+/// only while Link held the Stone, and what the Stone wears: equipping
+/// the feather put the Stone on Link's head.
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;
     tables.name_itself(NAME)?;
     let plain = tables.plain_deal(&[NAME.to_owned()])?;
     ensure!(plain == 1, "{plain} feather pouch rows");
+    tables.wear_nothing(NAME)?;
     tables.show(NAME, LIKE, &model_name())
 }
 
@@ -154,6 +151,22 @@ mod tests {
         let deal = row.get(crate::known::field::POUCH_SPECIAL_DEAL.get());
         let deal = deal.unwrap().as_string().unwrap();
         assert_eq!(deal, crate::standins::PLAIN_DEAL);
+    }
+
+    /// Equipping the feather put the Stone of Agony on Link's head.
+    #[test]
+    fn the_feather_wears_nothing_of_the_stone_s() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut tables = Tables::load(&romfs).unwrap();
+        let stone = crate::standins::row(&tables.pouch, LIKE.get()).unwrap();
+        use crate::known::field::{ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT};
+        let worn = [ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT];
+        assert!(worn.iter().all(|k| stone.contains_key(k.get())));
+        rows(&mut tables).unwrap();
+        let row = crate::standins::row(&tables.pouch, NAME).unwrap();
+        assert!(worn.iter().all(|k| !row.contains_key(k.get())));
     }
 
     #[test]

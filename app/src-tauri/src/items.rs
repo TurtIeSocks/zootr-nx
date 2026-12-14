@@ -70,7 +70,7 @@ impl Grid {
     ) -> anyhow::Result<Self> {
         let gd = app.state::<Live>().gamedata(config)?;
         let romfs = romfs(config)?;
-        let mut inv = Inventory::new(&gd, &romfs)?;
+        let mut inv = Inventory::new(&romfs)?;
         let seed = tracked.and_then(|t| t.seed);
         let report = seed.map(|id| History::load()?.report(id)).transpose()?;
         let (spots, start) = report

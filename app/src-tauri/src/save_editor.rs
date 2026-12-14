@@ -12,6 +12,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
+use zootr::history::History;
 use zootr::inventory::{Intent, Inventory, Pouch};
 use zootr::save_editor::{
     self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged,
@@ -39,18 +40,19 @@ fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)>
     let grid = cached(&app.state::<Layout>().0, || {
         let romfs = romfs(&config)?;
         Ok(Grid {
-            inv: Inventory::new(&gd, &romfs)?,
+            inv: Inventory::new(&romfs)?,
             pouch: Pouch::load(&romfs)?,
         })
     })?;
     Ok((config, gd, grid))
 }
 
-/// What every view needs: GameData, the layout, and the slot opened with
-/// the pending edits.
+/// What every view needs: GameData, the layout, the pouch table as the
+/// save's seed deals it, and the slot opened with the pending edits.
 struct Ready {
     gd: Arc<GameData>,
     grid: Arc<Grid>,
+    pouch: Pouch,
     opened: Opened,
 }
 
@@ -66,7 +68,28 @@ fn folder(config: &Config, run: Option<&str>) -> anyhow::Result<PathBuf> {
 fn ready(app: &AppHandle, slot: u8, pending: &Pending, run: Option<&str>) -> anyhow::Result<Ready> {
     let (config, gd, grid) = loaded(app)?;
     let opened = editor::open(&gd, &folder(&config, run)?, slot, pending)?;
-    Ok(Ready { gd, grid, opened })
+    let pouch = dealt(&grid.pouch, run)?;
+    Ok(Ready {
+        gd,
+        grid,
+        pouch,
+        opened,
+    })
+}
+
+/// `pouch` as the seed a save plays deals it: run `run`'s seed, else the
+/// installed one, so what every new game of it holds shows held. With
+/// neither, the game's own table.
+fn dealt(pouch: &Pouch, run: Option<&str>) -> anyhow::Result<Pouch> {
+    let history = History::load()?;
+    let entry = match run {
+        Some(id) => (crate::runs::loaded()?.get(id)?.seed_id()).and_then(|s| history.get(s).ok()),
+        None => history.installed_entry().ok(),
+    };
+    match entry {
+        Some(e) => seeded(pouch, &e.settings),
+        None => Ok(pouch.clone()),
+    }
 }
 
 /// Every slot holding a save, newest first: run `run`'s, else the picked
@@ -111,7 +134,7 @@ pub(crate) async fn save_items(
 ) -> Res<ItemsView> {
     blocking(move || {
         let r = ready(&app, slot, &pending, run.as_deref())?;
-        Ok(editor::items(&r.gd, &r.grid.inv, &r.grid.pouch, &r.opened))
+        Ok(editor::items(&r.gd, &r.grid.inv, &r.pouch, &r.opened))
     })
     .await
 }
@@ -128,7 +151,8 @@ pub(crate) async fn save_stage(
 ) -> Res<Staged> {
     with_layout(app, move |config, gd, grid| {
         let dir = folder(config, run.as_deref())?;
-        editor::stage(gd, &grid.inv, &grid.pouch, &dir, slot, &pending)
+        let pouch = dealt(&grid.pouch, run.as_deref())?;
+        editor::stage(gd, &grid.inv, &pouch, &dir, slot, &pending)
     })
     .await
 }
@@ -146,7 +170,7 @@ pub(crate) async fn save_click(
 ) -> Res<Vec<Edit>> {
     blocking(move || {
         let r = ready(&app, slot, &pending, run.as_deref())?;
-        editor::click(&r.grid.inv, &r.grid.pouch, &r.opened, at as usize, intent)
+        editor::click(&r.grid.inv, &r.pouch, &r.opened, at as usize, intent)
     })
     .await
 }
@@ -157,7 +181,7 @@ pub(crate) async fn save_click(
 pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
     blocking(move || {
         let (_, _, grid) = loaded(&app)?;
-        crate::dev_panel::dev_game()?.items(&grid.inv, &grid.pouch)
+        crate::dev_panel::dev_game()?.items(&grid.inv, &dealt(&grid.pouch, None)?)
     })
     .await
 }
@@ -169,7 +193,8 @@ pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
 pub(crate) async fn dev_click(app: AppHandle, at: u32, intent: Intent) -> Res<ItemsView> {
     blocking(move || {
         let (_, _, grid) = loaded(&app)?;
-        crate::dev_panel::dev_game()?.click(&grid.inv, &grid.pouch, at as usize, intent)
+        let pouch = dealt(&grid.pouch, None)?;
+        crate::dev_panel::dev_game()?.click(&grid.inv, &pouch, at as usize, intent)
     })
     .await
 }

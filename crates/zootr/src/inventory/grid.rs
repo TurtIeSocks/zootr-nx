@@ -8,6 +8,12 @@ use crate::known::{Name, actor, field, item};
 /// gets it as hearts, never as a grid item. Drawn only with counts.
 pub(super) const CHECKS_ONLY: &Name = actor::OBJ_HEART_CONTAINER;
 
+/// A tier the game holds as an item of our own wherever the save has it,
+/// and that item: a shuffled Kokiri Wallet is our copy, and the game's own
+/// then holds no rupees.
+pub(super) const STAND_INS: [(&Name, &Name); 1] =
+    [(item::WALLET_SMALL, crate::starter_bags::WALLET)];
+
 /// One cell of the grid.
 pub(super) struct Slot {
     pub(super) section: Section,
@@ -64,6 +70,20 @@ const fn bottle(label: &'static str, tiers: &'static [&'static Name]) -> Slot {
 
 use Section::*;
 
+pub(super) const OCARINAS: &[&Name] = &[item::OCARINA_FAIRY, item::OCARINA_TIME];
+/// The strength line: the Power Bracelet lifts nothing by grade.
+pub(super) const STRENGTH: &[&Name] = &[
+    crate::power_bracelet::BRACELET,
+    actor::ARMOR_CHILD_GAUNTLET_GORON,
+    actor::ARMOR_ADULT_GAUNTLET_SILVER,
+    actor::ARMOR_ADULT_GAUNTLET_GOLD,
+];
+pub(super) const SCALES: &[&Name] = &[
+    crate::bronze_scale::SCALE,
+    item::SCALE_SILVER,
+    item::SCALE_GOLD,
+];
+
 /// The pause screen's order, row by row.
 #[rustfmt::skip]
 pub(super) const GRID: &[Slot] = &[
@@ -74,7 +94,7 @@ pub(super) const GRID: &[Slot] = &[
     slot(Inventory, "Fire Arrow", &[item::ARROW_FIRE]),
     slot(Inventory, "Din's Fire", &[item::DIN_FIRE]),
     ammo("Slingshot", &[actor::WEAPON_RANGE_SLING_SHOT], None, item::DEKU_SEED),
-    slot(Inventory, "Ocarina", &[item::OCARINA_FAIRY, item::OCARINA_TIME]),
+    slot(Inventory, "Ocarina", OCARINAS),
     ammo("Bombchus", &[item::BOMBCHU], None, item::BOMBCHU),
     slot(Inventory, "Hookshot", &[item::HOOKSHOT, item::LONGSHOT]),
     slot(Inventory, "Ice Arrow", &[item::ARROW_ICE]),
@@ -126,8 +146,8 @@ pub(super) const GRID: &[Slot] = &[
     slot(Equipment, "Iron Boots", &[actor::ARMOR_ADULT_HEAVY_BOOT]),
     slot(Equipment, "Hover Boots", &[actor::ARMOR_ADULT_HOVER_BOOT]),
     slot(Equipment, "Roc's Feather", &[crate::rocs_feather::FEATHER]),
-    slot(Upgrades, "Strength", &[crate::power_bracelet::BRACELET, actor::ARMOR_CHILD_GAUNTLET_GORON, actor::ARMOR_ADULT_GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_GOLD]),
-    slot(Upgrades, "Scale", &[crate::bronze_scale::SCALE, item::SCALE_SILVER, item::SCALE_GOLD]),
+    slot(Upgrades, "Strength", STRENGTH),
+    slot(Upgrades, "Scale", SCALES),
     slot(Upgrades, "Wallet", &[item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE]),
     slot(Upgrades, "Bomb Bag", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE]),
     slot(Upgrades, "Bombchu Bag", &[bombchu_bags::SMALL, bombchu_bags::MEDIUM, bombchu_bags::LARGE]),

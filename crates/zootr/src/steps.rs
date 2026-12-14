@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
 use zootr_hook::{
-    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, DEV_EVENT,
+    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
 
 use crate::checks::str_field;
@@ -203,6 +203,17 @@ pub(crate) fn when(
 
 /// The grant of the item the hook names, then the end. It's the starting
 /// items' own grant event, so no "You got" window.
+/// The game's own take of `ZootrActor`: its grant with `Num=-1`, as a
+/// mask sale takes the mask.
+fn take(flow: &mut Flowchart, template: &Flowchart) -> Result<u16> {
+    let at = grant(flow, template, false)?;
+    let EventKind::Action { params, .. } = &mut flow.events[at as usize].kind else {
+        unreachable!("grant pushes an action");
+    };
+    flows::set(params, flows::NUM, Value::Int(vec![-1]))?;
+    Ok(at)
+}
+
 fn grant(flow: &mut Flowchart, template: &Flowchart, equip: bool) -> Result<u16> {
     let (actor, params) = starting::grant_event(template)?;
     let params = starting::granting(
@@ -305,7 +316,9 @@ fn branch(
     // a flow reads is the one the steps already prove: a query's `BoolValue`.
     let plain = grant(flow, template, false)?;
     let equipped = grant(flow, template, true)?;
+    let take = take(flow, template)?;
     let give = when(flow, &asks, ARG_EQUIP, equipped, plain)?;
+    let give = when(flow, &asks, ARG_TAKE, take, give)?;
     let give = when(flow, &asks, ARG_GIVE, give, run)?;
     let notice = shows.branch(flow, |flow, name, yes, no| when(flow, &asks, name, yes, no))?;
     let head = when(flow, &asks, ARG_NOTICE, notice, give)?;
@@ -572,14 +585,25 @@ mod tests {
     }
 
     #[test]
-    fn a_dev_branch_grants_what_the_hook_names() {
+    fn a_dev_branch_grants_or_takes_what_the_hook_names() {
         let Some(romfs) = dev_dump() else { return };
         let (_, flow, _) = branched(&romfs);
-        let (_, [equip, _]) = asks(&flow, past_notice(&flow));
+        let (_, [item, _]) = asks(&flow, past_notice(&flow));
+        let (asked, [take, equip]) = asks(&flow, item);
+        assert_eq!(asked, argument("ZootrTake"));
         let (asked, [equipped, plain]) = asks(&flow, equip);
         assert_eq!(asked, argument("ZootrEquip"));
         let grants = running(&flow, flows::GRANT);
-        assert_eq!(grants.len(), 2, "no other grant joined the flow");
+        assert_eq!(grants.len(), 3, "no other grant joined the flow");
+        // The take is the plain grant with `Num=-1`, as a mask sale's.
+        assert!(grants.contains(&take));
+        assert_eq!(then(&flow, take), None, "a take ends the event");
+        assert_eq!(param(&flow, take, "Actor"), &argument("ZootrActor"));
+        assert_eq!(param(&flow, take, crate::flows::NUM), &Value::Int(vec![-1]));
+        assert_eq!(
+            param(&flow, take, field::IS_EQUIP_D_IRECT),
+            &Value::Bool(vec![false])
+        );
         for (at, equips) in [(equipped, true), (plain, false)] {
             assert!(grants.contains(&at));
             let EventKind::Action { next, .. } = &flow.events[at as usize].kind else {
@@ -618,8 +642,8 @@ mod tests {
             ["Rando_Dev", "ZootrChallenge", "ZootrStepName"]
         );
         assert_eq!(
-            [arg(ARG_GIVE), arg(ARG_ACTOR), arg(ARG_EQUIP)],
-            ["ZootrGive", "ZootrActor", "ZootrEquip"]
+            [arg(ARG_GIVE), arg(ARG_ACTOR), arg(ARG_TAKE), arg(ARG_EQUIP)],
+            ["ZootrGive", "ZootrActor", "ZootrTake", "ZootrEquip"]
         );
         assert_eq!(
             [ARG_NOTICE, zootr_hook::ARG_SUMMARY, zootr_hook::ARG_MIXED].map(arg),

@@ -54,7 +54,7 @@ fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let report = history.report(seed)?;
     let gd = app.state::<Live>().gamedata(&config)?;
     let checks = checked(&gd, &report.spots, &save)?;
-    let mut grid = Inventory::new(&gd, &romfs(&config)?)?;
+    let mut grid = Inventory::new(&romfs(&config)?)?;
     grid.load(inventory::in_save(&save));
     let marks = &history.get(seed)?.marks;
     let read = progress(&report.spots, checks.checked(), marks, &grid.cells(), &save);

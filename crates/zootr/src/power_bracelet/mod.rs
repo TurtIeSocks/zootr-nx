@@ -138,11 +138,6 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, WORN.get(), NAME)
 }
 
-/// [`crate::magic::meter::copied_from`]'s, for the Power Bracelet.
-pub fn copied_from(hash: u32) -> Option<u32> {
-    gamedata::is_get_copied_from(hash, NAME, WORN.get())
-}
-
 /// Its rows: the Goron Bracelet's, deal and all, with no lift grade.
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;

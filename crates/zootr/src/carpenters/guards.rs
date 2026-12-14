@@ -30,11 +30,19 @@ use crate::steps;
 /// What the Gerudo give.
 pub const CARD: &Name = item::TOKEN_GERUDO;
 /// The quest the guards read.
-const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
+pub const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
 /// The step past which the guards stand down.
 const STAND_DOWN: &str = super::CLEARED;
 /// The quest's first step, which the head carpenter's intro moves it to.
 const FIRST: &str = "Step01";
+/// The quest's steps before the guards stand down: a card held moves it
+/// on from any of them.
+pub const ON_WATCH: [&str; 3] = ["NotReady", "Ready", FIRST];
+/// The step the card moves the quest to.
+pub const STANDING_DOWN: &str = STAND_DOWN;
+/// The Haunted Wasteland's gate, which the fortress's own get of the card
+/// opens.
+pub const GATE: &Name = flag::GERUDO_PHANTOMDESERT_GATE;
 /// The head carpenter's flow, named for him.
 const HEAD_CARPENTER: &Name = actor::NPC_HYLIA_012_ADULT;
 /// The Banc folders the guards watch.

@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{BymlDoc, Romfs, Save, murmur3};
 use serde::{Deserialize, Serialize};
 
-use super::{GRID, Inventory, Slot};
+use super::{GRID, Inventory, STAND_INS, Slot};
 use crate::known::{Name, actor, field};
 use crate::rsdb::ROW_ID;
 use crate::savefile::Edit;
@@ -66,13 +66,14 @@ enum Cap {
 /// What the pouch table says about counts: each bag's group and the cap it
 /// gives, where each counted item's cap comes from, and the groups whose
 /// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
-/// and whether a new game lacks its Kokiri Wallet.
+/// whether a new game lacks its Kokiri Wallet, and what else it holds.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     bags: HashMap<String, (String, i32)>,
     caps: HashMap<String, Cap>,
     brings: HashMap<String, String>,
     no_wallet: bool,
+    holds: Vec<&'static Name>,
 }
 
 impl Pouch {
@@ -152,14 +153,50 @@ impl Pouch {
         self.brings.remove(group);
     }
 
-    /// A new game holds no Kokiri Wallet: it's in the pool.
+    /// A new game holds no Kokiri Wallet: it's in the pool, as our copy,
+    /// a wallet of the game's that holds what the Kokiri Wallet does.
     pub(crate) fn take_wallet(&mut self) {
         self.no_wallet = true;
+        let small = crate::known::item::WALLET_SMALL.get();
+        if let Some((group, _)) = self.bags.get(small).cloned() {
+            let copy = (group, crate::starter_bags::WALLET_CAP);
+            self.bags
+                .insert(crate::starter_bags::WALLET_NAME.to_owned(), copy);
+        }
     }
 
-    /// The Kokiri Wallet, if a new game holds it.
-    pub fn new_game_wallet(&self) -> Option<&'static Name> {
-        (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL)
+    /// A new game holds `actor`, an ability the seed doesn't shuffle.
+    pub(crate) fn hold(&mut self, actor: &'static Name) {
+        self.holds.push(actor);
+    }
+
+    /// Whether a seed with this pouch has `actor`, an item of our own
+    /// only some seeds add: the Bombchu Bags with their bags, our Kokiri
+    /// Wallet with the game's in the pool.
+    pub fn deals(&self, actor: &str) -> bool {
+        match actor {
+            a if crate::bombchu_bags::BAGS.contains(&a) => self.bag_cap(a).is_some(),
+            crate::starter_bags::WALLET_NAME => self.no_wallet,
+            _ => true,
+        }
+    }
+
+    /// What every new game holds: the Kokiri Wallet unless it's in the
+    /// pool, and the abilities the seed doesn't shuffle.
+    pub fn new_game_holds(&self) -> Vec<&'static Name> {
+        let wallet = (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL);
+        wallet
+            .into_iter()
+            .chain(self.holds.iter().copied())
+            .collect()
+    }
+
+    /// Whether `tiers`' first is held by every new game, so its cell never
+    /// goes to none.
+    pub(crate) fn floors(&self, tiers: &[&Name]) -> bool {
+        tiers
+            .first()
+            .is_some_and(|t| self.new_game_holds().contains(t))
     }
 
     /// The smallest bags a group's first ammo brings, which a new game
@@ -285,7 +322,11 @@ impl Inventory {
     /// flags, and the cap a bag names.
     pub fn cell_hashes(&self, pouch: &Pouch) -> Vec<Vec<u32>> {
         let grid = GRID.iter().map(|s| {
-            let actors = || s.tiers.iter().chain(&s.count);
+            let stand_ins = STAND_INS
+                .iter()
+                .filter(|(t, _)| s.tiers.contains(t))
+                .map(|(_, a)| a);
+            let actors = || s.tiers.iter().chain(&s.count).chain(stand_ins.clone());
             let keys: Vec<u32> = actors().filter_map(|a| self.keys.get(a).copied()).collect();
             let flags = keys.iter().filter_map(|k| self.owned.get(k).copied());
             let caps = actors()
@@ -294,12 +335,15 @@ impl Inventory {
             let more: Vec<u32> = flags.chain(caps).collect();
             [keys, more].concat()
         });
-        grid.chain(self.dungeons.iter().map(|k| k.key.into_iter().collect()))
+        let dungeons = self.dungeons.iter().map(|k| k.key.into_iter().collect());
+        (grid.chain(dungeons).enumerate())
+            .map(|(at, hashes): (usize, Vec<u32>)| [hashes, self.follow_hashes(at)].concat())
             .collect()
     }
 
     /// The edits a click on cell `at`, in [`Inventory::cells`]'s order,
-    /// makes to `save`, which the grid was last loaded from.
+    /// makes to `save`, which the grid was last loaded from, with what
+    /// they owe past the counts ([`Inventory::follows`]).
     pub fn edits(
         &self,
         pouch: &Pouch,
@@ -309,6 +353,7 @@ impl Inventory {
     ) -> Result<Vec<Edit>> {
         let mut out = self.cell_edits(pouch, save, at, intent)?;
         out.extend(self.owning(&out, intent));
+        out.extend(self.follows(at, &out));
         Ok(out)
     }
 
@@ -398,7 +443,7 @@ impl Inventory {
         slot: &Slot,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
-        let key = |a: &Name| self.keys[a];
+        let key = |a: &'static Name| self.keys[self.seat(a)];
         let n = slot.tiers.len();
         let next = match intent {
             Intent::Count(c) => {
@@ -408,6 +453,11 @@ impl Inventory {
                 let cap = pouch.cap(actor.get(), save).unwrap_or(i32::MAX);
                 return Ok(vec![Edit::new(key(actor), c.clamp(0, cap).to_string())]);
             }
+            Intent::Up if pouch.floors(slot.tiers) => self.tier(slot) % n + 1,
+            Intent::Down if pouch.floors(slot.tiers) => match self.tier(slot) {
+                0 | 1 => n,
+                t => t - 1,
+            },
             Intent::Up => (self.tier(slot) + 1) % (n + 1),
             Intent::Down => (self.tier(slot) + n) % (n + 1),
         };
@@ -426,6 +476,7 @@ impl Inventory {
             .tiers
             .iter()
             .enumerate()
+            .map(|(i, &a)| (i, self.seat(a)))
             .filter_map(|(i, a)| Some((i, a, pouch.bags.get(a.get())?)));
         let mut groups: HashMap<&str, (&str, i32)> = HashMap::new();
         for (i, a, (group, cap)) in bags {

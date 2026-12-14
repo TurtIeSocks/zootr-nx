@@ -8,39 +8,31 @@ use anyhow::Result;
 use ounce_formats::Save;
 
 use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, WORDS, word_of};
-use crate::bombchu_bags;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
 use crate::known::{Name, actor, field, item};
-use crate::magic::meter;
 use crate::save_editor::{self, ItemsView, LIFE, MAX_LIFE, Opened, RUPEES};
 use crate::savefile::{self, Edit};
 use crate::value;
 
 /// A new game's save, as far as the grid and the kept Status fields go:
-/// every value they read, at its GameData default, holding what every new
-/// game holds (`Pouch::new_game_wallet`). The Magic Meter's, which only a seed's GameData
-/// has, at the default of what it copies, and the Bombchu Bags' too where
-/// `pouch` has them.
+/// every value they read, at its default in the grid's GameData (ours
+/// included), holding what every new game holds (`Pouch::new_game_holds`).
+/// Of our own items only those `pouch` deals (`Pouch::deals`).
 fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
-    let chu_bags = pouch.bag_cap(bombchu_bags::BAGS[0]).is_some();
-    let copied = |hash| {
-        let bag = || chu_bags.then(|| bombchu_bags::copied_from(hash)).flatten();
-        (meter::copied_from(hash))
-            .or_else(|| crate::power_bracelet::copied_from(hash))
-            .or_else(|| crate::bronze_scale::copied_from(hash))
-            .or_else(|| crate::rocs_feather::copied_from(hash))
-            .or_else(bag)
-    };
+    let undealt: HashSet<u32> = (crate::known::ours())
+        .filter(|a| !pouch.deals(a))
+        .flat_map(|a| inv.hashes_of(a))
+        .collect();
+    let cells = (inv.cell_hashes(pouch).into_iter().flatten()).filter(|h| !undealt.contains(h));
+    let ours = inv.gamedata();
     let mut seen = HashSet::new();
-    let hashes = (inv.cell_hashes(pouch).into_iter().flatten()).chain([MAX_LIFE, LIFE, RUPEES]);
     let mut entries = Vec::new();
-    for hash in hashes.filter(|h| seen.insert(*h)) {
-        let from = match gd.kind(hash) {
-            Some(_) => hash,
-            None => copied(hash).unwrap_or(hash),
-        };
-        let (Some(kind), Some(entry)) = (gd.kind(from), gd.entry(from)) else {
+    for hash in cells
+        .chain([MAX_LIFE, LIFE, RUPEES])
+        .filter(|h| seen.insert(*h))
+    {
+        let (Some(kind), Some(entry)) = (ours.kind(hash), ours.entry(hash)) else {
             continue;
         };
         let Some(default) = entry.as_map()?.get(&**field::DEFAULT_VALUE) else {
@@ -57,10 +49,8 @@ fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
         entries.push((hash, kind, bytes));
     }
     let mut save = Save::build(&entries)?;
-    let always: Vec<(&Name, i32)> = pouch
-        .new_game_wallet()
+    let always: Vec<(&Name, i32)> = (pouch.new_game_holds().into_iter())
         .map(|a| (a, 1))
-        .into_iter()
         .collect();
     savefile::apply(gd, &mut save, &inv.holding(pouch, &always)?)?;
     Ok(save)
@@ -249,10 +239,20 @@ pub fn items(
     let mut view = save_editor::items(gd, inv, pouch, &opened);
     view.locked = (0..view.cells.len())
         .map(|at| {
-            let gives = |tiers: &Vec<u8>| tiers[at] > bare[at];
+            // Every new game holds a held line's first tier, a fresh save
+            // too: it locks to the setting naming it only when it's all the
+            // line has, and otherwise the tiers above it stay free.
+            let line = inventory::tiers_at(at);
+            let names = |words: &[String]| {
+                (WORDS.iter()).any(|(w, a)| line.contains(a) && words.iter().any(|x| x == w))
+            };
+            let gives = |i: &usize| match pouch.floors(line) {
+                true => line.len() == 1 && names(&given[*i]),
+                false => giving[*i][at] > bare[at],
+            };
             let keeps = |(with, without): &(Vec<u8>, Vec<u8>)| with[at] > without[at];
             let barred = || keeping.iter().position(keeps).map(|i| i + given.len());
-            (giving.iter().position(gives).or_else(barred)).map(|i| i as u32)
+            ((0..given.len()).find(gives).or_else(barred)).map(|i| i as u32)
         })
         .collect();
     view.bars = bars;
@@ -372,7 +372,7 @@ mod tests {
     fn layout() -> Option<(GameData, Inventory, Pouch)> {
         let romfs = crate::game::dev_dump()?;
         let gd = GameData::load(&romfs).unwrap();
-        let inv = Inventory::new(&gd, &romfs).unwrap();
+        let inv = Inventory::new(&romfs).unwrap();
         Some((gd, inv, Pouch::load(&romfs).unwrap()))
     }
 
@@ -539,6 +539,22 @@ mod tests {
         assert_eq!(adult, start(&[("adults-wallet", 1)]));
     }
 
+    #[test]
+    fn a_shuffled_kokiri_wallet_starts_empty_and_our_copy_holds_two_hundred() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let new_game = NewGame {
+            shuffle_kokiri_wallet: true,
+            ..Default::default()
+        };
+        let pouch = seeded(&pouch, new_game);
+        let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
+        let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
+        assert_eq!(view.cells[at].tier, 0);
+        assert_eq!(pouch.bag_cap(crate::starter_bags::WALLET_NAME), Some(200));
+    }
+
     /// The pouch table as a seed with `new_game` writes it.
     fn seeded(pouch: &Pouch, new_game: NewGame) -> Pouch {
         pouch.clone().seeded(&new_game)
@@ -654,6 +670,64 @@ mod tests {
             .position(|c| c.label == "Hookshot")
             .unwrap();
         assert_eq!(view.locked[hookshot], None);
+    }
+
+    /// A seed with every ability unshuffled: its pouch, and what its
+    /// settings give the grid.
+    fn unshuffled(pouch: &Pouch) -> (Pouch, Vec<Vec<String>>) {
+        let new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let given = crate::settings::ABILITIES.map(|(_, w, _)| vec![w.to_owned()]);
+        (pouch.clone().seeded(&new_game), given.to_vec())
+    }
+
+    #[test]
+    fn an_unshuffled_ability_shows_held_with_the_tiers_above_it_free() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let (pouch, given) = unshuffled(&pouch);
+        let view = items(&gd, &inv, &pouch, &Start::default(), &given, &[]).unwrap();
+        let cell = |label: &str| (view.cells.iter()).position(|c| c.label == label).unwrap();
+        for label in ["Strength", "Scale", "Wallet"] {
+            assert_eq!(view.cells[cell(label)].tier, 1, "{label}");
+            assert_eq!(view.locked[cell(label)], None, "{label}");
+        }
+        let feather = cell("Roc's Feather");
+        assert_eq!(view.cells[feather].tier, 1);
+        assert_eq!(view.locked[feather], Some(2));
+        let up = click(
+            &gd,
+            &inv,
+            &pouch,
+            &Start::default(),
+            cell("Strength"),
+            Intent::Up,
+        );
+        assert_eq!(up.unwrap(), start(&[("goron-bracelet", 1)]));
+        let down = click(
+            &gd,
+            &inv,
+            &pouch,
+            &Start::default(),
+            cell("Scale"),
+            Intent::Down,
+        );
+        assert_eq!(
+            down.unwrap(),
+            start(&[("golden-scale", 1), ("silver-scale", 1)])
+        );
+    }
+
+    #[test]
+    fn a_shuffled_ability_is_a_free_tier() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
+        let at = (view.cells.iter())
+            .position(|c| c.label == "Strength")
+            .unwrap();
+        assert_eq!((view.cells[at].tier, view.locked[at]), (0, None));
     }
 
     #[test]

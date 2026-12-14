@@ -5,10 +5,15 @@ use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
 
-use crate::inventory::{Intent, Inventory, Pouch};
-use crate::save_editor::{self, ItemsView};
+use ounce_formats::murmur3;
 
-use super::Dev;
+use crate::carpenters::guards;
+use crate::inventory::{Intent, Inventory, Move, Pouch};
+use crate::save_editor::{self, ItemsView};
+use crate::steps;
+
+use super::give::Grant;
+use super::{Dev, Request};
 use crate::live::{self, Memory};
 
 impl<M: Memory> Dev<M> {
@@ -19,7 +24,10 @@ impl<M: Memory> Dev<M> {
         Ok(save_editor::grid(&inv, pouch, &texts))
     }
 
-    /// Writes what a click on cell `at` changes, then reads the grid again.
+    /// Makes what a click on cell `at` changes, then reads the grid again:
+    /// each tier Link comes to own or loses through the game's own give or
+    /// take, so what follows from owning it follows, then the grid's writes
+    /// for the rest (counts, `IsGet`, a bag's cap, the lift grade).
     pub fn click(
         &self,
         inv: &Inventory,
@@ -28,11 +36,47 @@ impl<M: Memory> Dev<M> {
         intent: Intent,
     ) -> Result<ItemsView> {
         let (loaded, texts) = self.loaded(inv)?;
-        for edit in loaded.edits(pouch, &texts, at, intent)? {
+        let edits = loaded.edits(pouch, &texts, at, intent)?;
+        for change in loaded.moves(at, &edits) {
+            match change {
+                Move::Give(actor) => {
+                    self.grant(vec![Grant::Game(actor.get().into(), false)], false)?;
+                    if actor == guards::CARD {
+                        self.card_follows()?;
+                    }
+                }
+                Move::Take(actor) => self.take_item(actor.get())?,
+            }
+        }
+        for edit in edits {
             ensure!(edit.index == 0, "the grid wrote an array element");
             live::set(self.game(), self.global(), edit.hash, &edit.value)?;
         }
         self.items(inv, pouch)
+    }
+
+    /// Take one of `actor` from Link with the game's own take, and wait for
+    /// its event to end.
+    pub fn take_item(&self, actor: &str) -> Result<()> {
+        self.ask(&Request::Take(actor.into()))?;
+        self.settle()
+    }
+
+    /// What the fortress's own get of the card brings beside it, for a card
+    /// the grid gives: the guards' quest moved on while they're still on
+    /// watch, and the Haunted Wasteland's gate open. A take leaves both.
+    fn card_follows(&self) -> Result<()> {
+        let saved = self.value(&steps::saved(guards::CHALLENGE))?;
+        let at = u32::from_le_bytes(saved[..4].try_into()?);
+        if (guards::ON_WATCH.iter()).any(|s| murmur3(s.as_bytes()) == at) {
+            self.step(guards::CHALLENGE.get(), guards::STANDING_DOWN)?;
+        }
+        live::set(
+            self.game(),
+            self.global(),
+            murmur3(guards::GATE.as_bytes()),
+            "true",
+        )
     }
 
     /// `inv` filled from the game's values, and its String64s by hash.

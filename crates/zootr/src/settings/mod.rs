@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::cutscenes::{AREAS, Skips};
 use crate::entrances::Entrances;
 use crate::keys;
+use crate::known::Name;
 use crate::presets::{self, PRESETS};
 use crate::starting;
 
@@ -24,6 +25,7 @@ mod layout;
 mod new_game;
 mod schema;
 mod upgrade;
+mod words;
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
@@ -35,12 +37,12 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
-pub(crate) use new_game::{is_on, value_word};
-pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
 pub(crate) use upgrade::{OLD_PRESETS, dropped};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
+pub(crate) use words::{is_on, value_word};
+pub(crate) use words::{toggles, toggles_on, valued};
 
 /// Setting values by id. A missing id takes its default.
 pub type Settings = BTreeMap<String, Value>;
@@ -491,21 +493,48 @@ const GIVES: [(&str, &[&str]); 2] = [
     (FORTRESS_FREED, &["gerudo-card"]),
 ];
 
-/// `def`'s [`SettingDef::gives`], from [`GIVES`].
+/// The abilities a seed can shuffle, each with its item's start word and
+/// actor. Off, every new game holds the item, so the inventory panes show
+/// it held, the tiers above it free.
+pub(crate) const ABILITIES: [(&str, &str, &Name); 3] = [
+    (
+        SHUFFLE_LIFT,
+        "power-bracelet",
+        crate::power_bracelet::BRACELET,
+    ),
+    (SHUFFLE_SWIM, "bronze-scale", crate::bronze_scale::SCALE),
+    (SHUFFLE_JUMP, "rocs-feather", crate::rocs_feather::FEATHER),
+];
+
+/// The items of the abilities a seed whose setting words are `on`
+/// ([`toggles_on`]) leaves unshuffled.
+pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
+    (ABILITIES.iter())
+        .filter(|(id, ..)| on.contains(&value_word(id, words::OFF)))
+        .map(|&(.., actor)| actor)
+        .collect()
+}
+
+/// `def`'s [`SettingDef::gives`], from [`GIVES`] and [`ABILITIES`].
 fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
     let values: Vec<String> = match &def.kind {
-        Kind::Toggle { .. } => vec![new_game::ON.into()],
+        Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
         Kind::Choice { options, .. } => options.iter().map(|o| o.id.clone()).collect(),
         Kind::Inventory { .. } | Kind::Number { .. } => vec![],
     };
     let word = |value: &str| match def.kind {
-        Kind::Toggle { .. } => def.id.clone(),
+        Kind::Toggle { .. } if value == words::ON => def.id.clone(),
         _ => value_word(&def.id, value),
     };
+    let off = |(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![*w]);
+    let all: Vec<(String, Vec<&str>)> = (GIVES.iter())
+        .map(|(w, words)| (w.to_string(), words.to_vec()))
+        .chain(ABILITIES.iter().map(off))
+        .collect();
     (values.into_iter())
         .filter_map(|v| {
-            let (_, words) = GIVES.iter().find(|(w, _)| *w == word(&v))?;
-            Some((v, words.to_vec()))
+            let (_, words) = all.iter().find(|(w, _)| *w == word(&v))?;
+            Some((v, words.clone()))
         })
         .collect()
 }
@@ -557,19 +586,19 @@ mod tests {
     }
 
     #[test]
-    fn met_zelda_and_freed_carpenters_give_their_items_locked() {
+    fn settings_give_their_items_locked() {
         let gives = |id: &str| schema().into_iter().find(|d| d.id == id).unwrap().gives;
         let met = vec![("on".to_owned(), vec!["zeldas-letter"])];
         assert_eq!(gives(MET_ZELDA), met);
         let freed = vec![("freed".to_owned(), vec!["gerudo-card"])];
         assert_eq!(gives(GERUDO_FORTRESS), freed);
+        let lift = vec![("off".to_owned(), vec!["power-bracelet"])];
+        assert_eq!(gives(SHUFFLE_LIFT), lift);
         let given: usize = schema().iter().map(|d| d.gives.len()).sum();
-        assert_eq!(given, GIVES.len());
-        for (_, words) in GIVES {
-            assert!(
-                words.iter().all(|w| starting::parse(w).is_ok()),
-                "{words:?}"
-            );
+        assert_eq!(given, GIVES.len() + ABILITIES.len());
+        let words = GIVES.iter().flat_map(|(_, w)| w.iter());
+        for w in words.chain(ABILITIES.iter().map(|(_, w, _)| w)) {
+            assert!(starting::parse(w).is_ok(), "{w}");
         }
     }
 

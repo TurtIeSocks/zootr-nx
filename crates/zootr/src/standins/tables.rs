@@ -295,6 +295,27 @@ impl Tables {
         })
     }
 
+    /// `name`'s pouch row wears nothing: no equipment for either age and no
+    /// shortcut, so owning it is all it does.
+    pub(crate) fn wear_nothing(&mut self, name: &str) -> Result<()> {
+        let keys = [
+            field::ACTION_GUIDE_TYPE,
+            field::ADULT_EQUIPMENT,
+            field::CHILD_EQUIPMENT,
+        ];
+        let changed = self.edit_pouch(|row| {
+            let hit = row_id_of(row) == Some(name);
+            if hit {
+                for key in keys {
+                    row.remove(key.get());
+                }
+            }
+            hit
+        })?;
+        ensure!(changed == 1, "{name} has no pouch row");
+        Ok(())
+    }
+
     /// `name`'s pouch row takes `like`'s deal.
     pub(crate) fn take_deal(&mut self, name: &str, like: &str) -> Result<()> {
         let key = field::POUCH_SPECIAL_DEAL.get();

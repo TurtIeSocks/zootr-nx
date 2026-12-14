@@ -95,13 +95,6 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
-/// The dump's value a seed's GameData copies `hash` from, when `hash` is
-/// the meter's `IsGet`. Only a seed's GameData has the meter, so a new
-/// game built from the dump's takes the default of the one it copies.
-pub fn copied_from(hash: u32) -> Option<u32> {
-    gamedata::is_get_copied_from(hash, NAME, LIKE.get())
-}
-
 /// Its model, icon, pack and rows. Its pouch row is Doubled Magic's with
 /// the single meter and a plain deal: the deal is what makes a gift a
 /// gift (Improved Spin's wave rides on its own).

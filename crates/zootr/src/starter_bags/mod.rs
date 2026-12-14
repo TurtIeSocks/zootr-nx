@@ -15,9 +15,9 @@ use crate::text::{Copies, CopyLine, Says};
 
 mod wallet;
 pub use wallet::{
-    NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack, game_data as wallet_game_data,
-    name_label as wallet_label, rows as wallet_rows, take_in_opening as take_wallet,
-    write as wallet_write,
+    CAP as WALLET_CAP, NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack,
+    game_data as wallet_game_data, name_label as wallet_label, rows as wallet_rows,
+    take_in_opening as take_wallet, write as wallet_write,
 };
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
@@ -193,6 +193,9 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
     }
     if new_game.shuffle_kokiri_wallet {
         pouch.take_wallet();
+    }
+    for actor in crate::settings::unshuffled(&new_game.on) {
+        pouch.hold(actor);
     }
 }
 
