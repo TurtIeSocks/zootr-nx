@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import type { Row } from "@/bindings";
 import { type Edit, nameOf } from "@/lib/checks/rows";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { mark } from "@/stores/checks";
 import { openCheckText } from "@/stores/shell";
 
@@ -27,11 +27,11 @@ interface Action {
  * note, rename (a check with a flag), clear its mark (a marked one). Note
  * and Rename open the text dialog. */
 export function useActions(row: Row): Action[] {
-  const marking = useRequest();
+  const run = useRun();
 
   const edit = (e: Edit) => openCheckText(row.spot.hash, e);
   const setMark = (m: Parameters<typeof mark>[1]) =>
-    marking.run(() => mark(row.spot.hash, m));
+    run(() => mark(row.spot.hash, m));
   const name = nameOf(row);
 
   return [

@@ -12,7 +12,7 @@ import { SavedSets } from "@/components/saved-sets";
 import { call } from "@/lib/api";
 import { setAll, setPick } from "@/lib/colors";
 import { onMods } from "@/lib/mods";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { CatalogContext } from "@/routes/settings/colors/catalog-context";
@@ -73,7 +73,7 @@ const paintable = (palettes: PaletteView[]) =>
 
 /** Randomize, and the page's resets. */
 function Actions() {
-  const { run } = useRequest();
+  const run = useRun();
   const { palettes } = use(CatalogContext);
 
   const ids = paintable(palettes);

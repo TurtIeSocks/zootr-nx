@@ -2,7 +2,7 @@ import { FileSymlink } from "lucide-react";
 import { type At, commands } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 
 /** Props for {@link OpenAt}. */
 interface OpenAtProps {
@@ -40,7 +40,8 @@ function OpenButton({
   code: boolean;
   where: string;
 }) {
-  const request = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <Button
@@ -48,10 +49,8 @@ function OpenButton({
       variant="ghost"
       className="size-5 shrink-0"
       aria-label={`Open ${where}`}
-      disabled={request.busy}
-      onClick={() =>
-        request.run(() => call(commands.devOpen(at.path, at.line, code)))
-      }
+      disabled={busy}
+      onClick={() => run(() => call(commands.devOpen(at.path, at.line, code)))}
     >
       <FileSymlink className="size-3.5" />
     </Button>

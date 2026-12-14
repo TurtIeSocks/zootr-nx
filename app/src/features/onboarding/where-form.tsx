@@ -16,7 +16,7 @@ import {
   toTarget,
 } from "@/features/targets";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { saveConfig, useConfig } from "@/stores/config";
 import { START, useSetup } from "@/stores/setup";
 
@@ -134,7 +134,7 @@ function WhereField({ field }: { field: (typeof FIELDS)[number] }) {
 /** Back to the three ways to add a target. Waits while the step's request
  * runs, which it takes from the step. */
 function ChooseAnotherWay() {
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button
@@ -155,7 +155,8 @@ function ChooseAnotherWay() {
 function SkipCheck({ onSkip }: { onSkip: () => Promise<void> }) {
   const draft = useSetup((s) => s.where.draft);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <WhyButton
@@ -175,7 +176,8 @@ function CheckButton({ onCheck }: { onCheck: () => Promise<void> }) {
   const draft = useSetup((s) => s.where.draft);
   const added = useSetup((s) => s.where.added);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <WhyButton

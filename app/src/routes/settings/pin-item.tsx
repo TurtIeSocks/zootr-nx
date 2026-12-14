@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo } from "react";
 import type { PlandoCheck, PlandoOptions } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import { itemLabels, place, unplace } from "@/lib/plando";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { PlandoItemField } from "@/routes/settings/plando-item-field";
 import { useShell } from "@/stores/shell";
@@ -107,7 +107,7 @@ function PinButton({ items, current, onClick }: PinButtonProps) {
     return !items.get(item.trim())?.actor || item.trim() === current;
   });
 
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button variant="secondary" disabled={busy || disabled} onClick={onClick}>
@@ -118,7 +118,7 @@ function PinButton({ items, current, onClick }: PinButtonProps) {
 
 /** Takes the pin off. Subscribes to the request, which holds it off. */
 function UnpinButton({ onClick }: { onClick: () => void }) {
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button variant="ghost" disabled={busy} onClick={onClick}>

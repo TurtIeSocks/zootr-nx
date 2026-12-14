@@ -10,7 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { mark, useLive } from "@/stores/live";
 
@@ -73,7 +73,7 @@ interface MarkFormProps {
 /** The marker's text. Enter adds it; blank marks it "Mark". It mounts with
  * the popover, so each opening starts empty. */
 function MarkForm({ onDone }: MarkFormProps) {
-  const { run } = useRequest();
+  const run = useRun();
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

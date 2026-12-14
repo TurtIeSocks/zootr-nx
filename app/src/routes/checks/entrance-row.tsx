@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { TrProps } from "@/features/check-info";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { KINDS, targetName } from "@/routes/checks/doors";
@@ -73,10 +73,9 @@ export function EntranceRow({ door, ...tr }: DoorProps & TrProps) {
 function PickItems({ door }: DoorProps) {
   const doors = useChecks((s) => s.doors);
 
-  const picking = useRequest();
+  const run = useRun();
 
-  const choose = (target: string | null) =>
-    picking.run(() => pick(door.id, target));
+  const choose = (target: string | null) => run(() => pick(door.id, target));
   const items = (of: DoorRow[]) =>
     of.map((d) => (
       <DropdownMenuItem key={d.id} onSelect={() => choose(d.id)}>

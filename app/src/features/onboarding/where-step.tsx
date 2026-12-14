@@ -7,7 +7,7 @@ import { fill } from "@/features/onboarding/where";
 import { WhereForm } from "@/features/onboarding/where-form";
 import { BLANK, ImportDialog, toTarget } from "@/features/targets";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useSetup } from "@/stores/setup";
 
 /** What a folder that isn't recognized is told. */
@@ -46,7 +46,7 @@ function Choice({ icon: Icon, heading, text, onClick }: ChoiceProps) {
 
 /** The three ways to add a target. */
 function Choices() {
-  const { run } = useRequest();
+  const run = useRun();
 
   const folder = () =>
     run(async () => {

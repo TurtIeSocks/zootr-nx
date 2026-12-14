@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { count } from "@/lib/format";
 import { unplace } from "@/lib/plando";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { PlandoOptionsContext } from "@/routes/settings/plando-options-context";
 import { useSettingLabel } from "@/routes/settings/use-setting-label";
@@ -135,7 +135,7 @@ function NotDealt({ check }: { check: PlandoCheck | undefined }) {
  * off. */
 function RemovePin({ hash, label }: { hash: string; label: string }) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button

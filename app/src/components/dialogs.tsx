@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 
 /** Props for {@link BasicDialog}. */
 interface BasicDialogProps {
@@ -95,7 +95,7 @@ export function RequestForm({
   start,
   children,
 }: RequestFormProps) {
-  const { run } = useRequest();
+  const run = useRun();
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -122,7 +122,7 @@ function SubmitButton({
   disabled?: boolean;
   children: ReactNode;
 }) {
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button type="submit" disabled={busy || disabled}>

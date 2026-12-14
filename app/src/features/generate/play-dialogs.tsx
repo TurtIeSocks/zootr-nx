@@ -11,7 +11,7 @@ import {
   setAsk,
   startLaunch,
 } from "@/features/generate/use-play";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { generateRun, launchRun } from "@/stores/run-play";
 import { rebuild, useBuild, useSeeds } from "@/stores/seeds";
 
@@ -44,7 +44,7 @@ export function PlayDialogs({ row, owner }: PlayDialogsProps) {
 /** The question of settings changed since the seed. Subscribes to how many
  * its button or menu asked about. */
 function PendingAsk({ row, owner }: PlayDialogsProps) {
-  const { run } = useRequest();
+  const run = useRun();
 
   const at = askKey(row, owner);
 
@@ -64,7 +64,7 @@ function PendingAsk({ row, owner }: PlayDialogsProps) {
  * to the target its button or menu asked about and the target's build. */
 function RebuildAsk({ row, owner }: PlayDialogsProps) {
   const build = useBuild(row.run.target);
-  const { run } = useRequest();
+  const run = useRun();
 
   const at = askKey(row, owner);
 

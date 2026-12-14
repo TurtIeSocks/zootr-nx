@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import type { Pane } from "@/lib/drift";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
 
 /** Props for {@link PaneActions}. */
@@ -26,7 +26,7 @@ export function PaneActions({ pane, tip, onRandomize }: PaneActionsProps) {
 
 /** The pane's Randomize button. Subscribes to its request. */
 function PaneRandomize({ tip, onRandomize }: Omit<PaneActionsProps, "pane">) {
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Tip tip={tip}>

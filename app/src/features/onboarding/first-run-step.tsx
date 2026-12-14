@@ -4,7 +4,7 @@ import { Card } from "@/components/card";
 import { RequestError } from "@/components/request-error";
 import { WhyButton } from "@/components/why-button";
 import { RunFields, useTargetNames } from "@/features/runs";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { createRun } from "@/stores/runs";
 import { leaveSetup, useSetup } from "@/stores/setup";
 import { openSettings } from "@/stores/shell";
@@ -14,7 +14,7 @@ import { pickedTarget, resolveTarget } from "./first-run-target";
  * New Playthrough dialog's fields. It is Standard, with no choice. Create
  * makes it and opens its Randomizer pages. Call it inside a request. */
 export function FirstRunStep() {
-  const { run } = useRequest();
+  const run = useRun();
 
   const send = (e: FormEvent) => {
     e.preventDefault();
@@ -74,7 +74,7 @@ function FirstRunFields() {
 function CreateButton() {
   const chosen = useSetup((s) => s.run.target);
 
-  const { busy } = useRequest();
+  const busy = useBusy();
   const names = useTargetNames();
 
   const target = resolveTarget(names, chosen);

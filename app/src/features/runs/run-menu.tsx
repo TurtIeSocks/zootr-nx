@@ -27,7 +27,7 @@ import { NewRunDialog } from "@/features/runs/new-run-dialog";
 import { RestoreDialog } from "@/features/runs/restore-dialog";
 import { TargetDialog } from "@/features/runs/target-dialog";
 import { call, message } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { ScopeContext, scopeOf } from "@/lib/scope";
 import { toast } from "@/lib/toast";
@@ -206,7 +206,7 @@ function PlayItem({ row }: { row: RunRow }) {
   const click = usePlay(row, "menu");
   const why = usePlayBlocked(row);
 
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <DropdownMenuItem disabled={seedsBusy || busy || !!why} onSelect={click}>

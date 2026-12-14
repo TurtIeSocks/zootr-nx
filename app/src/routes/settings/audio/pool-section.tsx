@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Pool, PoolMode, TrackView } from "@/bindings";
 import { Segmented } from "@/components/ui/segmented";
 import { POOL_LABELS, poolMode, type ShownPool, setPool } from "@/lib/audio";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { TrackRow } from "@/routes/settings/audio/track-row";
 import type { usePlayer } from "@/routes/settings/audio/use-player";
@@ -79,7 +79,7 @@ interface ModeProps {
 function ModeSwitch({ pool }: ModeProps) {
   const mode = useDraft((s) => poolMode(s.config.audio, pool));
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Segmented
