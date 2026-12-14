@@ -11,9 +11,9 @@ import { StatusPanel } from "./status-panel";
 
 /** Props for {@link ItemsEditor}. */
 export interface ItemsEditorProps {
-  /** Where it is drawn, which its error is kept under. The Save page passes
-   * "save"; the settings' starting inventory is the default. */
-  place?: ItemsPlace;
+  /** Where it is drawn, which its error is kept under: "save" on the Save
+   * page, "settings" in the starting inventory. */
+  place: ItemsPlace;
   view: ItemsView;
   /** Takes a click on cell `at`. A throw shows above the grid. */
   onClick: (at: number, intent: Intent) => Promise<void>;
@@ -29,7 +29,7 @@ export interface ItemsEditorProps {
  * a tile goes up a tier, a right click or Backspace down. The Save page and the
  * settings' starting inventory both draw it. */
 export function ItemsEditor({
-  place = "settings",
+  place,
   view,
   onClick,
   onStatus,

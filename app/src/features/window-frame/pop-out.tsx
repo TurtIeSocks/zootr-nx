@@ -102,7 +102,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       onFocus={press}
       onBlur={leave}
     >
-      <Bar title={title} />
+      <Bar name={title} />
       <Edges />
       <Page>{children}</Page>
     </div>
@@ -127,12 +127,12 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 /** The bar on top, while the mode has one. Subscribes to whether it shows. */
-function Bar({ title }: { title: string }) {
+function Bar({ name }: { name: string }) {
   const bar = useBar();
 
   if (!bar) return null;
 
-  return <FloatBar title={title} />;
+  return <FloatBar title={name} />;
 }
 
 /** The resize edges, while the overlays are arranged. Subscribes to

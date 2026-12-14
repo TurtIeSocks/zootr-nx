@@ -68,7 +68,7 @@ export function AreaSearch({ place, state, level, onLevel }: AreaSearchProps) {
           state={state}
           id={id}
           input={input}
-          title={title}
+          name={title}
           at={at}
           setAt={setAt}
           onGo={go}
@@ -93,7 +93,7 @@ interface SearchInputProps {
   id: string;
   input: React.RefObject<HTMLInputElement | null>;
   /** The level shown, which the input names while it isn't searching. */
-  title: string;
+  name: string;
   at: number;
   setAt: Dispatch<SetStateAction<number>>;
   onGo: (area: Area | undefined) => void;
@@ -105,7 +105,7 @@ function SearchInput({
   state,
   id,
   input,
-  title,
+  name,
   at,
   setAt,
   onGo,
@@ -119,7 +119,7 @@ function SearchInput({
       type="search"
       aria-label="Find an area"
       aria-controls={`${id}-list`}
-      placeholder={open ? "Find an area" : title}
+      placeholder={open ? "Find an area" : name}
       value={query}
       onFocus={() => useShell.setPath(`pages.mapView.${place}.open`, true)}
       onBlur={() => {

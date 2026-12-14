@@ -150,6 +150,7 @@ function StartGrid({ def }: StartInventoryProps) {
     <div className="flex flex-col gap-1">
       <InventoryAllNone def={def} />
       <ItemsEditor
+        place="settings"
         view={view.data}
         locks={[...givers.map((g) => `From ${g.name}`), ...view.data.bars]}
         onClick={async (at: number, intent: Intent) => {
