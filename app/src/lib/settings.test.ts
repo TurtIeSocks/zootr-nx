@@ -403,12 +403,18 @@ test("a setting's value names what it gives the grid", () => {
       gives: [["freed", ["gerudo-card"]]],
     },
   );
-  const schema = [met, fort];
-  expect(startGivers(schema, {})).toEqual([]);
+  const lift = def("fake-lift", {
+    label: "Fake Lift",
+    gives: [["off", ["power-bracelet"]]],
+  });
+  const schema = [met, fort, lift];
+  const off = startGivers(schema, { "fake-lift": true });
+  expect(off).toEqual([]);
   const given = startGivers(schema, { "fake-met": true, "fake-fort": "freed" });
   expect(given.map((g) => [g.name, g.words])).toEqual([
     ["Met Fake", ["zeldas-letter"]],
     ["Fake Fort: Freed", ["gerudo-card"]],
+    ["Fake Lift: Off", ["power-bracelet"]],
   ]);
 });
 

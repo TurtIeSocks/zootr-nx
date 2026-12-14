@@ -285,17 +285,16 @@ export const startForcers = (schema: SettingDef[], settings: Settings) =>
 
 /** Each setting whose value gives items by its own path, not the start
  * inventory, with its name for the grid's lock ("Met Zelda", "Gerudo
- * Fortress: Freed") and the start words it gives. */
+ * Fortress: Freed", "Shuffle Lifting: Off") and the start words it gives. */
 export const startGivers = (schema: SettingDef[], settings: Settings) =>
   schema.flatMap((def) => {
     const pick = chosen(def, settings);
-    const value =
-      def.kind.type === "toggle"
-        ? isOn(def, settings, schema) && "on"
-        : pick?.id;
+    const on = isOn(def, settings, schema);
+    const value = def.kind.type === "toggle" ? (on ? "on" : "off") : pick?.id;
     const words = def.gives.find(([v]) => v === value)?.[1] ?? [];
     if (words.length === 0) return [];
-    const name = pick ? `${def.label}: ${pick.label}` : def.label;
+    const toggled = on ? def.label : `${def.label}: Off`;
+    const name = pick ? `${def.label}: ${pick.label}` : toggled;
     return [{ def, name, words }];
   });
 
