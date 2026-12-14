@@ -1,13 +1,15 @@
 // An `index.ts` is a folder's door: it re-exports, by name, what the folder
 // offers the rest of the app. At most one component, named for the folder.
 // A feature is what several routes show, so its door offers any number, and
-// so does the shell, the frame around the routes.
+// so does the shell, the frame around the routes. The bottom layers (`lib`,
+// `stores`) keep no folders, so an index there is only a file.
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   child,
   exportsOf,
   isComponentName,
   kids,
+  layer,
   pascal,
   place,
 } from "./lib/ast.js";
@@ -16,7 +18,7 @@ export const indexIsADoor = defineRule({
   query: ast("JS_MODULE"),
   run(module, ctx) {
     const { dir, base } = place(ctx.filePath);
-    if (base !== "index") return;
+    if (base !== "index" || layer(dir[0]) === 0) return;
     const error = (node, message) => registerDiagnostic(node, "error", message);
     const list = child(module, "JS_MODULE_ITEM_LIST");
     for (const item of list ? kids(list) : [])

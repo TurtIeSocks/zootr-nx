@@ -5,35 +5,44 @@ import { FEATURES, type Node, TREE } from "@/tree";
 
 const SRC = __dirname;
 const ROUTES = join(SRC, "routes");
-const TESTS = ["!**/*.test.ts", "!**/*.test.tsx"];
+/** What a rule held to the app's own code skips: the tests and their kit. */
+const TESTS = ["!**/*.test.ts", "!**/*.test.tsx", "!app/src/test/**"];
 
-/** Every node's folder, as its parts under `src/routes`. */
-function folders(
+/** Every node with its folder, as its parts under `src/routes`. */
+function nodes(
   children: Record<string, Node>,
   at: string[] = [],
-): string[][] {
+): { folder: string[]; node: Node }[] {
   return Object.entries(children).flatMap(([name, node]) => [
-    [...at, name],
-    ...folders(node.children ?? {}, [...at, name]),
+    { folder: [...at, name], node },
+    ...nodes(node.children ?? {}, [...at, name]),
   ]);
 }
 
-const FOLDERS = folders(TREE);
+const NODES = nodes(TREE);
+const FOLDERS = NODES.map((n) => n.folder);
 
-/** The folders inside one, by name. */
-const inside = (folder: string[]) =>
-  readdirSync(join(ROUTES, ...folder), { withFileTypes: true })
+/** The folders in `dir`, by name. */
+const dirs = (dir: string) =>
+  readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory())
     .map((e) => e.name);
 
-test("every node is a folder with an index", () => {
-  const missing = FOLDERS.filter(
-    (folder) => !existsSync(join(ROUTES, ...folder, "index.ts")),
-  ).map((folder) => folder.join("/"));
-  expect(missing).toEqual([]);
+test("every node is a folder with an index, and a group has none", () => {
+  const wrong = NODES.filter(
+    ({ folder, node }) =>
+      existsSync(join(ROUTES, ...folder, "index.ts")) ===
+      (node.kind === "group"),
+  ).map(({ folder }) => folder.join("/"));
+  expect(wrong).toEqual([]);
 });
 
-test("every feature in the zone is a folder with an index", () => {
+test("every folder under routes is in the tree", () => {
+  expect(dirs(ROUTES).sort()).toEqual(Object.keys(TREE).sort());
+});
+
+test("the features are the folders under features, each with an index", () => {
+  expect(dirs(join(SRC, "features")).sort()).toEqual([...FEATURES].sort());
   expect(
     FEATURES.filter(
       (name) => !existsSync(join(SRC, "features", name, "index.ts")),
@@ -44,7 +53,7 @@ test("every feature in the zone is a folder with an index", () => {
 test("a folder under a node is a node of its own, or shared", () => {
   const named = new Set(FOLDERS.map((folder) => folder.join("/")));
   const loose = FOLDERS.flatMap((folder) =>
-    inside(folder)
+    dirs(join(ROUTES, ...folder))
       .filter((name) => name !== "shared")
       .map((name) => [...folder, name].join("/"))
       .filter((path) => !named.has(path)),
@@ -83,27 +92,19 @@ interface Biome {
   overrides: { includes: string[]; linter?: { rules?: { style?: object } } }[];
 }
 
-test("the lint zone is the tree's routes and features", () => {
+test("the lint rules cover the whole app", () => {
   const biome = JSON.parse(
     readFileSync(join(SRC, "..", "..", "biome.json"), "utf8"),
   ) as Biome;
-  const zone = [
-    ...Object.keys(TREE).map((top) => `app/src/routes/${top}`),
-    ...FEATURES.map((name) => `app/src/features/${name}`),
-  ];
-  // A plugin is on for the whole app, or for the zone.
-  const zoned = biome.plugins.filter((p) => p.includes[0] !== "app/src/**");
-  expect(zoned.length).toBeGreaterThan(0);
-  for (const plugin of zoned)
-    expect(plugin.includes, plugin.path).toEqual([
-      ...zone.map((folder) => `${folder}/**`),
-      ...TESTS,
-    ]);
+  // No rule is held to a list of folders: each reads all of `app/src`, and
+  // one that skips anything skips the tests and their kit, no more.
+  for (const plugin of biome.plugins) {
+    const [first, ...skipped] = plugin.includes;
+    expect(first, plugin.path).toBe("app/src/**");
+    if (skipped.length > 0) expect(skipped, plugin.path).toEqual(TESTS);
+  }
   const cap = biome.overrides.find(
     (o) => "noExcessiveLinesPerFile" in (o.linter?.rules?.style ?? {}),
   );
-  expect(cap?.includes).toEqual([
-    ...zone.map((folder) => `${folder}/**/*.tsx`),
-    "!**/*.test.tsx",
-  ]);
+  expect(cap?.includes).toEqual(["app/src/**/*.tsx", "!**/*.test.tsx"]);
 });

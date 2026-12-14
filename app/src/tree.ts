@@ -1,5 +1,6 @@
-/** What a node is in the app. */
-export type Kind = "window" | "tab" | "pane" | "part";
+/** What a node is in the app. A group only holds other nodes: it has no
+ * page and no index of its own. */
+export type Kind = "window" | "tab" | "pane" | "part" | "group";
 
 /** A folder a person can name. */
 export interface Node {
@@ -13,7 +14,7 @@ export interface Node {
 /** The app's folders a person can name (a window, a tab, a pane, a named
  * part), keyed by folder name under `src/routes`. A folder's files are its
  * private pieces and aren't listed. A new folder goes here first:
- * `tree.test.ts` holds the folders and the lint zone to it. */
+ * `tree.test.ts` holds the folders under `src/routes` to it. */
 export const TREE = {
   dev: {
     label: "Dev",
@@ -45,9 +46,19 @@ export const TREE = {
       logs: { label: "Logs", kind: "pane" },
     },
   },
+  "pop-out": {
+    label: "Pop-out windows",
+    kind: "group",
+    children: {
+      "tracker-window": { label: "Tracker", kind: "window" },
+      "section-window": { label: "Tracker section", kind: "window" },
+      "map-window": { label: "Minimap", kind: "window" },
+      "drawer-window": { label: "Minimap drawer", kind: "window" },
+    },
+  },
 } as const satisfies Record<string, Node>;
 
-/** The features in the lint zone, by folder name under `src/features`: what
+/** The features, by folder name under `src/features`: what
  * more than one route shows. Nobody navigates to one, so it has no label
  * and no node. */
 export const FEATURES: readonly string[] = [
