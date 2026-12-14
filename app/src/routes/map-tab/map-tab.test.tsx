@@ -509,7 +509,7 @@ test("a dungeon whose map Link hasn't found loses its floors, once Show is Mappe
     );
   expect(floors().length).toBeGreaterThan(0);
   settings();
-  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  choose("Show", "Mapped");
   await screen.findByText("Map not found yet");
   expect(floors()).toEqual([]);
   expect(within(map).getByText("Link")).toBeTruthy();
@@ -518,9 +518,9 @@ test("a dungeon whose map Link hasn't found loses its floors, once Show is Mappe
 test("an area Link hasn't been to shows only once Show is Visited", async () => {
   await open();
   settings();
-  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  choose("Show", "Mapped");
   await waitFor(() => expect(screen.queryByText("Not visited yet")).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: "Visited" }));
+  choose("Show", "Visited");
   await screen.findByText("Not visited yet");
 });
 

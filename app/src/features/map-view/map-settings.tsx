@@ -4,7 +4,6 @@ import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
 import { OptionSelect } from "@/components/ui/option-select";
-import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ArrowColor } from "@/features/map-view/arrow-color";
@@ -108,7 +107,7 @@ function RevealOptions() {
   const dev = usePanel((s) => s.dev.on);
 
   return (
-    <Segmented
+    <OptionSelect
       full
       aria-label="Show"
       options={REVEALS}
