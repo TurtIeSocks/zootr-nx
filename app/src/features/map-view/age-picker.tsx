@@ -2,6 +2,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { GLASS } from "@/features/map-view/glass";
 import type { PickerProps } from "@/features/map-view/picker-props";
 import { areaOf, isDungeon } from "@/lib/map/levels";
+import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
 /** Auto, child or adult: an area's map for that age, and only the checks
@@ -19,7 +20,7 @@ export function AgePicker({ state, level, onLevel }: PickerProps) {
     <Segmented
       vertical
       aria-label="Age"
-      className={GLASS}
+      className={cn(GLASS, "rounded-sm")}
       options={[
         { id: "auto", label: "Auto" },
         { id: "0", label: "Child", disabled: !has(0) },
