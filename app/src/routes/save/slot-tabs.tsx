@@ -2,7 +2,11 @@ import { useMemo } from "react";
 import { commands, type FlagQuery, type Pending } from "@/bindings";
 import { Segmented } from "@/components/ui/segmented";
 import { call } from "@/lib/api";
-import { type SaveTab, usePending } from "@/lib/save/tabs";
+import {
+  type SaveTab,
+  usePendingEdits,
+  usePendingPresets,
+} from "@/lib/save/tabs";
 import { useLoad } from "@/lib/use-load";
 import { FlagsTab } from "@/routes/save/flags-tab";
 import { ItemsTab } from "@/routes/save/items-tab";
@@ -59,8 +63,12 @@ export function SlotTabs({ slot, version }: SlotTabsProps) {
 
 /** What a view of `slot` is read with, which follows the pending edits. */
 function useViewKey(slot: number, version: number): ViewKey {
-  const pending = usePending();
-  return useMemo(() => ({ slot, pending, version }), [slot, pending, version]);
+  const presets = usePendingPresets();
+  const edits = usePendingEdits();
+  return useMemo(
+    () => ({ slot, pending: { presets, edits }, version }),
+    [slot, presets, edits, version],
+  );
 }
 
 /** The slot's items, as it would be saved. */
