@@ -136,19 +136,6 @@ function useCheckHits(): Hit[] {
   );
 }
 
-/** Every hit, each source read and kept apart, so a change rebuilds only
- * its own source's hits and the rest keep theirs. */
-function useHits(): Hit[] {
-  const pageHits = usePageHits();
-  const settingHits = useSettingHits();
-  const actionHits = useActionHits();
-  const checkHits = useCheckHits();
-  return useMemo(
-    () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
-    [pageHits, settingHits, actionHits, checkHits],
-  );
-}
-
 const open = () => useShell.setPath("find", true);
 const close = () => useShell.setPath("find", false);
 
@@ -165,7 +152,16 @@ function FindDialog() {
   const [scope, setScope] = useState<PaletteGroup>();
   /** What a run that's still open says, by hit id. */
   const [said, setSaid] = useState<Record<string, string>>({});
-  const hits = useHits();
+  const pageHits = usePageHits();
+  const settingHits = useSettingHits();
+  const actionHits = useActionHits();
+  const checkHits = useCheckHits();
+  // Each source is kept apart, so a change rebuilds only its own hits and
+  // the rest keep theirs; the query and the scope draw this beside them.
+  const hits = useMemo(
+    () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
+    [pageHits, settingHits, actionHits, checkHits],
+  );
   const recent = useUi((s) => s.find.recent);
   // A scope with nothing typed lists its whole group.
   const found = query.trim()

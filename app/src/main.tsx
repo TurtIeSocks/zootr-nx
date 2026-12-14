@@ -13,7 +13,7 @@ import { DrawerWindow } from "@/routes/pop-out/drawer-window";
 import { MapWindow } from "@/routes/pop-out/map-window";
 import { SectionWindow } from "@/routes/pop-out/section-window";
 import { TrackerWindow } from "@/routes/pop-out/tracker-window";
-import { ReportDialog } from "@/shell/report-dialog";
+import { ReportDialog } from "@/shell";
 import { init, useUi } from "@/stores/ui";
 import "@/styles/globals.css";
 
