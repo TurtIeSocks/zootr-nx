@@ -846,7 +846,7 @@ export type ChecksState = {
 	stones: Stone[],
 	/**  The room's hints at its items in other worlds. */
 	elsewhere: Elsewhere[],
-	unreached: Unreached,
+	unreached: [string[], string[]],
 };
 
 export type Choice = {
@@ -2759,11 +2759,14 @@ export type Staged = {
 	count: number,
 };
 
-/**  Checks of a seed whose standing in logic changed. */
+/**
+ *  Checks of a seed whose standing in logic changed, and the maps out of
+ *  Link's reach now.
+ */
 export type StandingEvent = {
 	seed: number,
 	statuses: StatusOf[],
-	unreached: Unreached,
+	unreached: [string[], string[]],
 };
 
 /**  What logic counts Link as having before round 1. */
@@ -3116,13 +3119,6 @@ export type UiParts = {
 
 /**  The shared part changed, so every window follows it. */
 export type UiShared = Value;
-
-/**
- *  The game maps logic says Link can't get into with what he holds, for
- *  the child, then the adult ([`Standing::unreached`]). None with no
- *  logic.
- */
-export type Unreached = [string[], string[]];
 
 /**  Seeds this build can't read, kept for the build that can. */
 export type Unread = {

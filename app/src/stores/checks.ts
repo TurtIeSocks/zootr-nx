@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { dotPath } from "zustand-dot";
 import {
   type ChecksEvent,
+  type ChecksState,
   commands,
   type DoorRow,
   type Elsewhere,
@@ -11,7 +12,6 @@ import {
   type Row,
   type StandingEvent,
   type Stone,
-  type Unreached,
 } from "@/bindings";
 import { call, message } from "@/lib/api";
 import {
@@ -59,6 +59,9 @@ interface Checks {
   /** Why the last load failed. Rows already loaded stay on screen. */
   error?: string;
 }
+
+/** The game maps out of reach, the child's then the adult's. */
+type Unreached = ChecksState["unreached"];
 
 /** No maps out of reach: no logic to say. */
 const NONE_UNREACHED: Unreached = [[], []];
