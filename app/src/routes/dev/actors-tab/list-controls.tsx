@@ -1,43 +1,87 @@
-import { Eye, RefreshCw } from "lucide-react";
+import { ArrowDownUp, Eye, Locate, LocateFixed, RefreshCw } from "lucide-react";
 import { GhostIconButton } from "@/components/buttons/ghost";
 import { Tip } from "@/components/tip";
-import { SwitchField } from "@/components/toggle-field";
-import { SortMenu } from "@/routes/dev/actors-tab/sort-menu";
+import { Button } from "@/components/ui/button";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { type Choices, PickMenu } from "@/routes/dev/actors-tab/pick-menu";
 import { TeleportSpot } from "@/routes/dev/shared/actors";
-import { readLink } from "@/routes/dev/use-actors";
+import { takeLink } from "@/routes/dev/use-actors";
 import { readLive, showAll } from "@/routes/dev/use-live-actors";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
-/** Under the search: the side a warp lands on, then the order, Follow,
- * a read now, and showing every hidden actor. */
+/** Each order and what the menu calls it. */
+const ORDERS: Choices = [
+  { id: "distance", label: "Distance" },
+  { id: "az", label: "A–Z" },
+  { id: "visibility", label: "Visibility" },
+];
+
+/** Which placements show, and what the menu calls each. */
+const SHOWS: Choices = [
+  { id: "all", label: "All" },
+  { id: "loaded", label: "Loaded" },
+  { id: "hidden", label: "Hidden" },
+];
+
+/** Under the search: the side a warp lands on, then the order, which
+ * placements show, Follow and a read now. */
 export function ListControls() {
   return (
     <div className="flex items-center gap-2">
       <TeleportSpot />
       <div className="ml-auto flex items-center gap-1">
-        <SortMenu />
-        <FollowSwitch />
+        <PickMenu
+          path="dev.actors.sort"
+          what="Sort"
+          icon={ArrowDownUp}
+          choices={ORDERS}
+        />
+        <PickMenu path="dev.actors.show" what="Show" icon={Eye} choices={SHOWS}>
+          <ResetHidden />
+        </PickMenu>
+        <FollowButton />
         <RefreshButton />
-        <ShowAllButton />
       </div>
     </div>
   );
 }
 
-/** Reads the live actors and Link's place every few seconds while on,
- * kept between visits. */
-function FollowSwitch() {
-  const [follow, setFollow] = useUi.usePath("dev.actors.follow");
+/** Shows every actor the panel hid, on every map. Off while none is. */
+function ResetHidden() {
+  const none = useDev((s) => s.live.hidden.length === 0);
+
+  const can = useCanSend();
 
   return (
-    <SwitchField
-      id="actors-follow"
-      label="Follow"
-      labelClassName="text-xs"
-      checked={follow}
-      onChange={setFollow}
-    />
+    <DropdownMenuItem
+      disabled={!can || none}
+      onSelect={() => send("hide", "show every hidden actor", showAll)}
+    >
+      Reset Hidden
+    </DropdownMenuItem>
+  );
+}
+
+/** Reads the live actors and Link's place every few seconds while on,
+ * kept between visits: the map's Follow look, an icon alone. */
+function FollowButton() {
+  const follow = useUi((s) => s.dev.actors.follow);
+
+  const Icon = follow ? LocateFixed : Locate;
+
+  return (
+    <Tip tip={follow ? "Following Link. Click to stop" : "Follow Link"}>
+      <Button
+        size="icon-xs"
+        variant={follow ? "default" : "ghost"}
+        aria-label="Follow"
+        aria-pressed={follow}
+        onClick={() => useUi.setPath("dev.actors.follow", !follow)}
+      >
+        <Icon />
+      </Button>
+    </Tip>
   );
 }
 
@@ -51,28 +95,12 @@ function RefreshButton() {
       <GhostIconButton
         aria-label="Refresh"
         disabled={!ready}
-        onClick={() => void Promise.all([readLive(), readLink()])}
+        onClick={() => {
+          takeLink();
+          void readLive();
+        }}
       >
         <RefreshCw />
-      </GhostIconButton>
-    </Tip>
-  );
-}
-
-/** Shows every actor hidden, on every map. Off while none is. */
-function ShowAllButton() {
-  const none = useDev((s) => s.live.hidden.length === 0);
-
-  const can = useCanSend();
-
-  return (
-    <Tip tip="Show every hidden actor" wrap>
-      <GhostIconButton
-        aria-label="Show all"
-        disabled={!can || none}
-        onClick={() => send("hide", "show every hidden actor", showAll)}
-      >
-        <Eye />
       </GhostIconButton>
     </Tip>
   );

@@ -103,7 +103,14 @@ beforeEach(() => {
   useDev.setPath("live", { read: { status: "loading" }, at: 0, hidden: [] });
   useDev.setPath("game", { state: state("FakeHill_Child") });
   useDev.setPath("activity", { open: false, log: [], running: null });
-  useUi.setPath("dev.actors", { query: "", sort: "distance", follow: false });
+  useUi.setPath("dev.actors", {
+    query: "",
+    sort: "distance",
+    show: "all",
+    follow: false,
+  });
+  useDev.setPath("here", { map: "FakeHill_Child", at: [0, 0, 0] });
+  useDev.setPath("link", undefined);
   useUi.setPath("dev.stars.actors", []);
 });
 
@@ -200,27 +207,59 @@ test("an actor gone since the read says so and isn't listed hidden", async () =>
   expect(useDev.getPath("live.hidden")).toEqual([]);
 });
 
-test("Show all shows every hidden actor, on any map, and is off with none", async () => {
+/** Picks `label` in the menu whose button's name starts `menu`: a
+ * choice, or with `role` an action. */
+async function pickIn(menu: string, label: string, role = "menuitemradio") {
+  fireEvent.pointerDown(
+    screen.getByRole("button", { name: new RegExp(`^${menu}:`) }),
+    { button: 0, ctrlKey: false },
+  );
+  fireEvent.click(await screen.findByRole(role, { name: label }));
+}
+
+test("Show keeps Loaded, Hidden or All, and Reset Hidden shows every hidden actor", async () => {
+  useUi.setPath("dev.actors.show", "loaded");
   render(actorsTab);
   await ready();
-  const all = screen.getByRole("button", { name: "Show all" });
-  expect(all.hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "Show: Loaded" })).toBeTruthy();
+  // Obj_FakeAway isn't loaded.
+  expect(await rows()).toEqual([
+    "Obj_FakeRock1.5 m",
+    "Land_FakeIvyFakeIvy_0003.3 m",
+    "Land_FakeIvy#24.0 m",
+    "Npc_FakeWaiting6.0 m",
+  ]);
   for (const name of ["Obj_FakeRock", "Land_FakeIvy FakeIvy_000"]) {
     fireEvent.click(eye(name));
     await vi.waitFor(() =>
       expect(eye(name).getAttribute("aria-pressed")).toBe("true"),
     );
   }
+  await pickIn("Show", "Hidden");
+  expect(await rows()).toEqual([
+    "Obj_FakeRock1.5 m",
+    "Land_FakeIvyFakeIvy_0003.3 m",
+  ]);
+  await pickIn("Show", "All");
+  expect(await rows()).toHaveLength(5);
+  expect(useUi.getPath("dev.actors.show")).toBe("all");
+
   act(() =>
     useDev.setPath("live.hidden", (h) => [
       ...h,
       { hash: "9", actor: "Obj_FakeElse", label: null, map: "FakeLake_Child" },
     ]),
   );
-  fireEvent.click(all);
+  await pickIn("Show", "Reset Hidden", "menuitem");
   await vi.waitFor(() => expect(useDev.getPath("live.hidden")).toEqual([]));
   expect(devHide).toHaveBeenLastCalledWith(["1", "2"], false);
   expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("false");
+  fireEvent.pointerDown(screen.getByRole("button", { name: /^Show:/ }), {
+    button: 0,
+    ctrlKey: false,
+  });
+  const reset = await screen.findByRole("menuitem", { name: "Reset Hidden" });
+  expect(reset.hasAttribute("data-disabled")).toBe(true);
 });
 
 test("the search finds a placement by name, decimal hash or hex hash", async () => {
@@ -336,38 +375,44 @@ test("a re-hide gives up after its retries and stops once Link leaves", async ()
   expect(useDev.getPath("live.hidden")).toHaveLength(1);
 });
 
-test("the list opens with no distances, in A–Z, until Refresh reads where Link stands", async () => {
+test("the list opens with no distances, in A–Z, until Refresh takes where Link stands", async () => {
   render(actorsTab);
   await vi.waitFor(() =>
     expect(eye("Obj_FakeRock").hasAttribute("disabled")).toBe(false),
   );
-  expect(devLink).not.toHaveBeenCalled();
   expect((await rows())[0]).toBe("Land_FakeIvy#2");
   expect(screen.queryByText(/ m$/)).toBeNull();
+  // Link walks on: the list keeps its order until asked.
+  act(() => useDev.setPath("here", { map: "FakeHill_Child", at: [1, 0, 0] }));
+  expect(screen.queryByText(/ m$/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-  expect(await screen.findByText("1.5 m")).toBeTruthy();
-  expect(devLink).toHaveBeenCalledTimes(1);
-  expect((await rows())[0]).toBe("Obj_FakeRock1.5 m");
+  expect(await screen.findByText("0.5 m")).toBeTruthy();
+  expect((await rows())[0]).toBe("Obj_FakeRock0.5 m");
 });
 
-test("Follow reads the actors and Link again every few seconds, only while on, and keeps it", async () => {
+test("Follow reads the actors every few seconds and follows Link, only while on, and keeps it", async () => {
   vi.useFakeTimers();
   render(actorsTab);
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(1);
-  expect(devLink).not.toHaveBeenCalled();
+  expect(screen.queryByText(/ m$/)).toBeNull();
 
-  fireEvent.click(screen.getByRole("switch", { name: "Follow" }));
+  const follow = screen.getByRole("button", { name: "Follow" });
+  expect(follow.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(follow);
   expect(useUi.getPath("dev.actors.follow")).toBe(true);
+  expect(follow.getAttribute("aria-pressed")).toBe("true");
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(4);
-  expect(devLink.mock.calls.length).toBeGreaterThanOrEqual(4);
+  expect(screen.getByText("1.5 m")).toBeTruthy();
+  act(() => useDev.setPath("here", { map: "FakeHill_Child", at: [1, 0, 0] }));
+  expect(screen.getByText("0.5 m")).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("switch", { name: "Follow" }));
-  const links = devLink.mock.calls.length;
+  fireEvent.click(follow);
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(4);
-  expect(devLink).toHaveBeenCalledTimes(links);
+  act(() => useDev.setPath("here", { map: "FakeHill_Child", at: [0, 0, 0] }));
+  expect(screen.getByText("0.5 m")).toBeTruthy();
 });
 
 test("a read the game answered before a show can't undo it", async () => {

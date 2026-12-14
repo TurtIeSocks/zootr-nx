@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, type ElementType, Profiler } from "react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { Dev } from "@/routes/dev/dev";
+import { useUi } from "@/stores/ui";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
 
 /** How often each icon drew, by its name: a component's icon stands for
@@ -27,6 +28,9 @@ vi.mock(
 );
 
 fakeGame();
+
+// The fake game loads no live actor: show every placement.
+beforeEach(() => useUi.setPath("dev.actors.show", "all"));
 
 /** Runs `change`, then says how often each icon drew during it. */
 async function counted(change: () => unknown) {

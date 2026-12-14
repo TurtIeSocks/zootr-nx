@@ -67,6 +67,10 @@ export interface DevStars {
  * each one shows (hidden by us first). */
 export type ActorSort = "distance" | "az" | "visibility";
 
+/** Which of the map's placements the actor list shows: every one, those
+ * the game has loaded, or those the panel hid. */
+export type ActorShow = "all" | "loaded" | "hidden";
+
 /** Link's arrow on the pause map: its red. */
 export const LINK_RED = "#c62828";
 
@@ -208,7 +212,12 @@ export interface Ui {
     quest: { challenge: string; step: string };
     /** The actor list's search and order, and whether it reads again
      * every few seconds as Link moves. */
-    actors: { query: string; sort: ActorSort; follow: boolean };
+    actors: {
+      query: string;
+      sort: ActorSort;
+      show: ActorShow;
+      follow: boolean;
+    };
     /** The places starred, `MAP/SPOT`, in the order starred. */
     starred: string[];
     /** Everything else starred, in the order starred, kept whether or not
@@ -281,7 +290,7 @@ const INITIAL: Ui = {
     teleport: { places: "" },
     set: { name: "" },
     quest: { challenge: "", step: "" },
-    actors: { query: "", sort: "distance", follow: false },
+    actors: { query: "", sort: "distance", show: "loaded", follow: false },
     starred: [],
     stars: { actors: [], values: [], quests: [] },
     recent: { places: [], values: [] },

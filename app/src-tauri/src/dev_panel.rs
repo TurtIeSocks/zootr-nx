@@ -186,6 +186,13 @@ pub(crate) async fn dev_link() -> Res<[f32; 3]> {
     blocking(|| dev_game()?.link()).await
 }
 
+/// Warp Link to `at` on the map he's in, keeping his facing.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_warp_to(at: [f32; 3]) -> Res<String> {
+    blocking(move || Ok(dev_game()?.warp(at)?.into())).await
+}
+
 /// Warp Link to `spot` of a placed actor of the map he's in.
 #[tauri::command]
 #[specta::specta]

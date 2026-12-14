@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { Dev } from "@/routes/dev/dev";
 import { useUi } from "@/stores/ui";
 import { devActors, devWarp, game } from "@/test/dev-game";
@@ -12,6 +12,9 @@ vi.mock(
 );
 
 fakeGame();
+
+// The fake game loads no live actor: show every placement.
+beforeEach(() => useUi.setPath("dev.actors.show", "all"));
 
 test("Actors in Map says a placement's check first, the actor after it, and searches by it", async () => {
   devActors.mockImplementationOnce((_map: string) =>

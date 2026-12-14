@@ -4,10 +4,7 @@ import { call, message } from "@/lib/api";
 import { type ActorView, distance, sortRows } from "@/routes/dev/sort";
 import { matches, tag } from "@/routes/dev/tag";
 import { type LiveRead, useDev } from "@/stores/dev";
-import { useUi } from "@/stores/ui";
-
-/** How often Link's position is read while Follow is on. */
-export const LINK_EVERY_MS = 2000;
+import { type ActorShow, useUi } from "@/stores/ui";
 
 /** Reads the map's placements into the store, again when the map changes.
  * Call once, from the list that shows them. */
@@ -40,29 +37,21 @@ export function useMapReads() {
   }, [map]);
 }
 
-/** Reads where Link stands into the store, for the distances, with the
- * map he stood on: a read from a map he left measures nothing. Unknown
- * while a read fails. */
-export async function readLink(): Promise<void> {
-  const map = useDev.getPath("game.state.map");
-  if (!map) return;
-  const at = await call(commands.devLink()).catch(() => undefined);
-  useDev.setPath("link", at && { map, at });
-}
+/** Takes where Link stands now as the distances' place. */
+export const takeLink = () => useDev.setPath("link", useDev.getState().here);
 
-/** Reads where Link stands every {@link LINK_EVERY_MS} while Follow is
- * on. Otherwise only Refresh reads it: the list draws at once in A–Z and
- * gets its distances on demand. Call once, beside {@link useMapReads}. */
-export function useLinkReads() {
+/** While Follow is on, takes each new read of where Link stands as the
+ * distances' place. Otherwise only Refresh takes one: the list draws at
+ * once in A–Z and gets its distances on demand. Call once, beside
+ * {@link useMapReads}. */
+export function useFollowLink() {
   const follow = useUi((s) => s.dev.actors.follow);
-  const map = useDev((s) => s.game.state?.map);
 
   useEffect(() => {
-    if (!map || !follow) return;
-    void readLink();
-    const every = setInterval(() => void readLink(), LINK_EVERY_MS);
-    return () => clearInterval(every);
-  }, [follow, map]);
+    if (!follow) return;
+    takeLink();
+    return useDev.subscribePath("here", takeLink);
+  }, [follow]);
 }
 
 /** A placement as the list shows it: what tells it from its actor's other
@@ -92,8 +81,23 @@ const loadedOn = (read: LiveRead, map?: string) =>
       : [],
   );
 
+/** Whether a placement shows under `show`: every one, those loaded now,
+ * or those the panel hid (listed in `ours`, or marked so by the last
+ * read). */
+const shows = (
+  show: ActorShow,
+  hash: string,
+  near: DevNear | undefined,
+  ours: Set<string>,
+) =>
+  show === "all" ||
+  (show === "loaded"
+    ? near !== undefined
+    : near?.hidden === "ours" || ours.has(hash));
+
 /** The map's placements as the list shows them: those matching the
- * search, in the picked order. With `starred`, only the starred ones of
+ * search and the Show menu, in the picked order. Under Loaded it waits
+ * for the live read of this map. With `starred`, only the starred ones of
  * those, and stars are read only then. Tags count over every placement,
  * so a search keeps each one's `#n` and label. */
 export function useActorRows(starred: boolean): ActorView<ShownActor> {
@@ -102,6 +106,8 @@ export function useActorRows(starred: boolean): ActorView<ShownActor> {
   const live = useDev((s) => s.live.read);
   const query = useUi((s) => s.dev.actors.query);
   const sort = useUi((s) => s.dev.actors.sort);
+  const show = useUi((s) => s.dev.actors.show);
+  const hidden = useDev((s) => s.live.hidden);
   const linkMap = useDev((s) => s.link?.map);
   const linkAt = useDev((s) => s.link?.at);
   const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
@@ -111,10 +117,17 @@ export function useActorRows(starred: boolean): ActorView<ShownActor> {
 
   if (read.status !== "ok") return read;
 
+  if (show === "loaded" && live.status === "error") return live;
+
+  if (show === "loaded" && (live.status !== "ok" || live.map !== map))
+    return { status: "loading" };
+
   const loaded = loadedOn(live, map);
   const at = linkMap === map ? linkAt : undefined;
+  const ours = new Set(hidden.filter((h) => h.map === map).map((h) => h.hash));
   const rows = read.list
     .filter((p) => (stars?.includes(p.hash) ?? true) && matches(p, query))
+    .filter((p) => shows(show, p.hash, loaded.get(p.hash), ours))
     .map(
       (placed): ShownActor => ({
         placed,

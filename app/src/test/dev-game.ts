@@ -55,6 +55,7 @@ export const devActors = vi.fn((_map: string) =>
   ]),
 );
 export const devLink = vi.fn(() => ok([0, 0, 0]));
+export const devWarpTo = vi.fn((_at: number[]) => ok("warped"));
 /** The live actors the game reads: none until a test sets them. */
 export const devNearby = vi.fn(() => ok([] as DevNear[]));
 
@@ -220,6 +221,7 @@ export const bindings = {
     devTeleport: (p: string) => devTeleport(p),
     devActors: (m: string) => devActors(m),
     devLink: () => devLink(),
+    devWarpTo: (at: number[]) => devWarpTo(at),
     devWarp: (a: string, s: string) => devWarp(a, s),
     devNearby: () => devNearby(),
     devItems: () => devItems(),

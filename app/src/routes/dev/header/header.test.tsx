@@ -12,10 +12,14 @@ import { useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 import {
   devAge,
+  devLink,
   devSwitches,
   devTeleport,
   devTime,
+  devWarpTo,
+  err,
   game,
+  ok,
 } from "@/test/dev-game";
 import { fakeGame, renderReady } from "@/test/dev-window";
 import { shownItem, shownItems } from "@/test/native-menu";
@@ -147,4 +151,47 @@ test("with the game gone, the line says so", async () => {
   game.state = undefined;
   render(<Dev />);
   expect(await within(where()).findByText("Game not running")).toBeTruthy();
+});
+
+test("Link's place shows beside the clock, and a point typed there warps him", async () => {
+  await renderReady();
+  const spot = await within(where()).findByRole("button", {
+    name: "0.0 0.0 0.0",
+  });
+  fireEvent.click(spot);
+  const z = (await screen.findByRole("spinbutton", {
+    name: "Warp to z",
+  })) as HTMLInputElement;
+  expect(z.value).toBe("0.0");
+  fireEvent.change(z, { target: { value: "" } });
+  const warp = screen.getByRole("button", { name: "Warp" });
+  expect(warp.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(z, { target: { value: "12.5" } });
+  fireEvent.click(warp);
+  await waitFor(() => expect(devWarpTo).toHaveBeenCalledWith([0, 0, 12.5]));
+  expect((await screen.findByRole("status")).textContent).toBe("warped");
+});
+
+// Last: a failed read's wait outlives the test, in the store's module.
+test("Link's place isn't read while a request runs, nor for a while after the hook doesn't take a read", async () => {
+  vi.useFakeTimers();
+  try {
+    render(<Dev />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(devLink).toHaveBeenCalledTimes(1);
+    act(() => useDev.setPath("activity.running", { kind: "warp", what: "x" }));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(devLink).toHaveBeenCalledTimes(1);
+    act(() => useDev.setPath("activity.running", null));
+    devLink.mockImplementation(() => err("the hook didn't pick it up"));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(devLink).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(devLink).toHaveBeenCalledTimes(2);
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(devLink).toHaveBeenCalledTimes(3);
+  } finally {
+    devLink.mockImplementation(() => ok([0, 0, 0]));
+    vi.useRealTimers();
+  }
 });

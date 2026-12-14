@@ -7,7 +7,7 @@ import { LIST } from "@/routes/dev/styles";
 import {
   type ShownActor,
   useActorRows,
-  useLinkReads,
+  useFollowLink,
   useMapReads,
 } from "@/routes/dev/use-actors";
 import { useActorMapLabel } from "@/routes/dev/use-live-actors";
@@ -17,7 +17,7 @@ import { useUi } from "@/stores/ui";
  * Reads them, and where Link stands. */
 export function ActorList() {
   useMapReads();
-  useLinkReads();
+  useFollowLink();
 
   return (
     <>

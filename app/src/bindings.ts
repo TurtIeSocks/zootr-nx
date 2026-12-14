@@ -503,6 +503,8 @@ export const commands = {
 	devNearby: () => typedError<DevNear[], string>(__TAURI_INVOKE("dev_nearby")),
 	/**  Where Link stands, for sorting the map's placements by distance. */
 	devLink: () => typedError<[(number | null), (number | null), (number | null)], string>(__TAURI_INVOKE("dev_link")),
+	/**  Warp Link to `at` on the map he's in, keeping his facing. */
+	devWarpTo: (at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_warp_to", { at })),
 	/**
 	 *  Hide the live actors of these placements, or show them again. Answers
 	 *  the hashes that had one.

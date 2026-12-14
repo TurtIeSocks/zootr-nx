@@ -144,6 +144,7 @@ test("Give becomes Items, and Actors keeps All in Map's search and order", async
   expect(dev.actors).toEqual({
     query: "rock",
     sort: "distance",
+    show: "loaded",
     follow: false,
   });
   expect(dev.recent).toEqual({ places: ["X/Y"], values: [] });
