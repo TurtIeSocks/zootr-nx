@@ -5,13 +5,8 @@ import { MapFoot } from "@/features/map-view/map-foot";
 import { MapSvg } from "@/features/map-view/map-svg";
 import { unseenNote } from "@/features/map-view/unseen-note";
 import { useBack } from "@/features/map-view/use-back";
-import {
-  areaOf,
-  frameOf,
-  type Level,
-  picturesOf,
-  WORLD,
-} from "@/lib/map/levels";
+import { useHistory } from "@/features/map-view/use-history";
+import { areaOf, frameOf, type Level, picturesOf } from "@/lib/map/levels";
 import type { MapPlace } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -91,10 +86,11 @@ export function MapView({
 }: MapViewProps) {
   const background = useUi((s) => s.mapBackground);
 
+  const back = useHistory(place, state, level, onLevel);
+  useBack(back);
   const zoomBy = useRef<((k: number) => void) | null>(null);
 
   const area = areaOf(state, level);
-  const { age } = level;
   const unseen = !!area && !!hidden?.has(area.name);
   const pictures = unseen ? [] : picturesOf(state, level);
 
@@ -107,13 +103,6 @@ export function MapView({
       : area?.plan
         ? "No map art: its floor plan"
         : null;
-
-  const back = useMemo(
-    () => (area ? () => onLevel({ ...WORLD, age }) : undefined),
-    [area, age, onLevel],
-  );
-
-  useBack(back);
 
   // A new level tries its pictures afresh, and the map going forgets them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh

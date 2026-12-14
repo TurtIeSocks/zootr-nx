@@ -1,4 +1,4 @@
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { Globe, Minus, Plus } from "lucide-react";
 import { memo, type RefObject } from "react";
 import type { Area, MapState } from "@/bindings";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,10 @@ import {
 } from "@/components/ui/tooltip";
 import { AgePicker } from "@/features/map-view/age-picker";
 import { AreaSearch } from "@/features/map-view/area-search";
+import { BackButton } from "@/features/map-view/back-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
 import { RoomWarps } from "@/features/map-view/room-warps";
-import { type Box, isDungeon, type Level } from "@/lib/map/levels";
+import { type Box, isDungeon, type Level, WORLD } from "@/lib/map/levels";
 import { cn } from "@/lib/utils";
 import type { MapPlace } from "@/stores/moments-pages";
 
@@ -25,7 +26,7 @@ interface MapControlsProps {
   area: Area | undefined;
   /** The level's picture, none when there is no art for it. */
   frame: Box | null;
-  /** Goes back to the world map, none on it. */
+  /** Goes back a pane, none with nowhere to go. */
   back: (() => void) | undefined;
   /** Stacked over the map's top right corner. */
   corner?: React.ReactNode;
@@ -59,18 +60,20 @@ export const MapControls = memo(function MapControls({
     <>
       <AreaSearch place={place} state={state} level={level} onLevel={onLevel} />
       <Corner className="top-3 left-3">
-        <Tip tip="World map" side="right">
-          <Button
-            size="icon-sm"
-            variant="secondary"
-            className="shadow-md"
-            aria-label="Back to the world map"
-            disabled={!back}
-            onClick={back}
-          >
-            <ArrowLeft />
-          </Button>
-        </Tip>
+        <BackButton place={place} state={state} back={back} />
+        {area && (
+          <Tip tip="World map" side="right">
+            <Button
+              size="icon-sm"
+              variant="secondary"
+              className="shadow-md"
+              aria-label="World map"
+              onClick={() => onLevel({ ...WORLD, age })}
+            >
+              <Globe />
+            </Button>
+          </Tip>
+        )}
         {area && isDungeon(area) && <RoomWarps area={area} age={age} />}
       </Corner>
       {corner && <Corner className="top-3 right-3">{corner}</Corner>}

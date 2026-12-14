@@ -525,7 +525,7 @@ test("an area Link hasn't been to shows only once Show is Visited", async () => 
   await screen.findByText("Not visited yet");
 });
 
-test("the search opens an area, and the back arrow the world", async () => {
+test("the search opens an area, and back walks each pane shown to the world", async () => {
   await open();
   const search = screen.getByRole("searchbox", { name: "Find an area" });
   expect(search.getAttribute("placeholder")).toBe("Fake Field");
@@ -538,6 +538,8 @@ test("the search opens an area, and the back arrow the world", async () => {
   ).toEqual(["Fake KeepDungeon"]);
   fireEvent.keyDown(search, { key: "Enter" });
   await screen.findByRole("img", { name: "Map of Fake Keep" });
+  fireEvent.click(screen.getByRole("button", { name: "Back to Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
   fireEvent.click(
     screen.getByRole("button", { name: "Back to the world map" }),
   );
@@ -547,6 +549,15 @@ test("the search opens an area, and the back arrow the world", async () => {
       .getByRole("button", { name: "Back to the world map" })
       .hasAttribute("disabled"),
   ).toBe(true);
+  expect(screen.queryByRole("button", { name: "World map" })).toBeNull();
+});
+
+test("the globe goes straight to the world, and back returns from it", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "World map" }));
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Back to Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
 });
 
 test("a dungeon's floors stack highest first, and the buttons zoom", async () => {

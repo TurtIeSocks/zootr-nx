@@ -1,4 +1,5 @@
 import type { SaveEdit, SlotRow } from "@/bindings";
+import type { Level } from "@/lib/map/levels";
 
 /** A switch of save slots waiting on Discard: the slot asked for, the one
  * it leaves, and how many changes it drops. */
@@ -37,6 +38,8 @@ export interface MapViewMoments {
   open?: boolean;
   /** The pictures of the level that failed to load. */
   missing?: string[];
+  /** The panes shown before this one, oldest first, for back. */
+  back?: Level[];
 }
 
 /** Save's, the map view's, the items editor's, setup's and the targets' dialogs and drafts: state one part of a page writes and another reads, kept in
