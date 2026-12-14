@@ -1,5 +1,5 @@
 import { Check, Loader2 } from "lucide-react";
-import { type ReactNode, use, useState } from "react";
+import { type ReactNode, use, useEffect, useState } from "react";
 import { ArmedButton } from "@/components/armed-button";
 import { Card } from "@/components/card";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
@@ -19,7 +19,13 @@ import { type SetKinds, sameDraft, savedSets } from "@/lib/saved-sets";
 import { useScope } from "@/lib/scope";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { draftNow, useDraft } from "@/stores/draft";
-import { NameContext, SetNameContext, useOpenSet } from "./saved-sets-name";
+import { useShell } from "@/stores/shell";
+import {
+  NameContext,
+  SetNameContext,
+  setAsking,
+  useOpenSet,
+} from "./saved-sets-name";
 
 /** What a {@link SavedSets} card calls its sets and what they hold. */
 export interface SetWords {
@@ -50,20 +56,15 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A draft's saved sets: pick one to load it, or keep the draft under a
  * name. */
 export function SavedSets({ kind, id, words }: SavedSetsProps) {
-  /** The saved set waiting on the replace dialog. */
-  const [asking, setAsking] = useState<string | null>(null);
+  // The set waiting on the replace dialog is forgotten with the card.
+  useEffect(() => () => setAsking(kind), [kind]);
 
   return (
     <NameScope kind={kind}>
       <Card>
         <div className="p-4">
           <Field id={id} label={words.label} hint={words.hint}>
-            <SetSelect
-              kind={kind}
-              id={id}
-              words={words}
-              setAsking={setAsking}
-            />
+            <SetSelect kind={kind} id={id} words={words} />
             <div className="flex gap-2">
               <NameInput words={words} />
               <SaveButton kind={kind} />
@@ -72,12 +73,7 @@ export function SavedSets({ kind, id, words }: SavedSetsProps) {
             <SetNote kind={kind} words={words} />
           </Field>
         </div>
-        <ReplaceDialog
-          kind={kind}
-          words={words}
-          asking={asking}
-          setAsking={setAsking}
-        />
+        <ReplaceDialog kind={kind} words={words} />
       </Card>
     </NameScope>
   );
@@ -113,13 +109,10 @@ function SetSelect({
   kind,
   id,
   words,
-  setAsking,
-}: Pick<SavedSetsProps, "kind" | "id" | "words"> & {
-  setAsking: (name: string | null) => void;
-}) {
+}: Pick<SavedSetsProps, "kind" | "id" | "words">) {
   const { busy } = useRequest();
   const scope = useScope();
-  const open = useOpenSet(kind, setAsking);
+  const open = useOpenSet(kind);
 
   const sets = savedSets(kind);
 
@@ -133,7 +126,7 @@ function SetSelect({
       value={shown ?? ""}
       disabled={busy || names.length === 0}
       onValueChange={(n) =>
-        sets.unsaved(draftNow(scope)) ? setAsking(n) : open(n)
+        sets.unsaved(draftNow(scope)) ? setAsking(kind, n) : open(n)
       }
     >
       <SelectTrigger id={id} className="w-full">
@@ -265,17 +258,14 @@ function SetNote({ kind, words }: Pick<SavedSetsProps, "kind" | "words">) {
 }
 
 /** Asks whether to replace the unsaved draft with the set picked.
- * Subscribes to the draft's size. */
+ * Subscribes to the set asked about and the draft's size. */
 function ReplaceDialog({
   kind,
   words,
-  asking,
-  setAsking,
-}: Pick<SavedSetsProps, "kind" | "words"> & {
-  asking: string | null;
-  setAsking: (name: string | null) => void;
-}) {
-  const open = useOpenSet(kind, setAsking);
+}: Pick<SavedSetsProps, "kind" | "words">) {
+  const asking = useShell((s) => s.settings?.savedSets?.[kind]?.asking);
+
+  const open = useOpenSet(kind);
 
   const sets = savedSets(kind);
 
@@ -283,8 +273,8 @@ function ReplaceDialog({
 
   return (
     <BasicDialog
-      open={asking !== null}
-      onClose={() => setAsking(null)}
+      open={asking !== undefined}
+      onClose={() => setAsking(kind)}
       title={`Replace the Unsaved ${capital(words.unit)}s?`}
       description={`Loading ${asking} replaces the ${count(size, words.unit)} below. Save them first to keep them.`}
     >

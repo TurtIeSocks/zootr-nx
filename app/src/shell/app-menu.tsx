@@ -15,29 +15,34 @@ import { Item } from "@/shell/item";
 import { Restart } from "@/shell/restart";
 import { Wordmark } from "@/shell/wordmark";
 import { reportBug } from "@/stores/report";
+import { useShell } from "@/stores/shell";
 import { useUpdate } from "@/stores/update";
 
 /** The wordmark as the app's menu: updates and what's new, the theme, a
  * bug report and the source. A ready update dots it. */
 export function AppMenu() {
-  const [changelog, setChangelog] = useState(false);
-
   return (
     <>
-      <MenuPopover onChangelog={() => setChangelog(true)} />
-      <Changelog open={changelog} onOpenChange={setChangelog} />
+      <MenuPopover />
+      <WhatsNew />
     </>
   );
 }
 
-/** Props for {@link MenuPopover}. */
-interface MenuPopoverProps {
-  /** What's new was picked. */
-  onChangelog: () => void;
+/** What's new, as the menu opens it. Subscribes to whether it's open. */
+function WhatsNew() {
+  const open = useShell((s) => s.settings?.menu?.changelog ?? false);
+
+  return (
+    <Changelog
+      open={open}
+      onOpenChange={(next) => useShell.setPath("settings.menu.changelog", next)}
+    />
+  );
 }
 
 /** The wordmark button and the popover of the menu's items. */
-function MenuPopover({ onChangelog }: MenuPopoverProps) {
+function MenuPopover() {
   const [open, setOpen] = useState(false);
 
   const close = () => setOpen(false);
@@ -62,7 +67,7 @@ function MenuPopover({ onChangelog }: MenuPopoverProps) {
           icon={<Newspaper aria-hidden />}
           onClick={() => {
             close();
-            onChangelog();
+            useShell.setPath("settings.menu.changelog", true);
           }}
         >
           What's new

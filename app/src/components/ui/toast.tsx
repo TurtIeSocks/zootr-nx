@@ -41,13 +41,9 @@ export function Toaster() {
 
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
-  // biome-ignore lint/plugin/subscriptionLands: the toggle writes it and the details beside it read it
-  const [open, setOpen] = useState(false);
-
-  const { kind, text, step, fraction, action, onOpen, at } = item;
+  const { kind, onOpen } = item;
 
   const { Icon, className } = MARKS[kind];
-  const { said, details } = errorParts(text);
 
   return (
     <ToastPrimitive.Root
@@ -66,76 +62,7 @@ function ToastCard({ item }: { item: ToastItem }) {
       onClick={onOpen}
     >
       <Icon className={cn("mt-0.5 size-4 shrink-0", className)} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <ToastPrimitive.Description className="break-words">
-          {said}
-          {details && (
-            <button
-              type="button"
-              aria-expanded={open}
-              className="ml-1.5 cursor-pointer text-ink-muted underline underline-offset-2"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpen(!open);
-              }}
-            >
-              Details
-            </button>
-          )}
-        </ToastPrimitive.Description>
-        {details && open && (
-          <p className="max-h-40 select-text overflow-auto whitespace-pre-wrap break-words font-mono text-[11.5px] text-ink-muted">
-            {details}
-          </p>
-        )}
-        {step && <p className="text-ink-muted">{step}</p>}
-        {kind === "progress" && fraction !== undefined && (
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(fraction * 100)}
-            className="h-1 overflow-hidden rounded-full bg-surface-sunken"
-          >
-            <div
-              className="h-full bg-primary"
-              style={{ width: `${Math.round(fraction * 100)}%` }}
-            />
-          </div>
-        )}
-        {(action || kind === "error") && (
-          <div className="flex gap-3">
-            {action && (
-              <ToastAction
-                label={action.label}
-                stays={kind === "progress"}
-                run={() => {
-                  action.run();
-                  if (kind !== "progress") toast.dismiss(item.id);
-                }}
-              />
-            )}
-            {kind === "error" && (
-              <>
-                <ToastAction
-                  label="Show in Logs"
-                  run={() => {
-                    showInLogs(text, at);
-                    toast.dismiss(item.id);
-                  }}
-                />
-                <ToastAction
-                  label="Report a bug"
-                  run={() => {
-                    reportBug(text);
-                    toast.dismiss(item.id);
-                  }}
-                />
-              </>
-            )}
-          </div>
-        )}
-      </div>
+      <ToastBody item={item} />
       {kind !== "progress" && (
         <ToastPrimitive.Close
           aria-label="Dismiss"
@@ -146,6 +73,89 @@ function ToastCard({ item }: { item: ToastItem }) {
         </ToastPrimitive.Close>
       )}
     </ToastPrimitive.Root>
+  );
+}
+
+/** The words of a toast and what's under them: its details, step, progress
+ * and actions. Holds whether the details show. */
+function ToastBody({ item }: { item: ToastItem }) {
+  const [open, setOpen] = useState(false);
+
+  const { kind, text, step, fraction, action, at } = item;
+
+  const { said, details } = errorParts(text);
+
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <ToastPrimitive.Description className="break-words">
+        {said}
+        {details && (
+          <button
+            type="button"
+            aria-expanded={open}
+            className="ml-1.5 cursor-pointer text-ink-muted underline underline-offset-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(!open);
+            }}
+          >
+            Details
+          </button>
+        )}
+      </ToastPrimitive.Description>
+      {details && open && (
+        <p className="max-h-40 select-text overflow-auto whitespace-pre-wrap break-words font-mono text-[11.5px] text-ink-muted">
+          {details}
+        </p>
+      )}
+      {step && <p className="text-ink-muted">{step}</p>}
+      {kind === "progress" && fraction !== undefined && (
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(fraction * 100)}
+          className="h-1 overflow-hidden rounded-full bg-surface-sunken"
+        >
+          <div
+            className="h-full bg-primary"
+            style={{ width: `${Math.round(fraction * 100)}%` }}
+          />
+        </div>
+      )}
+      {(action || kind === "error") && (
+        <div className="flex gap-3">
+          {action && (
+            <ToastAction
+              label={action.label}
+              stays={kind === "progress"}
+              run={() => {
+                action.run();
+                if (kind !== "progress") toast.dismiss(item.id);
+              }}
+            />
+          )}
+          {kind === "error" && (
+            <>
+              <ToastAction
+                label="Show in Logs"
+                run={() => {
+                  showInLogs(text, at);
+                  toast.dismiss(item.id);
+                }}
+              />
+              <ToastAction
+                label="Report a bug"
+                run={() => {
+                  reportBug(text);
+                  toast.dismiss(item.id);
+                }}
+              />
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

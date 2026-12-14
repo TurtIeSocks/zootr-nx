@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { PaletteView, Picked } from "@/bindings";
-import { ModelFailed } from "./model-failed";
+import { ModelLoader } from "./model-loader";
 import { loadAlbedo, type Model, type Part, setAlbedo } from "./model-mesh";
 import type { Stage } from "./model-stage";
 import { Turntable } from "./turntable";
@@ -42,7 +42,7 @@ export function ModelView({ palette, picked, children }: ModelViewProps) {
           Drag to turn, scroll to zoom
         </span>
         <Turntable box={box} at={at} setModel={setModel} />
-        <ModelFailed palette={palette} at={at} setModel={setModel} />
+        <ModelLoader palette={palette} at={at} setModel={setModel} />
       </div>
       <ViewTabs palette={palette} />
     </div>

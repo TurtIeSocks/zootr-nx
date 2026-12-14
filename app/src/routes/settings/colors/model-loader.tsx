@@ -5,8 +5,8 @@ import { drop, loadModel, type Model } from "./model-mesh";
 import { type Stage, show } from "./model-stage";
 import { useView } from "./use-view";
 
-/** Props for {@link ModelFailed}. */
-interface ModelFailedProps {
+/** Props for {@link ModelLoader}. */
+interface ModelLoaderProps {
   /** The palette whose model loads. */
   palette: PaletteView;
   /** The stage the model is drawn into. */
@@ -17,7 +17,7 @@ interface ModelFailedProps {
 
 /** Loads the palette's model for its view into the stage, and says so when
  * it can't. */
-export function ModelFailed({ palette, at, setModel }: ModelFailedProps) {
+export function ModelLoader({ palette, at, setModel }: ModelLoaderProps) {
   const v = useView(palette);
 
   const [failed, setFailed] = useState(false);

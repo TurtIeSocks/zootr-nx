@@ -1,5 +1,5 @@
 import { FolderOpen } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { commands } from "@/bindings";
 import { ArmedButton } from "@/components/armed-button";
 import { GhostButton } from "@/components/buttons/ghost";
@@ -8,6 +8,7 @@ import { ReleaseCard, ReleaseLink } from "@/features/update";
 import { call, message } from "@/lib/api";
 import { RELEASES_REPO } from "@/lib/release";
 import { refresh } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 import { useUpdate } from "@/stores/update";
 
 /** Where every release is, for a build that heard of none. */
@@ -17,17 +18,23 @@ const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;
  * one is out, its folder, or setting it aside for a new one. Shown in
  * place of the app, which can't start without it. */
 export function HistoryRescue({ error }: { error: string }) {
-  const [failed, setFailed] = useState<string | null>(null);
-
   const act = (f: () => Promise<unknown>) => () => {
-    setFailed(null);
-    f().catch((e: unknown) => setFailed(message(e)));
+    useShell.setPath("settings.rescue.failed", undefined);
+    f().catch((e: unknown) =>
+      useShell.setPath("settings.rescue.failed", message(e)),
+    );
   };
   const reveal = act(() => call(commands.revealHistory()));
   const setAside = act(async () => {
     await call(commands.historySetAside());
     await refresh();
   });
+
+  // What failed is forgotten with the page.
+  useEffect(
+    () => () => useShell.setPath("settings.rescue.failed", undefined),
+    [],
+  );
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 px-6 py-12 text-sm">
@@ -55,7 +62,7 @@ export function HistoryRescue({ error }: { error: string }) {
         Setting it aside moves the history to a folder beside it and starts a
         new one. Nothing is deleted: a newer build can still read it there.
       </p>
-      {failed && <InlineError error={failed} />}
+      <RescueFailed />
     </div>
   );
 }
@@ -74,4 +81,11 @@ function Newest() {
       <ReleaseLink href={RELEASES}>Get the latest release</ReleaseLink>
     </p>
   );
+}
+
+/** Why the last way out failed, if it did. Subscribes to it. */
+function RescueFailed() {
+  const failed = useShell((s) => s.settings?.rescue?.failed);
+
+  return failed && <InlineError error={failed} />;
 }

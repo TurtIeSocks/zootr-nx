@@ -4,6 +4,7 @@ import { Card } from "@/components/card";
 import { SwitchField } from "@/components/toggle-field";
 import { call } from "@/lib/api";
 import { previewUrl } from "@/lib/colors";
+import { useShell } from "@/stores/shell";
 import { useLoadedImage } from "./use-loaded-image";
 
 /** Props for {@link HudPreview}. */
@@ -19,9 +20,6 @@ interface HudPreviewProps {
  * seed's own code and each layout color laid on as the game tints it.
  * Low health pulses the hearts, Using magic lights the meter's glow. */
 export function HudPreview({ palettes, picked }: HudPreviewProps) {
-  const [low, setLow] = useState(false);
-  const [magic, setMagic] = useState(false);
-
   const slots = (id: string) => {
     const palette = palettes.find((p) => p.id === id);
     return { palette, picked: palette ? picked(palette) : null };
@@ -36,6 +34,9 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
 
   const meter = slots("magic-meter");
 
+  // The switches start off again each time the preview is drawn.
+  useEffect(() => () => useShell.setPath("settings.colors.hud", undefined), []);
+
   return (
     <Card title="HUD" description="Every HUD palette at once, as picked">
       <div className="flex flex-col gap-3 p-4">
@@ -47,10 +48,10 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
           <HudHeader picked={slots("pause-backdrop").picked} text={text} />
           <div className="absolute top-[30%] left-3 flex flex-col gap-1">
             <div className="flex -space-x-1">
-              <Hearts picked={hearts.picked} pulse={low ? pulse : undefined} />
+              <Hearts picked={hearts.picked} pulse={pulse} />
             </div>
             <div className="relative h-2 w-28">
-              <MeterGlow picked={meter.picked} magic={magic} />
+              <MeterGlow picked={meter.picked} />
               <MeterFill picked={meter.picked} />
             </div>
           </div>
@@ -69,18 +70,8 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
           </div>
         </div>
         <div className="flex flex-wrap gap-4">
-          <SwitchField
-            id="hud-low"
-            label="Low health"
-            checked={low}
-            onChange={setLow}
-          />
-          <SwitchField
-            id="hud-magic"
-            label="Using magic"
-            checked={magic}
-            onChange={setMagic}
-          />
+          <HudSwitch field="low" id="hud-low" label="Low health" />
+          <HudSwitch field="magic" id="hud-magic" label="Using magic" />
         </div>
       </div>
     </Card>
@@ -91,6 +82,30 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
 interface SheetProps {
   /** The color of the palette it paints, or null for vanilla. */
   picked: Picked | null;
+}
+
+/** Props for {@link HudSwitch}. */
+interface HudSwitchProps {
+  /** Which of the preview's switches it is. */
+  field: "low" | "magic";
+  id: string;
+  label: string;
+}
+
+/** One of the preview's switches. Subscribes to whether it's on. */
+function HudSwitch({ field, id, label }: HudSwitchProps) {
+  const on = useShell((s) => s.settings?.colors?.hud?.[field] ?? false);
+
+  return (
+    <SwitchField
+      id={id}
+      label={label}
+      checked={on}
+      onChange={(next) =>
+        useShell.setPath(`settings.colors.hud.${field}`, next)
+      }
+    />
+  );
 }
 
 /** The pause menu's header, with its title. Loads the header's sheet. */
@@ -121,18 +136,7 @@ function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
     src ? (
       <span key={i} className="relative size-8">
         <img src={src} alt="" className="size-full" />
-        {pulse && (
-          <span
-            aria-hidden
-            className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
-            style={{
-              maskImage: `url("${src}")`,
-              maskSize: "contain",
-              WebkitMaskImage: `url("${src}")`,
-              background: pulse,
-            }}
-          />
-        )}
+        {pulse && <Pulse src={src} pulse={pulse} />}
       </span>
     ) : (
       <span key={i} className="size-8" />
@@ -140,8 +144,32 @@ function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
   );
 }
 
-/** The magic meter's glow, while magic is in use. Loads the glow's sheet. */
-function MeterGlow({ picked, magic }: SheetProps & { magic: boolean }) {
+/** A heart's pulse laid over it, while health is low. Subscribes to low
+ * health. */
+function Pulse({ src, pulse }: { src: string; pulse: string }) {
+  const low = useShell((s) => s.settings?.colors?.hud?.low ?? false);
+
+  return (
+    low && (
+      <span
+        aria-hidden
+        className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
+        style={{
+          maskImage: `url("${src}")`,
+          maskSize: "contain",
+          WebkitMaskImage: `url("${src}")`,
+          background: pulse,
+        }}
+      />
+    )
+  );
+}
+
+/** The magic meter's glow, while magic is in use. Loads the glow's sheet.
+ * Subscribes to whether it is. */
+function MeterGlow({ picked }: SheetProps) {
+  const magic = useShell((s) => s.settings?.colors?.hud?.magic ?? false);
+
   const glow = useSheet("magic-meter", 1, picked);
 
   if (!magic || !glow) return null;

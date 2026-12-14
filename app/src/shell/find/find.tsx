@@ -209,6 +209,7 @@ function FindDialog() {
 
   return (
     <Palette
+      where="find"
       label="Search"
       placeholder="Find a page, setting, seed, check or action"
       hint="Type to find a page, setting, seed, check or action"

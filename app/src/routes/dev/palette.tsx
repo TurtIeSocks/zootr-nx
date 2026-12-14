@@ -126,6 +126,7 @@ function PaletteDialog() {
 
   return (
     <SharedPalette
+      where="dev"
       label="Find anything"
       placeholder="Place, item, value or test"
       hint="Type to find a place, item, GameData name or test setup"

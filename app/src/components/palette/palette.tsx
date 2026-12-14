@@ -1,7 +1,9 @@
 import { Search, X } from "lucide-react";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { words as wordsOf } from "@/lib/matching";
 import { cn } from "@/lib/utils";
+import type { PaletteAt } from "@/stores/moments-settings";
+import { useShell } from "@/stores/shell";
 import { Group } from "./group";
 import { Keys } from "./keys";
 import type {
@@ -19,6 +21,9 @@ const NO_KEYS: PaletteKey[] = [];
 
 /** Props for {@link Palette}. */
 export interface PaletteProps<T extends PaletteItem> {
+  /** Which place draws it, a string literal: its highlight is kept in the
+   * shell store under it. */
+  where: PaletteAt;
   /** Names the dialog and its field. */
   label: string;
   placeholder: string;
@@ -71,6 +76,7 @@ function shownBy<T extends PaletteItem>(
  * esc or a click on the scrim closes. Each window fills it with its own
  * results. */
 export function Palette<T extends PaletteItem>({
+  where,
   label,
   placeholder,
   query,
@@ -92,9 +98,9 @@ export function Palette<T extends PaletteItem>({
   // The highlight starts again with each query or scope.
   const key = `${scope?.id ?? ""}\n${query}`;
 
-  // By id, so a hover's handler holds still while the results change under
-  // it, and the highlight follows its item.
-  const [sel, setSel] = useState<{ key: string; id?: string }>({ key });
+  const path = `settings.palette.${where}` as const;
+  /** The highlight as last set, read when a key or the results ask. */
+  const selNow = () => useShell.getState().settings?.palette?.[where];
 
   const shown = shownBy(
     scope ? [scope] : groups,
@@ -108,16 +114,23 @@ export function Palette<T extends PaletteItem>({
       0,
       flat.findIndex((i) => i.id === id),
     );
-  const at = sel.key === key ? indexOf(sel.id) : 0;
+  /** The result highlighted: the one set under this query and scope, else
+   * the top. */
+  const hitNow = () => {
+    const sel = selNow();
+    return flat[sel?.key === key ? indexOf(sel.id) : 0];
+  };
+
   // From the latest highlight, so presses faster than a render all count.
-  const step = (by: number) =>
-    setSel((s) => {
-      const from = s.key === key ? indexOf(s.id) : 0;
-      const to = Math.max(0, Math.min(from + by, flat.length - 1));
-      return { key, id: flat[to]?.id };
-    });
-  const hit = flat[at];
+  const step = (by: number) => {
+    const sel = selNow();
+    const from = sel?.key === key ? indexOf(sel.id) : 0;
+    const to = Math.max(0, Math.min(from + by, flat.length - 1));
+    const id = flat[to]?.id;
+    useShell.setPath(path, { key, id, hit: id });
+  };
   const onKeyDown = (e: React.KeyboardEvent) => {
+    const hit = hitNow();
     if (e.key === "ArrowDown") step(1);
     else if (e.key === "ArrowUp") step(-1);
     else if (e.key === "Enter") hit && onRun(hit);
@@ -127,9 +140,27 @@ export function Palette<T extends PaletteItem>({
     e.preventDefault();
   };
 
-  const hover = useCallback((item: T) => setSel({ key, id: item.id }), [key]);
+  // By id, so a hover's handler holds still while the results change under
+  // it, and the highlight follows its item.
+  const hover = useCallback(
+    (item: T) =>
+      useShell.setPath(path, {
+        key,
+        id: item.id,
+        hit: item.id,
+      }),
+    [key, path],
+  );
 
   const words = useMemo(() => wordsOf(query), [query]);
+
+  // Rows read which is highlighted, so the results drawn now settle it.
+  useLayoutEffect(() => {
+    const id = hitNow()?.id;
+    if (selNow()?.hit !== id) useShell.setPath(`${path}.hit`, id);
+  });
+  // The highlight is forgotten with the palette.
+  useEffect(() => () => useShell.setPath(path, undefined), [path]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the scrim closes on a click; Esc closes from the keyboard
@@ -184,7 +215,7 @@ export function Palette<T extends PaletteItem>({
                 key={s.group.id}
                 shown={s}
                 words={words}
-                active={hit}
+                where={where}
                 onHover={hover}
                 onRun={onRun}
                 onMore={onScope && (() => onScope(s.group))}

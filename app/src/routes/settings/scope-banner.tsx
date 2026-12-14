@@ -1,5 +1,5 @@
 import { Check, Copy, Gamepad2, Globe, Lock } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { GhostButton } from "@/components/buttons/ghost";
 import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { runOf, useScope } from "@/lib/scope";
 import { cn } from "@/lib/utils";
 import { draftNow, saveDraft } from "@/stores/draft";
 import { useRuns } from "@/stores/runs";
+import { useShell } from "@/stores/shell";
 
 /** Copies the draft of the run around the caller to the defaults: every
  * field a run keeps its own of. */
@@ -55,11 +56,17 @@ interface ScopeBannerProps {
 export function ScopeBanner({ editable }: ScopeBannerProps) {
   const copy = useRequestState({ inline: true });
 
-  const [asking, setAsking] = useState(false);
-
   const id = runOf(useScope());
 
   const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
+
+  const started = state === "started";
+
+  // The New playthrough dialog closes with the banner.
+  useEffect(
+    () => () => useShell.setPath("settings.scope.asking", undefined),
+    [],
+  );
 
   if (id === null) {
     return (
@@ -70,15 +77,16 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
     );
   }
 
-  const started = state === "started";
-
   if (started && !editable) {
     return (
       <>
         <Banner
           look="locked"
           action={
-            <Button variant="secondary" onClick={() => setAsking(true)}>
+            <Button
+              variant="secondary"
+              onClick={() => useShell.setPath("settings.scope.asking", true)}
+            >
               <Copy /> New playthrough with these
             </Button>
           }
@@ -89,11 +97,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
           </b>{" "}
           <RunName id={id} /> has started, so its seed can't change.
         </Banner>
-        <NewRunDialog
-          open={asking}
-          onClose={() => setAsking(false)}
-          from={id}
-        />
+        <AskNewRun from={id} />
       </>
     );
   }
@@ -128,6 +132,20 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
       </b>{" "}
       Your defaults stay as they are. {use}
     </Banner>
+  );
+}
+
+/** The dialog that starts a playthrough from the run's settings. Subscribes
+ * to whether it's open. */
+function AskNewRun({ from }: { from: string }) {
+  const asking = useShell((s) => s.settings?.scope?.asking ?? false);
+
+  return (
+    <NewRunDialog
+      open={asking}
+      onClose={() => useShell.setPath("settings.scope.asking", false)}
+      from={from}
+    />
   );
 }
 
