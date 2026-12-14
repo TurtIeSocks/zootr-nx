@@ -37,7 +37,9 @@ pub(super) fn route(
     }
     let seer = |f: usize| watch.seer(&graph, graph.centers[f]);
     let seen: Vec<bool> = match unseen {
-        true => (0..n).map(|f| graph.deep(graph.centers[f]) || seer(f).is_some()).collect(),
+        true => (0..n)
+            .map(|f| graph.deep(graph.centers[f]) || seer(f).is_some())
+            .collect(),
         false => vec![false; n],
     };
     let mut out: Vec<Vec<(usize, f32, String)>> = vec![vec![]; n];
