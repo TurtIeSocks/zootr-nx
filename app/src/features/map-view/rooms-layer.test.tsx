@@ -197,15 +197,42 @@ test("the layer outlines each part in the area's frame, named, and its links", a
     </PanelContext>,
   );
   await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
-  expect(container.querySelectorAll("[data-rooms] > path")).toHaveLength(2);
+  expect(container.querySelectorAll("[data-part]")).toHaveLength(2);
   await waitFor(() =>
-    expect(container.querySelectorAll("[data-room-links] > path")).toHaveLength(
-      2,
-    ),
+    expect(
+      container.querySelectorAll("[data-room-links] [data-via]"),
+    ).toHaveLength(2),
   );
   const up = container.querySelector('[data-via="walk"]');
   expect(up?.getAttribute("stroke-dasharray")).not.toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Part 0t, Fake Ledge" }));
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("a click on a part's floor or on a link opens a card, and its links stand out", async () => {
+  mock();
+  useUi.setState({ mapRooms: true });
+  const { container } = render(
+    <PanelContext value={panel(1)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
+  const floor = container.querySelector('[data-part="0:a"]');
+  if (!floor) throw new Error("no floor for part a");
+  fireEvent.click(floor);
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:a`);
+  const up = await screen.findByRole("button", { name: /to 0t$/ });
+  expect(up.getAttribute("opacity")).toBe("1");
+  fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 

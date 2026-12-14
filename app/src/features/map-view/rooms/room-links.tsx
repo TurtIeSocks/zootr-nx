@@ -1,8 +1,14 @@
 import { useId } from "react";
 import type { LinkLine, RoomShape } from "@/bindings";
 import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
-import { useRooms } from "@/features/map-view/rooms-data";
+import {
+  openPart,
+  partName,
+  roomOf,
+  useRooms,
+} from "@/features/map-view/rooms-data";
 import { xz } from "@/lib/map/levels";
+import { useChecks } from "@/stores/checks";
 
 /** Props for {@link RoomLinks}. */
 interface RoomLinksProps {
@@ -24,15 +30,26 @@ const said = (l: LinkLine) =>
     .filter(Boolean)
     .join("\n");
 
+/** How far a link's ends stop short of its labels, in pin radii. */
+const GAP = 1.6;
+
 /** Each link between two parts drawn, an arrow from one's label to the
  * other's, bowed to its right so a way back runs beside it. Its colour is
- * its way (walk, drop, climb…), dashed where it needs something. */
+ * its way (walk, drop, climb…), dashed where it needs something. While a
+ * part's card is open its own links stand out and the rest fade. A click
+ * opens the card of the part it leads into, where its need is edited. */
 export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
+  const picked = useChecks((s) => s.picked);
+
   const rooms = useRooms(map);
+
   const marker = useId();
 
   const links = rooms.status === "ok" ? rooms.data.links : [];
   const at = new Map(shapes.map((s) => [`${s.room}:${s.part}`, s.label]));
+  const focus = picked ? roomOf(picked) : null;
+  const mine = (room: number, part: string) =>
+    focus?.map === map && focus.room === room && focus.part === part;
 
   return (
     <g data-room-links>
@@ -40,10 +57,10 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
         <marker
           id={marker}
           viewBox="0 0 10 10"
-          refX={9}
+          refX={8}
           refY={5}
-          markerWidth={5}
-          markerHeight={5}
+          markerWidth={4}
+          markerHeight={4}
           orient="auto-start-reverse"
         >
           <path d="M0 0L10 5L0 10z" fill="context-stroke" />
@@ -54,25 +71,47 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
         const b = at.get(`${l.to}:${l.to_part}`);
         if (!a || !b || a === b) return null;
         const [[ax, az], [bx, bz]] = [xz({ at: a }), xz({ at: b })];
-        const bow = 0.12;
-        const cx = (ax + bx) / 2 - (bz - az) * bow;
-        const cz = (az + bz) / 2 + (bx - ax) * bow;
+        const long = Math.hypot(bx - ax, bz - az);
+        const cut = Math.min((r * GAP) / long, 0.3);
+        const [sx, sz] = [ax + (bx - ax) * cut, az + (bz - az) * cut];
+        const [ex, ez] = [bx - (bx - ax) * cut, bz - (bz - az) * cut];
+        const bow = 0.15;
+        const cx = (sx + ex) / 2 - (ez - sz) * bow;
+        const cz = (sz + ez) / 2 + (ex - sx) * bow;
+        const d = `M${sx} ${sz}Q${cx} ${cz} ${ex} ${ez}`;
+        const lit = mine(l.from_room, l.from) || mine(l.to, l.to_part);
+        const to = { map, room: l.to, part: l.to_part };
         return (
-          <path
+          // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
+          <g
             key={`${l.line.at.path}:${l.line.at.line}:${l.from_room}${l.from}>${l.to}${l.to_part}`}
-            data-via={l.via}
-            d={`M${ax} ${az}Q${cx} ${cz} ${bx} ${bz}`}
-            fill="none"
-            stroke={VIA_COLOR[l.via] ?? "var(--color-ink-muted)"}
-            strokeWidth={r * 0.12}
-            strokeDasharray={
-              l.line.needs === "always" ? undefined : `${r * 0.5} ${r * 0.3}`
-            }
-            markerEnd={`url(#${CSS.escape(marker)})`}
-            className="pointer-events-stroke"
+            role="button"
+            tabIndex={-1}
+            aria-label={`${l.line.what} from ${partName(l.from_room, l.from)} to ${partName(l.to, l.to_part)}`}
+            opacity={focus && !lit ? 0.15 : lit ? 1 : 0.7}
+            className="pointer-events-auto cursor-pointer"
+            onClick={() => openPart(to)}
           >
             <title>{said(l)}</title>
-          </path>
+            <path
+              d={d}
+              fill="none"
+              stroke="transparent"
+              strokeWidth={r * 0.8}
+            />
+            <path
+              data-via={l.via}
+              d={d}
+              fill="none"
+              stroke={VIA_COLOR[l.via] ?? "var(--color-ink-muted)"}
+              strokeWidth={r * (lit ? 0.32 : 0.2)}
+              strokeLinecap="round"
+              strokeDasharray={
+                l.line.needs === "always" ? undefined : `${r * 0.6} ${r * 0.35}`
+              }
+              markerEnd={`url(#${CSS.escape(marker)})`}
+            />
+          </g>
         );
       })}
     </g>

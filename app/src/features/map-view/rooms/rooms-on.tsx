@@ -1,9 +1,10 @@
 import { memo, useMemo } from "react";
 import type { RoomShape } from "@/bindings";
 import { KeyDoors } from "@/features/map-view/rooms/key-doors";
+import { RoomArea } from "@/features/map-view/rooms/room-area";
 import { RoomLabels } from "@/features/map-view/rooms/room-labels";
 import { RoomLinks } from "@/features/map-view/rooms/room-links";
-import { ringsPath, tint, useOutlines } from "@/features/map-view/rooms-data";
+import { ringsPath, useOutlines } from "@/features/map-view/rooms-data";
 import { type Box, inside, xz } from "@/lib/map/levels";
 
 /** Props for {@link RoomsOn}. */
@@ -22,7 +23,8 @@ const drawn = (shape: RoomShape, floor: string | null, frame: Box | null) =>
   shape.floor === floor &&
   (!frame || inside(frame, ...xz({ at: shape.label })));
 
-/** Map `map`'s parts on the floor shown: each outlined in its tint, then
+/** Map `map`'s parts on the floor shown: each outlined in its tint (a
+ * click opens its card), then
  * the links between them, the small-key doors and each part's label.
  * Memoized: the map redraws on every pan, which changes none of this. */
 export const RoomsOn = memo(function RoomsOn({
@@ -48,15 +50,13 @@ export const RoomsOn = memo(function RoomsOn({
   return (
     <g data-rooms className="pointer-events-none">
       {shapes.map((s) => (
-        <path
+        <RoomArea
           key={`${s.room}:${s.part}:${s.floor}`}
+          map={map}
+          room={s.room}
+          part={s.part}
           d={s.d}
-          fill={tint(s.room, s.part)}
-          fillOpacity={0.16}
-          fillRule="evenodd"
-          stroke={tint(s.room, s.part)}
-          strokeWidth={r * 0.1}
-          strokeLinejoin="round"
+          r={r}
         />
       ))}
       <RoomLinks map={map} shapes={shapes} r={r} />

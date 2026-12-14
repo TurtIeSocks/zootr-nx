@@ -9,6 +9,7 @@ import {
 import { type PanelState, usePanel } from "@/features/map-view/panel-store";
 import { call } from "@/lib/api";
 import { type Loaded, useLoad } from "@/lib/use-load";
+import { useChecks } from "@/stores/checks";
 
 /** A part of a room on a map, as a pick names it: `room:<map>#<room>:<part>`. */
 export interface RoomAt {
@@ -22,6 +23,10 @@ const PREFIX = "room:";
 /** The pick that opens part `part` of room `room` on `map`'s card. */
 export const roomKey = ({ map, room, part }: RoomAt) =>
   `${PREFIX}${map}#${room}:${part}`;
+
+/** Opens part `at`'s card. */
+export const openPart = (at: RoomAt) =>
+  useChecks.setPath("picked", roomKey(at));
 
 /** The part a pick names, or null for a pick of a check or a stone. */
 export function roomOf(picked: string): RoomAt | null {

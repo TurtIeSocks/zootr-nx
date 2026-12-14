@@ -67,10 +67,15 @@ pub fn outlines(
     let rooms = rooms_on(book, map);
     let floor = |y: f32| floors.map(|f| f.at(y));
     let parts = labels(romfs, &level, &graph, &rooms)?;
+    // A room's floor as the game's map shows it: its height's, kept within
+    // the floors the room's map lists, so a stair or a pit's lip stays with
+    // its room rather than drawing on the floor above or below.
     let groups: Vec<Option<Group>> = (parts.iter().enumerate())
         .map(|(f, part)| {
             let (room, key) = (*part)?;
-            Some((room, key.to_string(), floor(graph.centers[f][1])))
+            let y = graph.centers[f][1];
+            let floor = floors.map(|fl| fl.shown(room as i32, y));
+            Some((room, key.to_string(), floor))
         })
         .collect();
     let mut faces: BTreeMap<Group, Vec<usize>> = BTreeMap::new();
@@ -313,5 +318,12 @@ mod tests {
         assert_eq!(temple.doors.len(), 5, "its small-key doors");
         assert!(temple.shapes.iter().all(|s| s.floor.is_some()));
         assert!(temple.shapes.iter().any(|s| s.room > 1));
+        // Room 15 stands on B1. By height alone its high ground drew it on
+        // 1F too.
+        let fifteen: Vec<_> = (temple.shapes.iter())
+            .filter(|s| s.room == 15)
+            .map(|s| s.floor.as_deref())
+            .collect();
+        assert_eq!(fifteen, [Some("B1")], "kept to its own floors");
     }
 }
