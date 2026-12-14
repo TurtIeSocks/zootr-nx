@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { commands, type SaveEdit } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { linkClass } from "@/components/styles";
@@ -11,6 +11,7 @@ import { useRequest } from "@/lib/request";
 import { discard, usePendingCount } from "@/lib/save/tabs";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link SaveBar}. */
@@ -28,55 +29,65 @@ export function SaveBar({ onSaved, onReload }: SaveBarProps) {
 
   const n = usePendingCount();
 
-  const [stale, setStale] = useState<number>();
-
   // Nothing pending (a save, Discard, a slot switch) ends what it warned of.
   useEffect(() => {
-    if (n === 0) setStale(undefined);
+    if (n === 0) useShell.setPath("pages.save.stale", undefined);
   }, [n]);
+
+  // And so does the bar going.
+  useEffect(() => () => useShell.setPath("pages.save.stale", undefined), []);
 
   if (n === 0 || slot === null) return null;
 
   return (
     <>
-      {stale !== undefined && (
-        <Callout
-          tone="gold"
-          icon={TriangleAlert}
-          action={
-            <button
-              type="button"
-              className={linkClass}
-              onClick={() => {
-                useUi.setPath("save.stamp", stale);
-                setStale(undefined);
-                onReload();
-              }}
-            >
-              Reload
-            </button>
-          }
-        >
-          The game wrote slot {slot} since it was read. Reload to put your
-          changes on the new file.
-        </Callout>
-      )}
-      <WriteBar onSaved={onSaved} onStale={setStale} />
+      <StaleNote onReload={onReload} />
+      <WriteBar onSaved={onSaved} />
     </>
+  );
+}
+
+/** Says the game wrote the slot since it was read, with Reload. Subscribes
+ * to the stamp and the slot. */
+function StaleNote({ onReload }: Pick<SaveBarProps, "onReload">) {
+  const slot = useUi((s) => s.save.slot);
+  const stale = useShell((s) => s.pages?.save?.stale);
+
+  if (stale === undefined) return null;
+
+  return (
+    <Callout
+      tone="gold"
+      icon={TriangleAlert}
+      action={
+        <button
+          type="button"
+          className={linkClass}
+          onClick={() => {
+            useUi.setPath("save.stamp", stale);
+            useShell.setPath("pages.save.stale", undefined);
+            onReload();
+          }}
+        >
+          Reload
+        </button>
+      }
+    >
+      The game wrote slot {slot} since it was read. Reload to put your changes
+      on the new file.
+    </Callout>
   );
 }
 
 /** Props for {@link WriteBar}. */
 interface WriteBarProps {
   onSaved: (edit: SaveEdit) => void;
-  /** The game wrote the file since it was read, at this stamp. */
-  onStale: (stamp: number) => void;
 }
 
 /** The unsaved bar: the count, or why saving failed, Discard and Save.
  * Subscribes to the slot, the count, whether the game runs and the
  * request. */
-function WriteBar({ onSaved, onStale }: WriteBarProps) {
+function WriteBar({ onSaved }: WriteBarProps) {
   const slot = useUi((s) => s.save.slot);
   const running = useSeeds((s) => s.running);
 
@@ -91,7 +102,8 @@ function WriteBar({ onSaved, onStale }: WriteBarProps) {
       const { stamp, presets, edits } = useUi.getState().save;
       const rows = await call(commands.saveSlots(run));
       const now = rows.find((r) => r.slot === slot)?.stamp;
-      if (now !== undefined && now !== stamp) return onStale(now);
+      if (now !== undefined && now !== stamp)
+        return useShell.setPath("pages.save.stale", now);
       const edit = await call(
         commands.saveWrite(slot, { presets, edits }, stamp ?? 0, run),
       );
