@@ -1,3 +1,4 @@
+import type { PaletteAt } from "@/stores/moments-settings";
 import type { PaletteItem, Shown } from "./palette.types";
 import { Row, type RowProps } from "./row";
 
@@ -5,7 +6,7 @@ import { Row, type RowProps } from "./row";
 interface GroupProps<T> {
   shown: Shown<T>;
   words: string[];
-  active: T | undefined;
+  where: PaletteAt;
   onHover: (item: T) => void;
   onRun: (item: T) => void;
   /** Shows the rest: a click on the "+N more" line. */
@@ -16,7 +17,7 @@ interface GroupProps<T> {
 export function Group<T extends PaletteItem>({
   shown: { group, items, more },
   words,
-  active,
+  where,
   onHover,
   onRun,
   onMore,
@@ -32,7 +33,7 @@ export function Group<T extends PaletteItem>({
             <Row
               item={item}
               words={words}
-              current={item.id === active?.id}
+              where={where}
               // A row only ever hands back its own item, a T.
               onHover={onHover as RowProps["onHover"]}
               onRun={onRun as RowProps["onRun"]}

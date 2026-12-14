@@ -54,6 +54,7 @@ function Harness({
 
   return (
     <Palette
+      where="find"
       label="Search"
       placeholder=""
       hint="Type something"

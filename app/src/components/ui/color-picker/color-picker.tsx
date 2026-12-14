@@ -80,11 +80,11 @@ function PickerBody<TMode extends ColorMode | undefined>({
   // oklch — the marker would refuse to follow the cursor into out-of-sRGB area.
   // Instead: track internal oklch + the user's mode selection, and only resync
   // from `value` when it changes from outside (not from our own emit).
-  // biome-ignore lint/plugin/subscriptionLands: emit writes it from every control and the pad and strips read it
+  // biome-ignore lint/plugin/subscriptionLands: kept here, not in the popover's controls, which unmount on close: reopening would re-parse `value` and lose the out-of-sRGB oklch the pad holds (emit also reads it)
   const [internal, setInternal] = useState<Oklch>(
     () => parsedFromValue?.oklch ?? { l: 0, c: 0, h: 0, a: 1 },
   );
-  // biome-ignore lint/plugin/subscriptionLands: emit writes it from every control and the mode buttons read it
+  // biome-ignore lint/plugin/subscriptionLands: kept here for the same reason as `internal`: the popover's controls unmount on close, and emit reads it
   const [internalMode, setInternalMode] = useState<ColorMode>(
     () => modeProp ?? parsedFromValue?.mode ?? "oklch",
   );

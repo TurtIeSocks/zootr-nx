@@ -1,27 +1,35 @@
 import { Fragment, memo, useEffect, useRef } from "react";
 import { Marked } from "@/components/palette/marked";
 import { cn } from "@/lib/utils";
+import type { PaletteAt } from "@/stores/moments-settings";
+import { useShell } from "@/stores/shell";
 import type { PaletteItem } from "./palette.types";
 
 /** Props for {@link Row}. */
 export interface RowProps {
   item: PaletteItem;
   words: string[];
-  current: boolean;
+  /** Which place's highlight it follows. */
+  where: PaletteAt;
   /** Each called with this row's item. */
   onHover: (item: PaletteItem) => void;
   onRun: (item: PaletteItem) => void;
 }
 
 /** One result: its trail and title, and its line under them. Memoized: a
- * hover or a change elsewhere redraws only the rows it changes. */
+ * hover or a change elsewhere redraws only the rows it changes. Subscribes
+ * to whether it is the one highlighted. */
 export const Row = memo(function Row({
   item,
   words,
-  current,
+  where,
   onHover,
   onRun,
 }: RowProps) {
+  const current = useShell(
+    (s) => s.settings?.palette?.[where]?.hit === item.id,
+  );
+
   const ref = useRef<HTMLButtonElement>(null);
 
   const { icon: Icon, trail, title, body } = item;
