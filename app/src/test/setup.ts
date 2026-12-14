@@ -1,4 +1,20 @@
+import { configure, getConfig } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+
+// A render that lands while `findBy` or `waitFor` waits is committed outside
+// `act`, so React subscribes its components to their stores in an effect the
+// scheduler runs later. Under load a click right after the wait could beat
+// it, changing a store nothing listened to yet. One scheduler turn after
+// each wait lets those effects run first.
+const wait = getConfig().asyncWrapper;
+configure({
+  asyncWrapper: (cb) =>
+    wait(async () => {
+      const result = await cb();
+      await new Promise((resolve) => setImmediate(resolve));
+      return result;
+    }),
+});
 
 // jsdom has no webview to drop files on. A test that drops one mocks this
 // itself.
