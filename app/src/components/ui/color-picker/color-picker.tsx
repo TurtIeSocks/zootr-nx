@@ -20,7 +20,7 @@ import {
   resolveCssColor,
   srgbToOklch,
 } from "./color-picker.helpers";
-import { RecentsContext } from "./color-picker.recents";
+import { SetRecentsContext } from "./color-picker.recents";
 import type { ColorMode, ColorPickerProps, Oklch } from "./color-picker.types";
 import { HueStrip } from "./hue-strip";
 import { LcPad } from "./lc-pad";
@@ -83,7 +83,7 @@ function PickerBody<TMode extends ColorMode | undefined>({
   const probeRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const pendingRef = useRef<string | null>(null);
-  const { setRecents } = use(RecentsContext);
+  const setRecents = use(SetRecentsContext);
 
   useEffect(() => {
     if (value === lastEmittedRef.current) return;

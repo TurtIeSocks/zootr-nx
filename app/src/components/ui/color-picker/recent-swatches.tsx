@@ -8,7 +8,7 @@ export function RecentSwatches({
 }: {
   onPick: (value: string) => void;
 }) {
-  const { recents } = use(RecentsContext);
+  const recents = use(RecentsContext);
   return (
     <SwatchRow
       entries={recents.map((c) => ({ value: c, label: c }))}

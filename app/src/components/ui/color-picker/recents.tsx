@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useControllableState } from "./color-picker.hooks";
-import { RecentsContext } from "./color-picker.recents";
+import { RecentsContext, SetRecentsContext } from "./color-picker.recents";
 
 /** Props for {@link Recents}. */
 interface RecentsProps {
@@ -27,6 +27,8 @@ export function Recents({
     onChange: onHistoryChange,
   });
   return (
-    <RecentsContext value={{ recents, setRecents }}>{children}</RecentsContext>
+    <RecentsContext value={recents}>
+      <SetRecentsContext value={setRecents}>{children}</SetRecentsContext>
+    </RecentsContext>
   );
 }
