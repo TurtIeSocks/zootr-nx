@@ -207,6 +207,15 @@
         "!**/*.test.tsx",
         "!app/src/test/**"
       ]
+    },
+    {
+      "path": "./app/lint/groups-in-order.js",
+      "includes": [
+        "app/src/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!app/src/test/**"
+      ]
     }
   ]
 }
