@@ -15,7 +15,7 @@ import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
-import { useSetup } from "@/stores/setup";
+import { openSetup, type SetupStep, useSetup } from "@/stores/setup";
 import { useUi } from "@/stores/ui";
 import { runRow, toggleDef } from "@/test/fixtures";
 
@@ -104,7 +104,7 @@ afterEach(() => {
 function show(config: Partial<FullConfig>, game: boolean, step = 0) {
   useConfig.setPath("config", full(config));
   useSeeds.setPath("status", { game, targets: [] });
-  useSetup.setState({ step: step as 0 | 1 | 2 });
+  openSetup(step as SetupStep);
   render(<Setup />);
 }
 
