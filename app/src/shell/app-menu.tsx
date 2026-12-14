@@ -20,71 +20,86 @@ import { useUpdate } from "@/stores/update";
 /** The wordmark as the app's menu: updates and what's new, the theme, a
  * bug report and the source. A ready update dots it. */
 export function AppMenu() {
-  const [open, setOpen] = useState(false);
+  // biome-ignore lint/plugin/subscriptionLands: the menu's item opens it and the dialog beside the menu shows it
   const [changelog, setChangelog] = useState(false);
+
+  return (
+    <>
+      <MenuPopover onChangelog={() => setChangelog(true)} />
+      <Changelog open={changelog} onOpenChange={setChangelog} />
+    </>
+  );
+}
+
+/** Props for {@link MenuPopover}. */
+interface MenuPopoverProps {
+  /** What's new was picked. */
+  onChangelog: () => void;
+}
+
+/** The wordmark button and the popover of the menu's items. */
+function MenuPopover({ onChangelog }: MenuPopoverProps) {
+  const [open, setOpen] = useState(false);
 
   const close = () => setOpen(false);
 
   return (
-    <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="relative inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-sm pr-1 pl-2 transition-colors duration-(--duration-fast) ease-out hover:bg-sidebar-hover data-[state=open]:bg-sidebar-hover"
-          >
-            <Wordmark />
-            <ChevronDown aria-hidden className="size-3.5 text-ink-faint" />
-            <UpdateDot />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={6} className="w-66 p-1">
-          <Head />
-          <Rule />
-          <Restart close={close} />
-          <Item
-            icon={<Newspaper aria-hidden />}
-            onClick={() => {
-              close();
-              setChangelog(true);
-            }}
-          >
-            What's new
-          </Item>
-          <CheckItem />
-          <Rule />
-          <div className="flex items-center gap-2 py-1 pr-1 pl-2 text-[13px]">
-            <SunMoon aria-hidden className="size-4 text-ink-muted" />
-            Theme
-            <div className="ml-auto">
-              <ThemeSwitch />
-            </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="relative inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-sm pr-1 pl-2 transition-colors duration-(--duration-fast) ease-out hover:bg-sidebar-hover data-[state=open]:bg-sidebar-hover"
+        >
+          <Wordmark />
+          <ChevronDown aria-hidden className="size-3.5 text-ink-faint" />
+          <UpdateDot />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={6} className="w-66 p-1">
+        <Head />
+        <Rule />
+        <Restart close={close} />
+        <Item
+          icon={<Newspaper aria-hidden />}
+          onClick={() => {
+            close();
+            onChangelog();
+          }}
+        >
+          What's new
+        </Item>
+        <CheckItem />
+        <Rule />
+        <div className="flex items-center gap-2 py-1 pr-1 pl-2 text-[13px]">
+          <SunMoon aria-hidden className="size-4 text-ink-muted" />
+          Theme
+          <div className="ml-auto">
+            <ThemeSwitch />
           </div>
-          <Rule />
-          <Item
-            icon={<Bug aria-hidden />}
-            external
-            onClick={() => {
-              close();
-              reportBug();
-            }}
-          >
-            Report a bug
-          </Item>
-          <Item
-            icon={<Code aria-hidden />}
-            external
-            onClick={() => {
-              close();
-              void openUrl(`https://github.com/${RELEASES_REPO}`);
-            }}
-          >
-            Source on GitHub
-          </Item>
-        </PopoverContent>
-      </Popover>
-      <Changelog open={changelog} onOpenChange={setChangelog} />
-    </>
+        </div>
+        <Rule />
+        <Item
+          icon={<Bug aria-hidden />}
+          external
+          onClick={() => {
+            close();
+            reportBug();
+          }}
+        >
+          Report a bug
+        </Item>
+        <Item
+          icon={<Code aria-hidden />}
+          external
+          onClick={() => {
+            close();
+            void openUrl(`https://github.com/${RELEASES_REPO}`);
+          }}
+        >
+          Source on GitHub
+        </Item>
+      </PopoverContent>
+    </Popover>
   );
 }
 

@@ -17,8 +17,7 @@ const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;
  * one is out, its folder, or setting it aside for a new one. Shown in
  * place of the app, which can't start without it. */
 export function HistoryRescue({ error }: { error: string }) {
-  const latest = useUpdate((s) => s.latest);
-
+  // biome-ignore lint/plugin/subscriptionLands: the buttons write it and the error under them reads it
   const [failed, setFailed] = useState<string | null>(null);
 
   const act = (f: () => Promise<unknown>) => () => {
@@ -38,15 +37,7 @@ export function HistoryRescue({ error }: { error: string }) {
         A newer zootr-nx (a nightly, or a later release) may have saved your
         seed history. Updating reads it.
       </p>
-      {latest ? (
-        <div className="rounded-md border border-line">
-          <ReleaseCard release={latest} />
-        </div>
-      ) : (
-        <p className="text-ink-muted">
-          <ReleaseLink href={RELEASES}>Get the latest release</ReleaseLink>
-        </p>
-      )}
+      <Newest />
       <div className="flex items-center gap-2">
         <GhostButton onClick={reveal}>
           <FolderOpen className="size-3.5" />
@@ -67,5 +58,21 @@ export function HistoryRescue({ error }: { error: string }) {
       </p>
       {failed && <InlineError error={failed} />}
     </div>
+  );
+}
+
+/** The newest release, or a link to where they are for a build that heard
+ * of none. */
+function Newest() {
+  const latest = useUpdate((s) => s.latest);
+
+  return latest ? (
+    <div className="rounded-md border border-line">
+      <ReleaseCard release={latest} />
+    </div>
+  ) : (
+    <p className="text-ink-muted">
+      <ReleaseLink href={RELEASES}>Get the latest release</ReleaseLink>
+    </p>
   );
 }
