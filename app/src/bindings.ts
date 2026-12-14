@@ -1611,6 +1611,25 @@ export type Landing = {
 	label: string,
 };
 
+/**  One landmark. */
+export type Landmark = {
+	/**
+	 *  Its placement's hash, as a link's `why` names it. A small-key
+	 *  door's is its door's, as its `lock:` word names it.
+	 */
+	id: string,
+	sort: Sort,
+	/**  Its actor's name. */
+	name: string,
+	/**  What getting past or using it needs. */
+	needs: string,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it stands on, as pins name it (`1F`). None off a dungeon. */
+	floor: string | null,
+	/**  The derived and hand links that name it. */
+	links: Through[],
+};
+
 /**  How bad a line is. */
 export type Level = "error" | "warn" | "info" | "debug";
 
@@ -2250,6 +2269,7 @@ export type RoomHintsEvent = {
 export type RoomOutlines = {
 	shapes: RoomShape[],
 	doors: KeyDoor[],
+	landmarks: Landmark[],
 };
 
 /**  One part's floor on one floor of its map. */
@@ -2606,6 +2626,18 @@ export type Snapshot = {
 	/**  The next event's number. */
 	next: number,
 };
+
+/**  What a landmark is, for its icon. */
+export type Sort = "door" | "hookshot" | "climb" | "crawl" | "water" | 
+/**
+ *  Where a Gold Skulltula hides until Link rolls into its tree or
+ *  drops bugs on its soil.
+ */
+"hidden" | 
+/**  Something in the way: a rock, a crack, a block, a web. */
+"obstacle" | 
+/**  Something to hit or light: a switch, a torch. */
+"switch";
 
 export type Source = "Live" | "Saves";
 
@@ -3004,6 +3036,15 @@ export type TestSetup = {
 	goals?: string[],
 	/**  What a flag can't show, like the item a check should give. */
 	expect?: string,
+};
+
+/**  A link through a landmark. */
+export type Through = {
+	/**  Parts as a room file writes them (`12b`). */
+	from: string,
+	to: string,
+	via: string,
+	needs: string,
 };
 
 /**  A run's checks and area loads. */

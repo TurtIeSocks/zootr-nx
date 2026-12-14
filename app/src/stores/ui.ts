@@ -166,6 +166,9 @@ export interface Ui {
   /** Dev mode's Key doors layer: each small-key door, with the keys the
    * key calculator asks behind it. */
   mapKeyDoors: boolean;
+  /** Dev mode's Landmarks layer: what on the map asks a skill of Link,
+   * with the links through each. */
+  mapLandmarks: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -274,6 +277,7 @@ const INITIAL: Ui = {
   mapDev: false,
   mapRooms: false,
   mapKeyDoors: false,
+  mapLandmarks: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },

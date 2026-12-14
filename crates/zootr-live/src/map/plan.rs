@@ -220,7 +220,7 @@ fn closest(floors: &[Floor], y: f32) -> usize {
 }
 
 /// The dungeon room of the mark nearest `at` in navmesh room `room`.
-fn nearest(marks: &[(usize, [f32; 3], u32)], room: usize, at: [f32; 3]) -> Option<u32> {
+pub(super) fn nearest(marks: &[(usize, [f32; 3], u32)], room: usize, at: [f32; 3]) -> Option<u32> {
     let far = |p: [f32; 3]| (0..3).map(|i| (p[i] - at[i]).powi(2)).sum::<f32>();
     let here = marks.iter().filter(|m| m.0 == room);
     here.min_by(|a, b| far(a.1).total_cmp(&far(b.1)))

@@ -25,6 +25,7 @@ mod gamedata;
 mod guard;
 mod heights;
 mod hurts;
+mod landmarks;
 mod logic;
 mod looks;
 mod map;
@@ -32,6 +33,7 @@ mod names;
 mod navmesh;
 mod needs;
 mod panes;
+mod parts;
 mod plan;
 mod poses;
 mod pushables;
@@ -129,6 +131,8 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Guard(p) => guard::run(p),
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
+        Probe::Parts { map } => parts::parts(romfs, game, &map),
+        Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),
         Probe::Barren {

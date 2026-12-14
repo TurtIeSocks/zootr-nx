@@ -552,6 +552,20 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// A map's logic parts as the map's Rooms layer draws them, its links
+    /// by need, and the parts left once those joined both ways with no
+    /// need merge.
+    Parts {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// What on a map asks a skill of Link: obstacles and switches from the
+    /// kind tables, small-key doors, climbs, crawlspaces, water, Hookshot
+    /// targets. With no map, one line for every map in the logic.
+    Landmarks {
+        /// A map, by its Banc param name.
+        map: Option<String>,
+    },
     /// A map's placed actors by their solid shapes: each actor's count,
     /// whether it cuts the navmesh at run time, and its main body's parts.
     Shapes {
