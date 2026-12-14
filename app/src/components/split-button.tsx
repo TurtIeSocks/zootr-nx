@@ -55,6 +55,7 @@ export function SplitButton({
   opens,
   ...props
 }: SplitButtonProps) {
+  // biome-ignore lint/plugin/subscriptionLands: the lead opens the menu the chevron's DropdownMenu shows
   const [open, setOpen] = useState(false);
 
   return (

@@ -16,6 +16,7 @@ import { useUi } from "@/stores/ui";
  * scenes do, and shows what its saved copy holds. Set only writes the
  * save's copy, which the quest ignores. */
 export function QuestStepCard() {
+  // biome-ignore lint/plugin/subscriptionLands: Move writes it and Saved Copy reads it, apart in the card
   const [round, setRound] = useState(0);
 
   return (

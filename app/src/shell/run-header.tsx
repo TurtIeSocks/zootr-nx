@@ -7,10 +7,6 @@ import { go } from "@/stores/shell";
 /** The top of the sidebar inside a run: the way back to Playthroughs, then
  * the run itself, which is the nav item for Play. */
 export function RunHeader() {
-  const run = useRoute((s) => s.run);
-
-  const row = useRunRow(run);
-
   return (
     <div className="mb-4 flex flex-col gap-2">
       <button
@@ -21,7 +17,16 @@ export function RunHeader() {
         <ArrowLeft aria-hidden />
         Playthroughs
       </button>
-      {row && <RunNav row={row} />}
+      <RunHere />
     </div>
   );
+}
+
+/** The run's nav item, once its row is known. */
+function RunHere() {
+  const run = useRoute((s) => s.run);
+
+  const row = useRunRow(run);
+
+  return row && <RunNav row={row} />;
 }
