@@ -1,5 +1,5 @@
 import { InlineError } from "@/components/callout";
-import { useRequest } from "@/lib/request";
+import { useRequestError } from "@/lib/request";
 
 /** Props for {@link RequestError}. */
 export interface RequestErrorProps {
@@ -9,5 +9,5 @@ export interface RequestErrorProps {
 /** Why the request around it failed, if it did and the request is
  * `inline`. Any other request toasts its failures. */
 export function RequestError({ className }: RequestErrorProps) {
-  return <InlineError error={useRequest().error} className={className} />;
+  return <InlineError error={useRequestError()} className={className} />;
 }

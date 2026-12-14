@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { SavedSets } from "@/components/saved-sets";
 import { Button } from "@/components/ui/button";
 import { checkLabels, itemLabels, place } from "@/lib/plando";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { NeedsSetting } from "@/routes/settings/needs-setting";
@@ -271,7 +271,7 @@ function AddButton() {
   });
 
   const { options, loading } = use(PlandoOptionsContext);
-  const { busy } = useRequest();
+  const busy = useBusy();
   const pin = usePin();
 
   const reading = loading && !options;

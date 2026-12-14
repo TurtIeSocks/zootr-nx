@@ -20,7 +20,7 @@ import {
   trackMode,
   VANILLA,
 } from "@/lib/audio";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { PlayButton } from "@/routes/settings/audio/play-button";
 import {
@@ -94,7 +94,7 @@ function TrackLength({ track, catalog }: PartProps) {
 /** Pool, Vanilla or Pick. Subscribes to the pick and the request. */
 function ModeSwitch({ track, catalog }: PartProps) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   const mode = trackMode(draftOf(track.id, useTrackPick(track.id)), track.id);
 
@@ -124,7 +124,7 @@ function ModeSwitch({ track, catalog }: PartProps) {
  * request. */
 function SongSelect({ track, catalog }: PartProps) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
   const pick = useTrackPick(track.id);
 
   const songs = useMemo(() => songsFor(catalog, track), [catalog, track]);
@@ -159,7 +159,7 @@ function SongSelect({ track, catalog }: PartProps) {
  * request. */
 function ResetTrack({ track }: Pick<PartProps, "track">) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   const mode = trackMode(draftOf(track.id, useTrackPick(track.id)), track.id);
 

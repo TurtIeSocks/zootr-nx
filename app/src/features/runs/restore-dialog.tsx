@@ -8,7 +8,7 @@ import { rereadProgress } from "@/features/runs/progress";
 import { clockFor, savedAt, whyText } from "@/features/runs/save-text";
 import { call, message } from "@/lib/api";
 import { CLOSE_GAME } from "@/lib/config";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { toast } from "@/lib/toast";
 import { load } from "@/stores/runs";
@@ -206,7 +206,8 @@ interface RestoreButtonProps {
 /** The button that puts the chosen snapshot back, off while the request
  * runs or the game does. Subscribes to the request and the game. */
 function RestoreButton({ row, chosen, onClose }: RestoreButtonProps) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const running = useTargetRunning(row.run.target);
 
   const restore = () =>

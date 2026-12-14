@@ -22,7 +22,7 @@ import {
 } from "@/features/targets/targets-cards";
 import { FIELDS } from "@/features/targets/targets-draft";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useCopied } from "@/lib/use-copied";
 
 /** Why a target that isn't saved can't be shared yet. */
@@ -41,7 +41,7 @@ interface TargetCardProps {
 export function TargetCard({ cardKey }: TargetCardProps) {
   const typed = useCardField(cardKey, "name");
   const release = useCardField(cardKey, "release");
-  const { run } = useRequest();
+  const run = useRun();
 
   const name = typed.trim();
 
@@ -96,7 +96,7 @@ export function TargetCard({ cardKey }: TargetCardProps) {
 function CopyButton({ cardKey }: TargetCardProps) {
   const typed = useCardField(cardKey, "name");
   const saved = useCardSaved(cardKey);
-  const { run } = useRequest();
+  const run = useRun();
   const { copied, flash } = useCopied();
 
   const name = typed.trim();
@@ -126,7 +126,7 @@ function CopyButton({ cardKey }: TargetCardProps) {
 function DownloadButton({ cardKey }: TargetCardProps) {
   const typed = useCardField(cardKey, "name");
   const saved = useCardSaved(cardKey);
-  const { run } = useRequest();
+  const run = useRun();
 
   const name = typed.trim();
   const download = () =>

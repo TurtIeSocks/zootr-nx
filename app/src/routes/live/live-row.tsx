@@ -4,7 +4,7 @@ import { PICKED } from "@/components/log-view/line";
 import { useLine } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { ARROW, clock, lineOf, type Row, unnamed } from "@/lib/live/rows";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useCopied } from "@/lib/use-copied";
 import { cn } from "@/lib/utils";
 import { LabelInput } from "@/routes/live/label-input";
@@ -149,7 +149,7 @@ interface MuteButtonProps {
 function MuteButton({ row }: MuteButtonProps) {
   const state = useLive((s) => s.status.state);
 
-  const { run } = useRequest();
+  const run = useRun();
 
   if (state !== "Recording") return null;
 

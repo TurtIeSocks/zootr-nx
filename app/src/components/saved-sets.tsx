@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { count } from "@/lib/format";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { type SetKinds, sameDraft, savedSets } from "@/lib/saved-sets";
 import { useScope } from "@/lib/scope";
 import { useSaveDraft } from "@/lib/use-save-config";
@@ -110,7 +110,7 @@ function SetSelect({
   id,
   words,
 }: Pick<SavedSetsProps, "kind" | "id" | "words">) {
-  const { busy } = useRequest();
+  const busy = useBusy();
   const scope = useScope();
   const open = useOpenSet(kind);
 
@@ -184,7 +184,7 @@ function NameInput({ words }: Pick<SavedSetsProps, "words">) {
  * is empty or already kept under that name, and to the request. */
 function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
   const typed = use(NameContext).trim();
-  const { busy } = useRequest();
+  const busy = useBusy();
   const store = useSaveDraft();
 
   const sets = savedSets(kind);
@@ -211,7 +211,7 @@ function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
 function DeleteButton({ kind }: Pick<SavedSetsProps, "kind">) {
   const setName = use(SetNameContext);
   const typed = use(NameContext).trim();
-  const { busy } = useRequest();
+  const busy = useBusy();
   const store = useSaveDraft();
 
   const sets = savedSets(kind);

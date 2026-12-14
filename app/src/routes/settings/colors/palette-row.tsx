@@ -14,7 +14,7 @@ import {
   toggleLock,
   withSlot,
 } from "@/lib/colors";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
 import { Swatch } from "@/routes/settings/colors/swatch";
@@ -112,7 +112,7 @@ function LockPalette({ palette }: Pick<PartProps, "palette">) {
   const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
 
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <TipButton
@@ -133,7 +133,7 @@ function LockPalette({ palette }: Pick<PartProps, "palette">) {
  * request. */
 function ResetPalette({ palette, live }: PartProps) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
   const pick = usePick(palette.id);
 
   const mode = live ? "color" : modeOf(pick);
@@ -156,7 +156,7 @@ function ResetPalette({ palette, live }: PartProps) {
  * request. */
 function ModeSwitch({ palette, live }: PartProps) {
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
   const pick = usePick(palette.id);
 
   const mode = live ? "color" : modeOf(pick);
@@ -211,7 +211,8 @@ function Swatches({
  * again, while its mode is a color. Subscribes to the palette's pick and
  * the request. */
 function SplitButton({ palette, live }: PartProps) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const pick = usePick(palette.id);
 
   const picked = pickedOf(palette, pick, live);

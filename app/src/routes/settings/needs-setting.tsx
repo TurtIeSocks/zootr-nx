@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { useSettingLabel } from "@/routes/settings/use-setting-label";
 
@@ -26,7 +26,7 @@ export function NeedsSetting({ setting }: NeedsSettingProps) {
 function TurnOn({ setting }: NeedsSettingProps) {
   const label = useSettingLabel();
   const store = useSaveDraft();
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button

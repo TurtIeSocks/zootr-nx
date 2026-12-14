@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { beyondForm } from "@/features/targets/targets-draft";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 
 /** Props for {@link ImportDialog}. */
@@ -113,7 +113,8 @@ function ImportForm({ onImport }: Pick<ImportDialogProps, "onImport">) {
 /** Opens a target's file and hands its text to `onRead`. It's off while the
  * dialog's request runs, which it subscribes to. */
 function OpenFileButton({ onRead }: { onRead: (text: string) => void }) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const openFile = () =>
     run(async () => {

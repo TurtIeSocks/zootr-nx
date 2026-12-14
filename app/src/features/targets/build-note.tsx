@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { WhyButton } from "@/components/why-button";
 import { GenerateSteps } from "@/features/generate";
 import { errorParts } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import {
   rebuild,
@@ -90,16 +90,17 @@ function BuildDetails({ name }: { name: string }) {
 function RebuildButton({ name }: { name: string }) {
   const generating = useSeeds((s) => s.generating);
 
-  const request = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const running = useTargetRunning(name);
 
   return (
     <WhyButton
       size="sm"
       variant="secondary"
-      disabled={generating || request.busy}
+      disabled={generating || busy}
       why={running && `Close ${name} first`}
-      onClick={() => request.run(() => rebuild(name))}
+      onClick={() => run(() => rebuild(name))}
     >
       <Hammer /> Rebuild
     </WhyButton>

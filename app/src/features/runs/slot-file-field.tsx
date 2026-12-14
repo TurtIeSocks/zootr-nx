@@ -4,7 +4,7 @@ import { CutText } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { useApznxDrop } from "@/features/generate";
 import { fileName } from "@/lib/mods";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 
 /** Props for {@link SlotFileField}. */
 interface SlotFileFieldProps {
@@ -51,7 +51,8 @@ export function SlotFileField({ file, onChange }: SlotFileFieldProps) {
 /** The button that picks a slot file. Subscribes to the request it runs
  * in, which it is off for while the picker is open. */
 function BrowseButton({ file, onChange }: SlotFileFieldProps) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const browse = () =>
     run(async () => {

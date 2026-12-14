@@ -2,7 +2,7 @@ import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { RequestError } from "@/components/request-error";
 import { Button } from "@/components/ui/button";
 import type { RunDialogProps } from "@/features/runs/run-dialog-props";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { deleteRun } from "@/stores/runs";
 
@@ -30,7 +30,8 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
 
 /** The button that deletes the run. */
 function DeleteButton({ row, onClose }: Omit<RunDialogProps, "open">) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <Button

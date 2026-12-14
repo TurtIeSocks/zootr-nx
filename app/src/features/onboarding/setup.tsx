@@ -7,7 +7,7 @@ import { FirstRunStep } from "@/features/onboarding/first-run-step";
 import { GameStep } from "@/features/onboarding/game-step";
 import { WhereStep } from "@/features/onboarding/where-step";
 import { MAC } from "@/lib/platform";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRequestError, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { saveConfig, useConfig } from "@/stores/config";
@@ -87,7 +87,8 @@ function Steps() {
 /** Skip, in the title bar: saves the icons answer and leaves. Waits while a
  * save runs. Takes the stepper's save request. */
 function SkipButton({ onSkip }: { onSkip: () => Promise<void> }) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <GhostButton disabled={busy} onClick={() => run(onSkip)}>
@@ -101,7 +102,7 @@ function SkipButton({ onSkip }: { onSkip: () => Promise<void> }) {
 function BackButton() {
   const step = useSetup((s) => s.step);
 
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <Button
@@ -125,7 +126,8 @@ function NextButton({ onNext }: { onNext: () => Promise<void> }) {
   const game = useConfig((s) => s.config.game);
   const hasTargets = useConfig((s) => s.config.targets.length > 0);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const noDump = useNoDump();
 
@@ -149,7 +151,7 @@ function NextButton({ onNext }: { onNext: () => Promise<void> }) {
 /** Why saving failed, under the buttons. Subscribes to the stepper's save
  * request. */
 function SaveError() {
-  const { error } = useRequest();
+  const error = useRequestError();
 
   return <InlineError error={error} />;
 }

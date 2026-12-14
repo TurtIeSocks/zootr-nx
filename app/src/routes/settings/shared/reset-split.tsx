@@ -1,6 +1,6 @@
 import { History, RotateCcw } from "lucide-react";
 import { SplitButton, type SplitOption } from "@/components/split-button";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import type { Reset, ResetWords } from "@/routes/settings/shared/reset-types";
 import { useHasSeed } from "@/stores/scope-drift";
@@ -19,7 +19,7 @@ interface ResetSplitProps {
 export function ResetSplit({ resets, words }: ResetSplitProps) {
   const [lead, setLead] = useUi.usePath("settings.reset");
 
-  const { run } = useRequest();
+  const run = useRun();
 
   const hasSeed = useHasSeed();
 

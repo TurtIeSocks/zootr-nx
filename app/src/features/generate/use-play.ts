@@ -1,6 +1,6 @@
 import type { RunRow } from "@/bindings";
 import { playBlocked } from "@/lib/config";
-import { useRequest } from "@/lib/request";
+import { type RequestController, useRun } from "@/lib/request";
 import { scopeOf } from "@/lib/scope";
 import { useConfig } from "@/stores/config";
 import { draftNow, loadDraft } from "@/stores/draft";
@@ -53,16 +53,14 @@ export const usePlayBlocked = (row: RunRow) =>
   );
 
 /** Starts the launch of run `id` in `play`'s request, its failure a toast. */
-export const startLaunch = (
-  id: string,
-  run: ReturnType<typeof useRequest>["run"],
-) => run(() => launchRun(id));
+export const startLaunch = (id: string, run: RequestController["run"]) =>
+  run(() => launchRun(id));
 
 /** Launches run `row`, unless its target's game build lacks the installed
  * hook patch: that asks first, under `at`. */
 export function launchOrAsk(
   row: RunRow,
-  run: ReturnType<typeof useRequest>["run"],
+  run: RequestController["run"],
   at: string,
 ) {
   const { target } = row.run;
@@ -87,7 +85,7 @@ function driftCount(row: RunRow): number {
  * `PlayDialogs` of the same `owner`. Gives the click, which reads nothing it
  * doesn't need when it happens. */
 export function usePlay(row: RunRow, owner: PlayOwner): () => void {
-  const { run } = useRequest();
+  const run = useRun();
 
   const at = askKey(row, owner);
 

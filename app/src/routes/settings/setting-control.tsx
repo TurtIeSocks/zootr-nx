@@ -8,7 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { controlId, labelId, useLockedBy, useUnmet } from "@/lib/setting";
 import {
   chosen,
@@ -29,7 +29,7 @@ interface SettingControlProps {
 /** The one place a setting's kind becomes its control: a switch, options in
  * place, a select, or a slider with a number box. */
 export function SettingControl({ def }: SettingControlProps) {
-  const { run } = useRequest();
+  const run = useRun();
   const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
   const value = useDraft((s) => chosen(def, s.config.settings)?.id);
   const locked = useLockedBy(def) !== undefined;

@@ -7,7 +7,7 @@ import { UnsavedBar } from "@/components/unsaved-bar";
 import { call } from "@/lib/api";
 import { CLOSE_GAME } from "@/lib/config";
 import { count } from "@/lib/format";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRequestError, useRun } from "@/lib/request";
 import { discard, usePendingCount } from "@/lib/save/tabs";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
@@ -93,10 +93,12 @@ function WriteBar({ onSaved }: WriteBarProps) {
 
   const n = usePendingCount();
 
-  const save = useRequest();
+  const busy = useBusy();
+  const error = useRequestError();
+  const run = useRun();
 
   const write = () =>
-    save.run(async () => {
+    run(async () => {
       if (slot === null) return;
       const run = useRoute.getState().run;
       const { stamp, presets, edits } = useUi.getState().save;
@@ -124,8 +126,8 @@ function WriteBar({ onSaved }: WriteBarProps) {
   return (
     <UnsavedBar
       message={`${count(n, "change")} to slot ${slot}`}
-      error={save.error}
-      busy={save.busy}
+      error={error}
+      busy={busy}
       saveLabel="Save"
       why={running ? `${CLOSE_GAME}: it writes over its saves` : undefined}
       onDiscard={discard}

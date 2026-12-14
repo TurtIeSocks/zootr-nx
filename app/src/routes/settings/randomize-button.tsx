@@ -2,7 +2,7 @@ import { Shuffle, Undo2 } from "lucide-react";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { rollPatch, undoPatch } from "@/lib/randomize";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
 import { useConfig } from "@/stores/config";
@@ -36,7 +36,8 @@ export function RandomizeButton() {
 function Roll() {
   const generating = useSeeds((s) => s.generating);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const scope = runOf(useScope());
   const roll = () =>
@@ -77,7 +78,8 @@ function Roll() {
 function Undo() {
   const generating = useSeeds((s) => s.generating);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const scope = runOf(useScope());
 
