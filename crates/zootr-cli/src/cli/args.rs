@@ -315,6 +315,10 @@ pub(super) enum Command {
         #[arg(default_value_t = 1)]
         count: i32,
     },
+    /// Take one of an item from Link in the running game, by its actor
+    /// name, with the game's own take (its grant with `Num=-1`), run by our
+    /// hook on Link's next update. Needs macOS or a target with a bridge.
+    Take { actor: String },
     /// Write one GameData value into the running game. Needs macOS or a
     /// target with a bridge.
     Set {

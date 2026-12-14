@@ -143,6 +143,12 @@ pub(super) fn give(romfs: &Romfs, actor: &str, count: i32) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn take(actor: &str) -> Result<()> {
+    crate::dev::Dev::new(attach(true)?)?.take_item(actor)?;
+    println!("took {actor}, open the menu again to see it");
+    Ok(())
+}
+
 pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
     match live::set_named(romfs, name, value, attach) {
         Ok(set) => println!("{}", said(&set, false)?),

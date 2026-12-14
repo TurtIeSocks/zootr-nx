@@ -9,8 +9,8 @@ use crate::rescue::ARRIVAL;
 use crate::traps::COMPONENTS;
 use crate::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, Spot,
-    clock::WORLD_CLOCK, fnv, play_event, rotation,
+    ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
+    Spot, clock::WORLD_CLOCK, fnv, play_event, rotation,
 };
 
 type Malloc = unsafe extern "C" fn(usize) -> usize;
@@ -91,6 +91,7 @@ pub unsafe fn serve(main: usize, o: &Offsets, actor: usize) {
         Some(Ask::Step) => unsafe { step(main, o, mail, actor) },
         Some(Ask::Give) => unsafe { give(main, o, mail, actor, false) },
         Some(Ask::GiveLevel) => unsafe { give(main, o, mail, actor, true) },
+        Some(Ask::Take) => unsafe { take(main, o, mail, actor) },
         Some(Ask::Play) => unsafe { play(main, o, mail, actor) },
         Some(Ask::Warp) => unsafe { warp(main, o, mail, actor) },
         Some(Ask::Notice) => unsafe { notice(main, o, mail, actor) },
@@ -409,6 +410,7 @@ unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: usize, level: bo
         Arg::Bool(ARG_NOTICE, false),
         Arg::Bool(ARG_GIVE, true),
         Arg::Text(ARG_ACTOR, 0),
+        Arg::Bool(ARG_TAKE, false),
         Arg::Bool(ARG_EQUIP, mail.hour != 0),
     ];
     // Copied first: `item` may be `arrive` itself.
@@ -418,6 +420,20 @@ unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: usize, level: bo
         unsafe { *mail.arrive.get() = given };
     }
     outcome
+}
+
+/// One of an item taken: [`DEV_EVENT`] with `ZootrGive` and `ZootrTake`
+/// set, which a seed's flow answers by running the game's own take of
+/// the actor `map` names, the grant with `Num=-1`, as a mask sale does.
+unsafe fn take(main: usize, o: &Offsets, mail: &Mailbox, actor: usize) -> Outcome {
+    let texts = [&mail.map];
+    let args = [
+        Arg::Bool(ARG_NOTICE, false),
+        Arg::Bool(ARG_GIVE, true),
+        Arg::Text(ARG_ACTOR, 0),
+        Arg::Bool(ARG_TAKE, true),
+    ];
+    unsafe { request_event(main, o, actor, DEV_EVENT, &texts, &args) }
 }
 
 /// A received item's notice: [`DEV_EVENT`] with `ZootrNotice` set, which

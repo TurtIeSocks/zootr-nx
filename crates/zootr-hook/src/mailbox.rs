@@ -19,10 +19,12 @@ pub const DEV_EVENT: &[u8] = b"Rando_Dev\0";
 /// each with its NUL: the two names.
 pub const ARG_CHALLENGE: &[u8] = b"ZootrChallenge\0";
 pub const ARG_STEP_NAME: &[u8] = b"ZootrStepName\0";
-/// The arguments an item request passes, read the same way: whether it is a
-/// give, the item's actor, and whether to equip it.
+/// The arguments an item request passes, read the same way: whether it is
+/// an item request, the item's actor, whether it takes the item, and
+/// whether to equip it.
 pub const ARG_GIVE: &[u8] = b"ZootrGive\0";
 pub const ARG_ACTOR: &[u8] = b"ZootrActor\0";
+pub const ARG_TAKE: &[u8] = b"ZootrTake\0";
 pub const ARG_EQUIP: &[u8] = b"ZootrEquip\0";
 /// The arguments a notice request passes: whether it is a notice, then
 /// which banner, with the item in `ZootrActor`.
@@ -124,6 +126,9 @@ word_enum! {
         Notice = 10,
         /// Swap Link's age where he stands, with no area load.
         AgeHere = 11,
+        /// Take one of the item actor `map` from Link, with the game's own
+        /// take (its grant with `Num=-1`) [`DEV_EVENT`] runs for it.
+        Take = 12,
     }
 }
 
@@ -202,6 +207,7 @@ mod tests {
         assert_eq!(Ask::from_word(7), Some(Ask::Warp));
         assert_eq!(Ask::from_word(8), Some(Ask::Where));
         assert_eq!(Ask::from_word(10), Some(Ask::Notice));
+        assert_eq!(Ask::from_word(12), Some(Ask::Take));
         assert_eq!(Notice::from_word(2), Some(Notice::Mixed));
         assert_eq!(Notice::from_word(3), None);
         assert!(
@@ -211,6 +217,7 @@ mod tests {
                 ARG_STEP_NAME,
                 ARG_GIVE,
                 ARG_ACTOR,
+                ARG_TAKE,
                 ARG_EQUIP,
                 ARG_NOTICE,
                 ARG_SUMMARY,

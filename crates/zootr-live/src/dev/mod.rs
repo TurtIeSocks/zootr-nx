@@ -135,6 +135,8 @@ pub enum Request {
     Step(String, String),
     /// Grant an item actor, equipped or not, as the game does.
     Give(String, bool),
+    /// Take one of an item actor, as the game takes a sold mask.
+    Take(String),
     /// Grant the level of the actor's progressive line Link needs next, or
     /// with a swap, its `then` until Link owns what fires it.
     GiveLevel(String, Option<Swap>),
@@ -460,6 +462,7 @@ impl<M: Memory> Dev<M> {
             }
             Request::Step(challenge, step) => (Ask::Step, 0, Some([&**challenge, step, ""])),
             Request::Give(actor, equip) => (Ask::Give, u32::from(*equip), Some([&**actor, "", ""])),
+            Request::Take(actor) => (Ask::Take, 0, Some([&**actor, "", ""])),
             Request::GiveLevel(actor, swap) => {
                 let (check, then) = swap.map_or(("", ""), |s| (s.check, ammo::WITHOUT.get()));
                 (Ask::GiveLevel, 0, Some([&**actor, check, then]))
@@ -716,6 +719,13 @@ impl<M: Memory> Dev<M> {
     fn settle(&self) -> Result<()> {
         std::thread::sleep(TICK);
         wait_while(|| self.event(), SETTLE, TICK).context("the request's event never ended")
+    }
+
+    /// Take one of `actor` from Link with the game's own take, and wait for
+    /// its event to end.
+    pub fn take_item(&self, actor: &str) -> Result<()> {
+        self.ask(&Request::Take(actor.into()))?;
+        self.settle()
     }
 
     /// Run quest `challenge`'s `step` through the quest system, and wait
