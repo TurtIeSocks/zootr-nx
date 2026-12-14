@@ -190,6 +190,7 @@ function PlandoView({ base, state, rows, onPick }: PlandoViewProps) {
       onPick={onPick}
       onHover={hoverRow}
       art
+      place="plando"
       keep="plando"
     />
   );
