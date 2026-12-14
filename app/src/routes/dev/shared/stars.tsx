@@ -83,11 +83,10 @@ export function StarButton({
 export type Kind = Exclude<keyof DevStars, "actors">;
 
 /** Where a starred field keeps what's typed in it. */
-type NamePath = "dev.give.item" | "dev.quest.challenge" | "dev.set.name";
+type NamePath = "dev.quest.challenge" | "dev.set.name";
 
 /** The game's names of each kind a name field suggests. */
 const NAMES = {
-  items: (o: GameOptions) => o.items,
   values: (o: GameOptions) => o.names,
 };
 
@@ -97,7 +96,6 @@ const FIELDS: Record<
   Kind,
   { noun: string; has: (o: GameOptions, name: string) => boolean }
 > = {
-  items: { noun: "an item", has: (o, name) => o.items.includes(name) },
   quests: { noun: "a quest", has: (o, name) => Object.hasOwn(o.quests, name) },
   values: {
     noun: "a GameData name",

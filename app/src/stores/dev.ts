@@ -10,6 +10,7 @@ import {
   type GameClock,
   type GameOptions,
   type Goal,
+  type ItemsView,
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { type FullTest, full, fullTest } from "@/lib/config";
@@ -30,6 +31,13 @@ interface Game {
 export type LiveRead =
   | { status: "loading" }
   | { status: "ok"; map: string; list: DevNear[] }
+  | { status: "error"; error: string };
+
+/** The Items tab's grid as last read, why it couldn't be, or still
+ * reading. */
+export type GridRead =
+  | { status: "loading" }
+  | { status: "ok"; view: ItemsView }
   | { status: "error"; error: string };
 
 /** A map's placed actors as its lists last read them, why they couldn't
@@ -120,13 +128,12 @@ interface Dev {
     /** When the last read came, in ms, or 0 before the first. */
     at: number;
     hidden: HiddenActor[];
-    /** Read again every few seconds as Link moves. */
-    follow: boolean;
-    query: string;
   };
   /** The map's placed actors, read while a list of them shows. */
   placed: MapRead;
-  /** Where Link stands, read while a list sorts by it. A float the game
+  /** The Items tab's grid as the game holds it, read while it shows. */
+  grid: GridRead;
+  /** Where Link stands, read while the actor list shows. A float the game
    * couldn't read is null. */
   link?: (number | null)[];
   /** Every request's result, and the one running: one at a time across
@@ -161,10 +168,9 @@ export const useDev = create<Dev>()(
         read: { status: "loading" },
         at: 0,
         hidden: [],
-        follow: false,
-        query: "",
       },
       placed: { of: null, status: "loading" },
+      grid: { status: "loading" },
       options: { places: [], spawns: [], items: [], names: [], quests: {} },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },

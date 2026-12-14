@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DevNear, DevState } from "@/bindings";
+import type { DevActor, DevNear, DevState } from "@/bindings";
 import { Activity } from "@/routes/dev/activity";
 import { ActorsTab } from "@/routes/dev/actors-tab/actors-tab";
 import { LiveReads } from "@/routes/dev/live-reads";
@@ -25,11 +25,20 @@ const near = (
   distance: number,
   hidden: DevNear["hidden"] = "shown",
   label: string | null = null,
-  check: string | null = null,
-): DevNear => ({ actor, hash, distance, hidden, label, check });
+): DevNear => ({ actor, hash, distance, hidden, label, check: null });
 
-/** What the game holds: its actors, and which placements are live. */
+const placed = (
+  actor: string,
+  hash: string,
+  x: number,
+  label: string | null = null,
+  check: string | null = null,
+): DevActor => ({ actor, hash, label, check, pos: [x, 0, 0] });
+
+/** What the game holds: the map's placements, its live actors, and which
+ * placements are live. Link stands at the origin. */
 const world = {
+  placed: [] as DevActor[],
   list: [] as DevNear[],
   live: new Set<string>(),
 };
@@ -37,24 +46,24 @@ const devNearby = vi.fn(() => ok(world.list));
 const devHide = vi.fn((hashes: string[], _on: boolean) =>
   ok(hashes.filter((h) => world.live.has(h))),
 );
-
 const devWarp = vi.fn((hash: string, side: string) =>
   ok(`warped beside ${hash} ${side}`),
 );
+const devLink = vi.fn(() => ok([0, 0, 0]));
 
 vi.mock("@/bindings", () => ({
   commands: {
     devNearby: () => devNearby(),
     devHide: (h: string[], on: boolean) => devHide(h, on),
     devWarp: (h: string, s: string) => devWarp(h, s),
-    devActors: () =>
-      ok([{ actor: "Obj_FakeRock", hash: "1", label: null, check: null }]),
+    devActors: () => ok(world.placed),
+    devLink: () => devLink(),
   },
 }));
 
 /** The Actors tab as the window holds it: its reads, and the activity
  * line its results land in. */
-const liveActors = (
+const actorsTab = (
   <>
     <LiveReads />
     <ActorsTab />
@@ -77,6 +86,13 @@ const onMap = (map: string, loading = false) =>
   });
 
 beforeEach(() => {
+  world.placed = [
+    placed("Obj_FakeRock", "1", 1.5),
+    placed("Land_FakeIvy", "2", 3.25, "FakeIvy_000"),
+    placed("Land_FakeIvy", "3", 4),
+    placed("Npc_FakeWaiting", "4", 6),
+    placed("Obj_FakeAway", "4711", 8),
+  ];
   world.list = [
     near("Obj_FakeRock", "1", 1.5),
     near("Land_FakeIvy", "2", 3.25, "shown", "FakeIvy_000"),
@@ -84,16 +100,11 @@ beforeEach(() => {
     near("Npc_FakeWaiting", "4", 6, "game"),
   ];
   world.live = new Set(["1", "2", "3", "4"]);
-  useDev.setPath("live", {
-    read: { status: "loading" },
-    at: 0,
-    hidden: [],
-    follow: false,
-    query: "",
-  });
+  useDev.setPath("live", { read: { status: "loading" }, at: 0, hidden: [] });
   useDev.setPath("game", { state: state("FakeHill_Child") });
   useDev.setPath("activity", { open: false, log: [], running: null });
-  useUi.setPath("dev.actors.tab", "nearby");
+  useUi.setPath("dev.actors", { query: "", sort: "distance", follow: false });
+  useUi.setPath("dev.stars.actors", []);
 });
 
 afterEach(() => {
@@ -102,126 +113,156 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const list = () => screen.findByRole("list", { name: /^Live actors in/ });
-/** A row's hide toggle: the button of its row that's pressed or not. */
-const row = (name: RegExp) => {
-  const found = within(screen.getByRole("list", { name: /^Live actors in/ }))
-    .getAllByRole("button", { name })
-    .find((b) => b.hasAttribute("aria-pressed"));
-  if (!found) throw new Error(`no row for ${name}`);
-  return found;
-};
+const list = () => screen.findByRole("list", { name: /^Actors in/ });
+const rows = async () =>
+  within(await list())
+    .getAllByRole("listitem")
+    .map((r) => r.textContent);
+/** A row's eye: Hide or Show, whichever it says now. */
+const eye = (name: string) =>
+  within(screen.getByRole("list", { name: /^Actors in/ })).getByRole("button", {
+    name: new RegExp(`^(Hide|Show) ${name}$`),
+  });
+/** Waits for the list to show the live read, the rock's eye on. */
+const ready = () =>
+  vi.waitFor(() =>
+    expect(eye("Obj_FakeRock").hasAttribute("disabled")).toBe(false),
+  );
 
-test("a live row says its check first, the actor after it, and the search finds it by name or hash", async () => {
-  world.list = [
-    near("Obj_FakeGrass", "4711", 2, "shown", null, "FK Fake House Grass 3"),
-    near("Obj_FakeRock", "1", 1.5),
-  ];
-  render(liveActors);
-  const rows = within(await list()).findAllByRole("listitem");
-  expect((await rows).map((r) => r.textContent)).toEqual([
-    "Obj_FakeRock1.5 m",
-    "FK Fake House Grass 3Obj_FakeGrass2.0 m",
-  ]);
-  const search = screen.getByRole("textbox", { name: "Search live actors" });
-  fireEvent.change(search, { target: { value: "house grass" } });
-  expect(within(await list()).getAllByRole("listitem")).toHaveLength(1);
-  fireEvent.change(search, { target: { value: "471" } });
-  expect(within(await list()).getAllByRole("listitem")).toHaveLength(1);
-});
-
-test("lists the live actors nearest first, the game's hidden ones untoggled", async () => {
-  render(liveActors);
-  const rows = within(await list()).findAllByRole("listitem");
-  const text = (await rows).map((r) => r.textContent);
-  expect(text).toEqual([
+test("each row is an eye, its name and distance, and a star", async () => {
+  render(actorsTab);
+  await ready();
+  expect(await rows()).toEqual([
     "Obj_FakeRock1.5 m",
     "Land_FakeIvyFakeIvy_0003.3 m",
     "Land_FakeIvy#24.0 m",
-    "Npc_FakeWaitinghidden by game",
+    "Npc_FakeWaiting6.0 m",
+    "Obj_FakeAway8.0 m",
   ]);
-  expect(screen.queryByRole("button", { name: /Npc_FakeWaiting/ })).toBeNull();
-  expect(screen.queryByRole("list", { name: "Hidden actors" })).toBeNull();
+  const rock = within(await list()).getAllByRole("listitem")[0];
+  if (!rock) throw new Error("no rock");
+  expect(
+    within(rock)
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual([
+    "Hide Obj_FakeRock",
+    "Warp beside Obj_FakeRock",
+    "Star Obj_FakeRock",
+  ]);
 });
 
-test("a click hides the actor, listing it in the strip, and again shows it", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  fireEvent.click(row(/Obj_FakeRock/));
+test("the eye is off for an actor the game hides or hasn't loaded", async () => {
+  render(actorsTab);
+  await ready();
+  expect(eye("Npc_FakeWaiting").hasAttribute("disabled")).toBe(true);
+  expect(eye("Obj_FakeAway").hasAttribute("disabled")).toBe(true);
+});
+
+test("the eye hides the actor and shows it again", async () => {
+  render(actorsTab);
+  await ready();
+  fireEvent.click(eye("Obj_FakeRock"));
   await vi.waitFor(() =>
-    expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("true"),
+    expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("true"),
   );
   expect(devHide).toHaveBeenCalledWith(["1"], true);
   expect(screen.getByRole("status").textContent).toBe(
     "Hid Obj_FakeRock in FakeHill_Child",
   );
-  const strip = screen.getByRole("list", { name: "Hidden actors" });
-  expect(within(strip).getByText("Obj_FakeRock")).toBeTruthy();
   expect(useDev.getPath("live.hidden")).toEqual([
     { hash: "1", actor: "Obj_FakeRock", label: null, map: "FakeHill_Child" },
   ]);
+  expect(within(await list()).getByText("Obj_FakeRock").className).toContain(
+    "line-through",
+  );
 
-  fireEvent.click(row(/Obj_FakeRock/));
+  fireEvent.click(eye("Obj_FakeRock"));
   await vi.waitFor(() =>
-    expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("false"),
+    expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("false"),
   );
   expect(devHide).toHaveBeenLastCalledWith(["1"], false);
-  expect(screen.queryByRole("list", { name: "Hidden actors" })).toBeNull();
+  expect(useDev.getPath("live.hidden")).toEqual([]);
 });
 
-test("an actor gone since the read says so and stays off the strip", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
+test("an actor gone since the read says so and isn't listed hidden", async () => {
+  render(actorsTab);
+  await ready();
   world.live.delete("1");
-  fireEvent.click(row(/Obj_FakeRock/));
+  fireEvent.click(eye("Obj_FakeRock"));
   expect((await screen.findByRole("alert")).textContent).toBe(
     "Couldn't hide Obj_FakeRock: Obj_FakeRock isn't live anymore. Refresh the list",
   );
   expect(useDev.getPath("live.hidden")).toEqual([]);
 });
 
-test("a chip's × shows its actor, and Show all shows the rest", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  for (const name of [/Obj_FakeRock/, /FakeIvy_000/, /#2/]) {
-    fireEvent.click(row(name));
+test("Show all shows every hidden actor, on any map, and is off with none", async () => {
+  render(actorsTab);
+  await ready();
+  const all = screen.getByRole("button", { name: "Show all" });
+  expect(all.hasAttribute("disabled")).toBe(true);
+  for (const name of ["Obj_FakeRock", "Land_FakeIvy FakeIvy_000"]) {
+    fireEvent.click(eye(name));
     await vi.waitFor(() =>
-      expect(row(name).getAttribute("aria-pressed")).toBe("true"),
+      expect(eye(name).getAttribute("aria-pressed")).toBe("true"),
     );
   }
-  const strip = screen.getByRole("list", { name: "Hidden actors" });
-  expect(within(strip).getAllByRole("listitem")).toHaveLength(3);
-
-  fireEvent.click(
-    within(strip).getByRole("button", { name: "Show Obj_FakeRock" }),
+  act(() =>
+    useDev.setPath("live.hidden", (h) => [
+      ...h,
+      { hash: "9", actor: "Obj_FakeElse", label: null, map: "FakeLake_Child" },
+    ]),
   );
-  await vi.waitFor(() =>
-    expect(within(strip).getAllByRole("listitem")).toHaveLength(2),
-  );
-  expect(devHide).toHaveBeenLastCalledWith(["1"], false);
-
-  fireEvent.click(screen.getByRole("button", { name: "Show All" }));
-  await vi.waitFor(() =>
-    expect(screen.queryByRole("list", { name: "Hidden actors" })).toBeNull(),
-  );
-  expect(devHide).toHaveBeenLastCalledWith(["2", "3"], false);
-  expect(row(/#2/).getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(all);
+  await vi.waitFor(() => expect(useDev.getPath("live.hidden")).toEqual([]));
+  expect(devHide).toHaveBeenLastCalledWith(["1", "2"], false);
+  expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("false");
 });
 
-test("the search narrows the rows, keeping their order and tags", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  fireEvent.change(
-    screen.getByRole("textbox", { name: "Search live actors" }),
-    {
-      target: { value: "ivy" },
-    },
-  );
-  const rows = within(await list()).getAllByRole("listitem");
-  expect(rows.map((r) => r.textContent)).toEqual([
+test("the search finds a placement by name, decimal hash or hex hash", async () => {
+  render(actorsTab);
+  await ready();
+  const search = screen.getByRole("textbox", { name: "Search actors" });
+  fireEvent.change(search, { target: { value: "ivy" } });
+  expect(await rows()).toEqual([
     "Land_FakeIvyFakeIvy_0003.3 m",
     "Land_FakeIvy#24.0 m",
   ]);
+  // 4711 is 0x1267.
+  for (const query of ["4711", "0x1267", "#0000000000001267", "1267"]) {
+    fireEvent.change(search, { target: { value: query } });
+    expect(await rows()).toEqual(["Obj_FakeAway8.0 m"]);
+  }
+});
+
+test("the sort menu orders by distance, name or visibility, and keeps it", async () => {
+  render(actorsTab);
+  await ready();
+  fireEvent.click(eye("Land_FakeIvy #2"));
+  await vi.waitFor(() =>
+    expect(eye("Land_FakeIvy #2").getAttribute("aria-pressed")).toBe("true"),
+  );
+  const pick = async (label: string) => {
+    fireEvent.pointerDown(screen.getByRole("button", { name: /^Sort:/ }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: label }));
+  };
+  await pick("A–Z");
+  expect((await rows()).slice(0, 2)).toEqual([
+    "Land_FakeIvy#24.0 m",
+    "Land_FakeIvyFakeIvy_0003.3 m",
+  ]);
+  await pick("Visibility");
+  expect(await rows()).toEqual([
+    "Land_FakeIvy#24.0 m",
+    "Obj_FakeRock1.5 m",
+    "Land_FakeIvyFakeIvy_0003.3 m",
+    "Npc_FakeWaiting6.0 m",
+    "Obj_FakeAway8.0 m",
+  ]);
+  expect(useUi.getPath("dev.actors.sort")).toBe("visibility");
 });
 
 test("after a map load it hides the map's listed actors again, retrying ones not made yet", async () => {
@@ -233,7 +274,7 @@ test("after a map load it hides the map's listed actors again, retrying ones not
   ]);
   world.live = new Set(["1"]);
   onMap("FakeHill_Child", true);
-  render(liveActors);
+  render(actorsTab);
   await vi.advanceTimersByTimeAsync(0);
   expect(devHide).not.toHaveBeenCalled();
 
@@ -250,23 +291,23 @@ test("after a map load it hides the map's listed actors again, retrying ones not
   expect(devHide).toHaveBeenLastCalledWith(["3"], true);
   await vi.advanceTimersByTimeAsync(RETRY_MS * 5);
   expect(devHide).toHaveBeenCalledTimes(3);
-  expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("true");
-  expect(row(/#2/).getAttribute("aria-pressed")).toBe("true");
+  expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("true");
+  expect(eye("Land_FakeIvy #2").getAttribute("aria-pressed")).toBe("true");
 });
 
 test("a read hides again a listed actor made again with no map load", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  fireEvent.click(row(/Obj_FakeRock/));
+  render(actorsTab);
+  await ready();
+  fireEvent.click(eye("Obj_FakeRock"));
   await vi.waitFor(() =>
-    expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("true"),
+    expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("true"),
   );
   // Link walks out of the room and back in: the rock is made again, shown.
   devHide.mockClear();
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await vi.waitFor(() => expect(devHide).toHaveBeenCalledWith(["1"], true));
-  expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("true");
-  expect(row(/#2/).getAttribute("aria-pressed")).toBe("false");
+  expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("true");
+  expect(eye("Land_FakeIvy #2").getAttribute("aria-pressed")).toBe("false");
 });
 
 test("a re-hide gives up after its retries and stops once Link leaves", async () => {
@@ -274,7 +315,7 @@ test("a re-hide gives up after its retries and stops once Link leaves", async ()
   useDev.setPath("live.hidden", [
     { hash: "7", actor: "Obj_FakeLate", label: null, map: "FakeHill_Child" },
   ]);
-  render(liveActors);
+  render(actorsTab);
   await vi.advanceTimersByTimeAsync(RETRY_MS * 10);
   expect(devHide).toHaveBeenCalledTimes(5);
 
@@ -287,42 +328,36 @@ test("a re-hide gives up after its retries and stops once Link leaves", async ()
   onMap("FakeLake_Child");
   await vi.advanceTimersByTimeAsync(RETRY_MS * 10);
   expect(devHide).toHaveBeenCalledTimes(1);
-  // The chip stays, dimmed, for the next load of its map.
-  const strip = screen.getByRole("list", { name: "Hidden actors" });
-  expect(within(strip).getByText("Obj_FakeLate")).toBeTruthy();
+  // It stays listed for the next load of its map.
+  expect(useDev.getPath("live.hidden")).toHaveLength(1);
 });
 
-test("Follow reads again every few seconds, only while on", async () => {
+test("Follow reads the actors and Link again every few seconds, only while on, and keeps it", async () => {
   vi.useFakeTimers();
-  render(liveActors);
+  render(actorsTab);
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(1);
+  expect(devLink).toHaveBeenCalledTimes(1);
 
   fireEvent.click(screen.getByRole("switch", { name: "Follow" }));
+  expect(useUi.getPath("dev.actors.follow")).toBe(true);
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(4);
+  expect(devLink.mock.calls.length).toBeGreaterThanOrEqual(4);
 
   fireEvent.click(screen.getByRole("switch", { name: "Follow" }));
+  const links = devLink.mock.calls.length;
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(4);
-});
-
-test("Refresh reads again in the new order", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  world.list = [near("Npc_FakeNew", "5", 0.5), ...world.list];
-  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-  const first = await within(await list()).findByText("Npc_FakeNew");
-  expect(first).toBeTruthy();
-  expect(devNearby).toHaveBeenCalledTimes(2);
+  expect(devLink).toHaveBeenCalledTimes(links);
 });
 
 test("a read the game answered before a show can't undo it", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  fireEvent.click(row(/Obj_FakeRock/));
+  render(actorsTab);
+  await ready();
+  fireEvent.click(eye("Obj_FakeRock"));
   await vi.waitFor(() =>
-    expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("true"),
+    expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("true"),
   );
   let answer = (_: Result<DevNear[]>) => {};
   devNearby.mockImplementationOnce(
@@ -332,17 +367,17 @@ test("a read the game answered before a show can't undo it", async () => {
     n.hash === "1" ? { ...n, hidden: "ours" as const } : n,
   );
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-  fireEvent.click(row(/Obj_FakeRock/));
+  fireEvent.click(eye("Obj_FakeRock"));
   await vi.waitFor(() =>
-    expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("false"),
+    expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("false"),
   );
   await act(async () => answer({ status: "ok", data: stale }));
-  expect(row(/Obj_FakeRock/).getAttribute("aria-pressed")).toBe("false");
+  expect(eye("Obj_FakeRock").getAttribute("aria-pressed")).toBe("false");
 });
 
-test("a row's Warp beside warps to it at the spot picked in Warp", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
+test("a row's name warps beside it at the side picked", async () => {
+  render(actorsTab);
+  await ready();
   fireEvent.click(
     screen.getByRole("button", { name: "Warp beside Land_FakeIvy #2" }),
   );
@@ -352,27 +387,14 @@ test("a row's Warp beside warps to it at the spot picked in Warp", async () => {
   );
 });
 
-test("a hidden row is struck through, and the list says when it was read", async () => {
-  render(liveActors);
-  await within(await list()).findByText("Obj_FakeRock");
-  expect(screen.getByText(/^read/).textContent).toBe("read now");
-  fireEvent.click(row(/Obj_FakeRock/));
-  await vi.waitFor(() =>
-    expect(
-      within(screen.getByRole("list", { name: /^Live actors in/ })).getByText(
-        "Obj_FakeRock",
-      ).className,
-    ).toContain("line-through"),
-  );
-});
-
-test("All in Map lists the map's placements, each a warp away", async () => {
-  render(liveActors);
-  fireEvent.click(screen.getByRole("button", { name: "All in Map" }));
-  const all = await screen.findByRole("list", {
-    name: "Actors in FakeHill_Child",
-  });
+test("a row's star stars it, listing it under Starred", async () => {
+  render(actorsTab);
+  await ready();
+  fireEvent.click(screen.getByRole("button", { name: "Star Obj_FakeRock" }));
+  expect(useUi.getPath("dev.stars.actors")).toEqual(["1"]);
   expect(
-    await within(all).findByRole("button", { name: "Obj_FakeRock" }),
+    within(
+      await screen.findByRole("list", { name: "Starred actors" }),
+    ).getByText("Obj_FakeRock"),
   ).toBeTruthy();
 });

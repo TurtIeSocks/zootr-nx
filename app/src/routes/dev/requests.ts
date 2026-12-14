@@ -2,22 +2,15 @@ import { commands } from "@/bindings";
 import { call } from "@/lib/api";
 import type { Spot } from "@/routes/dev/areas";
 import { send, useDev } from "@/stores/dev";
-import { type DevGive, remember, useUi } from "@/stores/ui";
+import { remember, useUi } from "@/stores/ui";
 
 /** How many places Warp's Recent shows. */
 export const RECENT_PLACES = 5;
 /** How many places Warp's Recent keeps: more than it shows, so it still
  * shows five once starred ones leave it. */
 export const RECENT_PLACES_KEPT = 20;
-/** How many gives Give's recents keep. */
-export const RECENT_GIVES = 3;
 /** How many names Values' Recent keeps. */
 export const RECENT_VALUES = 5;
-
-/** A give as its repeat button says it: the item, and the count past
- * one. */
-export const giveLabel = ({ item, count }: DevGive) =>
-  count === 1 ? item : `${item} ×${count}`;
 
 /** Teleports Link to `spot`. One that works heads Warp's Recent and names
  * the header's place until Link leaves the map. */
@@ -37,20 +30,9 @@ export const warpBeside = (actor: string, hash: string) =>
     call(commands.devWarp(hash, useUi.getPath("warpSpot"))),
   );
 
-/** Gives Link `count` of `item`. One that works heads Give's recents. */
+/** Gives Link `count` of `item`: Find anything's quick give. */
 export const give = (item: string, count: number) =>
-  send("give", `give ${item}`, async () => {
-    const said = await call(commands.devGive(item, count));
-    useUi.setPath("dev.recent.gives", (r) =>
-      remember(
-        r,
-        { item, count },
-        RECENT_GIVES,
-        (a, b) => a.item === b.item && a.count === b.count,
-      ),
-    );
-    return said;
-  });
+  send("give", `give ${item}`, () => call(commands.devGive(item, count)));
 
 /** Applies a saved test setup now, keeping which of its goals held
  * before. Its entry has a line per thing it did. */

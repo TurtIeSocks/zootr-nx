@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { useUi } from "@/stores/ui";
-import { devSet, devValue, err, values } from "@/test/dev-game";
+import { devSet, devStep, devValue, err, values } from "@/test/dev-game";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
 
 vi.mock("@/bindings", async () => (await import("@/test/dev-game")).bindings);
@@ -159,7 +159,7 @@ test("a formula shows how it's worked out, its names loading each to set", async
   ).toBeNull();
 });
 
-test("a saved step says it leaves the quest, and picks the quest in Give", async () => {
+test("a saved step says it leaves the quest, and picks the quest below", async () => {
   await onValues();
   await pick("Step_A", isSelect);
   expect(await screen.findByText(/leaves the quest where it was/)).toBeTruthy();
@@ -169,9 +169,27 @@ test("a saved step says it leaves the quest, and picks the quest in Give", async
     step: "Step01",
   });
   expect(
-    screen.getByRole("tab", { name: "Give" }).getAttribute("aria-selected"),
-  ).toBe("true");
-  expect(
     (screen.getByRole("textbox", { name: "Quest" }) as HTMLInputElement).value,
   ).toBe("A");
+});
+
+test("Quest Step moves the picked quest, and shows its saved copy before and after", async () => {
+  await onValues();
+  const quest = screen.getByRole("textbox", { name: "Quest" });
+  fireEvent.change(quest, { target: { value: "A" } });
+  const step = (await screen.findByLabelText("Step")) as HTMLSelectElement;
+  // Pinned, or a long step squeezes the quest field shut.
+  expect(step.className).toContain("shrink-0");
+  expect(step.value).toBe("NotReady");
+  expect(await screen.findByText("Step_A = Step01")).toBeTruthy();
+  expect(devValue).toHaveBeenCalledWith("Step_A");
+  fireEvent.change(step, { target: { value: "Complete" } });
+  fireEvent.click(screen.getByRole("button", { name: "Move" }));
+  expect(devStep).toHaveBeenCalledWith("A", "Complete");
+  expect((await screen.findByRole("status")).textContent).toBe(
+    "A moved to Complete",
+  );
+  await vi.waitFor(() =>
+    expect(devValue.mock.calls.filter(([n]) => n === "Step_A")).toHaveLength(2),
+  );
 });

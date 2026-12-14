@@ -1,1 +1,1 @@
-export { GiveTab } from "./give-tab";
+export { ItemsTab } from "./items-tab";

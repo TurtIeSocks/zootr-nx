@@ -60,7 +60,7 @@ export function ListNote({ children }: { children: ReactNode }) {
 interface RowsProps<R> {
   view: ActorView<R>;
   /** What the list holds, which names it. */
-  what: "Actors" | "Live actors";
+  what: "Actors";
   /** A row's `<li>`, keyed. */
   children: (row: R) => ReactNode;
 }

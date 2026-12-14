@@ -19,14 +19,26 @@ export function tag<T extends Placed>(list: T[], placed: T): string | null {
   return placed.label ?? `#${same.indexOf(placed) + 1}`;
 }
 
+/** A hash as the CLI and logs print it: sixteen hex digits. */
+export const hex = (hash: string) =>
+  BigInt(hash).toString(16).padStart(16, "0");
+
+/** A query that reads as a hex hash, `0x` or `#` dropped, else null. */
+const hexQuery = (q: string) => {
+  const digits = q.replace(/^(0x|#)/, "");
+  return /^[0-9a-f]+$/.test(digits) ? digits : null;
+};
+
 /** Whether `placed`'s actor, own name, check name or hash holds `query`,
- * any case. */
+ * any case. The hash matches in decimal, or in hex with or without `0x`
+ * or `#` and its leading zeros. */
 export function matches(placed: Found, query: string): boolean {
   const q = query.toLowerCase().trim();
-  return [
-    placed.actor,
-    placed.label ?? "",
-    placed.check ?? "",
-    placed.hash,
-  ].some((t) => t.toLowerCase().includes(q));
+  const h = hexQuery(q);
+  return (
+    [placed.actor, placed.label ?? "", placed.check ?? "", placed.hash].some(
+      (t) => t.toLowerCase().includes(q),
+    ) ||
+    (h !== null && /^\d+$/.test(placed.hash) && hex(placed.hash).includes(h))
+  );
 }

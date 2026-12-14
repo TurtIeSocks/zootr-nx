@@ -3,8 +3,8 @@ import { usePaletteKey } from "@/components/palette/use-palette-key";
 import { type PadOptions, usePad } from "@/features/window-frame";
 import { Activity } from "@/routes/dev/activity";
 import { ActorsTab } from "@/routes/dev/actors-tab";
-import { GiveTab } from "@/routes/dev/give-tab";
 import { Header } from "@/routes/dev/header";
+import { ItemsTab } from "@/routes/dev/items-tab";
 import { LiveReads } from "@/routes/dev/live-reads";
 import { openPalette, openTab, PANEL, TABS, tabId } from "@/routes/dev/nav";
 import { NotRunning } from "@/routes/dev/not-running";
@@ -20,7 +20,7 @@ import { type DevTab, useUi } from "@/stores/ui";
 const BODIES: Record<DevTab, React.JSX.Element> = {
   warp: <WarpTab />,
   actors: <ActorsTab />,
-  give: <GiveTab />,
+  items: <ItemsTab />,
   values: <ValuesTab />,
   tests: <TestsTab />,
 };

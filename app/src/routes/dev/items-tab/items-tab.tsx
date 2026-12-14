@@ -1,12 +1,45 @@
-import { GiveCard } from "@/routes/dev/give-tab/give-card";
-import { QuestStepCard } from "@/routes/dev/give-tab/quest-step-card";
+import { ItemsEditor } from "@/features/items-editor";
+import { clickCell, useGridReads } from "@/routes/dev/items-tab/use-grid";
+import { MapGate } from "@/routes/dev/shared/actors";
+import { useDev } from "@/stores/dev";
 
-/** Gives an item, and moves a quest to a step. */
-export function GiveTab() {
+/** What Link holds in the game, as the Save page's grid, dungeon items
+ * included. A click goes up a tier, a right click or Backspace down, and
+ * writes the game at once. */
+export function ItemsTab() {
   return (
-    <div className="flex flex-col gap-2.5">
-      <GiveCard />
-      <QuestStepCard />
-    </div>
+    <MapGate>
+      <Grid />
+    </MapGate>
   );
+}
+
+/** The grid once read, or why it isn't. Reads it while it shows. */
+function Grid() {
+  const status = useDev((s) => s.grid.status);
+
+  useGridReads();
+
+  if (status === "loading")
+    return <p className="text-ink-faint text-xs">Reading the items…</p>;
+
+  if (status === "error") return <GridError />;
+
+  return <GridView />;
+}
+
+/** Why the grid couldn't be read. */
+function GridError() {
+  const error = useDev((s) => (s.grid.status === "error" ? s.grid.error : ""));
+
+  return <p className="text-danger-ink text-xs">{error}</p>;
+}
+
+/** The grid itself, each click written to the game. */
+function GridView() {
+  const view = useDev((s) => (s.grid.status === "ok" ? s.grid.view : null));
+
+  if (!view) return null;
+
+  return <ItemsEditor place="dev" view={view} onClick={clickCell} />;
 }

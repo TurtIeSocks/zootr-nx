@@ -112,12 +112,44 @@ test("Warp's old side goes, and every warp starts at auto", async () => {
   });
   const ui = createUi(storage);
   await ui.persist.rehydrate();
-  expect(ui.getPath("dev.teleport")).toEqual({
-    tab: "actors",
-    places: "",
-    actors: "",
-  });
+  expect(ui.getPath("dev.teleport")).toEqual({ places: "" });
   expect(ui.getState().warpSpot).toBe("auto");
+});
+
+test("Give becomes Items, and Actors keeps All in Map's search and order", async () => {
+  const storage = memory();
+  storage.setItem("ui", {
+    state: {
+      dev: {
+        tab: "give",
+        teleport: { tab: "actors", places: "gate", actors: "rock" },
+        give: { item: "Item_A", count: 3 },
+        actors: { tab: "nearby" },
+        sort: { warp: "az", all: "near", nearby: "near" },
+        recent: {
+          places: ["X/Y"],
+          gives: [{ item: "Item_A", count: 1 }],
+          values: [],
+        },
+        stars: { actors: ["1"], items: ["Item_A"], values: [], quests: [] },
+      },
+    } as never,
+    version: 5,
+  });
+  const ui = createUi(storage);
+  await ui.persist.rehydrate();
+  const dev = ui.getState().dev;
+  expect(dev.tab).toBe("items");
+  expect(dev.teleport).toEqual({ places: "gate" });
+  expect(dev.actors).toEqual({
+    query: "rock",
+    sort: "distance",
+    follow: false,
+  });
+  expect(dev.recent).toEqual({ places: ["X/Y"], values: [] });
+  expect(dev.stars).toEqual({ actors: ["1"], values: [], quests: [] });
+  expect(dev).not.toHaveProperty("give");
+  expect(dev).not.toHaveProperty("sort");
 });
 
 test("the old localStorage keys are taken only when nothing is saved", async () => {
@@ -221,7 +253,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
   });
   expect(await backend.getItem("ui")).toEqual({
     state: { theme: "light" },
-    version: 5,
+    version: 6,
   });
 });
 

@@ -41,12 +41,6 @@ export type Widths = typeof COLUMNS;
 /** The dev panel's tabs, from the tree. */
 export type DevTab = TabOf<typeof TREE.dev>;
 
-/** A give the dev panel repeats: the item and how many. */
-export interface DevGive {
-  item: string;
-  count: number;
-}
-
 /** A search result opened, by its group and its key in that group. */
 export interface Found {
   group: string;
@@ -62,16 +56,16 @@ export type ShareTo =
   "string" | "seed" | "settings" | "everything" | "mod" | "save" | "spoiler";
 
 /** What the dev panel stars beside places: placement hashes (as text),
- * item names, GameData names and quests. */
+ * GameData names and quests. */
 export interface DevStars {
   actors: string[];
-  items: string[];
   values: string[];
   quests: string[];
 }
 
-/** An actor list's order: by name, or nearest Link first. */
-export type ActorSort = "az" | "near";
+/** The actor list's order: nearest Link first, by name, or by whether
+ * each one shows (hidden by us first). */
+export type ActorSort = "distance" | "az" | "visibility";
 
 /** Link's arrow on the pause map: its red. */
 export const LINK_RED = "#c62828";
@@ -206,32 +200,24 @@ export interface Ui {
   dev: {
     /** The open tab. */
     tab: DevTab;
-    /** Warp's tab and each tab's search. */
-    teleport: {
-      tab: "places" | "actors";
-      places: string;
-      actors: string;
-    };
-    /** Give's item and how many. */
-    give: { item: string; count: number };
+    /** Warp's search. */
+    teleport: { places: string };
     /** The GameData name picked in Set. */
     set: { name: string };
     /** The quest and step picked in Quest step. */
     quest: { challenge: string; step: string };
-    /** Actors' tab. */
-    actors: { tab: "nearby" | "all" };
+    /** The actor list's search and order, and whether it reads again
+     * every few seconds as Link moves. */
+    actors: { query: string; sort: ActorSort; follow: boolean };
     /** The places starred, `MAP/SPOT`, in the order starred. */
     starred: string[];
     /** Everything else starred, in the order starred, kept whether or not
      * it's on screen. */
     stars: DevStars;
-    /** Each actor list's order: Warp's, Actors' All in Map, and Nearby. */
-    sort: { warp: ActorSort; all: ActorSort; nearby: ActorSort };
     /** What was done lately, newest first, for one-click repeats. */
     recent: {
       /** Places warped to. */
       places: string[];
-      gives: DevGive[];
       /** GameData names set, with the value set. */
       values: { name: string; value: string }[];
     };
@@ -292,15 +278,13 @@ const INITIAL: Ui = {
   colors: { tab: "texture", changes: false, sheets: {}, views: {} },
   dev: {
     tab: "warp",
-    teleport: { tab: "places", places: "", actors: "" },
-    give: { item: "", count: 1 },
+    teleport: { places: "" },
     set: { name: "" },
     quest: { challenge: "", step: "" },
-    actors: { tab: "nearby" },
+    actors: { query: "", sort: "distance", follow: false },
     starred: [],
-    stars: { actors: [], items: [], values: [], quests: [] },
-    sort: { warp: "az", all: "az", nearby: "near" },
-    recent: { places: [], gives: [], values: [] },
+    stars: { actors: [], values: [], quests: [] },
+    recent: { places: [], values: [] },
   },
 };
 
@@ -361,7 +345,39 @@ const UPGRADES: Upgrade[] = [
     const { spoilers: _, ...checks } = saved.checks;
     return { ...saved, checks };
   },
+  upgradeDev,
 ];
+
+/** The dev panel's Give tab became Items, a grid with nothing kept, and
+ * Warp and Actors each kept one list: Actors' All in Map, whose search
+ * and order it takes. Nearby's order goes, and Near is now Distance. */
+function upgradeDev(saved: Record<string, unknown>): Record<string, unknown> {
+  const dev = saved.dev;
+  if (!isObject(dev)) return saved;
+  const { give: _g, sort, teleport, actors: _a, recent, stars, ...rest } = dev;
+  const all = isObject(sort) ? sort.all : undefined;
+  const actors = {
+    query: isObject(teleport) ? (teleport.actors ?? "") : "",
+    sort: all === "az" ? "az" : "distance",
+    follow: false,
+  };
+  const drop = (v: unknown, key: string) => {
+    if (!isObject(v)) return v;
+    const { [key]: _, ...kept } = v;
+    return kept;
+  };
+  return {
+    ...saved,
+    dev: {
+      ...rest,
+      ...(rest.tab === "give" && { tab: "items" }),
+      teleport: { places: isObject(teleport) ? (teleport.places ?? "") : "" },
+      actors,
+      recent: drop(recent, "gives"),
+      stars: drop(stars, "items"),
+    },
+  };
+}
 
 type Saved = StorageValue<Ui>;
 /** At most one write this often, so typing saves once a beat. */

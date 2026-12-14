@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { commands, type DevNear } from "@/bindings";
 import { call, keep, message, same } from "@/lib/api";
 import { count } from "@/lib/format";
-import { type ActorView, sortRows } from "@/routes/dev/sort";
-import { matches, tag } from "@/routes/dev/tag";
 import { type HiddenActor, type LiveRead, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
@@ -140,15 +138,6 @@ async function show(gone: HiddenActor[]): Promise<void> {
   useDev.setPath("live.hidden", without(gone.map((h) => h.hash)));
 }
 
-/** Shows one hidden actor again. */
-export async function showOne(
-  hidden: HiddenActor,
-  tag: string | null,
-): Promise<string> {
-  await show([hidden]);
-  return `Showed ${named(hidden.actor, tag)} in ${hidden.map}`;
-}
-
 /** Shows every hidden actor again. */
 export async function showAll(): Promise<string> {
   const all = useDev.getPath("live.hidden");
@@ -184,7 +173,7 @@ async function rehide(map: string): Promise<void> {
 export function useLiveReads() {
   const map = useDev((s) => s.game.state?.map);
   const loading = useDev((s) => s.game.state?.loading);
-  const follow = useDev((s) => s.live.follow);
+  const follow = useUi((s) => s.dev.actors.follow);
 
   useEffect(() => {
     if (!map || loading) return;
@@ -198,64 +187,8 @@ export function useLiveReads() {
   }, [follow]);
 }
 
-/** A row of the list: the actor and what tells it from others of its
- * name. */
-export interface LiveRow {
-  near: DevNear;
-  tag: string | null;
-}
-
-/** The last read as the list shows it: its rows matching the search, in
- * the picked order. With `starred`, only the starred ones of those, and
- * stars are read only then. Tags count over every row, so a search keeps
- * each one's `#n`. */
-export function useLiveRows(starred: boolean): ActorView<LiveRow> {
-  const read = useDev((s) => s.live.read);
-  const query = useDev((s) => s.live.query);
-  const sort = useUi((s) => s.dev.sort.nearby);
-  const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
-
-  if (read.status !== "ok") return read;
-
-  const rows = read.list
-    .filter((n) => (stars?.includes(n.hash) ?? true) && matches(n, query))
-    .map((near) => ({ near, tag: tag(read.list, near) }));
-
-  return {
-    status: "ok",
-    rows: sortRows(rows, sort, ({ near, tag }) => ({
-      name: near.actor,
-      tag,
-      distance: near.distance ?? undefined,
-    })),
-  };
-}
-
-/** A chip of the hidden strip: the actor, its tag, and whether it's hidden
- * in the game now (on Link's map, and found there). */
-export interface HiddenChip {
-  hidden: HiddenActor;
-  tag: string | null;
-  live: boolean;
-}
-
-/** The hidden list as the strip shows it. */
-export function useHiddenChips(): HiddenChip[] {
-  const hidden = useDev((s) => s.live.hidden);
-  const read = useDev((s) => s.live.read);
-
-  const ours = oursOf(read);
-  const map = read.status === "ok" ? read.map : null;
-
-  return hidden.map((h) => ({
-    hidden: h,
-    tag: tag(hidden, h),
-    live: h.map === map && ours.has(h.hash),
-  }));
-}
-
 /** A list's name: what it holds, and the map Link is on. */
-export function useActorMapLabel(what: "Actors" | "Live actors") {
+export function useActorMapLabel(what: "Actors") {
   const map = useDev((s) => s.game.state?.map);
 
   return map ? `${what} in ${map}` : "Loading...";

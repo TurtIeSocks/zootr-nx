@@ -23,7 +23,7 @@ export const TREE = {
       header: { label: "Header", kind: "part" },
       "warp-tab": { label: "Warp", kind: "tab" },
       "actors-tab": { label: "Actors", kind: "tab" },
-      "give-tab": { label: "Give", kind: "tab" },
+      "items-tab": { label: "Items", kind: "tab" },
       "values-tab": { label: "Values", kind: "tab" },
       "tests-tab": { label: "Tests", kind: "tab" },
     },

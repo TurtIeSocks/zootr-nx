@@ -2,9 +2,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { Dev } from "@/routes/dev/dev";
 import { send, useDev } from "@/stores/dev";
-import { useUi } from "@/stores/ui";
 import * as fake from "@/test/dev-game";
-import { fakeGame, openTab, renderReady } from "@/test/dev-window";
+import { fakeGame, renderReady } from "@/test/dev-window";
 
 vi.mock("@/bindings", async () => (await import("@/test/dev-game")).bindings);
 vi.mock(
@@ -67,16 +66,11 @@ test("a running request shows in the line and holds every other request back", a
   expect(
     screen.getByRole("button", { name: "Health" }).hasAttribute("disabled"),
   ).toBe(true);
-  useUi.setPath("dev.give.item", "Item_A");
-  await openTab("Give");
-  expect(
-    screen.getByRole("button", { name: "Give" }).hasAttribute("disabled"),
-  ).toBe(true);
 
   await act(async () => done({ status: "ok", data: "sent" }));
   expect((await screen.findByRole("status")).textContent).toBe("sent");
   expect(
-    screen.getByRole("button", { name: "Give" }).hasAttribute("disabled"),
+    screen.getByRole("button", { name: "Health" }).hasAttribute("disabled"),
   ).toBe(false);
 });
 
