@@ -48,8 +48,6 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   const look = useUi((s) => s.pop.look);
 
   useWindowFrame(fits);
-  const bar = useBar();
-  const arranging = useArranging();
   const hovered = useHovered();
   const typingNow = useRef(false);
 
@@ -104,8 +102,8 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
       onFocus={press}
       onBlur={leave}
     >
-      {bar && <FloatBar title={title} />}
-      {arranging && <ResizeEdges />}
+      <Bar title={title} />
+      <Edges />
       <Page>{children}</Page>
     </div>
   );
@@ -126,4 +124,23 @@ function Page({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+/** The bar on top, while the mode has one. Subscribes to whether it shows. */
+function Bar({ title }: { title: string }) {
+  const bar = useBar();
+
+  if (!bar) return null;
+
+  return <FloatBar title={title} />;
+}
+
+/** The resize edges, while the overlays are arranged. Subscribes to
+ * whether they are. */
+function Edges() {
+  const arranging = useArranging();
+
+  if (!arranging) return null;
+
+  return <ResizeEdges />;
 }
