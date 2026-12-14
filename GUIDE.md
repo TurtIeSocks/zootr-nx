@@ -467,6 +467,7 @@ Changes to what Link can do.
 | Bunny Hood Speed | Link runs half again as fast while he wears the Bunny Hood |
 | Gold Skulltulas by Day | Gold Skulltulas that only come out at night show at any hour |
 | Breakables Respawn | Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area |
+| Blue Fire Arrows | An ice arrow that hits red ice melts it, as Blue Fire does. Logic counts on it, so a seed may ask for Ice Arrows where it would ask for a bottle |
 
 #### Cutscenes
 

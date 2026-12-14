@@ -4163,7 +4163,7 @@
                 "master-sword or biggorons-sword",
                 "projectile or hammer or fire or bombs or (shield and melee)",
                 "(adult or setting:both-ages-biggoron-sword) and item:biggorons-sword",
-                "adult and bottle",
+                "(adult and bottle) or (setting:blue-fire-arrows and ice-arrows)",
                 "ocarina and item:bolero-of-fire",
                 "(item:bombchus or item:bombchus-small or item:bombchus-medium or item:bombchus-large) and (setting:bombchus=free or (setting:bombchus=bomb-bag and bombs) or item:bombchu-bag)",
                 "item:bomb-bag",

@@ -688,6 +688,7 @@ mod tests {
         assert_eq!(at(HINTS), is(place::HINTS));
         assert_eq!(at(BUNNY_HOOD), is(place::GAMEPLAY));
         assert_eq!(at(BREAKABLES_RESPAWN), is(place::GAMEPLAY));
+        assert_eq!(at(BLUE_FIRE_ARROWS), is(place::GAMEPLAY));
         assert_eq!(at(SKIP_ALL), is(place::CUTSCENES));
         assert_eq!(at(DUNGEON_ENTRANCES), is(place::ENTRANCES));
         assert_eq!(at(TRICK_NO_LENS), is(place::TRICKS));

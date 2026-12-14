@@ -273,6 +273,9 @@ impl<'a> Parts<'a> {
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
+        if new_game.on.contains(crate::settings::BLUE_FIRE_ARROWS) {
+            crate::blue_fire_arrows::write(romfs, builder)?;
+        }
         if new_game.randomized {
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;

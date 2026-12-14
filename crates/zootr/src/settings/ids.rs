@@ -29,6 +29,8 @@ pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the
 /// meter on. Off, the first magic item does, as in the game.
 pub(crate) const SHUFFLE_MAGIC_METER: &str = "shuffle-magic-meter";
+/// Enhancements' Blue Fire Arrows, which the `blue-fire` logic word reads.
+pub(crate) const BLUE_FIRE_ARROWS: &str = "blue-fire-arrows";
 /// Pro's No Lens of Truth, which the `lens` logic word reads.
 pub const TRICK_NO_LENS: &str = "trick-no-lens";
 /// Pro's No Goron Tunic, which the `goron-tunic` logic word reads.

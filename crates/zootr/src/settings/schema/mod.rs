@@ -759,6 +759,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Breakables Respawn",
             "Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area",
         ),
+        toggle(
+            BLUE_FIRE_ARROWS,
+            place::GAMEPLAY,
+            "Blue Fire Arrows",
+            "Ice Arrows act like Blue Fire, making them able to melt red ice. Item placement logic will respect this option, so it might be required to use this to progress",
+        ),
     ];
     defs.extend(both);
     defs

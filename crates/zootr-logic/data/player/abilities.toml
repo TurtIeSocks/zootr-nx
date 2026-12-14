@@ -15,7 +15,10 @@ adult-sword = { needs = "master-sword or biggorons-sword", root = true }
 
 biggorons-sword = "(adult or setting:both-ages-biggoron-sword) and item:biggorons-sword"
 
-blue-fire = { needs = "adult and bottle", root = true }
+# A bottle of blue fire, or with Blue Fire Arrows an ice arrow. Only red ice
+# and King Zora's ice, which is red ice too, melt to either, so the word
+# stands for those and nothing wider. Ice arrows' age lives in `bow`.
+blue-fire = { needs = "(adult and bottle) or (setting:blue-fire-arrows and ice-arrows)", root = true }
 
 # A Deku Scrub that fights (not a Business Scrub) is beaten in two hits,
 # then a talk. Only a ranged hit, the hammer, Din's Fire, a bomb or its

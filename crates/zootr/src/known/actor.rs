@@ -320,6 +320,7 @@ pub const OBJ_POT_A_07_RESPAWN: &Name = &n!(0x7830451e9ce7deb5);
 pub const OBJ_POT_A_08: &Name = &n!(0xbc9e5b981167f403);
 pub const OBJ_POT_A_08_RESPAWN: &Name = &n!(0x167c3e7e46ad5588);
 pub const OBJ_RED_ICE_A_01: &Name = &n!(0x478011a1fb5ee5f1);
+pub const OBJ_RED_ICE_A_02: &Name = &n!(0x47800ea1fb5ee0d8);
 pub const OBJ_RED_ICE_A_04: &Name = &n!(0x478014a1fb5eeb0a);
 pub const OBJ_RED_ICE_A_06: &Name = &n!(0x478012a1fb5ee7a4);
 pub const OBJ_RED_ICE_A_07: &Name = &n!(0x478013a1fb5ee957);
