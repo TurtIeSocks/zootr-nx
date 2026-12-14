@@ -1,3 +1,4 @@
+import { PRESETS } from "./color-picker.constants";
 import type {
   ColorLiteral,
   ColorMode,
@@ -514,4 +515,37 @@ export function pushRecent(
   max: number,
 ): string[] {
   return [value, ...prev.filter((c) => c !== value)].slice(0, max);
+}
+
+/** The swatches a preset row shows: the built-in palette when no presets
+ * are given. */
+export function presetEntries(
+  presets: ReadonlyArray<string> | undefined,
+): { value: string; label: string }[] {
+  return presets === undefined
+    ? PRESETS.map((p) => ({
+        value: `oklch(${p.l} ${p.c} ${p.h})`,
+        label: p.name,
+      }))
+    : presets.map((p) => ({ value: p, label: p }));
+}
+
+/** The color picked from the screen with the browser's eye dropper, or
+ * null when there is none or the pick is cancelled. */
+export async function pickFromScreen(): Promise<Oklch | null> {
+  if (typeof window === "undefined") return null;
+  const EyeDropper = (
+    window as unknown as {
+      EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
+    }
+  ).EyeDropper;
+  if (!EyeDropper) return null;
+  try {
+    const result = await new EyeDropper().open();
+    const parsed = parseHex(result.sRGBHex);
+    return parsed ? srgbToOklch(parsed.r, parsed.g, parsed.b, 1) : null;
+  } catch {
+    // user cancelled — ignore
+    return null;
+  }
 }

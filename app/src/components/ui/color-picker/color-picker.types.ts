@@ -294,3 +294,34 @@ export type WithAlpha<
  */
 export type WithoutAlpha<S extends string> =
   S extends `${infer Base} / ${string})` ? `${Base})` : S;
+
+export interface ColorPickerProps<
+  TMode extends ColorMode | undefined = undefined,
+> {
+  value: ColorString | (string & {});
+  onChange: (value: ColorValue<TMode>) => void;
+  mode?: TMode;
+  native?: boolean;
+  className?: string;
+  "aria-label"?: string;
+  /**
+   * Preset swatches. Each entry is a color value OR a CSS variable
+   * (`"var(--color-primary)"` or bare `"--color-primary"`). `undefined` →
+   * the built-in palette; `[]` → no preset row. NOTE: this project's Tailwind
+   * v4 theme tokens are `--color-*`; pass the full name. A CSS-var entry must
+   * resolve to an sRGB-representable color (wide-gamut P3 tokens are skipped).
+   */
+  presets?: ReadonlyArray<ColorString | (string & {})>;
+  /** Controlled recents. When provided, the component does not own this state. */
+  history?: ReadonlyArray<ColorValue<TMode>>;
+  /** Uncontrolled initial recents. Ignored when `history` is provided. */
+  defaultHistory?: ReadonlyArray<ColorValue<TMode>>;
+  /**
+   * Fired when recents change (a color committed on popover close). Fires in
+   * both modes. Passing `history` without `onHistoryChange` yields a frozen,
+   * read-only recents row.
+   */
+  onHistoryChange?: (history: ColorValue<TMode>[]) => void;
+  /** Show the alpha strip. Off for an opaque-only color. Default true. */
+  alpha?: boolean;
+}

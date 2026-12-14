@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import {
   Popover,
   PopoverContent,
@@ -8,60 +8,51 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { AlphaStrip } from "./alpha-strip";
-import { MAX_RECENTS, PRESETS } from "./color-picker.constants";
+import { MAX_RECENTS } from "./color-picker.constants";
 import {
   formatColor,
   formatHex,
   parseColor,
   parseHex,
+  pickFromScreen,
+  presetEntries,
   pushRecent,
   resolveCssColor,
   srgbToOklch,
 } from "./color-picker.helpers";
-import { useControllableState } from "./color-picker.hooks";
-import type {
-  ColorMode,
-  ColorString,
-  ColorValue,
-  Oklch,
-} from "./color-picker.types";
+import { RecentsContext } from "./color-picker.recents";
+import type { ColorMode, ColorPickerProps, Oklch } from "./color-picker.types";
 import { HueStrip } from "./hue-strip";
 import { LcPad } from "./lc-pad";
 import { ModeButtonGroup } from "./mode-button-group";
-import { type SwatchEntry, SwatchRow } from "./swatch-row";
-
-export interface ColorPickerProps<
-  TMode extends ColorMode | undefined = undefined,
-> {
-  value: ColorString | (string & {});
-  onChange: (value: ColorValue<TMode>) => void;
-  mode?: TMode;
-  native?: boolean;
-  className?: string;
-  "aria-label"?: string;
-  /**
-   * Preset swatches. Each entry is a color value OR a CSS variable
-   * (`"var(--color-primary)"` or bare `"--color-primary"`). `undefined` →
-   * the built-in palette; `[]` → no preset row. NOTE: this project's Tailwind
-   * v4 theme tokens are `--color-*`; pass the full name. A CSS-var entry must
-   * resolve to an sRGB-representable color (wide-gamut P3 tokens are skipped).
-   */
-  presets?: ReadonlyArray<ColorString | (string & {})>;
-  /** Controlled recents. When provided, the component does not own this state. */
-  history?: ReadonlyArray<ColorValue<TMode>>;
-  /** Uncontrolled initial recents. Ignored when `history` is provided. */
-  defaultHistory?: ReadonlyArray<ColorValue<TMode>>;
-  /**
-   * Fired when recents change (a color committed on popover close). Fires in
-   * both modes. Passing `history` without `onHistoryChange` yields a frozen,
-   * read-only recents row.
-   */
-  onHistoryChange?: (history: ColorValue<TMode>[]) => void;
-  /** Show the alpha strip. Off for an opaque-only color. Default true. */
-  alpha?: boolean;
-}
+import { PresetRow } from "./preset-row";
+import { RecentSwatches } from "./recent-swatches";
+import { Recents } from "./recents";
 
 export function ColorPicker<TMode extends ColorMode | undefined>({
+  history,
+  defaultHistory,
+  onHistoryChange,
+  ...props
+}: ColorPickerProps<TMode>) {
+  // History is held as string[]; every ColorValue<TMode> member is a string,
+  // so the single boundary cast below is sound.
+  return (
+    <Recents
+      history={history}
+      defaultHistory={defaultHistory}
+      onHistoryChange={
+        onHistoryChange as ((next: readonly string[]) => void) | undefined
+      }
+    >
+      <PickerBody {...props} />
+    </Recents>
+  );
+}
+
+/** The picker: its trigger and the popover of controls. Reads the recents
+ * around it, to commit a color on close. */
+function PickerBody<TMode extends ColorMode | undefined>({
   value,
   onChange,
   mode: modeProp,
@@ -69,11 +60,11 @@ export function ColorPicker<TMode extends ColorMode | undefined>({
   className,
   "aria-label": ariaLabel = "Pick a color",
   presets,
-  history,
-  defaultHistory,
-  onHistoryChange,
   alpha = true,
-}: ColorPickerProps<TMode>) {
+}: Omit<
+  ColorPickerProps<TMode>,
+  "history" | "defaultHistory" | "onHistoryChange"
+>) {
   const parsedFromValue = parseColor(value);
 
   // Internal canonical oklch is the source of truth for the L×C pad / sliders.
@@ -90,18 +81,9 @@ export function ColorPicker<TMode extends ColorMode | undefined>({
   );
   const lastEmittedRef = useRef<string | null>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
-  const [hasEyeDropper, setHasEyeDropper] = useState(false);
   const [open, setOpen] = useState(false);
   const pendingRef = useRef<string | null>(null);
-  // History is stored internally as string[]; every ColorValue<TMode> member is
-  // a string, so the single boundary cast below is sound.
-  const [recents, setRecents] = useControllableState<readonly string[]>({
-    prop: history as readonly string[] | undefined,
-    defaultProp: (defaultHistory as readonly string[] | undefined) ?? [],
-    onChange: onHistoryChange as
-      | ((next: readonly string[]) => void)
-      | undefined,
-  });
+  const { setRecents } = use(RecentsContext);
 
   useEffect(() => {
     if (value === lastEmittedRef.current) return;
@@ -111,10 +93,6 @@ export function ColorPicker<TMode extends ColorMode | undefined>({
       if (modeProp == null) setInternalMode(parsed.mode);
     }
   }, [value, modeProp]);
-
-  useEffect(() => {
-    setHasEyeDropper(typeof window !== "undefined" && "EyeDropper" in window);
-  }, []);
 
   if (native) {
     const hex = parsedFromValue
@@ -191,31 +169,11 @@ export function ColorPicker<TMode extends ColorMode | undefined>({
     if (result) emit(result.oklch);
   };
 
-  const presetEntries: SwatchEntry[] =
-    presets === undefined
-      ? PRESETS.map((p) => ({
-          value: `oklch(${p.l} ${p.c} ${p.h})`,
-          label: p.name,
-        }))
-      : presets.map((p) => ({ value: p, label: p }));
+  const entries = presetEntries(presets);
 
   const handleEyeDropper = async () => {
-    if (typeof window === "undefined") return;
-    const EyeDropper = (
-      window as unknown as {
-        EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
-      }
-    ).EyeDropper;
-    if (!EyeDropper) return;
-    try {
-      const result = await new EyeDropper().open();
-      const parsed = parseHex(result.sRGBHex);
-      if (parsed) {
-        emit(srgbToOklch(parsed.r, parsed.g, parsed.b, 1));
-      }
-    } catch {
-      // user cancelled — ignore
-    }
+    const picked = await pickFromScreen();
+    if (picked) emit(picked);
   };
 
   return (
@@ -249,45 +207,12 @@ export function ColorPicker<TMode extends ColorMode | undefined>({
               onChange={(next) => emit(internal, next)}
             />
           )}
-          {(hasEyeDropper || presetEntries.length > 0) && (
-            <div className="flex items-center gap-1.5">
-              {hasEyeDropper && (
-                <button
-                  type="button"
-                  onClick={handleEyeDropper}
-                  aria-label="Pick color from screen"
-                  data-slot="color-picker-eyedropper"
-                  className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded border bg-muted/40 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-3 w-3"
-                    aria-hidden="true"
-                  >
-                    <path d="m11.5 1.5 3 3-2 2-3-3z" />
-                    <path d="m9.5 3.5-7 7v3h3l7-7" />
-                  </svg>
-                </button>
-              )}
-              <SwatchRow
-                entries={presetEntries}
-                onPick={handlePickString}
-                ariaLabelPrefix="preset"
-                dataSlot="color-picker-presets"
-              />
-            </div>
-          )}
-          <SwatchRow
-            entries={recents.map((c) => ({ value: c, label: c }))}
+          <PresetRow
+            entries={entries}
             onPick={handlePickString}
-            ariaLabelPrefix="recent"
-            dataSlot="color-picker-recents"
+            onEyeDrop={handleEyeDropper}
           />
+          <RecentSwatches onPick={handlePickString} />
           <LcPad
             l={internal.l}
             c={internal.c}

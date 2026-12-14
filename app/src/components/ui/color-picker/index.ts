@@ -1,9 +1,9 @@
-export type { ColorPickerProps } from "./color-picker";
 export { ColorPicker } from "./color-picker";
 export { isColorString } from "./color-picker.helpers";
 export type {
   ColorLiteral,
   ColorMode,
+  ColorPickerProps,
   ColorString,
   ColorStringMap,
   ColorValue,
