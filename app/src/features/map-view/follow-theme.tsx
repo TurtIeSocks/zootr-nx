@@ -9,7 +9,10 @@ export function FollowTheme() {
   if (!picked) return null;
 
   return (
-    <GhostButton onClick={() => useUi.setPath("mapBackground", null)}>
+    <GhostButton
+      className="self-end"
+      onClick={() => useUi.setPath("mapBackground", null)}
+    >
       Follow the theme
     </GhostButton>
   );

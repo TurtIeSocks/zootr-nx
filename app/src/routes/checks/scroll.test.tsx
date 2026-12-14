@@ -28,6 +28,7 @@ test("the checks list scrolls on its own, a positioned container", () => {
     start: [],
     stones: [],
     elsewhere: [],
+    unreached: [[], []],
   };
   useChecks.setState({ ...state, loaded: true });
   render(<Checks />, virtual);

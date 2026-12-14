@@ -90,8 +90,13 @@ const loadRooms = kept(async (map) =>
   map ? call(commands.devMapRooms(map)) : NO_ROOMS,
 );
 
-/** A map's outlines by `map@version`. */
-const loadOutlines = kept((map) => call(commands.devMapOutlines(map)));
+/** No map's outlines. */
+const NO_OUTLINES: RoomOutlines = { shapes: [], doors: [], landmarks: [] };
+
+/** A map's outlines by `map@version`, none for no map. */
+const loadOutlines = kept(async (map) =>
+  map ? call(commands.devMapOutlines(map)) : NO_OUTLINES,
+);
 
 /** The version of the logic dev mode reads: each new one reads again. */
 const versionOf = (s: PanelState) => s.dev.logic?.version ?? 0;
@@ -111,11 +116,11 @@ export function useRooms(map: string | null): Loaded<DevRooms> {
 }
 
 /** Map `map`'s outlines and doors, read again for each version of the
- * logic. */
-export function useOutlines(map: string): Loaded<RoomOutlines> {
+ * logic, none for no map. */
+export function useOutlines(map: string | null): Loaded<RoomOutlines> {
   const version = useVersion();
 
-  return useLoad(loadOutlines, `${map}@${version}`, true);
+  return useLoad(loadOutlines, `${map ?? ""}@${version}`, true);
 }
 
 /** The game map the map around the caller shows at its level, if any. */

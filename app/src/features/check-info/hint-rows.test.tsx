@@ -45,6 +45,7 @@ const fresh = (): ChecksState => ({
     stone("FakeStone_01", "Fake Hill"),
   ],
   elsewhere: [],
+  unreached: [[], []],
 });
 
 const backend = vi.hoisted(() => ({

@@ -79,12 +79,19 @@ impl tauri_specta::Event for StoneReadEvent {
     const NAME: &'static str = "stone-read-event";
 }
 
-/// Checks of a seed whose standing in logic changed.
+/// Checks of a seed whose standing in logic changed, and the maps out of
+/// Link's reach now.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct StandingEvent {
     seed: u32,
     statuses: Vec<StatusOf>,
+    unreached: Unreached,
 }
+
+/// The game maps logic says Link can't get into with what he holds, for
+/// the child, then the adult ([`Standing::unreached`]). None with no
+/// logic.
+pub(crate) type Unreached = [Vec<String>; 2];
 
 #[derive(Clone, Serialize, Type)]
 struct StatusOf {
@@ -109,6 +116,7 @@ pub(crate) struct ChecksState {
     stones: Vec<Stone>,
     /// The room's hints at its items in other worlds.
     elsewhere: Vec<Elsewhere>,
+    unreached: Unreached,
 }
 
 /// The runs' trackers and logic, and what the Archipelago room said
@@ -154,6 +162,8 @@ pub(crate) struct Seed {
     stands: BTreeMap<String, String>,
     /// None when its logic couldn't be built: every check shows unknown.
     standing: Option<Standing>,
+    /// The maps out of reach as last sent.
+    unreached: Unreached,
 }
 
 impl Seed {
@@ -239,9 +249,11 @@ impl Seed {
             &self.report.spots,
             self.tracker.checked(),
         );
-        if changed.is_empty() {
+        let unreached = s.unreached();
+        if changed.is_empty() && unreached == self.unreached {
             return;
         }
+        self.unreached = unreached.clone();
         let statuses = (changed.into_iter())
             .map(|(hash, status)| StatusOf {
                 hash: hash.to_string(),
@@ -251,6 +263,7 @@ impl Seed {
         let _ = StandingEvent {
             seed: self.id,
             statuses,
+            unreached,
         }
         .emit(app);
     }
@@ -272,6 +285,7 @@ impl Checks {
                 start: vec![],
                 stones: vec![],
                 elsewhere,
+                unreached: Unreached::default(),
             });
         };
         let mut held = self.0.lock().unwrap();
@@ -299,6 +313,7 @@ impl Checks {
             stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             // The room speaks for the seed playing alone.
             elsewhere: if tracked.playing { elsewhere } else { vec![] },
+            unreached: s.unreached.clone(),
         })
     }
 
@@ -352,12 +367,14 @@ impl Checks {
             report,
             stands,
             standing: None,
+            unreached: Unreached::default(),
         };
         s.stand(app, history.get(id)?, |h| {
             save.as_ref().and_then(|save| inventory::in_save(save)(h))
         });
         if let Some(standing) = &mut s.standing {
             standing.update(&s.report.start.items, &s.report.spots, s.tracker.checked());
+            s.unreached = standing.unreached();
         }
         Ok(s)
     }

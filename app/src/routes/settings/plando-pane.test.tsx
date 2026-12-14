@@ -72,11 +72,6 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-// Radix Select reaches for pointer capture and scrolling, which jsdom lacks.
-Element.prototype.hasPointerCapture = () => false;
-Element.prototype.releasePointerCapture = () => {};
-Element.prototype.scrollIntoView = () => {};
-
 afterEach(() => {
   cleanup();
   setConfig.mockClear();

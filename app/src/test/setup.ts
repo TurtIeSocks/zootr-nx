@@ -32,6 +32,11 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+// Radix Select reaches for pointer capture and scrolling, which jsdom lacks.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
+
 // Imported when first needed, so the stores take a test file's mock of
 // `@/bindings` rather than the real one.
 afterEach(async () => {

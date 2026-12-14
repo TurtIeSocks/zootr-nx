@@ -1,5 +1,5 @@
 import type { MapState, Row } from "@/bindings";
-import { Badge } from "@/features/map-view/badge";
+import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { unseenNote } from "@/features/map-view/unseen-note";
 import { isCounted, isDone } from "@/lib/checks/rows";
@@ -18,8 +18,9 @@ interface AreaBadgesProps {
   onLevel: (level: Level) => void;
 }
 
-/** A badge on the world map for each area holding checks, its count of
- * those left. */
+/** A badge on the world map for each area with a spot there and a map at
+ * the age shown, its count of the checks left: 0 where none are, so every
+ * area still opens. A padlock marks one logic says Link can't get into. */
 export function AreaBadges({
   state,
   level,
@@ -29,15 +30,17 @@ export function AreaBadges({
   onLevel,
 }: AreaBadgesProps) {
   return state.areas.map((a) => {
-    if (!a.world) return null;
+    // An area with no map at this age has nothing to open.
+    if (!a.world || !a.maps[level.age]) return null;
     // An area Show hides keeps its badge, but not its count.
     const unseen = !!hidden?.has(a.name);
     const shown = unseen ? [] : rowsOf(pinsAt(state, a, level.age), allByHash);
-    if (!unseen && shown.length === 0) return null;
     const [u, v] = a.world;
     return (
-      <Badge
+      <LockedBadge
         key={a.name}
+        map={a.maps[level.age]}
+        age={level.age}
         rows={shown}
         x={(u ?? 0) * WORLD_SIZE[0]}
         z={(v ?? 0) * WORLD_SIZE[1]}

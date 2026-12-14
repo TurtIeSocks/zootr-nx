@@ -6,6 +6,7 @@ import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { PanelPage } from "@/components/page-header";
 import { Tip } from "@/components/tip";
+import { OptionSelect } from "@/components/ui/option-select";
 import { Segmented } from "@/components/ui/segmented";
 import { CheckDetail } from "@/features/check-info";
 import { SORTS } from "@/lib/checks/nearby";
@@ -74,7 +75,12 @@ function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
 
   return (
-    <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
+    <OptionSelect
+      aria-label="Filter"
+      options={FILTERS}
+      value={filter}
+      onValueChange={setFilter}
+    />
   );
 }
 

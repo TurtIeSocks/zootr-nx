@@ -19,6 +19,7 @@ import { CheckPin } from "@/features/map-view/check-pin";
 import type { DevView } from "@/features/map-view/dev-view";
 import { field, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
+import { placeOf } from "@/features/map-view/grottos";
 import { MarkCard } from "@/features/map-view/mark-card";
 import {
   createPanel,
@@ -28,6 +29,7 @@ import {
 import { RoomCard } from "@/features/map-view/room-card";
 import { Rooms } from "@/features/map-view/rooms";
 import { SelectionCard } from "@/features/map-view/selection-card";
+import { SpreadScope } from "@/features/map-view/spread-scope";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -398,7 +400,7 @@ test("the landmarks are a layer of their own, each with the links through it", a
   expect(container.querySelector("[data-part]")).toBeNull();
 });
 
-test("a landmark is as big as a check's pin, and grows with the size setting", async () => {
+test("a landmark is as big as a check's pin, and grows with its own size setting", async () => {
   mock();
   useUi.setState({ mapLandmarks: true });
   const { container } = render(
@@ -420,6 +422,8 @@ test("a landmark is as big as a check's pin, and grows with the size setting", a
       ?.getAttribute("r");
   await waitFor(() => expect(mark()).toBe("1"));
   act(() => useUi.setState({ mapPinSize: 2 }));
+  expect(mark()).toBe("1");
+  act(() => useUi.setState({ mapRoomSize: 2 }));
   expect(mark()).toBe("2");
 });
 
@@ -570,4 +574,36 @@ test("a part's card names the part", async () => {
   save(screen.getByRole("textbox", { name: "Name of this part" }));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(name).toHaveBeenCalledWith(LEAF, "t", "Fake Shelf");
+});
+
+test("a key door and a landmark that cover each other spread apart", async () => {
+  mock();
+  useUi.setState({ mapLandmarks: true, mapKeyDoors: true });
+  const level = { area: "FakeField", age: 0, floor: null } as const;
+  const frame: [number, number, number, number] = [0, 0, 100, 72];
+  // At this radius the door (40, 30) and the crack (55, 20) overlap.
+  const { container } = render(
+    <PanelContext value={panel(8)}>
+      <svg>
+        <title>map</title>
+        <SpreadScope
+          shown={[]}
+          said={[]}
+          place={placeOf(state())}
+          r={20}
+          area={field()}
+          level={level}
+          frame={frame}
+        >
+          <Rooms area={field()} level={level} frame={frame} r={20} />
+        </SpreadScope>
+      </svg>
+    </PanelContext>,
+  );
+  const crack = () =>
+    container
+      .querySelector("[data-landmark='obstacle'] circle")
+      ?.getAttribute("cx");
+  await waitFor(() => expect(crack()).toBeTruthy());
+  await waitFor(() => expect(crack()).not.toBe("55"));
 });

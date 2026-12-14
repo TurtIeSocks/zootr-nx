@@ -291,6 +291,31 @@ impl Standing {
     pub fn first(&self, hash: u64) -> Option<Age> {
         self.first.get(&hash).copied()
     }
+
+    /// The game maps Link can't get into with what he holds, as of the last
+    /// [`Standing::update`], for the child, then the adult: each map logic
+    /// has a place of that age in and reaches none of. A map logic has no
+    /// place in isn't listed, since logic can't say.
+    pub fn unreached(&self) -> [Vec<String>; 2] {
+        let mut known: [BTreeSet<&str>; 2] = Default::default();
+        let mut reached: [BTreeSet<&str>; 2] = Default::default();
+        for (p, (node, era)) in self.world.places.iter().enumerate() {
+            let map = node.split_once('#').map_or(node.as_str(), |(m, _)| m);
+            let age = match era {
+                Era::Child => 0,
+                Era::Adult => 1,
+            };
+            known[age].insert(map);
+            if self.seen[p] {
+                reached[age].insert(map);
+            }
+        }
+        [0, 1].map(|age| {
+            (known[age].difference(&reached[age]))
+                .map(|m| (*m).to_owned())
+                .collect()
+        })
+    }
 }
 
 #[cfg(test)]
@@ -373,6 +398,28 @@ mod tests {
             from: vec![],
             via: None,
         }
+    }
+
+    #[test]
+    fn an_area_out_of_reach_is_listed_by_its_map_and_age() {
+        let Some(mut s) = standing(&Settings::default(), &[]) else {
+            return;
+        };
+        s.update(&[sword()], &[], &BTreeSet::new());
+        let [child, adult] = s.unreached();
+        let forest = crate::known::map::KOKIRI_FOREST_CHILD.get();
+        let water = crate::known::map::WATER_TEMPLE.get();
+        assert!(
+            !child.iter().any(|m| m == forest),
+            "child Link stands in the forest"
+        );
+        assert!(
+            adult.iter().any(|m| m == water),
+            "no Iron Boots, no Water Temple"
+        );
+        holding_all_but(&mut s, "");
+        let [_, adult] = s.unreached();
+        assert!(!adult.iter().any(|m| m == water), "every item opens it");
     }
 
     #[test]

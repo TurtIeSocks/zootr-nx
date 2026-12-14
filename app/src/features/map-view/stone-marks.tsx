@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { Stone, StonePin } from "@/bindings";
+import { STONE_R } from "@/features/map-view/pin-size";
 import { StoneMark } from "@/features/map-view/stone-mark";
 import { useSpread } from "@/features/map-view/use-spread";
 import { stoneKey } from "@/lib/checks/stones";
@@ -41,7 +42,7 @@ export const StoneMarks = memo(function StoneMarks({
         stone={stone}
         x={x}
         z={z}
-        r={r * 0.8}
+        r={r * STONE_R}
         picked={picked === stoneKey(stone.name)}
         onPick={onPickStone ?? NONE}
         onHover={onHoverStone}
@@ -50,14 +51,14 @@ export const StoneMarks = memo(function StoneMarks({
   });
 });
 
-/** A gossip stone's mark at the size setting's radius, as a check's pin
+/** A gossip stone's mark at the Hints size's radius, as a check's pin
  * is. Memoized, and it reads the setting itself, so a new size redraws
  * each mark once. */
 const SizedStone = memo(function SizedStone({
   r,
   ...mark
 }: React.ComponentProps<typeof StoneMark>) {
-  const size = useUi((s) => s.mapPinSize);
+  const size = useUi((s) => s.mapHintSize);
 
   return <StoneMark {...mark} r={r * size} />;
 });

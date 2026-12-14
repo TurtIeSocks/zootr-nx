@@ -846,6 +846,7 @@ export type ChecksState = {
 	stones: Stone[],
 	/**  The room's hints at its items in other worlds. */
 	elsewhere: Elsewhere[],
+	unreached: [string[], string[]],
 };
 
 export type Choice = {
@@ -2758,10 +2759,14 @@ export type Staged = {
 	count: number,
 };
 
-/**  Checks of a seed whose standing in logic changed. */
+/**
+ *  Checks of a seed whose standing in logic changed, and the maps out of
+ *  Link's reach now.
+ */
 export type StandingEvent = {
 	seed: number,
 	statuses: StatusOf[],
+	unreached: [string[], string[]],
 };
 
 /**  What logic counts Link as having before round 1. */

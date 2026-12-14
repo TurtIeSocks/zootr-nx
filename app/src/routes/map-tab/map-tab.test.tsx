@@ -17,6 +17,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { useUi } from "@/stores/ui";
+import { choose } from "@/test/choose";
 
 /** How often the page's frame drew: it draws with the tab's own
  * component, which a map error must leave alone. */
@@ -209,7 +210,7 @@ test("the Size setting scales the check pins", async () => {
   const near = () => disc("Near, Available");
   const one = near();
   settings();
-  const slider = await screen.findByRole("slider", { name: "Check size" });
+  const slider = await screen.findByRole("slider", { name: "Checks size" });
   // The map's own radius is 1, and the slider rests on it at the default.
   expect(Number(slider.getAttribute("aria-valuemin"))).toBeLessThan(1);
   expect(Number(slider.getAttribute("aria-valuemax"))).toBeGreaterThan(1);
@@ -217,6 +218,12 @@ test("the Size setting scales the check pins", async () => {
   for (let i = 0; i < 5; i++) fireEvent.keyDown(slider, { key: "ArrowRight" });
   await waitFor(() => expect(near()).toBeCloseTo(one * 1.5, 6));
   expect(screen.getByText("150%")).toBeTruthy();
+  // Hints have their own size, and dev mode's doors and landmarks theirs,
+  // offered only in dev mode, which draws them.
+  expect(screen.getByRole("slider", { name: "Hints size" })).toBeTruthy();
+  expect(
+    screen.queryByRole("slider", { name: "Doors & landmarks size" }),
+  ).toBeNull();
 });
 
 test("a layer turned off takes its kind's pins and its list rows with it", async () => {
@@ -253,6 +260,41 @@ test("a hidden kind comes off its area's badge", async () => {
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
   await waitFor(() => expect(badge()).toBe("1"));
+});
+
+test("an area the layers empty keeps its badge at 0, and it still opens", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "pot")],
+  });
+  render(<MapTab />);
+  const badge = () =>
+    screen.getByRole("button", { name: "Fake Field" }).textContent;
+  expect(await badge()).toBe("2");
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  await waitFor(() => expect(badge()).toBe("0"));
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+});
+
+test("an area logic says Link can't get into wears a padlock, its count kept", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+    unreached: [["FakeField_Child"], []],
+  });
+  render(<MapTab />);
+  const badge = await screen.findByRole("button", {
+    name: "Fake Field, out of reach",
+  });
+  expect(badge.textContent).toBe("2");
+  expect(badge.querySelector("[data-locked]")).toBeTruthy();
+  act(() => useChecks.setState({ unreached: [[], []] }));
+  const open = await screen.findByRole("button", { name: "Fake Field" });
+  expect(open.querySelector("[data-locked]")).toBeNull();
 });
 
 test("a layer stays off in dev mode", async () => {
@@ -326,9 +368,7 @@ test("in dev mode a tag searches its field, and out of it it's a word", async ()
 test("the Map tab's filter is the Checks tab's", async () => {
   await open();
   settings();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Available", pressed: false }),
-  );
+  choose("Checks", "Available");
   expect(useUi.getState().checks.filter).toBe("logic");
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
@@ -493,7 +533,7 @@ test("a dungeon whose map Link hasn't found loses its floors, once Show is Mappe
     );
   expect(floors().length).toBeGreaterThan(0);
   settings();
-  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  choose("Show", "Mapped");
   await screen.findByText("Map not found yet");
   expect(floors()).toEqual([]);
   expect(within(map).getByText("Link")).toBeTruthy();
@@ -502,13 +542,13 @@ test("a dungeon whose map Link hasn't found loses its floors, once Show is Mappe
 test("an area Link hasn't been to shows only once Show is Visited", async () => {
   await open();
   settings();
-  fireEvent.click(screen.getByRole("button", { name: "Mapped" }));
+  choose("Show", "Mapped");
   await waitFor(() => expect(screen.queryByText("Not visited yet")).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: "Visited" }));
+  choose("Show", "Visited");
   await screen.findByText("Not visited yet");
 });
 
-test("the search opens an area, and the back arrow the world", async () => {
+test("the search opens an area, and back walks each pane shown to the world", async () => {
   await open();
   const search = screen.getByRole("searchbox", { name: "Find an area" });
   expect(search.getAttribute("placeholder")).toBe("Fake Field");
@@ -521,6 +561,8 @@ test("the search opens an area, and the back arrow the world", async () => {
   ).toEqual(["Fake KeepDungeon"]);
   fireEvent.keyDown(search, { key: "Enter" });
   await screen.findByRole("img", { name: "Map of Fake Keep" });
+  fireEvent.click(screen.getByRole("button", { name: "Back to Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
   fireEvent.click(
     screen.getByRole("button", { name: "Back to the world map" }),
   );
@@ -530,6 +572,15 @@ test("the search opens an area, and the back arrow the world", async () => {
       .getByRole("button", { name: "Back to the world map" })
       .hasAttribute("disabled"),
   ).toBe(true);
+  expect(screen.queryByRole("button", { name: "World map" })).toBeNull();
+});
+
+test("the globe goes straight to the world, and back returns from it", async () => {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: "World map" }));
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: "Back to Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
 });
 
 test("a dungeon's floors stack highest first, and the buttons zoom", async () => {
