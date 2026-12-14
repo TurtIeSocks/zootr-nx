@@ -8,11 +8,11 @@ import {
 import { Box } from "lucide-react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  Palette,
-  type PaletteGroup,
-  type PaletteItem,
-} from "@/components/palette/palette";
+import { Palette } from "@/components/palette/palette";
+import type {
+  PaletteGroup,
+  PaletteItem,
+} from "@/components/palette/palette.types";
 
 afterEach(cleanup);
 

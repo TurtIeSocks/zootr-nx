@@ -1,44 +1,15 @@
-import { type LucideIcon, Search, X } from "lucide-react";
-import {
-  Fragment,
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { Marked } from "@/components/palette/marked";
+import { Search, X } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { words as wordsOf } from "@/lib/matching";
 import { cn } from "@/lib/utils";
-
-/** One result: what it shows. What it does is the caller's. */
-export interface PaletteItem {
-  /** Unique among the items. */
-  id: string;
-  /** The id of the group it lists under. */
-  group: string;
-  icon: LucideIcon;
-  title: string;
-  /** Where it sits, shown before the title: a docs site's trail. */
-  trail?: string[];
-  /** One line under the title. */
-  body?: string;
-  /** Greyed, for one that can't run now. */
-  muted?: boolean;
-}
-
-/** A group's id and heading. */
-export interface PaletteGroup {
-  id: string;
-  title: string;
-}
-
-/** A key the footer explains. */
-export interface PaletteKey {
-  keys: string[];
-  label: string;
-}
+import { Group } from "./group";
+import { Keys } from "./keys";
+import type {
+  PaletteGroup,
+  PaletteItem,
+  PaletteKey,
+  Shown,
+} from "./palette.types";
 
 /** Props for {@link Palette}. */
 export interface PaletteProps<T extends PaletteItem> {
@@ -71,13 +42,6 @@ export interface PaletteProps<T extends PaletteItem> {
   /** Places the scrim: absolute in a panel, fixed over a window. */
   className?: string;
   panelClassName?: string;
-}
-
-/** A group's shown items and how many more it has. */
-interface Shown<T> {
-  group: PaletteGroup;
-  items: T[];
-  more: number;
 }
 
 /** Each group with items, capped while more than one has any. */
@@ -221,173 +185,6 @@ export function Palette<T extends PaletteItem>({
         )}
         <Keys keys={keys} runLabel={runLabel} />
       </div>
-    </div>
-  );
-}
-
-/** Props for {@link Group}. */
-interface GroupProps<T> {
-  shown: Shown<T>;
-  words: string[];
-  active: T | undefined;
-  onHover: (item: T) => void;
-  onRun: (item: T) => void;
-  /** Shows the rest: a click on the "+N more" line. */
-  onMore?: () => void;
-}
-
-/** A group's heading, its items, and how many it leaves out. */
-function Group<T extends PaletteItem>({
-  shown: { group, items, more },
-  words,
-  active,
-  onHover,
-  onRun,
-  onMore,
-}: GroupProps<T>) {
-  return (
-    <div>
-      <h3 className="px-3 pt-2 pb-1 font-semibold text-[11px] text-ink-faint uppercase tracking-wide">
-        {group.title}
-      </h3>
-      <ul aria-label={group.title}>
-        {items.map((item) => (
-          <li key={item.id}>
-            <Row
-              item={item}
-              words={words}
-              current={item.id === active?.id}
-              // A row only ever hands back its own item, a T.
-              onHover={onHover as RowProps["onHover"]}
-              onRun={onRun as RowProps["onRun"]}
-            />
-          </li>
-        ))}
-      </ul>
-      {more > 0 &&
-        (onMore ? (
-          <button
-            type="button"
-            tabIndex={-1}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onMore}
-            className="mx-1 cursor-pointer rounded px-3 pt-0.5 pb-1 text-[12px] text-ink-faint hover:text-ink"
-          >
-            +{more} more
-          </button>
-        ) : (
-          <p className="px-4 pt-0.5 pb-1 text-[12px] text-ink-faint">
-            +{more} more
-          </p>
-        ))}
-    </div>
-  );
-}
-
-/** Props for {@link Row}. */
-interface RowProps {
-  item: PaletteItem;
-  words: string[];
-  current: boolean;
-  /** Each called with this row's item. */
-  onHover: (item: PaletteItem) => void;
-  onRun: (item: PaletteItem) => void;
-}
-
-/** One result: its trail and title, and its line under them. Memoized: a
- * hover or a change elsewhere redraws only the rows it changes. */
-const Row = memo(function Row({
-  item,
-  words,
-  current,
-  onHover,
-  onRun,
-}: RowProps) {
-  const { icon: Icon, trail, title, body } = item;
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    // The arrows can walk past the list's fold. Optional: jsdom lacks it.
-    if (current) ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, [current]);
-  return (
-    <button
-      ref={ref}
-      type="button"
-      tabIndex={-1}
-      aria-current={current}
-      onMouseDown={(e) => e.preventDefault()}
-      onMouseMove={current ? undefined : () => onHover(item)}
-      onClick={() => onRun(item)}
-      className={cn(
-        "mx-1 flex w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover",
-        current && "bg-primary-soft hover:bg-primary-soft",
-        item.muted && "text-ink-muted",
-      )}
-    >
-      <Icon
-        aria-hidden
-        className={cn(
-          "size-4 shrink-0 text-ink-faint",
-          current && "text-primary-ink",
-        )}
-      />
-      <span className="flex min-w-0 flex-1 flex-col">
-        {trail?.length ? (
-          <span className="truncate text-[12px] text-ink-faint">
-            {trail.map((t) => (
-              <Fragment key={t}>
-                <Marked text={t} words={words} />
-                {" › "}
-              </Fragment>
-            ))}
-            <Marked
-              text={title}
-              words={words}
-              className={cn(
-                "font-medium text-[13px]",
-                !item.muted && "text-ink",
-              )}
-            />
-          </span>
-        ) : (
-          <Marked text={title} words={words} />
-        )}
-        {body && (
-          <Marked
-            text={body}
-            words={words}
-            className="text-[12px] text-ink-muted"
-          />
-        )}
-      </span>
-    </button>
-  );
-});
-
-/** What each key does. */
-function Keys({ keys, runLabel }: { keys: PaletteKey[]; runLabel: string }) {
-  const kbd =
-    "rounded-xs border border-line-strong px-1 font-sans text-[11px] text-ink-muted";
-  const all = [
-    { keys: ["↑", "↓"], label: "move" },
-    { keys: ["↵"], label: runLabel },
-    ...keys,
-  ];
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-t px-3 py-2 text-[12px] text-ink-faint">
-      {all.map((k) => (
-        <span key={k.label}>
-          {k.keys.map((key) => (
-            <Fragment key={key}>
-              <kbd className={kbd}>{key}</kbd>{" "}
-            </Fragment>
-          ))}
-          {k.label}
-        </span>
-      ))}
-      <span className="ml-auto">
-        <kbd className={kbd}>esc</kbd> close
-      </span>
     </div>
   );
 }

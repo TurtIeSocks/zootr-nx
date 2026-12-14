@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { Palette, type PaletteGroup } from "@/components/palette/palette";
+import { Palette } from "@/components/palette/palette";
+import type { PaletteGroup } from "@/components/palette/palette.types";
 import { usePaletteKey } from "@/components/palette/use-palette-key";
 import { generateTyped } from "@/features/generate";
 import { playBlocked } from "@/lib/config";
