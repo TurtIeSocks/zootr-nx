@@ -40,28 +40,28 @@ export function useMapReads() {
   }, [map]);
 }
 
-/** Reads where Link stands into the store while the list shows: at once,
- * on each map change, then every {@link LINK_EVERY_MS} while Follow is on.
- * Unknown until the first read answers, or while a read fails. Call once,
- * beside {@link useMapReads}. */
+/** Reads where Link stands into the store, for the distances, with the
+ * map he stood on: a read from a map he left measures nothing. Unknown
+ * while a read fails. */
+export async function readLink(): Promise<void> {
+  const map = useDev.getPath("game.state.map");
+  if (!map) return;
+  const at = await call(commands.devLink()).catch(() => undefined);
+  useDev.setPath("link", at && { map, at });
+}
+
+/** Reads where Link stands every {@link LINK_EVERY_MS} while Follow is
+ * on. Otherwise only Refresh reads it: the list draws at once in A–Z and
+ * gets its distances on demand. Call once, beside {@link useMapReads}. */
 export function useLinkReads() {
   const follow = useUi((s) => s.dev.actors.follow);
   const map = useDev((s) => s.game.state?.map);
 
   useEffect(() => {
-    useDev.setPath("link", undefined);
-    if (!map) return;
-    let live = true;
-    const read = () =>
-      call(commands.devLink())
-        .then((p) => live && useDev.setPath("link", p))
-        .catch(() => live && useDev.setPath("link", undefined));
-    void read();
-    const every = follow ? setInterval(read, LINK_EVERY_MS) : undefined;
-    return () => {
-      live = false;
-      clearInterval(every);
-    };
+    if (!map || !follow) return;
+    void readLink();
+    const every = setInterval(() => void readLink(), LINK_EVERY_MS);
+    return () => clearInterval(every);
   }, [follow, map]);
 }
 
@@ -102,7 +102,8 @@ export function useActorRows(starred: boolean): ActorView<ShownActor> {
   const live = useDev((s) => s.live.read);
   const query = useUi((s) => s.dev.actors.query);
   const sort = useUi((s) => s.dev.actors.sort);
-  const link = useDev((s) => s.link);
+  const linkMap = useDev((s) => s.link?.map);
+  const linkAt = useDev((s) => s.link?.at);
   const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
 
   // A read for the map Link just left isn't this map's.
@@ -111,13 +112,14 @@ export function useActorRows(starred: boolean): ActorView<ShownActor> {
   if (read.status !== "ok") return read;
 
   const loaded = loadedOn(live, map);
+  const at = linkMap === map ? linkAt : undefined;
   const rows = read.list
     .filter((p) => (stars?.includes(p.hash) ?? true) && matches(p, query))
     .map(
       (placed): ShownActor => ({
         placed,
         tag: tag(read.list, placed),
-        distance: distance(link, placed.pos),
+        distance: distance(at, placed.pos),
         near: loaded.get(placed.hash),
       }),
     );

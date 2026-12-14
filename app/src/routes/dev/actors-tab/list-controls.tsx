@@ -4,6 +4,7 @@ import { Tip } from "@/components/tip";
 import { SwitchField } from "@/components/toggle-field";
 import { SortMenu } from "@/routes/dev/actors-tab/sort-menu";
 import { TeleportSpot } from "@/routes/dev/shared/actors";
+import { readLink } from "@/routes/dev/use-actors";
 import { readLive, showAll } from "@/routes/dev/use-live-actors";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
@@ -40,16 +41,17 @@ function FollowSwitch() {
   );
 }
 
-/** Reads the live actors again, once the game can be read. */
+/** Reads the live actors and where Link stands again, once the game can
+ * be read. */
 function RefreshButton() {
   const ready = useDev((s) => s.ready);
 
   return (
-    <Tip tip="Read the actors again">
+    <Tip tip="Read the actors and their distances again">
       <GhostIconButton
         aria-label="Refresh"
         disabled={!ready}
-        onClick={() => void readLive()}
+        onClick={() => void Promise.all([readLive(), readLink()])}
       >
         <RefreshCw />
       </GhostIconButton>

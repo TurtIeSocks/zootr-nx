@@ -123,11 +123,15 @@ const eye = (name: string) =>
   within(screen.getByRole("list", { name: /^Actors in/ })).getByRole("button", {
     name: new RegExp(`^(Hide|Show) ${name}$`),
   });
-/** Waits for the list to show the live read, the rock's eye on. */
-const ready = () =>
-  vi.waitFor(() =>
+/** Waits for the list to show the live read, the rock's eye on, then
+ * reads the distances, which only Refresh and Follow do. */
+const ready = async () => {
+  await vi.waitFor(() =>
     expect(eye("Obj_FakeRock").hasAttribute("disabled")).toBe(false),
   );
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  await screen.findByText("1.5 m");
+};
 
 test("each row is an eye, its name and distance, and a star", async () => {
   render(actorsTab);
@@ -332,12 +336,26 @@ test("a re-hide gives up after its retries and stops once Link leaves", async ()
   expect(useDev.getPath("live.hidden")).toHaveLength(1);
 });
 
+test("the list opens with no distances, in A–Z, until Refresh reads where Link stands", async () => {
+  render(actorsTab);
+  await vi.waitFor(() =>
+    expect(eye("Obj_FakeRock").hasAttribute("disabled")).toBe(false),
+  );
+  expect(devLink).not.toHaveBeenCalled();
+  expect((await rows())[0]).toBe("Land_FakeIvy#2");
+  expect(screen.queryByText(/ m$/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(await screen.findByText("1.5 m")).toBeTruthy();
+  expect(devLink).toHaveBeenCalledTimes(1);
+  expect((await rows())[0]).toBe("Obj_FakeRock1.5 m");
+});
+
 test("Follow reads the actors and Link again every few seconds, only while on, and keeps it", async () => {
   vi.useFakeTimers();
   render(actorsTab);
   await vi.advanceTimersByTimeAsync(FOLLOW_MS * 3);
   expect(devNearby).toHaveBeenCalledTimes(1);
-  expect(devLink).toHaveBeenCalledTimes(1);
+  expect(devLink).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByRole("switch", { name: "Follow" }));
   expect(useUi.getPath("dev.actors.follow")).toBe(true);

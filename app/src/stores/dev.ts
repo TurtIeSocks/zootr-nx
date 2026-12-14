@@ -133,9 +133,9 @@ interface Dev {
   placed: MapRead;
   /** The Items tab's grid as the game holds it, read while it shows. */
   grid: GridRead;
-  /** Where Link stands, read while the actor list shows. A float the game
-   * couldn't read is null. */
-  link?: (number | null)[];
+  /** Where Link stood at the last Refresh or Follow read, and on which
+   * map. A float the game couldn't read is null. */
+  link?: { map: string; at: (number | null)[] };
   /** Every request's result, and the one running: one at a time across
    * the window. */
   activity: {

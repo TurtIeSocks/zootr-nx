@@ -39,7 +39,7 @@ test("Actors in Map says a placement's check first, the actor after it, and sear
       (span) => span.textContent,
     );
   });
-  expect(text).toEqual(["FK Fake House Grass 3", "Obj_FakeGrass", "0.0 m"]);
+  expect(text).toEqual(["FK Fake House Grass 3", "Obj_FakeGrass"]);
   fireEvent.change(screen.getByRole("textbox", { name: "Search actors" }), {
     target: { value: "471" },
   });
@@ -143,8 +143,9 @@ test("a star kept for another map's placement shows nothing here and stays saved
   expect(useUi.getPath("dev.stars.actors")).toEqual(["999"]);
 });
 
-test("the list starts nearest first, each row with its distance", async () => {
+test("Refresh puts the nearest first, each row with its distance", async () => {
   const list = await mapActors();
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
   await vi.waitFor(() => expect(within(list).getByText("1.0 m")).toBeTruthy());
   expect(
     within(list)

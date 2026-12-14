@@ -62,7 +62,7 @@ function EyeButton({
       : undefined;
 
   return (
-    <Tip tip={why} wrap>
+    <Tip tip={why} wrap lazy>
       <button
         type="button"
         aria-label={`${hidden ? "Show" : "Hide"} ${name}`}
@@ -90,7 +90,7 @@ function WarpButton({ row, name }: ActorRowProps & { name: string }) {
   const { placed, tag, distance, near } = row;
 
   return (
-    <Tip tip={`#${hex(placed.hash)} · ${placed.hash}`}>
+    <Tip tip={`#${hex(placed.hash)} · ${placed.hash}`} lazy>
       <button
         type="button"
         aria-label={`Warp beside ${name}`}

@@ -105,3 +105,27 @@ test("an empty focusable tip adds no tab stop", () => {
   );
   expect((screen.getByText("FoT") as HTMLElement).tabIndex).toBe(-1);
 });
+
+test("a lazy tip makes its tooltip on the first hover, and opens on the first focus", async () => {
+  render(
+    <>
+      <Tip lazy tip="Forest Temple">
+        <button type="button">FoT</button>
+      </Tip>
+      <Tip lazy tip="Fire Temple">
+        <button type="button">FiT</button>
+      </Tip>
+    </>,
+  );
+  const forest = screen.getByRole("button", { name: "FoT" });
+  expect(forest.getAttribute("data-state")).toBeNull();
+  fireEvent.pointerEnter(forest);
+  expect(
+    screen.getByRole("button", { name: "FoT" }).getAttribute("data-state"),
+  ).toBe("closed");
+  screen.getByRole("button", { name: "FiT" }).focus();
+  expect((await screen.findByRole("tooltip")).textContent).toBe("Fire Temple");
+  expect(document.activeElement).toBe(
+    screen.getByRole("button", { name: "FiT" }),
+  );
+});
