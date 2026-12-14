@@ -8,14 +8,13 @@ import { RequestProvider } from "@/lib/request-provider";
 import { SaveBar } from "@/routes/save/save-bar";
 import { SlotTabs } from "@/routes/save/slot-tabs";
 import { SlotsLoader } from "@/routes/save/slots-loader";
-import { useUi } from "@/stores/ui";
 
 /** A save slot's items, status and flags, edited and saved at once. */
 export function Save() {
-  const slot = useUi((s) => s.save.slot);
-
+  // biome-ignore lint/plugin: the save bar writes it through a reload, and the slots and the tabs both read it, siblings that meet here
   const [version, setVersion] = useState(0);
 
+  // biome-ignore lint/plugin: the save bar writes it when a save lands, and the note above the tabs reads it, siblings that meet here
   const [done, setDone] = useState<SaveEdit>();
 
   const reload = () => setVersion((v) => v + 1);
@@ -29,7 +28,7 @@ export function Save() {
       />
       <SlotsLoader version={version} />
       {done && <Saved done={done} />}
-      {slot !== null && <SlotTabs slot={slot} version={version} />}
+      <SlotTabs version={version} />
       <RequestProvider inline>
         <SaveBar
           onSaved={(edit) => {

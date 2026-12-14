@@ -31,13 +31,13 @@ interface Asking {
 /** The slots, one row each with what's in it. Picking another with edits
  * pending asks first. */
 export function SlotList({ rows }: SlotListProps) {
-  const slot = useUi((s) => s.save.slot);
-
   const pending = usePendingCount();
 
   // What was asked outlives the dialog's closing, so it reads the same
   // while it fades out.
+  // biome-ignore lint/plugin: a slot's pick writes it and the dialog reads it, siblings that meet here
   const [asking, setAsking] = useState<Asking>();
+  // biome-ignore lint/plugin: a slot's pick opens it, and the dialog it opens reads it, siblings that meet here
   const [open, setOpen] = useState(false);
 
   if (rows.length === 0) {
@@ -47,6 +47,7 @@ export function SlotList({ rows }: SlotListProps) {
   }
 
   const pick = (row: SlotRow) => {
+    const slot = useUi.getState().save.slot;
     if (row.slot === slot || pending === 0)
       return pickSlot(row.slot, row.stamp);
     setAsking({ to: row, from: slot, n: pending });
@@ -58,19 +59,10 @@ export function SlotList({ rows }: SlotListProps) {
     <>
       <div role="radiogroup" aria-label="Slot" className="flex flex-col gap-1">
         {rows.map((row) => (
-          <SlotButton
-            key={row.slot}
-            row={row}
-            picked={row.slot === slot}
-            onPick={() => pick(row)}
-          />
+          <SlotButton key={row.slot} row={row} onPick={() => pick(row)} />
         ))}
       </div>
-      {continues && slot !== null && continues.slot !== slot && (
-        <p className="text-ink-muted text-xs">
-          Continue loads slot {continues.slot}, the one written last.
-        </p>
-      )}
+      {continues && <ContinueNote slot={continues.slot} />}
       <BasicDialog
         open={open}
         onClose={() => setOpen(false)}
@@ -97,15 +89,31 @@ export function SlotList({ rows }: SlotListProps) {
   );
 }
 
+/** Says which slot Continue loads, while another's picked. It subscribes to
+ * the slot picked. */
+function ContinueNote({ slot: continues }: { slot: number }) {
+  const slot = useUi((s) => s.save.slot);
+
+  if (slot === null || continues === slot) return null;
+
+  return (
+    <p className="text-ink-muted text-xs">
+      Continue loads slot {continues}, the one written last.
+    </p>
+  );
+}
+
 /** Props for {@link SlotButton}. */
 interface SlotButtonProps {
   row: SlotRow;
-  picked: boolean;
   onPick: () => void;
 }
 
-/** One slot: when it was written and a short summary of the save. */
-function SlotButton({ row, picked, onPick }: SlotButtonProps) {
+/** One slot: when it was written and a short summary of the save. It
+ * subscribes to whether it's the slot picked. */
+function SlotButton({ row, onPick }: SlotButtonProps) {
+  const picked = useUi((s) => s.save.slot === row.slot);
+
   const { said, details } = errorParts(row.error ?? "");
   const words = <span className="text-danger-ink">{said}</span>;
 
