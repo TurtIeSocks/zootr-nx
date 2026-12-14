@@ -36,7 +36,7 @@ help: ## List every target
 
 # `zootr live` reads the running game's memory, which macOS only allows a
 # binary signed with the debugger entitlement. Signing redoes every build.
-.PHONY: zootr live debug release cli-release
+.PHONY: zootr live debug release open cli-release
 zootr: ## Build the CLI and sign it for live reads
 	cargo build -p zootr-cli
 	codesign -f -s - --entitlements crates/zootr/live.entitlements $(ZOOTR)
@@ -56,6 +56,20 @@ debug: ## Run the app in dev mode, signed for live reads (DEV_PORT=1700, or the 
 
 release: ## Bundle the app locally, without the updater's artifacts
 	cd app && pnpm install && pnpm tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+# What `make release` built: the bundle on macOS, the bare binary elsewhere.
+ifeq ($(OS),Windows_NT)
+APP := target/release/zootr-app.exe
+else ifeq ($(shell uname -s),Darwin)
+APP := target/release/bundle/macos/zootr-nx.app
+OPEN := open
+else
+APP := target/release/zootr-app
+endif
+
+open: ## Open the app `make release` built
+	@test -e $(APP) || { echo "$(APP) is missing: run make release first"; exit 1; }
+	$(OPEN) $(APP) >/dev/null 2>&1 &
 
 cli-release: ## Build the release CLI as release.yml does, signed for live reads
 	cargo build --release -p zootr-cli -p zootr-app --bin zootr
