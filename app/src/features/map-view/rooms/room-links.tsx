@@ -1,5 +1,7 @@
 import { useId } from "react";
 import type { LinkLine, RoomShape } from "@/bindings";
+import { markKey, pairs } from "@/features/map-view/marks";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
 import {
   openPart,
@@ -18,29 +20,6 @@ interface RoomLinksProps {
   r: number;
 }
 
-/** A link's tooltip: what it is, what it needs and why, and whose. */
-const said = (l: LinkLine) =>
-  [
-    `${l.line.what} to ${l.to}${l.to_part === "a" ? "" : l.to_part}: ${l.line.needs}`,
-    l.line.why,
-    [l.line.yours ? "yours" : "derived", l.line.guess && "guess"]
-      .filter(Boolean)
-      .join(", "),
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-/** The links between each pair of parts, one way: each pair draws one
- * arrow, its ways in its tooltip (landmark derive spec). */
-function pairs(links: LinkLine[]) {
-  const by = new Map<string, LinkLine[]>();
-  for (const l of links) {
-    const key = `${l.from_room}:${l.from}>${l.to}:${l.to_part}`;
-    by.set(key, [...(by.get(key) ?? []), l]);
-  }
-  return [...by.entries()];
-}
-
 /** The way a pair's arrow draws: a free one if any, else its first. */
 const lead = (ways: LinkLine[]) =>
   ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
@@ -51,7 +30,7 @@ const GAP = 1.6;
 /** Each pair of parts a link joins drawn once, an arrow from one's label
  * to the other's, bowed to its right so a way back runs beside it. Its
  * colour is its way (walk, drop, climb…), a free one's where it has one,
- * dashed where every way needs something. While a
+ * dashed where every way needs something, its ways in its hover card. While a
  * part's card is open its own links stand out and the rest fade. A click
  * opens the card of the part it leads into, where its need is edited. */
 export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
@@ -60,6 +39,7 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
   const rooms = useRooms(map);
 
   const marker = useId();
+  const { enter, leave } = usePanelStore().getState();
 
   const links = rooms.status === "ok" ? rooms.data.links : [];
   const at = new Map(shapes.map((s) => [`${s.room}:${s.part}`, s.label]));
@@ -98,19 +78,23 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
         const d = `M${sx} ${sz}Q${cx} ${cz} ${ex} ${ez}`;
         const lit = mine(l.from_room, l.from) || mine(l.to, l.to_part);
         const to = { map, room: l.to, part: l.to_part };
+        const pin = markKey({ kind: "link", map, id: key });
         return (
           // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
           <g
             key={key}
             data-ways={ways.length}
+            data-pin={pin}
             role="button"
             tabIndex={-1}
             aria-label={`${l.line.what} from ${partName(l.from_room, l.from)} to ${partName(l.to, l.to_part)}`}
             opacity={focus && !lit ? 0.15 : lit ? 1 : 0.7}
             className="pointer-events-auto cursor-pointer"
             onClick={() => openPart(to)}
+            // Not while a drag pans the map.
+            onPointerEnter={(e) => !e.buttons && enter(pin)}
+            onPointerLeave={leave}
           >
-            <title>{ways.map(said).join("\n\n")}</title>
             <path
               d={d}
               fill="none"

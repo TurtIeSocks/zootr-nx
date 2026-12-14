@@ -1,4 +1,6 @@
 import type { Landmark } from "@/bindings";
+import { landmarkId, markKey } from "@/features/map-view/marks";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { useOutlines } from "@/features/map-view/rooms-data";
 import { type Box, inside, xz } from "@/lib/map/levels";
 
@@ -24,21 +26,13 @@ function glyph({ sort, needs }: Landmark) {
   return "🔘";
 }
 
-/** A landmark's tooltip: what it is and asks, and each link through it. */
-const said = (l: Landmark) =>
-  [
-    `${l.name}: ${l.needs}`,
-    ...l.links.map((k) => `${k.from} > ${k.to} by ${k.via}: ${k.needs}`),
-    l.links.length === 0 && "no link names it",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
 /** Each landmark on the floor drawn (landmark derive spec, phase 0): what
  * on the map asks a skill of Link, marked by what it asks, its links in
- * its tooltip. Small-key doors are the Key doors layer's. */
+ * its hover card. Small-key doors are the Key doors layer's. */
 export function Landmarks({ map, floor, frame, r }: LandmarksProps) {
   const outlines = useOutlines(map);
+
+  const { enter, leave } = usePanelStore().getState();
 
   const all = outlines.status === "ok" ? outlines.data.landmarks : [];
 
@@ -51,15 +45,20 @@ export function Landmarks({ map, floor, frame, r }: LandmarksProps) {
             l.floor === floor &&
             (!frame || inside(frame, ...xz(l))),
         )
-        .map((l, i) => {
+        .map((l) => {
           const [x, z] = xz(l);
+          const id = landmarkId(l);
+          const pin = markKey({ kind: "landmark", map, id });
           return (
             <g
-              key={l.id || `${l.name}:${i}`}
+              key={id}
               data-landmark={l.sort}
+              data-pin={pin}
               className="pointer-events-auto"
+              // Not while a drag pans the map.
+              onPointerEnter={(e) => !e.buttons && enter(pin)}
+              onPointerLeave={leave}
             >
-              <title>{said(l)}</title>
               <circle
                 cx={x}
                 cy={z}

@@ -1,4 +1,6 @@
 import type { DoorSide, KeyDoor } from "@/bindings";
+import { counted, markKey } from "@/features/map-view/marks";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { useOutlines } from "@/features/map-view/rooms-data";
 import { type Box, inside, xz } from "@/lib/map/levels";
 
@@ -10,10 +12,6 @@ interface KeyDoorsProps {
   r: number;
 }
 
-/** A count of keys, or its range where items or an age change it. */
-const counted = (keys: number[]) =>
-  keys.length > 1 ? `${keys[0]}–${keys.at(-1)}` : `${keys[0]}`;
-
 /** The side past the door: the one asking the most keys at the least. */
 const far = (door: KeyDoor) =>
   door.into
@@ -23,24 +21,13 @@ const far = (door: KeyDoor) =>
       null,
     );
 
-/** A door's tooltip: the parts it leads into and the keys each asks. */
-const said = (door: KeyDoor) =>
-  [
-    "Small-key door",
-    ...door.into.map(
-      (s) =>
-        `into ${s.part}: ${s.keys.length ? `${counted(s.keys)} keys` : "no key asked"}`,
-    ),
-    door.into.length === 0 && "no link names it",
-  ]
-    .filter(Boolean)
-    .join("\n");
-
 /** Each small-key door on the floor drawn: a padlock where its chain
  * locks stand, beside the keys the key calculator asks past it (the
  * worst spend order, a range where items change it). */
 export function KeyDoors({ map, floor, frame, r }: KeyDoorsProps) {
   const outlines = useOutlines(map);
+
+  const { enter, leave } = usePanelStore().getState();
 
   const doors = outlines.status === "ok" ? outlines.data.doors : [];
 
@@ -52,14 +39,18 @@ export function KeyDoors({ map, floor, frame, r }: KeyDoorsProps) {
           const [x, z] = xz(d);
           const past = far(d);
           const s = r * 0.6;
+          const pin = markKey({ kind: "door", map, id: d.id });
           return (
             <g
               key={d.id}
               data-door={d.id}
+              data-pin={pin}
               className="pointer-events-auto"
               color="var(--color-ink)"
+              // Not while a drag pans the map.
+              onPointerEnter={(e) => !e.buttons && enter(pin)}
+              onPointerLeave={leave}
             >
-              <title>{said(d)}</title>
               <path
                 d={`M${x - s * 0.55} ${z - s * 0.1}v${-s * 0.35}a${s * 0.55} ${s * 0.55} 0 0 1 ${s * 1.1} 0v${s * 0.35}`}
                 fill="none"
