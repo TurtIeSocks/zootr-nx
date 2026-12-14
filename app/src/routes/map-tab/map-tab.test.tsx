@@ -255,6 +255,23 @@ test("a hidden kind comes off its area's badge", async () => {
   await waitFor(() => expect(badge()).toBe("1"));
 });
 
+test("an area the layers empty keeps its badge at 0, and it still opens", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "pot")],
+  });
+  render(<MapTab />);
+  const badge = () =>
+    screen.getByRole("button", { name: "Fake Field" }).textContent;
+  expect(await badge()).toBe("2");
+  layers();
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
+  await waitFor(() => expect(badge()).toBe("0"));
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+});
+
 test("a layer stays off in dev mode", async () => {
   useConfig.setPath("config.dev_tools", true);
   useUi.setPath("mapDev", true);
