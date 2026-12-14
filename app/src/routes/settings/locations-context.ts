@@ -17,3 +17,9 @@ export const LocationsContext = createContext<LocationChecks>({
   error: undefined,
   reading: false,
 });
+
+/** The checks the filter shows, in both columns. */
+export const ShownContext = createContext<Listed[]>([]);
+
+/** No area is open: what the open areas read before one is. */
+export const NONE_OPEN: ReadonlySet<string> = new Set();

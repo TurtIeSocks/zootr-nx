@@ -1,10 +1,11 @@
-import { type ReactNode, use, useState } from "react";
+import { type ReactNode, use } from "react";
 import type { PaletteView, Picked } from "@/bindings";
 import { SwitchField } from "@/components/toggle-field";
 import { previewUrl } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { DrawFailed } from "@/routes/settings/colors/draw-failed";
 import { ShotsContext } from "@/routes/settings/colors/shots-context";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { TAG } from "./preview-tag";
 import { useLoadedImage } from "./use-loaded-image";
@@ -18,26 +19,36 @@ interface TexturePaneProps {
   tag: ReactNode;
 }
 
-/** The palette's textures: the wipe over its sheet, the slider that moves
- * it, What changes, and a thumbnail for each of several sheets. */
+/** The palette's textures: its sheet painted in the pick over the sheet in
+ * vanilla with the wipe's divider between (the textures loaded for the
+ * panel), the slider that moves it, What changes, and a thumbnail for each
+ * of several sheets. */
 export function TexturePane({ palette, saved, tag }: TexturePaneProps) {
-  /** The divider, as a percent from the left: vanilla shows left of it,
-   * the pick right of it. At 0 the pick fills the frame. The shots read it
-   * and the slider writes it, so it lives above both. */
-  const [wipe, setWipe] = useState(0);
+  const { after, before } = use(ShotsContext);
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      <Shots palette={palette} tag={tag} wipe={wipe} />
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={wipe}
-        aria-label="Uncover vanilla from the left"
-        onChange={(e) => setWipe(Number(e.target.value))}
-        className="w-full accent-primary"
-      />
+      <div className="relative aspect-square w-full overflow-hidden rounded-md border border-line bg-surface-sunken">
+        {tag}
+        {before.src && (
+          <img
+            src={before.src}
+            alt={`${palette.label} in vanilla colors`}
+            className="absolute inset-0 size-full object-contain"
+          />
+        )}
+        {after.src && (
+          <AfterShot
+            src={after.src}
+            alt={`${palette.label} in the picked color`}
+          />
+        )}
+        <WipeMarks />
+        {(after.failed || before.failed) && !after.src && (
+          <DrawFailed what="preview" />
+        )}
+      </div>
+      <WipeSlider />
       <ChangesSwitch />
       {palette.sheets > 1 && (
         <fieldset className="grid grid-cols-6 gap-1">
@@ -57,54 +68,66 @@ export function TexturePane({ palette, saved, tag }: TexturePaneProps) {
   );
 }
 
-/** Props for {@link Shots}. */
-interface ShotsProps {
-  palette: PaletteView;
-  /** The note over the preview, if any. */
-  tag: ReactNode;
-  /** The divider, as a percent from the left. */
-  wipe: number;
-}
-
-/** The palette's sheet painted in the pick over the sheet in vanilla,
- * with the wipe's divider between. Draws the textures loaded for the
- * panel. */
-function Shots({ palette, tag, wipe }: ShotsProps) {
-  const { after, before } = use(ShotsContext);
+/** The slider that moves the wipe's divider: vanilla shows left of it, the
+ * pick right of it. At 0 the pick fills the frame. It lives in the shell
+ * store for the session, so a visit to the Model tab and back keeps it.
+ * Subscribes to it. */
+function WipeSlider() {
+  const wipe = useShell((s) => s.settings?.colors?.wipe ?? 0);
 
   return (
-    <div className="relative aspect-square w-full overflow-hidden rounded-md border border-line bg-surface-sunken">
-      {tag}
-      {before.src && (
-        <img
-          src={before.src}
-          alt={`${palette.label} in vanilla colors`}
-          className="absolute inset-0 size-full object-contain"
+    <input
+      type="range"
+      min={0}
+      max={100}
+      value={wipe}
+      aria-label="Uncover vanilla from the left"
+      onChange={(e) =>
+        useShell.setPath("settings.colors.wipe", Number(e.target.value))
+      }
+      className="w-full accent-primary"
+    />
+  );
+}
+
+/** Props for {@link AfterShot}. */
+interface AfterShotProps {
+  src: string;
+  alt: string;
+}
+
+/** The sheet in the pick, cut off left of the divider. Subscribes to the
+ * divider. */
+function AfterShot({ src, alt }: AfterShotProps) {
+  const wipe = useShell((s) => s.settings?.colors?.wipe ?? 0);
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      style={{ clipPath: `inset(0 0 0 ${wipe}%)` }}
+      className="absolute inset-0 size-full object-contain"
+    />
+  );
+}
+
+/** The divider and the labels of the two sides, once it's moved off 0.
+ * Subscribes to the divider. */
+function WipeMarks() {
+  const wipe = useShell((s) => s.settings?.colors?.wipe ?? 0);
+
+  return (
+    wipe > 0 && (
+      <>
+        <div
+          aria-hidden
+          className="absolute inset-y-0 w-0.5 bg-white/80 shadow"
+          style={{ left: `${wipe}%` }}
         />
-      )}
-      {after.src && (
-        <img
-          src={after.src}
-          alt={`${palette.label} in the picked color`}
-          style={{ clipPath: `inset(0 0 0 ${wipe}%)` }}
-          className="absolute inset-0 size-full object-contain"
-        />
-      )}
-      {wipe > 0 && (
-        <>
-          <div
-            aria-hidden
-            className="absolute inset-y-0 w-0.5 bg-white/80 shadow"
-            style={{ left: `${wipe}%` }}
-          />
-          <span className={cn(TAG, "left-2")}>Vanilla</span>
-          {wipe < 100 && <span className={cn(TAG, "right-2")}>Picked</span>}
-        </>
-      )}
-      {(after.failed || before.failed) && !after.src && (
-        <DrawFailed what="preview" />
-      )}
-    </div>
+        <span className={cn(TAG, "left-2")}>Vanilla</span>
+        {wipe < 100 && <span className={cn(TAG, "right-2")}>Picked</span>}
+      </>
+    )
   );
 }
 

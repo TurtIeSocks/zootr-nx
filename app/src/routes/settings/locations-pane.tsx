@@ -1,17 +1,22 @@
 import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
-import { memo, use, useCallback, useMemo, useState } from "react";
+import { memo, use, useEffect, useMemo } from "react";
 import { DumpError } from "@/components/needs-dump";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { byArea, filtered, listable } from "@/lib/exclude";
+import { byArea, listable } from "@/lib/exclude";
 import { count } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { LocationsColumn } from "@/routes/settings/locations-column";
-import { LocationsContext } from "@/routes/settings/locations-context";
+import {
+  LocationsContext,
+  NONE_OPEN,
+} from "@/routes/settings/locations-context";
 import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
+import { ShownChecks } from "@/routes/settings/shown-checks";
 import { usePlandoOptions } from "@/routes/settings/use-plando-options";
 import { useDraft } from "@/stores/draft";
+import { useShell } from "@/stores/shell";
 
 /** The pins aren't this pane's: reading the options again when they change
  * would only redraw a list that stays the same. */
@@ -33,59 +38,38 @@ export function LocationsPane() {
 }
 
 /** The checks the draft's settings let the list hold, with the filter and
- * which areas are open. Each column reads the list itself. */
+ * which areas are open, both kept in the shell store while the pane is
+ * drawn. Each column reads them itself. */
 function Draft() {
   const { options, error, loading } = usePlandoOptions(NO_PINS);
-
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
   const reading = loading && !options;
   const failed = error ?? options?.error ?? undefined;
 
-  const toggle = useCallback(
-    (area: string) =>
-      setOpen((was) => {
-        const next = new Set(was);
-        if (!next.delete(area)) next.add(area);
-        return next;
-      }),
-    [],
-  );
-
   const checks = useMemo(() => listable(options?.checks ?? []), [options]);
-  const shown = useMemo(() => filtered(checks, query), [checks, query]);
 
   const loaded = useMemo(
     () => ({ checks, error: failed, reading }),
     [checks, failed, reading],
   );
 
+  // The filter and the open areas start again each time the pane is drawn.
+  useEffect(() => () => useShell.setPath("settings.locations", undefined), []);
+
   return (
     <LocationsContext value={loaded}>
       <LocationsError />
       <div className="flex items-center gap-2 px-1">
-        <SearchInput
-          label="Filter checks"
-          placeholder="Filter by area or check"
-          value={query}
-          onChange={setQuery}
-          boxClassName="flex-1"
-        />
-        <OpenAll open={open} onOpen={setOpen} />
+        <FilterInput />
+        <OpenAll />
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        {(["exclude", "include"] as const).map((move) => (
-          <LocationsColumn
-            key={move}
-            move={move}
-            shown={shown}
-            open={open}
-            searching={query.trim() !== ""}
-            onToggle={toggle}
-          />
-        ))}
-      </div>
+      <ShownChecks>
+        <div className="grid grid-cols-2 gap-4">
+          {(["exclude", "include"] as const).map((move) => (
+            <LocationsColumn key={move} move={move} />
+          ))}
+        </div>
+      </ShownChecks>
       <Resting />
     </LocationsContext>
   );
@@ -98,14 +82,26 @@ function LocationsError() {
   return <DumpError error={error} />;
 }
 
-/** Props for {@link OpenAll}. */
-interface OpenAllProps {
-  open: ReadonlySet<string>;
-  onOpen: (open: ReadonlySet<string>) => void;
+/** The filter over the checks. Subscribes to it. */
+function FilterInput() {
+  const query = useShell((s) => s.settings?.locations?.query ?? "");
+
+  return (
+    <SearchInput
+      label="Filter checks"
+      placeholder="Filter by area or check"
+      value={query}
+      onChange={(next) => useShell.setPath("settings.locations.query", next)}
+      boxClassName="flex-1"
+    />
+  );
 }
 
-/** Opens every area, or closes them all once every one is open. */
-function OpenAll({ open, onOpen }: OpenAllProps) {
+/** Opens every area, or closes them all once every one is open. Subscribes
+ * to the areas that are open. */
+function OpenAll() {
+  const open = useShell((s) => s.settings?.locations?.open ?? NONE_OPEN);
+
   const { checks } = use(LocationsContext);
 
   const areas = useMemo(() => byArea(checks).map((a) => a.area), [checks]);
@@ -116,7 +112,12 @@ function OpenAll({ open, onOpen }: OpenAllProps) {
     <Button
       variant="secondary"
       disabled={areas.length === 0}
-      onClick={() => onOpen(everyOpen ? new Set() : new Set(areas))}
+      onClick={() =>
+        useShell.setPath(
+          "settings.locations.open",
+          everyOpen ? new Set() : new Set(areas),
+        )
+      }
     >
       {everyOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
       {everyOpen ? "Collapse all" : "Open all"}
