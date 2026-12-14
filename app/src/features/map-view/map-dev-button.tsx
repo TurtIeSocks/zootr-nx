@@ -1,4 +1,5 @@
 import { Bug } from "lucide-react";
+import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -14,23 +15,45 @@ const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 
 /** Turns the map's dev mode on or off, under its settings and legend. */
 export function MapDevButton() {
-  const on = useUi((s) => s.mapDev);
-  const tip = `${on ? "Leave" : "Map"} dev mode (${KEY})`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant={on ? "selected" : "secondary"}
-          className="shadow-md"
-          aria-label="Map dev mode"
-          aria-pressed={on}
-          onClick={toggleMapDev}
-        >
-          <Bug />
-        </Button>
+        <DevToggle />
       </TooltipTrigger>
-      <TooltipContent side="left">{tip}</TooltipContent>
+      <DevTip />
     </Tooltip>
+  );
+}
+
+/** The button, lit while dev mode is on. Takes the tooltip trigger's props.
+ * It subscribes to whether dev mode is on. */
+function DevToggle(props: ComponentProps<typeof Button>) {
+  const on = useUi((s) => s.mapDev);
+  return (
+    <Button
+      size="icon-sm"
+      variant={on ? "selected" : "secondary"}
+      className="shadow-md"
+      aria-label="Map dev mode"
+      aria-pressed={on}
+      {...props}
+      onClick={(e) => {
+        toggleMapDev();
+        props.onClick?.(e);
+      }}
+    >
+      <Bug />
+    </Button>
+  );
+}
+
+/** The tooltip, saying which way the toggle goes. It subscribes to whether
+ * dev mode is on. */
+function DevTip() {
+  const on = useUi((s) => s.mapDev);
+  return (
+    <TooltipContent side="left">
+      {`${on ? "Leave" : "Map"} dev mode (${KEY})`}
+    </TooltipContent>
   );
 }

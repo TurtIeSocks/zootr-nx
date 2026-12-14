@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import type { SettingDef } from "@/bindings";
 import { AllNone, Checklist, ChecklistItem } from "@/components/checklist";
 import { Fold } from "@/components/fold";
@@ -19,9 +19,10 @@ import {
 } from "@/lib/setting";
 import { isOn, type Patch, setToggles, tally } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import { LockedBy } from "@/routes/settings/locked-by";
 import { RandomizeButton } from "@/routes/settings/randomize-button";
 import { ResetButton } from "@/routes/settings/reset-button";
-import { LockedBy, SettingRow } from "@/routes/settings/setting-row";
+import { SettingRow } from "@/routes/settings/setting-row";
 import { StartInventory } from "@/routes/settings/start-inventory";
 import { useConfig, useDevTools } from "@/stores/config";
 import { changeDraft, draftNow, useDraft } from "@/stores/draft";
@@ -38,20 +39,6 @@ export interface GroupPageProps {
  * settings first reach them. Call it inside a request, which the header's
  * reset runs in. */
 export function GroupPage({ group }: GroupPageProps) {
-  const schema = useConfig((s) => s.schema);
-  const devTools = useDevTools();
-  const { defs, grids, rest, sections } = useMemo(() => {
-    const defs = schema.filter(
-      (d) => d.group === group && (devTools || !d.experimental),
-    );
-    const rest = defs.filter((d) => d.kind.type !== "inventory");
-    return {
-      defs,
-      grids: defs.filter((d) => d.kind.type === "inventory"),
-      rest,
-      sections: [...new Set(rest.map((d) => d.section))],
-    };
-  }, [schema, group, devTools]);
   return (
     <>
       <PageHeader
@@ -60,25 +47,61 @@ export function GroupPage({ group }: GroupPageProps) {
         actions={
           <>
             {ROLLED_GROUPS.includes(group) && <RandomizeButton />}
-            <ResetButton defs={defs} />
+            <ResetGroup group={group} />
           </>
         }
       />
       <FirstRunBanner />
-      {grids.map((d) => (
-        <StartInventory key={d.id} def={d} />
-      ))}
-      {sections.map((title) => {
-        const inside = rest.filter((d) => d.section === title);
-        const props = { id: `${group}/${title}`, defs: inside };
-        return inside.every(listed) ? (
-          <Subgroup key={title} title={title} {...props} />
-        ) : (
-          <Rows key={title} title={title} {...props} />
-        );
-      })}
+      <Grids group={group} />
+      <Sections group={group} />
     </>
   );
+}
+
+/** Props for the parts of a group's page. */
+interface GroupProps {
+  /** The schema group to show. */
+  group: string;
+}
+
+/** The settings of `group` the page shows: the experimental ones only with
+ * developer tools on. */
+function useGroupDefs(group: string) {
+  const schema = useConfig((s) => s.schema);
+  const devTools = useDevTools();
+  return schema.filter(
+    (d) => d.group === group && (devTools || !d.experimental),
+  );
+}
+
+/** The header's reset over the group's settings. Subscribes to the schema
+ * and developer tools. */
+function ResetGroup({ group }: GroupProps) {
+  return <ResetButton defs={useGroupDefs(group)} />;
+}
+
+/** The group's starting inventory grids. Subscribes to the schema and
+ * developer tools. */
+function Grids({ group }: GroupProps) {
+  const defs = useGroupDefs(group);
+  return defs
+    .filter((d) => d.kind.type === "inventory")
+    .map((d) => <StartInventory key={d.id} def={d} />);
+}
+
+/** The group's sections, each a checklist or a card of rows. Subscribes to
+ * the schema and developer tools. */
+function Sections({ group }: GroupProps) {
+  const rest = useGroupDefs(group).filter((d) => d.kind.type !== "inventory");
+  return [...new Set(rest.map((d) => d.section))].map((title) => {
+    const inside = rest.filter((d) => d.section === title);
+    const props = { id: `${group}/${title}`, defs: inside };
+    return inside.every(listed) ? (
+      <Subgroup key={title} title={title} {...props} />
+    ) : (
+      <Rows key={title} title={title} {...props} />
+    );
+  });
 }
 
 /** Whether a setting is listed in its section's checklist, not a row. */
@@ -129,10 +152,9 @@ function useAllNone(defs: SettingDef[]) {
  * toggles. */
 function Rows({ id, title, defs }: SectionProps) {
   const toggles = defs.some((d) => d.kind.type === "toggle");
-  const allNone = useAllNone(defs);
   return (
     <Fold id={id} title={title} {...useHeader(defs)}>
-      {toggles && <AllNone of={title} {...allNone} />}
+      {toggles && <SectionAllNone of={title} defs={defs} />}
       <div className={cn("px-1 pb-1", divided)}>
         {defs.map((d) => (
           <SettingRow key={d.id} def={d} />
@@ -140,6 +162,12 @@ function Rows({ id, title, defs }: SectionProps) {
       </div>
     </Fold>
   );
+}
+
+/** A section's All and None. Subscribes to whether each would change any
+ * of its toggles. */
+function SectionAllNone({ of, defs }: DefsProps & { of: string }) {
+  return <AllNone of={of} {...useAllNone(defs)} />;
 }
 
 /** A section's toggles as one checklist, whose changes save one at a time.

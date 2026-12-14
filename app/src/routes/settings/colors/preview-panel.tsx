@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { type PropsWithChildren, type ReactNode, use, useState } from "react";
 import type { PaletteView, Picked } from "@/bindings";
 import { Card } from "@/components/card";
 import { SwitchField } from "@/components/toggle-field";
 import { Segmented } from "@/components/ui/segmented";
 import { previewUrl } from "@/lib/colors";
 import { cn } from "@/lib/utils";
-import { DrawFailed } from "@/routes/settings/colors/loading";
+import { DrawFailed } from "@/routes/settings/colors/draw-failed";
+import { ShotsContext } from "@/routes/settings/colors/shots-context";
 import { type Ui, useUi } from "@/stores/ui";
 import { ModelView } from "./model-view";
 import { useLoadedImage } from "./use-loaded-image";
@@ -46,18 +47,9 @@ export function PreviewPanel({
   saved,
   note,
 }: PreviewPanelProps) {
-  const sheet = useUi((s) => s.colors.sheets[palette.id] ?? 0);
-  const setSheet = (i: number) =>
-    useUi.setPath("colors.sheets", (s) => ({ ...s, [palette.id]: i }));
-  const changes = useUi((s) => s.colors.changes);
-  const setChanges = (on: boolean) => useUi.setPath("colors.changes", on);
   /** The divider, as a percent from the left: vanilla shows left of it,
    * the pick right of it. At 0 the pick fills the frame. */
   const [wipe, setWipe] = useState(0);
-  const t = Math.min(sheet, palette.sheets - 1);
-  const shot = { id: palette.id, sheet: t, changes };
-  const after = useLoadedImage(previewUrl({ ...shot, picked }));
-  const before = useLoadedImage(previewUrl({ ...shot, picked: null }));
   const tab = useUi((s) => s.colors.tab);
   const setTab = (t: Tab) => useUi.setPath("colors.tab", t);
   const onModel = tab === "model" && palette.views.length > 0;
@@ -67,91 +59,169 @@ export function PreviewPanel({
 
   return (
     <Card title={palette.label}>
-      {palette.views.length > 0 && (
-        <div className="px-4 pt-4">
-          <Segmented
-            full
-            options={TABS}
-            value={onModel ? "model" : "texture"}
-            onValueChange={setTab}
-          />
-        </div>
-      )}
-      {onModel ? (
-        <div className="p-4">
-          <ModelView palette={palette} picked={picked}>
-            {tag}
-          </ModelView>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 p-4">
-          <div className="relative aspect-square w-full overflow-hidden rounded-md border border-line bg-surface-sunken">
-            {tag}
-            {before.src && (
-              <img
-                src={before.src}
-                alt={`${palette.label} in vanilla colors`}
-                className="absolute inset-0 size-full object-contain"
-              />
-            )}
-            {after.src && (
-              <img
-                src={after.src}
-                alt={`${palette.label} in the picked color`}
-                style={{ clipPath: `inset(0 0 0 ${wipe}%)` }}
-                className="absolute inset-0 size-full object-contain"
-              />
-            )}
-            {wipe > 0 && (
-              <>
-                <div
-                  aria-hidden
-                  className="absolute inset-y-0 w-0.5 bg-white/80 shadow"
-                  style={{ left: `${wipe}%` }}
-                />
-                <span className={cn(TAG, "left-2")}>Vanilla</span>
-                {wipe < 100 && (
-                  <span className={cn(TAG, "right-2")}>Picked</span>
-                )}
-              </>
-            )}
-            {(after.failed || before.failed) && !after.src && (
-              <DrawFailed what="preview" />
+      <ShotsProvider palette={palette} picked={picked}>
+        {palette.views.length > 0 && (
+          <div className="px-4 pt-4">
+            <Segmented
+              full
+              options={TABS}
+              value={onModel ? "model" : "texture"}
+              onValueChange={setTab}
+            />
+          </div>
+        )}
+        {onModel ? (
+          <div className="p-4">
+            <ModelView palette={palette} picked={picked}>
+              {tag}
+            </ModelView>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 p-4">
+            <Shots palette={palette} tag={tag} wipe={wipe} />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={wipe}
+              aria-label="Uncover vanilla from the left"
+              onChange={(e) => setWipe(Number(e.target.value))}
+              className="w-full accent-primary"
+            />
+            <ChangesSwitch />
+            {palette.sheets > 1 && (
+              <fieldset className="grid grid-cols-6 gap-1">
+                <legend className="sr-only">Texture</legend>
+                {Array.from({ length: palette.sheets }, (_, i) => (
+                  <SheetThumb
+                    // biome-ignore lint/suspicious/noArrayIndexKey: sheets are numbered
+                    key={i}
+                    palette={palette}
+                    sheet={i}
+                    saved={saved}
+                  />
+                ))}
+              </fieldset>
             )}
           </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={wipe}
-            aria-label="Uncover vanilla from the left"
-            onChange={(e) => setWipe(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
-          <SwitchField
-            id="colors-changes"
-            label="What changes"
-            checked={changes}
-            onChange={setChanges}
-          />
-          {palette.sheets > 1 && (
-            <fieldset className="grid grid-cols-6 gap-1">
-              <legend className="sr-only">Texture</legend>
-              {Array.from({ length: palette.sheets }, (_, i) => (
-                <Thumb
-                  // biome-ignore lint/suspicious/noArrayIndexKey: sheets are numbered
-                  key={i}
-                  label={`Preview ${i + 1} of ${palette.sheets}`}
-                  url={previewUrl({ id: palette.id, sheet: i, picked: saved })}
-                  pressed={i === t}
-                  onPress={() => setSheet(i)}
-                />
-              ))}
-            </fieldset>
-          )}
-        </div>
-      )}
+        )}
+      </ShotsProvider>
     </Card>
+  );
+}
+
+/** Props for {@link ShotsProvider}. */
+interface ShotsProviderProps extends PropsWithChildren {
+  palette: PaletteView;
+  /** The color to paint, as the picker has it now, or null for vanilla. */
+  picked: Picked | null;
+}
+
+/** Loads the palette's sheet in the pick and in vanilla for the panel's
+ * parts, and keeps them across its tabs. Subscribes to the sheet shown and
+ * to What changes, which the textures are painted with. */
+function ShotsProvider({ palette, picked, children }: ShotsProviderProps) {
+  const sheet = useUi((s) => s.colors.sheets[palette.id] ?? 0);
+  const changes = useUi((s) => s.colors.changes);
+  const shot = {
+    id: palette.id,
+    sheet: Math.min(sheet, palette.sheets - 1),
+    changes,
+  };
+  const after = useLoadedImage(previewUrl({ ...shot, picked }));
+  const before = useLoadedImage(previewUrl({ ...shot, picked: null }));
+  return <ShotsContext value={{ after, before }}>{children}</ShotsContext>;
+}
+
+/** Props for {@link Shots}. */
+interface ShotsProps {
+  palette: PaletteView;
+  /** The note over the preview, if any. */
+  tag: ReactNode;
+  /** The divider, as a percent from the left. */
+  wipe: number;
+}
+
+/** The palette's sheet painted in the pick over the sheet in vanilla,
+ * with the wipe's divider between. Draws the textures loaded for the
+ * panel. */
+function Shots({ palette, tag, wipe }: ShotsProps) {
+  const { after, before } = use(ShotsContext);
+  return (
+    <div className="relative aspect-square w-full overflow-hidden rounded-md border border-line bg-surface-sunken">
+      {tag}
+      {before.src && (
+        <img
+          src={before.src}
+          alt={`${palette.label} in vanilla colors`}
+          className="absolute inset-0 size-full object-contain"
+        />
+      )}
+      {after.src && (
+        <img
+          src={after.src}
+          alt={`${palette.label} in the picked color`}
+          style={{ clipPath: `inset(0 0 0 ${wipe}%)` }}
+          className="absolute inset-0 size-full object-contain"
+        />
+      )}
+      {wipe > 0 && (
+        <>
+          <div
+            aria-hidden
+            className="absolute inset-y-0 w-0.5 bg-white/80 shadow"
+            style={{ left: `${wipe}%` }}
+          />
+          <span className={cn(TAG, "left-2")}>Vanilla</span>
+          {wipe < 100 && <span className={cn(TAG, "right-2")}>Picked</span>}
+        </>
+      )}
+      {(after.failed || before.failed) && !after.src && (
+        <DrawFailed what="preview" />
+      )}
+    </div>
+  );
+}
+
+/** Whether the preview greys the texels the palette leaves alone.
+ * Subscribes to it. */
+function ChangesSwitch() {
+  const changes = useUi((s) => s.colors.changes);
+  return (
+    <SwitchField
+      id="colors-changes"
+      label="What changes"
+      checked={changes}
+      onChange={(on) => useUi.setPath("colors.changes", on)}
+    />
+  );
+}
+
+/** Props for {@link SheetThumb}. */
+interface SheetThumbProps {
+  palette: PaletteView;
+  /** Which of the palette's sheets it shows. */
+  sheet: number;
+  /** The color as saved, which the thumbnails show. */
+  saved: Picked | null;
+}
+
+/** One of the palette's sheets, small, pressed while it's the one shown.
+ * Subscribes to whether it is. */
+function SheetThumb({ palette, sheet, saved }: SheetThumbProps) {
+  const pressed = useUi(
+    (s) =>
+      sheet === Math.min(s.colors.sheets[palette.id] ?? 0, palette.sheets - 1),
+  );
+  return (
+    <Thumb
+      label={`Preview ${sheet + 1} of ${palette.sheets}`}
+      url={previewUrl({ id: palette.id, sheet, picked: saved })}
+      pressed={pressed}
+      onPress={() =>
+        useUi.setPath("colors.sheets", (s) => ({ ...s, [palette.id]: sheet }))
+      }
+    />
   );
 }
 

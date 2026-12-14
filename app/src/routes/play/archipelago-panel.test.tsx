@@ -9,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { type ApStatus, commands, type Summary } from "@/bindings";
-import { RoomCard, SlotCard } from "@/routes/play/archipelago-panel";
+import { RoomCard } from "@/routes/play/room-card";
+import { SlotCard } from "@/routes/play/slot-card";
 import { useAp } from "@/stores/ap";
 import { useLive } from "@/stores/live";
 import { useSeeds } from "@/stores/seeds";

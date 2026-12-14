@@ -1,56 +1,34 @@
 import { ArrowLeft, Minus, Moon, Plus, Sun } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { Area, DoorRow, MapState, Pin, Row, Stone } from "@/bindings";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { DoorRow, MapState, Row, Stone } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { AgePicker } from "@/features/map-view/age-picker";
 import { AreaSearch } from "@/features/map-view/area-search";
-import { AreaWarps, RoomWarps } from "@/features/map-view/area-warp";
-import { fanOut } from "@/features/map-view/fan";
-import { FollowedLink } from "@/features/map-view/follow-controls";
+import { FloorPicker } from "@/features/map-view/floor-picker";
 import { GLASS } from "@/features/map-view/glass";
-import { placeOf } from "@/features/map-view/grottos";
-import { AgePicker, FloorPicker } from "@/features/map-view/level-picker";
-import { usePanel } from "@/features/map-view/panel-store";
-import { Badge, CheckPin, ExitMark, StoneMark } from "@/features/map-view/pins";
+import { MapSvg } from "@/features/map-view/map-svg";
+import { RoomWarps } from "@/features/map-view/room-warps";
+import { unseenNote } from "@/features/map-view/unseen-note";
 import { useBack } from "@/features/map-view/use-back";
 import { useClock } from "@/features/map-view/use-clock";
-import { useZoom } from "@/features/map-view/use-zoom";
-import { isCounted, isDone } from "@/lib/checks/rows";
-import { stoneKey } from "@/lib/checks/stones";
 import { hhmm, isDay } from "@/lib/clock";
 import {
   areaOf,
-  type Box,
-  exitsOn,
   frameOf,
-  inside,
   isDungeon,
   type Level,
-  levelFor,
   picturesOf,
-  pinsAt,
-  pinsOn,
-  stonesOn,
   WORLD,
-  WORLD_SIZE,
-  xz,
 } from "@/lib/map/levels";
-import { schemeUrl } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
-/** Why Show hides `area`: its map not found yet, or not visited yet. */
-const unseenNote = (area: Area) =>
-  isDungeon(area) ? "map not found yet" : "not visited yet";
-
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** A stone's pick where the map offers none. */
-const NONE = () => {};
 
 /** Props for {@link MapView}. */
 interface MapViewProps {
@@ -120,12 +98,9 @@ export function MapView({
   clock,
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
-  const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
-  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
+  const zoomBy = useRef<((k: number) => void) | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
-  const dev = usePanel((s) => s.dev.on);
   const background = useUi((s) => s.mapBackground);
-  const pinSize = useUi((s) => s.mapPinSize);
   const area = areaOf(state, level);
   const { age } = level;
   const back = useMemo(
@@ -137,54 +112,6 @@ export function MapView({
   const pictures = unseen ? [] : picturesOf(state, level);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
   useEffect(() => setMissing([]), [level]);
-  const r = box[2] / 110;
-  // Only the check pins ride the size setting, and the fan that spreads
-  // overlapping pins uses the radius they're drawn at.
-  const pin = r * pinSize;
-  const byHash = useMemo(
-    () => new Map(rows.map((r) => [r.spot.hash, r])),
-    [rows],
-  );
-  // Only the pins drawn push each other aside. A grotto's checks and
-  // stones stand at its mouth, so they ring it.
-  const place = useMemo(() => placeOf(state), [state]);
-  // A pin may speak for several checks on its spot (`also`).
-  const rowsAt = (p: Pin, from = byHash) =>
-    [p.hash, ...(p.also ?? [])].flatMap((h) => from.get(h) ?? []);
-  // Kept, because every one of these is work over the whole level and the
-  // map redraws on a poll: `fanOut` sorts and compares every pin against
-  // every other, which is 7 ms at a thousand pins and 18 ms at two thousand.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `rowsAt` reads `byHash`, which is what its identity stands for
-  const shown = useMemo(
-    () => pinsOn(state, level).filter((p) => rowsAt(p).length > 0),
-    [state, level, byHash],
-  );
-  const said = useMemo(
-    () =>
-      stonesOn(state, level).filter((p) =>
-        stones.some((s) => s.name === p.name),
-      ),
-    [state, level, stones],
-  );
-  const spread = useMemo(
-    () =>
-      fanOut(
-        [
-          ...shown.map((p) => ({ hash: p.hash, at: place(p) })),
-          ...said
-            .filter((p) => p.grotto)
-            .map((p) => ({ hash: stoneKey(p.name), at: place(p) })),
-        ].map(({ hash, at: [x, z] }) => ({ hash, x, z })),
-        pin,
-      ),
-    [shown, said, place, pin],
-  );
-  const allByHash = useMemo(
-    () => new Map(all.map((r) => [r.spot.hash, r])),
-    [all],
-  );
-  const rowsOf = (pins: Pin[], from = byHash) =>
-    pins.flatMap((p) => rowsAt(p, from));
   const note = !frame
     ? "No map art for this area"
     : unseen && area
@@ -199,172 +126,29 @@ export function MapView({
       className="relative min-h-0 flex-1 overflow-hidden"
       style={background ? { background } : undefined}
     >
-      {frame && (
-        <svg
-          ref={svg}
-          role="img"
-          aria-label={area ? `Map of ${area.label}` : "World map"}
-          viewBox={box.join(" ")}
-          className="size-full cursor-grab touch-none select-none active:cursor-grabbing"
-          {...handlers}
-        >
-          {pictures.map((name) => (
-            <image
-              key={name}
-              href={schemeUrl("zootr-map", `${name}.png`)}
-              x={frame[0]}
-              y={frame[1]}
-              width={frame[2]}
-              height={frame[3]}
-              preserveAspectRatio="none"
-              onError={() => setMissing((m) => [...m, name])}
-            />
-          ))}
-          {!area &&
-            state.areas.map((a) => {
-              if (!a.world) return null;
-              // An area Show hides keeps its badge, but not its count.
-              const unseen = !!hidden?.has(a.name);
-              const shown = unseen
-                ? []
-                : rowsOf(pinsAt(state, a, level.age), allByHash);
-              if (!unseen && shown.length === 0) return null;
-              const [u, v] = a.world;
-              return (
-                <Badge
-                  key={a.name}
-                  rows={shown}
-                  x={(u ?? 0) * WORLD_SIZE[0]}
-                  z={(v ?? 0) * WORLD_SIZE[1]}
-                  r={r * 1.6}
-                  text={
-                    unseen
-                      ? "?"
-                      : String(
-                          shown.filter((r) => isCounted(r) && !isDone(r))
-                            .length,
-                        )
-                  }
-                  label={unseen ? `${a.label}, ${unseenNote(a)}` : a.label}
-                  onOpen={() => onLevel(levelFor(state, a, level.age))}
-                />
-              );
-            })}
-          {!area && dev && <AreaWarps state={state} age={level.age} r={r} />}
-          {area &&
-            !isDungeon(area) &&
-            state.doors
-              .filter(
-                (d) =>
-                  d.map === area.maps[level.age] && inside(frame, ...xz(d)),
-              )
-              .map((d) => {
-                const row = doors.find((r) => r.id === d.id);
-                const behind = row ? row.found : d.id;
-                const dungeon = state.doors.find((x) => x.id === behind);
-                const target = state.areas.find(
-                  (a) => a.maps[0] === dungeon?.dungeon,
-                );
-                const shown = dungeon
-                  ? rowsOf(
-                      state.pins.filter((p) => p.map === dungeon.dungeon),
-                      allByHash,
-                    )
-                  : [];
-                const [x, z] = xz(d);
-                return (
-                  <Badge
-                    key={`${d.id}-${d.map}`}
-                    rows={shown}
-                    x={x}
-                    z={z}
-                    r={r * 1.4}
-                    text={
-                      dungeon
-                        ? String(shown.filter((r) => !isDone(r)).length)
-                        : "?"
-                    }
-                    label={
-                      dungeon ? dungeon.label : `${d.label} door, not yet seen`
-                    }
-                    onOpen={
-                      target
-                        ? () =>
-                            onLevel(levelFor(state, target, level.age, area))
-                        : undefined
-                    }
-                  />
-                );
-              })}
-          {frame &&
-            exitsOn(state, level).map(({ link, to }) => {
-              const [x, z] = xz(link);
-              // Out is away from the picture's middle.
-              const out = Math.atan2(
-                z - (frame[1] + frame[3] / 2),
-                x - (frame[0] + frame[2] / 2),
-              );
-              return (
-                <ExitMark
-                  key={`${link.to}-${x}-${z}`}
-                  x={x}
-                  z={z}
-                  r={r * 0.9}
-                  out={out}
-                  label={to.label}
-                  onOpen={() =>
-                    onLevel(levelFor(state, to, level.age, area ?? undefined))
-                  }
-                />
-              );
-            })}
-          {said.map((p) => {
-            const stone = stones.find((s) => s.name === p.name);
-            if (!stone) return null;
-            const [x, z] = spread.get(stoneKey(p.name)) ?? xz(p);
-            return (
-              <StoneMark
-                key={`${p.map}-${p.name}`}
-                stone={stone}
-                x={x}
-                z={z}
-                r={r * 0.8}
-                picked={picked === stoneKey(stone.name)}
-                onPick={onPickStone ?? NONE}
-                onHover={onHoverStone}
-              />
-            );
-          })}
-          {shown.map((p) => {
-            // The check still open stands for the pin; its twins ride along.
-            const at = rowsAt(p);
-            const row = at.find((r) => !isDone(r)) ?? at[0];
-            if (!row) return null;
-            const [x, z] = spread.get(p.hash) ?? xz(p);
-            return (
-              <CheckPin
-                key={`${p.map}-${p.hash}`}
-                row={row}
-                also={at.filter((r) => r !== row)}
-                x={x}
-                z={z}
-                r={pin}
-                picked={picked === p.hash}
-                onPick={onPick}
-                onHover={onHover}
-                art={art}
-              />
-            );
-          })}
-          <FollowedLink
-            state={state}
-            level={level}
-            r={r * (area ? 1.8 : 2.4)}
-            whole={whole}
-            setBox={setBox}
-          />
-        </svg>
-      )}
+      <MapSvg
+        state={state}
+        rows={rows}
+        all={all}
+        doors={doors}
+        level={level}
+        area={area}
+        frame={frame}
+        pictures={pictures}
+        onMissing={(name) => setMissing((m) => [...m, name])}
+        onLevel={onLevel}
+        picked={picked}
+        onPick={onPick}
+        onHover={onHover}
+        stones={stones}
+        onPickStone={onPickStone}
+        onHoverStone={onHoverStone}
+        onMove={onMove}
+        hidden={hidden}
+        art={art}
+        keep={keep}
+        zoomBy={zoomBy}
+      />
       <AreaSearch state={state} level={level} onLevel={onLevel} />
       <Corner className="top-3 left-3">
         <Tip tip="World map" side="right">
@@ -400,7 +184,7 @@ export function MapView({
                 variant="secondary"
                 className="shadow-md"
                 aria-label="Zoom in"
-                onClick={() => zoom(1 / STEP)}
+                onClick={() => zoomBy.current?.(1 / STEP)}
               >
                 <Plus />
               </Button>
@@ -411,7 +195,7 @@ export function MapView({
                 variant="secondary"
                 className="shadow-md"
                 aria-label="Zoom out"
-                onClick={() => zoom(STEP)}
+                onClick={() => zoomBy.current?.(STEP)}
               >
                 <Minus />
               </Button>

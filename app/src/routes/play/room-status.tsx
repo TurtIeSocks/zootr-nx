@@ -1,12 +1,10 @@
-import { Skull } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Summary } from "@/bindings";
 import { InlineError } from "@/components/callout";
-import { Tip } from "@/components/tip";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { gameLost, reconnecting, refusal } from "@/routes/play/ap-lines";
+import { DeathLinkBadge } from "@/routes/play/death-link-badge";
 import { connect, disconnect, useAp } from "@/stores/ap";
 import { useLive } from "@/stores/live";
 import { useUi } from "@/stores/ui";
@@ -30,13 +28,18 @@ interface RoomStatusProps {
 /** The room line, and under it why the last Connect couldn't start. The
  * header shows this too, so the error sits with the button that failed. */
 export function RoomStatus(props: RoomStatusProps) {
-  const error = useAp((s) => s.error);
   return (
     <>
       <RoomLine {...props} />
-      <InlineError error={error ?? undefined} />
+      <StartError />
     </>
   );
+}
+
+/** Why the last Connect couldn't start. Subscribes to the client's error. */
+function StartError() {
+  const error = useAp((s) => s.error);
+  return <InlineError error={error ?? undefined} />;
 }
 
 /** One line saying whether the game is talking to its Archipelago room,
@@ -49,9 +52,6 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
   // log in the selector and answer with a primitive, so a line that
   // changes nothing here leaves the room line as it was.
   const lost = useAp((s) => s.status === "connected" && gameLost(s.lines));
-  const retrying = useAp(
-    (s) => s.status === "connecting" && reconnecting(s.lines),
-  );
   const refused = useAp((s) =>
     s.status === "refused" ? refusal(s.lines, slot) : "",
   );
@@ -87,9 +87,7 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
         dot="wait"
         action={<Act variant="ghost" label="Cancel" onClick={disconnect} />}
       >
-        <b className="font-semibold">
-          {retrying ? "Reconnecting" : "Connecting"}
-        </b>
+        <Connecting />
         {addr}
       </Strip>
     );
@@ -132,15 +130,15 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
   );
 }
 
-/** The DeathLink mark, for a slot that plays it. */
-export function DeathLinkBadge() {
+/** The word for a client still reaching the room. Each line the client logs
+ * reaches it as a primitive, so one that changes nothing here leaves it as
+ * it was. */
+function Connecting() {
+  const retrying = useAp(
+    (s) => s.status === "connecting" && reconnecting(s.lines),
+  );
   return (
-    <Tip focusable tip="Your deaths reach the others, and theirs reach you">
-      <Badge variant="danger" shape="square">
-        <Skull />
-        DeathLink
-      </Badge>
-    </Tip>
+    <b className="font-semibold">{retrying ? "Reconnecting" : "Connecting"}</b>
   );
 }
 

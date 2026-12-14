@@ -20,9 +20,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { WhyButton } from "@/components/why-button";
-import { SeedDialog, ShareDialog } from "@/routes/play/seed-dialogs";
+import { SeedDialog } from "@/routes/play/seed-dialog";
+import { ShareDialog } from "@/routes/play/share-dialog";
 import { generateRun } from "@/stores/run-play";
-import { stepName, stopGenerate, useSeeds } from "@/stores/seeds";
+import { type Steps, stepName, stopGenerate, useSeeds } from "@/stores/seeds";
 import { fix } from "@/stores/shell";
 
 /** Why an Archipelago run has no file to build from, or "". */
@@ -100,15 +101,21 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   );
 }
 
+/** How many of the job's steps have ended. */
+const doneOf = ({ steps }: { steps: Steps | null }) => {
+  let done = 0;
+  for (const r of steps?.rows ?? []) if (r.secs !== null) done++;
+  return done;
+};
+
+/** How many steps the job's bar counts: at least one, and every row. */
+const totalOf = ({ steps }: { steps: Steps | null }) =>
+  Math.max(steps?.total ?? 0, steps?.rows.length ?? 0, 1);
+
 /** The running job: its step and count over a fill that grows as steps
  * end. Hover or focus shows Stop, which a click asks for. */
 function Progress() {
-  const steps = useSeeds((s) => s.steps);
   const stopping = useSeeds((s) => s.stopping);
-  const rows = steps?.rows ?? [];
-  const total = Math.max(steps?.total ?? 0, rows.length, 1);
-  const done = rows.filter((r) => r.secs !== null).length;
-  const now = rows.at(-1);
   return (
     <Button
       className="group/gen relative isolate min-w-[228px] justify-start overflow-hidden"
@@ -116,11 +123,7 @@ function Progress() {
       disabled={stopping}
       onClick={stopGenerate}
     >
-      <span
-        aria-hidden
-        className="-z-1 absolute inset-y-0 left-0 bg-primary-hover transition-[width] duration-(--duration-slow) ease-out"
-        style={{ width: `${(done / total) * 100}%` }}
-      />
+      <Fill />
       {stopping ? (
         <>
           <Loader2 className="animate-spin" />
@@ -128,19 +131,52 @@ function Progress() {
         </>
       ) : (
         <>
-          <span className="inline-flex items-center gap-2 group-focus-visible/gen:hidden group-hover/gen:hidden">
-            <Loader2 className="animate-spin" />
-            {now ? `${stepName(now.step)}…` : "Starting…"}
-          </span>
+          <Now />
           <span className="hidden items-center gap-2 group-focus-visible/gen:inline-flex group-hover/gen:inline-flex">
             <CircleStop />
             Stop
           </span>
         </>
       )}
-      <span className="ml-auto font-[450] tabular-nums opacity-80">
-        {Math.min(done + 1, total)} / {total}
-      </span>
+      <Count />
     </Button>
+  );
+}
+
+/** The fill behind the button. Subscribes to the steps ended and counted. */
+function Fill() {
+  const done = useSeeds(doneOf);
+  const total = useSeeds(totalOf);
+  return (
+    <span
+      aria-hidden
+      className="-z-1 absolute inset-y-0 left-0 bg-primary-hover transition-[width] duration-(--duration-slow) ease-out"
+      style={{ width: `${(done / total) * 100}%` }}
+    />
+  );
+}
+
+/** The step the job is on. Subscribes to the newest step's name. */
+function Now() {
+  const now = useSeeds((s) => {
+    const last = s.steps?.rows.at(-1);
+    return last ? `${stepName(last.step)}…` : "Starting…";
+  });
+  return (
+    <span className="inline-flex items-center gap-2 group-focus-visible/gen:hidden group-hover/gen:hidden">
+      <Loader2 className="animate-spin" />
+      {now}
+    </span>
+  );
+}
+
+/** The step's number of the steps counted. Subscribes to both. */
+function Count() {
+  const done = useSeeds(doneOf);
+  const total = useSeeds(totalOf);
+  return (
+    <span className="ml-auto font-[450] tabular-nums opacity-80">
+      {Math.min(done + 1, total)} / {total}
+    </span>
   );
 }

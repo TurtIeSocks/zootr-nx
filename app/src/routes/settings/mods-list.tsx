@@ -13,64 +13,55 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { open } from "@tauri-apps/plugin-dialog";
-import {
-  FolderPlus,
-  HardDrive,
-  type LucideIcon,
-  Palette,
-  Sparkles,
-} from "lucide-react";
-import { type ComponentProps, useEffect, useMemo, useState } from "react";
-import { commands, type Overlay } from "@/bindings";
+import { HardDrive, type LucideIcon, Palette, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { Overlay } from "@/bindings";
 import { Card } from "@/components/card";
-import { Button } from "@/components/ui/button";
-import { call } from "@/lib/api";
 import { MOD_FIELDS } from "@/lib/app-fields";
-import { filesOf, type Listed, overlaps } from "@/lib/mods";
-import { useRequestState } from "@/lib/request";
-import { useScope } from "@/lib/scope";
-import { ModCard } from "@/routes/settings/mod-card";
-import { draftNow, saveDraft, useDraft } from "@/stores/draft";
+import { filesOf, overlaps } from "@/lib/mods";
+import { RequestProvider } from "@/lib/request-provider";
+import { AddModButton } from "@/routes/settings/add-mod-button";
+import { ListingsContext } from "@/routes/settings/listings-context";
+import { ModRow } from "@/routes/settings/mod-row";
+import { ShownContext, useMods } from "@/routes/settings/shown-context";
+import { useChangeMods } from "@/routes/settings/use-change-mods";
+import { useListings } from "@/routes/settings/use-listings";
+import { useDraft } from "@/stores/draft";
 
-/** Each of `paths` listed, again whenever the list changes. */
-function useListings(paths: string[]): Record<string, Listed | undefined> {
-  const [listed, setListed] = useState<Record<string, Listed>>({});
-  const key = paths.join("\n");
-  useEffect(() => {
-    let live = true;
-    for (const path of key.split("\n").filter(Boolean)) {
-      commands.modFiles(path).then((r) => {
-        const now = r.status === "ok" ? r.data : { error: r.error };
-        if (live) setListed((l) => ({ ...l, [path]: now }));
-      });
-    }
-    return () => {
-      live = false;
-    };
-  }, [key]);
-  return listed;
+/** The mods the scope's seeds get as a stack read top-down, the top
+ * winning: Colors and Audio, the seed, the mods (added from a folder
+ * picker, switched on and off, dragged into order and removed, the folder
+ * staying) and the game. Each mod says what it changes and what it shares
+ * with the mods above it. */
+export function ModsList() {
+  return (
+    <div id={MOD_FIELDS.mods.id} data-reveal>
+      <LoadOrder />
+    </div>
+  );
 }
 
-/** Props for {@link AddModButton}. */
-type AddModProps = Pick<ComponentProps<typeof Button>, "variant">;
-
-/** Picks a mod's folder and puts it at the bottom of the scope's list,
- * unless it's there already. */
-export function AddModButton({ variant }: AddModProps) {
-  const scope = useScope();
-  const save = useRequestState();
-  const add = () =>
-    save.run(async () => {
-      const path = await open({ directory: true });
-      const mods = draftNow(scope).overlays;
-      if (!path || mods.some((m) => m.path === path)) return;
-      await saveDraft({ overlays: [...mods, { path, on: true }] }, scope);
-    });
+/** The load order's card, counting the mods on. Subscribes to the draft's
+ * mods. */
+function LoadOrder() {
+  const saved = useDraft((s) => s.config.overlays);
+  // The list as dropped or switched, until its save settles, so a row
+  // doesn't jump back meanwhile.
+  const [shown, setShown] = useState<Overlay[] | null>(null);
+  const mods = shown ?? saved;
+  const on = mods.filter((m) => m.on).length;
   return (
-    <Button variant={variant} disabled={save.busy} onClick={add}>
-      <FolderPlus /> Add mod
-    </Button>
+    <Card
+      title="Load order"
+      description="Top wins. Drag a mod to move it; where two change the same thing, the higher one's stays."
+      meta={mods.length > 0 && `${on} of ${mods.length} on`}
+    >
+      <ShownContext value={{ shown, setShown }}>
+        <RequestProvider>
+          <ModStack />
+        </RequestProvider>
+      </ShownContext>
+    </Card>
   );
 }
 
@@ -97,46 +88,63 @@ function Layer(props: {
   );
 }
 
-/** The mods the scope's seeds get as a stack read top-down, the top
- * winning: Colors and Audio, the seed, the mods (added from a folder
- * picker, switched on and off, dragged into order and removed, the folder
- * staying) and the game. Each mod says what it changes and what it shares
- * with the mods above it. */
-export function ModsList() {
-  const saved = useDraft((s) => s.config.overlays);
-  // The list as dropped or switched, until its save settles, so a row
-  // doesn't jump back meanwhile.
-  const [shown, setShown] = useState<Overlay[] | null>(null);
-  const mods = shown ?? saved;
-  const scope = useScope();
-  const listed = useListings(mods.map((m) => m.path));
-  const save = useRequestState();
+/** The stack inside the card: the fixed layers around the mods, which can
+ * be dragged into order. */
+function ModStack() {
+  const mods = useMods();
+  const change = useChangeMods();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
-  const change = (overlays: Overlay[]) => {
-    setShown(overlays);
-    return save
-      .run(() => saveDraft({ overlays }, scope))
-      .finally(() => setShown(null));
-  };
-  const locate = (i: number) =>
-    save.run(async () => {
-      const path = await open({ directory: true });
-      if (!path || mods.some((m) => m.path === path)) return;
-      await saveDraft(
-        { overlays: mods.map((m, j) => (j === i ? { ...m, path } : m)) },
-        scope,
-      );
-    });
   const dropped = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const at = (id: unknown) => mods.findIndex((m) => m.path === id);
     change(arrayMove(mods, at(active.id), at(over.id)));
   };
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={dropped}
+    >
+      <SortableContext
+        items={mods.map((m) => m.path)}
+        strategy={verticalListSortingStrategy}
+      >
+        <ul className="flex flex-col gap-1.5 p-4 pt-2">
+          <Layer
+            icon={Palette}
+            name="Your colors and audio"
+            about="always on top"
+            tag="Top"
+          />
+          <Layer
+            icon={Sparkles}
+            name="The seed"
+            about="item names, hints, chests and everything the randomizer changes"
+          />
+          <ModRows />
+          {mods.length === 0 && <Empty />}
+          <Layer
+            icon={HardDrive}
+            name="The game"
+            about="your dump, with the 1.1.1 update"
+            tag="Bottom"
+          />
+        </ul>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+/** A card for each mod, with what each shares with the mods above it.
+ * Lists each folder's files, for the cards to read. */
+function ModRows() {
+  const mods = useMods();
+  const listed = useListings(mods.map((m) => m.path));
   const shared = useMemo(
     () =>
       overlaps(
@@ -145,64 +153,12 @@ export function ModsList() {
       ),
     [mods, listed],
   );
-  const field = MOD_FIELDS.mods;
-  const on = mods.filter((m) => m.on).length;
   return (
-    <div id={field.id} data-reveal>
-      <Card
-        title="Load order"
-        description="Top wins. Drag a mod to move it; where two change the same thing, the higher one's stays."
-        meta={mods.length > 0 && `${on} of ${mods.length} on`}
-      >
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={dropped}
-        >
-          <SortableContext
-            items={mods.map((m) => m.path)}
-            strategy={verticalListSortingStrategy}
-          >
-            <ul className="flex flex-col gap-1.5 p-4 pt-2">
-              <Layer
-                icon={Palette}
-                name="Your colors and audio"
-                about="always on top"
-                tag="Top"
-              />
-              <Layer
-                icon={Sparkles}
-                name="The seed"
-                about="item names, hints, chests and everything the randomizer changes"
-              />
-              {mods.map((mod, i) => (
-                <ModCard
-                  key={mod.path}
-                  mod={mod}
-                  listed={listed[mod.path]}
-                  overlap={shared[i] ?? null}
-                  toggle={(on) =>
-                    change(mods.map((m, j) => (j === i ? { ...m, on } : m)))
-                  }
-                  remove={() => change(mods.filter((_, j) => j !== i))}
-                  reveal={() =>
-                    save.run(() => call(commands.revealMod(mod.path)))
-                  }
-                  locate={() => locate(i)}
-                />
-              ))}
-              {mods.length === 0 && <Empty />}
-              <Layer
-                icon={HardDrive}
-                name="The game"
-                about="your dump, with the 1.1.1 update"
-                tag="Bottom"
-              />
-            </ul>
-          </SortableContext>
-        </DndContext>
-      </Card>
-    </div>
+    <ListingsContext value={{ listed, shared }}>
+      {mods.map((mod, at) => (
+        <ModRow key={mod.path} at={at} />
+      ))}
+    </ListingsContext>
   );
 }
 

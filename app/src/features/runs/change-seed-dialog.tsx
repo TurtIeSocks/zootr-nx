@@ -5,10 +5,10 @@ import type { RunRow } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
-import { useRunProgress } from "@/features/runs/progress";
+import { useRunPlayed } from "@/features/runs/progress";
 import { playedFor } from "@/features/runs/row-text";
 import { SeedEntry } from "@/features/runs/seed-entry";
-import { seedReady, useSeedRead } from "@/features/runs/seed-read";
+import { useSeedReady } from "@/features/runs/seed-read";
 import { CLOSE_GAME } from "@/lib/config";
 import { rerollRun } from "@/stores/run-play";
 import { useSeeds, useTargetRunning } from "@/stores/seeds";
@@ -18,6 +18,58 @@ interface ChangeSeedDialogProps {
   row: RunRow;
   open: boolean;
   onClose: () => void;
+}
+
+/** Changes a run's seed, started or not: a new random one, or a share
+ * string or seed number. The seed is built first and the save is wiped
+ * only once it is, so a failed build leaves the run as it was. A started
+ * run is warned first. Not while its game runs. */
+export function ChangeSeedDialog({
+  row,
+  open,
+  onClose,
+}: ChangeSeedDialogProps) {
+  const running = useTargetRunning(row.run.target);
+  const [pick, setPick] = useState<"random" | "given">("random");
+  const [text, setText] = useState("");
+  const started = row.state === "started";
+  return (
+    <BasicDialog
+      open={open}
+      onClose={onClose}
+      title="Change seed"
+      description={`A different seed for ${row.run.name}`}
+    >
+      {started && <WipeWarning row={row} />}
+      <RadioGroup.Root
+        aria-label="New seed"
+        value={pick}
+        onValueChange={(v) => setPick(v as "random" | "given")}
+        className="flex flex-col gap-3"
+      >
+        <Pick value="random">A new random seed</Pick>
+        <Pick value="given">A share string or seed</Pick>
+      </RadioGroup.Root>
+      {pick === "given" && (
+        <SeedEntry
+          value={text}
+          onChange={setText}
+          numberNote="settings stay as they are"
+        />
+      )}
+      {running && <p className="text-[13px] text-ink-muted">{CLOSE_GAME}.</p>}
+      <CancelFooter>
+        <ChangeButton
+          row={row}
+          text={pick === "random" ? null : text}
+          onChange={() => {
+            onClose();
+            void rerollRun(row.run.id, pick === "random" ? null : text.trim());
+          }}
+        />
+      </CancelFooter>
+    </BasicDialog>
+  );
 }
 
 /** One radio row of the dialog's choice. */
@@ -46,7 +98,7 @@ function Pick({
 /** What a started run is told before its save goes: it's wiped, a
  * snapshot is kept, and how long it has been played. */
 function WipeWarning({ row }: { row: RunRow }) {
-  const played = useRunProgress(row)?.played;
+  const played = useRunPlayed(row);
   return (
     <Callout tone="gold" icon={TriangleAlert}>
       <b className="font-semibold">
@@ -58,60 +110,27 @@ function WipeWarning({ row }: { row: RunRow }) {
   );
 }
 
-/** Changes a run's seed, started or not: a new random one, or a share
- * string or seed number. The seed is built first and the save is wiped
- * only once it is, so a failed build leaves the run as it was. A started
- * run is warned first. Not while its game runs. */
-export function ChangeSeedDialog({
-  row,
-  open,
-  onClose,
-}: ChangeSeedDialogProps) {
+/** Props for {@link ChangeButton}. */
+interface ChangeButtonProps {
+  row: RunRow;
+  /** The share string or seed asked for, or null for a random one. */
+  text: string | null;
+  onChange: () => void;
+}
+
+/** The button that changes the seed, off while a seed is being made, the
+ * game runs or the seed asked for can't be built. Subscribes to those. */
+function ChangeButton({ row, text, onChange }: ChangeButtonProps) {
+  const ready = useSeedReady(text ?? "");
   const busy = useSeeds((s) => s.busy);
   const running = useTargetRunning(row.run.target);
-  const [pick, setPick] = useState<"random" | "given">("random");
-  const [text, setText] = useState("");
-  const read = useSeedRead(text);
-  const started = row.state === "started";
-  const ready = pick === "random" || seedReady(read);
   return (
-    <BasicDialog
-      open={open}
-      onClose={onClose}
-      title="Change seed"
-      description={`A different seed for ${row.run.name}`}
+    <Button
+      variant={row.state === "started" ? "destructive" : "default"}
+      disabled={busy || running || !(text === null || ready)}
+      onClick={onChange}
     >
-      {started && <WipeWarning row={row} />}
-      <RadioGroup.Root
-        aria-label="New seed"
-        value={pick}
-        onValueChange={(v) => setPick(v as "random" | "given")}
-        className="flex flex-col gap-3"
-      >
-        <Pick value="random">A new random seed</Pick>
-        <Pick value="given">A share string or seed</Pick>
-      </RadioGroup.Root>
-      {pick === "given" && (
-        <SeedEntry
-          value={text}
-          onChange={setText}
-          read={read}
-          numberNote="settings stay as they are"
-        />
-      )}
-      {running && <p className="text-[13px] text-ink-muted">{CLOSE_GAME}.</p>}
-      <CancelFooter>
-        <Button
-          variant={started ? "destructive" : "default"}
-          disabled={busy || running || !ready}
-          onClick={() => {
-            onClose();
-            void rerollRun(row.run.id, pick === "random" ? null : text.trim());
-          }}
-        >
-          Change seed
-        </Button>
-      </CancelFooter>
-    </BasicDialog>
+      Change seed
+    </Button>
   );
 }

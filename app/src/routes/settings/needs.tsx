@@ -1,0 +1,68 @@
+import { Lock } from "lucide-react";
+import { Fragment } from "react";
+import type { Requires, SettingDef } from "@/bindings";
+import { isSwitch } from "@/lib/settings";
+import { Hint } from "@/routes/settings/hint";
+import { SettingLink } from "@/routes/settings/setting-link";
+import { useConfig } from "@/stores/config";
+
+/** Props for {@link Needs}. */
+interface NeedsProps {
+  /** What the greyed-out setting waits on, any one of it. */
+  needs: Requires[];
+}
+
+/** What a setting that does nothing yet waits on, under it. */
+export function Needs({ needs }: NeedsProps) {
+  const alone = needs.length === 1;
+  return (
+    <Hint icon={Lock}>
+      {!alone && "Needs one of: "}
+      {needs.map((n, i) => (
+        <Fragment key={`${n.id}-${n.not}-${n.holds}`}>
+          {i > 0 && ", or "}
+          <Need needs={n} alone={alone} />
+        </Fragment>
+      ))}
+    </Hint>
+  );
+}
+
+/** A choice's label for pick `id`, or the id itself. */
+const pickLabel = (def: SettingDef, id: string) =>
+  (def.kind.type === "choice"
+    ? def.kind.options.find((o) => o.id === id)?.label
+    : undefined) ?? id;
+
+/** One requirement as words. Alone: "Needs Other on first" or "Off with
+ * Other: Pick". Among several: "Other on", "Other not Pick". Either way a
+ * starting inventory's: "Other holding word". */
+function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
+  const needed = useConfig((s) => s.schema.find((d) => d.id === needs.id));
+  if (!needed) return null;
+  const link = <SettingLink def={needed} />;
+  if (needs.holds !== null) {
+    return (
+      <>
+        {alone && "Needs "}
+        {link} holding {needs.holds}
+      </>
+    );
+  }
+  // A switch's base pick is it off: what it needs is it on.
+  const base =
+    needed.kind.type === "choice" && isSwitch(needed) && needed.kind.off;
+  if (needs.not !== null && needs.not !== base) {
+    const pick = pickLabel(needed, needs.not);
+    return alone ? (
+      <>
+        Off with {link}: {pick}
+      </>
+    ) : (
+      <>
+        {link} not {pick}
+      </>
+    );
+  }
+  return alone ? <>Needs {link} on first</> : <>{link} on</>;
+}

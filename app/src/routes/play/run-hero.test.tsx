@@ -155,6 +155,33 @@ test("the first Play with changes pending asks once: Play anyway launches", asyn
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
+test("Play anyway on a stale target asks about the rebuild next, and launches nothing yet", async () => {
+  const launch = vi.spyOn(commands, "runLaunch");
+  showRun(run("ready", {}, summary({ id: 4, settings: {} })), {
+    draft: { settings: { x: true } },
+  });
+  act(() =>
+    useSeeds.setPath("status", {
+      game: true,
+      targets: [
+        {
+          name: TARGET.name,
+          app: true,
+          mod_dir: true,
+          running: false,
+          build: { status: { kind: "stale" }, text: null, command: true },
+        },
+      ],
+    }),
+  );
+  fireEvent.click(hero().getByRole("button", { name: "Play" }));
+  const dialog = await screen.findByRole("dialog", { name: "Play this seed?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Play anyway" }));
+  expect(await screen.findByText(`Rebuild ${TARGET.name} first?`)).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: "Play this seed?" })).toBeNull();
+  expect(launch).not.toHaveBeenCalled();
+});
+
 test("Generate again first, from the question, generates instead of playing", async () => {
   const launch = vi.spyOn(commands, "runLaunch");
   const generate = vi

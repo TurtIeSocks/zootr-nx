@@ -24,15 +24,15 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const hiddenKinds = useUi((s) => s.mapHiddenKinds);
   const query = useUi((s) => s.map.query);
   const [filter] = useUi.usePath(filterPath);
-  const kept = useUi((s) => s.map.follow);
+  const keptMode = useUi((s) => s.map.follow?.mode);
+  const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
   const autoSet = useUi((s) => s.mapAuto);
   // The minimap is on at his age whatever the settings say.
   const auto = bare || autoSet;
-  const on = bare || (kept?.mode ?? mode) !== "off";
+  const on = bare || (keptMode ?? mode) !== "off";
   useFollowPoll(state, mode, { on, auto, always: bare });
   // Following, each step keeps a level of its own making: one with the
   // same value is the same level, so nothing redraws for it.
-  const keptLevel = kept?.level ?? null;
   const keptKey = JSON.stringify(keptLevel);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `keptKey` stands for `keptLevel`
   const level = useMemo(

@@ -30,11 +30,6 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
   const text = useSlots(slots("ui-text"))[0];
   const navi = useSlots(slots("navi-prompt"))[0];
   const pulse = useSlots(hearts)[1];
-  const heart = useSheet("hearts", 0, hearts.picked);
-  const fill = useSheet("magic-meter", 0, meter.picked);
-  const glow = useSheet("magic-meter", 1, meter.picked);
-  const rupee = useSheet("rupee-icon", 0, slots("rupee-icon").picked);
-  const header = useSheet("pause-backdrop", 0, slots("pause-backdrop").picked);
 
   return (
     <Card title="HUD" description="Every HUD palette at once, as picked">
@@ -44,42 +39,18 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
           aria-label="The HUD in the picked colors"
           className="relative aspect-video w-full overflow-hidden rounded-md border border-line bg-[radial-gradient(circle_at_50%_30%,#3b4a2a,#141a10)]"
         >
-          {header && (
-            <div className="absolute inset-x-0 top-0 h-1/4">
-              <img src={header} alt="" className="size-full object-cover" />
-              <span
-                className="absolute inset-x-0 top-1 text-center font-semibold text-xs"
-                style={{ color: text }}
-              >
-                Items
-              </span>
-            </div>
-          )}
+          <HudHeader picked={slots("pause-backdrop").picked} text={text} />
           <div className="absolute top-[30%] left-3 flex flex-col gap-1">
             <div className="flex -space-x-1">
-              {[0, 1, 2].map((i) => (
-                <Heart key={i} src={heart} pulse={low ? pulse : undefined} />
-              ))}
+              <Hearts picked={hearts.picked} pulse={low ? pulse : undefined} />
             </div>
             <div className="relative h-2 w-28">
-              {magic && glow && (
-                <img
-                  src={glow}
-                  alt=""
-                  className="absolute inset-0 size-full scale-y-[2.5] blur-[3px]"
-                />
-              )}
-              {fill && (
-                <img
-                  src={fill}
-                  alt=""
-                  className="absolute inset-0 size-full rounded-sm"
-                />
-              )}
+              <MeterGlow picked={meter.picked} magic={magic} />
+              <MeterFill picked={meter.picked} />
             </div>
           </div>
           <div className="absolute top-[30%] right-3 flex items-center gap-1">
-            {rupee && <img src={rupee} alt="" className="size-6" />}
+            <RupeeIcon picked={slots("rupee-icon").picked} />
             <span className="font-semibold text-sm" style={{ color: text }}>
               0/200
             </span>
@@ -111,26 +82,83 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
   );
 }
 
-/** One heart, and over it, at low health, its pulse in `pulse`. */
-function Heart({ src, pulse }: { src: string | null; pulse?: string }) {
-  if (!src) return <span className="size-8" />;
-  const mask = { maskImage: `url("${src}")`, maskSize: "contain" };
+/** Props for the parts of the HUD that paint a sheet. */
+interface SheetProps {
+  /** The color of the palette it paints, or null for vanilla. */
+  picked: Picked | null;
+}
+
+/** The pause menu's header, with its title. Loads the header's sheet. */
+function HudHeader({ picked, text }: SheetProps & { text?: string }) {
+  const header = useSheet("pause-backdrop", 0, picked);
+  if (!header) return null;
   return (
-    <span className="relative size-8">
-      <img src={src} alt="" className="size-full" />
-      {pulse && (
-        <span
-          aria-hidden
-          className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
-          style={{
-            ...mask,
-            WebkitMaskImage: mask.maskImage,
-            background: pulse,
-          }}
-        />
-      )}
-    </span>
+    <div className="absolute inset-x-0 top-0 h-1/4">
+      <img src={header} alt="" className="size-full object-cover" />
+      <span
+        className="absolute inset-x-0 top-1 text-center font-semibold text-xs"
+        style={{ color: text }}
+      >
+        Items
+      </span>
+    </div>
   );
+}
+
+/** The three hearts, and over each, at low health, its pulse in `pulse`.
+ * Loads the hearts' sheet once for all three. */
+function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
+  const src = useSheet("hearts", 0, picked);
+  return [0, 1, 2].map((i) =>
+    src ? (
+      <span key={i} className="relative size-8">
+        <img src={src} alt="" className="size-full" />
+        {pulse && (
+          <span
+            aria-hidden
+            className="absolute inset-0 animate-pulse mix-blend-screen motion-reduce:animate-none"
+            style={{
+              maskImage: `url("${src}")`,
+              maskSize: "contain",
+              WebkitMaskImage: `url("${src}")`,
+              background: pulse,
+            }}
+          />
+        )}
+      </span>
+    ) : (
+      <span key={i} className="size-8" />
+    ),
+  );
+}
+
+/** The magic meter's glow, while magic is in use. Loads the glow's sheet. */
+function MeterGlow({ picked, magic }: SheetProps & { magic: boolean }) {
+  const glow = useSheet("magic-meter", 1, picked);
+  if (!magic || !glow) return null;
+  return (
+    <img
+      src={glow}
+      alt=""
+      className="absolute inset-0 size-full scale-y-[2.5] blur-[3px]"
+    />
+  );
+}
+
+/** The magic meter. Loads the meter's sheet. */
+function MeterFill({ picked }: SheetProps) {
+  const fill = useSheet("magic-meter", 0, picked);
+  if (!fill) return null;
+  return (
+    <img src={fill} alt="" className="absolute inset-0 size-full rounded-sm" />
+  );
+}
+
+/** The rupee counter's icon. Loads the icon's sheet. */
+function RupeeIcon({ picked }: SheetProps) {
+  const rupee = useSheet("rupee-icon", 0, picked);
+  if (!rupee) return null;
+  return <img src={rupee} alt="" className="size-6" />;
 }
 
 /** A palette's sheet, painted with `picked`, once loaded. */

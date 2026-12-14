@@ -15,6 +15,20 @@ import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 import { runRow, summary } from "@/test/fixtures";
 
+/** How often the dialog's frame drew: it draws with the dialog's own
+ * component, which a seed being made elsewhere must leave alone. */
+const drawn = vi.hoisted(() => ({ frames: 0 }));
+vi.mock("@/components/dialogs", async (original) => {
+  const real = await original<typeof import("@/components/dialogs")>();
+  return {
+    ...real,
+    BasicDialog: (props: React.ComponentProps<typeof real.BasicDialog>) => {
+      drawn.frames++;
+      return real.BasicDialog(props);
+    },
+  };
+});
+
 beforeEach(() => mockIPC(() => {}));
 afterEach(() => {
   cleanup();
@@ -119,6 +133,32 @@ test("a share string shows what it holds and is sent whole", async () => {
   );
 });
 
+test("a share string is read once, and the button waits for that read", async () => {
+  spyReroll();
+  let answer: (v: unknown) => void = () => {};
+  const read = vi.spyOn(commands, "shareSettings").mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        answer = resolve as (v: unknown) => void;
+      }),
+  );
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Share string/ }), {
+    target: { value: "ZR2-FAKE" },
+  });
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  act(() =>
+    answer({
+      status: "ok",
+      data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+    }),
+  );
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  expect(read).toHaveBeenCalledTimes(1);
+});
+
 test("it waits while the run's game runs, and says to close it", () => {
   act(() =>
     useSeeds.setPath("status", {
@@ -131,4 +171,58 @@ test("it waits while the run's game runs, and says to close it", () => {
   show(row("started"));
   expect((change() as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText(/Close the game first/)).toBeTruthy();
+});
+
+test("a seed being made turns the button off without drawing the dialog around it", () => {
+  show(row("ready"));
+  const before = drawn.frames;
+  // The counter sees a draw at all.
+  expect(before).toBeGreaterThan(0);
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  act(() => useSeeds.setPath("busy", true));
+  expect((change() as HTMLButtonElement).disabled).toBe(true);
+  expect(drawn.frames - before).toBe(0);
+  act(() => useSeeds.setPath("busy", false));
+});
+
+test("a share string with a dot shows the backend's error, and the one without it still reads", async () => {
+  spyReroll();
+  const read = vi
+    .spyOn(commands, "shareSettings")
+    .mockImplementation(async (code) =>
+      code.endsWith(".")
+        ? { status: "error", error: "FakeCut" }
+        : {
+            status: "ok",
+            data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+          },
+    );
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  const box = screen.getByRole("textbox", { name: /Share string/ });
+  fireEvent.change(box, { target: { value: "ZR2-FAKE." } });
+  expect(await screen.findByText("FakeCut")).toBeTruthy();
+  fireEvent.change(box, { target: { value: "ZR2-FAKE" } });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect((change() as HTMLButtonElement).disabled).toBe(false);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+test("a read that throws can be tried again by typing the string again", async () => {
+  spyReroll();
+  const read = vi
+    .spyOn(commands, "shareSettings")
+    .mockRejectedValueOnce(new Error("FakeDown"))
+    .mockResolvedValue({
+      status: "ok",
+      data: { seed: "31", settings: {}, pins: 0, test: {} as never },
+    });
+  show(row("ready"));
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  const box = screen.getByRole("textbox", { name: /Share string/ });
+  fireEvent.change(box, { target: { value: "ZR2-FAKE" } });
+  expect(await screen.findByText(/FakeDown/)).toBeTruthy();
+  fireEvent.change(box, { target: { value: "ZR2-FAKE " } });
+  expect(await screen.findByText(/Seed 31/)).toBeTruthy();
+  expect(read).toHaveBeenCalledTimes(2);
 });

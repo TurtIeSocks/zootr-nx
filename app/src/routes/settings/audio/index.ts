@@ -1,1 +1,1 @@
-export { AudioPane } from "./audio-pane";
+export { Audio } from "./audio";

@@ -1,5 +1,6 @@
 import { Check, Copy, Gamepad2, Globe, Lock } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { GhostButton } from "@/components/buttons/ghost";
 import { InlineError } from "@/components/callout";
 import { Button } from "@/components/ui/button";
 import { NewRunDialog } from "@/features/runs";
@@ -53,11 +54,7 @@ interface ScopeBannerProps {
  * started one the page is locked for. */
 export function ScopeBanner({ editable }: ScopeBannerProps) {
   const id = runOf(useScope());
-  const named = useRuns((s) => s.rows.find((r) => r.run.id === id)?.run.name);
   const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
-  const since = useRuns(
-    (s) => s.rows.find((r) => r.run.id === id)?.run.started,
-  );
   const copy = useRequestState({ inline: true });
   const [asking, setAsking] = useState(false);
   if (id === null) {
@@ -68,7 +65,6 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
       </Banner>
     );
   }
-  const name = named ?? "this playthrough";
   const started = state === "started";
   if (started && !editable) {
     return (
@@ -81,8 +77,11 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
             </Button>
           }
         >
-          <b>Locked{since ? ` since ${day(since)}` : ""}.</b> {name} has
-          started, so its seed can't change.
+          <b>
+            Locked
+            <Since id={id} />.
+          </b>{" "}
+          <RunName id={id} /> has started, so its seed can't change.
         </Banner>
         <NewRunDialog
           open={asking}
@@ -101,9 +100,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
     <Banner
       look="run"
       action={
-        <Button
-          variant="ghost"
-          size="sm"
+        <GhostButton
           disabled={copy.busy}
           onClick={() => copy.run(() => copyToDefaults(id))}
         >
@@ -114,13 +111,32 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
           ) : (
             "Copy to defaults"
           )}
-        </Button>
+        </GhostButton>
       }
       error={copy.error}
     >
-      <b>Only {name}.</b> Your defaults stay as they are. {use}
+      <b>
+        Only <RunName id={id} />.
+      </b>{" "}
+      Your defaults stay as they are. {use}
     </Banner>
   );
+}
+
+/** The run's name, or "this playthrough" while it has none. Subscribes to
+ * the run's name. */
+function RunName({ id }: { id: string }) {
+  const named = useRuns((s) => s.rows.find((r) => r.run.id === id)?.run.name);
+  return named ?? "this playthrough";
+}
+
+/** When the run started, as " since Dec 6", or nothing before it did.
+ * Subscribes to the run's start. */
+function Since({ id }: { id: string }) {
+  const since = useRuns(
+    (s) => s.rows.find((r) => r.run.id === id)?.run.started,
+  );
+  return since ? ` since ${day(since)}` : "";
 }
 
 /** Props for {@link Banner}. */

@@ -241,3 +241,19 @@ test("the drawer groups items as the Items page does, pickups last", async () =>
     within(equipment).getByRole("button", { name: "Hover Boots" }),
   ).toBeTruthy();
 });
+
+test("a picked check's card goes with its pin when the level changes, and comes back with it", async () => {
+  await open();
+  fireEvent.click(pinOf("Far"));
+  await screen.findByRole("dialog", { name: "Plando check" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Back to the world map" }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "Plando check" })).toBeNull(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  expect(
+    await screen.findByRole("dialog", { name: "Plando check" }),
+  ).toBeTruthy();
+});

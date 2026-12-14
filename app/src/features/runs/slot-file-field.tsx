@@ -3,6 +3,7 @@ import { FileUp, FolderOpen, X } from "lucide-react";
 import { CutText } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { useApznxDrop } from "@/features/generate";
+import { fileName } from "@/lib/mods";
 import { useRequest } from "@/lib/request";
 
 /** Props for {@link SlotFileField}. */
@@ -13,21 +14,11 @@ interface SlotFileFieldProps {
 }
 
 /** The last part of a path. */
-const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
 /** An Archipelago slot file to drop on the window or browse for. Call it
  * inside a request: a picker that fails says why there. */
 export function SlotFileField({ file, onChange }: SlotFileFieldProps) {
-  const { busy, run } = useRequest();
   const over = useApznxDrop(onChange);
-  const browse = () =>
-    run(async () => {
-      const path = await pickFile({
-        defaultPath: file || undefined,
-        filters: [{ name: "Archipelago seed", extensions: ["apznx"] }],
-      });
-      if (typeof path === "string" && path) onChange(path);
-    });
   return (
     <div
       data-over={over}
@@ -51,15 +42,27 @@ export function SlotFileField({ file, onChange }: SlotFileFieldProps) {
           <X />
         </Button>
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={busy}
-        onClick={browse}
-      >
-        <FolderOpen />
-        Browse…
-      </Button>
+      <BrowseButton file={file} onChange={onChange} />
     </div>
+  );
+}
+
+/** The button that picks a slot file. Subscribes to the request it runs
+ * in, which it is off for while the picker is open. */
+function BrowseButton({ file, onChange }: SlotFileFieldProps) {
+  const { busy, run } = useRequest();
+  const browse = () =>
+    run(async () => {
+      const path = await pickFile({
+        defaultPath: file || undefined,
+        filters: [{ name: "Archipelago seed", extensions: ["apznx"] }],
+      });
+      if (typeof path === "string" && path) onChange(path);
+    });
+  return (
+    <Button type="button" variant="secondary" disabled={busy} onClick={browse}>
+      <FolderOpen />
+      Browse…
+    </Button>
   );
 }

@@ -1,14 +1,17 @@
 import { Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import type { RunKind } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
 import { linkClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
+import { NameField } from "@/features/runs/name-field";
+import { NoteField } from "@/features/runs/note-field";
 import { type RunDraft, useTargetNames } from "@/features/runs/run-draft";
-import { NameField, NoteField, TargetField } from "@/features/runs/run-fields";
-import { seedReady, useSeedRead } from "@/features/runs/seed-read";
+import { useSeedReady } from "@/features/runs/seed-read";
 import { draftSource } from "@/features/runs/source-counts";
-import { SourcePicker, type Start } from "@/features/runs/source-picker";
+import { SourcePicker } from "@/features/runs/source-picker";
+import type { Start } from "@/features/runs/start";
+import { TargetField } from "@/features/runs/target-field";
 import { RequestProvider } from "@/lib/request-provider";
 import { cn } from "@/lib/utils";
 import { useConfig, useDevTools } from "@/stores/config";
@@ -52,9 +55,6 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const names = useTargetNames();
   const rows = useRuns((s) => s.rows);
   const devTools = useDevTools();
-  // Kept between renders: the picker prices every run it is given, and a new
-  // list on each keystroke in Name would have it do that again.
-  const shown = useMemo(() => listed(rows, devTools), [rows, devTools]);
   const [draft, setDraft] = useState<RunDraft>({
     target: names[0] ?? "",
     name: nextName(rows),
@@ -64,7 +64,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const [start, setStart] = useState<Start>(() => ({
     kind: from && rows.some((r) => r.run.id === from) ? "run" : "defaults",
     favorite: useConfig.getState().config.favorites[0]?.name ?? "",
-    run: from ?? shown[0]?.run.id ?? "",
+    run: from ?? listed(rows, devTools)[0]?.run.id ?? "",
     share: "",
     file: "",
   }));
@@ -76,15 +76,13 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   );
   const slot = start.kind === "slot";
   const shared = start.kind === "share";
-  const seed = useSeedRead(start.share);
+  const seedReady = useSeedReady(start.share);
   const file = start.file.trim();
   const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
   return (
     <RequestForm
       submit="Create playthrough"
-      disabled={
-        !draft.target || (slot && !file) || (shared && !seedReady(seed))
-      }
+      disabled={!draft.target || (slot && !file) || (shared && !seedReady)}
       onSubmit={async () => {
         const made = await createRun(
           draft.target,
@@ -126,7 +124,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Settings start from</Label>
-        <SourcePicker value={start} onChange={pick} seed={seed} />
+        <SourcePicker value={start} onChange={pick} />
       </div>
       <TargetField draft={draft} onChange={change} label="Plays on" />
     </RequestForm>

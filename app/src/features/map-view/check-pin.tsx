@@ -1,0 +1,116 @@
+import { memo } from "react";
+import type { Row } from "@/bindings";
+import { Found } from "@/features/map-view/found";
+import { KindIcon } from "@/features/map-view/kind-icon";
+import { usePanel } from "@/features/map-view/panel-store";
+import { ICON } from "@/features/map-view/pin-icon";
+import { RULE_LOOKS, ruleOf } from "@/features/map-view/rule-looks";
+import { nameOf, statusLabel } from "@/lib/checks/rows";
+import { statusClass } from "@/lib/checks/status-looks";
+import { statusOf } from "@/lib/map/levels";
+import { cn } from "@/lib/utils";
+import { useUi } from "@/stores/ui";
+
+/** Props for {@link CheckPin}. */
+interface CheckPinProps {
+  row: Row;
+  /** The other checks on the same spot: the label names them too. */
+  also?: Row[];
+  x: number;
+  z: number;
+  r: number;
+  picked: boolean;
+  onPick: (row: Row) => void;
+  /** The pointer or focus came onto it, or left. */
+  onHover?: (row: Row | null) => void;
+  /** Draws what a done check gave whatever the map's setting says. */
+  art?: boolean;
+}
+
+const NONE_ROWS: Row[] = [];
+
+/** One check: its kind's icon on a disc in its status's colour, or once
+ * done what Link found there. In dev mode the disc takes the colour of
+ * where its rule comes from, and a check the seed didn't deal is a
+ * hollow, dashed disc. Memoized: the map redraws when any pin comes or
+ * goes, and only the pins whose own props changed redraw with it. */
+export const CheckPin = memo(function CheckPin({
+  row,
+  also = NONE_ROWS,
+  x,
+  z,
+  r,
+  picked,
+  onPick,
+  onHover,
+  art,
+}: CheckPinProps) {
+  const status = statusOf(row);
+  const size = picked ? r * 1.5 : r;
+  const kind = row.spot.kind;
+  const showFound = useUi((s) => s.mapFound);
+  const got = status === "done" && (art ?? showFound) ? row.got : null;
+  const found = got ? `, found ${row.spot.item_name}` : "";
+  const hash = row.spot.hash;
+  const undealt = usePanel((s) => s.dev.undealt.has(hash));
+  const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
+  const rule = usePanel((s) =>
+    s.dev.on && s.dev.logic ? ruleOf(s.dev.logic.rules, hash) : null,
+  );
+  // An undealt check's dashed ring still shows where its rule comes from.
+  const colour = rule
+    ? RULE_LOOKS[rule].className
+    : undealt
+      ? "text-ink-faint"
+      : statusClass(status);
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${statusLabel(statusOf(o)) ?? "unknown"}`).join("")}`}
+      data-pin={row.spot.hash}
+      data-undealt={undealt || undefined}
+      data-rule={rule ?? undefined}
+      className={cn("cursor-pointer", colour)}
+      onClick={() => onPick(row)}
+      // Not while a drag pans the map.
+      onPointerEnter={(e) => !e.buttons && onHover?.(row)}
+      onPointerLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(row)}
+      onBlur={() => onHover?.(null)}
+      onKeyDown={(e) => e.key === "Enter" && onPick(row)}
+    >
+      {row.hint && (
+        // A ring round the rim, in the hint line's purple: the room hints at it.
+        <circle
+          data-hint
+          cx={x}
+          cy={z}
+          r={size + r * 0.3}
+          fill="none"
+          stroke="var(--color-ap-ink)"
+          strokeWidth={r * 0.3}
+        />
+      )}
+      <circle
+        cx={x}
+        cy={z}
+        r={size}
+        fill={undealt ? "var(--color-surface)" : "currentColor"}
+        stroke={undealt ? "currentColor" : "var(--color-surface)"}
+        strokeWidth={r * 0.3}
+        strokeDasharray={undealt ? `${r * 0.5} ${r * 0.3}` : undefined}
+      />
+      {got ? (
+        <Found got={got} x={x} z={z} size={size} />
+      ) : (
+        kind && (
+          <g color={undealt ? "var(--color-ink-muted)" : "white"}>
+            <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
+          </g>
+        )
+      )}
+    </g>
+  );
+});

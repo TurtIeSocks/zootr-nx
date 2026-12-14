@@ -1,8 +1,10 @@
 import { Loader2, Play } from "lucide-react";
 import type { RunRow } from "@/bindings";
 import { WhyButton } from "@/components/why-button";
-import { usePlay } from "@/features/generate/use-play";
+import { PlayDialogs } from "@/features/generate/play-dialogs";
+import { usePlay, usePlayBlocked } from "@/features/generate/use-play";
 import { useRequest } from "@/lib/request";
+import { useSeeds } from "@/stores/seeds";
 import { fix } from "@/stores/shell";
 
 /** Props for {@link PlayButton}. */
@@ -17,19 +19,30 @@ interface PlayButtonProps {
  * installed hook patch. Runs in the request around it, which tells it
  * apart from another job. */
 export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
-  const play = usePlay(row, useRequest());
   return (
     <>
-      <WhyButton
-        disabled={play.disabled}
-        why={play.why}
-        onWhy={() => fix(play.why)}
-        onClick={play.click}
-      >
-        {play.busy ? <Loader2 className="animate-spin" /> : <Play />}
-        {label}
-      </WhyButton>
-      {play.dialogs}
+      <PlayTrigger row={row} label={label} />
+      <PlayDialogs row={row} owner="button" />
     </>
+  );
+}
+
+/** The button itself, off while a seed is made, the launch runs or the target
+ * can't start. Subscribes to those. */
+function PlayTrigger({ row, label }: Required<PlayButtonProps>) {
+  const click = usePlay(row, "button");
+  const why = usePlayBlocked(row);
+  const seedsBusy = useSeeds((s) => s.busy);
+  const { busy } = useRequest();
+  return (
+    <WhyButton
+      disabled={seedsBusy || busy}
+      why={why}
+      onWhy={() => fix(why)}
+      onClick={click}
+    >
+      {busy ? <Loader2 className="animate-spin" /> : <Play />}
+      {label}
+    </WhyButton>
   );
 }

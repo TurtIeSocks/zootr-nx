@@ -2,7 +2,11 @@ import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { RunRow } from "@/bindings";
-import { forgetProgress, useRunProgress } from "@/features/runs/progress";
+import {
+  forgetProgress,
+  useRunFound,
+  useRunPlayed,
+} from "@/features/runs/progress";
 import { useChecks } from "@/stores/checks";
 import { ROUTE, useRoute } from "@/stores/route";
 import { runRow, summary } from "@/test/fixtures";
@@ -33,7 +37,7 @@ test("a found check redraws only the row of the run being followed", () => {
   for (const r of rows) {
     drawn[r.run.id] = 0;
     renderHook(() => {
-      useRunProgress(r);
+      useRunFound(r);
       drawn[r.run.id] = (drawn[r.run.id] ?? 0) + 1;
     });
   }
@@ -44,4 +48,18 @@ test("a found check redraws only the row of the run being followed", () => {
     Object.entries(drawn).map(([id, n]) => [id, n - (before[id] ?? 0)]),
   );
   expect(redrawn).toEqual({ "run-1": 0, "run-2": 2, "run-3": 0 });
+});
+
+test("a found check leaves the hook of the time played alone", () => {
+  useRoute.setState({ ...ROUTE, tab: "Play", run: "run-2" });
+  act(() => useChecks.setState({ id: 2, done: 1, total: 50 }));
+  let draws = 0;
+  renderHook(() => {
+    useRunPlayed(rows[1] as RunRow);
+    draws++;
+  });
+  const before = draws;
+  act(() => useChecks.setState({ done: 2 }));
+  act(() => useChecks.setState({ done: 3 }));
+  expect(draws - before).toBe(0);
 });

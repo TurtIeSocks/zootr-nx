@@ -1,20 +1,10 @@
-import {
-  ArrowRight,
-  Backpack,
-  ChevronRight,
-  ListChecks,
-  type LucideIcon,
-  MapIcon,
-  ScrollText,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
-import type { Moment, RunRow } from "@/bindings";
+import type { Moment } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { Card } from "@/components/card";
-import { Button } from "@/components/ui/button";
 import { lastPlayed } from "@/features/runs";
 import { GotArt } from "@/features/tracker";
-import { isDone, isInLogic } from "@/lib/checks/rows";
-import type { Tab } from "@/lib/nav";
 import { loadTimeline } from "@/lib/timeline/layout";
 import { useLoad } from "@/lib/use-load";
 import { useChecks } from "@/stores/checks";
@@ -53,14 +43,10 @@ export function LatestFinds({ seed }: { seed: number }) {
     <Card
       title="Latest finds"
       action={
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => go({ tab: "Timeline" })}
-        >
+        <GhostButton onClick={() => go({ tab: "Timeline" })}>
           Timeline
           <ArrowRight />
-        </Button>
+        </GhostButton>
       }
     >
       {timeline && finds.length === 0 && (
@@ -89,83 +75,6 @@ export function LatestFinds({ seed }: { seed: number }) {
           </li>
         ))}
       </ul>
-    </Card>
-  );
-}
-
-/** Props for {@link Jump}. */
-interface JumpProps {
-  tab: Tab;
-  icon: LucideIcon;
-  name: string;
-  line: string;
-}
-
-/** One shortcut: its icon, its page and a line of what's there. */
-function Jump({ tab, icon: Icon, name, line }: JumpProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => go({ tab })}
-      className="flex flex-1 cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left transition-colors duration-(--duration-fast) ease-out hover:bg-surface-sunken"
-    >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-ink">
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block font-semibold text-sm">{name}</b>
-        <small className="block truncate text-ink-muted text-xs">{line}</small>
-      </span>
-      <ChevronRight className="size-4 text-ink-faint" />
-    </button>
-  );
-}
-
-/** The checks line: how many are left and how many logic reaches now, once
- * the run's checks are read. */
-function useChecksLine(row: RunRow): string {
-  const id = useChecks((s) => s.id);
-  const rows = useChecks((s) => s.rows);
-  return useMemo(() => {
-    if (id === null || String(id) !== row.run.seed)
-      return "What's left to find";
-    const left = rows.filter((r) => !isDone(r)).length;
-    const logic = rows.filter(isInLogic).length;
-    return `${left.toLocaleString("en-US")} left · ${logic.toLocaleString("en-US")} in logic now`;
-  }, [id, rows, row.run.seed]);
-}
-
-/** The run's tracker pages, each with a line of what's there. They repeat
- * the sidebar on purpose: this is a summary to act on. */
-export function Shortcuts({ row }: { row: RunRow }) {
-  return (
-    <Card className="flex flex-col p-2">
-      <nav aria-label="Jump to" className="flex flex-1 flex-col">
-        <Jump
-          tab="Checks"
-          icon={ListChecks}
-          name="Checks"
-          line={useChecksLine(row)}
-        />
-        <Jump
-          tab="Map"
-          icon={MapIcon}
-          name="Map"
-          line="Where the open checks are"
-        />
-        <Jump
-          tab="Items"
-          icon={Backpack}
-          name="Items"
-          line="What Link carries"
-        />
-        <Jump
-          tab="Spoiler"
-          icon={ScrollText}
-          name="Spoiler log"
-          line="Hidden until you open it"
-        />
-      </nav>
     </Card>
   );
 }

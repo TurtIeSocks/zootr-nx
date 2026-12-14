@@ -15,7 +15,6 @@ interface UndealtInfoProps {
 /** A check the seed didn't deal, in dev mode: its name, and why it has
  * no status. */
 export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
-  const seeded = useChecks((s) => s.id !== null);
   const { spot } = row;
   const kind = spot.kind ? KINDS[spot.kind].label : null;
   return (
@@ -35,11 +34,7 @@ export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
           </Button>
         )}
       </div>
-      <p className="mt-1 text-ink-muted">
-        {seeded
-          ? "The run's seed didn't deal this check: a setting leaves it out."
-          : "The run has no seed yet, so no check has a status."}
-      </p>
+      <WhyUndealt />
       <p className="mt-1 text-ink-muted">
         <span className="text-ink-faint">Where: </span>
         <span className="font-medium text-ink">
@@ -53,5 +48,18 @@ export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
         </span>
       </p>
     </>
+  );
+}
+
+/** Why the check has no status: the seed left it out, or there's no seed.
+ * It subscribes to whether the run has one. */
+function WhyUndealt() {
+  const seeded = useChecks((s) => s.id !== null);
+  return (
+    <p className="mt-1 text-ink-muted">
+      {seeded
+        ? "The run's seed didn't deal this check: a setting leaves it out."
+        : "The run has no seed yet, so no check has a status."}
+    </p>
   );
 }

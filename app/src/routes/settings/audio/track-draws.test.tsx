@@ -3,7 +3,7 @@ import { act } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { TrackView } from "@/bindings";
 import { full } from "@/lib/config";
-import { AudioPane } from "@/routes/settings/audio/audio-pane";
+import { Audio as AudioPane } from "@/routes/settings/audio/audio";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
 

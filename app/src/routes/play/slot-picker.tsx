@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { commands, type RunRow, type RunSlots } from "@/bindings";
-import { Button } from "@/components/ui/button";
+import { GhostButton } from "@/components/buttons/ghost";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,9 +68,7 @@ export function SlotPicker({ row }: { row: RunRow }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
+        <GhostButton
           className={cn(
             "tabular-nums",
             viewing && "bg-gold-soft text-gold-ink",
@@ -80,7 +78,7 @@ export function SlotPicker({ row }: { row: RunRow }) {
             ? `Viewing an earlier save: ${slotText(shown)}`
             : `Latest: ${slotText(latest)}`}
           <ChevronDown />
-        </Button>
+        </GhostButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup

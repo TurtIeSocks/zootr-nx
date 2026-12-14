@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { ModNote } from "@/bindings";
 import {
+  fileName,
   kindsOf,
   kindWords,
   modName,
@@ -99,4 +100,10 @@ test("a mod's text lines come from the last seed's notes for it", () => {
     },
   ]);
   expect(textLines(notes, "none")).toEqual([]);
+});
+
+test("a file's name is what follows its last slash, of either kind", () => {
+  expect(fileName("/a/b/slot.apznx")).toBe("slot.apznx");
+  expect(fileName("C:\\a\\slot.apznx")).toBe("slot.apznx");
+  expect(fileName("slot.apznx")).toBe("slot.apznx");
 });

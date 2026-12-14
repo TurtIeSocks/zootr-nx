@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, type RunRow } from "@/bindings";
+import { forgetProgress } from "@/features/runs/progress";
 import { ContinueCard } from "@/routes/playthroughs/continue-card";
 import { PlaythroughRow } from "@/routes/playthroughs/playthrough-row";
 import { Playthroughs } from "@/routes/playthroughs/playthroughs";
@@ -24,6 +25,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   clearMocks();
+  forgetProgress();
 });
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -196,27 +198,35 @@ test("a started row without progress shows when it was played and no ring", () =
   expect(row.queryByRole("img", { name: /checks$/ })).toBeNull();
 });
 
-test("a row given progress shows its ring and checks", () => {
+test("a row whose save is read shows its ring and checks", async () => {
+  vi.spyOn(commands, "runProgress").mockResolvedValue({
+    status: "ok",
+    data: { found: 214, total: 1709, rewards: 3, songs: 6, played: 11_520 },
+  });
   render(
-    <PlaythroughRow
-      row={started("Gauntlet", NOW - 60)}
-      progress={{ found: 214, total: 1709 }}
-      showTarget={false}
-    />,
+    <PlaythroughRow row={started("Gauntlet", NOW - 60)} showTarget={false} />,
   );
-  expect(screen.getByRole("img", { name: "214 of 1709 checks" })).toBeTruthy();
+  expect(
+    await screen.findByRole("img", { name: "214 of 1709 checks" }),
+  ).toBeTruthy();
   expect(screen.getByText("214 of 1,709")).toBeTruthy();
 });
 
-test("Continue given progress shows its ring, checks and time played", () => {
-  render(
-    <ContinueCard
-      row={started("Gauntlet", NOW - 60)}
-      progress={{ found: 214, total: 1709, played: 3 * 3600 + 12 * 60 }}
-    />,
-  );
+test("Continue whose save is read shows its ring, checks and time played", async () => {
+  vi.spyOn(commands, "runProgress").mockResolvedValue({
+    status: "ok",
+    data: {
+      found: 214,
+      total: 1709,
+      rewards: 3,
+      songs: 6,
+      played: 3 * 3600 + 12 * 60,
+    },
+  });
+  render(<ContinueCard row={started("Gauntlet", NOW - 60)} />);
   expect(
-    screen.getByRole("img", { name: "214 of 1709 checks" }).textContent,
+    (await screen.findByRole("img", { name: "214 of 1709 checks" }))
+      .textContent,
   ).toBe("13%");
   expect(screen.getByText("214 of 1,709 checks")).toBeTruthy();
   expect(screen.getByText("3 h 12 m played")).toBeTruthy();

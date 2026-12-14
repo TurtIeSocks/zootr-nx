@@ -1,34 +1,23 @@
-import { Loader2, Map as MapIcon, Table2, X } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { PlandoCheck, PlandoOptions } from "@/bindings";
-import { CardHeader, CardNote } from "@/components/card";
-import { DataTable } from "@/components/data-table";
+import { Loader2, Map as MapIcon, Table2 } from "lucide-react";
+import { use, useMemo, useState } from "react";
 import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
 import { PageHeader } from "@/components/page-header";
 import { SavedSets } from "@/components/saved-sets";
-import { Tip } from "@/components/tip";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { count } from "@/lib/format";
-import {
-  checkLabels,
-  itemLabels,
-  type Plando,
-  place,
-  unplace,
-} from "@/lib/plando";
+import { checkLabels, itemLabels, place } from "@/lib/plando";
 import { useRequest } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
-import { ItemField } from "@/routes/settings/plando-item-field";
+import { NeedsSetting } from "@/routes/settings/needs-setting";
+import { Placements } from "@/routes/settings/placements";
+import { PlandoItemField } from "@/routes/settings/plando-item-field";
 import { PlandoMap } from "@/routes/settings/plando-map";
-import { NeedsSetting } from "@/routes/settings/plando-parts";
-import { PaneResetButton } from "@/routes/settings/reset-button";
+import { PlandoOptionsContext } from "@/routes/settings/plando-options-context";
+import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
 import { usePlandoOptions } from "@/routes/settings/use-plando-options";
 import { useSettingLabel } from "@/routes/settings/use-setting-label";
-import { useDevTools } from "@/stores/config";
 import { useDraft } from "@/stores/draft";
 import { useUi } from "@/stores/ui";
 
@@ -64,62 +53,77 @@ export function PlandoPane() {
 const usePins = () => useDraft((s) => s.config.place);
 
 /** The draft: its pins as a table with a row to pin an item, or on the
- * map, in folders, and the deal's error over both. */
+ * map, in folders, and the deal's error over both. Reads what the draft
+ * can pick from once, for the parts below it. Subscribes to the draft's
+ * pins, which the read follows. */
 function Draft() {
-  const pins = usePins();
-  const { options, error, loading } = usePlandoOptions(pins);
-  const [view, setView] = useUi.usePath("plando.view");
-  const n = Object.keys(pins).length;
+  const load = usePlandoOptions(usePins());
   return (
-    <>
-      <DumpError error={error ?? options?.error ?? undefined} />
-      <FolderTabs
-        label="Show pins as"
-        value={view}
-        onValueChange={setView}
-        tabs={[
-          {
-            id: "table",
-            label: "Table",
-            icon: Table2,
-            meta: n > 0 && <FolderCount n={n} />,
-            panel: (
-              <>
-                <div className="p-4">
-                  <AddRow options={options} loading={loading} />
-                </div>
-                <Placements plando={pins} options={options} />
-              </>
-            ),
-          },
-          {
-            id: "map",
-            label: "Map",
-            icon: MapIcon,
-            panel: (
-              <div className="p-4">
-                <PlandoMap plando={pins} options={options} />
-              </div>
-            ),
-          },
-        ]}
-      />
-    </>
+    <PlandoOptionsContext value={load}>
+      <OptionsError />
+      <PinTabs />
+    </PlandoOptionsContext>
   );
 }
 
-/** Props for {@link AddRow}. */
-interface AddRowProps {
-  options?: PlandoOptions;
-  loading: boolean;
+/** The error of reading the game, or the one it reported. */
+function OptionsError() {
+  const { options, error } = use(PlandoOptionsContext);
+  return <DumpError error={error ?? options?.error ?? undefined} />;
+}
+
+/** The pins as a table or on the map, in folders. Subscribes to the pins,
+ * which it counts, and to the view last left. */
+function PinTabs() {
+  const pins = usePins();
+  const [view, setView] = useUi.usePath("plando.view");
+  const n = Object.keys(pins).length;
+  return (
+    <FolderTabs
+      label="Show pins as"
+      value={view}
+      onValueChange={setView}
+      tabs={[
+        {
+          id: "table",
+          label: "Table",
+          icon: Table2,
+          meta: n > 0 && <FolderCount n={n} />,
+          panel: (
+            <>
+              <div className="p-4">
+                <AddRow />
+              </div>
+              <Placements />
+            </>
+          ),
+        },
+        {
+          id: "map",
+          label: "Map",
+          icon: MapIcon,
+          panel: (
+            <div className="p-4">
+              <PinnedMap />
+            </div>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+/** The pins on the map. Subscribes to the draft's pins. */
+function PinnedMap() {
+  const { options } = use(PlandoOptionsContext);
+  return <PlandoMap plando={usePins()} options={options} />;
 }
 
 /** Pick a check and an item, then Pin. Pinning a check already pinned
  * replaces its item. */
-function AddRow({ options, loading }: AddRowProps) {
+function AddRow() {
+  const { options, loading } = use(PlandoOptionsContext);
   const store = useSaveDraft();
-  const { busy } = useRequest();
-  const label = useSettingLabel();
   const [check, setCheck] = useState("");
   const [item, setItem] = useState("");
   const checks = useMemo(() => checkLabels(options?.checks ?? []), [options]);
@@ -141,32 +145,20 @@ function AddRow({ options, loading }: AddRowProps) {
         Pin an Item
       </p>
       <div className="flex gap-2">
-        <NameField
-          label="Check"
-          placeholder={reading ? "Reading the game…" : "Check"}
-          names={[...checks.keys()]}
+        <CheckField
+          reading={reading}
+          checks={checks}
           value={check}
           onChange={setCheck}
           onEnter={pin}
-          note={(n) => {
-            const off = checks.get(n)?.needs;
-            return off ? `needs ${label(off)}` : undefined;
-          }}
         />
-        <ItemField
+        <PlandoItemField
           items={items}
           value={item}
           onChange={setItem}
           onEnter={pin}
         />
-        <Button
-          variant="secondary"
-          disabled={busy || !hash || !actor}
-          onClick={pin}
-        >
-          {reading && <Loader2 className="animate-spin" />}
-          Pin
-        </Button>
+        <AddButton reading={reading} disabled={!hash || !actor} onClick={pin} />
       </div>
       {needs ? (
         <NeedsSetting setting={needs} />
@@ -183,89 +175,57 @@ function AddRow({ options, loading }: AddRowProps) {
   );
 }
 
-/** Where a pinned check sorts: by area then place, unknown ones last. */
-const sortKey = (check?: PlandoCheck) =>
-  check ? `${check.area}\n${check.place}` : "\uffff";
-
-/** Props for {@link Placements}. */
-interface PlacementsProps {
-  plando: Plando;
-  options?: PlandoOptions;
+/** Props for {@link CheckField}. */
+interface CheckFieldProps {
+  /** The game is still being read. */
+  reading: boolean;
+  checks: ReturnType<typeof checkLabels>;
+  value: string;
+  onChange: (v: string) => void;
+  onEnter: () => void;
 }
 
-/** What the plando pins, by area then check. A check these settings don't
- * deal says so. */
-function Placements({ plando, options }: PlacementsProps) {
-  const devTools = useDevTools();
-  const store = useSaveDraft();
-  const { busy } = useRequest();
-  const setting = useSettingLabel();
-  const checks = new Map(options?.checks.map((c) => [c.hash, c]));
-  const items = new Map(options?.items.map((i) => [i.actor, i.name]));
-  const rows = Object.entries(plando)
-    .map(([hash, actor]) => ({
-      hash,
-      check: checks.get(hash),
-      item: items.get(actor) ?? actor,
-    }))
-    .sort((a, b) => sortKey(a.check).localeCompare(sortKey(b.check)));
-
+/** The check picker: a check the settings leave out says which setting
+ * deals it. Subscribes to the settings' labels. */
+function CheckField({
+  reading,
+  checks,
+  value,
+  onChange,
+  onEnter,
+}: CheckFieldProps) {
+  const label = useSettingLabel();
   return (
-    <section className="border-line border-t">
-      <CardHeader title="Pinned" meta={count(rows.length, "check")} />
-      {rows.length === 0 ? (
-        <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
-      ) : (
-        <DataTable
-          inset={4}
-          bodyClassName="[&_tr:last-child_td]:border-b-0"
-          head={
-            <>
-              <th>Area</th>
-              <th>Check</th>
-              <th>Vanilla</th>
-              <th>Pinned</th>
-              <th>
-                <span className="sr-only">Remove</span>
-              </th>
-            </>
-          }
-        >
-          {rows.map(({ hash, check, item }) => {
-            const label = check?.place ?? hash;
-            return (
-              <tr key={hash} className="hover:bg-surface-hover">
-                <td>{check?.area ?? "—"}</td>
-                <Tip tip={devTools && hash}>
-                  <td>
-                    {label}
-                    {options && (!check || check.needs) && (
-                      <Badge variant="gold" className="ml-2">
-                        {check?.needs
-                          ? `Needs ${setting(check.needs)}`
-                          : "Not dealt with these settings"}
-                      </Badge>
-                    )}
-                  </td>
-                </Tip>
-                <td className="text-ink-muted">{check?.vanilla ?? "—"}</td>
-                <td className="font-medium">{item}</td>
-                <td className="w-px">
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Remove ${label}`}
-                    disabled={busy}
-                    onClick={() => store(unplace(hash))}
-                  >
-                    <X />
-                  </Button>
-                </td>
-              </tr>
-            );
-          })}
-        </DataTable>
-      )}
-    </section>
+    <NameField
+      label="Check"
+      placeholder={reading ? "Reading the game…" : "Check"}
+      names={[...checks.keys()]}
+      value={value}
+      onChange={onChange}
+      onEnter={onEnter}
+      note={(n) => {
+        const off = checks.get(n)?.needs;
+        return off ? `needs ${label(off)}` : undefined;
+      }}
+    />
+  );
+}
+
+/** Props for {@link AddButton}. */
+interface AddButtonProps {
+  reading: boolean;
+  /** There's nothing to pin yet. */
+  disabled: boolean;
+  onClick: () => void;
+}
+
+/** Pins the pair picked. Subscribes to the request, which holds it off. */
+function AddButton({ reading, disabled, onClick }: AddButtonProps) {
+  const { busy } = useRequest();
+  return (
+    <Button variant="secondary" disabled={busy || disabled} onClick={onClick}>
+      {reading && <Loader2 className="animate-spin" />}
+      Pin
+    </Button>
   );
 }

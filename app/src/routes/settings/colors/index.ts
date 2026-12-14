@@ -1,1 +1,1 @@
-export { ColorsPane } from "./colors-pane";
+export { Colors } from "./colors";

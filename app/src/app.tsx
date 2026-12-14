@@ -13,10 +13,10 @@ import { Checks } from "@/routes/checks";
 import { Items } from "@/routes/items";
 import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
-import { PlayView } from "@/routes/play";
+import { Play } from "@/routes/play";
 import { Playthroughs } from "@/routes/playthroughs";
 import { Save } from "@/routes/save";
-import { SettingsView } from "@/routes/settings";
+import { Settings as SettingsRoute } from "@/routes/settings";
 import { Spoiler } from "@/routes/spoiler";
 import { Timeline } from "@/routes/timeline";
 import { Find } from "@/shell/find/find";
@@ -38,7 +38,7 @@ import { init as initUpdate } from "@/stores/update";
 
 /** The view for each tab. */
 const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
-  Play: PlayView,
+  Play,
   Save,
   Checks,
   Map: MapTab,
@@ -46,7 +46,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Timeline,
   Live,
   Spoiler,
-  Settings: SettingsView,
+  Settings: SettingsRoute,
 };
 
 /** Views that fill the window and scroll their own rows. */

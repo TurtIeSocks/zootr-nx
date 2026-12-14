@@ -58,6 +58,9 @@ export interface PanelState {
   age: 0 | 1 | undefined;
   /** The mark under the pointer, by hash, once the hover has waited. */
   hover: string | null;
+  /** The mark picked in a map that keeps its pick apart from the Checks
+   * tab's, by hash: the plando map's. */
+  own: string | null;
 }
 
 /** What the map's marks call to hover. Each keeps its identity, so a mark
@@ -126,6 +129,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
       here: undefined,
       age: undefined,
       hover: null,
+      own: null,
       ...init,
       enter,
       leave,

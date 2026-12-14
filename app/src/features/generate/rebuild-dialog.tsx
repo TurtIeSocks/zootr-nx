@@ -30,7 +30,6 @@ export function RebuildDialog({
   // The dialog keeps the name, and so its buttons' state, while it fades
   // out.
   const shown = useKept(name);
-  const running = useTargetRunning(shown);
   const then = (f: () => void) => () => {
     onClose();
     f();
@@ -59,22 +58,48 @@ export function RebuildDialog({
       }
     >
       <CancelFooter>
-        <WhyButton
-          variant="secondary"
-          why={running && shown !== undefined && alreadyRunning(shown)}
-          onClick={then(onPlay)}
-        >
-          {accept ? "Play" : "Play Anyway"}
-        </WhyButton>
+        <PlayAnyway target={shown} accept={accept} onClick={then(onPlay)} />
         {build?.command && (
-          <WhyButton
-            why={running && `Close ${shown} first`}
-            onClick={then(onRebuild)}
-          >
-            Rebuild and Play
-          </WhyButton>
+          <RebuildAndPlay target={shown} onClick={then(onRebuild)} />
         )}
       </CancelFooter>
     </BasicDialog>
+  );
+}
+
+/** Props for the dialog's buttons. */
+interface ButtonProps {
+  /** The target the dialog is about. */
+  target: string | undefined;
+  onClick: () => void;
+}
+
+/** Plays with the build as it is, off while the target runs. Subscribes to
+ * whether it does. */
+function PlayAnyway({
+  target,
+  accept,
+  onClick,
+}: ButtonProps & { accept: boolean }) {
+  const running = useTargetRunning(target);
+  return (
+    <WhyButton
+      variant="secondary"
+      why={running && target !== undefined && alreadyRunning(target)}
+      onClick={onClick}
+    >
+      {accept ? "Play" : "Play Anyway"}
+    </WhyButton>
+  );
+}
+
+/** Rebuilds the target, then plays, off while it runs. Subscribes to whether
+ * it does. */
+function RebuildAndPlay({ target, onClick }: ButtonProps) {
+  const running = useTargetRunning(target);
+  return (
+    <WhyButton why={running && `Close ${target} first`} onClick={onClick}>
+      Rebuild and Play
+    </WhyButton>
   );
 }

@@ -14,23 +14,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   FavoriteDialog,
+  PlayDialogs,
   SHARE_ORDER,
   usePlay,
+  usePlayBlocked,
   useShareOptions,
 } from "@/features/generate";
 import { ChangeSeedDialog } from "@/features/runs/change-seed-dialog";
+import { DeleteDialog } from "@/features/runs/delete-dialog";
+import { EditDialog } from "@/features/runs/edit-dialog";
 import { NewRunDialog } from "@/features/runs/new-run-dialog";
 import { RestoreDialog } from "@/features/runs/restore-dialog";
-import {
-  DeleteDialog,
-  EditDialog,
-  TargetDialog,
-} from "@/features/runs/run-dialogs";
+import { TargetDialog } from "@/features/runs/target-dialog";
 import { call, message } from "@/lib/api";
-import { useRequestState } from "@/lib/request";
+import { useRequest } from "@/lib/request";
+import { RequestProvider } from "@/lib/request-provider";
 import { ScopeContext, scopeOf } from "@/lib/scope";
 import { toast } from "@/lib/toast";
 import { reinstallRun } from "@/stores/run-play";
+import { useSeeds } from "@/stores/seeds";
 
 /** Props for {@link RunMenu}. */
 interface RunMenuProps {
@@ -46,31 +48,6 @@ interface RunMenuProps {
 type Dialog =
   "favorite" | "new" | "target" | "edit" | "seed" | "restore" | "delete";
 
-/** The Share submenu: each way to share the run, as the page's Share
- * button lists them. */
-function ShareSub({ row }: { row: RunRow }) {
-  const { options } = useShareOptions(row);
-  return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger>
-        <Share2 />
-        Share
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent>
-        {SHARE_ORDER.map((to) => {
-          const { icon: Icon, label, why, act } = options[to];
-          return (
-            <DropdownMenuItem key={to} disabled={why !== false} onSelect={act}>
-              <Icon />
-              {label}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
-  );
-}
-
 /** A run's menu. On its page: Save settings as favorite, New playthrough
  * with these, Change target (until it starts), Open save folder, then
  * Change seed once it has a seed. On Home's row: Play or Continue, Share,
@@ -81,7 +58,9 @@ export function RunMenu(props: RunMenuProps) {
   // run's own.
   return (
     <ScopeContext.Provider value={scopeOf(props.row.run.id)}>
-      <RunMenuItems {...props} />
+      <RequestProvider>
+        <RunMenuItems {...props} />
+      </RequestProvider>
     </ScopeContext.Provider>
   );
 }
@@ -92,7 +71,6 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
   const close = () => setDialog(undefined);
   const started = row.state === "started";
   const seeded = row.state !== "new";
-  const play = usePlay(row, useRequestState());
   const reveal = () =>
     call(commands.runReveal(row.run.id)).catch((e) => toast.error(message(e)));
   return (
@@ -136,15 +114,7 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
             </>
           ) : (
             <>
-              {seeded && (
-                <DropdownMenuItem
-                  disabled={play.disabled || !!play.why}
-                  onSelect={play.click}
-                >
-                  <Play />
-                  {started ? "Continue" : "Play"}
-                </DropdownMenuItem>
-              )}
+              {seeded && <PlayItem row={row} />}
               <ShareSub row={row} />
               <DropdownMenuItem onSelect={() => setDialog("edit")}>
                 Edit…
@@ -190,7 +160,52 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
       <ChangeSeedDialog row={row} open={dialog === "seed"} onClose={close} />
       <RestoreDialog row={row} open={dialog === "restore"} onClose={close} />
       <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
-      {play.dialogs}
+      <PlayDialogs row={row} owner="menu" />
     </>
+  );
+}
+
+/** The Share submenu: each way to share the run, as the page's Share
+ * button lists them. */
+function ShareSub({ row }: { row: RunRow }) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <Share2 />
+        Share
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <ShareItems row={row} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+/** The Share submenu's items. Subscribes to what each way to share needs. */
+function ShareItems({ row }: { row: RunRow }) {
+  const { options } = useShareOptions(row);
+  return SHARE_ORDER.map((to) => {
+    const { icon: Icon, label, why, act } = options[to];
+    return (
+      <DropdownMenuItem key={to} disabled={why !== false} onSelect={act}>
+        <Icon />
+        {label}
+      </DropdownMenuItem>
+    );
+  });
+}
+
+/** The menu's Play or Continue, off while a seed is made, the launch runs
+ * or the target can't start. Subscribes to those. */
+function PlayItem({ row }: { row: RunRow }) {
+  const click = usePlay(row, "menu");
+  const why = usePlayBlocked(row);
+  const seedsBusy = useSeeds((s) => s.busy);
+  const { busy } = useRequest();
+  return (
+    <DropdownMenuItem disabled={seedsBusy || busy || !!why} onSelect={click}>
+      <Play />
+      {row.state === "started" ? "Continue" : "Play"}
+    </DropdownMenuItem>
   );
 }

@@ -1,35 +1,32 @@
 import { Sparkles } from "lucide-react";
 import type { RunRow } from "@/bindings";
-import { RunMark } from "@/components/run-mark";
 import { SeedIcons } from "@/components/seed-icons";
 import { Badge } from "@/components/ui/badge";
-import type { RunProgress } from "@/features/runs";
-import { lastPlayed, onDay, outOf, RunMenu } from "@/features/runs";
+import {
+  lastPlayed,
+  onDay,
+  outOf,
+  RunMenu,
+  RunProgressMark,
+  useRunFound,
+  useRunTotal,
+} from "@/features/runs";
 import { go } from "@/stores/shell";
 
 /** Props for {@link PlaythroughRow}. */
 interface PlaythroughRowProps {
   row: RunRow;
-  /** How far a started run has got, once known. */
-  progress?: RunProgress;
   /** Names the run's target: the runs use more than one. */
   showTarget: boolean;
 }
 
 /** One playthrough as a row: a click opens it on Play. */
-export function PlaythroughRow({
-  row,
-  progress,
-  showTarget,
-}: PlaythroughRowProps) {
+export function PlaythroughRow({ row, showTarget }: PlaythroughRowProps) {
   const { run, seed, state } = row;
   const note = run.note?.split("\n")[0]?.trim();
   const [first, second] =
     state === "started"
-      ? [
-          lastPlayed(run.played ?? run.started ?? run.created),
-          progress && outOf(progress.found, progress.total),
-        ]
+      ? [lastPlayed(run.played ?? run.started ?? run.created), undefined]
       : state === "ready"
         ? [`Generated ${onDay(seed?.time ?? run.created)}`, "Not played yet"]
         : [`Created ${onDay(run.created)}`, undefined];
@@ -40,12 +37,7 @@ export function PlaythroughRow({
         onClick={() => go({ tab: "Play", run: run.id })}
         className="grid min-h-16 w-full cursor-pointer grid-cols-[36px_minmax(0,1fr)_132px_150px] items-center gap-4 rounded-md py-2.5 pr-14 pl-3 text-left"
       >
-        <RunMark
-          state={state}
-          progress={
-            progress && { found: progress.found, total: progress.total }
-          }
-        />
+        <RunProgressMark row={row} />
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-semibold text-sm leading-5">
             <span className="truncate">{run.name}</span>
@@ -76,10 +68,14 @@ export function PlaythroughRow({
         )}
         <span className="text-right text-[12.5px] text-ink-muted">
           {first}
-          {second && (
-            <small className="block text-[11.5px] text-ink-faint">
-              {second}
-            </small>
+          {state === "started" ? (
+            <Found row={row} />
+          ) : (
+            second && (
+              <small className="block text-[11.5px] text-ink-faint">
+                {second}
+              </small>
+            )
           )}
         </span>
       </button>
@@ -88,5 +84,18 @@ export function PlaythroughRow({
         className="absolute inset-y-0 right-3 my-auto opacity-0 transition-opacity duration-(--duration-fast) focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
       />
     </article>
+  );
+}
+
+/** How many checks a started run has found of all, once known. Subscribes to
+ * both counts. */
+function Found({ row }: { row: RunRow }) {
+  const found = useRunFound(row);
+  const total = useRunTotal(row);
+  if (found === undefined || total === undefined) return null;
+  return (
+    <small className="block text-[11.5px] text-ink-faint">
+      {outOf(found, total)}
+    </small>
   );
 }

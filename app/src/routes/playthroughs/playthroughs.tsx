@@ -1,15 +1,10 @@
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { RunRow } from "@/bindings";
 import { LoadGate } from "@/components/load-gate";
 import { Page, PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { SetupNote } from "@/features/onboarding";
-import {
-  NewRunDialog,
-  type RunProgress,
-  useRunProgress,
-} from "@/features/runs";
+import { NewRunDialog } from "@/features/runs";
 import { ContinueCard } from "@/routes/playthroughs/continue-card";
 import { groupRuns, lastPlayedRun } from "@/routes/playthroughs/groups";
 import { PlaythroughRow } from "@/routes/playthroughs/playthrough-row";
@@ -70,7 +65,7 @@ function Runs({ onNew }: RunsProps) {
               </>
             }
           />
-          {last && <Continue row={last} />}
+          {last && <ContinueCard row={last} />}
           {groups.map((g) => (
             <section key={g.state} className="flex flex-col gap-2">
               <h3 className="mt-2 flex items-baseline gap-2 type-overline">
@@ -81,7 +76,11 @@ function Runs({ onNew }: RunsProps) {
               </h3>
               <div className="divide-y divide-line rounded-lg border border-line bg-surface p-1 shadow-xs">
                 {g.rows.map((r) => (
-                  <Row key={r.run.id} row={r} showTarget={showTarget} />
+                  <PlaythroughRow
+                    key={r.run.id}
+                    row={r}
+                    showTarget={showTarget}
+                  />
                 ))}
               </div>
             </section>
@@ -90,21 +89,4 @@ function Runs({ onNew }: RunsProps) {
       )}
     </LoadGate>
   );
-}
-
-/** A row with its progress, read where a hook may be called. */
-function Row({ row, showTarget }: { row: RunRow; showTarget: boolean }) {
-  return (
-    <PlaythroughRow
-      row={row}
-      progress={useRunProgress(row)}
-      showTarget={showTarget}
-    />
-  );
-}
-
-/** Continue's card with the progress of its run. */
-function Continue({ row }: { row: RunRow }) {
-  const progress: RunProgress | undefined = useRunProgress(row);
-  return <ContinueCard row={row} progress={progress} />;
 }

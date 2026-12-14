@@ -13,13 +13,12 @@ import { saveConfig, useConfig } from "@/stores/config";
 /** The app's own settings, apart from the randomizer's. Each path field
  * starts again when its path is saved. */
 export function AppSettings() {
-  const game = useConfig((s) => s.config.game);
   return (
     <>
       <PageHeader title="Settings" />
       <Card>
         <div className="flex flex-col gap-4 p-4">
-          <GameDump key={game} />
+          <KeyedGameDump />
         </div>
       </Card>
       <GameAssets />
@@ -28,6 +27,13 @@ export function AppSettings() {
       <EditorCommand />
     </>
   );
+}
+
+/** The game dump field, started again when the dump's path is saved.
+ * Subscribes to the dump's path. */
+function KeyedGameDump() {
+  const game = useConfig((s) => s.config.game);
+  return <GameDump key={game} />;
 }
 
 /** Whether the item tracker draws its icons from the dump. Off until the
