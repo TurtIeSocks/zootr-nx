@@ -25,6 +25,7 @@ mod layout;
 mod new_game;
 mod schema;
 mod upgrade;
+mod words;
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
@@ -36,12 +37,12 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
-pub(crate) use new_game::{is_on, value_word};
-pub(crate) use new_game::{toggles, toggles_on, valued};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
 pub(crate) use upgrade::{OLD_PRESETS, dropped};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
+pub(crate) use words::{is_on, value_word};
+pub(crate) use words::{toggles, toggles_on, valued};
 
 /// Setting values by id. A missing id takes its default.
 pub type Settings = BTreeMap<String, Value>;
@@ -506,10 +507,10 @@ pub(crate) const ABILITIES: [(&str, &str, &Name); 3] = [
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
-/// ([`new_game::toggles_on`]) leaves unshuffled.
+/// ([`toggles_on`]) leaves unshuffled.
 pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
     (ABILITIES.iter())
-        .filter(|(id, ..)| on.contains(&value_word(id, new_game::OFF)))
+        .filter(|(id, ..)| on.contains(&value_word(id, words::OFF)))
         .map(|&(.., actor)| actor)
         .collect()
 }
@@ -517,15 +518,15 @@ pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
 /// `def`'s [`SettingDef::gives`], from [`GIVES`] and [`ABILITIES`].
 fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
     let values: Vec<String> = match &def.kind {
-        Kind::Toggle { .. } => vec![new_game::ON.into(), new_game::OFF.into()],
+        Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
         Kind::Choice { options, .. } => options.iter().map(|o| o.id.clone()).collect(),
         Kind::Inventory { .. } | Kind::Number { .. } => vec![],
     };
     let word = |value: &str| match def.kind {
-        Kind::Toggle { .. } if value == new_game::ON => def.id.clone(),
+        Kind::Toggle { .. } if value == words::ON => def.id.clone(),
         _ => value_word(&def.id, value),
     };
-    let off = |(id, w, _): &(&str, &'static str, _)| (value_word(id, new_game::OFF), vec![*w]);
+    let off = |(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![*w]);
     let all: Vec<(String, Vec<&str>)> = (GIVES.iter())
         .map(|(w, words)| (w.to_string(), words.to_vec()))
         .chain(ABILITIES.iter().map(off))

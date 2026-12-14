@@ -12,8 +12,8 @@ use crate::inventory::{Intent, Inventory, Move, Pouch};
 use crate::save_editor::{self, ItemsView};
 use crate::steps;
 
-use super::Dev;
 use super::give::Grant;
+use super::{Dev, Request};
 use crate::live::{self, Memory};
 
 impl<M: Memory> Dev<M> {
@@ -53,6 +53,13 @@ impl<M: Memory> Dev<M> {
             live::set(self.game(), self.global(), edit.hash, &edit.value)?;
         }
         self.items(inv, pouch)
+    }
+
+    /// Take one of `actor` from Link with the game's own take, and wait for
+    /// its event to end.
+    pub fn take_item(&self, actor: &str) -> Result<()> {
+        self.ask(&Request::Take(actor.into()))?;
+        self.settle()
     }
 
     /// What the fortress's own get of the card brings beside it, for a card

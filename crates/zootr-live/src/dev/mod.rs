@@ -721,13 +721,6 @@ impl<M: Memory> Dev<M> {
         wait_while(|| self.event(), SETTLE, TICK).context("the request's event never ended")
     }
 
-    /// Take one of `actor` from Link with the game's own take, and wait for
-    /// its event to end.
-    pub fn take_item(&self, actor: &str) -> Result<()> {
-        self.ask(&Request::Take(actor.into()))?;
-        self.settle()
-    }
-
     /// Run quest `challenge`'s `step` through the quest system, and wait
     /// for its event to end. The hook's word for it.
     pub fn step(&self, challenge: &str, step: &str) -> Result<&'static str> {
