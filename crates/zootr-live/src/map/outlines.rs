@@ -1,6 +1,7 @@
 //! The logic's rooms drawn on a map, for the map's Rooms layer (map rooms
-//! layer spec): each part's floor outlined, where its label goes, and each
-//! small-key door.
+//! layer spec): each part's floor outlined, where its label goes, each
+//! small-key door, and the map's landmarks (landmark derive spec). A
+//! dungeon's rooms keep to the floors the game's own room tags give them.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -9,12 +10,16 @@ use anyhow::Result;
 use ounce_formats::{NavMesh, Romfs};
 use serde::Serialize;
 
+use super::landmarks::{Landmark, landmarks};
 use super::pins::Floors;
+use super::plan::nearest;
+use super::rooms::{locked_doors, split};
 use crate::keys::doors;
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
+use crate::nav::graph::Graph;
 use crate::rules::Book;
-use crate::rules::rooms::{LOCK, Room, room_part};
+use crate::rules::rooms::{LOCK, MAIN, Room, room_part};
 
 /// One part's floor on one floor of its map.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -65,6 +70,7 @@ pub struct DoorSide {
 pub struct RoomOutlines {
     pub shapes: Vec<RoomShape>,
     pub doors: Vec<KeyDoor>,
+    pub landmarks: Vec<Landmark>,
 }
 
 /// A part's floor: its room, its key, and its floor's label.
@@ -84,12 +90,25 @@ pub fn outlines(
     let rooms = rooms_on(book, map);
     let floor = |y: f32| floors.map(|f| f.at(y));
     let parts = labels(romfs, &level, &graph, &rooms)?;
+    // In a dungeon a face's room is the game's, and the logic's part of it
+    // where the logic's spread agrees, its main part where it doesn't: the
+    // spread misses rooms whose seeds stand off this navmesh.
+    let tags = match floors {
+        Some(_) => Some(game_rooms(romfs, map, &level, &graph)?),
+        None => None,
+    };
     // A room's floor as the game's map shows it: its height's, kept within
     // the floors the room's map lists, so a stair or a pit's lip stays with
     // its room rather than drawing on the floor above or below.
     let groups: Vec<Option<Group>> = (parts.iter().enumerate())
         .map(|(f, part)| {
-            let (room, key) = (*part)?;
+            let (room, key) = match tags.as_ref().and_then(|t| t[f]) {
+                Some(room) => match *part {
+                    Some((r, key)) if r == room => (room, key),
+                    _ => (room, MAIN),
+                },
+                None => (*part)?,
+            };
             let y = graph.centers[f][1];
             let floor = floors.map(|fl| fl.shown(room as i32, y));
             Some((room, key.to_string(), floor))
@@ -129,7 +148,32 @@ pub fn outlines(
             }
         })
         .collect();
-    Ok(RoomOutlines { shapes, doors })
+    let mut landmarks = landmarks(romfs, game, map, book)?;
+    for l in &mut landmarks {
+        l.floor = floor(l.at[1]);
+    }
+    Ok(RoomOutlines {
+        shapes,
+        doors,
+        landmarks,
+    })
+}
+
+/// Each face's dungeon room as the game tags it, as the ledger's plan
+/// does: the room of the nearest placement naming one, among those on the
+/// face's side of every locked door. None where no placement names one.
+fn game_rooms(romfs: &Romfs, map: &str, level: &Level, graph: &Graph) -> Result<Vec<Option<u32>>> {
+    let named = crate::warp::rooms_in(romfs, map)?;
+    let roots = split(graph, &locked_doors(&level.placed));
+    let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())
+        .filter_map(|p| {
+            let face = graph.locate(p.pose.at)?.face;
+            Some((roots[face], p.pose.at, *named.get(&p.hash?)?))
+        })
+        .collect();
+    Ok((0..graph.centers.len())
+        .map(|f| nearest(&marks, roots[f], graph.centers[f]))
+        .collect())
 }
 
 /// The words of a need, its brackets aside.
