@@ -6,7 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { dropTargetsDraft } from "@/features/targets/targets-cards";
+import { checkCard, dropTargetsDraft } from "@/features/targets/targets-cards";
 import { TargetsPane } from "@/features/targets/targets-pane";
 import { full } from "@/lib/config";
 import { useConfig } from "@/stores/config";
@@ -61,5 +61,15 @@ test("the moment a card's Copy says Copied draws the button, not the card", asyn
   const before = draws.cards;
   // The moment passes, and the button goes back to its icon.
   await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(draws.cards - before).toBe(0);
+});
+
+test("what Check found draws the findings, not the card", () => {
+  render(<TargetsPane />);
+  const field = document.querySelector<HTMLElement>('[id$="-name"]');
+  const cardKey = field?.id.replace(/-name$/, "") ?? "";
+  const before = draws.cards;
+  act(() => checkCard(cardKey, [{ mark: "pass", text: "App found" }]));
+  expect(screen.getByText("App found")).toBeTruthy();
   expect(draws.cards - before).toBe(0);
 });
