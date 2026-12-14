@@ -5,8 +5,12 @@ use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
 
+use ounce_formats::murmur3;
+
+use crate::carpenters::guards;
 use crate::inventory::{Intent, Inventory, Move, Pouch};
 use crate::save_editor::{self, ItemsView};
+use crate::steps;
 
 use super::Dev;
 use super::give::Grant;
@@ -36,7 +40,10 @@ impl<M: Memory> Dev<M> {
         for change in loaded.moves(at, &edits) {
             match change {
                 Move::Give(actor) => {
-                    drop(self.grant(vec![Grant::Game(actor.get().into(), false)], false)?)
+                    self.grant(vec![Grant::Game(actor.get().into(), false)], false)?;
+                    if actor == guards::CARD {
+                        self.card_follows()?;
+                    }
                 }
                 Move::Take(actor) => self.take_item(actor.get())?,
             }
@@ -46,6 +53,23 @@ impl<M: Memory> Dev<M> {
             live::set(self.game(), self.global(), edit.hash, &edit.value)?;
         }
         self.items(inv, pouch)
+    }
+
+    /// What the fortress's own get of the card brings beside it, for a card
+    /// the grid gives: the guards' quest moved on while they're still on
+    /// watch, and the Haunted Wasteland's gate open. A take leaves both.
+    fn card_follows(&self) -> Result<()> {
+        let saved = self.value(&steps::saved(guards::CHALLENGE))?;
+        let at = u32::from_le_bytes(saved[..4].try_into()?);
+        if (guards::ON_WATCH.iter()).any(|s| murmur3(s.as_bytes()) == at) {
+            self.step(guards::CHALLENGE.get(), guards::STANDING_DOWN)?;
+        }
+        live::set(
+            self.game(),
+            self.global(),
+            murmur3(guards::GATE.as_bytes()),
+            "true",
+        )
     }
 
     /// `inv` filled from the game's values, and its String64s by hash.

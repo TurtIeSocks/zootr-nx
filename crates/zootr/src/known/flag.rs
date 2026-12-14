@@ -65,6 +65,7 @@ pub const GERUDO_FORTRESS_WARP_POINT01_CLEAR_EVENT: &Name = &n!(0xe6457513ec4fa4
 pub const GERUDO_FORTRESS_WARP_POINT02_CLEAR_EVENT: &Name = &n!(0xba14099ff3f1fb48);
 pub const GERUDO_FORTRESS_WARP_POINT03_CLEAR_EVENT: &Name = &n!(0x2efeb481bc5f4935);
 pub const GERUDO_FORTRESS_WARP_POINT04_CLEAR_EVENT: &Name = &n!(0xdd3117da6e22529e);
+pub const GERUDO_PHANTOMDESERT_GATE: &Name = &n!(0xe6893b3b35f43f0c);
 pub const GERUDO_THIEF: &Name = &n!(0x5f1c0babf30d1833);
 pub const GERUDO_TRAINING_GROUND: &Name = &n!(0xdc3d6e0cec5d0018);
 pub const GERUDO_VALLEY: &Name = &n!(0xa8a77c83dbec2e72);
