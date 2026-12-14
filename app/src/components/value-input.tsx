@@ -19,6 +19,9 @@ export interface ValueInputProps {
   labels?: Record<string, string>;
 }
 
+/** The axes a vector's numbers name. */
+const AXES = ["x", "y", "z"];
+
 /** The field for a GameData value's type: a switch for a Bool, a select
  * of its choices, a number, a number per axis for a vector, or text.
  * Types that can't be written show it read-only. */
@@ -46,14 +49,27 @@ export function ValueInput({
     );
   }
   if (info.input === "vector") {
+    const n = info.kind.startsWith("Vector2") ? 2 : 3;
+    const parts = value.split(",");
+    const set = (i: number, v: string) =>
+      onChange(
+        AXES.slice(0, n)
+          .map((_, j) => (j === i ? v : (parts[j] ?? "0").trim()))
+          .join(","),
+      );
     return (
-      <VectorInput
-        kind={info.kind}
-        value={value}
-        onChange={onChange}
-        label={label}
-        className={className}
-      />
+      <div className={cn("flex gap-1", className)}>
+        {AXES.slice(0, n).map((axis, i) => (
+          <Input
+            key={axis}
+            aria-label={`${label} ${axis}`}
+            type="number"
+            step="any"
+            value={(parts[i] ?? "").trim()}
+            onChange={(e) => set(i, e.target.value)}
+          />
+        ))}
+      </div>
     );
   }
   if (info.input === "choice") {
@@ -94,51 +110,5 @@ export function ValueInput({
       value={value}
       onChange={change}
     />
-  );
-}
-
-/** Props for {@link VectorInput}. */
-interface VectorInputProps {
-  /** `Vector2` or `Vector3`. */
-  kind: string;
-  /** Comma-separated, as the save holds it. */
-  value: string;
-  onChange: (v: string) => void;
-  label: string;
-  className?: string;
-}
-
-/** The axes this many numbers name. */
-const AXES = ["x", "y", "z"];
-
-/** One number field per axis, joined back with commas. */
-function VectorInput({
-  kind,
-  value,
-  onChange,
-  label,
-  className,
-}: VectorInputProps) {
-  const n = kind.startsWith("Vector2") ? 2 : 3;
-  const parts = value.split(",");
-  const set = (i: number, v: string) =>
-    onChange(
-      AXES.slice(0, n)
-        .map((_, j) => (j === i ? v : (parts[j] ?? "0").trim()))
-        .join(","),
-    );
-  return (
-    <div className={cn("flex gap-1", className)}>
-      {AXES.slice(0, n).map((axis, i) => (
-        <Input
-          key={axis}
-          aria-label={`${label} ${axis}`}
-          type="number"
-          step="any"
-          value={(parts[i] ?? "").trim()}
-          onChange={(e) => set(i, e.target.value)}
-        />
-      ))}
-    </div>
   );
 }
