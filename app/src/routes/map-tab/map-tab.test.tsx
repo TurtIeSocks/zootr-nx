@@ -210,7 +210,7 @@ test("the Size setting scales the check pins", async () => {
   const near = () => disc("Near, Available");
   const one = near();
   settings();
-  const slider = await screen.findByRole("slider", { name: "Check size" });
+  const slider = await screen.findByRole("slider", { name: "Checks size" });
   // The map's own radius is 1, and the slider rests on it at the default.
   expect(Number(slider.getAttribute("aria-valuemin"))).toBeLessThan(1);
   expect(Number(slider.getAttribute("aria-valuemax"))).toBeGreaterThan(1);
@@ -218,6 +218,12 @@ test("the Size setting scales the check pins", async () => {
   for (let i = 0; i < 5; i++) fireEvent.keyDown(slider, { key: "ArrowRight" });
   await waitFor(() => expect(near()).toBeCloseTo(one * 1.5, 6));
   expect(screen.getByText("150%")).toBeTruthy();
+  // Hints have their own size, and dev mode's doors and landmarks theirs,
+  // offered only in dev mode, which draws them.
+  expect(screen.getByRole("slider", { name: "Hints size" })).toBeTruthy();
+  expect(
+    screen.queryByRole("slider", { name: "Doors & landmarks size" }),
+  ).toBeNull();
 });
 
 test("a layer turned off takes its kind's pins and its list rows with it", async () => {

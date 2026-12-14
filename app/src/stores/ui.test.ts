@@ -239,6 +239,8 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapFound: true,
     mapBackground: null,
     mapPinSize: 1,
+    mapHintSize: 1,
+    mapRoomSize: 1,
     mapHiddenKinds: [],
     mapDev: false,
     warpSpot: "auto",
@@ -278,6 +280,8 @@ test("a pop out sends only the shared keys any window sets", async () => {
   expect(shared).toEqual({
     warpSpot: "top",
     mapPinSize: 1.5,
+    mapHintSize: 1,
+    mapRoomSize: 1,
     mapHiddenKinds: [],
     mapDev: false,
   });

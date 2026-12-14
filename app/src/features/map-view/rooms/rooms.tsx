@@ -2,8 +2,9 @@ import type { Area } from "@/bindings";
 import { usePanel } from "@/features/map-view/panel-store";
 import { KeyDoors } from "@/features/map-view/rooms/key-doors";
 import { Landmarks } from "@/features/map-view/rooms/landmarks";
+import { roomsWhere } from "@/features/map-view/rooms/room-spots";
 import { RoomsOn } from "@/features/map-view/rooms/rooms-on";
-import { type Box, isDungeon, type Level } from "@/lib/map/levels";
+import type { Box, Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link Rooms}. */
@@ -27,13 +28,11 @@ export function Rooms({ area, level, frame, r }: RoomsProps) {
 
   const dev = usePanel((s) => s.dev.on);
 
-  const map = area?.maps[level.age];
+  const where = roomsWhere(area, level, frame);
 
-  if (!dev || !(rooms || doors || landmarks) || !area || !map) return null;
+  if (!dev || !(rooms || doors || landmarks) || !where) return null;
 
-  const dungeon = isDungeon(area);
-  const floor = dungeon ? level.floor : null;
-  const within = dungeon ? null : frame;
+  const { map, floor, frame: within } = where;
 
   return (
     <>

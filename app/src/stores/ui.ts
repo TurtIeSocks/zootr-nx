@@ -149,6 +149,12 @@ export interface Ui {
   /** Shared: how big the map's check pins are, against the radius the map
    * picks for its own view. 1 is that radius. */
   mapPinSize: number;
+  /** Shared: how big the gossip stones' marks are, as `mapPinSize` is for
+   * the check pins. */
+  mapHintSize: number;
+  /** Shared: how big dev mode's key doors and landmarks are, as
+   * `mapPinSize` is for the check pins. */
+  mapRoomSize: number;
   /** Shared: which check kinds get no pin, and no row in the list beside
    * the map. */
   mapHiddenKinds: CheckKind[];
@@ -267,6 +273,8 @@ const INITIAL: Ui = {
   mapFound: true,
   mapBackground: null,
   mapPinSize: 1,
+  mapHintSize: 1,
+  mapRoomSize: 1,
   mapHiddenKinds: [],
   warpSpot: "auto",
   mapDev: false,
@@ -314,6 +322,8 @@ const SHARED = [
   "mapFound",
   "mapBackground",
   "mapPinSize",
+  "mapHintSize",
+  "mapRoomSize",
   "mapHiddenKinds",
   "mapDev",
   "warpSpot",
@@ -326,6 +336,8 @@ const SHARED = [
 const ANY_WINDOW = [
   "warpSpot",
   "mapPinSize",
+  "mapHintSize",
+  "mapRoomSize",
   "mapHiddenKinds",
   "mapDev",
 ] as const satisfies (typeof SHARED)[number][];

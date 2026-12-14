@@ -1,8 +1,10 @@
 import type { DoorSide, KeyDoor } from "@/bindings";
 import { counted, markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { doorsOn } from "@/features/map-view/rooms/room-spots";
 import { useOutlines } from "@/features/map-view/rooms-data";
-import { type Box, inside, xz } from "@/lib/map/levels";
+import { useSpread } from "@/features/map-view/use-spread";
+import { type Box, xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link KeyDoors}. */
@@ -32,11 +34,9 @@ export function KeyDoors({ map, floor, frame, r }: KeyDoorsProps) {
 
   return (
     <g data-key-doors>
-      {doors
-        .filter((d) => d.floor === floor && (!frame || inside(frame, ...xz(d))))
-        .map((d) => (
-          <SizedDoor key={d.id} door={d} map={map} r={r} />
-        ))}
+      {doorsOn(doors, floor, frame).map((d) => (
+        <SizedDoor key={d.id} door={d} map={map} r={r} />
+      ))}
     </g>
   );
 }
@@ -46,17 +46,19 @@ interface DoorMarkProps {
   door: KeyDoor;
   map: string;
   r: number;
+  /** Where it draws, the spread having moved it off any mark it covers. */
+  x: number;
+  z: number;
 }
 
 /** One door's padlock and keys at radius `r`, a check pin's. Its card
  * opens on hover. */
-function DoorMark({ door, map, r: p }: DoorMarkProps) {
+function DoorMark({ door, map, r: p, x, z }: DoorMarkProps) {
   const { enter, leave } = usePanelStore().getState();
 
-  const [x, z] = xz(door);
+  const pin = markKey({ kind: "door", map, id: door.id });
   const past = far(door);
   const s = p * 0.9;
-  const pin = markKey({ kind: "door", map, id: door.id });
 
   return (
     <g
@@ -104,10 +106,17 @@ function DoorMark({ door, map, r: p }: DoorMarkProps) {
   );
 }
 
-/** {@link DoorMark} at the size setting's radius, as a check's pin is: it
- * reads the setting itself, so a new size redraws each mark once. */
-function SizedDoor({ r, ...mark }: DoorMarkProps) {
-  const size = useUi((s) => s.mapPinSize);
+/** {@link DoorMark} at its size setting's radius, as a check's pin is, and
+ * where the spread puts it: it reads both itself, so a change redraws each
+ * mark once. */
+function SizedDoor({ r, ...mark }: Omit<DoorMarkProps, "x" | "z">) {
+  const size = useUi((s) => s.mapRoomSize);
 
-  return <DoorMark {...mark} r={r * size} />;
+  const spread = useSpread();
+
+  const [x, z] =
+    spread.get(markKey({ kind: "door", map: mark.map, id: mark.door.id })) ??
+    xz(mark.door);
+
+  return <DoorMark {...mark} r={r * size} x={x} z={z} />;
 }

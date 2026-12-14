@@ -4,13 +4,12 @@ import { Help } from "@/components/help";
 import { noteClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
 import { OptionSelect } from "@/components/ui/option-select";
-import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ArrowColor } from "@/features/map-view/arrow-color";
 import { CornerPopover } from "@/features/map-view/corner-popover";
 import { MapBackground } from "@/features/map-view/map-background";
+import { MapSizes } from "@/features/map-view/map-sizes";
 import { usePanel } from "@/features/map-view/panel-store";
-import { PIN_SIZE } from "@/features/map-view/pin-size";
 import { FILTERS } from "@/lib/checks/rows";
 import { REVEAL_NOTES, REVEALS } from "@/lib/map/reveal";
 import { useUi } from "@/stores/ui";
@@ -30,12 +29,7 @@ export function MapSettings() {
       <Setting label="Checks">
         <FilterOptions />
       </Setting>
-      <Setting label="Size">
-        <div className="flex items-center gap-3">
-          <SizeSlider />
-          <SizePercent />
-        </div>
-      </Setting>
+      <MapSizes />
       <Setting label="Show">
         <RevealOptions />
         <RevealNote />
@@ -69,33 +63,6 @@ function FilterOptions() {
       onValueChange={setFilter}
       disabled={dev}
     />
-  );
-}
-
-/** The slider for how big the pins are. It subscribes to the size. */
-function SizeSlider() {
-  const [size, setSize] = useUi.usePath("mapPinSize");
-
-  return (
-    <Slider
-      aria-label="Check size"
-      min={PIN_SIZE.min}
-      max={PIN_SIZE.max}
-      step={PIN_SIZE.step}
-      value={[size]}
-      onValueChange={([n = 1]) => setSize(n)}
-    />
-  );
-}
-
-/** The pin size as a percentage. It subscribes to the size. */
-function SizePercent() {
-  const size = useUi((s) => s.mapPinSize);
-
-  return (
-    <span className="w-10 shrink-0 text-right text-xs tabular-nums text-ink-faint">
-      {Math.round(size * 100)}%
-    </span>
   );
 }
 

@@ -190,8 +190,16 @@ export function MapSvg({
         r={r}
         onLevel={onLevel}
       />
-      <Rooms area={area} level={level} frame={frame} r={r} />
-      <SpreadScope shown={shown} said={said} place={place} r={r}>
+      <SpreadScope
+        shown={shown}
+        said={said}
+        place={place}
+        r={r}
+        area={area}
+        level={level}
+        frame={frame}
+      >
+        <Rooms area={area} level={level} frame={frame} r={r} />
         <StoneMarks
           said={said}
           stones={stones}
