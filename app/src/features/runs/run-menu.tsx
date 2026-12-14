@@ -67,9 +67,16 @@ export function RunMenu(props: RunMenuProps) {
 
 /** {@link RunMenu}'s buttons, items and dialogs. */
 function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
-  const [dialog, setDialog] = useState<Dialog>();
+  const [dialog, show] = useState<Dialog>();
+  // The dialogs opened so far: each mounts when first opened, and stays to
+  // fade out and keep what it holds.
+  const [opened, setOpened] = useState<readonly Dialog[]>([]);
 
-  const close = () => setDialog(undefined);
+  const setDialog = (d: Dialog) => {
+    show(d);
+    setOpened((o) => (o.includes(d) ? o : [...o, d]));
+  };
+  const close = () => show(undefined);
   const started = row.state === "started";
   const seeded = row.state !== "new";
   const reveal = () =>
@@ -145,23 +152,31 @@ function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      {moves && (
-        <>
-          <FavoriteDialog open={dialog === "favorite"} onClose={close} />
-          <NewRunDialog
-            open={dialog === "new"}
-            onClose={close}
-            from={row.run.id}
-          />
-          <TargetDialog row={row} open={dialog === "target"} onClose={close} />
-        </>
+      {moves && opened.includes("favorite") && (
+        <FavoriteDialog open={dialog === "favorite"} onClose={close} />
       )}
-      {!moves && (
+      {moves && opened.includes("new") && (
+        <NewRunDialog
+          open={dialog === "new"}
+          onClose={close}
+          from={row.run.id}
+        />
+      )}
+      {moves && opened.includes("target") && (
+        <TargetDialog row={row} open={dialog === "target"} onClose={close} />
+      )}
+      {!moves && opened.includes("edit") && (
         <EditDialog row={row} open={dialog === "edit"} onClose={close} />
       )}
-      <ChangeSeedDialog row={row} open={dialog === "seed"} onClose={close} />
-      <RestoreDialog row={row} open={dialog === "restore"} onClose={close} />
-      <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
+      {opened.includes("seed") && (
+        <ChangeSeedDialog row={row} open={dialog === "seed"} onClose={close} />
+      )}
+      {opened.includes("restore") && (
+        <RestoreDialog row={row} open={dialog === "restore"} onClose={close} />
+      )}
+      {opened.includes("delete") && (
+        <DeleteDialog row={row} open={dialog === "delete"} onClose={close} />
+      )}
       <PlayDialogs row={row} owner="menu" />
     </>
   );

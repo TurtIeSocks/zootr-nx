@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { RunRow } from "@/bindings";
 import { PendingDialog } from "@/features/generate/pending-dialog";
 import { RebuildDialog } from "@/features/generate/rebuild-dialog";
+import { useKept } from "@/features/generate/use-kept";
 import {
   askKey,
   closeAsks,
@@ -42,13 +43,30 @@ export function PlayDialogs({ row, owner }: PlayDialogsProps) {
 }
 
 /** The question of settings changed since the seed. Subscribes to how many
- * its button or menu asked about. */
+ * its button or menu asked about, and draws its dialog from the first ask on:
+ * a Play never asked has none mounted. */
 function PendingAsk({ row, owner }: PlayDialogsProps) {
-  const run = useRun();
-
   const at = askKey(row, owner);
 
   const changes = useSeeds((s) => s.asks[at]?.changes);
+
+  const kept = useKept(changes);
+
+  if (kept === undefined) return null;
+
+  return <PendingAnswer row={row} at={at} changes={changes} />;
+}
+
+/** Props for {@link PendingAnswer}. */
+interface PendingAnswerProps {
+  row: RunRow;
+  at: string;
+  changes: number | undefined;
+}
+
+/** The dialog of {@link PendingAsk}, with its answers. */
+function PendingAnswer({ row, at, changes }: PendingAnswerProps) {
+  const run = useRun();
 
   return (
     <PendingDialog
@@ -61,14 +79,32 @@ function PendingAsk({ row, owner }: PlayDialogsProps) {
 }
 
 /** The question of a game build without the installed hook patch. Subscribes
- * to the target its button or menu asked about and the target's build. */
+ * to the target its button or menu asked about, and draws its dialog from the
+ * first ask on. */
 function RebuildAsk({ row, owner }: PlayDialogsProps) {
-  const build = useBuild(row.run.target);
-  const run = useRun();
-
   const at = askKey(row, owner);
 
   const name = useSeeds((s) => s.asks[at]?.target);
+
+  const kept = useKept(name);
+
+  if (kept === undefined) return null;
+
+  return <RebuildAnswer row={row} at={at} name={name} />;
+}
+
+/** Props for {@link RebuildAnswer}. */
+interface RebuildAnswerProps {
+  row: RunRow;
+  at: string;
+  name: string | undefined;
+}
+
+/** The dialog of {@link RebuildAsk}, with its answers. Subscribes to the
+ * target's build. */
+function RebuildAnswer({ row, at, name }: RebuildAnswerProps) {
+  const build = useBuild(row.run.target);
+  const run = useRun();
 
   return (
     <RebuildDialog
