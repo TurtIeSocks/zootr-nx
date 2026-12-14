@@ -56,16 +56,47 @@ function LiveReads() {
   return <p>{link}</p>;
 }
 
-// Local state isn't a subscription (for now), and a custom hook's action
-// used in a handler is fine.
+// Local state the root element reads is the component's own, and a custom
+// hook's action used in a handler is fine.
 function Counter() {
   const [n, setN] = useState(0);
   const star = useStar("actors", "a");
   return (
-    <button type="button" aria-pressed={star.on} onClick={star.toggle}>
-      <span>{n}</span>
+    <button
+      type="button"
+      aria-pressed={star.on}
+      data-count={n}
+      onClick={star.toggle}
+    >
       <b onClick={() => setN(n + 1)} />
     </button>
+  );
+}
+
+// Local state that picks the root is the component's own branching.
+function NameCell({ id }: { id: string }) {
+  const [editing, setEditing] = useState(false);
+  return editing ? (
+    <NameField id={id} onDone={() => setEditing(false)} />
+  ) : (
+    <NameButton id={id} onEdit={() => setEditing(true)} />
+  );
+}
+
+// A branch that is the root's only child is the root's branching too.
+function Gate() {
+  const open = useUi((s) => s.dev.open);
+  return <Frame>{open && <Panel />}</Frame>;
+}
+
+// A value beside its siblings, with no element picked, is the root's text.
+function Count() {
+  const n = useUi((s) => s.dev.count);
+  return (
+    <p>
+      <Icon />
+      {n > 9 ? "many" : n}
+    </p>
   );
 }
 

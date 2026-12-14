@@ -69,3 +69,41 @@ function Places() {
     </>
   );
 }
+
+// Local state is held to the same: `editing` only picks one child of the
+// row, so the row's icon redraws with it.
+function Line({ id }: { id: string }) {
+  const [editing, setEditing] = useState(false); // expect-error
+  return (
+    <div>
+      <Icon id={id} />
+      {editing ? (
+        <NameField id={id} onDone={() => setEditing(false)} />
+      ) : (
+        <NameButton id={id} onEdit={() => setEditing(true)} />
+      )}
+    </div>
+  );
+}
+
+// A store value that picks one child among several is that child's.
+function Actions({ id }: { id: string }) {
+  const state = useLive((s) => s.status.state); // expect-error
+  return (
+    <span>
+      <CopyButton id={id} />
+      {state === "recording" && <MuteButton id={id} />}
+    </span>
+  );
+}
+
+// A draft only its field reads.
+function Rename() {
+  const [name, setName] = useState(""); // expect-error
+  return (
+    <form>
+      <Label>Name</Label>
+      <Input value={name} onChange={setName} />
+    </form>
+  );
+}

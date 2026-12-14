@@ -2,6 +2,14 @@
 // needs. A value that only reaches an element further in belongs to a
 // component of that element, and one only a handler reads isn't subscribed
 // to at all.
+//
+// Local state is held to the same: a value from `useState` or `useReducer`
+// that only reaches one element belongs to a component of it.
+//
+// A component's own branching is what picks its root: `open ? <A /> : <B />`
+// as the whole return, or as the root's only child. A branch that picks one
+// child among several is that child's business, and belongs to a component
+// of it.
 import { ast, defineRule, registerDiagnostic } from "@biomejs/runtime/plugin";
 import {
   attrName,
@@ -24,8 +32,21 @@ import {
 const WRAP = new Set(["JS_PARENTHESIZED_EXPRESSION", "JSX_TAG_EXPRESSION"]);
 const BRANCH = new Set(["JS_CONDITIONAL_EXPRESSION", "JS_LOGICAL_EXPRESSION"]);
 
+/** Whether a child is a branch that picks an element: `{open && <A />}`,
+ * `{open ? <A /> : <B />}`. */
+function picks(child) {
+  if (child.kind !== "JSX_EXPRESSION_CHILD") return false;
+  let inner = kids(child)[0];
+  while (inner && WRAP.has(inner.kind)) inner = kids(inner)[0];
+  if (!inner || !BRANCH.has(inner.kind)) return false;
+  const holds = (n) =>
+    JSX.has(n.kind) ||
+    ((WRAP.has(n.kind) || BRANCH.has(n.kind)) && kids(n).slice(-2).some(holds));
+  return kids(inner).slice(1).some(holds);
+}
+
 function check(component, report) {
-  const { subs, carried } = hooksOf(component.fn);
+  const { subs, carried } = hooksOf(component.fn, true);
   for (const sub of subs) sub.lands = [];
   const carry = (st, node) => {
     const name = txt(node);
@@ -92,8 +113,14 @@ function check(component, report) {
           (g) => !(g.kind === "JSX_TEXT" && txt(g) === ""),
         );
         const only = real.length === 1 && JSX.has(real[0].kind);
+        // One child among several, picked by a branch: its own business.
+        const slot = { root: false, name: `a child of <${elementName(n)}>` };
         for (const g of list)
-          visit(g, { ...st, chain: only && JSX.has(g.kind), owner });
+          visit(g, {
+            ...st,
+            chain: only && JSX.has(g.kind),
+            owner: real.length > 1 && picks(g) ? slot : owner,
+          });
       }
       return;
     }
@@ -122,7 +149,7 @@ function check(component, report) {
     if (nested.length > 0)
       report(
         sub.node,
-        `${names} only reaches ${nested.join(", ")}, not ${component.name}'s root element or its branching. Move this subscription into a component of that element, so a change redraws that alone.`,
+        `${names} only reaches ${nested.join(", ")}, not ${component.name}'s root element or its branching. Move this ${sub.state ? "state" : "subscription"} into a component of that element, so a change redraws that alone.`,
       );
     else if (sub.store)
       report(
