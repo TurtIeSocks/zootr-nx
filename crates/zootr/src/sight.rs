@@ -29,6 +29,11 @@ pub struct Sight {
     pub deep: f32,
 }
 
+/// How near a guard finds Link whichever way he looks, in m. No param
+/// names it (the AI's `IsVeryClosePlayer`): play caught a child 2.7 m
+/// behind a garden guard and not 3.1 m (2026-12-14).
+pub const NEAR: f32 = 3.0;
+
 impl Sight {
     /// Whether a guard standing at `at`, looking along `facing` (flat, unit
     /// length), finds Link standing at `link`, walls aside.
@@ -37,9 +42,8 @@ impl Sight {
         let flat = dx.hypot(dz);
         let below = at[1] + self.eye - link[1];
         let ahead = (dx * facing[0] + dz * facing[1]) / flat.max(f32::EPSILON);
-        flat <= self.reach
-            && (self.low..=self.deep).contains(&below)
-            && ahead >= self.angle.to_radians().cos()
+        (self.low..=self.deep).contains(&below)
+            && (flat < NEAR || flat <= self.reach && ahead >= self.angle.to_radians().cos())
     }
 }
 
@@ -153,12 +157,14 @@ mod tests {
     };
 
     #[test]
-    fn a_guard_finds_link_ahead_and_not_abeam_or_behind() {
+    fn a_guard_finds_link_ahead_or_near_and_not_abeam_or_behind() {
         let (at, facing) = ([0.0, 0.0, 0.0], [0.0, 1.0]);
         assert!(LANE.finds(at, facing, [0.0, 0.0, 5.0]));
         assert!(LANE.finds(at, facing, [2.0, 0.0, 1.5]));
-        assert!(!LANE.finds(at, facing, [2.0, 0.0, 0.5]));
-        assert!(!LANE.finds(at, facing, [0.0, 0.0, -3.0]));
+        assert!(!LANE.finds(at, facing, [3.5, 0.0, 0.5]));
+        assert!(LANE.finds(at, facing, [2.0, 0.0, 0.5]));
+        assert!(LANE.finds(at, facing, [0.0, 0.0, -2.7]));
+        assert!(!LANE.finds(at, facing, [0.0, 0.0, -3.1]));
         assert!(!LANE.finds(at, facing, [0.0, 0.0, 12.5]));
     }
 

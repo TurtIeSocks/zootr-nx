@@ -4,7 +4,7 @@ room = 1
 [[part]]
 key = "c"
 at = "63.667316,107.85026,-59.53255"
-why = "derived: a walk of 2591 faces"
+why = "derived: a walk of 2580 faces"
 
 [[part]]
 key = "d"
@@ -38,8 +38,8 @@ why = "derived: a walk of 397 faces"
 
 [[part]]
 key = "k"
-at = "-6.1302085,117.26302,-108.44271"
-why = "derived: a walk of 341 faces"
+at = "-14.409375,117.2625,-107.44688"
+why = "derived: a walk of 339 faces"
 
 [[part]]
 key = "l"
@@ -87,14 +87,14 @@ at = "8.536458,125.85677,-233.45833"
 why = "derived: a walk of 82 faces"
 
 [[part]]
-key = "w"
-at = "-1.9828125,130.28906,-134.47656"
-why = "derived: a walk of 80 faces"
+key = "x"
+at = "-3.059375,125.88281,-250.54062"
+why = "derived: a walk of 76 faces"
 
 [[part]]
 key = "y"
-at = "-3.059375,125.88281,-250.54062"
-why = "derived: a walk of 76 faces"
+at = "-1.9828125,130.28906,-134.47656"
+why = "derived: a walk of 74 faces"
 
 [[part]]
 key = "aa"
@@ -115,6 +115,11 @@ why = "derived: a walk of 34 faces"
 key = "ag"
 at = "-26.344263,123.516785,-92.38021"
 why = "derived: a walk of 20 faces"
+
+[[part]]
+key = "ai"
+at = "-2.7441406,117.33594,-120.884766"
+why = "derived: a walk of 16 faces"
 
 [[part]]
 key = "ak"

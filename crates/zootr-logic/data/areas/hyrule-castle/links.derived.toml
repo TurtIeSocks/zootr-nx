@@ -113,7 +113,7 @@ why = "drop 1.2 to 2.3 m"
 
 [[link]]
 from = "h"
-to = "y"
+to = "x"
 needs = "always"
 via = "drop"
 why = "drop 1.2 to 2.3 m"
@@ -155,6 +155,13 @@ via = "swim"
 why = "swim 2324957646679114112"
 
 [[link]]
+from = "k"
+to = "ai"
+needs = "always"
+via = "walk"
+why = "confirmed: down the steps from the west strip's north end to the moat ledge; the navmesh has no floor on them"
+
+[[link]]
 from = "l"
 to = 1
 needs = "always"
@@ -170,7 +177,7 @@ why = "swim 17019586035442938106"
 
 [[link]]
 from = "m"
-to = "y"
+to = "x"
 needs = "swim"
 via = "swim"
 why = "swim 17019586035442938106"
@@ -278,32 +285,32 @@ via = "swim"
 why = "swim 17019586035442938106"
 
 [[link]]
-from = "w"
-to = "ak"
-needs = "always"
-via = "climb"
-why = "climb 15925876317649602869"
-
-[[link]]
-from = "y"
+from = "x"
 to = "h"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "y"
+from = "x"
 to = "h"
 needs = "swim"
 via = "swim"
 why = "swim 17019586035442938106"
 
 [[link]]
-from = "y"
+from = "x"
 to = "m"
 needs = "swim"
 via = "swim"
 why = "swim 17019586035442938106"
+
+[[link]]
+from = "y"
+to = "ak"
+needs = "always"
+via = "climb"
+why = "climb 15925876317649602869"
 
 [[link]]
 from = "aa"
@@ -364,8 +371,22 @@ via = "drop"
 why = "drop 3.0 to 3.9 m"
 
 [[link]]
+from = "ai"
+to = "e"
+needs = "jump"
+via = "walk"
+why = "confirmed: from the walkway between the pools onto the east pool's west wall (a 1.1 m step up), then a jump over the pool's south-west corner to the band's east half, out of the stairs-top guards' reach"
+
+[[link]]
+from = "ai"
+to = "k"
+needs = "always"
+via = "walk"
+why = "confirmed: back up the same steps"
+
+[[link]]
 from = "ak"
-to = "w"
+to = "y"
 needs = "always"
 via = "drop"
 why = "drop 2.9 m"
