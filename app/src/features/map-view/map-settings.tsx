@@ -30,9 +30,8 @@ export function MapSettings() {
         <FilterOptions />
       </Setting>
       <MapSizes />
-      <Setting label="Show">
+      <Setting label="Show" note={<RevealNote />}>
         <RevealOptions />
-        <RevealNote />
       </Setting>
       <div className="flex items-center justify-between">
         <Label>Link's marker</Label>
@@ -47,6 +46,9 @@ export function MapSettings() {
   );
 }
 
+/** The dropdowns' width, the same for each so they line up. */
+const PICKER = "w-28 shrink-0";
+
 /** Which checks the map pins. It subscribes to that filter, and to dev
  * mode, which shows every check whatever it says. */
 function FilterOptions() {
@@ -56,8 +58,8 @@ function FilterOptions() {
 
   return (
     <OptionSelect
-      full
       aria-label="Checks"
+      className={PICKER}
       options={FILTERS}
       value={filter}
       onValueChange={setFilter}
@@ -75,8 +77,8 @@ function RevealOptions() {
 
   return (
     <OptionSelect
-      full
       aria-label="Show"
+      className={PICKER}
       options={REVEALS}
       value={reveal}
       onValueChange={setReveal}
@@ -112,11 +114,22 @@ function FoundSwitch() {
   return <Switch id="map-found" checked={found} onCheckedChange={setFound} />;
 }
 
-/** A setting's name over its control. */
-function Setting({ label, children }: { label: string; children: ReactNode }) {
+/** Props for {@link Setting}. */
+interface SettingProps {
+  label: string;
+  /** What the setting means now, under its name. */
+  note?: ReactNode;
+  children: ReactNode;
+}
+
+/** A setting's name, and any note, beside its control. */
+function Setting({ label, note, children }: SettingProps) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label>{label}</Label>
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Label>{label}</Label>
+        {note}
+      </div>
       {children}
     </div>
   );
