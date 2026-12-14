@@ -117,5 +117,25 @@ test("the button's ask isn't the menu's: one dialog opens", async () => {
   );
   await screen.findByText(ASKED);
   expect(screen.getAllByText(ASKED)).toHaveLength(1);
-  expect(useSeeds.getState().asks["fake-run:menu"]).toEqual({});
+  expect(useSeeds.getState().asks["fake-run:menu"]).toBeUndefined();
+});
+
+test("mounting a Play's dialogs writes nothing to the seeds store", () => {
+  const writes = vi.fn();
+  const off = useSeeds.subscribe((s, prev) => {
+    if (s.asks !== prev.asks) writes();
+  });
+  render(
+    <RequestProvider>
+      {["a", "b", "c"].map((id) => (
+        <PlayDialogs
+          key={id}
+          row={runRow({ id }, { state: "ready" })}
+          owner="menu"
+        />
+      ))}
+    </RequestProvider>,
+  );
+  off();
+  expect(writes).not.toHaveBeenCalled();
 });
