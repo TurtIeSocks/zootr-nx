@@ -19,13 +19,7 @@ import { Save } from "@/routes/save";
 import { Settings as SettingsRoute } from "@/routes/settings";
 import { Spoiler } from "@/routes/spoiler";
 import { Timeline } from "@/routes/timeline";
-import {
-  Find,
-  HistoryRescue,
-  Sidebar,
-  Topbar,
-  useLanding,
-} from "@/shell";
+import { Find, HistoryRescue, Sidebar, Topbar, useLanding } from "@/shell";
 import { init as initAppLog } from "@/stores/app-log";
 import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
