@@ -5,11 +5,11 @@ import type { RunRow } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
+import { CloseGameNote } from "@/features/runs/close-game-note";
 import { useRunPlayed } from "@/features/runs/progress";
 import { playedFor } from "@/features/runs/row-text";
 import { SeedEntry } from "@/features/runs/seed-entry";
 import { useSeedReady } from "@/features/runs/seed-read";
-import { CLOSE_GAME } from "@/lib/config";
 import { rerollRun } from "@/stores/run-play";
 import { useSeeds, useTargetRunning } from "@/stores/seeds";
 
@@ -29,9 +29,9 @@ export function ChangeSeedDialog({
   open,
   onClose,
 }: ChangeSeedDialogProps) {
-  const running = useTargetRunning(row.run.target);
-
+  // biome-ignore lint/plugin: the radio group and the seed entry write the choice, and the seed entry and the button read it.
   const [pick, setPick] = useState<"random" | "given">("random");
+  // biome-ignore lint/plugin: the seed entry writes the text, and the button and the change handler read it.
   const [text, setText] = useState("");
 
   const started = row.state === "started";
@@ -60,7 +60,7 @@ export function ChangeSeedDialog({
           numberNote="settings stay as they are"
         />
       )}
-      {running && <p className="text-[13px] text-ink-muted">{CLOSE_GAME}.</p>}
+      <CloseGameNote target={row.run.target} />
       <CancelFooter>
         <ChangeButton
           row={row}

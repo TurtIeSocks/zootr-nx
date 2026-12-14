@@ -67,6 +67,7 @@ export function RunMenu(props: RunMenuProps) {
 
 /** {@link RunMenu}'s buttons, items and dialogs. */
 function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
+  // biome-ignore lint/plugin: the menu's items open a dialog and each dialog closes itself, so both write the one choice.
   const [dialog, setDialog] = useState<Dialog>();
 
   const close = () => setDialog(undefined);
