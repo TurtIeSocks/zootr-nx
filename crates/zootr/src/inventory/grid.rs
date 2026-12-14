@@ -8,6 +8,12 @@ use crate::known::{Name, actor, field, item};
 /// gets it as hearts, never as a grid item. Drawn only with counts.
 pub(super) const CHECKS_ONLY: &Name = actor::OBJ_HEART_CONTAINER;
 
+/// A tier the game holds as an item of our own wherever the save has it,
+/// and that item: a shuffled Kokiri Wallet is our copy, and the game's own
+/// then holds no rupees.
+pub(super) const STAND_INS: [(&Name, &Name); 1] =
+    [(item::WALLET_SMALL, crate::starter_bags::WALLET)];
+
 /// One cell of the grid.
 pub(super) struct Slot {
     pub(super) section: Section,

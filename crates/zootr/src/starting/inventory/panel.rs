@@ -8,7 +8,6 @@ use anyhow::Result;
 use ounce_formats::Save;
 
 use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, WORDS, word_of};
-use crate::bombchu_bags;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
 use crate::known::{Name, actor, field, item};
@@ -19,17 +18,13 @@ use crate::value;
 /// A new game's save, as far as the grid and the kept Status fields go:
 /// every value they read, at its default in the grid's GameData (ours
 /// included), holding what every new game holds (`Pouch::new_game_holds`).
-/// The Bombchu Bags' only where `pouch` has them.
+/// Of our own items only those `pouch` deals (`Pouch::deals`).
 fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
-    let chu_bags = pouch.bag_cap(bombchu_bags::BAGS[0]).is_some();
-    let bag = |at: usize| {
-        inventory::tiers_at(at)
-            .iter()
-            .any(|a| bombchu_bags::BAGS.contains(&a.get()))
-    };
-    let cells = (inv.cell_hashes(pouch).into_iter().enumerate())
-        .filter(|&(at, _)| chu_bags || !bag(at))
-        .flat_map(|(_, hashes)| hashes);
+    let undealt: HashSet<u32> = (crate::known::ours())
+        .filter(|a| !pouch.deals(a))
+        .flat_map(|a| inv.hashes_of(a))
+        .collect();
+    let cells = (inv.cell_hashes(pouch).into_iter().flatten()).filter(|h| !undealt.contains(h));
     let ours = inv.gamedata();
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
@@ -542,6 +537,22 @@ mod tests {
         assert_eq!(view.cells[at].tier, 1);
         let adult = click(&gd, &inv, &pouch, &Start::default(), at, Intent::Up).unwrap();
         assert_eq!(adult, start(&[("adults-wallet", 1)]));
+    }
+
+    #[test]
+    fn a_shuffled_kokiri_wallet_starts_empty_and_our_copy_holds_two_hundred() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let new_game = NewGame {
+            shuffle_kokiri_wallet: true,
+            ..Default::default()
+        };
+        let pouch = seeded(&pouch, new_game);
+        let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
+        let at = view.cells.iter().position(|c| c.label == "Wallet").unwrap();
+        assert_eq!(view.cells[at].tier, 0);
+        assert_eq!(pouch.bag_cap(crate::starter_bags::WALLET_NAME), Some(200));
     }
 
     /// The pouch table as a seed with `new_game` writes it.

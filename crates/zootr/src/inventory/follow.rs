@@ -61,14 +61,15 @@ impl Inventory {
         };
         let (mut takes, mut gives) = (Vec::new(), Vec::new());
         for &a in slot.tiers.iter().filter(|&&a| slot.count != Some(a)) {
-            let key = self.keys[a];
+            let seat = self.seat(a);
+            let key = self.keys[seat];
             let edit = edits.iter().find(|e| e.hash == key);
             let Some(edit) = edit.filter(|_| self.owned.contains_key(&key)) else {
                 continue;
             };
             match (self.value(a) > 0, edit.value != "0") {
-                (false, true) => gives.push(Move::Give(a)),
-                (true, false) => takes.push(Move::Take(a)),
+                (false, true) => gives.push(Move::Give(seat)),
+                (true, false) => takes.push(Move::Take(seat)),
                 _ => {}
             }
         }
@@ -82,10 +83,11 @@ impl Inventory {
         let Some(slot) = GRID.get(at) else {
             return self.marks(at - GRID.len(), edits);
         };
-        let held = |a: &&Name| match edits.iter().find(|e| e.hash == self.keys[*a]) {
-            Some(e) => e.value != "0",
-            None => self.value(a) > 0,
-        };
+        let held =
+            |a: &&'static Name| match edits.iter().find(|e| e.hash == self.keys[self.seat(a)]) {
+                Some(e) => e.value != "0",
+                None => self.value(a) > 0,
+            };
         let top = slot.tiers.iter().rposition(held);
         let value = match slot.tiers {
             STRENGTH => GRADES[top.unwrap_or(0)],
@@ -168,6 +170,25 @@ mod tests {
         inv.owned = HashMap::new();
         let hook = cell_at(&inv.cells(), "Hookshot");
         assert_eq!(inv.moves(hook, &[edit(item::HOOKSHOT, "1")]), []);
+    }
+
+    #[test]
+    fn a_save_with_our_kokiri_wallet_gives_and_reads_it_for_the_first_wallet() {
+        needs_names!();
+        let ours = crate::starter_bags::WALLET;
+        let mut inv = holding(&[]);
+        inv.owned.insert(h(ours), h(ours) ^ 1);
+        let wallet = cell_at(&inv.cells(), "Wallet");
+        let first = |inv: &Inventory, a| inv.moves(wallet, &[edit(a, "1")]);
+        assert_eq!(
+            first(&inv, item::WALLET_SMALL),
+            [Move::Give(item::WALLET_SMALL)]
+        );
+
+        inv.values.insert(h(ours), 0);
+        assert_eq!(first(&inv, ours), [Move::Give(ours)]);
+        inv.values.insert(h(ours), 1);
+        assert_eq!(inv.cells()[wallet].tier, 1);
     }
 
     #[test]

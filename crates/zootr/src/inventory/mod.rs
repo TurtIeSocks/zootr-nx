@@ -26,7 +26,7 @@ pub use art::{art, icons, place};
 pub use edit::{Intent, Pouch, Texts};
 pub use follow::Move;
 pub use glyph::Glyph;
-use grid::{CHECKS_ONLY, GRID, Slot};
+use grid::{CHECKS_ONLY, GRID, STAND_INS, Slot};
 pub use grid::{Held, below, held, section, tiers_at, tiers_of};
 pub use layout::{COLUMNS, IconSize, MAX_GAP, Placement, Section, TrackerOptions};
 pub use menu::menu;
@@ -186,6 +186,14 @@ impl Inventory {
         Self::build(with_ours(romfs)?, &checks::scan(romfs)?)
     }
 
+    /// The values that say Link holds `actor`: its count or `IsGet`, and
+    /// the `IsGet` kept with a count.
+    pub fn hashes_of(&self, actor: &str) -> Vec<u32> {
+        let key = (self.keys.iter()).find_map(|(a, &k)| (a.get() == actor).then_some(k));
+        let flag = key.and_then(|k| self.owned.get(&k).copied());
+        key.into_iter().chain(flag).collect()
+    }
+
     /// The GameData it was built from: the game's own, with every item of
     /// our own a seed can add.
     pub fn gamedata(&self) -> &GameData {
@@ -195,7 +203,9 @@ impl Inventory {
     fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
         let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
         let key = held_key(&gd)?;
-        let actors = || GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count));
+        let stand_ins = STAND_INS.iter().map(|(_, s)| s);
+        let actors =
+            || (GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count))).chain(stand_ins.clone());
         let keys = actors().map(|&a| (a, key(a))).collect();
         let owned = actors()
             .filter_map(|a| {
@@ -295,8 +305,21 @@ impl Inventory {
         slot.tiers.iter().all(|a| ours(a) && !loaded(a))
     }
 
-    fn value(&self, actor: &Name) -> i32 {
-        (self.keys.get(actor))
+    /// The actor that holds tier `a` in the loaded save: its stand-in
+    /// where the save has one ([`STAND_INS`]), else `a`.
+    fn seat(&self, a: &'static Name) -> &'static Name {
+        let loaded = |s: &&&Name| {
+            self.keys
+                .get(**s)
+                .is_some_and(|k| self.values.contains_key(k))
+        };
+        (STAND_INS.iter())
+            .find(|(tier, stand_in)| *tier == a && loaded(&stand_in))
+            .map_or(a, |&(_, s)| s)
+    }
+
+    fn value(&self, actor: &'static Name) -> i32 {
+        (self.keys.get(self.seat(actor)))
             .and_then(|k| self.values.get(k))
             .copied()
             .unwrap_or_default()
@@ -429,6 +452,7 @@ pub(super) mod tests {
         let keys = GRID
             .iter()
             .flat_map(|s| s.tiers.iter().chain(&s.count))
+            .chain(STAND_INS.iter().map(|(_, s)| s))
             .map(|&a| (a, murmur3(a.as_bytes())))
             .collect();
         let found: Vec<_> = (has.iter())

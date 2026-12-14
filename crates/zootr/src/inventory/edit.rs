@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{BymlDoc, Romfs, Save, murmur3};
 use serde::{Deserialize, Serialize};
 
-use super::{GRID, Inventory, Slot};
+use super::{GRID, Inventory, STAND_INS, Slot};
 use crate::known::{Name, actor, field};
 use crate::rsdb::ROW_ID;
 use crate::savefile::Edit;
@@ -153,14 +153,32 @@ impl Pouch {
         self.brings.remove(group);
     }
 
-    /// A new game holds no Kokiri Wallet: it's in the pool.
+    /// A new game holds no Kokiri Wallet: it's in the pool, as our copy,
+    /// a wallet of the game's that holds what the Kokiri Wallet does.
     pub(crate) fn take_wallet(&mut self) {
         self.no_wallet = true;
+        let small = crate::known::item::WALLET_SMALL.get();
+        if let Some((group, _)) = self.bags.get(small).cloned() {
+            let copy = (group, crate::starter_bags::WALLET_CAP);
+            self.bags
+                .insert(crate::starter_bags::WALLET_NAME.to_owned(), copy);
+        }
     }
 
     /// A new game holds `actor`, an ability the seed doesn't shuffle.
     pub(crate) fn hold(&mut self, actor: &'static Name) {
         self.holds.push(actor);
+    }
+
+    /// Whether a seed with this pouch has `actor`, an item of our own
+    /// only some seeds add: the Bombchu Bags with their bags, our Kokiri
+    /// Wallet with the game's in the pool.
+    pub fn deals(&self, actor: &str) -> bool {
+        match actor {
+            a if crate::bombchu_bags::BAGS.contains(&a) => self.bag_cap(a).is_some(),
+            crate::starter_bags::WALLET_NAME => self.no_wallet,
+            _ => true,
+        }
     }
 
     /// What every new game holds: the Kokiri Wallet unless it's in the
@@ -304,7 +322,11 @@ impl Inventory {
     /// flags, and the cap a bag names.
     pub fn cell_hashes(&self, pouch: &Pouch) -> Vec<Vec<u32>> {
         let grid = GRID.iter().map(|s| {
-            let actors = || s.tiers.iter().chain(&s.count);
+            let stand_ins = STAND_INS
+                .iter()
+                .filter(|(t, _)| s.tiers.contains(t))
+                .map(|(_, a)| a);
+            let actors = || s.tiers.iter().chain(&s.count).chain(stand_ins.clone());
             let keys: Vec<u32> = actors().filter_map(|a| self.keys.get(a).copied()).collect();
             let flags = keys.iter().filter_map(|k| self.owned.get(k).copied());
             let caps = actors()
@@ -421,7 +443,7 @@ impl Inventory {
         slot: &Slot,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
-        let key = |a: &Name| self.keys[a];
+        let key = |a: &'static Name| self.keys[self.seat(a)];
         let n = slot.tiers.len();
         let next = match intent {
             Intent::Count(c) => {
@@ -454,6 +476,7 @@ impl Inventory {
             .tiers
             .iter()
             .enumerate()
+            .map(|(i, &a)| (i, self.seat(a)))
             .filter_map(|(i, a)| Some((i, a, pouch.bags.get(a.get())?)));
         let mut groups: HashMap<&str, (&str, i32)> = HashMap::new();
         for (i, a, (group, cap)) in bags {
