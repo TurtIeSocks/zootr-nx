@@ -1,45 +1,47 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { RunRow } from "@/bindings";
-import { SearchInput } from "@/components/search-input";
-import { SwitchField } from "@/components/toggle-field";
 import { audioView, colorsView } from "@/features/generate/cosmetic-views";
+import { OverviewDefaults } from "@/features/generate/overview-defaults";
+import { OverviewSearch } from "@/features/generate/overview-search";
 import { type ExtraView, Tiles } from "@/features/generate/tiles";
 import { MOD_FIELDS } from "@/lib/app-fields";
 import { count } from "@/lib/format";
 import { modName } from "@/lib/mods";
 import { savedAs } from "@/lib/plando";
 import { useDraft } from "@/stores/draft";
+import type { OverviewPlace } from "@/stores/moments-play";
+import { useShell } from "@/stores/shell";
+
+/** Props for {@link BuildOverview}. */
+interface BuildOverviewProps {
+  row: RunRow;
+  /** Where it's drawn, which keeps its search apart. */
+  spot: OverviewPlace;
+}
 
 /** What the run builds with, or built with once it started: a tile per
  * settings group, then Plando, Mods and the cosmetics. Unstarted, a tile
  * opens its page, and once there's a seed its chips mark what changed
  * since. Started, nothing can change, so the tiles open in place and can
  * be searched. */
-export function BuildOverview({ row }: { row: RunRow }) {
-  const [query, setQuery] = useState("");
-  const [defaults, setDefaults] = useState(false);
-
+export function BuildOverview({ row, spot }: BuildOverviewProps) {
   const started = row.state === "started";
+
+  // The search and the switch start over as the overview goes.
+  useEffect(
+    () => () => useShell.setPath(`play.generate.overview.${spot}`, undefined),
+    [spot],
+  );
 
   return (
     <div className="flex flex-col gap-2.5">
       {started && (
         <div className="flex items-center gap-3">
-          <SearchInput
-            label="Search Settings"
-            boxClassName="w-[260px] max-w-full"
-            value={query}
-            onChange={setQuery}
-          />
-          <SwitchField
-            id="show-defaults"
-            label="Show Defaults Too"
-            checked={defaults}
-            onChange={setDefaults}
-          />
+          <OverviewSearch spot={spot} />
+          <OverviewDefaults spot={spot} />
         </div>
       )}
-      <DraftTiles row={row} defaults={defaults} query={query} />
+      <DraftTiles row={row} spot={spot} />
     </div>
   );
 }
@@ -47,15 +49,21 @@ export function BuildOverview({ row }: { row: RunRow }) {
 /** Props for {@link DraftTiles}. */
 interface DraftTilesProps {
   row: RunRow;
-  defaults: boolean;
-  query: string;
+  spot: OverviewPlace;
 }
 
 /** The tiles of the run's draft: {@link Tiles} stays a plain view, and this
  * is the one place that reads the draft, so a settings change redraws the
  * tiles and not the search above them. Each extra's tile is worked out once
  * per change of what it reads. */
-function DraftTiles({ row, defaults, query }: DraftTilesProps) {
+function DraftTiles({ row, spot }: DraftTilesProps) {
+  const defaults = useShell(
+    (s) => s.play?.generate?.overview?.[spot]?.defaults ?? false,
+  );
+  const query = useShell(
+    (s) => s.play?.generate?.overview?.[spot]?.query ?? "",
+  );
+
   const settings = useDraft((s) => s.config.settings);
   const place = useDraft((s) => s.config.place);
   const name = useDraft((s) => savedAs(s.config));
