@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Segmented } from "./segmented";
 
 afterEach(cleanup);
@@ -11,11 +11,14 @@ const options = [
 
 describe("Segmented full", () => {
   it("keeps full off the DOM and stretches the segments", () => {
+    // React logs a non-boolean attribute when `full` falls through.
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
       <Segmented options={options} value="a" onValueChange={() => {}} full />,
     );
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
     const group = screen.getByRole("group");
-    expect(group.hasAttribute("full")).toBe(false);
     expect(group.className).toContain("w-full");
     for (const b of screen.getAllByRole("button")) {
       expect(b.className).toContain("flex-1");
