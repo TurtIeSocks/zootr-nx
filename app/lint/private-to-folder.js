@@ -20,9 +20,14 @@ export const privateToFolder = defineRule({
       if (!to || to.length === 0 || layer(to[0]) < 2) continue;
       // A feature's index, from anywhere.
       if (to[0] === "features" && to.length === 2) continue;
-      // The frame reaches a route by its folder: the rule can't tell a folder
+      // The frame reaches a route by its own folder, `routes/<x>` or
+      // `routes/pop-out/<x>`, never inside it: the rule can't tell a folder
       // from a file, and the tree test holds those imports to an index.
-      if (to[0] === "routes" && (dir.length === 0 || dir[0] === "shell"))
+      if (
+        to[0] === "routes" &&
+        (dir.length === 0 || dir[0] === "shell") &&
+        (to.length === 2 || (to[1] === "pop-out" && to.length === 3))
+      )
         continue;
       const last = to.at(-1) === "index" ? to.slice(0, -1) : to;
       if (startsWith(dir, last)) {
