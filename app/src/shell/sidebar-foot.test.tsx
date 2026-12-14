@@ -10,7 +10,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands } from "@/bindings";
 import { install, installable } from "@/features/update/install";
-import { SidebarFoot } from "@/shell/foot";
+import { SidebarFoot } from "@/shell/sidebar-foot";
 import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
