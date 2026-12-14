@@ -59,7 +59,6 @@ interface ErrorWordsProps {
 
 /** A message's words, with its details behind a toggle when it has any. */
 export function ErrorWords({ text, lead }: ErrorWordsProps) {
-  // biome-ignore lint/plugin/subscriptionLands: the toggle writes it and the details beside it read it
   const [open, setOpen] = useState(false);
 
   const { said, details } = errorParts(text);

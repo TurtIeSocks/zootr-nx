@@ -107,7 +107,6 @@ function ServerInput({
 
 /** The password field and the button that shows or hides it. */
 function PasswordBox({ entry, id }: FieldProps) {
-  // biome-ignore lint/plugin: the toggle writes it and the field reads it, as does the toggle's own look.
   const [shown, setShown] = useState(false);
 
   return (

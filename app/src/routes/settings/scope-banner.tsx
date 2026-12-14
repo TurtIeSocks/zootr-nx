@@ -55,7 +55,6 @@ interface ScopeBannerProps {
 export function ScopeBanner({ editable }: ScopeBannerProps) {
   const copy = useRequestState({ inline: true });
 
-  // biome-ignore lint/plugin: the banner's button opens the dialog beside it, siblings under this one
   const [asking, setAsking] = useState(false);
 
   const id = runOf(useScope());

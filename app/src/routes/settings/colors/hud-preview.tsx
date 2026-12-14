@@ -19,9 +19,7 @@ interface HudPreviewProps {
  * seed's own code and each layout color laid on as the game tints it.
  * Low health pulses the hearts, Using magic lights the meter's glow. */
 export function HudPreview({ palettes, picked }: HudPreviewProps) {
-  // biome-ignore lint/plugin: the hearts and the switch far from them both read and write it
   const [low, setLow] = useState(false);
-  // biome-ignore lint/plugin: the meter's glow and the switch far from it both read and write it
   const [magic, setMagic] = useState(false);
 
   const slots = (id: string) => {

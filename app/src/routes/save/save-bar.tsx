@@ -28,7 +28,6 @@ export function SaveBar({ onSaved, onReload }: SaveBarProps) {
 
   const n = usePendingCount();
 
-  // biome-ignore lint/plugin: the write bar sets it when the game wrote the file, and the callout above it reads it, siblings that meet here
   const [stale, setStale] = useState<number>();
 
   // Nothing pending (a save, Discard, a slot switch) ends what it warned of.

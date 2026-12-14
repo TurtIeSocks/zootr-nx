@@ -29,9 +29,7 @@ export function ChangeSeedDialog({
   open,
   onClose,
 }: ChangeSeedDialogProps) {
-  // biome-ignore lint/plugin: the radio group and the seed entry write the choice, and the seed entry and the button read it.
   const [pick, setPick] = useState<"random" | "given">("random");
-  // biome-ignore lint/plugin: the seed entry writes the text, and the button and the change handler read it.
   const [text, setText] = useState("");
 
   const started = row.state === "started";

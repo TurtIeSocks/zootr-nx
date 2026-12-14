@@ -101,7 +101,6 @@ export function MapView({
 
   const zoomBy = useRef<((k: number) => void) | null>(null);
 
-  // biome-ignore lint/plugin: the map's pictures write it as they fail to load, and the note over its bottom reads it, siblings that meet here
   const [missing, setMissing] = useState<string[]>([]);
 
   const area = areaOf(state, level);

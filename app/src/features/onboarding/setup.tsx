@@ -24,7 +24,6 @@ export function Setup() {
   // biome-ignore lint/plugin/subscriptionLands: the bar, the steps and both buttons read it and Next and Back write it; no one element owns it.
   const [step, setStep] = useState(() => useSetup.getState().step);
   // With a dump already, the answer is what it was; a new dump defaults to Yes.
-  // biome-ignore lint/plugin/subscriptionLands: Skip and Next save it from the stepper, and the game step, which unmounts, shows it.
   const [icons, setIcons] = useState(() => {
     const { game, game_assets } = useConfig.getState().config;
     return game ? game_assets : true;

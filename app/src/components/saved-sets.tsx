@@ -51,7 +51,6 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * name. */
 export function SavedSets({ kind, id, words }: SavedSetsProps) {
   /** The saved set waiting on the replace dialog. */
-  // biome-ignore lint/plugin/subscriptionLands: the select asks and the dialog answers, so both write it
   const [asking, setAsking] = useState<string | null>(null);
 
   return (

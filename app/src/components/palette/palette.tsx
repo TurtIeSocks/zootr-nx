@@ -94,7 +94,6 @@ export function Palette<T extends PaletteItem>({
 
   // By id, so a hover's handler holds still while the results change under
   // it, and the highlight follows its item.
-  // biome-ignore lint/plugin/subscriptionLands: the input's keys and the hovered group both move the highlight and read it
   const [sel, setSel] = useState<{ key: string; id?: string }>({ key });
 
   const shown = shownBy(

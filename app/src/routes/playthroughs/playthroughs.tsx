@@ -18,7 +18,6 @@ import { listed, useRuns } from "@/stores/runs";
  * nothing itself: {@link Runs} follows the runs, so a change to them
  * redraws that and not the page. */
 export function Playthroughs() {
-  // biome-ignore lint/plugin: the header button and the empty state both open the dialog, and the dialog closes itself.
   const [creating, setCreating] = useState(false);
 
   return (

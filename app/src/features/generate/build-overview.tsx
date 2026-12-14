@@ -16,9 +16,7 @@ import { useDraft } from "@/stores/draft";
  * since. Started, nothing can change, so the tiles open in place and can
  * be searched. */
 export function BuildOverview({ row }: { row: RunRow }) {
-  // biome-ignore lint/plugin: the search box writes the query and the tiles read it.
   const [query, setQuery] = useState("");
-  // biome-ignore lint/plugin: the switch writes it and the tiles read it.
   const [defaults, setDefaults] = useState(false);
 
   const started = row.state === "started";

@@ -41,7 +41,6 @@ function Input({
   ...props
 }: InputProps) {
   const own = React.useRef<HTMLInputElement | null>(null);
-  // biome-ignore lint/plugin/subscriptionLands: the field's change writes it and the × beside it reads it
   const [typed, setTyped] = React.useState(Boolean(props.defaultValue));
   const clears = clearable && TEXT.has(type);
   const field = (

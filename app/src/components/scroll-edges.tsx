@@ -71,7 +71,6 @@ interface EdgeButtonsProps {
 /** The buttons on the edges with more past them. It measures the scroller
  * as it scrolls, so what's past an edge draws only these. */
 function EdgeButtons({ scroller, marks }: EdgeButtonsProps) {
-  // biome-ignore lint/plugin/subscriptionLands: one measure writes both sides, and each button reads its own
   const [edges, setEdges] = useState<{ left: Edge; right: Edge }>({
     left: null,
     right: null,

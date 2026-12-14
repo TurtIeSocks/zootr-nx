@@ -30,7 +30,6 @@ interface FlagRowProps {
 export function FlagRow({ row }: FlagRowProps) {
   const reset = useRequestState();
 
-  // biome-ignore lint/plugin: the toggle in the row writes it and the elements under the row read it, siblings that meet here
   const [open, setOpenRow] = useState(false);
 
   const array = isArray(row.kind);

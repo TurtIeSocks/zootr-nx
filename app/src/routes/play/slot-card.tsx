@@ -23,7 +23,6 @@ export function SlotCard({ row }: { row: RunRow }) {
 
   // biome-ignore lint/plugin: the replace handler writes it and the line under the drop zone reads it.
   const [error, setError] = useState<string>();
-  // biome-ignore lint/plugin: the header's save button writes it and the line at the foot reads it.
   const [apworldError, setApworldError] = useState<string>();
   // A drop turned away shows its reason while it still holds.
   const [refused, setRefused] = useState(false);

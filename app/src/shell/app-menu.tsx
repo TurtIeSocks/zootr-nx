@@ -20,7 +20,6 @@ import { useUpdate } from "@/stores/update";
 /** The wordmark as the app's menu: updates and what's new, the theme, a
  * bug report and the source. A ready update dots it. */
 export function AppMenu() {
-  // biome-ignore lint/plugin/subscriptionLands: the menu's item opens it and the dialog beside the menu shows it
   const [changelog, setChangelog] = useState(false);
 
   return (

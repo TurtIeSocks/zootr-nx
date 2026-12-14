@@ -35,9 +35,7 @@ export function SlotList({ rows }: SlotListProps) {
 
   // What was asked outlives the dialog's closing, so it reads the same
   // while it fades out.
-  // biome-ignore lint/plugin: a slot's pick writes it and the dialog reads it, siblings that meet here
   const [asking, setAsking] = useState<Asking>();
-  // biome-ignore lint/plugin: a slot's pick opens it, and the dialog it opens reads it, siblings that meet here
   const [open, setOpen] = useState(false);
 
   if (rows.length === 0) {

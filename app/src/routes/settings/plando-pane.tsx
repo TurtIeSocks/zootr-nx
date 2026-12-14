@@ -131,9 +131,7 @@ function AddRow() {
   const { options, loading } = use(PlandoOptionsContext);
   const store = useSaveDraft();
 
-  // biome-ignore lint/plugin: the check field writes it and the pin button and the hint read it, siblings under this one
   const [check, setCheck] = useState("");
-  // biome-ignore lint/plugin: the item field writes it and the pin button and the hint read it, siblings under this one
   const [item, setItem] = useState("");
 
   const reading = loading && !options;

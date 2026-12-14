@@ -99,7 +99,6 @@ const TONES = {
 
 /** One line under a mod's hairline: an icon, the words, and an action. */
 function Note({ icon: Icon, tone, action, on, pieces, children }: NoteProps) {
-  // biome-ignore lint/plugin: the action writes it and the list of pieces below reads it, siblings under this one
   const [shown, setShown] = useState(false);
 
   const toggles = pieces !== undefined;

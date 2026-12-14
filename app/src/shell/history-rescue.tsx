@@ -17,7 +17,6 @@ const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;
  * one is out, its folder, or setting it aside for a new one. Shown in
  * place of the app, which can't start without it. */
 export function HistoryRescue({ error }: { error: string }) {
-  // biome-ignore lint/plugin/subscriptionLands: the buttons write it and the error under them reads it
   const [failed, setFailed] = useState<string | null>(null);
 
   const act = (f: () => Promise<unknown>) => () => {

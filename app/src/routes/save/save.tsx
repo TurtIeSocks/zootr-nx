@@ -11,10 +11,8 @@ import { SlotsLoader } from "@/routes/save/slots-loader";
 
 /** A save slot's items, status and flags, edited and saved at once. */
 export function Save() {
-  // biome-ignore lint/plugin: the save bar writes it through a reload, and the slots and the tabs both read it, siblings that meet here
   const [version, setVersion] = useState(0);
 
-  // biome-ignore lint/plugin: the save bar writes it when a save lands, and the note above the tabs reads it, siblings that meet here
   const [done, setDone] = useState<SaveEdit>();
 
   const reload = () => setVersion((v) => v + 1);

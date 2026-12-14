@@ -24,7 +24,6 @@ export function TexturePane({ palette, saved, tag }: TexturePaneProps) {
   /** The divider, as a percent from the left: vanilla shows left of it,
    * the pick right of it. At 0 the pick fills the frame. The shots read it
    * and the slider writes it, so it lives above both. */
-  // biome-ignore lint/plugin: the shots and the slider beside them both read and write the divider
   const [wipe, setWipe] = useState(0);
 
   return (

@@ -79,7 +79,6 @@ function Choice({ icon: Icon, heading, text, onClick }: ChoiceProps) {
 function Choices({ setWhere }: Pick<WhereStepProps, "setWhere">) {
   const { run } = useRequest();
 
-  // biome-ignore lint/plugin/subscriptionLands: the choice opens it and the dialog shows it; they are siblings, so the state lives in the fragment above them.
   const [importing, setImporting] = useState(false);
 
   const fill = (target: Target, note = "") =>
