@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect } from "react";
 import type { Cell, SlotRow, Stat } from "@/bindings";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Tip } from "@/components/tip";
@@ -9,6 +9,7 @@ import { errorParts } from "@/lib/api";
 import { ago, count } from "@/lib/format";
 import { pickSlot, usePendingCount } from "@/lib/save/tabs";
 import { cn } from "@/lib/utils";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** A stone or medallion's side in pixels, about a line of text tall. */
@@ -20,23 +21,19 @@ interface SlotListProps {
   rows: SlotRow[];
 }
 
-/** A switch waiting on Discard: the slot asked for, the one it leaves,
- * and how many changes it drops. */
-interface Asking {
-  to: SlotRow;
-  from: number | null;
-  n: number;
-}
-
 /** The slots, one row each with what's in it. Picking another with edits
  * pending asks first. */
 export function SlotList({ rows }: SlotListProps) {
   const pending = usePendingCount();
 
-  // What was asked outlives the dialog's closing, so it reads the same
-  // while it fades out.
-  const [asking, setAsking] = useState<Asking>();
-  const [open, setOpen] = useState(false);
+  // The question goes with the list.
+  useEffect(
+    () => () => {
+      useShell.setPath("pages.save.asking", undefined);
+      useShell.setPath("pages.save.open", undefined);
+    },
+    [],
+  );
 
   if (rows.length === 0) {
     return (
@@ -48,8 +45,8 @@ export function SlotList({ rows }: SlotListProps) {
     const slot = useUi.getState().save.slot;
     if (row.slot === slot || pending === 0)
       return pickSlot(row.slot, row.stamp);
-    setAsking({ to: row, from: slot, n: pending });
-    setOpen(true);
+    useShell.setPath("pages.save.asking", { to: row, from: slot, n: pending });
+    useShell.setPath("pages.save.open", true);
   };
   const continues = rows.find((r) => r.continues);
 
@@ -61,28 +58,48 @@ export function SlotList({ rows }: SlotListProps) {
         ))}
       </div>
       {continues && <ContinueNote slot={continues.slot} />}
-      <BasicDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={`Discard ${count(asking?.n ?? 0, "change")}?`}
-        description={
-          <>
-            They're for slot {asking?.from}. Switching to slot {asking?.to.slot}{" "}
-            drops them.
-          </>
-        }
-      >
-        <CancelFooter cancel="Keep Editing">
-          <Button
-            onClick={() => {
-              if (asking) pickSlot(asking.to.slot, asking.to.stamp);
-              setOpen(false);
-            }}
-          >
-            Discard and Switch
-          </Button>
-        </CancelFooter>
-      </BasicDialog>
+      <DiscardDialog />
+    </>
+  );
+}
+
+/** Asks before a switch drops the pending changes. Subscribes to whether it
+ * shows and to how many changes it drops. What was asked outlives the
+ * dialog's closing, so it reads the same while it fades out. */
+function DiscardDialog() {
+  const open = useShell((s) => s.pages?.save?.open ?? false);
+  const n = useShell((s) => s.pages?.save?.asking?.n ?? 0);
+
+  return (
+    <BasicDialog
+      open={open}
+      onClose={() => useShell.setPath("pages.save.open", false)}
+      title={`Discard ${count(n, "change")}?`}
+      description={<DiscardWhy />}
+    >
+      <CancelFooter cancel="Keep Editing">
+        <Button
+          onClick={() => {
+            const asking = useShell.getState().pages?.save?.asking;
+            if (asking) pickSlot(asking.to.slot, asking.to.stamp);
+            useShell.setPath("pages.save.open", false);
+          }}
+        >
+          Discard and Switch
+        </Button>
+      </CancelFooter>
+    </BasicDialog>
+  );
+}
+
+/** Says which slots the switch is between. Subscribes to them. */
+function DiscardWhy() {
+  const from = useShell((s) => s.pages?.save?.asking?.from);
+  const to = useShell((s) => s.pages?.save?.asking?.to.slot);
+
+  return (
+    <>
+      They're for slot {from}. Switching to slot {to} drops them.
     </>
   );
 }

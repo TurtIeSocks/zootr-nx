@@ -18,9 +18,9 @@ vi.mock("@/routes/save/slot-tabs", async (original) => {
   const real = await original<typeof import("@/routes/save/slot-tabs")>();
   return {
     ...real,
-    SlotTabs: (props: Parameters<typeof real.SlotTabs>[0]) => {
+    SlotTabs: () => {
       host.draws++;
-      return real.SlotTabs(props);
+      return real.SlotTabs();
     },
   };
 });

@@ -1,0 +1,68 @@
+import { Moon, Sun } from "lucide-react";
+import { GLASS } from "@/features/map-view/glass";
+import { useClock } from "@/features/map-view/use-clock";
+import { hhmm, isDay } from "@/lib/clock";
+import { cn } from "@/lib/utils";
+import type { MapPlace } from "@/stores/moments-pages";
+import { useShell } from "@/stores/shell";
+
+/** Props for {@link MapFoot}. */
+interface MapFootProps {
+  place: MapPlace;
+  /** What the map says about its art, by the level and the pause map. */
+  note: string | null;
+  /** How many pictures the level has. */
+  pictures: number;
+  clock?: boolean;
+}
+
+/** The map's bottom edge: the game's clock and a note about its art, which
+ * says so too when every picture failed to load. Subscribes to whether
+ * they did. */
+export function MapFoot({ place, note, pictures, clock }: MapFootProps) {
+  const failed = useShell((s) => {
+    const missing = s.pages?.mapView?.[place]?.missing?.length ?? 0;
+    return missing > 0 && missing === pictures;
+  });
+
+  const said = note ?? (failed ? "No map art" : null);
+
+  if (!clock && !said) return null;
+
+  return (
+    <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
+      {clock && <Clock />}
+      {said && (
+        <p
+          className={cn(GLASS, "rounded-full px-3 py-1 text-ink-muted text-xs")}
+        >
+          {said}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** What the game's clock reads, asked again every second: nothing with
+ * no game to read. Only this re-renders as it ticks. */
+function Clock() {
+  const clock = useClock();
+
+  if (!clock) return null;
+
+  return (
+    <span
+      className={cn(
+        GLASS,
+        "type-mono flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium",
+      )}
+    >
+      {isDay(clock.hour) ? (
+        <Sun aria-hidden className="size-4 shrink-0" />
+      ) : (
+        <Moon aria-hidden className="size-4 shrink-0" />
+      )}
+      {hhmm(clock)}
+    </span>
+  );
+}

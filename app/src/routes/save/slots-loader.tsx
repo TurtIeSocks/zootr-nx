@@ -7,21 +7,18 @@ import { useLoad } from "@/lib/use-load";
 import { Loading } from "@/routes/save/loading";
 import { SlotList } from "@/routes/save/slot-list";
 import { useRoute } from "@/stores/route";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 const loadSlots = ({ run }: { version: number; run: string | null }) =>
   call(commands.saveSlots(run));
 
-/** Props for {@link SlotsLoader}. */
-interface SlotsLoaderProps {
-  /** Reads the slots again when it changes. */
-  version: number;
-}
-
-/** Reads the slots of the open run's save, again when `version` moves,
- * and shows them in a card. Subscribes to the open run. */
-export function SlotsLoader({ version }: SlotsLoaderProps) {
+/** Reads the slots of the open run's save, again when the page's version
+ * moves, and shows them in a card. Subscribes to the open run and the
+ * version. */
+export function SlotsLoader() {
   const run = useRoute((s) => s.run);
+  const version = useShell((s) => s.pages?.save?.version ?? 0);
 
   const key = useMemo(() => ({ version, run }), [version, run]);
 

@@ -3,26 +3,20 @@ import { Segmented } from "@/components/ui/segmented";
 import { GameDump } from "@/features/targets";
 import { useConfig } from "@/stores/config";
 import { useNoDump } from "@/stores/seeds";
+import { useSetup } from "@/stores/setup";
 
 const ANSWERS = [
   { id: "yes", label: "Yes" },
   { id: "no", label: "No" },
 ] as const;
 
-/** Props for {@link DumpFields}. */
-interface DumpFieldsProps {
-  /** Whether to draw the game's own icons from the dump. */
-  icons: boolean;
-  onIcons: (on: boolean) => void;
-}
-
 /** The game dump, and once it's ready, whether the app uses the game's own
  * icons from it. */
-export function DumpFields({ icons, onIcons }: DumpFieldsProps) {
+export function DumpFields() {
   return (
     <div className="grid gap-4 px-4 pt-2 pb-4">
       <KeyedDump />
-      <IconsQuestion icons={icons} onIcons={onIcons} />
+      <IconsQuestion />
     </div>
   );
 }
@@ -36,9 +30,11 @@ function KeyedDump() {
 }
 
 /** Whether to use the game's own icons, asked once the dump is ready.
- * Subscribes to the dump and whether it's missing. */
-function IconsQuestion({ icons, onIcons }: DumpFieldsProps) {
+ * Subscribes to the dump, whether it's missing, and the answer. */
+function IconsQuestion() {
   const game = useConfig((s) => s.config.game);
+
+  const [icons, setIcons] = useSetup.usePath("icons");
 
   const noDump = useNoDump();
 
@@ -53,7 +49,7 @@ function IconsQuestion({ icons, onIcons }: DumpFieldsProps) {
         aria-label="Game icons"
         options={ANSWERS}
         value={icons ? "yes" : "no"}
-        onValueChange={(a) => onIcons(a === "yes")}
+        onValueChange={(a) => setIcons(a === "yes")}
       />
     </Field>
   );

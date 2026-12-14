@@ -9,6 +9,7 @@ import { useRoute } from "@/stores/route";
 export function ItemsTab({ view }: { view: ItemsView }) {
   return (
     <ItemsEditor
+      place="save"
       view={view}
       onClick={clickCell}
       onStatus={(edit) => stage([edit])}

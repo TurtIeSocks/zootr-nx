@@ -63,7 +63,7 @@ interface SeedTimelineProps {
 /** Seed `id`'s timeline, loaded again as the installed seed's checks and
  * area loads move. */
 function SeedTimeline({ id, live }: SeedTimelineProps) {
-  // biome-ignore lint/plugin: the bar's summary and the page's body both read this one load, siblings that meet here
+  // biome-ignore lint/plugin/subscriptionLands: the bar's summary and the page's body both read this one load, siblings that meet here
   const loaded = useTimeline(id, live);
 
   return (

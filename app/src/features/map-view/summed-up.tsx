@@ -1,12 +1,13 @@
-import { useState } from "react";
-import { commands, type DevSets, type SetItem } from "@/bindings";
-import { GhostButton } from "@/components/buttons/ghost";
+import { useEffect } from "react";
+import { commands, type DevSets } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { seedName, unkey } from "@/features/map-view/seed-name";
-import { SHOWN } from "@/features/map-view/summed-shown";
+import { SummedMore } from "@/features/map-view/summed-more";
+import { SummedSets } from "@/features/map-view/summed-sets";
 import { call } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import { useChecks } from "@/stores/checks";
+import { useShell } from "@/stores/shell";
 
 /** Reads a check's sets, by `hash@version@seed`: new logic, or another
  * run's seed, reads them again. */
@@ -14,10 +15,6 @@ const loadSets = async (key: string): Promise<DevSets> => {
   const [hash, seed] = unkey(key);
   return call(commands.devCheckSets(hash, seed));
 };
-
-/** A set's items, each once with its copies. */
-const itemsOf = (set: SetItem[]) =>
-  set.map((i) => (i.count > 1 ? `${i.name} ×${i.count}` : i.name));
 
 /** Step 5: the item sets that get the check, area, room and check
  * together, cheapest first, and whether the run's seed has it in logic.
@@ -27,7 +24,8 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
 
   const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
 
-  const [all, setAll] = useState(false);
+  // Every set shows again only for the next card.
+  useEffect(() => () => useShell.setPath("pages.summedUp.all", undefined), []);
 
   if (loaded.status === "loading")
     return <p className="text-ink-faint text-xs">Summing up…</p>;
@@ -56,35 +54,8 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
           Nothing: what Link starts with gets it.
         </p>
       )}
-      {!free && sets.sets.length > 0 && (
-        <ol className="mt-1 list-decimal pl-5 text-xs">
-          {(all ? sets.sets : sets.sets.slice(0, SHOWN)).map((set) => {
-            const items = itemsOf(set);
-            return (
-              <li key={items.join(" ")} className="mt-0.5">
-                {items.map((item) => (
-                  <span
-                    key={item}
-                    className="font-medium text-ink after:px-1.5 after:font-normal after:text-ink-faint after:content-['·'] last:after:content-none"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {sets.sets.length > SHOWN && (
-        <GhostButton className="mt-0.5 -ml-2" onClick={() => setAll(!all)}>
-          {all ? "Show fewer" : `Show all ${sets.sets.length}`}
-        </GhostButton>
-      )}
-      {sets.capped && (all || sets.sets.length <= SHOWN) && (
-        <p className="mt-0.5 text-ink-muted text-xs">
-          The search keeps {sets.sets.length} sets a step: there may be more.
-        </p>
-      )}
+      {!free && sets.sets.length > 0 && <SummedSets sets={sets.sets} />}
+      <SummedMore sets={sets} />
       <p className="mt-1 text-[11px] text-ink-faint">
         The cheapest sets the search found, not a proven minimum.{" "}
         {sets.seed
