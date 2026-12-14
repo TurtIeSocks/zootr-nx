@@ -52,26 +52,32 @@ interface ScopedProps {
  * run the page is read-only: its rows stay readable, their controls dim
  * and go inert. */
 function Scoped({ editable, children }: ScopedProps) {
+  return (
+    <>
+      <ScopeBanner editable={editable} />
+      <LockedRows editable={editable}>{children}</LockedRows>
+    </>
+  );
+}
+
+/** The page's rows, inert and dimmed in a started run unless the pane stays
+ * editable. Subscribes to whether the run has started. */
+function LockedRows({ editable, children }: ScopedProps) {
   const run = useRoute((s) => s.run);
   const locked = useRuns(
     (s) => s.rows.find((r) => r.run.id === run)?.state === "started",
   );
 
-  return (
-    <>
-      <ScopeBanner editable={editable} />
-      {locked && !editable ? (
-        <div
-          data-testid="locked-rows"
-          inert
-          className="flex flex-col gap-5 [&_button]:opacity-55 [&_input]:opacity-55 [&_[role=switch]]:opacity-55 [&_[role=combobox]]:opacity-55"
-        >
-          {children}
-        </div>
-      ) : (
-        children
-      )}
-    </>
+  return locked && !editable ? (
+    <div
+      data-testid="locked-rows"
+      inert
+      className="flex flex-col gap-5 [&_button]:opacity-55 [&_input]:opacity-55 [&_[role=switch]]:opacity-55 [&_[role=combobox]]:opacity-55"
+    >
+      {children}
+    </div>
+  ) : (
+    children
   );
 }
 

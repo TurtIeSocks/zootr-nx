@@ -20,8 +20,32 @@ const sortKey = (check?: PlandoCheck) =>
   check ? `${check.area}\n${check.place}` : "\uffff";
 
 /** What the plando pins, by area then check. A check these settings don't
- * deal says so. Subscribes to the draft's pins. */
+ * deal says so. */
 export function Placements() {
+  return (
+    <section className="border-line border-t">
+      <PinnedHeader />
+      <PinnedBody />
+    </section>
+  );
+}
+
+/** The pins' title and how many there are. Subscribes to the draft's
+ * pins. */
+function PinnedHeader() {
+  const plando = useDraft((s) => s.config.place);
+
+  return (
+    <CardHeader
+      title="Pinned"
+      meta={count(Object.keys(plando).length, "check")}
+    />
+  );
+}
+
+/** The pins as a table, or that there are none. Subscribes to the draft's
+ * pins. */
+function PinnedBody() {
   const plando = useDraft((s) => s.config.place);
   const { options } = use(PlandoOptionsContext);
 
@@ -35,41 +59,36 @@ export function Placements() {
     }))
     .sort((a, b) => sortKey(a.check).localeCompare(sortKey(b.check)));
 
-  return (
-    <section className="border-line border-t">
-      <CardHeader title="Pinned" meta={count(rows.length, "check")} />
-      {rows.length === 0 ? (
-        <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
-      ) : (
-        <DataTable
-          inset={4}
-          bodyClassName="[&_tr:last-child_td]:border-b-0"
-          head={
-            <>
-              <th>Area</th>
-              <th>Check</th>
-              <th>Vanilla</th>
-              <th>Pinned</th>
-              <th>
-                <span className="sr-only">Remove</span>
-              </th>
-            </>
-          }
-        >
-          {rows.map(({ hash, check, item }) => (
-            <tr key={hash} className="hover:bg-surface-hover">
-              <td>{check?.area ?? "—"}</td>
-              <CheckCell hash={hash} check={check} read={!!options} />
-              <td className="text-ink-muted">{check?.vanilla ?? "—"}</td>
-              <td className="font-medium">{item}</td>
-              <td className="w-px">
-                <RemovePin hash={hash} label={check?.place ?? hash} />
-              </td>
-            </tr>
-          ))}
-        </DataTable>
-      )}
-    </section>
+  return rows.length === 0 ? (
+    <CardNote>Nothing pinned yet. Generate shuffles every check.</CardNote>
+  ) : (
+    <DataTable
+      inset={4}
+      bodyClassName="[&_tr:last-child_td]:border-b-0"
+      head={
+        <>
+          <th>Area</th>
+          <th>Check</th>
+          <th>Vanilla</th>
+          <th>Pinned</th>
+          <th>
+            <span className="sr-only">Remove</span>
+          </th>
+        </>
+      }
+    >
+      {rows.map(({ hash, check, item }) => (
+        <tr key={hash} className="hover:bg-surface-hover">
+          <td>{check?.area ?? "—"}</td>
+          <CheckCell hash={hash} check={check} read={!!options} />
+          <td className="text-ink-muted">{check?.vanilla ?? "—"}</td>
+          <td className="font-medium">{item}</td>
+          <td className="w-px">
+            <RemovePin hash={hash} label={check?.place ?? hash} />
+          </td>
+        </tr>
+      ))}
+    </DataTable>
   );
 }
 

@@ -55,6 +55,7 @@ export function PlandoDrawer({
   stamp,
   onStamp,
 }: PlandoDrawerProps) {
+  // biome-ignore lint/plugin: the search box writes it and the groups below it read it, siblings under this one
   const [query, setQuery] = useState("");
 
   const picked = items.find((i) => i.actor === stamp);

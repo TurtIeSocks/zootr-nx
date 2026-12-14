@@ -18,6 +18,7 @@ interface PinItemProps {
 export function PinItem({ check, current, options }: PinItemProps) {
   const store = useSaveDraft();
 
+  // biome-ignore lint/plugin: the field writes it and the pin button and the hint read it, siblings under this one
   const [item, setItem] = useState(current ?? "");
 
   const items = useMemo(() => itemLabels(options.items), [options]);
