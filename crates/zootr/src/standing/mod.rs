@@ -11,13 +11,13 @@ use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
-use crate::logic::{Fewest, Source, World};
+use crate::logic::{Fewest, Gives, Source, World};
 use crate::rules::vocab;
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
 use crate::world::Era;
-use ounce_formats::Romfs;
+use ounce_formats::{Romfs, murmur3};
 
 mod details;
 mod events;
@@ -188,6 +188,16 @@ impl Standing {
             .collect()
     }
 
+    /// The items owned once got (by their `IsGet`, never a count the game
+    /// spends) that Link doesn't hold in `have`.
+    fn unheld(&self, have: &Have) -> HashSet<String> {
+        (self.keys.iter())
+            .filter(|(a, k)| *k == murmur3(format!("IsGet.{a}").as_bytes()))
+            .filter(|(a, _)| !have.items.contains_key(a))
+            .map(|(a, _)| a.clone())
+            .collect()
+    }
+
     /// Asks logic again for what Link holds now: the start's items, what
     /// the `checked` spots held, and the save. Returns each spot whose
     /// status changed since the last time.
@@ -201,8 +211,15 @@ impl Standing {
         // event the save says is done. An event not done yet is held back
         // even where Link could go and do it: it's still to do.
         let undone = self.undone();
-        let keep = |s: &Source| !undone.contains(&s.item);
         let mut have = self.have(start, spots, checked);
+        // An item no check shuffles waits where the game gives it, as an
+        // event does: Link holds it once the save says so, not once he
+        // can walk up to it.
+        let unheld = self.unheld(&have);
+        let held_back = |s: &Source| {
+            undone.contains(&s.item) || (s.gives == Gives::Item && unheld.contains(&s.item))
+        };
+        let keep = |s: &Source| !held_back(s);
         for e in self.events.iter().filter(|e| !undone.contains(&e.item)) {
             have.items.entry(e.item.clone()).or_insert(1);
         }
@@ -225,8 +242,7 @@ impl Standing {
         for spot in spots.iter().filter(open) {
             *pool.entry(&spot.item).or_default() += 1;
         }
-        let withheld = |s: &Source| undone.contains(&s.item);
-        self.needs = (self.fewest).count_in(&self.world, &self.have, &pool, &withheld);
+        self.needs = (self.fewest).count_in(&self.world, &self.have, &pool, &held_back);
         let mut changed = vec![];
         for spot in spots {
             let status = self.status(spot.hash, checked.contains(&spot.hash));
@@ -400,6 +416,19 @@ mod tests {
         }
     }
 
+    /// The Kokiri Sword and the Deku Shield, as test seeds start: with the
+    /// forest shut, the Deku Tree wants both.
+    fn kit() -> [Held; 2] {
+        let shield = crate::known::actor::T_BOX_SHIELD_DEKU.get().into();
+        [
+            sword(),
+            Held {
+                item: shield,
+                ..sword()
+            },
+        ]
+    }
+
     #[test]
     fn an_area_out_of_reach_is_listed_by_its_map_and_age() {
         let Some(mut s) = standing(&Settings::default(), &[]) else {
@@ -519,13 +548,35 @@ mod tests {
         assert_eq!(needs(&s, BOWLING), Some(vec![king]));
     }
 
+    /// Gerudo Valley's storms grotto chest: the Song of Storms opens its
+    /// grotto.
+    const GV_STORMS: u64 = 17750686910716887133;
+
+    #[test]
+    fn a_song_not_shuffled_counts_only_once_the_save_holds_it() {
+        // Songs left out of the shuffle stay where the game teaches them,
+        // and Link can reach the windmill: still, he hasn't learned it.
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let storm = crate::known::item::MELODY_STORM_SONG.get();
+        holding_all_but(&mut s, storm);
+        assert_eq!(needs(&s, GV_STORMS), Some(vec![storm.to_owned()]));
+        let details = s.details(GV_STORMS);
+        let rule = details.steps.last().expect("the check's own rule");
+        assert!(!rule.met, "{rule:?}");
+        // Learned at the windmill: the save holds it.
+        holding_all_but(&mut s, "");
+        assert_eq!(s.status(GV_STORMS, false), CheckStatus::InLogic);
+    }
+
     #[test]
     fn a_check_behind_one_item_needs_that_item() {
         let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
-        s.update(&[sword()], &[], &BTreeSet::new());
+        s.update(&kit(), &[], &BTreeSet::new());
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert_eq!(
             needs(&s, DEKU_BASEMENT_GS),
@@ -546,7 +597,7 @@ mod tests {
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
-        s.update(&[sword()], &[], &BTreeSet::new());
+        s.update(&kit(), &[], &BTreeSet::new());
         let mut items = needs(&s, DEKU_GOHMA_GS).expect("Needs");
         items.sort();
         let bombs = crate::known::item::BOMB_BAG_SMALL.get();
@@ -735,7 +786,7 @@ mod tests {
         };
         let held = word_items(&s, &swim, "swim");
         let third = word_items(&s, &swim, "deku-tree-3f");
-        s.update(&[sword()], &[], &BTreeSet::new());
+        s.update(&kit(), &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
         assert!(
             lacks.len() == 2
