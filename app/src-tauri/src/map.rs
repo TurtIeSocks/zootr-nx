@@ -156,6 +156,11 @@ impl Maps {
         Ok((dump.areas.clone(), dump.regions.clone()))
     }
 
+    /// Map `map`'s floors by height, when it's a dungeon's or has a plan.
+    pub(crate) fn heights(&self, app: &AppHandle, map: &str) -> anyhow::Result<Option<Floors>> {
+        Ok(self.dump(app)?.heights.get(map).cloned())
+    }
+
     /// Reads the dump's map and plando pins ahead of the first look.
     pub(crate) fn warm(&self, app: &AppHandle) -> anyhow::Result<()> {
         self.plando(app).map(drop)

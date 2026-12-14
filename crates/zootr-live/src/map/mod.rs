@@ -4,6 +4,7 @@
 
 pub use zootr::map::*;
 
+pub mod outlines;
 pub mod plan;
 pub mod rooms;
 pub mod sketch;

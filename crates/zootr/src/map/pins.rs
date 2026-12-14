@@ -207,7 +207,7 @@ fn named_floor(name: &str) -> Option<String> {
 
 /// A dungeon map's floors, lowest first, each with its ground height, and
 /// each room's lowest and highest floor.
-#[derive(Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Floors {
     grounds: Vec<(i32, f32)>,
     rooms: HashMap<i32, (i32, i32)>,

@@ -378,6 +378,27 @@ export const commands = {
 	/**  Every part of the map a warp lands in, for the logic dev mode reads. */
 	devMapParts: () => typedError<MapPart[], string>(__TAURI_INVOKE("dev_map_parts")),
 	/**
+	 *  Map `map`'s parts outlined, and its small-key doors, for the logic dev
+	 *  mode reads: worked out once for each version of it.
+	 */
+	devMapOutlines: (map: string) => typedError<RoomOutlines, string>(__TAURI_INVOKE("dev_map_outlines", { map })),
+	/**
+	 *  Map `map`'s rooms' parts and the links between them, from the logic
+	 *  dev mode reads.
+	 */
+	devMapRooms: (map: string) => typedError<DevRooms, string>(__TAURI_INVOKE("dev_map_rooms", { map })),
+	/**
+	 *  Writes one change to every check of `checks`: each of `needs`, `why`
+	 *  and `part` given is set, all or nothing.
+	 */
+	devSetChecks: (checks: CheckAt[], needs: string | null, why: string | null, part: string | null) => typedError<null, string>(__TAURI_INVOKE("dev_set_checks", { checks, needs, why, part })),
+	/**
+	 *  Sets the need of the link `from` the room at `leaf` to room `to`'s
+	 *  part `to_part` by `via`: in its entry of yours, or a new one over the
+	 *  derived link.
+	 */
+	devSetLink: (leaf: string, from: string, to: number, toPart: string, via: string, needs: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_link", { leaf, from, to, toPart, via, needs })),
+	/**
 	 *  Teleport Link to `place`, then beside the placement `beside` on its
 	 *  `spot` when one is given: a warp to a map's part. Says what the game did.
 	 */
@@ -754,6 +775,12 @@ export type Change = {
 	change: string,
 };
 
+/**  A check the Selection card changes: its room's leaf and its hash. */
+export type CheckAt = {
+	leaf: string,
+	hash: string,
+};
+
 /**  What holds a check, as the map draws it. */
 export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "hive" | "cow" | "scrub" | "shop" | 
 /**  A heart piece lying in the world. */
@@ -951,6 +978,29 @@ export type DevNear = {
 	check: string | null,
 	distance: number | null,
 	hidden: Hidden,
+};
+
+/**  One part of a room on a map, as the layer's card shows it. */
+export type DevRoom = {
+	room: number,
+	/**  Its key, `a` for the room's main part. */
+	part: string,
+	/**  Its leaf's folder under the data root, which its edits write in. */
+	leaf: string,
+	/**  The room's name: a dungeon room's, or its map's. */
+	name: string,
+	/**  Its checks, by hash. */
+	checks: string[],
+	/**  What its key rules need, each with the age it holds at, if one. */
+	keys: string[],
+	/**  Its place's derived files drive logic. */
+	live: boolean,
+};
+
+/**  A map's parts and every room link between them. */
+export type DevRooms = {
+	rooms: DevRoom[],
+	links: LinkLine[],
 };
 
 /**  A check's "Summed up". */
@@ -1490,6 +1540,14 @@ export type ItemsView = {
 	bars: string[],
 };
 
+/**  A small-key door, where its chain locks stand. */
+export type KeyDoor = {
+	/**  The door's id, as a link's `lock:` word names it. */
+	id: string,
+	at: [(number | null), (number | null), (number | null)],
+	floor: string | null,
+};
+
 export type Kind = { type: "toggle"; default: boolean } | 
 /**  One of `options`, saved by id. */
 { type: "choice"; default: string; options: Choice[]; 
@@ -1570,6 +1628,8 @@ export type LinkLine = {
 	line: RuleLine,
 	/**  The leaf of the room it leaves from. */
 	leaf: string,
+	/**  The room it leaves from. */
+	from_room: number,
 	/**  The part it leaves from, `a` for the main one. */
 	from: string,
 	to: number,
@@ -2162,6 +2222,31 @@ export type RoomHintsEvent = {
 	seed: number,
 	hints: RoomHint[],
 	elsewhere: Elsewhere[],
+};
+
+/**  What the Rooms layer draws of a map. */
+export type RoomOutlines = {
+	shapes: RoomShape[],
+	doors: KeyDoor[],
+};
+
+/**  One part's floor on one floor of its map. */
+export type RoomShape = {
+	room: number,
+	/**  The part's key, as a room file writes it (`a`, `t`). */
+	part: string,
+	/**
+	 *  The floor it stands on, as pins name it (`1F`, `B1`). None off a
+	 *  dungeon.
+	 */
+	floor: string | null,
+	/**
+	 *  Its outline: rings of `[x, z]` points, a closed ring's last point
+	 *  its first's neighbour.
+	 */
+	rings: (([(number | null), (number | null)])[])[],
+	/**  Where its label goes: its most central face's middle. */
+	label: [(number | null), (number | null), (number | null)],
 };
 
 /**  An item Link gets outside the shuffle, in the round that collects it. */

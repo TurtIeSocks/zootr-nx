@@ -1,0 +1,262 @@
+//! The map's Rooms layer's edits (map rooms layer spec): a link's need,
+//! and one change to many checks, each written as entries of yours line by
+//! line, so comments and order stay. Nothing is written unless every rule
+//! and room file still loads with all of it.
+
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result, ensure};
+
+use super::write::{append, fresh, link_over};
+use super::{Key, MAIN, Room, Via, pins, tree};
+use crate::rules::set::{block, file_at, quote, set_at, set_in, write_checked};
+use crate::rules::{Book, data};
+
+/// A link of the room at `leaf`, as the room's files key it.
+pub struct LinkAt<'a> {
+    pub leaf: &'a str,
+    pub from: Key,
+    pub to: u32,
+    pub to_part: Key,
+    pub via: Via,
+}
+
+/// One change to many checks: each field given is set, the rest kept.
+#[derive(Clone, Debug, Default)]
+pub struct CheckEdit {
+    pub needs: Option<String>,
+    pub why: Option<String>,
+    /// The part of its room to move it to.
+    pub part: Option<Key>,
+}
+
+/// The room at `leaf` in `book`.
+fn room_at<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
+    (book.rooms.iter())
+        .find(|r| r.leaf == leaf)
+        .with_context(|| format!("{leaf} is no room's leaf"))
+}
+
+/// Sets link `at`'s need: in its entry of yours where it has one, else in
+/// a new entry over the derived link, its why the derived one's, with no
+/// evidence (a guess). Returns the file written.
+pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
+    let mut files = data::read(dir)?;
+    let book = Book::from_tree(&data::pairs(&files))?;
+    let room = room_at(&book, at.leaf)?;
+    let key = (at.from, at.to, at.to_part, at.via);
+    let link = (room.file.link.iter())
+        .find(|l| (l.from, l.to, l.to_part, l.via) == key)
+        .with_context(|| {
+            let via = at.via.word();
+            format!(
+                "{} has no link to {}{} by {via}",
+                at.leaf, at.to, at.to_part
+            )
+        })?;
+    if link.origin.path.ends_with(tree::DERIVED) {
+        let (path, _) = link_over(
+            dir,
+            at.leaf,
+            at.from,
+            at.to,
+            at.to_part,
+            at.via,
+            Some(needs),
+        )?;
+        return Ok(path);
+    }
+    let i = set_at(
+        &mut files,
+        &link.origin,
+        "[[link]]",
+        vec![("needs", quote(needs))],
+    )?;
+    Ok(write_checked(dir, &files, &[i])?.remove(0))
+}
+
+/// Writes `edit` into each of `checks` (its room's leaf, its hash): into
+/// its entry of yours where it has one, else into a new entry over the
+/// derived check, which keeps the derived need and why `edit` doesn't set
+/// (with no evidence, a guess). A check moved off its room's main part
+/// names its new part's spot. All or nothing. Returns the files written.
+pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Result<Vec<PathBuf>> {
+    ensure!(
+        edit.needs.is_some() || edit.why.is_some() || edit.part.is_some(),
+        "nothing to set"
+    );
+    let mut files = data::read(dir)?;
+    let book = Book::from_tree(&data::pairs(&files))?;
+    let mut yours = vec![];
+    let mut fresh_ones = vec![];
+    for (leaf, hash) in checks {
+        let room = room_at(&book, leaf)?;
+        let check = (room.file.check.iter())
+            .find(|c| c.hash == *hash)
+            .with_context(|| format!("{leaf} has no check {hash}"))?;
+        let mut fields = vec![];
+        let kept = |set: &Option<String>, derived: &str| match (set, check.confirmed) {
+            (Some(s), _) => Some(quote(s)),
+            (None, false) => Some(quote(derived)),
+            (None, true) => None,
+        };
+        fields.extend(kept(&edit.needs, &check.needs).map(|n| ("needs", n)));
+        fields.extend(kept(&edit.why, &check.why).map(|w| ("why", w)));
+        if let Some(part) = edit.part {
+            fields.push(("part", quote(&part.to_string())));
+            if part != MAIN {
+                let spot = pins::spot(&book.rooms, room, room.file.room, part)?;
+                fields.push(("part-at", quote(&spot.to_string())));
+            }
+        }
+        match check.confirmed {
+            true => yours.push((check.origin.clone(), fields)),
+            false => fresh_ones.push((format!("{leaf}/checks.toml"), *hash, fields)),
+        }
+    }
+    // An entry gains lines at its end, so each file's are edited last
+    // first: no line an entry still to come starts on moves.
+    yours.sort_by(|(a, _), (b, _)| (&a.path, Reverse(a.line)).cmp(&(&b.path, Reverse(b.line))));
+    let mut changed = BTreeSet::new();
+    for (origin, fields) in yours {
+        changed.insert(set_at(&mut files, &origin, "[[check]]", fields)?);
+    }
+    for (path, hash, fields) in fresh_ones {
+        let i = file_at(&files, &path).unwrap_or_else(|_| {
+            files.push((path.clone(), String::new()));
+            files.len() - 1
+        });
+        let key = format!("hash = {hash}");
+        let text = &files[i].1;
+        files[i].1 = match block(text, "[[check]]", &key) {
+            Some(range) => set_in(text, range, fields),
+            None => {
+                let lines: Vec<String> = std::iter::once(key)
+                    .chain(fields.iter().map(|(k, v)| format!("{k} = {v}")))
+                    .collect();
+                append(fresh(text), "[[check]]", &lines)
+            }
+        };
+        changed.insert(i);
+    }
+    write_checked(dir, &files, &changed.into_iter().collect::<Vec<_>>())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::write::scratch;
+    use super::*;
+
+    /// A live room's leaf and a derived check of it on its main part, and
+    /// one on another part, with that part's key.
+    fn two_checks(book: &Book) -> (String, u64, u64, Key) {
+        (book.rooms.iter())
+            .filter(|r| r.live)
+            .find_map(|r| {
+                let derived = |c: &&super::super::Check| !c.confirmed;
+                let main = (r.file.check.iter())
+                    .filter(derived)
+                    .find(|c| c.part.unwrap_or(MAIN) == MAIN)?;
+                let other = (r.file.check.iter())
+                    .filter(derived)
+                    .find(|c| c.part.is_some_and(|p| p != MAIN))?;
+                Some((r.leaf.clone(), main.hash, other.hash, other.part?))
+            })
+            .expect("a live room with checks on two parts")
+    }
+
+    #[test]
+    fn set_checks_writes_every_check_in_one_go_and_moves_one_to_a_part() {
+        needs_names!();
+        let dir = scratch("set-checks");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, main, other, part) = two_checks(&book);
+        let edit = CheckEdit {
+            needs: Some("hookshot".into()),
+            why: Some("from the ledge".into()),
+            part: Some(part),
+        };
+        let checks = [(leaf.clone(), main), (leaf.clone(), other)];
+        set_checks(&dir, &checks, &edit).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = room_at(&book, &leaf).unwrap();
+        for hash in [main, other] {
+            let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
+            assert!(c.confirmed && c.guess, "{hash}: a guess of yours");
+            assert_eq!(
+                (c.needs.as_str(), c.why.as_str()),
+                ("hookshot", "from the ledge")
+            );
+            assert_eq!(c.part, Some(part));
+        }
+        // Again, now into the entries of yours just written.
+        let edit = CheckEdit {
+            needs: Some("bow".into()),
+            ..Default::default()
+        };
+        set_checks(&dir, &checks, &edit).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = room_at(&book, &leaf).unwrap();
+        for hash in [main, other] {
+            let c = room.file.check.iter().find(|c| c.hash == hash).unwrap();
+            assert_eq!(
+                (c.needs.as_str(), c.why.as_str()),
+                ("bow", "from the ledge")
+            );
+        }
+    }
+
+    #[test]
+    fn set_checks_writes_nothing_when_one_need_doesnt_load() {
+        needs_names!();
+        let dir = scratch("set-checks-bad");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, main, other, _) = two_checks(&book);
+        let before = data::read(&dir).unwrap();
+        let edit = CheckEdit {
+            needs: Some("no-such-word".into()),
+            ..Default::default()
+        };
+        let checks = [(leaf.clone(), main), (leaf, other)];
+        assert!(set_checks(&dir, &checks, &edit).is_err());
+        assert!(data::read(&dir).unwrap() == before, "nothing written");
+    }
+
+    #[test]
+    fn set_link_overrides_a_derived_link_then_edits_its_entry_of_yours() {
+        needs_names!();
+        let dir = scratch("set-link");
+        let book = Book::load_from(&dir).unwrap();
+        let (room, link) = (book.rooms.iter())
+            .filter(|r| r.live)
+            .find_map(|r| {
+                let l = (r.file.link.iter()).find(|l| l.origin.path.ends_with(tree::DERIVED))?;
+                Some((r, l))
+            })
+            .unwrap();
+        let at = LinkAt {
+            leaf: &room.leaf,
+            from: link.from,
+            to: link.to,
+            to_part: link.to_part,
+            via: link.via,
+        };
+        let find = |book: &Book| {
+            let room = room_at(book, at.leaf).unwrap();
+            let key = (at.from, at.to, at.to_part, at.via);
+            (room.file.link.iter())
+                .find(|l| (l.from, l.to, l.to_part, l.via) == key)
+                .unwrap()
+                .clone()
+        };
+        set_link(&dir, &at, "hookshot").unwrap();
+        let mine = find(&Book::load_from(&dir).unwrap());
+        assert!(!mine.origin.path.ends_with(tree::DERIVED));
+        assert_eq!((mine.needs.as_str(), mine.guess), ("hookshot", true));
+        set_link(&dir, &at, "bow").unwrap();
+        let again = find(&Book::load_from(&dir).unwrap());
+        assert_eq!((again.needs.as_str(), again.origin), ("bow", mine.origin));
+    }
+}

@@ -23,6 +23,7 @@ use super::data::{Origin, debug_but_origin};
 use super::files::always;
 
 pub mod areas;
+pub mod edit;
 pub mod gated;
 mod heat;
 pub mod key_rules;

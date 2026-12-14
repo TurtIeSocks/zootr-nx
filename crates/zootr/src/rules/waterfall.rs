@@ -72,6 +72,8 @@ pub struct LinkLine {
     pub line: RuleLine,
     /// The leaf of the room it leaves from.
     pub leaf: String,
+    /// The room it leaves from.
+    pub from_room: u32,
     /// The part it leaves from, `a` for the main one.
     pub from: String,
     pub to: u32,
@@ -317,36 +319,43 @@ fn ways_at(book: &Book, dir: &str) -> Vec<RuleLine> {
 /// Every room link of `room`'s map into its `part`: from its other rooms,
 /// and from its own other parts.
 fn links_into(book: &Book, room: &Room, part: super::rooms::Key) -> Vec<LinkLine> {
-    let mut out = vec![];
     let rooms = (book.rooms.iter()).filter(|r| r.node == room.node && r.live);
-    for from in rooms {
-        for l in &from.file.link {
-            if l.to != room.file.room || l.to_part != part {
-                continue;
-            }
-            let leaves = match from.file.room == room.file.room {
-                true => format!("link from part {}", l.from),
-                false => format!("link from {}", from.file.name),
-            };
-            out.push(LinkLine {
-                line: RuleLine {
-                    what: format!("{leaves} by {}", l.via.word()),
-                    needs: l.needs.clone(),
-                    why: l.why.clone(),
-                    evidence: l.evidence.clone(),
-                    guess: l.guess,
-                    yours: yours(&l.origin),
-                    at: At::from(&l.origin),
-                },
-                leaf: from.leaf.clone(),
-                from: l.from.to_string(),
-                to: l.to,
-                to_part: l.to_part.to_string(),
-                via: l.via.word().to_owned(),
-            });
-        }
+    (rooms.flat_map(|from| from.file.link.iter().map(move |l| (from, l))))
+        .filter(|(_, l)| l.to == room.file.room && l.to_part == part)
+        .map(|(from, l)| link_line(from, l))
+        .collect()
+}
+
+/// Every room link of `rooms`, each as [`links_into`] shows it.
+pub fn links_of(rooms: &[&Room]) -> Vec<LinkLine> {
+    (rooms.iter())
+        .flat_map(|from| from.file.link.iter().map(|l| link_line(from, l)))
+        .collect()
+}
+
+/// Link `l` of room `from`, as a card shows it.
+fn link_line(from: &Room, l: &super::rooms::Link) -> LinkLine {
+    let leaves = match from.file.room == l.to {
+        true => format!("link from part {}", l.from),
+        false => format!("link from {}", from.file.name),
+    };
+    LinkLine {
+        line: RuleLine {
+            what: format!("{leaves} by {}", l.via.word()),
+            needs: l.needs.clone(),
+            why: l.why.clone(),
+            evidence: l.evidence.clone(),
+            guess: l.guess,
+            yours: yours(&l.origin),
+            at: At::from(&l.origin),
+        },
+        leaf: from.leaf.clone(),
+        from_room: from.file.room,
+        from: l.from.to_string(),
+        to: l.to,
+        to_part: l.to_part.to_string(),
+        via: l.via.word().to_owned(),
     }
-    out
 }
 
 #[cfg(test)]
