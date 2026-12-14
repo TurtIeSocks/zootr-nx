@@ -37,29 +37,56 @@ const loadPresets = (_: null) => commands.savePresets();
 
 /** Props for {@link SlotTabs}. */
 interface SlotTabsProps {
-  slot: number;
   /** Reads the slot again when it changes. */
   version: number;
 }
 
-/** The inner tabs, each a view of the slot as Save would leave it. */
-export function SlotTabs({ slot, version }: SlotTabsProps) {
-  const [tab, setTab] = useUi.usePath("save.tab");
+/** Props for the loaders: {@link SlotTabsProps} and the slot they read. */
+interface LoaderProps extends SlotTabsProps {
+  slot: number;
+}
+
+/** The inner tabs, each a view of the slot as Save would leave it. Nothing
+ * with no slot picked. It subscribes to the slot. */
+export function SlotTabs({ version }: SlotTabsProps) {
+  const slot = useUi((s) => s.save.slot);
+
+  if (slot === null) return null;
 
   return (
     <div className="flex flex-col gap-3">
-      <Segmented
-        aria-label="View"
-        className="self-start"
-        options={TABS}
-        value={tab}
-        onValueChange={setTab}
-      />
-      {tab === "items" && <ItemsLoader slot={slot} version={version} />}
-      {tab === "flags" && <FlagsLoader slot={slot} version={version} />}
-      {tab === "presets" && <PresetsLoader />}
+      <TabPicker />
+      <TabView slot={slot} version={version} />
     </div>
   );
+}
+
+/** The tabs to pick a view by. It subscribes to the tab picked. */
+function TabPicker() {
+  const [tab, setTab] = useUi.usePath("save.tab");
+
+  return (
+    <Segmented
+      aria-label="View"
+      className="self-start"
+      options={TABS}
+      value={tab}
+      onValueChange={setTab}
+    />
+  );
+}
+
+/** The view the tab picked. It subscribes to the tab. */
+function TabView({ slot, version }: LoaderProps) {
+  const tab = useUi((s) => s.save.tab);
+
+  if (tab === "items") return <ItemsLoader slot={slot} version={version} />;
+
+  if (tab === "flags") return <FlagsLoader slot={slot} version={version} />;
+
+  if (tab === "presets") return <PresetsLoader />;
+
+  return null;
 }
 
 /** What a view of `slot` is read with, which follows the pending edits. */
@@ -74,14 +101,14 @@ function useViewKey(slot: number, version: number): ViewKey {
 }
 
 /** The slot's items, as it would be saved. */
-function ItemsLoader({ slot, version }: SlotTabsProps) {
+function ItemsLoader({ slot, version }: LoaderProps) {
   const items = useLoad(loadItems, useViewKey(slot, version), true);
 
   return <Loading loaded={items}>{(v) => <ItemsTab view={v} />}</Loading>;
 }
 
 /** The slot's flags, as it would be saved, under the flag filters. */
-function FlagsLoader({ slot, version }: SlotTabsProps) {
+function FlagsLoader({ slot, version }: LoaderProps) {
   const query = useUi((s) => s.save.flags);
 
   const viewKey = useViewKey(slot, version);

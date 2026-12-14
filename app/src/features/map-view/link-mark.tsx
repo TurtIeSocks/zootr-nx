@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { schemeUrl } from "@/lib/platform";
+import { LinkShadow } from "@/features/map-view/link-shadow";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link LinkMark}. */
@@ -16,8 +15,6 @@ interface LinkMarkProps {
  * settings pick with a cream rim, as the pause map draws him, over the
  * game's own shadow when its art is on. */
 export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
-  const [shadow, setShadow] = useState(true);
-
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).
   const turn = 180 - (yaw * 180) / Math.PI;
@@ -27,16 +24,7 @@ export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
   return (
     <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
       <title>Link</title>
-      {shadow && (
-        <image
-          href={schemeUrl("zootr-map", "link_shadow.png")}
-          x={x - size / 2}
-          y={z - size / 2}
-          width={size}
-          height={size}
-          onError={() => setShadow(false)}
-        />
-      )}
+      <LinkShadow x={x} z={z} size={size} />
       <Arrow x={x} z={z} r={r} />
     </g>
   );

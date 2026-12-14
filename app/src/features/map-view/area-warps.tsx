@@ -18,13 +18,15 @@ interface AreaWarpsProps {
 }
 
 /** Dev mode's warp beside each area's badge on the world map: a menu of
- * its parts, its map at the map's age first, then its shortcuts. */
+ * its parts, its map at the map's age first, then its shortcuts. Nothing
+ * out of dev mode. */
 export function AreaWarps({ state, age, r }: AreaWarpsProps) {
+  const dev = usePanel((s) => s.dev.on);
   const warping = usePanel((s) => s.dev.warping);
   const parts = usePanel((s) => s.dev.parts);
   const shortcuts = usePanel((s) => s.dev.shortcuts);
 
-  if (!warping || !parts) return null;
+  if (!dev || !warping || !parts) return null;
 
   return state.areas.map((a) => {
     if (!a.world) return null;

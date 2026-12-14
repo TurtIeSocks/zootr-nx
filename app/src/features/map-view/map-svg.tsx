@@ -7,7 +7,6 @@ import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { placeOf } from "@/features/map-view/grottos";
-import { usePanel } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { StoneMarks } from "@/features/map-view/stone-marks";
@@ -80,8 +79,6 @@ export function MapSvg({
   keep,
   zoomBy,
 }: MapSvgProps) {
-  const dev = usePanel((s) => s.dev.on);
-
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
@@ -148,7 +145,7 @@ export function MapSvg({
           onLevel={onLevel}
         />
       )}
-      {!area && dev && <AreaWarps state={state} age={level.age} r={r} />}
+      {!area && <AreaWarps state={state} age={level.age} r={r} />}
       {area && !isDungeon(area) && (
         <DoorBadges
           state={state}
