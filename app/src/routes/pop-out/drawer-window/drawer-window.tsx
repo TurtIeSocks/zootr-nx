@@ -23,7 +23,6 @@ export function DrawerWindow() {
   const [card, setCard] = useState<DrawerCard | null>(null);
   // The last card stays drawn while it slides away.
   const [last, setLast] = useState<string | null>(null);
-  const rows = useChecks((s) => s.rows);
   const stones = useChecks((s) => s.stones);
 
   useEffect(() => {
@@ -63,7 +62,6 @@ export function DrawerWindow() {
 
   const close = () => void commands.minimapDrawer(null, WIDTH);
   const stone = stones.find((s) => s.name === stoneOf(last));
-  const row = rows.find((r) => r.spot.hash === last);
   // Left of the minimap (start) it slides out leftward, from its right.
   const left = card?.side !== "end";
   // Level with the minimap's bottom (end), or its top.
@@ -96,10 +94,23 @@ export function DrawerWindow() {
           {stone ? (
             <StoneCard stone={stone} anchor={null} onClose={close} />
           ) : (
-            <CheckCard row={row} anchor={null} pinned onClose={close} />
+            <LastCheckCard hash={last} onClose={close} />
           )}
         </FlatCards>
       </div>
     </div>
   );
+}
+
+/** The card of the check last picked. Subscribes to the rows, so a change
+ * of them draws this alone and not the drawer's frame. */
+function LastCheckCard({
+  hash,
+  onClose,
+}: {
+  hash: string | null;
+  onClose: () => void;
+}) {
+  const row = useChecks((s) => s.rows.find((r) => r.spot.hash === hash));
+  return <CheckCard row={row} anchor={null} pinned onClose={onClose} />;
 }
