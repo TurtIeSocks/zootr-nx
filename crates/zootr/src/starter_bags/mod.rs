@@ -194,6 +194,9 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
     if new_game.shuffle_kokiri_wallet {
         pouch.take_wallet();
     }
+    for actor in crate::settings::unshuffled(&new_game.on) {
+        pouch.hold(actor);
+    }
 }
 
 /// Each starter bag's ammo, with whether its setting shuffles the bag.

@@ -66,13 +66,14 @@ enum Cap {
 /// What the pouch table says about counts: each bag's group and the cap it
 /// gives, where each counted item's cap comes from, and the groups whose
 /// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
-/// and whether a new game lacks its Kokiri Wallet.
+/// whether a new game lacks its Kokiri Wallet, and what else it holds.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     bags: HashMap<String, (String, i32)>,
     caps: HashMap<String, Cap>,
     brings: HashMap<String, String>,
     no_wallet: bool,
+    holds: Vec<&'static Name>,
 }
 
 impl Pouch {
@@ -157,9 +158,27 @@ impl Pouch {
         self.no_wallet = true;
     }
 
-    /// The Kokiri Wallet, if a new game holds it.
-    pub fn new_game_wallet(&self) -> Option<&'static Name> {
-        (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL)
+    /// A new game holds `actor`, an ability the seed doesn't shuffle.
+    pub(crate) fn hold(&mut self, actor: &'static Name) {
+        self.holds.push(actor);
+    }
+
+    /// What every new game holds: the Kokiri Wallet unless it's in the
+    /// pool, and the abilities the seed doesn't shuffle.
+    pub fn new_game_holds(&self) -> Vec<&'static Name> {
+        let wallet = (!self.no_wallet).then_some(crate::known::item::WALLET_SMALL);
+        wallet
+            .into_iter()
+            .chain(self.holds.iter().copied())
+            .collect()
+    }
+
+    /// Whether `tiers`' first is held by every new game, so its cell never
+    /// goes to none.
+    pub(crate) fn floors(&self, tiers: &[&Name]) -> bool {
+        tiers
+            .first()
+            .is_some_and(|t| self.new_game_holds().contains(t))
     }
 
     /// The smallest bags a group's first ammo brings, which a new game
@@ -294,7 +313,9 @@ impl Inventory {
             let more: Vec<u32> = flags.chain(caps).collect();
             [keys, more].concat()
         });
-        grid.chain(self.dungeons.iter().map(|k| k.key.into_iter().collect()))
+        let dungeons = self.dungeons.iter().map(|k| k.key.into_iter().collect());
+        (grid.chain(dungeons).enumerate())
+            .map(|(at, hashes): (usize, Vec<u32>)| [hashes, self.follow_hashes(at)].concat())
             .collect()
     }
 
@@ -410,6 +431,11 @@ impl Inventory {
                 let cap = pouch.cap(actor.get(), save).unwrap_or(i32::MAX);
                 return Ok(vec![Edit::new(key(actor), c.clamp(0, cap).to_string())]);
             }
+            Intent::Up if pouch.floors(slot.tiers) => self.tier(slot) % n + 1,
+            Intent::Down if pouch.floors(slot.tiers) => match self.tier(slot) {
+                0 | 1 => n,
+                t => t - 1,
+            },
             Intent::Up => (self.tier(slot) + 1) % (n + 1),
             Intent::Down => (self.tier(slot) + n) % (n + 1),
         };

@@ -30,7 +30,27 @@ const GRADES: [&str; 4] = ["None", "Low", "Middle", "High"];
 /// the depth with no scale.
 const DEPTHS: [&str; 3] = ["3", "6", "9"];
 
+/// The entry a line's top tier held writes past its counts, if any.
+fn follower(tiers: &[&Name]) -> Option<&'static str> {
+    match tiers {
+        STRENGTH => Some(LIFT_GRADE),
+        SCALES => Some(DIVE_DEPTH),
+        OCARINAS => Some(EQUIP_OCARINA),
+        _ => None,
+    }
+}
+
 impl Inventory {
+    /// Every entry a click on cell `at` may write past its counts.
+    pub(super) fn follow_hashes(&self, at: usize) -> Vec<u32> {
+        match GRID.get(at) {
+            Some(slot) => (follower(slot.tiers).into_iter())
+                .map(|name| murmur3(name.as_bytes()))
+                .collect(),
+            None => (self.dungeons.get(at - GRID.len())).map_or_else(Vec::new, |k| k.marks.clone()),
+        }
+    }
+
     /// The gives and takes `edits`, a click on cell `at`, make: each pouch
     /// tier Link comes to own or stops owning. Takes come first, highest
     /// first, then gives, lowest first, so an egg's cell ends on its new
@@ -67,13 +87,15 @@ impl Inventory {
             None => self.value(a) > 0,
         };
         let top = slot.tiers.iter().rposition(held);
-        let set = |name: &str, value: &str| vec![Edit::new(murmur3(name.as_bytes()), value)];
-        match slot.tiers {
-            STRENGTH => set(LIFT_GRADE, GRADES[top.unwrap_or(0)]),
-            SCALES => set(DIVE_DEPTH, DEPTHS[top.unwrap_or(0)]),
-            OCARINAS if top.is_none() => set(EQUIP_OCARINA, ""),
-            _ => Vec::new(),
-        }
+        let value = match slot.tiers {
+            STRENGTH => GRADES[top.unwrap_or(0)],
+            SCALES => DEPTHS[top.unwrap_or(0)],
+            OCARINAS if top.is_none() => "",
+            _ => return Vec::new(),
+        };
+        (follower(slot.tiers).into_iter())
+            .map(|name| Edit::new(murmur3(name.as_bytes()), value))
+            .collect()
     }
 
     /// The marks a key count above none turns on, on dungeon cell `at`.
