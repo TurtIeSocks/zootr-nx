@@ -28,7 +28,7 @@ use crate::entrances::{Shuffle, Table};
 use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
-use crate::rules::Need;
+use crate::rules::{Have, Need};
 use crate::settings::{NewGame, PROGRESSIVE, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
@@ -84,12 +84,12 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let mut ids: Ids = serde_json::from_str(ids)?;
     let names = Namer::new(romfs, &seeds)?;
     let w = &base_seed.world;
-    let (flag_settings, item_settings) = option_starts(&base, &base_seed)?;
+    let (flag_settings, item_settings, start) = option_starts(&base, &base_seed)?;
     let (givers, pooled) = givers(&seeds);
     let levels = lined(&givers)?;
     laps.lap("names and starts");
     let mut rules = Rules {
-        start: &base_seed.start,
+        start: &start,
         pooled: &pooled,
         names: &names,
         flag_settings: &flag_settings,
@@ -302,10 +302,16 @@ type FlagSettings = BTreeMap<String, Vec<Value>>;
 type ItemSettings = BTreeMap<String, Vec<(Value, u32)>>;
 
 /// What each option adds to `base_seed`'s start, as the settings that set
-/// it.
-fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, ItemSettings)> {
+/// it, and the start every option keeps. An item the base starts with
+/// that an option takes away (the Power Bracelet, which shuffle-lift pools
+/// instead) leaves that start: the base's own values for the option's
+/// settings give it, as an option would.
+fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, ItemSettings, Have)> {
     let mut flag_settings = FlagSettings::new();
     let mut item_settings = ItemSettings::new();
+    let mut kept = base_seed.start.clone();
+    // Each base item an option takes, and the rules it's held under.
+    let mut taken: BTreeMap<String, (u32, Vec<Value>)> = BTreeMap::new();
     for overlay in values()? {
         let mut s = base.clone();
         s.extend(overlay.clone());
@@ -322,7 +328,19 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
         }
         for (actor, n) in &base_seed.start.items {
             let now = start.items.get(actor).copied().unwrap_or(0);
-            ensure!(now >= *n, "{overlay:?} takes {actor} from the start");
+            if now < *n {
+                ensure!(now == 0, "{overlay:?} takes some of {actor} from the start");
+                let unless = (overlay.keys())
+                    .map(|id| {
+                        let was = base
+                            .get(id)
+                            .with_context(|| format!("{id} has no base value"))?;
+                        Ok(json!({ "setting": word(id, was) }))
+                    })
+                    .collect::<Result<_>>()?;
+                let held = taken.entry(actor.clone()).or_insert((*n, Vec::new()));
+                held.1.push(any(unless));
+            }
         }
         for (actor, n) in &start.items {
             let had = base_seed.start.items.get(actor).copied().unwrap_or(0);
@@ -332,7 +350,12 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
             }
         }
     }
-    Ok((flag_settings, item_settings))
+    for (actor, (n, held)) in taken {
+        kept.items.remove(&actor);
+        let given = item_settings.entry(actor).or_default();
+        given.push((all(held), n));
+    }
+    Ok((flag_settings, item_settings, kept))
 }
 
 /// What gives each item outside a pool: a source, or a check a deal
