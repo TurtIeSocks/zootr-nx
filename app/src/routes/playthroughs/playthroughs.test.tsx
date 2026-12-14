@@ -18,6 +18,7 @@ import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 import { runRow, summary } from "@/test/fixtures";
 
 beforeEach(() => mockIPC(() => {}));
@@ -45,7 +46,7 @@ function show(rows: RunRow[], devTools = false) {
   ]);
   useConfig.setPath("config.dev_tools", devTools);
   useRuns.setState({ rows, loaded: true });
-  render(<Playthroughs />);
+  return render(<Playthroughs />);
 }
 
 /** The rows' names, in page order. */
@@ -369,4 +370,15 @@ test("Restore vanilla game is absent with nothing installed, and waits while a g
   installed(true);
   show([named("Gauntlet")]);
   expect(restore().getAttribute("aria-disabled")).toBe("true");
+});
+
+test("the question is closed again when the page is left and come back to", async () => {
+  useShell.setState({}, true);
+  installed();
+  const first = show([named("Gauntlet")]);
+  fireEvent.click(restore());
+  await screen.findByRole("dialog");
+  first.unmount();
+  show([named("Gauntlet")]);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

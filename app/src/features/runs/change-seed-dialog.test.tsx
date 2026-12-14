@@ -13,6 +13,7 @@ import { ChangeSeedDialog } from "@/features/runs/change-seed-dialog";
 import { forgetProgress } from "@/features/runs/progress";
 import { useConfig } from "@/stores/config";
 import { useSeeds } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 import { runRow, summary } from "@/test/fixtures";
 
 /** How often the dialog's frame drew: it draws with the dialog's own
@@ -29,7 +30,10 @@ vi.mock("@/components/dialogs", async (original) => {
   };
 });
 
-beforeEach(() => mockIPC(() => {}));
+beforeEach(() => {
+  mockIPC(() => {});
+  useShell.setState({}, true);
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -225,4 +229,27 @@ test("a read that throws can be tried again by typing the string again", async (
   fireEvent.change(box, { target: { value: "ZR2-FAKE " } });
   expect(await screen.findByText(/Seed 31/)).toBeTruthy();
   expect(read).toHaveBeenCalledTimes(2);
+});
+
+test("each opening starts empty, on a new random seed", () => {
+  spyReroll();
+  const r = row("ready");
+  const first = render(<ChangeSeedDialog row={r} open onClose={onClose} />);
+  useConfig.setPath("schema", []);
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  fireEvent.change(screen.getByRole("textbox", { name: /Share string/ }), {
+    target: { value: "77" },
+  });
+  first.rerender(<ChangeSeedDialog row={r} open={false} onClose={onClose} />);
+  first.rerender(<ChangeSeedDialog row={r} open onClose={onClose} />);
+  expect(
+    screen
+      .getByRole("radio", { name: /A new random seed/ })
+      .getAttribute("aria-checked"),
+  ).toBe("true");
+  fireEvent.click(screen.getByRole("radio", { name: /share string or seed/ }));
+  expect(
+    (screen.getByRole("textbox", { name: /Share string/ }) as HTMLInputElement)
+      .value,
+  ).toBe("");
 });
