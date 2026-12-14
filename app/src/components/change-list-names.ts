@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, useMemo } from "react";
 import type { Pick as ColorPick } from "@/bindings";
 import { POOL_LABELS } from "@/lib/audio";
 import {
@@ -43,58 +43,66 @@ export function usePaneNames(changes: PaneChange[]) {
   );
   const tracks = useLoad(needs("track") ? readTracks : NONE, null);
   const plando = useLoad(needs("pin") ? readPlando : NONE, null);
-  const palette = new Map(ok(palettes)?.map((p) => [p.id, p.label]));
-  const track = new Map(ok(tracks)?.map((t) => [t.id, t.label]));
-  const pins = ok(plando);
-  const check = new Map(
-    [...checkLabels(pins?.checks ?? [])].map(([label, c]) => [c.hash, label]),
-  );
-  const item = new Map(pins?.items.map((i) => [i.actor, i.name]));
-  return (c: PaneChange): RowProps => {
-    switch (c.kind) {
-      case "palette":
-        return {
-          label: palette.get(c.key) ?? c.key,
-          before: pickWords(c.before),
-          after: pickWords(c.after),
-        };
-      case "pool": {
-        const mode = (m?: string) => capital(m ?? "vanilla");
-        return {
-          label: `${POOL_LABELS[c.key as keyof typeof POOL_LABELS] ?? c.key} pool`,
-          before: mode(c.before),
-          after: mode(c.after),
-        };
+  // Kept for the same loads, so a draw of the list that changes none of
+  // them hands the rows the same function.
+  return useMemo(() => {
+    const palette = new Map(ok(palettes)?.map((p) => [p.id, p.label]));
+    const track = new Map(ok(tracks)?.map((t) => [t.id, t.label]));
+    const pins = ok(plando);
+    const check = new Map(
+      [...checkLabels(pins?.checks ?? [])].map(([label, c]) => [c.hash, label]),
+    );
+    const item = new Map(pins?.items.map((i) => [i.actor, i.name]));
+    return (c: PaneChange): RowProps => {
+      switch (c.kind) {
+        case "palette":
+          return {
+            label: palette.get(c.key) ?? c.key,
+            before: pickWords(c.before),
+            after: pickWords(c.after),
+          };
+        case "pool": {
+          const mode = (m?: string) => capital(m ?? "vanilla");
+          return {
+            label: `${POOL_LABELS[c.key as keyof typeof POOL_LABELS] ?? c.key} pool`,
+            before: mode(c.before),
+            after: mode(c.after),
+          };
+        }
+        case "track": {
+          const value = (v?: string) =>
+            v === undefined
+              ? "Its pool"
+              : v === "vanilla"
+                ? "Vanilla"
+                : (track.get(v) ?? v);
+          return {
+            label: track.get(c.key) ?? c.key,
+            before: value(c.before),
+            after: value(c.after),
+          };
+        }
+        case "pin": {
+          const value = (v?: string) =>
+            v === undefined ? "Not pinned" : (item.get(v) ?? v);
+          return {
+            label: check.get(c.key) ?? c.key,
+            before: value(c.before),
+            after: value(c.after),
+          };
+        }
+        case "excluded": {
+          const value = (v?: string) =>
+            v === undefined ? "In the shuffle" : "Filler only";
+          return {
+            label: c.key,
+            before: value(c.before),
+            after: value(c.after),
+          };
+        }
       }
-      case "track": {
-        const value = (v?: string) =>
-          v === undefined
-            ? "Its pool"
-            : v === "vanilla"
-              ? "Vanilla"
-              : (track.get(v) ?? v);
-        return {
-          label: track.get(c.key) ?? c.key,
-          before: value(c.before),
-          after: value(c.after),
-        };
-      }
-      case "pin": {
-        const value = (v?: string) =>
-          v === undefined ? "Not pinned" : (item.get(v) ?? v);
-        return {
-          label: check.get(c.key) ?? c.key,
-          before: value(c.before),
-          after: value(c.after),
-        };
-      }
-      case "excluded": {
-        const value = (v?: string) =>
-          v === undefined ? "In the shuffle" : "Filler only";
-        return { label: c.key, before: value(c.before), after: value(c.after) };
-      }
-    }
-  };
+    };
+  }, [palettes, tracks, plando]);
 }
 
 /** A change's label and values in words, from the {@link PaneNames}
