@@ -55,8 +55,6 @@ export function BuildNote({ name }: { name: string }) {
 /** The status itself, for {@link BuildNote}, which keeps the rebuild's
  * request through the build going away and coming back. */
 function BuildDetails({ name }: { name: string }) {
-  const rebuilt = useSeeds((s) => s.rebuilt);
-
   const build = useBuild(name);
 
   if (!build) return null;
@@ -80,7 +78,7 @@ function BuildDetails({ name }: { name: string }) {
           <ErrorWords text={withHint(build.text, byHand)} />
         </Callout>
       )}
-      {rebuilt === name && <GenerateSteps />}
+      <RebuildSteps name={name} />
       <RequestError />
     </div>
   );
@@ -122,4 +120,14 @@ function StopButton({ name }: { name: string }) {
       <CircleStop /> {stopping ? "Stopping" : "Stop"}
     </GhostButton>
   );
+}
+
+/** The rebuild's steps while the build is this target's. It subscribes to
+ * whose build it is. */
+function RebuildSteps({ name }: { name: string }) {
+  const rebuilt = useSeeds((s) => s.rebuilt);
+
+  if (rebuilt !== name) return null;
+
+  return <GenerateSteps />;
 }

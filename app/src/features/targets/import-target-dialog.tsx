@@ -11,6 +11,7 @@ export function ImportTargetDialog({
   /** Takes the target read from the pasted text. */
   onImport: (target: Target) => void;
 }) {
+  // biome-ignore lint/plugin/subscriptionLands: the button opens it and the dialog shows it; they are siblings, so the state lives in the fragment above them.
   const [open, setOpen] = useState(false);
 
   return (

@@ -21,14 +21,19 @@ import { type SetupStep, STEPS, skipSetup, useSetup } from "@/stores/setup";
  * the first playthrough. Next waits until a step is done, Back keeps what
  * was answered, and Skip leaves for the Playthroughs page. */
 export function Setup() {
+  // biome-ignore lint/plugin/subscriptionLands: the bar, the steps and both buttons read it and Next and Back write it; no one element owns it.
   const [step, setStep] = useState(() => useSetup.getState().step);
   // With a dump already, the answer is what it was; a new dump defaults to Yes.
+  // biome-ignore lint/plugin/subscriptionLands: Skip and Next save it from the stepper, and the game step, which unmounts, shows it.
   const [icons, setIcons] = useState(() => {
     const { game, game_assets } = useConfig.getState().config;
     return game ? game_assets : true;
   });
+  // biome-ignore lint/plugin/subscriptionLands: the where step writes it and Next reads it; the step unmounts and keeps its answers here.
   const [where, setWhere] = useState(START);
+  // biome-ignore lint/plugin/subscriptionLands: the first-run step unmounts on Back and keeps its answers here.
   const [run, setRun] = useState<RunDraft>({ target: "", name: "", note: "" });
+  // biome-ignore lint/plugin/subscriptionLands: read once when the stepper opens; Next remounts as steps change, so it cannot keep it.
   const [hadTargets] = useState(
     () => useConfig.getState().config.targets.length > 0,
   );
