@@ -118,10 +118,62 @@ pub(super) fn scope_files(
             .find(|r| r.node == scope.node && r.file.room == room)
             .map(|r| r.leaf.clone())
     };
+    let mut traced = traced;
+    if place.is_some_and(|p| p.landmarks) {
+        fewest_ways(&mut traced);
+    }
     let (files, jumps) = room_files(
         room_leaf, place_path, numbered, &maps, map_leaf, &hot, traced, placed,
     );
     Ok((files, jumps))
+}
+
+/// Drops each way across a pair of parts that another way across it
+/// makes needless ([`needless`]): a place cut by its landmarks keeps the
+/// fewest ways (landmark derive spec, 3).
+fn fewest_ways(traced: &mut Traced<'_>) {
+    let ways: Vec<_> = (traced.seen.iter())
+        .map(|(&k, s)| {
+            let (needs, _, guess) = link(k.2, (k.0, k.1), s, traced);
+            (k, needs, guess)
+        })
+        .collect();
+    let mut drop = vec![];
+    for pair in ways.chunk_by(|a, b| (a.0.0, a.0.1) == (b.0.0, b.0.1)) {
+        let needs: Vec<(&str, bool)> = pair.iter().map(|w| (w.1.as_str(), w.2)).collect();
+        let gone = needless(&needs).into_iter().zip(pair);
+        drop.extend(gone.filter_map(|(g, w)| g.then_some(w.0)));
+    }
+    for k in drop {
+        traced.seen.remove(&k);
+    }
+}
+
+/// Of one pair's ways (each its needs and whether it's a guess, by via),
+/// those another makes needless: one whose needs hold another's and more,
+/// `(hover-boots) and (smash)` beside `smash`, and of two that need the
+/// same, the later. A guess never drops a way that isn't one.
+fn needless(ways: &[(&str, bool)]) -> Vec<bool> {
+    let terms = |needs: &str| -> BTreeSet<String> {
+        match needs {
+            crate::derive::ALWAYS => BTreeSet::new(),
+            n if n.starts_with('(') && n.ends_with(')') && n.contains(") and (") => {
+                (n[1..n.len() - 1].split(") and ("))
+                    .map(str::to_owned)
+                    .collect()
+            }
+            n => BTreeSet::from([n.to_owned()]),
+        }
+    };
+    let all: Vec<_> = ways.iter().map(|w| terms(w.0)).collect();
+    (0..ways.len())
+        .map(|i| {
+            (0..ways.len()).any(|j| {
+                let over = all[j].is_subset(&all[i]) && (all[j] != all[i] || j < i);
+                j != i && over && (!ways[j].1 || ways[i].1)
+            })
+        })
+        .collect()
 }
 
 /// The derived files of `numbered` rooms, by path, sorted as the data
@@ -334,6 +386,24 @@ mod tests {
     use super::super::grotto::Found;
     use super::*;
     use zootr::known::hash;
+
+    /// Across one pair a way needing more than another goes, and of two
+    /// needing the same the first stays; an `or` stays two ways, and a
+    /// guess leaves a way that isn't one.
+    #[test]
+    fn a_way_that_needs_more_across_the_same_pair_is_dropped() {
+        let smash = [
+            ("smash", false),
+            ("smash", false),
+            ("(hover-boots) and (smash)", false),
+            ("swim", false),
+        ];
+        assert_eq!(needless(&smash), [false, true, true, false]);
+        let guessed = [(crate::derive::ALWAYS, true), ("jump", false)];
+        assert_eq!(needless(&guessed), [false, false]);
+        let free = [(crate::derive::ALWAYS, false), ("jump", false)];
+        assert_eq!(needless(&free), [false, true]);
+    }
 
     /// A grotto is written in its map's spots: its mouth, its parts by
     /// key (its landing first), and the checks and stones in them.

@@ -215,18 +215,7 @@ mod tests {
     }
 
     fn area(mesh: &NavMesh) -> f32 {
-        (0..mesh.faces.len())
-            .map(|f| {
-                let r: Vec<[f32; 3]> = mesh.ring(f).iter().map(|e| mesh.vertices[e.a]).collect();
-                let twice: f32 = (0..r.len())
-                    .map(|i| {
-                        let (p, q) = (r[i], r[(i + 1) % r.len()]);
-                        p[0] * q[2] - q[0] * p[2]
-                    })
-                    .sum();
-                twice.abs() / 2.0
-            })
-            .sum()
+        (0..mesh.faces.len()).map(|f| mesh.flat_area(f)).sum()
     }
 
     /// Two 4 m squares side by side, the left one asked for: it is cut

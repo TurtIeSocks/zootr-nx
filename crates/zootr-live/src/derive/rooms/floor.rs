@@ -263,6 +263,15 @@ impl<'k> Floor<'k> {
             .collect()
     }
 
+    /// Whether `at` stands under an obstacle: inside its ring, at its
+    /// height. Floor no one stands on, but the obstacle.
+    pub fn under(&self, at: [f32; 3]) -> bool {
+        let level = |s: &Solid| at[1] >= s.low - ON && at[1] <= s.high + ON;
+        (self.obstacles.iter())
+            .flat_map(|(_, _, solids)| solids)
+            .any(|s| level(s) && s.holds([at[0], at[2]]))
+    }
+
     /// Whether obstacle `h` is a block Link moves aside.
     pub fn is_block(&self, h: u64) -> bool {
         self.blocks.contains(&h)

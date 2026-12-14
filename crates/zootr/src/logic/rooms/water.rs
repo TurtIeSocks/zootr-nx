@@ -161,6 +161,7 @@ mod tests {
             folder: "fake-water".into(),
             name: "Fake Water".into(),
             derived: true,
+            landmarks: false,
             rooms: Some("FakeWater".into()),
             maps: vec![],
             water: Some(Water {

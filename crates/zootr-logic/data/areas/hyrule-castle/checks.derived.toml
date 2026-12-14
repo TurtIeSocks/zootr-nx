@@ -19,12 +19,6 @@ why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from it
 part = "b"
 
 [[check]]
-hash = 9162653017526462607
-needs = "kill-gold-skulltula-far"
-why = "6.2 m from this part's floor: its token stays there, in each one's range"
-part = "d"
-
-[[check]]
 hash = 5507607260679107783
 needs = "always"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
@@ -49,25 +43,19 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "i"
 
 [[check]]
+hash = 9162653017526462607
+needs = "(smash) and (kill-gold-skulltula-far)"
+why = "Wall Crack 10716860147301402845 in front: smash; 4.1 m from its room's floor: its token stays there, in each one's range"
+part = "q"
+
+[[check]]
 hash = 14678650210325974267
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "t"
+part = "z"
 
 [[check]]
 hash = 17403667611047276834
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "t"
-
-[[check]]
-hash = 9162653017526462607
-needs = "kill-gold-skulltula-far"
-why = "4.1 m from its room's floor: its token stays there, in each one's range"
-part = "v"
-
-[[check]]
-hash = 9162653017526462607
-needs = "kill-gold-skulltula-far"
-why = "4.1 m from this part's floor: its token stays there, in each one's range"
-part = "y"
+part = "z"

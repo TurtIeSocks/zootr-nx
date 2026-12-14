@@ -1,5 +1,6 @@
 name = "Hyrule Castle"
 derived = true
+landmarks = true
 
 [maps]
 "." = "hyrule-castle"

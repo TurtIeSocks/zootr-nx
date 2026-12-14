@@ -3960,6 +3960,10 @@
         }
       ]
     },
+    "landmarks": {
+      "default": false,
+      "type": "boolean"
+    },
     "maps": {
       "additionalProperties": {
         "$ref": "#/definitions/map"

@@ -47,6 +47,7 @@ pub mod quests;
 mod reach;
 mod render;
 mod ride;
+mod scraps;
 mod seen;
 mod silver;
 mod spots;
@@ -143,6 +144,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
+    // A place its landmarks cut keeps each walk, and how much floor each
+    // part has, for its scraps.
+    let every = scope.place(&book.places).is_some_and(|p| p.landmarks);
+    let mut areas: HashMap<u32, f32> = HashMap::new();
     for (((map, seed), mut floor), flames) in scope.maps.iter().zip(floors).zip(&flames) {
         let map = map.as_str();
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
@@ -168,9 +173,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         confirmed.cut(&graph, &mut labels)?;
         if seed.is_some() {
             let mut kept = check_hashes.clone();
-            kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            // A landmark's floor is a part only by what stands on it.
+            if !every {
+                kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            }
             let held = walks::held(level, &kept);
-            auto_parts.extend(walks::cut(&graph, &mut labels, &held));
+            let under = |at: [f32; 3]| floor.under(at);
+            let every = every.then_some(&under as &dyn Fn([f32; 3]) -> bool);
+            auto_parts.extend(walks::cut(&graph, &mut labels, &held, every));
         }
         // Once rooms are numbered: a small-key door one room holds both
         // sides of is walled, and cuts the room where its wall parts it.
@@ -183,6 +193,13 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
+        if every {
+            for (f, r) in room.iter().enumerate() {
+                if let Some(r) = r {
+                    *areas.entry(*r).or_default() += graph.mesh.flat_area(f);
+                }
+            }
+        }
         faces += room.len();
         unplaced += room.iter().filter(|l| l.is_none()).count();
         floored.extend(room.iter().flatten().map(|&n| confirmed::split(n).0));
@@ -939,6 +956,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         &mut warnings,
     );
     let placed = confirmed.flags();
+    if every {
+        scraps::fold(&mut traced, &mut auto_parts, &areas);
+    }
     traced.parts = confirmed.parts();
     traced.parts.extend(auto_parts);
     let place_path = scope.place_path(&book.places);
