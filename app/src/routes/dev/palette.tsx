@@ -20,6 +20,9 @@ interface Hit {
   run: () => void;
 }
 
+/** The footer's extra key, one list so the footer skips a keystroke. */
+const KEYS = [{ keys: ["⇥"], label: "open in its tab" }];
+
 /** The groups, in order, with their headings. */
 const GROUPS: { id: Hit["tab"]; title: string }[] = [
   { id: "warp", title: "Warp" },
@@ -126,7 +129,7 @@ function PaletteDialog() {
       groups={GROUPS}
       items={items}
       className="absolute inset-0 p-3"
-      keys={[{ keys: ["⇥"], label: "open in its tab" }]}
+      keys={KEYS}
       onClose={close}
       onRun={(hit) => {
         if (hit.muted) return;
