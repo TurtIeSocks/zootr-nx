@@ -74,6 +74,7 @@ export function ApLog() {
   const list = useRef<HTMLOListElement>(null);
 
   const [filter, setFilter] = useState<LogFilter>("all");
+  // biome-ignore lint/plugin: the copy button writes it and the line under the header reads it.
   const [error, setError] = useState<string>();
   const [following, setFollowing] = useState(true);
 

@@ -36,6 +36,7 @@ export function LatestFinds({ seed }: { seed: number }) {
 
   const key = useMemo<Key>(() => ({ id: seed, done }), [seed, done]);
 
+  // biome-ignore lint/plugin: the note and the list read this one load, and loading it twice would ask for the timeline twice.
   const loaded = useLoad(loadTimeline, key, true);
 
   const timeline = loaded.status === "ok" ? loaded.data : undefined;

@@ -12,6 +12,7 @@ import { uninstall, useSeeds } from "@/stores/seeds";
 export function RestoreVanilla() {
   const installed = useSeeds((s) => s.history.installed !== null);
 
+  // biome-ignore lint/plugin: the button opens the question and the question closes itself, so both write the one flag.
   const [asking, setAsking] = useState(false);
 
   if (!installed) return null;

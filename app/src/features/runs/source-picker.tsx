@@ -1,16 +1,14 @@
-import { ClipboardPaste, Copy, Globe, Network } from "lucide-react";
+import { ClipboardPaste, Globe } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { Choice } from "@/features/runs/choice";
+import { CopyChoices } from "@/features/runs/copy-choices";
 import { FavoriteChoice } from "@/features/runs/favorite-choice";
 import { Hint } from "@/features/runs/hint";
-import { RunPick } from "@/features/runs/run-pick";
 import { SeedEntry } from "@/features/runs/seed-entry";
-import { SlotFileField } from "@/features/runs/slot-file-field";
 import { changesFromBase, changeWords } from "@/features/runs/source-counts";
 import type { Start, StartKind } from "@/features/runs/start";
-import { useConfig, useDevTools } from "@/stores/config";
-import { listed, useRuns } from "@/stores/runs";
+import { useConfig } from "@/stores/config";
 
 /** Props for {@link SourcePicker}. */
 interface SourcePickerProps {
@@ -27,13 +25,7 @@ export const SourcePicker = memo(function SourcePicker({
   value,
   onChange,
 }: SourcePickerProps) {
-  const rows = useRuns((s) => s.rows);
-
-  const devTools = useDevTools();
-
   const picked = value.kind;
-
-  const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
 
   return (
     <RadioGroup.Root
@@ -69,32 +61,7 @@ export const SourcePicker = memo(function SourcePicker({
           numberNote="settings from your defaults"
         />
       </Choice>
-      {runs.length > 0 && (
-        <>
-          <Choice
-            kind="run"
-            picked={picked}
-            icon={Copy}
-            label="Another playthrough"
-            line="Same settings, new seed"
-          >
-            <RunPick value={value.run} onChange={(run) => onChange({ run })} />
-            <Hint />
-          </Choice>
-          <Choice
-            kind="slot"
-            picked={picked}
-            icon={Network}
-            label="Archipelago slot"
-            line="Settings come from the file"
-          >
-            <SlotFileField
-              file={value.file}
-              onChange={(file) => onChange({ file })}
-            />
-          </Choice>
-        </>
-      )}
+      <CopyChoices picked={picked} value={value} onChange={onChange} />
     </RadioGroup.Root>
   );
 });

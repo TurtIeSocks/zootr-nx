@@ -1,11 +1,9 @@
-import { Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import type { RunKind } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
-import { linkClass } from "@/components/styles";
 import { Label } from "@/components/ui/label";
+import { DescriptionField } from "@/features/runs/description-field";
 import { NameField } from "@/features/runs/name-field";
-import { NoteField } from "@/features/runs/note-field";
 import { type RunDraft, useTargetNames } from "@/features/runs/run-draft";
 import { useSeedReady } from "@/features/runs/seed-read";
 import { draftSource } from "@/features/runs/source-counts";
@@ -13,7 +11,6 @@ import { SourcePicker } from "@/features/runs/source-picker";
 import type { Start } from "@/features/runs/start";
 import { TargetField } from "@/features/runs/target-field";
 import { RequestProvider } from "@/lib/request-provider";
-import { cn } from "@/lib/utils";
 import { useConfig, useDevTools } from "@/stores/config";
 import { loadDraft } from "@/stores/draft";
 import { generateRun } from "@/stores/run-play";
@@ -63,7 +60,6 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
     name: nextName(rows),
     note: "",
   });
-  const [describing, setDescribing] = useState(false);
   const [start, setStart] = useState<Start>(() => ({
     kind: from && rows.some((r) => r.run.id === from) ? "run" : "defaults",
     favorite: useConfig.getState().config.favorites[0]?.name ?? "",
@@ -113,21 +109,7 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
     >
       <div className="flex flex-col gap-1.5">
         <NameField draft={draft} onChange={change} />
-        {describing ? (
-          <NoteField draft={draft} onChange={change} />
-        ) : (
-          <button
-            type="button"
-            className={cn(
-              linkClass,
-              "inline-flex items-center gap-1.5 self-start text-[13px] text-ink-muted no-underline hover:text-ink",
-            )}
-            onClick={() => setDescribing(true)}
-          >
-            <Plus className="size-3.5" />
-            Add a description
-          </button>
-        )}
+        <DescriptionField draft={draft} onChange={change} />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>Settings start from</Label>
