@@ -1,8 +1,8 @@
 import { act, render } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { useBusy, useRun } from "@/lib/request";
-import { RequestProbe } from "@/lib/request-probe";
 import { RequestProvider } from "@/lib/request-provider";
+import { RequestProbe } from "@/test/request-probe";
 
 vi.mock("@/bindings", () => ({
   commands: { appLogWrite: () => Promise.resolve() },
