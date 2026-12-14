@@ -33,7 +33,7 @@ import { useUi } from "@/stores/ui";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  useUi.setState({ mapRooms: false, mapKeyDoors: false });
+  useUi.setState({ mapRooms: false, mapKeyDoors: false, mapLandmarks: false });
   useChecks.setState({ picked: null });
 });
 
@@ -154,6 +154,37 @@ const OUTLINES: RoomOutlines = {
       ],
     },
   ],
+  landmarks: [
+    {
+      id: "11",
+      sort: "obstacle",
+      name: "FakeCrack",
+      needs: "smash",
+      at: [55, 0, 20],
+      floor: null,
+      links: [{ from: "0", to: "0t", via: "walk", needs: "smash" }],
+    },
+    // The Key doors layer's, not this one's.
+    {
+      id: "7",
+      sort: "door",
+      name: "small-key door",
+      needs: "lock:7",
+      at: [40, 0, 30],
+      floor: null,
+      links: [],
+    },
+    // Off the field's frame.
+    {
+      id: "12",
+      sort: "climb",
+      name: "FakeIvy",
+      needs: "climb",
+      at: [505, 0, 2],
+      floor: null,
+      links: [],
+    },
+  ],
 };
 
 /** A panel in dev mode on the field, its logic at `version`: each test
@@ -269,6 +300,67 @@ test("the key doors are a layer of their own, each with the keys past it", async
   );
   expect(container.querySelector("[data-door='7'] title")?.textContent).toBe(
     "Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys",
+  );
+  expect(container.querySelector("[data-part]")).toBeNull();
+});
+
+test("two ways between one pair of parts draw one arrow, both in its tooltip", async () => {
+  const jump = {
+    ...(ROOMS.links[0] as DevRooms["links"][number]),
+    line: line("hover-boots", { what: "link from part a by jump" }),
+    via: "jump",
+  };
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
+    ok({ ...ROOMS, links: [...ROOMS.links, jump] }),
+  );
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
+  useUi.setState({ mapRooms: true });
+  const { container } = render(
+    <PanelContext value={panel(4)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await waitFor(() =>
+    expect(
+      container.querySelectorAll("[data-room-links] [data-via]"),
+    ).toHaveLength(2),
+  );
+  const up = container.querySelector('[data-ways="2"]');
+  expect(up?.querySelector("title")?.textContent).toContain("by jump");
+  expect(up?.querySelector("title")?.textContent).toContain("by walk");
+});
+
+test("the landmarks are a layer of their own, each with the links through it", async () => {
+  mock();
+  useUi.setState({ mapLandmarks: true });
+  const { container } = render(
+    <PanelContext value={panel(5)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await waitFor(() =>
+    expect(container.querySelectorAll("[data-landmark]")).toHaveLength(1),
+  );
+  const crack = container.querySelector("[data-landmark='obstacle']");
+  expect(crack?.textContent).toContain("💥");
+  expect(crack?.querySelector("title")?.textContent).toBe(
+    "FakeCrack: smash\n0 > 0t by walk: smash",
   );
   expect(container.querySelector("[data-part]")).toBeNull();
 });

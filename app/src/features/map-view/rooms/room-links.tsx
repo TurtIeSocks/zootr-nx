@@ -30,12 +30,28 @@ const said = (l: LinkLine) =>
     .filter(Boolean)
     .join("\n");
 
+/** The links between each pair of parts, one way: each pair draws one
+ * arrow, its ways in its tooltip (landmark derive spec). */
+function pairs(links: LinkLine[]) {
+  const by = new Map<string, LinkLine[]>();
+  for (const l of links) {
+    const key = `${l.from_room}:${l.from}>${l.to}:${l.to_part}`;
+    by.set(key, [...(by.get(key) ?? []), l]);
+  }
+  return [...by.entries()];
+}
+
+/** The way a pair's arrow draws: a free one if any, else its first. */
+const lead = (ways: LinkLine[]) =>
+  ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
+
 /** How far a link's ends stop short of its labels, in pin radii. */
 const GAP = 1.6;
 
-/** Each link between two parts drawn, an arrow from one's label to the
- * other's, bowed to its right so a way back runs beside it. Its colour is
- * its way (walk, drop, climb…), dashed where it needs something. While a
+/** Each pair of parts a link joins drawn once, an arrow from one's label
+ * to the other's, bowed to its right so a way back runs beside it. Its
+ * colour is its way (walk, drop, climb…), a free one's where it has one,
+ * dashed where every way needs something. While a
  * part's card is open its own links stand out and the rest fade. A click
  * opens the card of the part it leads into, where its need is edited. */
 export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
@@ -66,7 +82,8 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
           <path d="M0 0L10 5L0 10z" fill="context-stroke" />
         </marker>
       </defs>
-      {links.map((l) => {
+      {pairs(links).map(([key, ways]) => {
+        const l = lead(ways);
         const a = at.get(`${l.from_room}:${l.from}`);
         const b = at.get(`${l.to}:${l.to_part}`);
         if (!a || !b || a === b) return null;
@@ -84,7 +101,8 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
         return (
           // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
           <g
-            key={`${l.line.at.path}:${l.line.at.line}:${l.from_room}${l.from}>${l.to}${l.to_part}`}
+            key={key}
+            data-ways={ways.length}
             role="button"
             tabIndex={-1}
             aria-label={`${l.line.what} from ${partName(l.from_room, l.from)} to ${partName(l.to, l.to_part)}`}
@@ -92,7 +110,7 @@ export function RoomLinks({ map, shapes, r }: RoomLinksProps) {
             className="pointer-events-auto cursor-pointer"
             onClick={() => openPart(to)}
           >
-            <title>{said(l)}</title>
+            <title>{ways.map(said).join("\n\n")}</title>
             <path
               d={d}
               fill="none"

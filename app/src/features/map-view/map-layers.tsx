@@ -82,6 +82,7 @@ function DevLegend() {
       </ul>
       <DevLayerBox layer="mapRooms" label="Rooms: parts and links" />
       <DevLayerBox layer="mapKeyDoors" label="Key doors and their keys" />
+      <DevLayerBox layer="mapLandmarks" label="Landmarks: what asks a skill" />
     </>
   );
 }
@@ -91,7 +92,7 @@ function DevLayerBox({
   layer,
   label,
 }: {
-  layer: "mapRooms" | "mapKeyDoors";
+  layer: "mapRooms" | "mapKeyDoors" | "mapLandmarks";
   label: string;
 }) {
   const shown = useUi((s) => s[layer]);
