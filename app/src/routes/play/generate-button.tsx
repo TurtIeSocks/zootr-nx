@@ -49,6 +49,7 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const blocked = useSeeds((s) => s.blocked);
   const busy = useSeeds((s) => s.busy);
 
+  // biome-ignore lint/plugin: the menu's items open a dialog and each dialog closes itself, so both write the one choice.
   const [dialog, setDialog] = useState<"seed" | "share">();
 
   if (mine) return <Progress />;

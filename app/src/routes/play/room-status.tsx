@@ -56,8 +56,6 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
     `ap.rooms.${entry.id}.server`,
     entry.ap_server ?? "",
   );
-  // The client reaches the room through the running game.
-  const playing = useLive((s) => s.status.state !== "Waiting");
 
   const slot = entry.ap_slot ?? "";
 
@@ -120,22 +118,37 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
   }
 
   return (
-    <Strip
-      dot="off"
-      action={
-        <Act
-          variant="default"
-          label="Connect"
-          onClick={go}
-          disabled={!playing}
-        />
-      }
-    >
+    <Strip dot="off" action={<ConnectAct onClick={go} />}>
       <b className="font-semibold">Not connected</b>
       {addr}
-      {!playing && <span className="text-ink-muted">Start the game first</span>}
+      <StartFirst />
     </Strip>
   );
+}
+
+/** The Connect action, held off until the game runs: the client reaches
+ * the room through it. Subscribes to the game's state. */
+function ConnectAct({ onClick }: { onClick: () => void }) {
+  const playing = useLive((s) => s.status.state !== "Waiting");
+
+  return (
+    <Act
+      variant="default"
+      label="Connect"
+      onClick={onClick}
+      disabled={!playing}
+    />
+  );
+}
+
+/** Says to start the game first, while it isn't running. Subscribes to the
+ * game's state. */
+function StartFirst() {
+  const playing = useLive((s) => s.status.state !== "Waiting");
+
+  if (playing) return null;
+
+  return <span className="text-ink-muted">Start the game first</span>;
 }
 
 /** The word for a client still reaching the room. Each line the client logs

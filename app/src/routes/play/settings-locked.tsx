@@ -14,7 +14,9 @@ const dated = (day: string) => (day === "today" ? day : `on ${day}`);
  * they locked, View to read them in place, and a new playthrough that
  * starts from them. */
 export function SettingsLocked({ row }: { row: RunRow }) {
+  // biome-ignore lint/plugin: the toggle writes it, and it picks the panel and the toggle's own words.
   const [open, setOpen] = useState(false);
+  // biome-ignore lint/plugin: the button opens the dialog and the dialog closes itself, so both write the one flag.
   const [creating, setCreating] = useState(false);
 
   const started = row.run.started;
