@@ -30,3 +30,29 @@ describe("Segmented full", () => {
     }
   });
 });
+
+describe("Segmented className", () => {
+  it("reaches the group, alone and with full", () => {
+    const { rerender } = render(
+      <Segmented
+        options={options}
+        value="a"
+        onValueChange={() => {}}
+        className="self-start"
+      />,
+    );
+    expect(screen.getByRole("group").className).toContain("self-start");
+    rerender(
+      <Segmented
+        options={options}
+        value="a"
+        onValueChange={() => {}}
+        className="self-start"
+        full
+      />,
+    );
+    const cls = screen.getByRole("group").className;
+    expect(cls).toContain("self-start");
+    expect(cls).toContain("w-full");
+  });
+});

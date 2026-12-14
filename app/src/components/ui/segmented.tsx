@@ -39,7 +39,7 @@ export function Segmented<T extends BaseOption>({
     <ButtonGroup
       {...props}
       orientation={vertical ? "vertical" : "horizontal"}
-      className={cn(full && "w-full")}
+      className={cn(full && "w-full", className)}
     >
       {options.map((o) => (
         <Button
