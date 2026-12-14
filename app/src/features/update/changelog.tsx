@@ -47,8 +47,11 @@ type Status = "loading" | "more" | "end" | "error";
  * when asked for. */
 function Releases() {
   const [pages, setPages] = useState(1);
+  // biome-ignore lint/plugin/subscriptionLands: one fetch effect writes the list, the status and the error together and the list and the footer, siblings, read them, so they live above both.
   const [list, setList] = useState<Release[]>([]);
+  // biome-ignore lint/plugin/subscriptionLands: written with the list by the fetch effect and read by the footer and its Load Older button, which write the page.
   const [status, setStatus] = useState<Status>("loading");
+  // biome-ignore lint/plugin/subscriptionLands: written with the status by the fetch effect and read by the footer.
   const [error, setError] = useState<string>();
   // Counts the retries of a failed page, which refetch it.
   const [tries, setTries] = useState(0);

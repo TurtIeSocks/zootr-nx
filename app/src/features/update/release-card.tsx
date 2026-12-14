@@ -87,32 +87,40 @@ function InstallButton() {
 }
 
 /** How far the install got, and why it failed. Subscribes to the
- * updater's offer and the download's progress. */
+ * updater's offer. */
 function InstallStatus() {
   const update = useUpdate((s) => s.installable);
-  const progress = useUpdate((s) => s.progress);
 
   if (!update) return null;
 
-  const share = progress?.total ? progress.done / progress.total : null;
-
   return (
     <>
-      {progress && (
-        <div
-          role="progressbar"
-          aria-label="Download"
-          aria-valuenow={share === null ? undefined : Math.round(share * 100)}
-          className="h-1 overflow-hidden rounded-full bg-surface-sunken"
-        >
-          <div
-            className={`h-full bg-primary ${share === null ? "w-full animate-pulse" : ""}`}
-            style={share === null ? undefined : { width: `${share * 100}%` }}
-          />
-        </div>
-      )}
+      <DownloadBar />
       <InstallError />
     </>
+  );
+}
+
+/** The download's bar, once it started. Subscribes to its progress. */
+function DownloadBar() {
+  const progress = useUpdate((s) => s.progress);
+
+  if (!progress) return null;
+
+  const share = progress.total ? progress.done / progress.total : null;
+
+  return (
+    <div
+      role="progressbar"
+      aria-label="Download"
+      aria-valuenow={share === null ? undefined : Math.round(share * 100)}
+      className="h-1 overflow-hidden rounded-full bg-surface-sunken"
+    >
+      <div
+        className={`h-full bg-primary ${share === null ? "w-full animate-pulse" : ""}`}
+        style={share === null ? undefined : { width: `${share * 100}%` }}
+      />
+    </div>
   );
 }
 
