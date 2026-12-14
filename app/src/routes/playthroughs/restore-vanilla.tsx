@@ -1,10 +1,11 @@
 import { CircleOff } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
 import { WhyButton } from "@/components/why-button";
 import { CLOSE_GAME } from "@/lib/config";
 import { uninstall, useSeeds } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 
 /** Takes the mod off every target, so the game plays as the base game.
  * Shown once a mod is installed, and waits while a game runs. Saves stay
@@ -12,32 +13,49 @@ import { uninstall, useSeeds } from "@/stores/seeds";
 export function RestoreVanilla() {
   const installed = useSeeds((s) => s.history.installed !== null);
 
-  const [asking, setAsking] = useState(false);
+  // The question closes with the button.
+  useEffect(
+    () => () => useShell.setPath("play.playthroughs.restoring", undefined),
+    [],
+  );
 
   if (!installed) return null;
 
   return (
     <>
-      <RestoreButton onClick={() => setAsking(true)} />
-      <BasicDialog
-        open={asking}
-        onClose={() => setAsking(false)}
-        title="Restore the vanilla game?"
-        description="The mod comes off every target, so the game plays as the base game."
-      >
-        <p className="text-[13px] text-ink-muted">
-          Your saves stay as they are. Play a playthrough to put its seed back.
-        </p>
-        <CancelFooter>
-          <ConfirmRestore
-            onConfirm={() => {
-              setAsking(false);
-              void uninstall();
-            }}
-          />
-        </CancelFooter>
-      </BasicDialog>
+      <RestoreButton
+        onClick={() => useShell.setPath("play.playthroughs.restoring", true)}
+      />
+      <RestoreQuestion />
     </>
+  );
+}
+
+/** The question asked first. Subscribes to whether it's open. */
+function RestoreQuestion() {
+  const asking = useShell((s) => s.play?.playthroughs?.restoring ?? false);
+
+  const close = () => useShell.setPath("play.playthroughs.restoring", false);
+
+  return (
+    <BasicDialog
+      open={asking}
+      onClose={close}
+      title="Restore the vanilla game?"
+      description="The mod comes off every target, so the game plays as the base game."
+    >
+      <p className="text-[13px] text-ink-muted">
+        Your saves stay as they are. Play a playthrough to put its seed back.
+      </p>
+      <CancelFooter>
+        <ConfirmRestore
+          onConfirm={() => {
+            close();
+            void uninstall();
+          }}
+        />
+      </CancelFooter>
+    </BasicDialog>
   );
 }
 
