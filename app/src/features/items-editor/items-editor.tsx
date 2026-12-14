@@ -1,14 +1,19 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { Edit, Intent, ItemsView } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
 import { message } from "@/lib/api";
+import type { ItemsPlace } from "@/stores/moments-pages";
+import { useShell } from "@/stores/shell";
 import { Column } from "./column";
 import { main, numbered, SIDE } from "./layout";
 import { StatusPanel } from "./status-panel";
 
 /** Props for {@link ItemsEditor}. */
 export interface ItemsEditorProps {
+  /** Where it is drawn, which its error is kept under. The Save page passes
+   * "save"; the settings' starting inventory is the default. */
+  place?: ItemsPlace;
   view: ItemsView;
   /** Takes a click on cell `at`. A throw shows above the grid. */
   onClick: (at: number, intent: Intent) => Promise<void>;
@@ -24,27 +29,34 @@ export interface ItemsEditorProps {
  * a tile goes up a tier, a right click or Backspace down. The Save page and the
  * settings' starting inventory both draw it. */
 export function ItemsEditor({
+  place = "settings",
   view,
   onClick,
   onStatus,
   locks = [],
 }: ItemsEditorProps) {
-  const [error, setError] = useState<string>();
-
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
   const click = (at: number, intent: Intent) => {
-    setError(undefined);
-    onClick(at, intent).catch((e) => setError(message(e)));
+    useShell.setPath(`pages.itemsEditor.${place}.error`, undefined);
+    onClick(at, intent).catch((e) =>
+      useShell.setPath(`pages.itemsEditor.${place}.error`, message(e)),
+    );
   };
 
   const cells = useMemo(() => numbered(view.cells), [view.cells]);
+
+  // The error goes with the editor.
+  useEffect(
+    () => () => useShell.setPath(`pages.itemsEditor.${place}.error`, undefined),
+    [place],
+  );
 
   return (
     <div className="flex flex-col gap-4">
       {view.status.length > 0 && onStatus && (
         <StatusPanel fields={view.status} onCommit={onStatus} />
       )}
-      <InlineError error={error} />
+      <ItemsError place={place} />
       <Card>
         <div className="flex items-start gap-x-12 p-4">
           <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
@@ -72,4 +84,11 @@ export function ItemsEditor({
       </Card>
     </div>
   );
+}
+
+/** Why the last click failed, above the grid. Subscribes to it. */
+function ItemsError({ place }: { place: ItemsPlace }) {
+  const error = useShell((s) => s.pages?.itemsEditor?.[place]?.error);
+
+  return <InlineError error={error} />;
 }
