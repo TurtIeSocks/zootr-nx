@@ -1,29 +1,17 @@
-import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import type { DoorRow, MapState, Row, Stone } from "@/bindings";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { AgePicker } from "@/features/map-view/age-picker";
-import { AreaSearch } from "@/features/map-view/area-search";
-import { FloorPicker } from "@/features/map-view/floor-picker";
+import { MapControls } from "@/features/map-view/map-controls";
 import { MapFoot } from "@/features/map-view/map-foot";
 import { MapSvg } from "@/features/map-view/map-svg";
-import { RoomWarps } from "@/features/map-view/room-warps";
 import { unseenNote } from "@/features/map-view/unseen-note";
 import { useBack } from "@/features/map-view/use-back";
 import {
   areaOf,
   frameOf,
-  isDungeon,
   type Level,
   picturesOf,
   WORLD,
 } from "@/lib/map/levels";
-import { cn } from "@/lib/utils";
 import type { MapPlace } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
@@ -176,60 +164,19 @@ export function MapView({
         keep={keep}
         zoomBy={zoomBy}
       />
-      <AreaSearch place={place} state={state} level={level} onLevel={onLevel} />
-      <Corner className="top-3 left-3">
-        <Tip tip="World map" side="right">
-          <Button
-            size="icon-sm"
-            variant="secondary"
-            className="shadow-md"
-            aria-label="Back to the world map"
-            disabled={!back}
-            onClick={back}
-          >
-            <ArrowLeft />
-          </Button>
-        </Tip>
-        {area && isDungeon(area) && <RoomWarps area={area} age={age} />}
-      </Corner>
-      {corner && <Corner className="top-3 right-3">{corner}</Corner>}
-      <Corner className="top-1/2 left-3 -translate-y-1/2">
-        <FloorPicker state={state} level={level} onLevel={onLevel} />
-      </Corner>
-      {ages && (
-        <Corner className="bottom-3 left-3">
-          <AgePicker state={state} level={level} onLevel={onLevel} />
-        </Corner>
-      )}
-      <Corner className="right-3 bottom-3">
-        {follow}
-        {frame && (
-          <>
-            <Tip tip="Zoom in" side="left">
-              <Button
-                size="icon-sm"
-                variant="secondary"
-                className="shadow-md"
-                aria-label="Zoom in"
-                onClick={() => zoomBy.current?.(1 / STEP)}
-              >
-                <Plus />
-              </Button>
-            </Tip>
-            <Tip tip="Zoom out" side="left">
-              <Button
-                size="icon-sm"
-                variant="secondary"
-                className="shadow-md"
-                aria-label="Zoom out"
-                onClick={() => zoomBy.current?.(STEP)}
-              >
-                <Minus />
-              </Button>
-            </Tip>
-          </>
-        )}
-      </Corner>
+      <MapControls
+        place={place}
+        state={state}
+        level={level}
+        onLevel={onLevel}
+        area={area}
+        frame={frame}
+        back={back}
+        corner={corner}
+        follow={follow}
+        ages={ages}
+        zoomBy={zoomBy}
+      />
       <MapFoot
         place={place}
         note={note}
@@ -237,43 +184,5 @@ export function MapView({
         clock={clock}
       />
     </div>
-  );
-}
-
-/** How far one zoom button press zooms. */
-const STEP = 1.5;
-
-/** A stack of controls over one of the map's corners. */
-function Corner({
-  className,
-  children,
-}: {
-  className: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn("map-control absolute z-10 flex flex-col gap-1", className)}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** `children` with `tip` beside it on hover. */
-function Tip({
-  tip,
-  side,
-  children,
-}: {
-  tip: string;
-  side: "left" | "right";
-  children: React.ReactNode;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side={side}>{tip}</TooltipContent>
-    </Tooltip>
   );
 }

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Area, MapState } from "@/bindings";
 import { ExitMark } from "@/features/map-view/exit-mark";
 import { type Box, exitsOn, type Level, levelFor, xz } from "@/lib/map/levels";
@@ -16,7 +17,7 @@ interface ExitMarksProps {
 
 /** An arrow out to each neighbouring area, on the side of the picture it
  * lies toward. */
-export function ExitMarks({
+export const ExitMarks = memo(function ExitMarks({
   state,
   level,
   area,
@@ -43,4 +44,4 @@ export function ExitMarks({
       />
     );
   });
-}
+});
