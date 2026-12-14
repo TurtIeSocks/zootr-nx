@@ -319,6 +319,15 @@ pub(super) enum Command {
     /// name, with the game's own take (its grant with `Num=-1`), run by our
     /// hook on Link's next update. Needs macOS or a target with a bridge.
     Take { actor: String },
+    /// Click a cell of the dev panel's Items grid on the running game, by
+    /// its label: a tier up, or down with `--down`, as the app's grid does
+    /// under the installed seed's settings. Needs macOS or a target with a
+    /// bridge.
+    Click {
+        cell: String,
+        #[arg(long)]
+        down: bool,
+    },
     /// Write one GameData value into the running game. Needs macOS or a
     /// target with a bridge.
     Set {
