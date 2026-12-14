@@ -251,6 +251,16 @@ pub fn place_of<'p>(places: &'p [Place], node: &str) -> Option<&'p Place> {
     places.iter().find(|p| p.holds(node))
 }
 
+/// Whether the map `node` is in a place its landmarks cut, by the place
+/// files built in alone.
+pub fn landmarked(node: &str) -> bool {
+    let file = format!("/{PLACE}");
+    (crate::rules::data::BUILT_IN.iter())
+        .filter(|(p, _)| p.starts_with(AREAS) && p.ends_with(&file))
+        .filter_map(|&(p, t)| Place::read(p, t).ok())
+        .any(|p| p.landmarks && p.holds(node))
+}
+
 /// `dir` under `root`, or `root` itself when `dir` is empty.
 fn join(root: &str, dir: &str) -> String {
     match dir {

@@ -713,6 +713,7 @@ mod tests {
             cover: vec![],
             surface: 0.0,
             depth: 10.0,
+            heights: vec![],
             presence: None,
         }];
         level

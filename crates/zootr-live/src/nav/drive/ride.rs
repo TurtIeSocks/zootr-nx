@@ -296,6 +296,7 @@ mod tests {
             top: [1.0, 106.0, 0.4],
             out: [0.0, 1.0],
             half: 0.1,
+            ladder: true,
         };
         let graph = Graph::build(&floors, &[], step_up()).with_climbs(&[ladder], None);
         let went = sim::drive(&eyes, &mut hands).walk(&graph, to, 1.0).unwrap();

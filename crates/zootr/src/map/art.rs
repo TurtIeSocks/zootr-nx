@@ -89,6 +89,77 @@ impl Capture {
     }
 }
 
+/// How an area's pause map draws one of its maps: for which age, in what
+/// picture, over what ground.
+pub struct Pictured {
+    /// `[left, top, width, depth]` in m, as [`Area::frame`].
+    pub frame: [f32; 4],
+    pub picture: Texture,
+}
+
+/// How opaque a picture is where it draws ground, of 255. The glow round
+/// the drawn ground is fainter.
+const DRAWN: u8 = 128;
+
+impl Pictured {
+    /// Whether the picture draws ground at `x`, `z`.
+    pub fn draws(&self, x: f32, z: f32) -> bool {
+        self.pixel(x, z)
+            .is_some_and(|i| self.picture.rgba[i * 4 + 3] >= DRAWN)
+    }
+
+    /// Whether `x`, `z` lies within the picture's frame, drawn or not.
+    pub fn frames(&self, x: f32, z: f32) -> bool {
+        self.pixel(x, z).is_some()
+    }
+
+    fn pixel(&self, x: f32, z: f32) -> Option<usize> {
+        let [u, v] = super::fit::uv(self.frame, x, z);
+        let (w, h) = (self.picture.width, self.picture.height);
+        let (px, pz) = (u * w as f32, v * h as f32);
+        let inside = (0.0..w as f32).contains(&px) && (0.0..h as f32).contains(&pz);
+        inside.then(|| pz as usize * w + px as usize)
+    }
+}
+
+/// How `map`'s area draws it on the pause map, or `None` when no area
+/// does or its area has no camera or picture.
+pub fn pictured(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Pictured>> {
+    let map = drawn(map);
+    let found = (areas(romfs, game)?.into_iter()).find_map(|a| {
+        (0..2)
+            .find(|&i| a.maps[i].as_deref() == Some(map))
+            .map(|i| (i, a))
+    });
+    let Some((age, area)) = found else {
+        return Ok(None);
+    };
+    let (Some(frame), Some(picture)) = (area.frame, picture(romfs, game, &area.pictures[age])?)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(Pictured { frame, picture }))
+}
+
+/// Whether the pause map's menu shows `map` as an area's child map and as
+/// no area's adult one, as Hyrule Castle's, whose name says no age.
+pub fn child_only(romfs: &Romfs, game: &Path, map: &str) -> Result<bool> {
+    let data = dump_file(romfs, game, MENU)?.context("no map menu")?;
+    let doc = BymlDoc::parse(&data)?;
+    let list = doc.root.as_map()?.get("MapMenuParamArray");
+    let list = list.context("no map menu list")?.as_array()?;
+    let mut ages = [false; 2];
+    for e in list {
+        let Some(names) = e.as_map().ok().and_then(|e| e.get("BancName")) else {
+            continue;
+        };
+        for (age, name) in names.as_array()?.iter().enumerate().take(2) {
+            ages[age] |= name.as_string().is_ok_and(|n| n == map);
+        }
+    }
+    Ok(ages == [true, false])
+}
+
 /// One entry of the pause map's menu: an area or a dungeon.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

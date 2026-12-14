@@ -51,8 +51,13 @@ pub fn water(
                 .presence
                 .as_ref()
                 .map_or(String::new(), |p| format!(" if {p}"));
+            let low = w.heights.iter().map(|h| h[1]).fold(w.surface, f32::min);
+            let steps = match w.heights.len() {
+                0 => String::new(),
+                n => format!(", stepping down to {low:.1} ({n} surface points)"),
+            };
             println!(
-                "  {} {hash} surface {:.1} depth {:.1}{presence}, {} triangles{}",
+                "  {} {hash} surface {:.1} depth {:.1}{presence}, {} triangles{steps}{}",
                 w.name,
                 w.surface,
                 w.depth,

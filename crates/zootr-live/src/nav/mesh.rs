@@ -18,7 +18,7 @@ use super::filter::{Filter, Touch};
 use super::near::Near;
 use super::shape::{
     BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
-    physics_of, place, text,
+    physics_of, place, shape_of, text,
 };
 use crate::known::field;
 use crate::warp::Placement;
@@ -232,11 +232,13 @@ pub fn touch(filter: &Filter, body: [u64; 2], mesh: &ShapeMesh) -> Touch {
             on_foot: false,
             climbing: false,
             ridable: true,
+            ladder: false,
         },
         |a, t| Touch {
             on_foot: a.on_foot || t.on_foot,
             climbing: a.climbing || t.climbing,
             ridable: a.ridable && t.ridable,
+            ladder: a.ladder || t.ladder,
         },
     )
 }
@@ -358,6 +360,9 @@ pub struct Walls {
     /// The footprints of placed pieces whose collision mesh the dump
     /// lacks: an elastic body's, which the game builds as it runs.
     pub unread: Vec<Solid>,
+    /// The ladders a piece's own mesh holds, by their tag: a gatehouse's
+    /// shaft has no ladder actor.
+    pub ladders: Vec<super::climb::Climb>,
 }
 
 impl Walls {
@@ -405,6 +410,10 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
                     .copied()
                     .unwrap_or_default()
             };
+            let ladder = Wall::posed_where(&u.name, mesh, &p.pose, |i| of(i).ladder);
+            walls
+                .ladders
+                .extend(super::climb::mesh_climbs(&ladder.triangles, p));
             for ridable in [true, false] {
                 let keep = |i: usize| of(i).on_foot && of(i).ridable == ridable;
                 let wall = Wall {
@@ -422,7 +431,59 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
     walls
         .solid
         .extend(super::terrain::walls(romfs, game, map, placed)?);
+    let ladders = std::mem::take(&mut walls.ladders);
+    walls.ladders = ladders.into_iter().map(|c| c.faced(&walls.solid)).collect();
     Ok(walls)
+}
+
+/// Whether `actor`'s body hits sight alone: a wall a guard can't see
+/// through, which Link walks through.
+fn sight_only(romfs: &Romfs, actor: &str) -> Result<bool> {
+    let Some(Physics { pack, set, .. }) = physics_of(romfs, actor)? else {
+        return Ok(false);
+    };
+    for body in maps(&set, RIGID_BODIES.get()) {
+        let Some(body) = resolved(&pack, text(body, FILE.get()))? else {
+            continue;
+        };
+        let mask = text(&body, field::ENABLE_LAYER_HIT_MASK.get());
+        if mask == Some(field::HIT_ONLY_CHARACTER_SIGHT.get()) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The walls among `placed` that stop sight alone, in the world: each
+/// part of their shapes as its box's twelve triangles.
+pub fn sight_walls(romfs: &Romfs, placed: &[Placement]) -> Result<WallSet> {
+    let mut only: HashMap<&str, bool> = HashMap::new();
+    let mut walls = vec![];
+    for p in placed {
+        if !*cached(&mut only, &p.name, || sight_only(romfs, &p.name))? {
+            continue;
+        }
+        for part in shape_of(romfs, &p.name)?.into_iter().flat_map(|s| s.parts) {
+            let corner = |i: usize| {
+                let pick = |axis: usize| match i >> axis & 1 {
+                    0 => part.min[axis],
+                    _ => part.max[axis],
+                };
+                place([pick(0), pick(1), pick(2)], &p.pose)
+            };
+            // Each side of the box: the corners on it, round its edge.
+            let sides = (0..3).flat_map(|axis| {
+                let (b, c) = ((axis + 1) % 3, (axis + 2) % 3);
+                [0, 1].map(|end| {
+                    let at = |u: usize, v: usize| corner(end << axis | u << b | v << c);
+                    [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]
+                })
+            });
+            let triangles = sides.flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]);
+            walls.push(Wall::new(&p.name, triangles.collect()));
+        }
+    }
+    Ok(walls.into())
 }
 
 /// The meshes named in `wanted`, by name, from one walk of the dump.

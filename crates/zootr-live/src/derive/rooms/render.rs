@@ -1,6 +1,6 @@
 //! A dungeon's room files, written from what derive traced over its maps.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 
 use anyhow::Result;
@@ -63,6 +63,9 @@ pub(super) struct Traced<'k> {
     /// The rooms with a bomb flower in reach of each blast obstacle, by
     /// its placement: from there, lifting the flower blasts it.
     pub flowers: HashMap<u64, BTreeSet<u32>>,
+    /// The climbs that take climbing, by placement: walls of ivy or
+    /// grating, not ladders. Only where landmarks cut the floor.
+    pub climb_walls: HashSet<u64>,
     /// Each flag by its game name and map, with the kinds of what sets
     /// it: each age's map sets it with its own placements.
     pub flags: BTreeMap<(String, String), (Lock, Vec<&'k Kind>)>,

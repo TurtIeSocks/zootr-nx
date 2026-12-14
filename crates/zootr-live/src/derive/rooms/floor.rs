@@ -146,6 +146,8 @@ pub(super) struct Floor<'k> {
     bridges: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
+    /// How an overworld map's pause map draws it.
+    pub pictured: Option<crate::map::art::Pictured>,
 }
 
 impl<'k> Floor<'k> {
@@ -161,6 +163,10 @@ impl<'k> Floor<'k> {
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
         let mut level = Level::of(romfs, game, map)?;
+        let pictured = match seed {
+            Some(_) => crate::map::art::pictured(romfs, game, map)?,
+            None => None,
+        };
         let rooms_of = match seed {
             Some(room) => (level.placed.iter())
                 .filter_map(|p| Some((p.hash?, room)))
@@ -228,6 +234,7 @@ impl<'k> Floor<'k> {
             hidden,
             bridges,
             area,
+            pictured,
         })
     }
 

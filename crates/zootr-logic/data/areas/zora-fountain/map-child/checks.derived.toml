@@ -52,7 +52,7 @@ part = "d"
 [[check]]
 hash = 17355397719442343054
 needs = "kill-gold-skulltula"
-why = "it pops out and drops 7.6 m to its room's floor, within a blade's reach"
+why = "it pops out and drops 7.7 m to its room's floor, within a blade's reach"
 part = "d"
 
 [[check]]

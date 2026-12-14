@@ -29,7 +29,7 @@ pub fn lavas(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Wat
     planes(
         placed,
         kinds::lava,
-        |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![]))),
+        |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![], vec![]))),
         |_| false,
     )
 }

@@ -39,6 +39,7 @@ mod poses;
 mod pushables;
 mod rails;
 mod rooms;
+mod route;
 mod shapes;
 mod silver;
 mod spawn_pool;
@@ -131,7 +132,20 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Guard(p) => guard::run(p),
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
-        Probe::Parts { map } => parts::parts(romfs, game, &map),
+        Probe::Parts {
+            map,
+            picture,
+            only,
+            route,
+            walks,
+            unseen,
+        } => match &route[..] {
+            [a, b] => {
+                let (a, b) = (args::point(a)?, args::point(b)?);
+                route::route(romfs, game, &map, a, b, walks, unseen)
+            }
+            _ => parts::parts(romfs, game, &map, picture.as_deref(), &only),
+        },
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::Silver => silver::names(romfs),

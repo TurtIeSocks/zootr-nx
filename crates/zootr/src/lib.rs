@@ -148,6 +148,7 @@ mod sheik_crater;
 pub mod shops;
 mod shows;
 pub mod shuffle;
+pub mod sight;
 pub mod silver;
 pub mod spawn;
 pub mod sprites;

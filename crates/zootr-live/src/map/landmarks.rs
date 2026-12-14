@@ -153,7 +153,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
             Sort::Water,
             &w.name,
             "swim",
-            [sum(0), w.surface, sum(1)],
+            [sum(0), w.surface_at(sum(0), sum(1)), sum(1)],
             w.hash,
         );
     }

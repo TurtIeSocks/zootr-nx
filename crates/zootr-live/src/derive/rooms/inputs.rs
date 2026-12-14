@@ -8,7 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Romfs, par_join};
 
 use super::ride;
-use super::tuning::SHUTTER;
+use super::tuning::{GATE_DOOR, SHUTTER};
 use crate::checks::{ItemCheck, banc_area, banc_files};
 use crate::entrances::{DUNGEONS, Dungeon};
 use crate::gamedata::GameData;
@@ -187,6 +187,9 @@ pub(super) struct Whole {
     /// What opens each shutter, what starts each lift, and what each chest
     /// waits on.
     pub shutters: Vec<Gate>,
+    /// What opens each gate, read only in a place its landmarks cut: a
+    /// gate elsewhere stays as derive read it before.
+    pub gate_doors: Vec<Gate>,
     pub lifts: Vec<Gate>,
     pub chest_gates: Vec<Gate>,
     /// Every check.
@@ -233,7 +236,10 @@ impl Whole {
 
     fn read(romfs: &Romfs) -> Result<Self> {
         let logic = || {
-            let shutters = || gates::trace_inputs(romfs, SHUTTER, &["Open"]);
+            let shutters = || {
+                let doors = || gates::trace_inputs(romfs, GATE_DOOR.0, &[GATE_DOOR.1]);
+                par_join(|| gates::trace_inputs(romfs, SHUTTER, &["Open"]), doors)
+            };
             let lifts = || gates::trace_inputs(romfs, ride::LIFT, &[ride::STARTS]);
             par_join(shutters, || par_join(lifts, || gates::trace(romfs)))
         };
@@ -241,7 +247,7 @@ impl Whole {
             let exits = || crate::world::exits(romfs);
             par_join(exits, || (checks(romfs), GameData::load(romfs)))
         };
-        let ((shutters, (lifts, chest_gates)), (exits, (checks, game_data))) =
+        let (((shutters, gate_doors), (lifts, chest_gates)), (exits, (checks, game_data))) =
             par_join(logic, rest);
         let (checks, stand_ins) = checks?;
         let copies = (crate::silver::sets(romfs)?.into_iter())
@@ -249,6 +255,7 @@ impl Whole {
             .collect();
         Ok(Self {
             shutters: shutters?,
+            gate_doors: gate_doors?,
             lifts: lifts?,
             chest_gates: chest_gates?,
             checks,

@@ -15,6 +15,9 @@ use super::render::Traced;
 use super::ride::Landing;
 use crate::derive::ALWAYS;
 
+/// The word a climb wall takes.
+const CLIMB: &str = "climb";
+
 /// The ability word a bomb flower stands in for.
 const EXPLOSIVES: &str = "explosives";
 
@@ -248,6 +251,9 @@ pub(super) fn link(
         .unwrap();
     }
     needs.extend(tool(via, seam).map(str::to_owned));
+    if via == rooms::Via::Climb && s.by.iter().any(|h| traced.climb_walls.contains(h)) {
+        needs.push(CLIMB.to_owned());
+    }
     needs.extend(s.landed.and_then(|l| l.off.tool()).map(str::to_owned));
     needs.extend(
         into_water

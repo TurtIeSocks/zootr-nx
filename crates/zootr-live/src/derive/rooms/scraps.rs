@@ -10,35 +10,59 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use super::label::Labels;
 use super::render::Traced;
 use crate::nav::graph::{Cross, Graph};
+use crate::rules::rooms;
 
 /// The most floor a scrap has, in m².
 pub(super) const SCRAP: f32 = 25.0;
 
 /// Drops each scrap's part and every link to and from it. A scrap holds
 /// nothing (no check, spot, flag or grotto names it) and its links all
-/// lead to one part that is no scrap, or it has none. What's lost is a
-/// way onto floor where nothing is and from which nothing leads on.
+/// lead to one part that is no scrap, or it has none. A part that holds
+/// nothing and that Link only swims to and from is dropped at any size:
+/// a ledge at the water's edge (Hyrule Castle's moat rims), and so is one
+/// no link leaves: a pit Link only falls into (the hillside past Hyrule
+/// Castle's picture, under the town path), or none reaches (a face of
+/// Hyrule Castle's garden its guards see all round). What's lost is a way
+/// onto floor where nothing is and from which nothing leads on.
 pub(super) fn fold(traced: &mut Traced, parts: &mut super::Parts, areas: &HashMap<u32, f32>) {
     let held = held(traced);
-    let mut beside: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
-    for &(a, b, _) in traced.seen.keys() {
-        beside.entry(a).or_default().insert(b);
-        beside.entry(b).or_default().insert(a);
+    // A fold can leave a scrap beside it alone: fold again until none does.
+    loop {
+        let mut beside: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
+        let mut dry: BTreeSet<u32> = BTreeSet::new();
+        let mut leave: BTreeSet<u32> = BTreeSet::new();
+        for &(a, b, via) in traced.seen.keys() {
+            leave.insert(a);
+            beside.entry(a).or_default().insert(b);
+            beside.entry(b).or_default().insert(a);
+            if via != rooms::Via::Swim {
+                dry.extend([a, b]);
+            }
+        }
+        let scrap = |n: u32| {
+            parts.contains_key(&n)
+                && !held.contains(&n)
+                && areas.get(&n).is_some_and(|a| *a < SCRAP)
+        };
+        let ledge = |n: u32| {
+            let shut = !dry.contains(&n) || !leave.contains(&n);
+            shut && !held.contains(&n)
+        };
+        let folds: BTreeSet<u32> = (parts.keys().copied())
+            .filter(|&n| ledge(n) || scrap(n))
+            .filter(|n| match beside.get(n) {
+                None => true,
+                Some(s) => ledge(*n) || (s.len() == 1 && s.iter().all(|&p| !scrap(p))),
+            })
+            .collect();
+        if folds.is_empty() {
+            return;
+        }
+        traced
+            .seen
+            .retain(|(a, b, _), _| !folds.contains(a) && !folds.contains(b));
+        parts.retain(|n, _| !folds.contains(n));
     }
-    let scrap = |n: u32| {
-        parts.contains_key(&n) && !held.contains(&n) && areas.get(&n).is_some_and(|a| *a < SCRAP)
-    };
-    let folds: BTreeSet<u32> = (parts.keys().copied())
-        .filter(|&n| scrap(n))
-        .filter(|n| match beside.get(n) {
-            None => true,
-            Some(s) => s.len() == 1 && s.iter().all(|&p| !scrap(p)),
-        })
-        .collect();
-    traced
-        .seen
-        .retain(|(a, b, _), _| !folds.contains(a) && !folds.contains(b));
-    parts.retain(|n, _| !folds.contains(n));
 }
 
 /// Every part something stands in or is set from.
@@ -175,6 +199,68 @@ mod tests {
         let areas: HashMap<u32, f32> = [(5, 4.0), (6, 4.0), (7, 4.0)].into();
         fold(&mut traced, &mut parts, &areas);
         assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [6, 7]);
+        assert!(traced.seen.keys().all(|&(a, b, _)| a != 5 && b != 5));
+    }
+
+    /// A 40 m² ledge Link only swims to, from parts 1 and 2, folds at any
+    /// size; one he also walks off onto part 3 stays.
+    #[test]
+    fn a_ledge_only_swum_to_folds_at_any_size() {
+        let mut traced = Traced::default();
+        for (a, b, via) in [
+            (1, 5, Via::Swim),
+            (5, 2, Via::Swim),
+            (1, 6, Via::Swim),
+            (6, 3, Via::Walk),
+        ] {
+            traced.seen.insert((a, b, via), Default::default());
+        }
+        let part = (Point([0.0; 3]), String::new(), None);
+        let mut parts: super::super::Parts =
+            [5, 6].map(|n| (n, part.clone())).into_iter().collect();
+        let areas: HashMap<u32, f32> = [(5, 40.0), (6, 40.0)].into();
+        fold(&mut traced, &mut parts, &areas);
+        assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [6]);
+        assert!(traced.seen.keys().all(|&(a, b, _)| a != 5 && b != 5));
+    }
+
+    /// A scrap that walks on to two pits stays while they do, and folds
+    /// once they fold: Hyrule Castle's moat rims leave scraps so. So does
+    /// a 50 m² part no way reaches or leaves.
+    #[test]
+    fn a_part_left_with_no_way_folds() {
+        let mut traced = Traced::default();
+        for (a, b, via) in [
+            (1, 5, Via::Drop),
+            (1, 6, Via::Drop),
+            (7, 5, Via::Walk),
+            (7, 6, Via::Walk),
+        ] {
+            traced.seen.insert((a, b, via), Default::default());
+        }
+        let part = (Point([0.0; 3]), String::new(), None);
+        let mut parts: super::super::Parts =
+            [5, 6, 7, 8].map(|n| (n, part.clone())).into_iter().collect();
+        let areas: HashMap<u32, f32> = [(5, 40.0), (6, 40.0), (7, 0.5), (8, 50.0)].into();
+        fold(&mut traced, &mut parts, &areas);
+        assert!(parts.is_empty(), "{:?}", parts.keys());
+        assert!(traced.seen.is_empty());
+    }
+
+    /// A 400 m² pit Link drops into from part 1 and never leaves folds;
+    /// one he climbs back out of stays.
+    #[test]
+    fn a_pit_no_link_leaves_folds_at_any_size() {
+        let mut traced = Traced::default();
+        for (a, b, via) in [(1, 5, Via::Drop), (1, 6, Via::Drop), (6, 1, Via::Climb)] {
+            traced.seen.insert((a, b, via), Default::default());
+        }
+        let part = (Point([0.0; 3]), String::new(), None);
+        let mut parts: super::super::Parts =
+            [5, 6].map(|n| (n, part.clone())).into_iter().collect();
+        let areas: HashMap<u32, f32> = [(5, 400.0), (6, 400.0)].into();
+        fold(&mut traced, &mut parts, &areas);
+        assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [6]);
         assert!(traced.seen.keys().all(|&(a, b, _)| a != 5 && b != 5));
     }
 }

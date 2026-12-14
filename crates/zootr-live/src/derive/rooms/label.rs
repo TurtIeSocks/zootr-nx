@@ -2,7 +2,7 @@
 //! numbers, by walking distance, stopping at obstacles.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeSet, BinaryHeap, HashMap};
+use std::collections::{BTreeSet, BinaryHeap, HashMap, HashSet};
 
 use ounce_formats::par_map;
 
@@ -10,6 +10,7 @@ use super::Segment;
 use super::spots::flat;
 use crate::derive::ENEMY_COUNTER;
 use crate::known::actor;
+use crate::nav::Far;
 use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
 use crate::rules::rooms;
 use crate::warp::Placement;
@@ -18,26 +19,6 @@ use crate::warp::Placement;
 /// crack or a ledge's lip, well inside any jump. For labelling only, never a
 /// reach claim (`player/limits.toml` holds those).
 pub(super) const GAP: f32 = 2.0;
-
-/// A distance the heap can order.
-#[derive(Clone, Copy)]
-struct Far(f32);
-impl PartialEq for Far {
-    fn eq(&self, other: &Self) -> bool {
-        self.cmp(other).is_eq()
-    }
-}
-impl Eq for Far {}
-impl PartialOrd for Far {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-impl Ord for Far {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.total_cmp(&other.0)
-    }
-}
 
 /// The rules' way across, and the thing it waits on, for a navmesh link's.
 pub(super) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
@@ -241,10 +222,11 @@ pub(super) fn label(
     }
     // A crawl's end on floor no room took (between a crawl hole's walls)
     // is the room it leads into, past the hole beside it, so the crawl
-    // joins that room: the Lon Lon silo's is its only way in.
+    // joins that room: the Lon Lon silo's is its only way in. So is the
+    // roomless floor between, as at Hyrule Castle's fairy fountain.
     for &f in &crawls {
         if room[f].is_none() {
-            room[f] = beside[f].iter().find_map(|&b| room[b]);
+            past_the_hole(&beside, &mut room, f);
         }
     }
     let part = parts(&near);
@@ -336,6 +318,28 @@ fn leaves(a: &Seed, b: &Seed) -> bool {
     a.room != b.room
         && (dist(a.at, b.at) <= LEAVES
             || (across && flat(a.at, b.at) <= LEAVES && (a.at[1] - b.at[1]).abs() <= COUNTER_RISE))
+}
+
+/// Gives floor `f`, and the roomless floor `beside` joins it to, the
+/// first room met past it.
+fn past_the_hole(beside: &[Vec<usize>], room: &mut [Option<u32>], f: usize) {
+    let mut pocket = vec![f];
+    let mut seen = HashSet::from([f]);
+    let mut i = 0;
+    while let Some(&g) = pocket.get(i) {
+        i += 1;
+        for &b in &beside[g] {
+            if let Some(r) = room[b] {
+                for &p in &pocket {
+                    room[p] = Some(r);
+                }
+                return;
+            }
+            if seen.insert(b) {
+                pocket.push(b);
+            }
+        }
+    }
 }
 
 /// `seeds` with each one on a doorway moved to its own side. Placements of

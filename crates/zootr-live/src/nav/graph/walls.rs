@@ -32,7 +32,9 @@ impl<'a> Graph<'a> {
     /// The graph with `walls` for its jumps and falls to hit, without the
     /// walks, steps and drops whose path passes through an invisible one at
     /// Link's waist or head: Link stops at an invisible wall the mesh runs
-    /// through.
+    /// through. A drop off a ledge falls as a jump's fall does
+    /// ([`Graph::leap_walled`]): solid ground in its way (a hedge's top
+    /// over navmesh left under the bed) is where Link lands instead.
     pub fn with_walls(mut self, walls: &'a Walls) -> Self {
         (self.walls, self.solid, self.unread) = (&walls.air, &walls.solid, &walls.unread);
         self.keeping(|graph, f, arc| {
@@ -49,14 +51,54 @@ impl<'a> Graph<'a> {
                     via: Via::Drop,
                     from,
                     to,
+                } if graph.landmarks
+                    && graph.ledge(from, to).is_some()
+                    && graph.leap_walled(from, to) =>
+                {
+                    return false;
+                }
+                Cross::Link {
+                    via: Via::Drop,
+                    from,
+                    to,
                 } => vec![from, to],
                 _ => match graph.walk_path(f, arc) {
                     Some(path) => path,
                     None => return true,
                 },
             };
-            !(path.windows(2)).any(|leg| graph.walled(leg[0], leg[1]))
+            let floor = graph.on_floor(f) || graph.on_floor(arc.to);
+            let (first, last) = (path[0], path[path.len() - 1]);
+            !((path.windows(2)).any(|leg| {
+                graph.walled(leg[0], leg[1]) || (floor && graph.seen_walled(leg[0], leg[1]))
+            }) || graph.floor_walled(f, first)
+                || graph.floor_walled(arc.to, last))
         })
+    }
+
+    /// The graph of a place its landmarks cut, or not
+    /// ([`super::super::Level::landmarks`]).
+    pub(in crate::nav) fn landmarked(mut self, on: bool) -> Self {
+        self.landmarks = on;
+        self
+    }
+
+    /// Whether face `f` is collision floor whose walls cut its ways.
+    pub(in crate::nav) fn on_floor(&self, f: usize) -> bool {
+        f >= self.first_floor
+    }
+
+    /// Whether a seen wall stands across `a` to `b`. Collision floor runs
+    /// on under the walls standing on it (a gatehouse's pillar), where
+    /// the navmesh keeps off them by itself.
+    pub(in crate::nav) fn seen_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        walls_hit(self.solid, &[a, b], &OVER)
+    }
+
+    /// Whether the way across collision floor face `f`, between its middle
+    /// and `at` on its edge, meets a seen wall.
+    pub(in crate::nav) fn floor_walled(&self, f: usize, at: [f32; 3]) -> bool {
+        self.on_floor(f) && self.seen_walled(self.centers[f], at)
     }
 
     /// The graph with only the arcs `keep` says to keep, asked of each
@@ -112,14 +154,17 @@ impl<'a> Graph<'a> {
             return false;
         }
         let at = |t: f32| {
-            [
-                a[0] + (b[0] - a[0]) * t,
-                w.surface + HEAD,
-                a[2] + (b[2] - a[2]) * t,
-            ]
+            let (x, z) = (a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t);
+            [x, w.surface_at(x, z) + HEAD, z]
         };
         let (s, e) = (at(SHORE_OFF / len), at(1.0 - SHORE_OFF / len));
         self.walls.crosses(s, e) || self.solid.crosses(s, e)
+    }
+
+    /// Whether a solid wall stands on the line from `a` to `b`: what a
+    /// guard's eye can't see through.
+    pub fn sight_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        self.solid.crosses(a, b)
     }
 
     /// Whether an invisible wall stands on the way from floor `a` to floor

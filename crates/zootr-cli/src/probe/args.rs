@@ -558,6 +558,22 @@ pub enum Probe {
     Parts {
         /// A map, by its Banc param name.
         map: String,
+        /// Write a PNG of the parts' outlines, numbered, over the game's
+        /// map picture of the area.
+        #[arg(long)]
+        picture: Option<std::path::PathBuf>,
+        /// Only these parts in the picture, like `1a,1b`.
+        #[arg(long, value_delimiter = ',')]
+        only: Vec<String>,
+        /// The way from one X,Y,Z to another, step by step, instead.
+        #[arg(long, num_args = 2, value_name = "X,Y,Z", allow_hyphen_values = true)]
+        route: Vec<String>,
+        /// With `--route`: only what derive's walks join, both ways.
+        #[arg(long)]
+        walks: bool,
+        /// With `--route`: no way over floor a guard sees, nor water.
+        #[arg(long)]
+        unseen: bool,
     },
     /// What on a map asks a skill of Link: obstacles and switches from the
     /// kind tables, small-key doors, climbs, crawlspaces, water, Hookshot

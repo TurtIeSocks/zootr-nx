@@ -345,7 +345,10 @@ impl<'k> Setters<'_, 'k> {
         traced: &mut Traced<'k>,
     ) -> Result<()> {
         let level = self.level;
-        let gates = self.whole.shutters.iter().chain(&self.whole.lifts);
+        let doors = (level.landmarks).then_some(&self.whole.gate_doors);
+        let gates = (self.whole.shutters.iter())
+            .chain(doors.into_iter().flatten())
+            .chain(&self.whole.lifts);
         let mut found = vec![];
         for (gate, p) in gates.filter_map(|g| Some((g, level.placement(g.hash).ok()?))) {
             let mut flags = BTreeMap::new();

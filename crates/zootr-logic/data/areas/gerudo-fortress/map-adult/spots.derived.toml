@@ -118,108 +118,108 @@ why = "derived: a walk of 421 faces"
 
 [[part]]
 key = "y"
+at = "-25.44987,104.867836,-103.609375"
+why = "derived: a walk of 415 faces"
+
+[[part]]
+key = "z"
 at = "34.244793,125.01302,-83.395836"
 why = "derived: a walk of 385 faces"
 
 [[part]]
-key = "z"
+key = "aa"
 at = "28.300781,132.25,17.769531"
 why = "derived: a walk of 379 faces"
 
 [[part]]
-key = "aa"
+key = "ab"
 at = "22.338541,126.98177,8.817708"
 why = "derived: a walk of 379 faces"
 
 [[part]]
-key = "ab"
+key = "ac"
 at = "17.777344,110,-89.96484"
 why = "derived: a walk of 374 faces"
 
 [[part]]
-key = "ac"
+key = "ad"
 at = "-457.70834,102.333336,65.18229"
 why = "derived: a walk of 373 faces"
 
 [[part]]
-key = "ad"
+key = "ae"
 at = "7.3867188,122,-108.05469"
 why = "derived: a walk of 369 faces"
 
 [[part]]
-key = "ae"
+key = "af"
 at = "34.7,114.99687,25.35"
 why = "derived: a walk of 357 faces"
 
 [[part]]
-key = "af"
+key = "ag"
 at = "83.123436,122.10156,-91.24375"
 why = "derived: a walk of 356 faces"
 
 [[part]]
-key = "ag"
+key = "ah"
 at = "59.61914,122.10156,-71.44531"
 why = "derived: a walk of 350 faces"
 
 [[part]]
-key = "ah"
+key = "ai"
 at = "-161.17188,118.60677,85.140625"
 why = "derived: a walk of 347 faces"
 
 [[part]]
-key = "ai"
+key = "aj"
 at = "-100.39687,116.51406,122.223434"
 why = "derived: a walk of 340 faces"
 
 [[part]]
-key = "aj"
+key = "ak"
 at = "24.590626,120.50781,-88.92656"
 why = "derived: a walk of 333 faces"
 
 [[part]]
-key = "ak"
+key = "al"
 at = "39.875,119,-20.985678"
 why = "derived: a walk of 329 faces"
 
 [[part]]
-key = "al"
+key = "am"
 at = "-219.25,110.145836,-32.317707"
 why = "derived: a walk of 324 faces"
 
 [[part]]
-key = "am"
+key = "an"
 at = "-456.52734,126.97266,109.10742"
 why = "derived: a walk of 321 faces"
 
 [[part]]
-key = "an"
+key = "ao"
 at = "24.403646,119,-31.709635"
 why = "derived: a walk of 299 faces"
 
 [[part]]
-key = "ao"
+key = "ap"
 at = "17.55371,110,-69.80631"
 why = "derived: a walk of 287 faces"
 
 [[part]]
-key = "ap"
+key = "aq"
 at = "181.77893,135.1069,-22.319983"
 why = "derived: a walk of 268 faces"
 
 [[part]]
-key = "aq"
+key = "ar"
 at = "35.145832,120.82552,30.640625"
 why = "derived: a walk of 264 faces"
 
 [[part]]
-key = "ar"
+key = "as"
 at = "-318.58984,102.54883,19.613281"
 why = "derived: a walk of 251 faces"
-
-[[part]]
-key = "as"
-at = "-25.44987,104.867836,-103.609375"
-why = "derived: a walk of 239 faces"
 
 [[part]]
 key = "at"

@@ -3,59 +3,59 @@
 [[check]]
 hash = 2504273934093629549
 needs = "kill-gold-skulltula"
-why = "it pops out and drops 4.4 m to its room's floor, within a blade's reach"
-part = "b"
+why = "it pops out and drops 7.6 m to its room's floor, within a blade's reach"
+part = "c"
 
 [[check]]
 hash = 3850073398103270554
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
-part = "b"
+part = "c"
 
 [[check]]
 hash = 10059814395578920693
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
-part = "b"
-
-[[check]]
-hash = 5507607260679107783
-needs = "always"
-why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
-part = "g"
-
-[[check]]
-hash = 5862372604076992768
-needs = "always"
-why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
-part = "g"
+part = "c"
 
 [[check]]
 hash = 4993011432510724566
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "i"
+part = "g"
 
 [[check]]
 hash = 6050451915923533728
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "i"
+part = "g"
+
+[[check]]
+hash = 5507607260679107783
+needs = "always"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "m"
+
+[[check]]
+hash = 5862372604076992768
+needs = "always"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "m"
 
 [[check]]
 hash = 9162653017526462607
 needs = "(smash) and (kill-gold-skulltula-far)"
 why = "Wall Crack 10716860147301402845 in front: smash; 4.1 m from its room's floor: its token stays there, in each one's range"
-part = "q"
+part = "o"
 
 [[check]]
 hash = 14678650210325974267
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "z"
+part = "t"
 
 [[check]]
 hash = 17403667611047276834
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "z"
+part = "t"

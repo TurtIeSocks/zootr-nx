@@ -86,10 +86,26 @@ pub fn outlines(
     floors: Option<&Floors>,
 ) -> Result<RoomOutlines> {
     let level = Level::of(romfs, game, map)?;
-    let graph = level.graph();
+    let mut graph = level.graph();
     let rooms = rooms_on(book, map);
     let floor = |y: f32| floors.map(|f| f.at(y));
-    let parts = labels(romfs, &level, &graph, &rooms)?;
+    // A place its landmarks cut keeps the ground its pause map draws, as
+    // derive does.
+    let place = (rooms.first()).and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
+    let pictured = match place.is_some_and(|p| p.landmarks) {
+        true => super::art::pictured(romfs, game, map)?,
+        false => None,
+    };
+    let checks: std::collections::BTreeSet<u64> = (rooms.iter())
+        .flat_map(|r| r.file.check.iter().map(|c| c.hash))
+        .collect();
+    let kept = pictured.map(|pic| graph.clip_to(&pic, &level.placed, |h| checks.contains(&h)));
+    let mut parts = labels(romfs, &level, &graph, &rooms)?;
+    for (part, kept) in parts.iter_mut().zip(kept.iter().flatten()) {
+        if !kept {
+            *part = None;
+        }
+    }
     // In a dungeon a face's room is the game's, and the logic's part of it
     // where the logic's spread agrees, its main part where it doesn't: the
     // spread misses rooms whose seeds stand off this navmesh.
@@ -397,9 +413,19 @@ mod tests {
             castle.shapes.len(),
             started.elapsed()
         );
+        // What's drawn round Talon's ledge, by where it lies: derive letters
+        // its parts anew.
+        let holds = |ring: &Vec<[f32; 2]>, [x, z]: [f32; 2]| {
+            let edges = ring.iter().zip(ring.iter().cycle().skip(1));
+            (edges.filter(|(a, b)| (a[1] > z) != (b[1] > z)))
+                .filter(|(a, b)| x < a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                .count()
+                % 2
+                == 1
+        };
         let t = (castle.shapes.iter())
-            .find(|s| s.part == "t")
-            .expect("part t");
+            .find(|s| s.rings.iter().any(|r| holds(r, [24.0, -140.0])))
+            .expect("Talon's ledge drawn");
         assert!(!t.rings.is_empty() && t.floor.is_none());
         assert!(castle.doors.is_empty());
         let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
