@@ -112,6 +112,13 @@ export const commands = {
 	savePresets: () => __TAURI_INVOKE<SavePreset[]>("save_presets"),
 	/**  The Items tab. */
 	saveItems: (slot: number, pending: Pending, run: string | null) => typedError<ItemsView, string>(__TAURI_INVOKE("save_items", { slot, pending, run })),
+	/**  The dev panel's Items tab: the grid as the running game holds it now. */
+	devItems: () => typedError<ItemsView, string>(__TAURI_INVOKE("dev_items")),
+	/**
+	 *  Writes what a click on a grid cell changes to the running game, and
+	 *  says what the grid holds after.
+	 */
+	devClick: (at: number, intent: Intent) => typedError<ItemsView, string>(__TAURI_INVOKE("dev_click", { at, intent })),
 	/**  The edits a click on a grid cell makes, to add to the pending ones. */
 	saveClick: (slot: number, pending: Pending, at: number, intent: Intent, run: string | null) => typedError<Edit[], string>(__TAURI_INVOKE("save_click", { slot, pending, at, intent, run })),
 	/**

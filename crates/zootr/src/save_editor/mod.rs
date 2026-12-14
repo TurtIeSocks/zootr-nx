@@ -12,7 +12,7 @@ use ounce_formats::Save;
 use serde::{Deserialize, Serialize};
 
 use crate::gamedata::GameData;
-use crate::inventory::{Cell, Intent, Inventory, Placement, Pouch, TrackerOptions, in_save};
+use crate::inventory::{Cell, Intent, Inventory, Placement, Pouch, Texts, TrackerOptions, in_save};
 use crate::presets;
 use crate::savefile::{self, Change, Edit};
 
@@ -85,13 +85,25 @@ pub fn items(gd: &GameData, inv: &Inventory, pouch: &Pouch, opened: &Opened) -> 
     inv.load(in_save(&opened.edited));
     let staged = opened.staged(gd);
     ItemsView {
-        sections: TrackerOptions::default().sections,
-        cells: inv.cells(),
-        caps: inv.caps(pouch, &opened.edited),
         staged: (inv.cell_hashes(pouch).iter())
             .map(|hs| hs.iter().any(|h| staged.contains(h)))
             .collect(),
         status: status(gd, pouch, &opened.edited),
+        ..grid(&inv, pouch, &opened.edited)
+    }
+}
+
+/// The grid alone, as `inv` was last loaded, with `texts` naming each
+/// group's bag: nothing staged and no Status panel. The dev panel's Items
+/// tab draws it on the running game.
+pub fn grid(inv: &Inventory, pouch: &Pouch, texts: &impl Texts) -> ItemsView {
+    let cells = inv.cells();
+    ItemsView {
+        sections: TrackerOptions::default().sections,
+        caps: inv.caps(pouch, texts),
+        staged: vec![false; cells.len()],
+        cells,
+        status: Vec::new(),
         locked: Vec::new(),
         bars: Vec::new(),
     }

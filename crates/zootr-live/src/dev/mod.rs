@@ -37,6 +37,7 @@ mod give;
 mod here;
 mod hide;
 pub mod hold;
+mod items;
 pub mod moves;
 pub mod ocarina;
 mod place;

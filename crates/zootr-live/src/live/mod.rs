@@ -414,7 +414,7 @@ pub use game::{Game, Main, NATIVE_MAIN, NotSigned, SLOW, STARTING, Unsupported};
 // A name's hash is GameData's own: the library below reads it too.
 pub use crate::gamedata::hash;
 pub use lookup::{Places, Unheld, bools, inline, locate, nonzero, read, set, value, value_with};
-pub use poll::{Baseline, Noise, Poll};
+pub use poll::{Baseline, Noise, Poll, texts, words};
 pub use setting::{Failed, Set, set_named};
 
 #[cfg(test)]
