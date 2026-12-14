@@ -27,6 +27,34 @@ export function PathInput({
   className,
   ...props
 }: PathInputProps) {
+  return (
+    <div className="flex flex-1 flex-col gap-1">
+      <div className="flex gap-2">
+        <Input
+          {...props}
+          className={cn("type-mono", className)}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <BrowseButton
+          value={value}
+          onChange={onChange}
+          pick={pick}
+          extensions={extensions}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The Browse button: fills the field from the system picker, and waits
+ * while the picker is open. */
+function BrowseButton({
+  value,
+  onChange,
+  pick,
+  extensions,
+}: Pick<PathInputProps, "value" | "onChange" | "pick" | "extensions">) {
   const browse = useRequestState();
   const pickPath = () =>
     browse.run(async () => {
@@ -38,18 +66,8 @@ export function PathInput({
       if (path) onChange(path);
     });
   return (
-    <div className="flex flex-1 flex-col gap-1">
-      <div className="flex gap-2">
-        <Input
-          {...props}
-          className={cn("type-mono", className)}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        <Button variant="secondary" disabled={browse.busy} onClick={pickPath}>
-          <FolderOpen /> Browse
-        </Button>
-      </div>
-    </div>
+    <Button variant="secondary" disabled={browse.busy} onClick={pickPath}>
+      <FolderOpen /> Browse
+    </Button>
   );
 }
