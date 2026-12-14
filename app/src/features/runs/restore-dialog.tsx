@@ -25,6 +25,7 @@ interface RestoreDialogProps {
  * page and on Home. */
 export function RestoreDialog({ row, open, onClose }: RestoreDialogProps) {
   const [snapshots, setSnapshots] = useState<SaveSnapshot[]>();
+
   useEffect(() => {
     if (!open) return;
     setSnapshots(undefined);
@@ -40,6 +41,7 @@ export function RestoreDialog({ row, open, onClose }: RestoreDialogProps) {
       live = false;
     };
   }, [open, row.run.id]);
+
   return (
     <BasicDialog
       open={open}
@@ -66,6 +68,7 @@ function SnapshotLine({ snapshot }: { snapshot: SaveSnapshot }) {
     snapshot.played === null ? undefined : clockFor(snapshot.played),
     snapshot.found === null ? undefined : `${snapshot.found} checks`,
   ].filter(Boolean);
+
   return (
     <span className="flex min-w-0 flex-col">
       <span className="text-ink text-sm tabular-nums">
@@ -86,9 +89,12 @@ interface RestoreBodyProps {
 /** The list to pick from, then the ask before the restore. */
 function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
   const running = useTargetRunning(row.run.target);
+
   const [picked, setPicked] = useState<string>();
   const [asking, setAsking] = useState(false);
+
   const chosen = snapshots?.find((s) => s.name === picked);
+
   if (asking && chosen) {
     return (
       <>
@@ -115,6 +121,7 @@ function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
       </>
     );
   }
+
   return (
     <>
       {snapshots === undefined ? (
@@ -172,6 +179,7 @@ interface RestoreButtonProps {
 function RestoreButton({ row, chosen, onClose }: RestoreButtonProps) {
   const { busy, run } = useRequest();
   const running = useTargetRunning(row.run.target);
+
   const restore = () =>
     run(async () => {
       await call(commands.runRestore(row.run.id, chosen.name));
@@ -180,6 +188,7 @@ function RestoreButton({ row, chosen, onClose }: RestoreButtonProps) {
       toast.success(`Restored the save from ${savedAt(chosen.at)}`);
       onClose();
     });
+
   return (
     <Button
       variant="destructive"

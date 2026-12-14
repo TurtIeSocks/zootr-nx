@@ -50,8 +50,10 @@ const CHECKED: Record<Checked, string> = {
 /** The pages, kept until the groups, dev tools or an install change. */
 function usePageHits(): Hit[] {
   const groups = useConfig((s) => s.groups);
+
   const devTools = useDevTools();
   const mode = useMode();
+
   return useMemo(
     () =>
       pages(
@@ -66,8 +68,10 @@ function usePageHits(): Hit[] {
 /** The settings, kept until the schema or dev tools change. */
 function useSettingHits(): Hit[] {
   const schema = useConfig((s) => s.schema);
+
   const devTools = useDevTools();
   const mode = useMode();
+
   return useMemo(
     () => settings(schema, devTools, mode),
     [schema, devTools, mode],
@@ -77,16 +81,22 @@ function useSettingHits(): Hit[] {
 /** The actions, kept until what they say or can do changes. */
 function useActionHits(): Hit[] {
   const run = useRoute((s) => s.run);
+
   const row = useRunRow(run);
+
   const target = row?.run.target;
+
   const devTools = useDevTools();
+
   const blocked = useSeeds((s) => s.blocked);
   const busy = useSeeds((s) => s.busy);
   const generating = useSeeds((s) => s.generating);
   const theme = useUi((s) => s.theme);
   const mapDev = useUi((s) => s.mapDev);
+
   const build = useBuild(target);
   const running = useTargetRunning(target);
+
   return useMemo(
     () =>
       actions({
@@ -129,8 +139,11 @@ function useActionHits(): Hit[] {
 /** The open run's checks, kept until they change. */
 function useCheckHits(): Hit[] {
   const seeded = useChecks((s) => s.id !== null);
+
   const started = useMode() === "started";
+
   const rows = useChecks((s) => s.rows);
+
   return useMemo(
     () => (seeded && started ? checks(rows) : []),
     [seeded, started, rows],
@@ -143,8 +156,11 @@ const close = () => useShell.setPath("find", false);
 /** The search over the whole app: pages, settings, actions and checks. Opens on ⌘K (Ctrl+K) or the top bar's button. */
 export function Find() {
   const shown = useShell((s) => s.find);
+
   usePaletteKey(open);
+
   if (!shown) return null;
+
   return <FindDialog />;
 }
 
@@ -153,17 +169,21 @@ function FindDialog() {
   const [scope, setScope] = useState<PaletteGroup>();
   /** What a run that's still open says, by hit id. */
   const [said, setSaid] = useState<Record<string, string>>({});
+
   const pageHits = usePageHits();
   const settingHits = useSettingHits();
   const actionHits = useActionHits();
   const checkHits = useCheckHits();
+
   // Each source is kept apart, so a change rebuilds only its own hits and
   // the rest keep theirs; the query and the scope draw this beside them.
   const hits = useMemo(
     () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
     [pageHits, settingHits, actionHits, checkHits],
   );
+
   const recent = useUi((s) => s.find.recent);
+
   // A scope with nothing typed lists its whole group.
   const found = query.trim()
     ? search(hits, query)

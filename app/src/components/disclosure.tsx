@@ -26,8 +26,11 @@ export function Disclosure({
   children,
 }: DisclosureProps) {
   const body = useId();
+
   const [opened, setOpened] = useState(open);
+
   if (open && !opened) setOpened(true);
+
   return (
     <section className="rounded-lg border border-line bg-surface shadow-xs">
       <button

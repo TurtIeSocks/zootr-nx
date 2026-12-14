@@ -19,12 +19,14 @@ export function Spacing() {
 /** The gap in pixels, beside the label. Subscribes to the gap. */
 function GapValue() {
   const gap = useItems((s) => s.options.gap);
+
   return <span className="font-mono text-ink-muted text-xs">{gap}px</span>;
 }
 
 /** The slider that sets the gap. Subscribes to the gap. */
 function GapSlider() {
   const gap = useItems((s) => s.options.gap);
+
   return (
     <input
       id="items-gap"

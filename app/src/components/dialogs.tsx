@@ -96,10 +96,12 @@ export function RequestForm({
   children,
 }: RequestFormProps) {
   const { run } = useRequest();
+
   const send = (e: FormEvent) => {
     e.preventDefault();
     run(onSubmit);
   };
+
   return (
     <form className="flex flex-col gap-4" onSubmit={send}>
       {children}
@@ -121,6 +123,7 @@ function SubmitButton({
   children: ReactNode;
 }) {
   const { busy } = useRequest();
+
   return (
     <Button type="submit" disabled={busy || disabled}>
       {children}

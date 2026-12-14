@@ -82,9 +82,13 @@ export function ModCard({
   locate,
 }: ModCardProps) {
   const name = modName(mod.path);
+
   const seedNotes = useSeeds((s) => s.modNotes);
+
   const lines = useMemo(() => textLines(seedNotes, name), [seedNotes, name]);
+
   const sort = useSortable({ id: mod.path });
+
   const files = filesOf(listed);
   const kinds = files ? kindsOf(files.files) : [];
   const notes = [
@@ -128,6 +132,7 @@ export function ModCard({
       </Note>
     ),
   ].filter(Boolean);
+
   return (
     <li
       ref={sort.setNodeRef}
@@ -252,7 +257,9 @@ const TONES = {
 /** One line under a mod's hairline: an icon, the words, and an action. */
 function Note({ icon: Icon, tone, action, on, pieces, children }: NoteProps) {
   const [shown, setShown] = useState(false);
+
   const toggles = pieces !== undefined;
+
   return (
     <li className="flex flex-col">
       <div className="flex items-center gap-2 py-2 pr-3 pl-10.5 text-ink-muted text-[12.5px]">

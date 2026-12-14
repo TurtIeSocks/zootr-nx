@@ -41,6 +41,7 @@ function HideRow({ row }: LiveActorProps) {
   const hidden = row.near.hidden === "ours";
   const { actor, hash } = row.near;
   const name = named(actor, row.tag);
+
   const star = useStar("actors", hash);
 
   return (

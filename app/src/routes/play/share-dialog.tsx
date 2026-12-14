@@ -25,6 +25,7 @@ export function ShareDialog({ id, open, onClose }: SeedDialogProps) {
 
 function ShareForm({ id, onDone }: { id: string; onDone: () => void }) {
   const [code, setCode] = useState("");
+
   return (
     <RequestForm
       submit="Generate"

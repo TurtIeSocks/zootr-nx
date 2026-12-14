@@ -16,6 +16,7 @@ export function NoteField() {
  * alone. */
 function NoteText() {
   const note = useReport((s) => s.note);
+
   return (
     <Textarea
       id="report-note"

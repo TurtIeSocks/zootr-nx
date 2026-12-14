@@ -32,12 +32,14 @@ interface ListedChecksProps {
  * kept with the window's view, that narrows them and the map. */
 export function ListedChecks({ here, off }: ListedChecksProps) {
   const search = useRef<HTMLInputElement>(null);
+
   const entries = (rows: Row[]) =>
     rows.map((r) => (
       <li key={r.spot.hash}>
         <Entry row={r} />
       </li>
     ));
+
   return (
     <section
       aria-label="Checks on the map"
@@ -81,7 +83,9 @@ function ChecksSearch({
   search: RefObject<HTMLInputElement | null>;
 }) {
   const dev = usePanel((s) => s.dev.on);
+
   const [query, setQuery] = useUi.usePath("map.query");
+
   return (
     <Tip tip={dev && TAGS_TIP}>
       <SearchInput
@@ -102,7 +106,9 @@ function ChecksSearch({
  * and focuses `search`. It subscribes to dev mode. */
 function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
   const dev = usePanel((s) => s.dev.on);
+
   if (!dev) return null;
+
   /** Adds `tag:` to the query, a space before it unless one is there. */
   const addTag = (name: string) => {
     const query = useUi.getPath("map.query");
@@ -112,6 +118,7 @@ function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
     );
     search.current?.focus();
   };
+
   return (
     <ul aria-label="Tags" className="mt-1.5 flex flex-wrap gap-1">
       {TAG_NAMES.map((name) => (
@@ -134,8 +141,11 @@ function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
  * or a search redraws only the entries it changes. */
 const Entry = memo(function Entry({ row: r }: { row: Row }) {
   const hash = r.spot.hash;
+
   const picked = useChecks((s) => s.picked === hash);
+
   const { hoverRow } = usePanelStore().getState();
+
   return (
     <button
       type="button"

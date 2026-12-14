@@ -8,14 +8,17 @@ export const toggled = (list: string[], key: string) =>
  * key alone, so a row starring itself doesn't redraw every other row. */
 export function useStar(kind: keyof DevStars, key: string) {
   const on = useUi((s) => s.dev.stars[kind].includes(key));
+
   const toggle = () =>
     useUi.setPath(`dev.stars.${kind}`, (l: string[]) => toggled(l, key));
+
   return { on, toggle };
 }
 
 /** One kind of star: what's starred, and a toggle for one key. */
 export function useStars(kind: keyof DevStars) {
   const [list, setList] = useUi.usePath(`dev.stars.${kind}`);
+
   return {
     list,
     has: (key: string) => list.includes(key),

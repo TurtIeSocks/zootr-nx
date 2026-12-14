@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
  * own. A pick closes it with `close`. */
 export function ModeList({ close }: { close: () => void }) {
   const [items, setItems] = useState<ModeItem[]>();
+
   useEffect(() => {
     let live = true;
     void modeItems().then((i) => live && setItems(i));
@@ -18,6 +19,7 @@ export function ModeList({ close }: { close: () => void }) {
   }, []);
 
   if (!items) return null;
+
   return (
     <div
       role="menu"

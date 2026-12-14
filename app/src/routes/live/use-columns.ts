@@ -78,6 +78,7 @@ export const Room = createContext(0);
 /** The width of `box`, kept current as it resizes. */
 export function useRoom(box: RefObject<HTMLElement | null>): number {
   const [room, setRoom] = useState(0);
+
   useEffect(() => {
     const el = box.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -87,12 +88,14 @@ export function useRoom(box: RefObject<HTMLElement | null>): number {
     watch.observe(el);
     return () => watch.disconnect();
   }, [box]);
+
   return room;
 }
 
 /** The widths drawn: the saved ones, fit to the room. */
 function useDrawn(): Widths {
   const saved = useUi((s) => s.live.columns);
+
   return fitTo(saved, useContext(Room));
 }
 
@@ -100,6 +103,7 @@ function useDrawn(): Widths {
  * rows. */
 export function useColumnsStyle(): CSSProperties {
   const w = useDrawn();
+
   return {
     "--live-cols": `${w.time}px ${w.name}px ${w.type}px minmax(${CHANGE_MIN}px,1fr)`,
   } as CSSProperties;
@@ -110,10 +114,12 @@ export function useColumnsStyle(): CSSProperties {
 export function useDivider(col: Column) {
   const room = useContext(Room);
   const drawn = useDrawn();
+
   /** Resizes from `from`, the widths a drag started with, so dragging back
    * gives the neighbours back what they gave. Else from the current ones. */
   const set = (px: number, from?: Widths) =>
     useUi.setPath("live.columns", (w) => resize(col, px, from ?? w, room));
+
   return {
     role: "separator",
     tabIndex: 0,

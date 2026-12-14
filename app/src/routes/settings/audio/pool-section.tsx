@@ -50,6 +50,7 @@ export function PoolSection({
     () => tracks.filter((t) => t.pool === pool),
     [tracks, pool],
   );
+
   return (
     <section className="flex flex-col gap-3">
       {heading && (
@@ -79,6 +80,7 @@ function ModeSwitch({ pool }: ModeProps) {
   const mode = useDraft((s) => poolMode(s.config.audio, pool));
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   return (
     <Segmented
       options={modesOf(pool)}
@@ -93,5 +95,6 @@ function ModeSwitch({ pool }: ModeProps) {
 /** What the pool's mode does. Subscribes to the pool's mode. */
 function ModeHint({ pool }: ModeProps) {
   const mode = useDraft((s) => poolMode(s.config.audio, pool));
+
   return <span className="text-ink-muted text-xs">{POOL_HINTS[mode]}</span>;
 }

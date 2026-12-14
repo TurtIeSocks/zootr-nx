@@ -8,6 +8,7 @@ export function GotArt({ got }: { got: Got }) {
   if (got.kind === "trap") {
     return <Snowflake aria-label="Ice trap" className="size-4 text-ink" />;
   }
+
   if (got.kind === "elsewhere") {
     return (
       <Globe
@@ -16,5 +17,6 @@ export function GotArt({ got }: { got: Got }) {
       />
     );
   }
+
   return <ItemIcon icon={got.icon} glyph={got.glyph} ink="text-ink" />;
 }

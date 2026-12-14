@@ -62,6 +62,7 @@ function QuestField({ children }: PropsWithChildren) {
  * read. */
 function MoveButton({ onMoved }: { onMoved: () => void }) {
   const can = useCanSend();
+
   const quests = useDev((s) => s.options.quests);
   const step = useUi((s) => stepOf(quests, s.dev.quest));
 
@@ -87,6 +88,7 @@ function MoveButton({ onMoved }: { onMoved: () => void }) {
 function SavedCopy({ round }: { round: number }) {
   const quests = useDev((s) => s.options.quests);
   const challenge = useUi((s) => s.dev.quest.challenge.trim());
+
   if (!stepsOf(quests, challenge)) return null;
 
   return (
@@ -101,6 +103,7 @@ function SavedCopy({ round }: { round: number }) {
  * and after each Move (`round`). */
 function SavedValue({ name, round }: { name: string; round: number }) {
   const read = useDevValue(name, round);
+
   const text = !read
     ? "…"
     : read.value

@@ -68,11 +68,13 @@ export function RunMenu(props: RunMenuProps) {
 /** {@link RunMenu}'s buttons, items and dialogs. */
 function RunMenuItems({ row, className, moves = false }: RunMenuProps) {
   const [dialog, setDialog] = useState<Dialog>();
+
   const close = () => setDialog(undefined);
   const started = row.state === "started";
   const seeded = row.state !== "new";
   const reveal = () =>
     call(commands.runReveal(row.run.id)).catch((e) => toast.error(message(e)));
+
   return (
     <>
       <DropdownMenu>
@@ -184,6 +186,7 @@ function ShareSub({ row }: { row: RunRow }) {
 /** The Share submenu's items. Subscribes to what each way to share needs. */
 function ShareItems({ row }: { row: RunRow }) {
   const { options } = useShareOptions(row);
+
   return SHARE_ORDER.map((to) => {
     const { icon: Icon, label, why, act } = options[to];
     return (
@@ -200,8 +203,11 @@ function ShareItems({ row }: { row: RunRow }) {
 function PlayItem({ row }: { row: RunRow }) {
   const click = usePlay(row, "menu");
   const why = usePlayBlocked(row);
+
   const seedsBusy = useSeeds((s) => s.busy);
+
   const { busy } = useRequest();
+
   return (
     <DropdownMenuItem disabled={seedsBusy || busy || !!why} onSelect={click}>
       <Play />

@@ -11,12 +11,18 @@ import { usePinCount } from "@/stores/scope-drift";
 /** One sidebar entry: a tab, an own pane, or the schema's groups. */
 export function EntryItem({ entry }: { entry: Entry }) {
   if (entry === "groups") return <Groups />;
+
   if (entry === "hairline")
     return <hr className="mx-2 my-1.5 h-px border-0 bg-line" />;
+
   if ("tab" in entry) return <TabItem {...entry} />;
+
   const pane = ownPane(entry.section);
+
   if (!pane) return null;
+
   const [section, label, icon] = pane;
+
   return (
     <SectionItem section={section} label={label} icon={icon}>
       {section === "plando" && <PlandoOn />}
@@ -29,6 +35,7 @@ export function EntryItem({ entry }: { entry: Entry }) {
 /** How many checks the next seed pins, when it pins any. */
 function PlandoOn() {
   const pins = usePinCount();
+
   return (
     pins > 0 && (
       <Tip focusable tip={`${pins} pinned`}>
@@ -41,6 +48,7 @@ function PlandoOn() {
 /** How many checks the next seed's list leaves to filler, when it does. */
 function ExcludedOn() {
   const n = useDraft((s) => s.config.exclude.length);
+
   return (
     n > 0 && (
       <Tip focusable tip={`${n} excluded`}>
@@ -53,6 +61,7 @@ function ExcludedOn() {
 /** A red dot on Logs while an error line is newer than the page showed. */
 function LogsDot() {
   const fresh = useLogsDot();
+
   return (
     fresh && (
       <span

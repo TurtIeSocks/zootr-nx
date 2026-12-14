@@ -28,6 +28,7 @@ export function ModsPane() {
  * a draft without it keeps the tab. */
 function RandomizerTab() {
   const off = useDraft((s) => s.config.no_randomizer_tab);
+
   return (
     <SwitchRow
       field={MOD_FIELDS.randomizerTab}

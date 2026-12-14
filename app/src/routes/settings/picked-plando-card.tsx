@@ -21,6 +21,7 @@ export function PickedPlandoCard({
   const store = usePanelStore();
   const picked = usePanel((s) => s.own);
   const anchor = useAnchor(box, picked);
+
   return (
     <PlandoCard
       check={options.checks.find((c) => c.hash === picked)}

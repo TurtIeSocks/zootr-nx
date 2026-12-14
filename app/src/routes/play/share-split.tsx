@@ -7,6 +7,7 @@ import { SHARE_ORDER, useShareOptions } from "@/features/generate";
  * leads. */
 export function ShareSplit({ row }: { row: RunRow }) {
   const { options, lead } = useShareOptions(row);
+
   return (
     <SplitButton
       variant="secondary"

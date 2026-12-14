@@ -83,8 +83,11 @@ export function Tiles({
 }: TilesProps) {
   const schema = useConfig((s) => s.schema);
   const groups = useConfig((s) => s.groups);
+
   const devTools = useDevTools();
+
   const [open, setOpen] = useState<string[]>([]);
+
   const ws = words(query);
   const searching = ws.length > 0;
   const keep = (name: string, chips: MarkedChip[]) =>
@@ -153,6 +156,7 @@ export function Tiles({
         />
       ));
   const looks = drawn(cosmetics);
+
   return (
     <div className="grid grid-cols-3 gap-2">
       {drawn([...tiles, ...extras])}
@@ -179,6 +183,7 @@ function Tile({ view, expanded, onToggle }: TileProps) {
   const { icon: Icon, name, meta, section, off, chips, empty } = view;
   const links = expanded === undefined && section !== undefined;
   const inPlace = expanded !== undefined;
+
   return (
     <button
       type="button"
@@ -243,6 +248,7 @@ function Tile({ view, expanded, onToggle }: TileProps) {
  * gone, quiet at its default. A changed choice says on hover what it was. */
 function ChipView({ chip }: { chip: MarkedChip }) {
   const { label, value, mark, was, quiet } = chip;
+
   return (
     <Tip focusable tip={was !== undefined && `Was ${was}`}>
       <span

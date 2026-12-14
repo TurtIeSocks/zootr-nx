@@ -33,6 +33,7 @@ export function AppSettings() {
  * Subscribes to the dump's path. */
 function KeyedGameDump() {
   const game = useConfig((s) => s.config.game);
+
   return <GameDump key={game} />;
 }
 
@@ -42,6 +43,7 @@ function KeyedGameDump() {
 function GameAssets() {
   const checked = useConfig((s) => s.config.game_assets);
   const dump = useConfig((s) => s.config.game !== null);
+
   return (
     <SwitchRow
       field={APP_FIELDS.gameAssets}
@@ -55,6 +57,7 @@ function GameAssets() {
 /** Shows or hides everything only developers need. */
 function DevTools() {
   const checked = useConfig((s) => s.config.dev_tools);
+
   return (
     <SwitchRow
       field={APP_FIELDS.devTools}
@@ -69,9 +72,13 @@ function DevTools() {
 function EditorCommand() {
   const devTools = useConfig((s) => s.config.dev_tools);
   const saved = useConfig((s) => s.config.editor);
+
   const [draft, setDraft] = useState<string | null>(null);
+
   const save = useRequestState();
+
   if (!devTools) return null;
+
   const commit = () => {
     if (draft === null || draft === saved) return setDraft(null);
     save.run(async () => {
@@ -79,6 +86,7 @@ function EditorCommand() {
       setDraft(null);
     });
   };
+
   return (
     <SettingsSection>
       <Row {...EDITOR_FIELD}>
@@ -100,6 +108,7 @@ function EditorCommand() {
 /** Whether the app asks GitHub for a newer release. */
 function UpdateCheck() {
   const off = useConfig((s) => s.config.no_update_check);
+
   return (
     <SwitchRow
       field={APP_FIELDS.updateCheck}

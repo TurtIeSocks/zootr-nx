@@ -29,6 +29,7 @@ function useProgress(row: RunRow) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
   const played = useRunPlayed(row);
+
   return found === undefined || total === undefined
     ? undefined
     : { found, total, played };

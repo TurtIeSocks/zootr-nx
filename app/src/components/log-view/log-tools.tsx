@@ -45,6 +45,7 @@ export function CopyButton({
     ? `Copy ${count} ${count === 1 ? "row" : "rows"}`
     : "Copy shown";
   const what = selecting ? "the selected rows" : "every row shown";
+
   return (
     <TipButton
       label={label}
@@ -69,6 +70,7 @@ interface OpenLogButtonProps {
 /** Shows a log file in its folder, through the page's request. */
 export function OpenLogButton({ log, what }: OpenLogButtonProps) {
   const { run } = useRequest();
+
   return (
     <TipButton
       label="Open log"

@@ -44,6 +44,7 @@ export function Tile({
       ? { color: veil, layers: absent ? 2 : 1 }
       : undefined;
   const pipped = PIPPED.includes(cell.section) && cell.tiers > 1 && !missing;
+
   return (
     <Tip tip={cell.label}>
       <div

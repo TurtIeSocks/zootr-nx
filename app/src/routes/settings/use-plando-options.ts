@@ -11,7 +11,9 @@ import { useDraft } from "@/stores/draft";
 export function usePlandoOptions(plando: Plando) {
   const settings = useDraft((s) => s.config.settings);
   const scope = useScope();
+
   const game = useConfig((s) => s.config.game);
+
   const [options, setOptions] = useState<PlandoOptions>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);

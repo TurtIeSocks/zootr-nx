@@ -58,6 +58,7 @@ const usePins = () => useDraft((s) => s.config.place);
  * pins, which the read follows. */
 function Draft() {
   const load = usePlandoOptions(usePins());
+
   return (
     <PlandoOptionsContext value={load}>
       <OptionsError />
@@ -69,6 +70,7 @@ function Draft() {
 /** The error of reading the game, or the one it reported. */
 function OptionsError() {
   const { options, error } = use(PlandoOptionsContext);
+
   return <DumpError error={error ?? options?.error ?? undefined} />;
 }
 
@@ -76,8 +78,11 @@ function OptionsError() {
  * which it counts, and to the view last left. */
 function PinTabs() {
   const pins = usePins();
+
   const [view, setView] = useUi.usePath("plando.view");
+
   const n = Object.keys(pins).length;
+
   return (
     <FolderTabs
       label="Show pins as"
@@ -116,6 +121,7 @@ function PinTabs() {
 /** The pins on the map. Subscribes to the draft's pins. */
 function PinnedMap() {
   const { options } = use(PlandoOptionsContext);
+
   return <PlandoMap plando={usePins()} options={options} />;
 }
 
@@ -124,10 +130,13 @@ function PinnedMap() {
 function AddRow() {
   const { options, loading } = use(PlandoOptionsContext);
   const store = useSaveDraft();
+
   const [check, setCheck] = useState("");
   const [item, setItem] = useState("");
+
   const checks = useMemo(() => checkLabels(options?.checks ?? []), [options]);
   const items = useMemo(() => itemLabels(options?.items ?? []), [options]);
+
   const picked = checks.get(check.trim());
   const needs = picked?.needs;
   const hash = needs ? undefined : picked?.hash;
@@ -139,6 +148,7 @@ function AddRow() {
     setItem("");
   };
   const reading = loading && !options;
+
   return (
     <div className="flex flex-col gap-1.5">
       <p className="font-medium text-[13px] text-ink leading-[18px]">
@@ -195,6 +205,7 @@ function CheckField({
   onEnter,
 }: CheckFieldProps) {
   const label = useSettingLabel();
+
   return (
     <NameField
       label="Check"
@@ -222,6 +233,7 @@ interface AddButtonProps {
 /** Pins the pair picked. Subscribes to the request, which holds it off. */
 function AddButton({ reading, disabled, onClick }: AddButtonProps) {
   const { busy } = useRequest();
+
   return (
     <Button variant="secondary" disabled={busy || disabled} onClick={onClick}>
       {reading && <Loader2 className="animate-spin" />}

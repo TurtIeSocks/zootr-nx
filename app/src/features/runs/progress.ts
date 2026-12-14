@@ -47,6 +47,7 @@ export function rereadProgress(row: RunRow) {
 /** Reads `row`'s progress from its save once it has started. */
 function useProgressRead(row: RunRow) {
   const started = row.state === "started";
+
   useEffect(() => {
     if (started) void readFor(row);
   }, [started, row]);
@@ -57,6 +58,7 @@ function useProgressRead(row: RunRow) {
 function useFollowing(row: RunRow): boolean {
   const open = useRoute((s) => s.run);
   const playing = useSeeds((s) => isPlaying(row, s.status.targets));
+
   return open === row.run.id || (open === null && playing);
 }
 
@@ -65,7 +67,9 @@ function useFollowing(row: RunRow): boolean {
  * redraws the followed row only, not every row of the list. */
 function useLiveFound(row: RunRow): number {
   const following = useFollowing(row);
+
   const seed = row.seed?.id;
+
   return useChecks((s) =>
     following && seed !== undefined && s.id === seed && s.total > 0
       ? s.done
@@ -76,7 +80,9 @@ function useLiveFound(row: RunRow): number {
 /** The tracker's checks in all, as {@link useLiveFound}, else 0. */
 function useLiveTotal(row: RunRow): number {
   const following = useFollowing(row);
+
   const seed = row.seed?.id;
+
   return useChecks((s) =>
     following && seed !== undefined && s.id === seed ? s.total : 0,
   );
@@ -90,7 +96,9 @@ export function useRunFound(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.found);
   const live = useLiveFound(row);
   useProgressRead(row);
+
   if (row.state !== "started") return undefined;
+
   return live >= 0 ? live : read;
 }
 
@@ -99,7 +107,9 @@ export function useRunTotal(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.total);
   const live = useLiveTotal(row);
   useProgressRead(row);
+
   if (row.state !== "started") return undefined;
+
   return live > 0 ? live : read;
 }
 
@@ -107,7 +117,9 @@ export function useRunTotal(row: RunRow): number | undefined {
 export function useRunPlayed(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.played);
   useProgressRead(row);
+
   if (row.state !== "started") return undefined;
+
   return read ?? undefined;
 }
 
@@ -115,7 +127,9 @@ export function useRunPlayed(row: RunRow): number | undefined {
 export function useRunRewards(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.rewards);
   useProgressRead(row);
+
   if (row.state !== "started") return undefined;
+
   return read;
 }
 
@@ -123,6 +137,8 @@ export function useRunRewards(row: RunRow): number | undefined {
 export function useRunSongs(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.songs);
   useProgressRead(row);
+
   if (row.state !== "started") return undefined;
+
   return read;
 }

@@ -38,9 +38,12 @@ interface RunStepsProps {
  * when its seed was made and how long it took. */
 export function RunSteps({ row }: RunStepsProps) {
   const { from: source } = useRunSource();
+
   const from =
     row.run.kind.type === "ap" ? "from its slot file" : `from ${source}`;
+
   const secs = useBuiltIn(row.run.id);
+
   const seed = row.seed;
   const took = secs === undefined ? "" : `, ${secs.toFixed(1)} s`;
   const steps: StepView[] = [
@@ -55,6 +58,7 @@ export function RunSteps({ row }: RunStepsProps) {
       : { name: "Generate", state: "now" },
     { name: "Play", state: seed ? "now" : "next" },
   ];
+
   return (
     <ol aria-label="Steps" className="flex items-center gap-2 text-[13px]">
       {steps.map((s, i) => (
@@ -78,6 +82,7 @@ export function RunSteps({ row }: RunStepsProps) {
 /** One step: its number or a check, its name and its quiet word. */
 function Step({ step, n }: { step: StepView; n: number }) {
   const { name, state, small, tip } = step;
+
   return (
     <Tip focusable={!!tip} tip={tip}>
       <li

@@ -23,7 +23,9 @@ export function AreaWarps({ state, age, r }: AreaWarpsProps) {
   const warping = usePanel((s) => s.dev.warping);
   const parts = usePanel((s) => s.dev.parts);
   const shortcuts = usePanel((s) => s.dev.shortcuts);
+
   if (!warping || !parts) return null;
+
   return state.areas.map((a) => {
     if (!a.world) return null;
     const mine = partsOf(parts, a, age);

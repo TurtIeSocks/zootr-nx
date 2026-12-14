@@ -17,8 +17,10 @@ export interface RunSource {
 export function useRunSource(): RunSource {
   const schema = useConfig((s) => s.schema);
   const favorites = useConfig((s) => s.config.favorites);
+
   const devTools = useDevTools();
   const settings = useDraft((s) => s.config.settings);
+
   return useMemo(() => {
     const defs = schema.filter((d) => devTools || !d.experimental);
     const on = markedChips(defs, schema, settings, null).length;

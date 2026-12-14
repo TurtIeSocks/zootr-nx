@@ -15,6 +15,7 @@ interface PickButtonProps
  * Pressing the picked one again clears the pick. */
 export function PickButton({ hash, className, ...rest }: PickButtonProps) {
   const { picked, pick } = useSpoiler();
+
   return (
     <button
       {...rest}

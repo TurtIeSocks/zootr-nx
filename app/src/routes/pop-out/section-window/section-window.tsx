@@ -19,8 +19,11 @@ interface SectionWindowProps {
 export function SectionWindow({ section }: SectionWindowProps) {
   const ready = useItems((s) => s.loaded);
   const background = useItems((s) => s.options.background);
+
   const onBody = useWindowBackground();
+
   const sections = useItems((s) => s.options.sections);
+
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -96,7 +99,9 @@ export function SectionWindow({ section }: SectionWindowProps) {
   // A section hidden from the grid still has its placement, so a piece keeps
   // its tiles once the grid stops showing them.
   const placement = sections.find((p) => p.section === section);
+
   if (!ready || !placement) return null;
+
   return (
     <div
       ref={box}

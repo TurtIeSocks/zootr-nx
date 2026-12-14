@@ -16,8 +16,11 @@ const typing = (target: EventTarget | null) =>
  * It stays open while it holds text. Escape clears and closes it. */
 export function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
+
   const [opened, setOpened] = useState(false);
+
   const input = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -32,6 +35,7 @@ export function Query() {
   useEffect(() => {
     if (opened) input.current?.focus();
   }, [opened]);
+
   if (!opened && query === "")
     return (
       <Tip tip="Search checks (/)">
@@ -45,6 +49,7 @@ export function Query() {
         </Button>
       </Tip>
     );
+
   return (
     <SearchInput
       ref={input}

@@ -6,6 +6,7 @@ import { call } from "@/lib/api";
  * target, while it holds the run's seed. Nothing otherwise. */
 export function BuiltBy({ row }: { row: RunRow }) {
   const [version, setVersion] = useState<string | null>(null);
+
   useEffect(() => {
     let live = true;
     call(commands.runBuiltBy(row.run.id))
@@ -15,6 +16,8 @@ export function BuiltBy({ row }: { row: RunRow }) {
       live = false;
     };
   }, [row]);
+
   if (!version) return null;
+
   return <span>Built by v{version}</span>;
 }

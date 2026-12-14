@@ -44,6 +44,7 @@ interface SpotSplitProps {
  * for every warp that shows this. */
 export function SpotSplit({ label, icon, warp, why = false }: SpotSplitProps) {
   const [spot, setSpot] = useUi.usePath("warpSpot");
+
   const option = (s: SpotOption): SplitOption => ({
     icon: ICONS[s.id],
     label: s.label,
@@ -62,6 +63,7 @@ export function SpotSplit({ label, icon, warp, why = false }: SpotSplitProps) {
     why,
     act: () => warp?.(shown.id),
   };
+
   return (
     <SplitButton
       variant="secondary"

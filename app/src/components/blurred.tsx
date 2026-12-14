@@ -10,7 +10,9 @@ interface BlurredProps {
 /** `children` blurred and out of reach until a click reveals them. */
 export function Blurred({ label, children }: BlurredProps) {
   const [shown, setShown] = useState(false);
+
   if (shown) return children;
+
   return (
     <span className="relative inline-block align-bottom">
       <span inert className="select-none blur-sm">

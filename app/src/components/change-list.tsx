@@ -22,6 +22,7 @@ interface ChangeListProps {
  * value struck through. */
 export function ChangeList({ changes, panes = [] }: ChangeListProps) {
   const groups = useConfig((s) => s.groups);
+
   return (
     <ul className="flex flex-col gap-0.5 text-[12.5px]">
       {groups.flatMap(({ name }) => {

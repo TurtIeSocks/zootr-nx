@@ -48,6 +48,7 @@ export function useRequestState({
 }: RequestOptions = {}): RequestController {
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>();
+
   const running = useRef(false);
 
   const run = useCallback(
@@ -92,7 +93,9 @@ export const RequestContext = createContext<RequestController | null>(null);
  * one. */
 export function useRequest() {
   const request = use(RequestContext);
+
   if (!request)
     throw new Error("useRequest has to be used within <RequestProvider>");
+
   return request;
 }

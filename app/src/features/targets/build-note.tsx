@@ -56,11 +56,15 @@ export function BuildNote({ name }: { name: string }) {
  * request through the build going away and coming back. */
 function BuildDetails({ name }: { name: string }) {
   const build = useBuild(name);
+
   const rebuilt = useSeeds((s) => s.rebuilt);
+
   if (!build) return null;
+
   const { label, variant } = BADGES[build.status.kind];
   const byHand =
     stale(build) && build.status.kind !== "unaccepted" && !build.command;
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -87,8 +91,10 @@ function BuildDetails({ name }: { name: string }) {
  * the target's open, and to the request around it. */
 function RebuildButton({ name }: { name: string }) {
   const generating = useSeeds((s) => s.generating);
+
   const request = useRequest();
   const running = useTargetRunning(name);
+
   return (
     <WhyButton
       size="sm"
@@ -108,7 +114,9 @@ function StopButton({ name }: { name: string }) {
   const rebuilt = useSeeds((s) => s.rebuilt);
   const generating = useSeeds((s) => s.generating);
   const stopping = useSeeds((s) => s.stopping);
+
   if (!(generating && rebuilt === name)) return null;
+
   return (
     <GhostButton disabled={stopping} onClick={() => void stopGenerate()}>
       <CircleStop /> {stopping ? "Stopping" : "Stop"}

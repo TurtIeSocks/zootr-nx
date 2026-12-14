@@ -21,25 +21,32 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const filterPath = usePanel((s) => s.filter);
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
+
   const hiddenKinds = useUi((s) => s.mapHiddenKinds);
   const query = useUi((s) => s.map.query);
   const [filter] = useUi.usePath(filterPath);
   const keptMode = useUi((s) => s.map.follow?.mode);
   const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
   const autoSet = useUi((s) => s.mapAuto);
+
   // The minimap is on at his age whatever the settings say.
   const auto = bare || autoSet;
   const on = bare || (keptMode ?? mode) !== "off";
+
   useFollowPoll(state, mode, { on, auto, always: bare });
+
   // Following, each step keeps a level of its own making: one with the
   // same value is the same level, so nothing redraws for it.
   const keptKey = JSON.stringify(keptLevel);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: `keptKey` stands for `keptLevel`
   const level = useMemo(
     () => shownLevel(state, keptLevel, auto, age),
     [state, keptKey, auto, age],
   );
+
   const { hidden, lost } = useReveal(state, view.on);
+
   // The age picked leaves out the checks only the other age can get.
   const aged = useMemo(() => all.filter(forAge(level.age)), [all, level.age]);
   // A kind's layer is off, or the list's search leaves a check out: it
@@ -57,6 +64,7 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     () => (view.on ? layered : layered.filter(keeps(filter))),
     [layered, filter, view.on],
   );
+
   useLayoutEffect(() => {
     store.setState({
       synced: true,
@@ -84,5 +92,6 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     view,
     error,
   ]);
+
   return null;
 }

@@ -26,14 +26,20 @@ const loadCard = async (key: string): Promise<DevCard> => {
  * there. */
 export function Waterfall({ hash }: { hash: string }) {
   const version = usePanel((s) => s.dev.logic?.version ?? 0);
+
   const seed = useChecks((s) => s.id);
+
   const loaded = useLoad(loadCard, `${hash}@${version}@${seed}`, true);
+
   if (loaded.status === "loading")
     return <p className="mt-2 text-ink-faint text-xs">Reading its logic…</p>;
+
   if (loaded.status === "error")
     return <InlineError error={loaded.error} className="mt-2" />;
+
   const card = loaded.data;
   const { fall, disk } = card;
+
   return (
     <RequestProvider>
       <div className="mt-1 text-[13px]" data-waterfall>
@@ -105,6 +111,7 @@ function Step({ n, name, children }: StepProps) {
  * way down, then the room links into its part. */
 function Ways({ card }: { card: DevCard }) {
   const { disk } = card;
+
   return card.fall.copies.map((copy: RoomCopy) => (
     <div key={`${copy.leaf} ${copy.check.at.line}`} className="mt-1">
       <p className="text-ink-muted text-xs">
@@ -155,6 +162,7 @@ function Ways({ card }: { card: DevCard }) {
  * one yours replaced struck through under it, or its hand rule. */
 function Checks({ card, hash }: { card: DevCard; hash: string }) {
   const { disk, fall } = card;
+
   return (
     <ul>
       {fall.copies.map((copy) => (
@@ -203,8 +211,10 @@ function Checks({ card, hash }: { card: DevCard; hash: string }) {
 function Added({ card }: { card: DevCard }) {
   if (card.added_error)
     return <p className="text-ink-faint text-xs">{card.added_error}</p>;
+
   if (card.added.length === 0)
     return <p className="text-ink-faint text-xs">Nothing.</p>;
+
   return (
     <ul>
       {card.added.map((a) => (

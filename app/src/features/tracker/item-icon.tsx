@@ -38,6 +38,7 @@ const layers = (veil: Veil | undefined, layer: (color: string) => ReactNode) =>
  * game assets are off or the icon won't load. Fills its parent. */
 export function ItemIcon({ icon, glyph, ink, veil }: ItemIconProps) {
   const art = useItems((s) => s.art);
+
   if (art === "building") {
     return (
       <span
@@ -45,11 +46,13 @@ export function ItemIcon({ icon, glyph, ink, veil }: ItemIconProps) {
       />
     );
   }
+
   if (art === "game") {
     return (
       <GameIcon key={icon} icon={icon} glyph={glyph} ink={ink} veil={veil} />
     );
   }
+
   return <FallbackIcon glyph={glyph} ink={ink} veil={veil} />;
 }
 
@@ -57,10 +60,13 @@ export function ItemIcon({ icon, glyph, ink, veil }: ItemIconProps) {
  * icon, and gone during a build, so a new icon or build tries again. */
 function GameIcon({ icon, glyph, ink, veil }: ItemIconProps) {
   const [broken, setBroken] = useState(false);
+
   if (broken) return <FallbackIcon glyph={glyph} ink={ink} veil={veil} />;
+
   const src = iconUrl(icon);
   // The mask keeps the veil to the icon's own pixels.
   const mask = `url("${src}") center / contain no-repeat`;
+
   return (
     <>
       <img
@@ -85,6 +91,7 @@ function GameIcon({ icon, glyph, ink, veil }: ItemIconProps) {
 function FallbackIcon({ glyph, ink, veil }: Omit<ItemIconProps, "icon">) {
   const Icon = fallbackIcon(glyph);
   const cls = "size-[65%] stroke-[1.5]";
+
   return (
     <>
       <Icon className={cn(cls, ink)} />

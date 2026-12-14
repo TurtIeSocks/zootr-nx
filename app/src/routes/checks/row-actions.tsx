@@ -46,6 +46,7 @@ export function RowActions({ row }: ActionsProps) {
 /** The actions as icon buttons, through the row's request. */
 function InlineActions({ row }: ActionsProps) {
   const actions = useActions(row);
+
   return (
     <span className="hidden justify-end gap-0.5 @4xl:flex">
       {actions
@@ -71,6 +72,7 @@ function InlineActions({ row }: ActionsProps) {
  * menu is open. */
 function MenuItems({ row }: ActionsProps) {
   const actions = useActions(row);
+
   return actions.map((a) => (
     <DropdownMenuItem key={a.label} onSelect={a.run}>
       {a.label}

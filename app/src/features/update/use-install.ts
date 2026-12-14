@@ -73,5 +73,6 @@ export const restart = () =>
 /** Asks the updater about `version` for a Restart, and gives its handler. */
 export function useRestart(version: string) {
   useOffer(version);
+
   return restart;
 }

@@ -53,6 +53,7 @@ export function SwitchRow({ field, checked, change, blocked }: SwitchRowProps) {
 function SaveSwitch({ field, checked, change, blocked }: SwitchRowProps) {
   const save = useRequestState();
   const scope = useScope();
+
   return (
     <Switch
       id={field.id}

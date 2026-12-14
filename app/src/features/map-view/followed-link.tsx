@@ -37,10 +37,12 @@ export function FollowedLink({
   const bare = usePanel((s) => s.bare);
   const mode = useMode(start);
   const here = usePanel((s) => s.here);
+
   const link =
     (bare || mode !== "off") && here ? markOf(state, level, here) : null;
   const following = mode === "following";
   const { x: lx, z: lz } = link ?? {};
+
   useEffect(() => {
     // Off the picture there's nothing to see round him.
     if (!following || lx === undefined || lz === undefined) return;
@@ -49,7 +51,9 @@ export function FollowedLink({
       near(b, lx, lz) ? b : [lx - b[2] / 2, lz - b[3] / 2, b[2], b[3]],
     );
   }, [following, lx, lz, whole, setBox]);
+
   if (!link) return null;
+
   return <LinkMark x={link.x} z={link.z} yaw={link.yaw} r={r} />;
 }
 

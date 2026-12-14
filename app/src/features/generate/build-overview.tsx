@@ -17,8 +17,10 @@ import { useDraft } from "@/stores/draft";
  * be searched. */
 export function BuildOverview({ row }: { row: RunRow }) {
   const started = row.state === "started";
+
   const [query, setQuery] = useState("");
   const [defaults, setDefaults] = useState(false);
+
   return (
     <div className="flex flex-col gap-2.5">
       {started && (
@@ -55,6 +57,7 @@ interface DraftTilesProps {
  * per change of what it reads. */
 function DraftTiles({ row, defaults, query }: DraftTilesProps) {
   const started = row.state === "started";
+
   const settings = useDraft((s) => s.config.settings);
   const place = useDraft((s) => s.config.place);
   const name = useDraft((s) => savedAs(s.config));
@@ -62,6 +65,7 @@ function DraftTiles({ row, defaults, query }: DraftTilesProps) {
   const noTab = useDraft((s) => s.config.no_randomizer_tab);
   const colors = useDraft((s) => s.config.colors);
   const audio = useDraft((s) => s.config.audio);
+
   const plando = useMemo(
     () => plandoView(Object.keys(place).length, name),
     [place, name],
@@ -69,6 +73,7 @@ function DraftTiles({ row, defaults, query }: DraftTilesProps) {
   const modTile = useMemo(() => modsView(mods, noTab), [mods, noTab]);
   const colorTile = useMemo(() => colorsView(colors), [colors]);
   const audioTile = useMemo(() => audioView(audio), [audio]);
+
   return (
     <Tiles
       settings={settings}

@@ -20,12 +20,17 @@ interface FreshScopeProps {
  * looked at, so a new log after another new one leaves the rows alone. */
 export function FreshScope({ children }: FreshScopeProps) {
   const now = useLive((s) => s.session?.log ?? null);
+
   const [last] = useState(() => useUi.getPath("live.seen"));
+
   useEffect(() => {
     look();
     return useLive.subscribePath("next", look);
   }, []);
+
   const other = now !== last.log;
+
   const seen = useMemo(() => ({ other, from: last.id }), [other, last.id]);
+
   return <SeenContext value={seen}>{children}</SeenContext>;
 }

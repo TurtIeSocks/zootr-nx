@@ -8,6 +8,7 @@ import { useGroupChanged, useGroupDrifted } from "@/stores/scope-drift";
 /** The schema's groups in order, each marked when it holds a change. */
 export function Groups() {
   const groups = useConfig((s) => s.groups);
+
   return groups.map((g) => <GroupItem key={g.name} name={g.name} />);
 }
 
@@ -16,9 +17,12 @@ export function Groups() {
  * that hasn't. */
 function GroupItem({ name }: { name: string }) {
   const run = useRoute((s) => s.run);
+
   const sinceSeed = useGroupDrifted(name);
   const fromBase = useGroupChanged(name);
+
   const drifted = run === null ? fromBase : sinceSeed;
+
   return (
     <SectionItem section={name} label={name} icon={groupIcon(name)}>
       {drifted && (

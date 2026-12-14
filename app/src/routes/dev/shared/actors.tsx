@@ -119,6 +119,7 @@ export function MapGate({ children }: PropsWithChildren) {
   if (!map) {
     return <p className="text-ink-faint text-xs">Waiting for the map</p>;
   }
+
   return children;
 }
 

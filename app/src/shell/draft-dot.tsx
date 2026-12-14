@@ -10,6 +10,7 @@ function useDraftOn(page: string) {
   const bar = useHasDraft(page);
   const targets = useTargetsEdited();
   const save = usePendingCount() > 0;
+
   return (
     bar ||
     (page === pageKey("Settings", "targets") && targets) ||
@@ -20,6 +21,7 @@ function useDraftOn(page: string) {
 /** A gold dot while the page under `page` holds an unsaved draft. */
 export function DraftDot({ page }: { page: string }) {
   const held = useDraftOn(page);
+
   return (
     held && (
       <span role="img" aria-label="unsaved changes">

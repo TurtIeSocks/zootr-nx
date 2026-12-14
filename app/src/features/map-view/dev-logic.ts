@@ -20,7 +20,9 @@ export interface DevLogicRead extends DevLogicState {
 export function useDevLogic(on: boolean): DevLogicRead {
   const [state, setState] = useState<DevLogicState>({ logic: null });
   const [asked, setAsked] = useState(0);
+
   const again = useCallback(() => setAsked((n) => n + 1), []);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: each ask reads again
   useEffect(() => {
     if (!on) return;
@@ -50,6 +52,7 @@ export function useDevLogic(on: boolean): DevLogicRead {
       window.removeEventListener("keydown", key);
     };
   }, [on, again]);
+
   // Kept, because every part of the map takes this in as a memo dep: a new
   // object each render re-derives the whole map and rewrites the panel store
   // on every render of it.

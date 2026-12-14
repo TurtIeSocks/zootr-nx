@@ -10,6 +10,7 @@ const POLL = 1000;
  * Follow off. */
 export function useClock(): GameClock | null {
   const [clock, setClock] = useState<GameClock | null>(null);
+
   useEffect(() => {
     let live = true;
     const ask = async () => {
@@ -25,5 +26,6 @@ export function useClock(): GameClock | null {
       clearInterval(timer);
     };
   }, []);
+
   return clock;
 }

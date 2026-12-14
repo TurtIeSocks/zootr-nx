@@ -14,6 +14,7 @@ interface RunProgressMarkProps {
 export function RunProgressMark({ row, size }: RunProgressMarkProps) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
+
   return (
     <RunMark
       state={row.state}

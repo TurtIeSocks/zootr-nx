@@ -6,6 +6,7 @@ import { useUi } from "@/stores/ui";
  * Developer Tools on. */
 export function useMapDev() {
   const on = useUi((s) => s.mapDev);
+
   return useDevTools() && on;
 }
 

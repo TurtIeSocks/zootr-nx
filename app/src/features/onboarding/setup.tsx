@@ -105,6 +105,7 @@ export function Setup() {
  * save runs. Takes the stepper's save request. */
 function SkipButton({ onSkip }: { onSkip: () => Promise<void> }) {
   const { busy, run } = useRequest();
+
   return (
     <GhostButton disabled={busy} onClick={() => run(onSkip)}>
       Skip
@@ -116,6 +117,7 @@ function SkipButton({ onSkip }: { onSkip: () => Promise<void> }) {
  * save request. */
 function BackButton({ step, onBack }: { step: SetupStep; onBack: () => void }) {
   const { busy } = useRequest();
+
   return (
     <Button variant="ghost" disabled={step === 0 || busy} onClick={onBack}>
       Back
@@ -139,15 +141,19 @@ interface NextButtonProps {
  * request. */
 function NextButton({ step, where, hadTargets, onNext }: NextButtonProps) {
   const { busy, run } = useRequest();
+
   const game = useConfig((s) => s.config.game);
   const hasTargets = useConfig((s) => s.config.targets.length > 0);
+
   const noDump = useNoDump();
+
   const ready = game !== null && !noDump;
   const done = [ready, hasTargets && whereDone(where, hadTargets), false][step];
   const why = [
     "Choose your game dump first",
     "Add a target and check it, or skip its check",
   ][step];
+
   return (
     <WhyButton disabled={busy} why={!done && why} onClick={() => run(onNext)}>
       {busy && <Loader2 className="animate-spin" />}
@@ -160,6 +166,7 @@ function NextButton({ step, where, hadTargets, onNext }: NextButtonProps) {
  * request. */
 function SaveError() {
   const { error } = useRequest();
+
   return <InlineError error={error} />;
 }
 

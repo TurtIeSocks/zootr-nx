@@ -26,6 +26,7 @@ export function SidebarFoot() {
  * so turning it on or off draws it alone. */
 function DevToggle() {
   const devTools = useDevTools();
+
   return devTools && <DevPanelButton />;
 }
 
@@ -35,6 +36,7 @@ const POLL_MS = 1000;
 /** Whether the dev panel's window is open, which only it can close. */
 function useDevOpen() {
   const [open, setOpen] = useState(false);
+
   useEffect(() => {
     const ask = () =>
       WebviewWindow.getByLabel("dev").then(
@@ -45,12 +47,14 @@ function useDevOpen() {
     const timer = setInterval(() => void ask(), POLL_MS);
     return () => clearInterval(timer);
   }, []);
+
   return open;
 }
 
 /** Opens the dev panel, tinted while its window is open. */
 function DevPanelButton() {
   const open = useDevOpen();
+
   return (
     <TipButton
       label="Dev panel"

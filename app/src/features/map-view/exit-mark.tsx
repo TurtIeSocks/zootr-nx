@@ -14,6 +14,7 @@ interface ExitMarkProps {
 export function ExitMark({ x, z, r, out, label, onOpen }: ExitMarkProps) {
   // The name sits on the map's side of the arrow, where it isn't cut off.
   const right = Math.cos(out) < 0;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g

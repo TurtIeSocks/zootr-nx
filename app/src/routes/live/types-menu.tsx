@@ -9,7 +9,9 @@ export function TypesMenu() {
   // string: a new row of a kind already seen leaves the menu as it was.
   const seen = useLive((s) => kindKey(s.items));
   const [hidden, setHidden] = useUi.usePath("live.hiddenKinds");
+
   const kinds = withHidden(seen, hidden);
+
   return (
     <HiddenMenu
       label="Types"

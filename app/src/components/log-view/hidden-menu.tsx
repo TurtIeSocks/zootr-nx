@@ -38,6 +38,7 @@ export function HiddenMenu<T extends string>({
 }: HiddenMenuProps<T>) {
   const show = (x: T, on: boolean) =>
     onHiddenChange(on ? hidden.filter((h) => h !== x) : [...hidden, x]);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

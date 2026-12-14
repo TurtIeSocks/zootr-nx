@@ -15,7 +15,9 @@ export function WidthSteps({
   const fixed = useItems((s) =>
     s.cells.some((c) => c.section === section && !c.hidden && c.row),
   );
+
   if (fixed) return null;
+
   return (
     <>
       <MoveButton

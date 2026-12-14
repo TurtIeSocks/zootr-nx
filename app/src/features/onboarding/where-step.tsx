@@ -78,7 +78,9 @@ function Choice({ icon: Icon, heading, text, onClick }: ChoiceProps) {
 /** The three ways to add a target. */
 function Choices({ setWhere }: Pick<WhereStepProps, "setWhere">) {
   const { run } = useRequest();
+
   const [importing, setImporting] = useState(false);
+
   const fill = (target: Target, note = "") =>
     setWhere((w) => ({
       ...w,
@@ -94,6 +96,7 @@ function Choices({ setWhere }: Pick<WhereStepProps, "setWhere">) {
       const found = await call(commands.detectTarget(path));
       fill(found.target, found.shape === null ? UNKNOWN : "");
     });
+
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -135,6 +138,7 @@ interface TargetFormProps extends WhereStepProps {
  * found above them. */
 function TargetForm({ where, draft, setWhere }: TargetFormProps) {
   const [notes, setNotes] = useState<string[]>([]);
+
   const why = problem([draft]);
   const patch = (p: Partial<Where>) => setWhere((w) => ({ ...w, ...p }));
 
@@ -217,6 +221,7 @@ function TargetForm({ where, draft, setWhere }: TargetFormProps) {
  * runs, which it takes from the step. */
 function ChooseAnotherWay({ onClick }: { onClick: () => void }) {
   const { busy } = useRequest();
+
   return (
     <Button variant="ghost" disabled={busy} onClick={onClick}>
       Choose Another Way
@@ -236,6 +241,7 @@ function SkipCheck({
   onSkip,
 }: CheckProps & { onSkip: () => Promise<void> }) {
   const { busy, run } = useRequest();
+
   return (
     <WhyButton
       variant="secondary"
@@ -255,6 +261,7 @@ function CheckButton({
   onCheck,
 }: CheckProps & { added: string | null; onCheck: () => Promise<void> }) {
   const { busy, run } = useRequest();
+
   return (
     <WhyButton disabled={busy} why={why} onClick={() => run(onCheck)}>
       {added ? "Check Again" : "Add and Check"}

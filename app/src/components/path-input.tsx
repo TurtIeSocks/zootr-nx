@@ -56,6 +56,7 @@ function BrowseButton({
   extensions,
 }: Pick<PathInputProps, "value" | "onChange" | "pick" | "extensions">) {
   const browse = useRequestState();
+
   const pickPath = () =>
     browse.run(async () => {
       const path = await open({
@@ -65,6 +66,7 @@ function BrowseButton({
       });
       if (path) onChange(path);
     });
+
   return (
     <Button variant="secondary" disabled={browse.busy} onClick={pickPath}>
       <FolderOpen /> Browse

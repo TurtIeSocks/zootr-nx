@@ -10,13 +10,16 @@ import { updateRun } from "@/stores/runs";
 /** Changes a run's name and description. */
 export function EditDialog({ row, open, onClose }: RunDialogProps) {
   const { id, name, note, target } = row.run;
+
   const [draft, setDraft] = useState<RunDraft>({
     target,
     name,
     note: note ?? "",
   });
+
   const change = (patch: Partial<RunDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
+
   return (
     <BasicDialog
       open={open}

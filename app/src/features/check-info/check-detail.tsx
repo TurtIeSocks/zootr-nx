@@ -4,7 +4,9 @@ import { useChecks } from "@/stores/checks";
 /** The picked check at the tab's foot, as {@link CheckInfo} tells it. */
 export function CheckDetail() {
   const row = useChecks((s) => s.rows.find((r) => r.spot.hash === s.picked));
+
   if (!row) return null;
+
   return (
     <section
       aria-label="Check detail"

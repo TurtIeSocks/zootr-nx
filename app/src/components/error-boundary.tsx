@@ -83,6 +83,7 @@ function CrashNotice({
   const details = [`${label}: ${error}`, error.stack, where]
     .filter(Boolean)
     .join("\n\n");
+
   return (
     <div
       role="alert"
@@ -121,6 +122,7 @@ function CrashNotice({
 /** Copies what broke to the clipboard, and says it did. */
 function CopyDetails({ details }: { details: string }) {
   const { copied, copy } = useCopied();
+
   return (
     <Button
       size="sm"

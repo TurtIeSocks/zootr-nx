@@ -19,6 +19,7 @@ import { useDevTools } from "@/stores/config";
 export function PanelCorner() {
   const popOut = usePanel((s) => s.popOut);
   const devTools = useDevTools();
+
   return (
     <>
       {popOut && <PopOutButtons />}
@@ -79,6 +80,7 @@ function PopOutTrigger({
   ...props
 }: Omit<PopOutButtonProps, "tip"> & ComponentProps<typeof Button>) {
   const popping = useRequest();
+
   return (
     <Button
       size="icon-sm"

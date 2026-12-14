@@ -21,8 +21,11 @@ interface GameStepProps {
  * uses the game's own icons from it. */
 export function GameStep({ icons, onIcons }: GameStepProps) {
   const game = useConfig((s) => s.config.game);
+
   const noDump = useNoDump();
+
   const ready = game !== null && !noDump;
+
   return (
     <Card title="Choose Your Game Dump">
       <div className="grid gap-4 px-4 pt-2 pb-4">

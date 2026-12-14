@@ -27,6 +27,7 @@ export function HoveredPlandoCard({
   const { unhover, stay, leave } = usePanelStore().getState();
   const hovered = useHovered(usePanel((s) => s.own));
   const anchor = useAnchor(box, hovered);
+
   return (
     <PlandoCard
       check={options.checks.find((c) => c.hash === hovered)}

@@ -162,6 +162,7 @@ let keys: string[] = [];
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Form() {
   keys = useCardKeys();
+
   return null;
 }
 
@@ -169,6 +170,7 @@ function Form() {
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Flag() {
   draws.edited++;
+
   return <>{String(useTargetsEdited())}</>;
 }
 

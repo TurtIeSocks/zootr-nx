@@ -6,6 +6,7 @@ import { useState } from "react";
  * button. */
 export function useArmed(act: () => void) {
   const [armed, setArmed] = useState(false);
+
   return {
     armed,
     onClick: () => {

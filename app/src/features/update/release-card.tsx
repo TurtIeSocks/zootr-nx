@@ -28,6 +28,7 @@ interface ReleaseCardProps {
  * it, or for a source build, how to update it. */
 export function ReleaseCard({ release, onSkip }: ReleaseCardProps) {
   useOffer(release.version);
+
   return (
     <>
       <div className="flex items-start justify-between gap-3 border-line border-b px-4 py-2.5">
@@ -70,7 +71,9 @@ function InstallButton() {
   const update = useUpdate((s) => s.installable);
   const progress = useUpdate((s) => s.progress);
   const running = useSeeds((s) => s.running);
+
   if (!update) return null;
+
   return (
     <WhyButton
       size="sm"
@@ -88,8 +91,11 @@ function InstallButton() {
 function InstallStatus() {
   const update = useUpdate((s) => s.installable);
   const progress = useUpdate((s) => s.progress);
+
   if (!update) return null;
+
   const share = progress?.total ? progress.done / progress.total : null;
+
   return (
     <>
       {progress && (
@@ -114,7 +120,9 @@ function InstallStatus() {
  * Subscribes to the failure. */
 function InstallError() {
   const error = useUpdate((s) => s.error);
+
   useCardOpen();
+
   return <InlineError error={error ? failedInstall(error) : undefined} />;
 }
 
@@ -122,7 +130,9 @@ function InstallError() {
 function SourceNote() {
   const release = useUpdate((s) => s.release);
   const commit = useUpdate((s) => s.commit);
+
   if (release) return null;
+
   return (
     <p className="text-ink-faint text-xs">
       Built from source{commit && ` (${commit})`}: pull and rebuild to update.
@@ -136,8 +146,11 @@ function SourceNote() {
 function ApCompatNote({ release }: { release: Release }) {
   const slot = useSeeds((s) => s.history.installed?.ap_slot);
   const compat = useSeeds((s) => s.history.installed?.ap_compat);
+
   if (!slot || release.apCompat === null) return null;
+
   if (compat === release.apCompat) return null;
+
   return (
     <Callout tone="gold" icon={TriangleAlert} className="mx-4 mb-3">
       This update can't continue your Archipelago game. Finish it first, or keep

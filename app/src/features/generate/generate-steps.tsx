@@ -42,8 +42,11 @@ export function GenerateSteps({
   run,
 }: GenerateStepsProps) {
   const mine = useSeeds((s) => s.steps?.of?.run);
+
   useListed(run ?? "");
+
   if (run !== undefined && mine !== run) return null;
+
   return (
     <>
       <StepList ap={ap} done={done} />
@@ -58,6 +61,7 @@ export function GenerateSteps({
 function Failure({ ap }: { ap: boolean }) {
   const failure = useSeeds((s) => s.steps?.failure);
   const runAp = useSeeds((s) => s.steps?.ap);
+
   return <InlineError report error={!!runAp === ap ? failure : undefined} />;
 }
 
@@ -79,7 +83,9 @@ function useListed(run: string) {
 function ModNotes() {
   const notes = useSeeds((s) => s.modNotes);
   const generating = useSeeds((s) => s.generating);
+
   if (generating || notes.length === 0) return null;
+
   return (
     <Callout tone="gold" icon={CircleAlert} className="items-start">
       <div className="flex flex-col gap-0.5">
@@ -100,6 +106,7 @@ function ModNotes() {
  * are few, since a text mod can lose hundreds of lines. */
 function Note({ note }: { note: ModNote }) {
   if (note.pieces.length === 0) return note.line;
+
   return (
     <details open={note.pieces.length <= OPEN_UP_TO}>
       <summary className="cursor-pointer">{note.line}</summary>
@@ -118,10 +125,14 @@ function StepList({ ap, done }: { ap: boolean; done: boolean }) {
   const generating = useSeeds((s) => s.generating);
   // A rebuild's run has no log of its own.
   const rebuilt = useSeeds((s) => s.rebuilt);
+
   const [open, setOpen] = useState(false);
+
   // A run that failed before its first step has nothing to show.
   if (!steps || (!steps.rows.length && !generating)) return null;
+
   if (!!steps.ap !== ap) return null;
+
   if (steps.end?.kind === "done" && !open) {
     if (!done) return null;
     return (
@@ -138,6 +149,7 @@ function StepList({ ap, done }: { ap: boolean; done: boolean }) {
       </div>
     );
   }
+
   return (
     <div className="flex flex-col gap-1 text-[13px]">
       <ul aria-label="Steps" className="flex flex-col gap-1">
@@ -189,7 +201,9 @@ function StepLine({ row, failed, running }: StepLineProps) {
         : "done";
   // A failed step stops its clock even before the run's answer lands.
   const ticking = state === "running";
+
   const now = useNow(ticking);
+
   const { Icon, label, className } = MARKS[state];
   const secs = ticking
     ? (now - row.started) / 1000
@@ -197,6 +211,7 @@ function StepLine({ row, failed, running }: StepLineProps) {
       ? null
       : row.secs;
   const long = ticking && now - row.started > HINT_AFTER;
+
   return (
     <li className="flex flex-col">
       <span className="flex items-center gap-2">
@@ -219,17 +234,20 @@ function StepLine({ row, failed, running }: StepLineProps) {
 /** `Date.now()`, kept current while `ticking`. */
 function useNow(ticking: boolean) {
   const [now, setNow] = useState(Date.now);
+
   useEffect(() => {
     if (!ticking) return;
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
   }, [ticking]);
+
   return now;
 }
 
 /** How a run that was stopped ended. */
 function Ending({ steps }: { steps: Steps }) {
   if (steps.end?.kind !== "stopped") return null;
+
   return (
     <div className="flex items-center gap-2 text-ink-muted">
       <CircleStop className="size-3.5" />

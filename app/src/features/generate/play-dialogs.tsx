@@ -27,10 +27,12 @@ interface PlayDialogsProps {
  * it unmounts. */
 export function PlayDialogs({ row, owner }: PlayDialogsProps) {
   const at = askKey(row, owner);
+
   useEffect(() => {
     openAsks(at);
     return () => closeAsks(at);
   }, [at]);
+
   return (
     <>
       <PendingAsk row={row} owner={owner} />
@@ -43,8 +45,11 @@ export function PlayDialogs({ row, owner }: PlayDialogsProps) {
  * its button or menu asked about. */
 function PendingAsk({ row, owner }: PlayDialogsProps) {
   const at = askKey(row, owner);
+
   const changes = useSeeds((s) => s.asks[at]?.changes);
+
   const { run } = useRequest();
+
   return (
     <PendingDialog
       changes={changes}
@@ -59,9 +64,12 @@ function PendingAsk({ row, owner }: PlayDialogsProps) {
  * to the target its button or menu asked about and the target's build. */
 function RebuildAsk({ row, owner }: PlayDialogsProps) {
   const at = askKey(row, owner);
+
   const name = useSeeds((s) => s.asks[at]?.target);
+
   const build = useBuild(row.run.target);
   const { run } = useRequest();
+
   return (
     <RebuildDialog
       name={name}

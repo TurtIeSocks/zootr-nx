@@ -37,14 +37,18 @@ export function SettingControl({ def }: SettingControlProps) {
     (s) => forcedPick(def, s.config.settings, s.schema)?.id,
   );
   const off = useUnmet(def) !== undefined;
+
   // Unmet, a setting does nothing, so it shows off (no pick for a choice)
   // while its stored value waits for the setting it needs. Forced, it
   // shows the forced pick.
   const shown = forced ?? (off ? undefined : value);
+
   const number = useDraft((s) => numberOf(def, s.config.settings));
+
   const set = (value: boolean | number | string) =>
     run(() => changeDraft({ [def.id]: value }));
   const { kind } = def;
+
   if (kind.type === "toggle") {
     return (
       <Switch
@@ -55,8 +59,10 @@ export function SettingControl({ def }: SettingControlProps) {
       />
     );
   }
+
   // The starting inventory's grid draws on its own, on the group page.
   if (kind.type === "inventory") return null;
+
   if (kind.type === "number") {
     return (
       <NumberControl
@@ -68,7 +74,9 @@ export function SettingControl({ def }: SettingControlProps) {
       />
     );
   }
+
   const control = controlFor(kind);
+
   if (control === "switch") {
     const base = kind.off ?? "";
     const turned = switchedOn(kind)?.id ?? "";
@@ -81,6 +89,7 @@ export function SettingControl({ def }: SettingControlProps) {
       />
     );
   }
+
   if (control === "segmented") {
     return (
       <Segmented
@@ -93,6 +102,7 @@ export function SettingControl({ def }: SettingControlProps) {
       />
     );
   }
+
   return (
     <Select value={shown ?? ""} disabled={off || locked} onValueChange={set}>
       <SelectTrigger id={controlId(def)}>

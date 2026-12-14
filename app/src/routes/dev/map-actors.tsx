@@ -51,6 +51,7 @@ interface ListProps {
 /** The search over the map's placements, named for the map. */
 function ActorSearch() {
   const [query, setQuery] = useUi.usePath("dev.teleport.actors");
+
   const placeholder = useActorMapLabel("Actors");
 
   return (
@@ -100,6 +101,7 @@ function ShownActors({ list }: ListProps) {
  * hover or once starred, stars it. */
 function ActorRowView({ row: { placed, tag, distance } }: { row: ShownActor }) {
   const { on, toggle } = useStar("actors", placed.hash);
+
   const name = named(placed.actor, tag);
 
   return (

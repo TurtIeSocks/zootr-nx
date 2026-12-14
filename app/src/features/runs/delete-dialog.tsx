@@ -31,6 +31,7 @@ export function DeleteDialog({ row, open, onClose }: RunDialogProps) {
 /** The button that deletes the run. */
 function DeleteButton({ row, onClose }: Omit<RunDialogProps, "open">) {
   const { busy, run } = useRequest();
+
   return (
     <Button
       variant="destructive"

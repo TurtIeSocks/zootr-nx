@@ -9,6 +9,7 @@ import { reportBug } from "@/stores/report";
 export function RescueNote({ rescue }: { rescue: Note }) {
   const { says, issue } = rescue;
   const report = () => reportBug(`${issue.title}\n${issue.body}`, "seed");
+
   return (
     <Callout
       tone="gold"

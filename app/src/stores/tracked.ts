@@ -24,6 +24,7 @@ export function usePlayingNow(): boolean {
   const target = useRuns(
     (s) => s.rows.find((r) => r.run.id === run)?.run.target,
   );
+
   return useSeeds((s) =>
     run === null
       ? s.status.targets.some((t) => t.running && !!t.run)
@@ -69,6 +70,7 @@ export function onTracked(load: () => void): () => void {
 export function useRunSeed(): number | undefined {
   const run = useRoute((s) => s.run);
   const seed = useRuns((s) => s.rows.find((r) => r.run.id === run)?.run.seed);
+
   return seed ? Number(seed) : undefined;
 }
 

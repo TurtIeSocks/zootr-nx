@@ -160,7 +160,9 @@ export const useTargetRunning = (name: string | undefined) =>
  * that took tens of milliseconds a keystroke. */
 export function useDiffCount(source: Source) {
   const schema = useConfig((s) => s.schema);
+
   const config = useDraft((s) => s.config);
+
   return useMemo(
     () =>
       settingsChanges(schema, source.settings, config.settings).length +
@@ -450,5 +452,6 @@ export const stale = (build: Build | null | undefined) =>
 export function useNoDump(): string {
   const found = useSeeds((s) => s.status.game);
   const named = useConfig((s) => !!s.config.game);
+
   return found ? "" : named ? DUMP_GONE : NEED_DUMP;
 }

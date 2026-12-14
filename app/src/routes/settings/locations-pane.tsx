@@ -36,10 +36,13 @@ export function LocationsPane() {
  * which areas are open. Each column reads the list itself. */
 function Draft() {
   const { options, error, loading } = usePlandoOptions(NO_PINS);
+
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+
   const checks = useMemo(() => listable(options?.checks ?? []), [options]);
   const shown = useMemo(() => filtered(checks, query), [checks, query]);
+
   const toggle = useCallback(
     (area: string) =>
       setOpen((was) => {
@@ -49,12 +52,15 @@ function Draft() {
       }),
     [],
   );
+
   const reading = loading && !options;
   const failed = error ?? options?.error ?? undefined;
+
   const loaded = useMemo(
     () => ({ checks, error: failed, reading }),
     [checks, failed, reading],
   );
+
   return (
     <LocationsContext value={loaded}>
       <LocationsError />
@@ -88,6 +94,7 @@ function Draft() {
 /** The error of reading the game, or the one it reported. */
 function LocationsError() {
   const { error } = use(LocationsContext);
+
   return <DumpError error={error} />;
 }
 
@@ -100,8 +107,11 @@ interface OpenAllProps {
 /** Opens every area, or closes them all once every one is open. */
 function OpenAll({ open, onOpen }: OpenAllProps) {
   const { checks } = use(LocationsContext);
+
   const areas = useMemo(() => byArea(checks).map((a) => a.area), [checks]);
+
   const everyOpen = areas.length > 0 && areas.every((a) => open.has(a));
+
   return (
     <Button
       variant="secondary"
@@ -119,8 +129,10 @@ function OpenAll({ open, onOpen }: OpenAllProps) {
 const Resting = memo(function Resting() {
   const { checks } = use(LocationsContext);
   const listed = useDraft((s) => s.config.exclude);
+
   const dealt = new Set(checks.map((c) => c.name));
   const resting = listed.filter((n) => !dealt.has(n)).length;
+
   return (
     resting > 0 && (
       <p className="px-1 text-ink-muted text-xs">

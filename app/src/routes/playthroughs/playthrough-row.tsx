@@ -30,6 +30,7 @@ export function PlaythroughRow({ row, showTarget }: PlaythroughRowProps) {
       : state === "ready"
         ? [`Generated ${onDay(seed?.time ?? run.created)}`, "Not played yet"]
         : [`Created ${onDay(run.created)}`, undefined];
+
   return (
     <article className="group relative rounded-md transition-colors duration-(--duration-fast) hover:bg-surface-hover">
       <button
@@ -92,7 +93,9 @@ export function PlaythroughRow({ row, showTarget }: PlaythroughRowProps) {
 function Found({ row }: { row: RunRow }) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
+
   if (found === undefined || total === undefined) return null;
+
   return (
     <small className="block text-[11.5px] text-ink-faint">
       {outOf(found, total)}

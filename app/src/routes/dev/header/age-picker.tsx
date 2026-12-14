@@ -12,7 +12,9 @@ const AGES = [
 /** Link's age as the game says it. Picking the other one swaps it. */
 export function AgePicker() {
   const child = useDev((s) => s.game.state?.child);
+
   const can = useCanSend();
+
   const age = ageOf(child);
 
   return (

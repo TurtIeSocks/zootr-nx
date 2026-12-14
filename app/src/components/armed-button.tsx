@@ -29,6 +29,7 @@ export function ArmedButton({
   ...rest
 }: ArmedButtonProps) {
   const { armed, ...handlers } = useArmed(onAct);
+
   return (
     <Button
       variant={armed ? "destructive" : variant}

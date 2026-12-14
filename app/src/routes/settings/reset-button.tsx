@@ -16,14 +16,18 @@ export function ResetButton({ defs }: ResetButtonProps) {
   const changed = useDraft((s) =>
     defs.some((d) => isChanged(d, s.config.settings)),
   );
+
   const run = runOf(useScope());
+
   const drifted = useDriftedIn(defs);
+
   const seed = (): Patch => {
     const base = driftBaseNow(run);
     return Object.fromEntries(
       defs.map((d) => [d.id, base?.settings[d.id] as Patch[string]]),
     );
   };
+
   return (
     <ResetSplit
       resets={{

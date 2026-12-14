@@ -27,6 +27,7 @@ const tabsFor = (spoiler: Spoiler): { id: SpoilerTab; label: string }[] => [
 export function TabBar() {
   const { spoiler } = useSpoiler();
   const tab = useShownTab();
+
   if (!hasLogic(spoiler))
     return (
       <p className="text-[13px] text-ink-muted">
@@ -34,6 +35,7 @@ export function TabBar() {
         logic didn't place it, so only its checks show.
       </p>
     );
+
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <div className="flex items-center gap-2">
@@ -52,6 +54,7 @@ export function TabBar() {
 /** Narrows Spheres to the Way of the Hero. Subscribes to the filter. */
 function HeroOnlyField() {
   const [heroOnly, setHeroOnly] = useUi.usePath("spoiler.heroOnly");
+
   return (
     <CheckboxField
       label="Way of the Hero Only"

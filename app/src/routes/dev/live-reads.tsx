@@ -4,5 +4,6 @@ import { useLiveReads } from "@/routes/dev/use-live-actors";
  * load, whichever tab is open. Shows nothing. */
 export function LiveReads() {
   useLiveReads();
+
   return null;
 }

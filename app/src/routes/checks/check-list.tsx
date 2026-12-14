@@ -22,10 +22,13 @@ import { useSections } from "@/routes/checks/use-sections";
  * milliseconds each time it opened. */
 export function CheckList() {
   const shown = useFolded(useSections());
+
   const list = useMemo(() => listed(shown), [shown]);
+
   const handle = useRef<GroupedTableVirtuosoHandle>(null);
   const pointed = useRef(false);
   useNearestPoll(pointed);
+
   useEffect(
     () =>
       listScrolls((hash) => {
@@ -38,6 +41,7 @@ export function CheckList() {
       }),
     [list],
   );
+
   return (
     <GroupedTableVirtuoso
       ref={handle}
@@ -132,6 +136,7 @@ const COMPONENTS: TableComponents<unknown, Listed> = {
  * column would shift as rows scroll in and out of view. */
 function Columns() {
   const head = "h-8 border-line border-b bg-surface px-3";
+
   return (
     <tr className="text-left font-medium text-ink-muted text-xs">
       <th className={cn(head, "w-10 pr-0")}>

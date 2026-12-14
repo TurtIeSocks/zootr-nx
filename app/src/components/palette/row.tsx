@@ -23,11 +23,14 @@ export const Row = memo(function Row({
   onRun,
 }: RowProps) {
   const { icon: Icon, trail, title, body } = item;
+
   const ref = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     // The arrows can walk past the list's fold. Optional: jsdom lacks it.
     if (current) ref.current?.scrollIntoView?.({ block: "nearest" });
   }, [current]);
+
   return (
     <button
       ref={ref}

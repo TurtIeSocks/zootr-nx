@@ -33,6 +33,7 @@ export function UnsavedBar({
   onSave,
 }: UnsavedBarProps) {
   useEffect(claimFoot, []);
+
   return (
     <FloatingBar
       message={error ? <InlineError error={error} /> : <p>{message}</p>}

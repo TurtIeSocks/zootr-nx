@@ -25,7 +25,9 @@ export function ModRow({ at }: ModRowProps) {
   const scope = useScope();
   const change = useChangeMods();
   const { listed, shared } = use(ListingsContext);
+
   const mod = mods[at] as Overlay;
+
   return (
     <ModCard
       mod={mod}

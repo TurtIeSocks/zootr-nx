@@ -42,6 +42,7 @@ export function useWindowFrame(fits: boolean) {
   const collapsed = useUi((s) => s.pop.collapsed);
   const show = useUi((s) => s.pop.show);
   const clicks = useUi((s) => s.pop.clicks);
+
   const shown = useRef(false);
 
   useEffect(() => {

@@ -32,14 +32,17 @@ export function StagedInput({
 }: StagedInputProps) {
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string>();
+
   // A fresh view replaces the draft.
   useEffect(() => setDraft(value), [value]);
+
   const commit = (v: string) => {
     if (v === value) return;
     setError(undefined);
     onCommit(v).catch((e) => setError(message(e)));
   };
   const atOnce = info.kind === "Bool" || info.input === "choice";
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter and leaving belong to the fields inside
     <div

@@ -52,6 +52,7 @@ function Releases() {
   const [error, setError] = useState<string>();
   // Counts the retries of a failed page, which refetch it.
   const [tries, setTries] = useState(0);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: fetches again on a retry
   useEffect(() => {
     let live = true;
@@ -72,6 +73,7 @@ function Releases() {
       live = false;
     };
   }, [pages, tries]);
+
   return (
     <div className="-mx-5 min-h-0 flex-1 overflow-auto border-line border-t px-5">
       <div className="flex flex-col gap-2 pt-4">
@@ -113,6 +115,7 @@ interface ReleaseNotesProps {
  * once it first opens. */
 function ReleaseNotes({ release, newest }: ReleaseNotesProps) {
   const [open, setOpen] = useState(newest);
+
   return (
     <Disclosure
       title={
@@ -137,5 +140,6 @@ function ReleaseNotes({ release, newest }: ReleaseNotesProps) {
 /** "Current Version", when `version` is the one running. */
 function CurrentBadge({ version }: { version: string }) {
   const current = useUpdate((s) => s.current === version);
+
   return current && <Badge variant="info">Current Version</Badge>;
 }

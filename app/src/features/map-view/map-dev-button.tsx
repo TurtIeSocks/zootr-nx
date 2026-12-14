@@ -29,6 +29,7 @@ export function MapDevButton() {
  * It subscribes to whether dev mode is on. */
 function DevToggle(props: ComponentProps<typeof Button>) {
   const on = useUi((s) => s.mapDev);
+
   return (
     <Button
       size="icon-sm"
@@ -51,6 +52,7 @@ function DevToggle(props: ComponentProps<typeof Button>) {
  * dev mode is on. */
 function DevTip() {
   const on = useUi((s) => s.mapDev);
+
   return (
     <TooltipContent side="left">
       {`${on ? "Leave" : "Map"} dev mode (${KEY})`}

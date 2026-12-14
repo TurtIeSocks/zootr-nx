@@ -35,6 +35,7 @@ const STUCK: Record<"x" | "y", Record<Edge, string>> = {
 export function ResizeEdges() {
   const snapX = useUi((s) => s.pop.on?.snap_x);
   const snapY = useUi((s) => s.pop.on?.snap_y);
+
   const stuck = [snapX && STUCK.x[snapX], snapY && STUCK.y[snapY]].filter(
     (at): at is string => !!at,
   );
@@ -43,6 +44,7 @@ export function ResizeEdges() {
     e.preventDefault();
     void getCurrentWindow().startResizeDragging(to);
   };
+
   return (
     <>
       <div className="pointer-events-none absolute inset-0 z-50 rounded-sm border-2 border-primary/70 border-dashed" />

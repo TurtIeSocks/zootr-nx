@@ -17,6 +17,7 @@ export function PresetRow({ entries, onPick, onEyeDrop }: PresetRowProps) {
   );
 
   if (!hasEyeDropper && entries.length === 0) return null;
+
   return (
     <div className="flex items-center gap-1.5">
       {hasEyeDropper && (

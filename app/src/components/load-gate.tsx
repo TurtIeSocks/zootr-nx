@@ -42,7 +42,9 @@ export function LoadGate({
   children,
 }: LoadGateProps) {
   if (loaded) return children;
+
   if (!error) return <Loading className={className} />;
+
   return (
     <div className={cn("py-12 text-center text-ink-muted", className)}>
       <InlineError error={error} className="mx-auto w-fit text-left" />

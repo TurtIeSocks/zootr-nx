@@ -18,6 +18,7 @@ function picked(names: string[], typed: string) {
  * could. It changes only when that does, not with each key. */
 export function useValueName() {
   const names = useDev((s) => s.options.names);
+
   return useUi((s) => picked(names, s.dev.set.name));
 }
 
@@ -55,6 +56,7 @@ export function useValueReads() {
  * last name stays up while this one loads. */
 export function useShown<T>(pick: (read: ValueRead | undefined) => T): T {
   const name = useValueName();
+
   return useDev((s) =>
     pick(s.valueRead?.name === name ? s.valueRead : undefined),
   );

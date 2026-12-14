@@ -18,8 +18,11 @@ import { mark, useLive } from "@/stores/live";
  * Only while recording, since the session writes it. */
 export function MarkButton() {
   const state = useLive((s) => s.status.state);
+
   const [open, setOpen] = useState(false);
+
   const on = state === "Recording";
+
   useEffect(() => {
     // A popover left open when recording stops stays shut on the next one.
     if (!on) {
@@ -35,6 +38,7 @@ export function MarkButton() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [on]);
+
   return (
     <Popover open={open && on} onOpenChange={setOpen}>
       <Tip
@@ -70,7 +74,9 @@ interface MarkFormProps {
  * the popover, so each opening starts empty. */
 function MarkForm({ onDone }: MarkFormProps) {
   const [what, setWhat] = useState("");
+
   const { run } = useRequest();
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
@@ -78,6 +84,7 @@ function MarkForm({ onDone }: MarkFormProps) {
       onDone();
     });
   };
+
   return (
     <form onSubmit={submit}>
       <Input

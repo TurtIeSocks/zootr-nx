@@ -18,6 +18,7 @@ type InnerTabsProps = {
 /** Picks the tab open inside a dev tab, kept at `path`. */
 export function InnerTabs({ label, path, options }: InnerTabsProps) {
   const [tab, setTab] = useUi.usePath(path);
+
   return (
     <Segmented<{ id: Inner[keyof Inner]; label: string }>
       aria-label={label}

@@ -98,13 +98,17 @@ function ArsenalProvider({
   children,
 }: StartInventoryProps & PropsWithChildren) {
   const settings = useDraft((s) => s.config.settings);
+
   const value = settings[def.id];
+
   const start = useMemo(
     () => startOf(def, value === undefined ? {} : { [def.id]: value }),
     [def, value],
   );
   const arming = useMemo(() => ({ start, settings }), [start, settings]);
+
   const armed = useLoad(withArsenal, arming);
+
   return <ArsenalContext value={{ start, armed }}>{children}</ArsenalContext>;
 }
 
@@ -112,8 +116,11 @@ function ArsenalProvider({
  * settings and the schema. */
 function StartGrid({ def }: StartInventoryProps) {
   const settings = useDraft((s) => s.config.settings);
+
   const schema = useConfig((s) => s.schema);
+
   const { start } = use(ArsenalContext);
+
   const forcers = useMemo(
     () => startForcers(schema, settings),
     [schema, settings],
@@ -130,11 +137,15 @@ function StartGrid({ def }: StartInventoryProps) {
     }),
     [start, forcers, givers, settings],
   );
+
   const view = useLoad(loadItems, load, true);
+
   if (view.status === "error") return <DumpError error={view.error} />;
+
   if (view.status === "loading") {
     return <Spinner />;
   }
+
   return (
     <div className="flex flex-col gap-1">
       <InventoryAllNone def={def} />
@@ -162,6 +173,7 @@ function StartGrid({ def }: StartInventoryProps) {
  * Reads the arsenal loaded for the grid. */
 function InventoryAllNone({ def }: StartInventoryProps) {
   const { start, armed } = use(ArsenalContext);
+
   return (
     <AllNone
       of={def.label}

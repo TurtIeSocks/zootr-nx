@@ -14,6 +14,7 @@ type AddModProps = Pick<ComponentProps<typeof Button>, "variant">;
 export function AddModButton({ variant }: AddModProps) {
   const scope = useScope();
   const save = useRequestState();
+
   const add = () =>
     save.run(async () => {
       const path = await open({ directory: true });
@@ -21,6 +22,7 @@ export function AddModButton({ variant }: AddModProps) {
       if (!path || mods.some((m) => m.path === path)) return;
       await saveDraft({ overlays: [...mods, { path, on: true }] }, scope);
     });
+
   return (
     <Button variant={variant} disabled={save.busy} onClick={add}>
       <FolderPlus /> Add mod

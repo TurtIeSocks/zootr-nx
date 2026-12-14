@@ -22,6 +22,7 @@ export function useLoad<T, K>(
   // Each answer carries its key, so a render for a new key never draws the
   // old key's answer before the effect catches up.
   const [loaded, setLoaded] = useState<{ key: K; state: Loaded<T> }>();
+
   useEffect(() => {
     let live = true;
     const answer = (state: Loaded<T>) => live && setLoaded({ key, state });
@@ -32,6 +33,8 @@ export function useLoad<T, K>(
       live = false;
     };
   }, [load, key]);
+
   if (loaded && Object.is(loaded.key, key)) return loaded.state;
+
   return keep && loaded?.state.status === "ok" ? loaded.state : LOADING;
 }

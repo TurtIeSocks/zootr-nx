@@ -10,6 +10,7 @@ import { useUpdate } from "@/stores/update";
  * one arriving or skipped draws it alone. */
 export function Restart({ close }: { close: () => void }) {
   const release = useNewer();
+
   return release && <RestartLine release={release} close={close} />;
 }
 
@@ -22,10 +23,13 @@ function RestartLine({
   close: () => void;
 }) {
   const go = useRestart(release.version);
+
   const update = useUpdate((s) => s.installable);
   const progress = useUpdate((s) => s.progress);
   const running = useSeeds((s) => s.running);
+
   if (!update) return null;
+
   return (
     <Item
       icon={<Download aria-hidden />}

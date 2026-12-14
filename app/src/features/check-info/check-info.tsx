@@ -43,6 +43,7 @@ export function CheckInfo({
   showWhere = false,
 }: CheckInfoProps) {
   const label = statusLabel(row.checked ? "done" : row.status);
+
   return (
     <>
       <div className="flex items-center gap-2 font-medium">
@@ -81,6 +82,7 @@ interface StandingProps {
  * for the check's details, which both of them tell. */
 function Standing({ row, dev, showWhere }: StandingProps) {
   const details = useDetails(row);
+
   return (
     <ReportBug row={row} details={details}>
       {row.checked ? (
@@ -115,6 +117,7 @@ interface LacksProps {
  * lacks are. */
 function Lacks({ row, details, dev, showWhere }: LacksProps) {
   const { spot } = row;
+
   return (
     <>
       {details && details.ages.length > 0 ? (
@@ -147,7 +150,9 @@ interface RuleProps {
 function Rule({ row, dev }: RuleProps) {
   const rows = useChecks((s) => s.rows);
   const start = useChecks((s) => s.start);
+
   const spots = useMemo(() => rows.map((r) => r.spot), [rows]);
+
   return (
     <Needs
       label="Needs"
@@ -170,13 +175,17 @@ interface WhereProps {
 function Where({ row, details, dev }: WhereProps) {
   const rows = useChecks((s) => s.rows);
   const start = useChecks((s) => s.start);
+
   const spots = useMemo(() => rows.map((r) => r.spot), [rows]);
+
   const lacking = details?.steps.filter((s) => !s.met).flatMap((s) => s.items);
   const found =
     (dev || kindOf(row.status) === "needs") && lacking
       ? where(lacking, spots, start)
       : [];
+
   if (found.length === 0) return null;
+
   return (
     <Spoil dev={dev} hash={row.spot.hash} label="Show where the items are">
       <Needs
@@ -201,6 +210,7 @@ interface SpoilProps {
 /** `children` as they are in dev mode, otherwise blurred until clicked. */
 function Spoil({ dev, hash, label, children }: SpoilProps) {
   if (dev) return children;
+
   return (
     <Blurred key={`${hash} ${label}`} label={label}>
       {children}
@@ -211,6 +221,7 @@ function Spoil({ dev, hash, label, children }: SpoilProps) {
 /** An item's name as a button that picks the check that gives it. */
 function Giver({ part }: { part: Named & { giver: Spot } }) {
   const { giver, name } = part;
+
   return (
     <button
       type="button"
@@ -237,6 +248,7 @@ interface ReportBugProps {
 function ReportBug({ row, details, children }: ReportBugProps) {
   const report = () =>
     void fileIssue({ note: "", known: checkNote(row, details), kind: "check" });
+
   return (
     <>
       {children}

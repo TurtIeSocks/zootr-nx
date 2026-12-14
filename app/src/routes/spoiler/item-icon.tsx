@@ -11,7 +11,9 @@ interface ItemIconProps {
  * Items it has none for show none. */
 export function ItemIcon({ item }: ItemIconProps) {
   const game = useItems((s) => s.art === "game");
+
   if (!game) return null;
+
   return (
     <img
       src={iconUrl(item)}

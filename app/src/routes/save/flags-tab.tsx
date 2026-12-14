@@ -61,6 +61,7 @@ const setOpen = (name: string, rows: number | null) =>
 function Group({ group }: { group: FlagGroup }) {
   const Chevron = group.open ? ChevronDown : ChevronRight;
   const shown = group.rows.length;
+
   return (
     <div className="relative">
       <button
@@ -100,6 +101,7 @@ function Group({ group }: { group: FlagGroup }) {
 /** Filters the flags by name, hash or label. */
 function FlagSearch() {
   const [search, setSearch] = useUi.usePath("save.flags.search");
+
   return (
     <SearchInput
       label="Filter flags by name, hash or label"
@@ -119,9 +121,12 @@ interface TypeSelectProps {
  * to dev tools, which name types differently. */
 function TypeSelect({ kinds }: TypeSelectProps) {
   const first = useUi((s) => s.save.flags.kinds[0]);
+
   const dev = useDevTools();
+
   const options = kindOptions(kinds, dev);
   const word = first && kindWord(first, dev);
+
   return (
     <NativeSelect
       aria-label="Type"
@@ -153,6 +158,7 @@ interface FlagToggleProps {
 /** Shows only the values `field` says apply. */
 function FlagToggle({ field, label }: FlagToggleProps) {
   const [on, setOn] = useUi.usePath(`save.flags.${field}`);
+
   return (
     <CheckboxField
       label={label}

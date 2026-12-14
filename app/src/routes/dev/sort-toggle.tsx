@@ -9,6 +9,7 @@ const ORDERS = [
 /** Picks one actor list's order, kept for that list alone. */
 export function SortToggle({ list }: { list: "warp" | "all" | "nearby" }) {
   const [sort, setSort] = useUi.usePath(`dev.sort.${list}`);
+
   return (
     <Segmented
       aria-label="Sort"

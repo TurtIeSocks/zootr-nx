@@ -21,11 +21,13 @@ export function HookOffNote({ name }: { name: string }) {
  * request, which it disables itself for while it runs. */
 function TurnOn({ name }: { name: string }) {
   const request = useRequest();
+
   const turnOn = () =>
     request.run(async () => {
       await call(commands.turnHookOn(name));
       await refresh();
     });
+
   return (
     <button
       type="button"

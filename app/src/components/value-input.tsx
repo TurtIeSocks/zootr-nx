@@ -48,6 +48,7 @@ export function ValueInput({
       </div>
     );
   }
+
   if (info.input === "vector") {
     const n = info.kind.startsWith("Vector2") ? 2 : 3;
     const parts = value.split(",");
@@ -72,6 +73,7 @@ export function ValueInput({
       </div>
     );
   }
+
   if (info.input === "choice") {
     // A value the definition doesn't list still shows as picked.
     const options = !value || info.choices.includes(value) ? [] : [value];
@@ -90,6 +92,7 @@ export function ValueInput({
       </NativeSelect>
     );
   }
+
   if (info.input === "read") {
     return (
       <Textarea
@@ -101,6 +104,7 @@ export function ValueInput({
       />
     );
   }
+
   return (
     <Input
       {...named}

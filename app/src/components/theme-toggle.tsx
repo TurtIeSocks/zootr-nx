@@ -11,6 +11,7 @@ const OPTIONS: { id: Theme; label: string }[] = [
 /** The theme as Light, Dark or Auto (the system's). */
 export function ThemeSwitch() {
   const [theme, setTheme] = useUi.usePath("theme");
+
   return (
     <Segmented
       aria-label="Theme"

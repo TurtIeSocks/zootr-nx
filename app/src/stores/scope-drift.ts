@@ -99,6 +99,7 @@ function useScopeRow() {
 /** What the scope's draft differs in from its run's seed. */
 export function useScopeDrift(): DriftView {
   const row = useScopeRow();
+
   return useDraft((s) => measure(s.schema, s.config, row));
 }
 
@@ -106,6 +107,7 @@ export function useScopeDrift(): DriftView {
  * a boolean, so a reader redraws when that flips, not on every edit. */
 export function useDrifting() {
   const row = useScopeRow();
+
   return useDraft((s) => {
     const view = measure(s.schema, s.config, row);
     return view.changes.length + view.panes.length > 0;
@@ -122,6 +124,7 @@ export const driftBaseNow = (run: string | null) =>
 /** Whether a seed has been built to measure from. */
 export function useHasSeed() {
   const id = runOf(useScope());
+
   return useRuns((s) => rowIn(s.rows, id)?.seed != null);
 }
 
@@ -129,13 +132,16 @@ export function useHasSeed() {
  * the scope's draft: a boolean, worked out once per draft. */
 export function usePaneResets(pane: Pane, to: ResetTo) {
   const seed = useDriftBase();
+
   const base = to === "seed" ? (seed ?? NO_PANES) : NO_PANES;
+
   return useDraft((s) => resetChanges(pane, base, s.config));
 }
 
 /** Whether a setting of `defs` differs from the seed. */
 export function useDriftedIn(defs: SettingDef[]) {
   const row = useScopeRow();
+
   return useDraft((s) =>
     measure(s.schema, s.config, row).changes.some((c) =>
       defs.some((d) => d.id === c.def.id),
@@ -156,6 +162,7 @@ export const useDriftFrom = () =>
 /** Whether setting `id` differs from the seed: what a change dot marks. */
 export function useDrifted(id: string) {
   const row = useScopeRow();
+
   return useDraft((s) =>
     measure(s.schema, s.config, row).changes.some((c) => c.def.id === id),
   );
@@ -164,6 +171,7 @@ export function useDrifted(id: string) {
 /** Whether group `name` holds a setting that differs from the seed. */
 export function useGroupDrifted(name: string) {
   const row = useScopeRow();
+
   return useDraft((s) =>
     measure(s.schema, s.config, row).changes.some((c) => c.def.group === name),
   );
@@ -172,6 +180,7 @@ export function useGroupDrifted(name: string) {
 /** How many settings and pane entries differ from the seed. */
 export const useDriftCount = () => {
   const { changes, panes } = useScopeDrift();
+
   return changes.length + panes.length;
 };
 
@@ -188,6 +197,7 @@ export function paneWords(panes: PaneChange[]) {
  * not on every draft write. */
 export function usePinCount(): number {
   const place = useDraft((s) => s.config.place);
+
   return useMemo(() => Object.keys(place).length, [place]);
 }
 

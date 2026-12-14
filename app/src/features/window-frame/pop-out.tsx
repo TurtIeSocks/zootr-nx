@@ -45,9 +45,12 @@ interface PopOutProps {
  */
 export function PopOut({ title, fits = false, children }: PopOutProps) {
   useWindowFrame(fits);
+
   const mode = useUi((s) => s.pop.mode);
   const look = useUi((s) => s.pop.look);
+
   const floats = mode !== "window";
+
   const bar = useBar();
   const arranging = useArranging();
   const hovered = useHovered();
@@ -60,11 +63,13 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
   }, [floats]);
 
   const typingNow = useRef(false);
+
   const say = (now: boolean) => {
     if (!floats || typingNow.current === now) return;
     typingNow.current = now;
     void commands.popOutTyping(now);
   };
+
   // Key gone to the game (a click on it) ends the typing, field or not.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `say` reads the latest mode through `floats` on each render; the listener only needs swapping when that changes.
   useEffect(() => {
@@ -72,6 +77,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
     window.addEventListener("blur", gone);
     return () => window.removeEventListener("blur", gone);
   }, [floats]);
+
   // A press on a field asks for key before the field takes focus, since a
   // panel without key gets no typing.
   const press = (e: PointerEvent | FocusEvent) => {
@@ -116,6 +122,7 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
 function Page({ children }: { children: ReactNode }) {
   const hidden = useUi((s) => hasBar(s.pop.mode) && s.pop.collapsed);
   const scale = useUi((s) => s.pop.look.scale);
+
   return (
     <div
       className={hidden ? "hidden" : "min-h-0 flex-1"}

@@ -24,7 +24,9 @@ export function MoveButton({
 }: MoveButtonProps) {
   const sections = useItems((s) => s.options.sections);
   const slots = useItems((s) => slotsIn(s.cells, section));
+
   const next = move(sections, section, m, slots);
+
   return (
     <GhostIconButton
       aria-label={label.replace("{}", TITLES[section])}

@@ -22,8 +22,11 @@ interface SlotsLoaderProps {
  * and shows them in a card. Subscribes to the open run. */
 export function SlotsLoader({ version }: SlotsLoaderProps) {
   const run = useRoute((s) => s.run);
+
   const key = useMemo(() => ({ version, run }), [version, run]);
+
   const slots = useLoad(loadSlots, key, true);
+
   return (
     <Loading loaded={slots}>
       {(rows) => (
@@ -46,6 +49,7 @@ export function SlotsLoader({ version }: SlotsLoaderProps) {
 function FollowSlots({ rows }: { rows: SlotRow[] }) {
   const slot = useUi((s) => s.save.slot);
   const [stamp, setStamp] = useUi.usePath("save.stamp");
+
   useEffect(() => {
     const row = rows.find((r) => r.slot === slot);
     const first = rows[0];
@@ -55,5 +59,6 @@ function FollowSlots({ rows }: { rows: SlotRow[] }) {
       setStamp(row.stamp);
     }
   }, [rows, slot, stamp, setStamp]);
+
   return null;
 }

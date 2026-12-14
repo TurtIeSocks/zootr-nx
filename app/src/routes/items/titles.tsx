@@ -16,6 +16,7 @@ export function Titles() {
 /** The switch itself. Subscribes to whether titles show. */
 function TitlesSwitch() {
   const titles = useItems((s) => s.options.titles);
+
   return (
     <Switch
       id="items-titles"

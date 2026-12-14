@@ -12,6 +12,8 @@ interface LoadingProps<T> {
 /** A load's data once in, why it failed, or a spinner. */
 export function Loading<T>({ loaded, children }: LoadingProps<T>) {
   if (loaded.status === "ok") return children(loaded.data);
+
   if (loaded.status === "error") return <InlineError error={loaded.error} />;
+
   return <Spinner />;
 }

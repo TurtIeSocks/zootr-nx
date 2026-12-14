@@ -51,6 +51,7 @@ function Harness({
 }) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<PaletteGroup>();
+
   return (
     <Palette
       label="Search"

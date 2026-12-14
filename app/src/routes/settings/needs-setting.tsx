@@ -12,6 +12,7 @@ interface NeedsSettingProps {
 /** Says the settings don't deal a check, which one does, and turns it on. */
 export function NeedsSetting({ setting }: NeedsSettingProps) {
   const label = useSettingLabel();
+
   return (
     <div className="flex items-center gap-2 text-ink-muted text-xs">
       Your settings don't deal this check. {label(setting)} does
@@ -26,6 +27,7 @@ function TurnOn({ setting }: NeedsSettingProps) {
   const label = useSettingLabel();
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   return (
     <Button
       size="sm"

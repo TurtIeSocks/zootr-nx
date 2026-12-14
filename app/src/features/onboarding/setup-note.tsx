@@ -9,7 +9,9 @@ import { openSetup } from "@/stores/setup";
 export function SetupNote() {
   const dump = useConfig((s) => s.config.game !== null);
   const targets = useConfig((s) => s.config.targets.length);
+
   if (dump && targets > 0) return null;
+
   return (
     <Callout
       tone="gold"

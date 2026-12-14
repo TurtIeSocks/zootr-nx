@@ -36,6 +36,7 @@ export function AreaHeading({
   children,
 }: AreaHeadingProps) {
   const Chevron = fold?.folded ? ChevronRight : ChevronDown;
+
   return (
     <th colSpan={5} className={cn(headingClass, className)}>
       <div className="flex items-center gap-3">

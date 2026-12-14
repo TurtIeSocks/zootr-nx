@@ -54,9 +54,13 @@ interface ScopeBannerProps {
  * started one the page is locked for. */
 export function ScopeBanner({ editable }: ScopeBannerProps) {
   const id = runOf(useScope());
+
   const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
+
   const copy = useRequestState({ inline: true });
+
   const [asking, setAsking] = useState(false);
+
   if (id === null) {
     return (
       <Banner look="defaults">
@@ -65,7 +69,9 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
       </Banner>
     );
   }
+
   const started = state === "started";
+
   if (started && !editable) {
     return (
       <>
@@ -91,11 +97,13 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
       </>
     );
   }
+
   const use = started
     ? "Apply to This Run to use a change."
     : state === "ready"
       ? "Generate again to use a change."
       : "";
+
   return (
     <Banner
       look="run"
@@ -127,6 +135,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
  * the run's name. */
 function RunName({ id }: { id: string }) {
   const named = useRuns((s) => s.rows.find((r) => r.run.id === id)?.run.name);
+
   return named ?? "this playthrough";
 }
 
@@ -136,6 +145,7 @@ function Since({ id }: { id: string }) {
   const since = useRuns(
     (s) => s.rows.find((r) => r.run.id === id)?.run.started,
   );
+
   return since ? ` since ${day(since)}` : "";
 }
 
@@ -150,6 +160,7 @@ interface BannerProps {
 /** One banner: an icon, a sentence with its bold lead-in, an action. */
 function Banner({ look, action, error, children }: BannerProps) {
   const { Icon, className } = LOOKS[look];
+
   return (
     <div className="flex flex-col gap-2">
       <div

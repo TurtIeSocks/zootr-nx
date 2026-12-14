@@ -111,7 +111,9 @@ const usePick = (id: string) => useDraft((s) => s.config.colors[id]);
 function LockPalette({ palette }: Pick<PartProps, "palette">) {
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
+
   return (
     <TipButton
       label={`Lock ${palette.label}`}
@@ -133,7 +135,9 @@ function ResetPalette({ palette, live }: PartProps) {
   const store = useSaveDraft();
   const { busy } = useRequest();
   const pick = usePick(palette.id);
+
   const mode = live ? "color" : modeOf(pick);
+
   return (
     <TipButton
       label={`Reset ${palette.label}`}
@@ -154,7 +158,9 @@ function ModeSwitch({ palette, live }: PartProps) {
   const store = useSaveDraft();
   const { busy } = useRequest();
   const pick = usePick(palette.id);
+
   const mode = live ? "color" : modeOf(pick);
+
   return (
     <Segmented
       options={MODES}
@@ -181,11 +187,14 @@ function Swatches({
   onLive,
 }: PartProps & { onLive: PaletteRowProps["onLive"] }) {
   const pick = usePick(palette.id);
+
   if (!live && modeOf(pick) === "random")
     return <span className="text-ink-muted text-xs">Drawn at build</span>;
+
   const picked = pickedOf(palette, pick, live);
   const split = !!picked.split?.length;
   const slots = split ? [picked.hex, ...(picked.split ?? [])] : [picked.hex];
+
   return slots.map((hex, i) => (
     <Swatch
       // biome-ignore lint/suspicious/noArrayIndexKey: slots are numbered
@@ -204,6 +213,7 @@ function Swatches({
 function SplitButton({ palette, live }: PartProps) {
   const { busy, run } = useRequest();
   const pick = usePick(palette.id);
+
   const picked = pickedOf(palette, pick, live);
   const split = !!picked.split?.length;
   // Split starts from where the slots stood, following the first.
@@ -214,8 +224,10 @@ function SplitButton({ palette, live }: PartProps) {
         : (await call(commands.colorsFollow(palette.id, picked.hex))).slice(1);
       await saveDraft(setPick(palette.id, { hex: picked.hex, split: slots }));
     });
+
   if (palette.names.length <= 1 || (live ? "color" : modeOf(pick)) !== "color")
     return null;
+
   return (
     <Tip
       tip={

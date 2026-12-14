@@ -23,10 +23,12 @@ export function PendingDialog({
 }: PendingDialogProps) {
   // It keeps its count while it fades out.
   const shown = useKept(changes) ?? 0;
+
   const then = (f: () => void) => () => {
     onClose();
     f();
   };
+
   return (
     <BasicDialog
       open={changes !== undefined}

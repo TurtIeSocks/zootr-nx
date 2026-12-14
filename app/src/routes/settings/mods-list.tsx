@@ -45,11 +45,14 @@ export function ModsList() {
  * mods. */
 function LoadOrder() {
   const saved = useDraft((s) => s.config.overlays);
+
   // The list as dropped or switched, until its save settles, so a row
   // doesn't jump back meanwhile.
   const [shown, setShown] = useState<Overlay[] | null>(null);
+
   const mods = shown ?? saved;
   const on = mods.filter((m) => m.on).length;
+
   return (
     <Card
       title="Load order"
@@ -73,6 +76,7 @@ function Layer(props: {
   tag?: string;
 }) {
   const { icon: Icon, name, about, tag } = props;
+
   return (
     <li className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md border border-line-strong border-dashed px-3 py-2.5 text-[13px]">
       <Icon aria-hidden className="size-4 justify-self-center text-ink-faint" />
@@ -99,11 +103,13 @@ function ModStack() {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+
   const dropped = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const at = (id: unknown) => mods.findIndex((m) => m.path === id);
     change(arrayMove(mods, at(active.id), at(over.id)));
   };
+
   return (
     <DndContext
       sensors={sensors}
@@ -145,6 +151,7 @@ function ModStack() {
 function ModRows() {
   const mods = useMods();
   const listed = useListings(mods.map((m) => m.path));
+
   const shared = useMemo(
     () =>
       overlaps(
@@ -153,6 +160,7 @@ function ModRows() {
       ),
     [mods, listed],
   );
+
   return (
     <ListingsContext value={{ listed, shared }}>
       {mods.map((mod, at) => (

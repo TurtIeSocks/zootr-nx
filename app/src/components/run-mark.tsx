@@ -38,6 +38,7 @@ export function ProgressRing({
   const share =
     total > 0 ? Math.round((Math.min(found, total) / total) * 100) : 0;
   const s = SIZES[size];
+
   return (
     <span
       role="img"
@@ -72,8 +73,10 @@ interface RunMarkProps {
 export function RunMark({ state, progress, size = "md" }: RunMarkProps) {
   if (state === "started" && progress)
     return <ProgressRing {...progress} size={size} />;
+
   const box = SIZES[size].box;
   const icon = "size-4";
+
   if (state === "new")
     return (
       <span
@@ -86,6 +89,7 @@ export function RunMark({ state, progress, size = "md" }: RunMarkProps) {
         <Sparkles className={icon} />
       </span>
     );
+
   return (
     <span
       aria-hidden

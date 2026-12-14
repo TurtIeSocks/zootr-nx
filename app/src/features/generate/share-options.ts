@@ -59,6 +59,7 @@ const FILES: Record<Export, { kind: FileKind; done: string }> = {
  * or what went wrong. */
 export function useShareOptions(row: RunRow) {
   const [leadTo, setLead] = useUi.usePath("share.lead");
+
   const { id } = row.run;
   const seed = row.seed;
   const noSeed = !seed && "No seed yet";
@@ -149,5 +150,6 @@ export function useShareOptions(row: RunRow) {
       file("Spoiler"),
     ),
   };
+
   return { options, lead: options[leadTo] };
 }

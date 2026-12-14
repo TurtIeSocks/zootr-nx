@@ -13,6 +13,7 @@ export interface FoldProps
  * left. */
 export function Fold({ id, ...props }: FoldProps) {
   const open = useUi((s) => !s.settings.closed.includes(id));
+
   return (
     <Disclosure
       open={open}

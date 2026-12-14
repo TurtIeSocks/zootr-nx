@@ -100,7 +100,9 @@ function openWith(tab: Hit["tab"], query: string) {
  * runs the highlighted result, Tab opens it in its tab, Esc closes. */
 export function Palette() {
   const open = useDev((s) => s.palette);
+
   if (!open) return null;
+
   return <PaletteDialog />;
 }
 
@@ -108,8 +110,10 @@ const close = () => useDev.setPath("palette", false);
 
 function PaletteDialog() {
   const [query, setQuery] = useState("");
+
   const hits = useHits(query);
   const can = useCanSend();
+
   const items = hits.map((hit, i) => ({
     ...hit,
     id: `${hit.tab}/${i}`,

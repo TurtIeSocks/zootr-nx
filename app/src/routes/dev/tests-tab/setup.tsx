@@ -20,6 +20,7 @@ interface SetupProps {
  * the game holds them and what to expect. */
 export function Setup({ name }: SetupProps) {
   const goals = useGoals(name);
+
   const expect = useDev((s) => s.tests.setups[name]?.expect);
 
   return (
@@ -80,6 +81,7 @@ function useGoals(name: string) {
 function Tally({ goals }: { goals: Goal[] }) {
   const met = goals.filter((g) => g.met).length;
   const all = goals.length > 0 && met === goals.length;
+
   return (
     <Badge
       shape="square"
@@ -114,8 +116,10 @@ function GoalLine({ goal, setup }: { goal: Goal; setup: string }) {
  * the setup held the goal before. */
 function GoalMark({ goal, setup }: { goal: Goal; setup: string }) {
   const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
+
   const early = goal.met && held;
   const Mark = goal.error ? CircleAlert : goal.met ? Check : Circle;
+
   return (
     <Mark
       aria-hidden
@@ -137,7 +141,9 @@ function GoalMark({ goal, setup }: { goal: Goal; setup: string }) {
  * Subscribes to whether the setup held the goal before. */
 function GoalText({ goal, setup }: { goal: Goal; setup: string }) {
   const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
+
   const early = goal.met && held;
+
   return (
     <span className="min-w-0 break-all">
       {goal.name}={goal.want}

@@ -36,7 +36,9 @@ export function MapCard({
   children,
 }: ShellProps) {
   const at = useMemo(() => ({ current: anchor }), [anchor]);
+
   const flat = use(FlatCards);
+
   if (flat)
     return (
       <section
@@ -48,7 +50,9 @@ export function MapCard({
         {children}
       </section>
     );
+
   if (!anchor) return null;
+
   return (
     <Popover open onOpenChange={(open) => !open && onClose()}>
       <PopoverAnchor virtualRef={at} />

@@ -20,10 +20,15 @@ interface CheckCardProps extends MapCardProps {
  * to warp there, and once clicked it shows its logic's waterfall. */
 export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
   const dev = usePanel((s) => s.dev.on);
+
   const hash = row?.spot.hash;
+
   const undealt = usePanel((s) => !!hash && s.dev.undealt.has(hash));
+
   if (!row) return null;
+
   const onClose = pinned ? card.onClose : undefined;
+
   return (
     <MapCard
       {...card}

@@ -31,7 +31,9 @@ export function LabelInput({ change, onDone }: LabelInputProps) {
  * failed and its error is showing. */
 function LabelField({ change, onDone }: LabelInputProps) {
   const [text, setText] = useState(change.label ?? "");
+
   const { error, run } = useRequest();
+
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape") onDone();
     if (e.key !== "Enter") return;
@@ -40,6 +42,7 @@ function LabelField({ change, onDone }: LabelInputProps) {
       onDone();
     });
   };
+
   return (
     <Input
       autoFocus

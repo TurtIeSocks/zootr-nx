@@ -15,12 +15,15 @@ const SAID: Partial<Record<Checked, string>> = {
  * running, what it found for a moment after, and how to start it. */
 export function useCheck() {
   const [state, setState] = useState<Checked | "checking" | null>(null);
+
   useEffect(() => {
     if (state === null || state === "checking") return;
     const timer = setTimeout(() => setState(null), SHOWN);
     return () => clearTimeout(timer);
   }, [state]);
+
   const checking = state === "checking";
+
   return {
     checking,
     said: state && !checking ? SAID[state] : undefined,

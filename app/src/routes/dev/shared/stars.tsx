@@ -32,6 +32,7 @@ export function StarRow({ star, actions, ...button }: StarRowProps) {
 /** A row's main button, off while nothing can be sent to the game. */
 function RowButton({ className, ...button }: RowButtonProps) {
   const can = useCanSend();
+
   return (
     <button
       type="button"
@@ -137,8 +138,11 @@ export function StarredField({
  * and unstars a starred one. */
 export function FieldStar({ kind, path }: FieldProps) {
   const [value] = useUi.usePath(path);
+
   const name = value.trim();
+
   const known = useDev((s) => FIELDS[kind].has(s.options, name));
+
   const { on, toggle } = useStar(kind, name);
 
   return (

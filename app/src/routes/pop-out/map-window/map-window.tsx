@@ -12,6 +12,7 @@ import { init as initSeeds } from "@/stores/seeds";
  * Map tab. `bare`, it's the minimap: no controls, for over the game. */
 export function MapWindow({ bare = false }: { bare?: boolean }) {
   const state = useMap((s) => s.state);
+
   useMapDevKey(useDevTools());
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function MapWindow({ bare = false }: { bare?: boolean }) {
   }, []);
 
   if (!state) return null;
+
   return (
     <div className={cn("flex h-full flex-col", !bare && "bg-backdrop-surface")}>
       <MapPanel

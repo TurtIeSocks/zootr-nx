@@ -80,11 +80,14 @@ export function App() {
   const seeds = useSeeds((s) => s.loaded);
   const error = useConfig((s) => s.error);
   const failed = useSeeds((s) => s.pollError);
+
   useEffect(start, []);
+
   // The config loaded but the history didn't: offer the ways out.
   if (config && !seeds && !error && failed) {
     return <HistoryRescue error={failed} />;
   }
+
   return (
     <LoadGate loaded={config && seeds} error={error ?? failed}>
       <First />
@@ -99,10 +102,13 @@ function First() {
   const open = useSetup((s) => s.open);
   const done = useUi((s) => s.welcome.done);
   const settled = useRuns((s) => s.loaded || s.error !== undefined);
+
   useEffect(() => {
     if (open === undefined && settled) decideSetup();
   }, [open, settled]);
+
   if (open === undefined) return null;
+
   return open && !done ? <Setup /> : <Shell />;
 }
 
@@ -110,10 +116,14 @@ function First() {
  * sheet over them. */
 function Shell() {
   const { tab, section, run } = useLanding();
+
   const scope = useMemo(() => scopeOf(run), [run]);
+
   // Outside a run Play is the page of playthroughs.
   const View = run === null && tab === "Play" ? Playthroughs : VIEWS[tab];
+
   const where = useTrail().at(-1)?.label ?? tab;
+
   return (
     <ScopeContext.Provider value={scope}>
       <div className="grid h-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] bg-canvas">

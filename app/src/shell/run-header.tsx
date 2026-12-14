@@ -8,7 +8,9 @@ import { go } from "@/stores/shell";
  * the run itself, which is the nav item for Play. */
 export function RunHeader() {
   const run = useRoute((s) => s.run);
+
   const row = useRunRow(run);
+
   return (
     <div className="mb-4 flex flex-col gap-2">
       <button

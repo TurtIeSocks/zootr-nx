@@ -13,6 +13,7 @@ interface MeterProps {
  * meaning, so the bar is hidden from screen readers. */
 export function Meter({ value, max, className, children }: MeterProps) {
   const share = max > 0 ? Math.min(1, value / max) : 0;
+
   return (
     <span
       className={cn(

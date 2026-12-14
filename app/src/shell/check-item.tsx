@@ -8,7 +8,9 @@ import { useUpdate } from "@/stores/update";
 /** Checks now, and says when it last did, or what it found. */
 export function CheckItem() {
   const checked = useUpdate((s) => s.checked);
+
   const { checking, said, run } = useCheck();
+
   return (
     <Item
       icon={

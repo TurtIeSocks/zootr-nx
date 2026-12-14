@@ -19,5 +19,6 @@ export const ShownContext = createContext<Shown>({
  * switched while its save runs, else the draft's. */
 export function useMods() {
   const saved = useDraft((s) => s.config.overlays);
+
   return use(ShownContext).shown ?? saved;
 }

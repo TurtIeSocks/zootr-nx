@@ -38,6 +38,7 @@ interface SettingRowProps {
  * one that fails says why under it. */
 export const SettingRow = memo(function SettingRow({ def }: SettingRowProps) {
   const hidden = useTucked(def);
+
   // Folds away rather than vanishing, and stays mounted so its value and
   // any pending request survive. Its rule goes with it.
   return (
@@ -63,6 +64,7 @@ function SettingRowFrame({ def }: SettingRowProps) {
   const parent = useLockedBy(def);
   const needs = useUnmet(def);
   const changed = useDrifted(def.id);
+
   return (
     <Row
       id={controlId(def)}
@@ -93,6 +95,7 @@ function PickedLock({ def, parent }: PickedLockProps) {
   const pick = useDraft((s) =>
     pickWord(def, forcedPick(def, s.config.settings, s.schema)),
   );
+
   return <LockedBy parent={parent} pick={pick} />;
 }
 
@@ -107,8 +110,11 @@ interface PickedLockProps extends SettingRowProps {
  * the row's own redraws (its lock, needs, drift) skip the search. */
 const Affects = memo(function Affects({ def }: SettingRowProps) {
   const schema = useConfig((s) => s.schema);
+
   const forced = affects(def, schema);
+
   if (forced.length === 0) return null;
+
   return (
     <Hint icon={Link2}>
       Affects
@@ -144,7 +150,9 @@ function ResetSetting({ def }: SettingRowProps) {
   const { run } = useRequest();
   const base = useDriftSettings();
   const from = useDriftFrom();
+
   const value = base[def.id] as Patch[string];
+
   return (
     <span className="opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/row:opacity-100">
       <TipButton

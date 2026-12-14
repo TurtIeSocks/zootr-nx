@@ -58,12 +58,15 @@ export function LocationsColumn({
   const { reading } = use(LocationsContext);
   const save = useSaveNow();
   const listed = useDraft((s) => s.config.exclude);
+
   const { change, verb, title, note } = MOVES[move];
+
   const checks = useMemo(() => {
     const names = new Set(listed);
     return shown.filter((c) => names.has(c.name) === (move === "include"));
   }, [shown, listed, move]);
   const areas = useMemo(() => byArea(checks), [checks]);
+
   return (
     <section className="rounded-lg border border-line bg-surface shadow-xs">
       <CardHeader
@@ -180,7 +183,9 @@ interface RowProps {
 /** One check's row: a click anywhere on it moves it to the other column. */
 const Row = memo(function Row({ name, place, move }: RowProps) {
   const save = useSaveNow();
+
   const { change, verb, Arrow } = MOVES[move];
+
   return (
     <li>
       <button

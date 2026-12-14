@@ -125,6 +125,7 @@ export function AllNone({
 /** One item: a checkbox that the whole row toggles. */
 export function ChecklistItem({ onChange, ...item }: ChecklistItemProps) {
   const name = useId();
+
   return (
     // Clicking anywhere on the row toggles the checkbox it wraps.
     // biome-ignore lint/a11y/noLabelWithoutControl: the Radix checkbox inside is a button, which a label can wrap

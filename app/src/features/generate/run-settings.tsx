@@ -49,6 +49,7 @@ export function RunSettings({ row }: { row: RunRow }) {
  * the run's source. */
 function SettingsSource() {
   const { from, on } = useRunSource();
+
   return (
     <p className="mr-auto text-[13px] text-ink-faint">
       From {from} · <b className="font-medium text-ink-muted">{on} on</b>
@@ -61,8 +62,11 @@ function SettingsSource() {
 function FavoriteItems() {
   const mine = useConfig((s) => s.config.favorites);
   const builtIns = useConfig((s) => s.builtIns);
+
   const scope = useScope();
+
   const load = (source: Source) => void takeDraft(scope, source);
+
   return (
     <>
       {mine.length === 0 && (

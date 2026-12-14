@@ -23,6 +23,7 @@ export interface Shown {
  * (see {@link foldsOf}), all open to start. */
 export function useFolded(sections: Section[]): Shown[] {
   const folds = useFolds();
+
   return useMemo(() => {
     const areaSections = sections.filter((s) => s.area);
     return sections.map((section) => {
@@ -56,11 +57,15 @@ const foldsOf = (
 function useFolds() {
   const kept = useUi((s) => s.checks.folds);
   const query = useUi((s) => s.checks.query);
+
   const searching = query.trim() !== "";
+
   const searched = useSearchFolds((s) => s.folds);
+
   useEffect(() => {
     if (!searching) useSearchFolds.setState({ folds: {} });
   }, [searching]);
+
   return useCallback(
     (s: FoldsIn) => foldsOf(s, searching, kept, searched),
     [kept, searching, searched],

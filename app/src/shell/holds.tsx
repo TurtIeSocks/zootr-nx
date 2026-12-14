@@ -32,6 +32,7 @@ export function Holds() {
  * one. */
 function HoldList() {
   const outside = useRoute((s) => s.run === null);
+
   return (
     <ul className="mt-1 list-disc pl-5">
       {(outside ? HOLDS : RUN_HOLDS).map((h) => (

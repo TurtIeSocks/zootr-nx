@@ -22,5 +22,6 @@ function ShownFormula() {
   const expr = useShown((read) => read?.value?.expr);
 
   if (!expr) return null;
+
   return <Formula expr={expr} />;
 }

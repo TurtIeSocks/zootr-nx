@@ -25,7 +25,9 @@ export interface NotesProps {
 /** A release's notes, sanitized by {@link notesHtml}. */
 export function Notes({ md, className }: NotesProps) {
   const html = useMemo(() => notesHtml(md), [md]);
+
   if (!html.trim()) return null;
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicks bubble up from the links inside, which take focus and keys themselves.
     // biome-ignore lint/a11y/useKeyWithClickEvents: as above.

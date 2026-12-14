@@ -21,8 +21,10 @@ export function SourceNote() {
   const sessionReason = useLive((s) => s.session?.reason);
   const source = useLive((s) => s.session?.source);
   const unsaved = useLive((s) => s.unsaved);
+
   const on = state === "Recording";
   const reason = stated ?? (on && sessionReason);
+
   return (
     <div className="flex min-w-0 items-center gap-2">
       <LiveDot state={state} />

@@ -58,10 +58,13 @@ export function MapPanel({
   const [store] = useState(() =>
     createPanel({ state, filter, mode, popOut, list, bare }),
   );
+
   useLayoutEffect(() => {
     store.setState({ filter, mode, popOut, list, bare });
   }, [store, filter, mode, popOut, list, bare]);
+
   const box = useRef<HTMLDivElement>(null);
+
   return (
     <PanelContext value={store}>
       <PanelSync state={state} />
@@ -102,6 +105,7 @@ function PanelErrors() {
 /** Why dev mode couldn't draw what it meant to. It subscribes to that. */
 function DevError() {
   const error = usePanel((s) => s.error);
+
   return <InlineError error={error} className="px-3 pt-2" />;
 }
 
@@ -115,7 +119,9 @@ interface PanelMapProps {
  * the pins change; each pin that didn't change skips its redraw. */
 function PanelMap({ corner, follow }: PanelMapProps) {
   const store = usePanelStore();
+
   const { hoverRow, hoverStone } = store.getState();
+
   const state = usePanel((s) => s.state);
   const rows = usePanel((s) => s.rows);
   const layered = usePanel((s) => s.layered);
@@ -123,8 +129,10 @@ function PanelMap({ corner, follow }: PanelMapProps) {
   const level = usePanel((s) => s.level);
   const hidden = usePanel((s) => s.hidden);
   const bare = usePanel((s) => s.bare);
+
   const picked = useChecks((s) => s.picked);
   const stones = useChecks((s) => s.stones);
+
   const onLevel = useCallback(
     (level: Level) => step(store.getState().mode, { type: "pick", level }),
     [store],
@@ -133,6 +141,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
     () => step(store.getState().mode, { type: "moved" }),
     [store],
   );
+
   return (
     <MapView
       state={state}

@@ -22,6 +22,7 @@ interface FirstRunStepProps {
  * makes it and opens its Randomizer pages. Call it inside a request. */
 export function FirstRunStep({ draft, onChange }: FirstRunStepProps) {
   const { run } = useRequest();
+
   const send = (e: FormEvent) => {
     e.preventDefault();
     const target = pickedTarget(draft.target);
@@ -38,6 +39,7 @@ export function FirstRunStep({ draft, onChange }: FirstRunStepProps) {
       openSettings(undefined, made.id);
     });
   };
+
   return (
     <Card
       title="Make Your First Playthrough"
@@ -58,7 +60,9 @@ export function FirstRunStep({ draft, onChange }: FirstRunStepProps) {
  * the first. Subscribes to the target names. */
 function FirstRunFields({ draft, onChange }: FirstRunStepProps) {
   const names = useTargetNames();
+
   const target = resolveTarget(names, draft.target);
+
   return <RunFields draft={{ ...draft, target }} onChange={onChange} />;
 }
 
@@ -67,7 +71,9 @@ function FirstRunFields({ draft, onChange }: FirstRunStepProps) {
 function CreateButton({ draft }: { draft: RunDraft }) {
   const { busy } = useRequest();
   const names = useTargetNames();
+
   const target = resolveTarget(names, draft.target);
+
   return (
     <WhyButton
       type="submit"

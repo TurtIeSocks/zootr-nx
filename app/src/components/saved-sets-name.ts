@@ -18,6 +18,7 @@ export function useOpenSet(
 ) {
   const setName = use(SetNameContext);
   const store = useSaveDraft();
+
   return (picked: string) => {
     setAsking(null);
     setName(picked);

@@ -13,11 +13,13 @@ import { useCopied } from "@/lib/use-copied";
  * drag ends on any pointer up. */
 export function LogScope({ children }: { children: ReactNode }) {
   const [store] = useState(createLog);
+
   useEffect(() => {
     const { release } = store.getState();
     window.addEventListener("pointerup", release);
     return () => window.removeEventListener("pointerup", release);
   }, [store]);
+
   return <LogContext value={store}>{children}</LogContext>;
 }
 
@@ -36,10 +38,13 @@ export function LinesCopyButton<L extends { id: number }>({
   // The log draws its own lines, so `shown` holds its type.
   const shown = useLog((s) => s.shown) as L[];
   const ids = useLog((s) => s.ids);
+
   const selecting = ids.size > 0;
   const lines = selecting ? shown.filter((l) => ids.has(l.id)) : shown;
   const onCopy = () => copy("lines", textOf(lines));
+
   useLogKeys(store, onCopy);
+
   return (
     <CopyButton
       count={lines.length}

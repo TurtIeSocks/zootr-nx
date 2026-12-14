@@ -29,6 +29,8 @@ export function NotPlaying() {
  * {@link NotPlaying}. Outside a run, `children` as they are. */
 export function WhilePlaying({ children }: { children: ReactNode }) {
   const run = useRoute((s) => s.run);
+
   const playing = usePlaying();
+
   return run !== null && !playing ? <NotPlaying /> : children;
 }

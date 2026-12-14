@@ -18,7 +18,9 @@ const POLL = 1000;
  * Otherwise there's no answer, and the list goes by area. */
 export function useNearestPoll(held: RefObject<boolean>) {
   const sort = useUi((s) => s.checks.sort);
+
   const on = usePlayingNow() && sort === "near";
+
   useEffect(() => {
     const holding = () => held.current || !!document.querySelector(OPEN);
     if (!on) return;

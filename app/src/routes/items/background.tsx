@@ -30,6 +30,7 @@ export function Background() {
 /** The background's color picker. Subscribes to the background. */
 function BackgroundPicker() {
   const background = useItems((s) => s.options.background);
+
   return (
     <ColorPicker
       mode="hex"

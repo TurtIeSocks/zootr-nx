@@ -35,6 +35,7 @@ const blockKey = (b: Block) => b.title ?? JSON.stringify(b.entries[0]);
  * reads the mode, so opening or closing a run draws it alone. */
 function SidebarNav() {
   const mode = useMode();
+
   return (
     <nav
       aria-label="Sidebar"

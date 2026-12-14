@@ -14,6 +14,7 @@ import { useUi } from "@/stores/ui";
 /** The room of a started Archipelago run, and the client's log. */
 export function RoomCard({ row }: { row: RunRow }) {
   const { seed } = row;
+
   return (
     <>
       <section className="rounded-lg border border-line bg-surface shadow-xs">
@@ -58,6 +59,7 @@ const lockedNow = (s: ReturnType<typeof useAp.getState>) =>
 function Room({ entry }: { entry: Summary }) {
   const server = useRef<HTMLInputElement>(null);
   const id = useId();
+
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-3">
@@ -89,6 +91,7 @@ function ServerInput({
 }: FieldProps & { inputRef: Ref<HTMLInputElement> }) {
   const locked = useAp(lockedNow);
   const server = useUi((s) => roomIn(s.ap.rooms, entry).server);
+
   return (
     <Input
       ref={inputRef}
@@ -105,6 +108,7 @@ function ServerInput({
 /** The password field and the button that shows or hides it. */
 function PasswordBox({ entry, id }: FieldProps) {
   const [shown, setShown] = useState(false);
+
   return (
     <div className="relative">
       <PasswordInput entry={entry} id={id} shown={shown} />
@@ -124,6 +128,7 @@ function PasswordBox({ entry, id }: FieldProps) {
 function PasswordInput({ entry, id, shown }: FieldProps & { shown: boolean }) {
   const locked = useAp(lockedNow);
   const password = useUi((s) => roomIn(s.ap.rooms, entry).password);
+
   return (
     <Input
       id={id}

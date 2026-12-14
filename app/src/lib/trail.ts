@@ -62,6 +62,7 @@ export function useTrail(): Crumb[] {
   const run = useRoute((s) => s.run);
   const name = useRuns((s) => nameIn(s.rows, run));
   const first = useConfig((s) => s.groups[0]?.name);
+
   return useMemo(
     () => crumbsOf({ tab, section, run }, name, first),
     [tab, section, run, name, first],

@@ -12,6 +12,7 @@ export function StarredNames({
   onPick: (name: string) => void;
 }) {
   const { list } = useStars(kind);
+
   if (list.length === 0) return null;
 
   return (

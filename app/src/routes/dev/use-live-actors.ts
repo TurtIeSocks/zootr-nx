@@ -216,9 +216,11 @@ export function useLiveRows(starred: boolean): ActorView<LiveRow> {
   const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
 
   if (read.status !== "ok") return read;
+
   const rows = read.list
     .filter((n) => (stars?.includes(n.hash) ?? true) && matches(n, query))
     .map((near) => ({ near, tag: tag(read.list, near) }));
+
   return {
     status: "ok",
     rows: sortRows(rows, sort, ({ near, tag }) => ({
@@ -244,6 +246,7 @@ export function useHiddenChips(): HiddenChip[] {
 
   const ours = oursOf(read);
   const map = read.status === "ok" ? read.map : null;
+
   return hidden.map((h) => ({
     hidden: h,
     tag: tag(hidden, h),
@@ -254,5 +257,6 @@ export function useHiddenChips(): HiddenChip[] {
 /** A list's name: what it holds, and the map Link is on. */
 export function useActorMapLabel(what: "Actors" | "Live actors") {
   const map = useDev((s) => s.game.state?.map);
+
   return map ? `${what} in ${map}` : "Loading...";
 }

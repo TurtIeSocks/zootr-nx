@@ -18,11 +18,13 @@ interface FoundProps {
 export function Found({ got, x, z, size }: FoundProps) {
   const icon = size * ICON;
   const mark = { x: x - icon / 2, y: z - icon / 2, size: icon };
+
   if (got.kind === "trap") {
     return (
       <Snowflake {...mark} color="white" aria-hidden pointerEvents="none" />
     );
   }
+
   if (got.kind === "elsewhere") {
     return (
       <Globe
@@ -33,6 +35,7 @@ export function Found({ got, x, z, size }: FoundProps) {
       />
     );
   }
+
   return (
     <FoundItem
       key={got.icon}
@@ -56,7 +59,9 @@ interface FoundItemProps extends Omit<FoundProps, "got"> {
  * the Items tab's own glyph. */
 function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
   const game = useItems((s) => s.art === "game");
+
   const [broken, setBroken] = useState(false);
+
   if (game && !broken) {
     return (
       <image
@@ -71,8 +76,10 @@ function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
       />
     );
   }
+
   const Icon = fallbackIcon(glyph);
   const s = size * ICON;
+
   return (
     <Icon
       x={x - s / 2}

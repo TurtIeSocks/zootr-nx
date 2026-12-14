@@ -21,12 +21,14 @@ interface HudPreviewProps {
 export function HudPreview({ palettes, picked }: HudPreviewProps) {
   const [low, setLow] = useState(false);
   const [magic, setMagic] = useState(false);
+
   const slots = (id: string) => {
     const palette = palettes.find((p) => p.id === id);
     return { palette, picked: palette ? picked(palette) : null };
   };
   const hearts = slots("hearts");
   const meter = slots("magic-meter");
+
   const text = useSlots(slots("ui-text"))[0];
   const navi = useSlots(slots("navi-prompt"))[0];
   const pulse = useSlots(hearts)[1];
@@ -91,7 +93,9 @@ interface SheetProps {
 /** The pause menu's header, with its title. Loads the header's sheet. */
 function HudHeader({ picked, text }: SheetProps & { text?: string }) {
   const header = useSheet("pause-backdrop", 0, picked);
+
   if (!header) return null;
+
   return (
     <div className="absolute inset-x-0 top-0 h-1/4">
       <img src={header} alt="" className="size-full object-cover" />
@@ -109,6 +113,7 @@ function HudHeader({ picked, text }: SheetProps & { text?: string }) {
  * Loads the hearts' sheet once for all three. */
 function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
   const src = useSheet("hearts", 0, picked);
+
   return [0, 1, 2].map((i) =>
     src ? (
       <span key={i} className="relative size-8">
@@ -135,7 +140,9 @@ function Hearts({ picked, pulse }: SheetProps & { pulse?: string }) {
 /** The magic meter's glow, while magic is in use. Loads the glow's sheet. */
 function MeterGlow({ picked, magic }: SheetProps & { magic: boolean }) {
   const glow = useSheet("magic-meter", 1, picked);
+
   if (!magic || !glow) return null;
+
   return (
     <img
       src={glow}
@@ -148,7 +155,9 @@ function MeterGlow({ picked, magic }: SheetProps & { magic: boolean }) {
 /** The magic meter. Loads the meter's sheet. */
 function MeterFill({ picked }: SheetProps) {
   const fill = useSheet("magic-meter", 0, picked);
+
   if (!fill) return null;
+
   return (
     <img src={fill} alt="" className="absolute inset-0 size-full rounded-sm" />
   );
@@ -157,7 +166,9 @@ function MeterFill({ picked }: SheetProps) {
 /** The rupee counter's icon. Loads the icon's sheet. */
 function RupeeIcon({ picked }: SheetProps) {
   const rupee = useSheet("rupee-icon", 0, picked);
+
   if (!rupee) return null;
+
   return <img src={rupee} alt="" className="size-6" />;
 }
 
@@ -176,8 +187,10 @@ function useSlots({
   picked: Picked | null;
 }): string[] {
   const [followed, setFollowed] = useState<string[]>([]);
+
   const hex = picked && !picked.split?.length ? picked.hex : null;
   const id = palette?.id;
+
   useEffect(() => {
     if (!id || !hex) return;
     let live = true;
@@ -186,9 +199,13 @@ function useSlots({
       live = false;
     };
   }, [id, hex]);
+
   if (!palette) return [];
+
   if (!picked) return palette.vanilla;
+
   if (picked.split?.length) return [picked.hex, ...picked.split];
+
   return followed[0] === picked.hex
     ? followed
     : palette.vanilla.map(() => picked.hex);

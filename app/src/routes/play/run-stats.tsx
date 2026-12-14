@@ -31,7 +31,9 @@ export function RunStats({ row }: { row: RunRow }) {
 function ChecksStat({ row }: { row: RunRow }) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
+
   const share = total && found !== undefined ? found / total : 0;
+
   return (
     <Stat label="Checks" value={found?.toLocaleString("en-US")} of={total}>
       <span
@@ -61,6 +63,7 @@ function SongsStat({ row }: { row: RunRow }) {
  * the time played. */
 function PlayedStat({ row }: { row: RunRow }) {
   const played = useRunPlayed(row);
+
   return (
     <Stat
       label="Played"
