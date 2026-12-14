@@ -6,11 +6,11 @@ import { useChecks } from "@/stores/checks";
 /** What logic says the picked check needs and lacks, asked again
  * whenever its standing changes. */
 export function useDetails(row: Row | undefined) {
+  const id = useChecks((s) => s.id);
+
   const [details, setDetails] = useState<Details | null>(null);
 
   const hash = row?.spot.hash;
-
-  const id = useChecks((s) => s.id);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new status means new details
   useEffect(() => {

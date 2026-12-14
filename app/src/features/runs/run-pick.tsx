@@ -19,11 +19,10 @@ export function RunPick({
   onChange: (id: string) => void;
 }) {
   const rows = useRuns((s) => s.rows);
-
-  const devTools = useDevTools();
-
   const schema = useConfig((s) => s.schema);
   const drafts = useRunDrafts((s) => s.drafts);
+
+  const devTools = useDevTools();
 
   const options = useMemo(
     () =>

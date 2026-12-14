@@ -109,11 +109,6 @@ export function Palette<T extends PaletteItem>({
       flat.findIndex((i) => i.id === id),
     );
   const at = sel.key === key ? indexOf(sel.id) : 0;
-
-  const hover = useCallback((item: T) => setSel({ key, id: item.id }), [key]);
-
-  const words = useMemo(() => wordsOf(query), [query]);
-
   // From the latest highlight, so presses faster than a render all count.
   const step = (by: number) =>
     setSel((s) => {
@@ -122,7 +117,6 @@ export function Palette<T extends PaletteItem>({
       return { key, id: flat[to]?.id };
     });
   const hit = flat[at];
-
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") step(1);
     else if (e.key === "ArrowUp") step(-1);
@@ -132,6 +126,10 @@ export function Palette<T extends PaletteItem>({
     else if (!onKey?.(e.key, hit)) return;
     e.preventDefault();
   };
+
+  const hover = useCallback((item: T) => setSel({ key, id: item.id }), [key]);
+
+  const words = useMemo(() => wordsOf(query), [query]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the scrim closes on a click; Esc closes from the keyboard

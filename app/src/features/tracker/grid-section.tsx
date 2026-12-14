@@ -94,16 +94,15 @@ export function GridSection({ placement, edit }: GridSectionProps) {
 /** The section's title and its tiles. Subscribes to the cells and the
  * options that size and ink them. */
 function SectionTiles({ placement }: { placement: Placement }) {
-  const { section } = placement;
-
   const all = useItems((s) => s.cells);
-
-  const cells = useMemo(() => inSection(all, section), [all, section]);
-
   const size = useItems((s) => PIXELS[s.options.size]);
   const titles = useItems((s) => s.options.titles);
 
   const ink = useInk();
+
+  const { section } = placement;
+
+  const cells = useMemo(() => inSection(all, section), [all, section]);
 
   return (
     <SectionGrid
@@ -140,9 +139,9 @@ const TrackerTile = memo(function TrackerTile({
   size,
   ink,
 }: TrackerTileProps) {
-  const { gained, done } = useGained(cell.tier);
-
   const veil = useItems((s) => missingColor(s.options));
+
+  const { gained, done } = useGained(cell.tier);
 
   return (
     <Tile

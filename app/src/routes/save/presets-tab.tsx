@@ -25,9 +25,9 @@ export function PresetsTab({ presets }: PresetsTabProps) {
 
 /** One preset and whether it's staged. */
 function PresetRow({ preset }: { preset: SavePreset }) {
-  const id = `save-${preset.name}`;
-
   const on = useUi((s) => s.save.presets.includes(preset.name));
+
+  const id = `save-${preset.name}`;
 
   return (
     <Row id={id} label={preset.label} description={preset.what}>

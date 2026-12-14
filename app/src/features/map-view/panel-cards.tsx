@@ -80,10 +80,10 @@ function HoveredCards({ box }: { box: Box }) {
  * none, the picked one's. It subscribes to the hover, the pick and
  * whether the minimap's being arranged. */
 function MinimapDrawer() {
+  const picked = useChecks((s) => s.picked);
+
   const store = usePanelStore();
   const hover = usePanel((s) => s.hover);
-
-  const picked = useChecks((s) => s.picked);
 
   // Not while the minimap's being arranged.
   const arranging = useArranging();

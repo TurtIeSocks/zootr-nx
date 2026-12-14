@@ -40,8 +40,8 @@ function Draft() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
-  const checks = useMemo(() => listable(options?.checks ?? []), [options]);
-  const shown = useMemo(() => filtered(checks, query), [checks, query]);
+  const reading = loading && !options;
+  const failed = error ?? options?.error ?? undefined;
 
   const toggle = useCallback(
     (area: string) =>
@@ -53,8 +53,8 @@ function Draft() {
     [],
   );
 
-  const reading = loading && !options;
-  const failed = error ?? options?.error ?? undefined;
+  const checks = useMemo(() => listable(options?.checks ?? []), [options]);
+  const shown = useMemo(() => filtered(checks, query), [checks, query]);
 
   const loaded = useMemo(
     () => ({ checks, error: failed, reading }),

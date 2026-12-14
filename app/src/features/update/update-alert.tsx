@@ -26,9 +26,9 @@ export function UpdateAlert() {
 /** The line itself, once there is a release to say. Holds the popover's
  * open state and asks the updater about the release. */
 function UpdateLine({ latest }: { latest: Release }) {
-  const [open, setOpen] = useState(false);
-
   useOffer(latest.version);
+
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex items-center gap-2 rounded-md bg-primary-soft py-2 pr-2 pl-2.5 text-[12.5px] text-primary-ink">

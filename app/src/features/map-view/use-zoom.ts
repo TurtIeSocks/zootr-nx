@@ -33,11 +33,16 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
 
   if (!sameBox(view.whole, whole)) setView({ whole, box: whole });
 
-  useEffect(() => {
-    if (keep) kept.set(keep, view);
-  }, [keep, view]);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   const { box } = view;
+  const toWorld = (cx: number, cy: number) => {
+    const m = svg.current?.getScreenCTM()?.inverse();
+    if (!m) return null;
+    const p = new DOMPoint(cx, cy).matrixTransform(m);
+    return [p.x, p.y] as const;
+  };
 
   const setBox = useCallback(
     (next: SetStateAction<Box>) =>
@@ -48,8 +53,6 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
     [],
   );
 
-  const svg = useRef<SVGSVGElement>(null);
-
   /** Zooms by `k` about `at`, within 40 times in and twice out. */
   const scale = (k: number, at?: readonly [number, number]) =>
     setBox(([x, z, w, d]) => {
@@ -58,30 +61,6 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
       const s = nw / w;
       return [ax - (ax - x) * s, az - (az - z) * s, nw, d * s];
     });
-
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-
-  const toWorld = (cx: number, cy: number) => {
-    const m = svg.current?.getScreenCTM()?.inverse();
-    if (!m) return null;
-    const p = new DOMPoint(cx, cy).matrixTransform(m);
-    return [p.x, p.y] as const;
-  };
-
-  useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const at = toWorld(e.clientX, e.clientY);
-      if (!at) return;
-      onMove?.();
-      scale(Math.exp(e.deltaY * 0.0015), at);
-    };
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
-  });
-
   const handlers = {
     onPointerDown: (e: React.PointerEvent) => {
       drag.current = { x: e.clientX, y: e.clientY, moved: false };
@@ -116,6 +95,24 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
       setBox(whole);
     },
   };
+
+  useEffect(() => {
+    if (keep) kept.set(keep, view);
+  }, [keep, view]);
+
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const at = toWorld(e.clientX, e.clientY);
+      if (!at) return;
+      onMove?.();
+      scale(Math.exp(e.deltaY * 0.0015), at);
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  });
 
   // The buttons zoom about the middle, which keeps Link there while
   // following, so they don't stop it as the wheel does.

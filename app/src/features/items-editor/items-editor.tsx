@@ -31,13 +31,13 @@ export function ItemsEditor({
 }: ItemsEditorProps) {
   const [error, setError] = useState<string>();
 
-  const cells = useMemo(() => numbered(view.cells), [view.cells]);
-
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
   const click = (at: number, intent: Intent) => {
     setError(undefined);
     onClick(at, intent).catch((e) => setError(message(e)));
   };
+
+  const cells = useMemo(() => numbered(view.cells), [view.cells]);
 
   return (
     <div className="flex flex-col gap-4">

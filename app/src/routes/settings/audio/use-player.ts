@@ -10,14 +10,13 @@ const songUrl = (id: string) => schemeUrl("zootr-audio", `${id}.wav`);
 export function usePlayer() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
+  /** Counts plays, so a decode that lands after another play was asked
+   * for is dropped. */
+  const turn = useRef(0);
 
   const [playing, setPlaying] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string>();
-
-  /** Counts plays, so a decode that lands after another play was asked
-   * for is dropped. */
-  const turn = useRef(0);
 
   const stop = () => {
     audio.current?.pause();
@@ -25,10 +24,6 @@ export function usePlayer() {
     audio.current = url.current = null;
     setPlaying(null);
   };
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: stops on unmount only
-  useEffect(() => stop, []);
-
   const toggle = async (id: string) => {
     const was = playing;
     const mine = ++turn.current;
@@ -56,6 +51,9 @@ export function usePlayer() {
       if (mine === turn.current) setLoading(null);
     }
   };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: stops on unmount only
+  useEffect(() => stop, []);
 
   return { playing, loading, error, toggle };
 }

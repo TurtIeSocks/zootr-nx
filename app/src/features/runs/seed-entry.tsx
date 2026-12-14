@@ -19,11 +19,11 @@ interface SeedEntryProps {
  * it: a share string's seed, how many settings it changes and how many
  * checks it pins; a number's settings. */
 export function SeedEntry({ value, onChange, numberNote }: SeedEntryProps) {
+  const schema = useConfig((s) => s.schema);
+
   const id = useId();
 
   const read = seedReadOf(value, useShareRead(value));
-
-  const schema = useConfig((s) => s.schema);
 
   const changes =
     read.kind === "code"

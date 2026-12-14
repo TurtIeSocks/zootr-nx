@@ -73,9 +73,9 @@ function EditorCommand() {
   const devTools = useConfig((s) => s.config.dev_tools);
   const saved = useConfig((s) => s.config.editor);
 
-  const [draft, setDraft] = useState<string | null>(null);
-
   const save = useRequestState();
+
+  const [draft, setDraft] = useState<string | null>(null);
 
   if (!devTools) return null;
 

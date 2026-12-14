@@ -19,17 +19,17 @@ import { useUpdate } from "@/stores/update";
 /** The slot of an Archipelago run that hasn't started: the `.apznx` it
  * builds from, which a drop or Browse replaces, and its steps below. */
 export function SlotCard({ row }: { row: RunRow }) {
-  const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
-  const slot = row.seed?.ap_slot;
-
   const busy = useSeeds((s) => s.busy);
-
-  const why = busy ? "A seed is already being made" : "";
 
   const [error, setError] = useState<string>();
   const [apworldError, setApworldError] = useState<string>();
   // A drop turned away shows its reason while it still holds.
   const [refused, setRefused] = useState(false);
+
+  const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
+  const slot = row.seed?.ap_slot;
+
+  const why = busy ? "A seed is already being made" : "";
 
   if (refused && !why) setRefused(false);
   const open = (path: string) => {
@@ -141,21 +141,12 @@ function SaveApworld({
 }) {
   const version = useUpdate((s) => s.current);
 
-  const [bundled, setBundled] = useState(false);
-
-  useEffect(() => {
-    commands
-      .apworldBundled()
-      .then(setBundled, (e: unknown) =>
-        console.debug("Couldn't ask for the apworld", e),
-      );
-  }, []);
-
   const { copied, flash } = useCopied();
+
+  const [bundled, setBundled] = useState(false);
 
   const saved = !!copied;
   const name = version ? `znx.apworld ${version}` : "znx.apworld";
-
   const get = async () => {
     if (!bundled) {
       const { current, nightly } = useUpdate.getState();
@@ -175,6 +166,14 @@ function SaveApworld({
       onError(message(e));
     }
   };
+
+  useEffect(() => {
+    commands
+      .apworldBundled()
+      .then(setBundled, (e: unknown) =>
+        console.debug("Couldn't ask for the apworld", e),
+      );
+  }, []);
 
   return (
     <TipButton

@@ -6,12 +6,10 @@ const SHOWN = 1500;
 /** What was copied last, for a moment, so its button can say "Copied". The
  * moment ends early on unmount, with nothing left to fire. */
 export function useCopied() {
-  /** The key of what was copied, until the moment passes. */
-  const [copied, setCopied] = useState<string>();
-
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  /** The key of what was copied, until the moment passes. */
+  const [copied, setCopied] = useState<string>();
 
   /** Marks `key` as just copied, restarting the moment. */
   const flash = (key: string) => {
@@ -19,7 +17,6 @@ export function useCopied() {
     setCopied(key);
     timer.current = setTimeout(() => setCopied(undefined), SHOWN);
   };
-
   /** Puts `text` on the clipboard and marks `key` as just copied. A refused
    * write marks nothing. */
   const copy = async (key: string, text: string) => {
@@ -30,6 +27,8 @@ export function useCopied() {
       // No clipboard to write to.
     }
   };
+
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   return { copied, flash, copy };
 }

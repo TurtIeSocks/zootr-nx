@@ -57,10 +57,9 @@ const foldsOf = (
 function useFolds() {
   const kept = useUi((s) => s.checks.folds);
   const query = useUi((s) => s.checks.query);
+  const searched = useSearchFolds((s) => s.folds);
 
   const searching = query.trim() !== "";
-
-  const searched = useSearchFolds((s) => s.folds);
 
   useEffect(() => {
     if (!searching) useSearchFolds.setState({ folds: {} });

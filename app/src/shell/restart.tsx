@@ -22,11 +22,11 @@ function RestartLine({
   release: Release;
   close: () => void;
 }) {
-  const go = useRestart(release.version);
-
   const update = useUpdate((s) => s.installable);
   const progress = useUpdate((s) => s.progress);
   const running = useSeeds((s) => s.running);
+
+  const go = useRestart(release.version);
 
   if (!update) return null;
 

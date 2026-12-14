@@ -82,9 +82,9 @@ function ChecksSearch({
   here: Row[];
   search: RefObject<HTMLInputElement | null>;
 }) {
-  const dev = usePanel((s) => s.dev.on);
-
   const [query, setQuery] = useUi.usePath("map.query");
+
+  const dev = usePanel((s) => s.dev.on);
 
   return (
     <Tip tip={dev && TAGS_TIP}>
@@ -140,11 +140,11 @@ function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
 /** One check in the list. Memoized, and it reads its own pick, so a pick
  * or a search redraws only the entries it changes. */
 const Entry = memo(function Entry({ row: r }: { row: Row }) {
+  const { hoverRow } = usePanelStore().getState();
+
   const hash = r.spot.hash;
 
   const picked = useChecks((s) => s.picked === hash);
-
-  const { hoverRow } = usePanelStore().getState();
 
   return (
     <button

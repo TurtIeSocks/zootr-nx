@@ -54,13 +54,14 @@ export function TargetCard({ cardKey }: TargetCardProps) {
   const findings = useCardFindings(cardKey);
   const saved = useCardSaved(cardKey);
   const devTools = useDevTools();
+  const { run } = useRequest();
 
   const advanced = shown(ADVANCED_FIELDS, devTools);
 
-  const { run } = useRequest();
+  // Read once, so clearing the fields doesn't close the section on them.
+  const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
 
   const name = typed.trim();
-  const title = typed || "New Target";
 
   const appGone = useSeeds(
     (s) => s.status.targets.find((t) => t.name === name)?.app === false,
@@ -69,8 +70,7 @@ export function TargetCard({ cardKey }: TargetCardProps) {
     (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
   );
 
-  // Read once, so clearing the fields doesn't close the section on them.
-  const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
+  const title = typed || "New Target";
 
   const check = () =>
     run(async () =>

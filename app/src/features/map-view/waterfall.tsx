@@ -25,9 +25,9 @@ const loadCard = async (key: string): Promise<DevCard> => {
  * the item sets that get it. Each line says where it's written and opens
  * there. */
 export function Waterfall({ hash }: { hash: string }) {
-  const version = usePanel((s) => s.dev.logic?.version ?? 0);
-
   const seed = useChecks((s) => s.id);
+
+  const version = usePanel((s) => s.dev.logic?.version ?? 0);
 
   const loaded = useLoad(loadCard, `${hash}@${version}@${seed}`, true);
 

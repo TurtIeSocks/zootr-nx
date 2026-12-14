@@ -73,9 +73,9 @@ interface MarkFormProps {
 /** The marker's text. Enter adds it; blank marks it "Mark". It mounts with
  * the popover, so each opening starts empty. */
 function MarkForm({ onDone }: MarkFormProps) {
-  const [what, setWhat] = useState("");
-
   const { run } = useRequest();
+
+  const [what, setWhat] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

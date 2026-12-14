@@ -14,20 +14,23 @@ import { useUi } from "@/stores/ui";
  * reveal setting leaves out, and dev mode. It draws nothing, so a change
  * it makes re-renders only the parts that read what changed. */
 export function PanelSync({ state: seeded }: { state: MapState }) {
+  const hiddenKinds = useUi((s) => s.mapHiddenKinds);
+  const query = useUi((s) => s.map.query);
+  const keptMode = useUi((s) => s.map.follow?.mode);
+  const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
+  const autoSet = useUi((s) => s.mapAuto);
+
   const store = usePanelStore();
   const bare = usePanel((s) => s.bare);
   const list = usePanel((s) => s.list);
   const mode = usePanel((s) => s.mode);
   const filterPath = usePanel((s) => s.filter);
+
+  const [filter] = useUi.usePath(filterPath);
+
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
-
-  const hiddenKinds = useUi((s) => s.mapHiddenKinds);
-  const query = useUi((s) => s.map.query);
-  const [filter] = useUi.usePath(filterPath);
-  const keptMode = useUi((s) => s.map.follow?.mode);
-  const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
-  const autoSet = useUi((s) => s.mapAuto);
+  const { hidden, lost } = useReveal(state, view.on);
 
   // The minimap is on at his age whatever the settings say.
   const auto = bare || autoSet;
@@ -44,8 +47,6 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     () => shownLevel(state, keptLevel, auto, age),
     [state, keptKey, auto, age],
   );
-
-  const { hidden, lost } = useReveal(state, view.on);
 
   // The age picked leaves out the checks only the other age can get.
   const aged = useMemo(() => all.filter(forAge(level.age)), [all, level.age]);

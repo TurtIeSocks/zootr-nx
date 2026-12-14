@@ -57,6 +57,11 @@ export function PlandoDrawer({
 }: PlandoDrawerProps) {
   const [query, setQuery] = useState("");
 
+  const picked = items.find((i) => i.actor === stamp);
+  const started = new Set(
+    outside.filter((o) => o.why === "started").map((o) => o.item.name),
+  ).size;
+
   const groups = useMemo(() => {
     const ws = words(query);
     const pool = itemLabels(items);
@@ -73,11 +78,6 @@ export function PlandoDrawer({
       rows: rows.filter((r) => r.item.section === section),
     })).filter((g) => g.rows.length > 0);
   }, [items, outside, query]);
-
-  const picked = items.find((i) => i.actor === stamp);
-  const started = new Set(
-    outside.filter((o) => o.why === "started").map((o) => o.item.name),
-  ).size;
 
   return (
     <aside

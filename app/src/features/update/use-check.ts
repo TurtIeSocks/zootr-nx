@@ -16,13 +16,13 @@ const SAID: Partial<Record<Checked, string>> = {
 export function useCheck() {
   const [state, setState] = useState<Checked | "checking" | null>(null);
 
+  const checking = state === "checking";
+
   useEffect(() => {
     if (state === null || state === "checking") return;
     const timer = setTimeout(() => setState(null), SHOWN);
     return () => clearTimeout(timer);
   }, [state]);
-
-  const checking = state === "checking";
 
   return {
     checking,

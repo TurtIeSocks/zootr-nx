@@ -37,9 +37,9 @@ export const CheckRow = memo(function CheckRow({
   row,
   ...tr
 }: RowProps & TrProps) {
-  const done = isDone(row);
-
   const picked = useChecks((s) => s.picked === row.spot.hash);
+
+  const done = isDone(row);
 
   return (
     <RequestProvider>

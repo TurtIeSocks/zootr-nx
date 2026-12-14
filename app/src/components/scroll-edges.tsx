@@ -52,6 +52,11 @@ export function ScrollEdges({
     right: null,
   });
 
+  const scroll = (by: number) => {
+    const el = ref.current;
+    el?.scrollBy({ left: by * el.clientWidth * STEP, behavior: "smooth" });
+  };
+
   const measure = useCallback(() => {
     const el = ref.current;
     if (!el) return;
@@ -92,11 +97,6 @@ export function ScrollEdges({
       sizes?.disconnect();
     };
   }, [measure]);
-
-  const scroll = (by: number) => {
-    const el = ref.current;
-    el?.scrollBy({ left: by * el.clientWidth * STEP, behavior: "smooth" });
-  };
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">

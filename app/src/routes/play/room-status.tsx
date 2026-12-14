@@ -47,28 +47,28 @@ function StartError() {
  * with the one step that fits. The bold word names the state, so the dot
  * is never alone. */
 function RoomLine({ entry, onSetUp }: RoomStatusProps) {
-  const slot = entry.ap_slot ?? "";
-
   const status = useAp((s) => s.status);
   // Each line the client logs reaches only what it says: these read the
   // log in the selector and answer with a primitive, so a line that
   // changes nothing here leaves the room line as it was.
   const lost = useAp((s) => s.status === "connected" && gameLost(s.lines));
-  const refused = useAp((s) =>
-    s.status === "refused" ? refusal(s.lines, slot) : "",
-  );
   const [server] = useUi.usePath(
     `ap.rooms.${entry.id}.server`,
     entry.ap_server ?? "",
+  );
+  // The client reaches the room through the running game.
+  const playing = useLive((s) => s.status.state !== "Waiting");
+
+  const slot = entry.ap_slot ?? "";
+
+  const refused = useAp((s) =>
+    s.status === "refused" ? refusal(s.lines, slot) : "",
   );
 
   const addr = server && (
     <span className="font-mono text-[12.5px] text-ink-muted">{server}</span>
   );
   const go = () => void connect(entry);
-
-  // The client reaches the room through the running game.
-  const playing = useLive((s) => s.status.state !== "Waiting");
 
   if (status === "connected") {
     return (

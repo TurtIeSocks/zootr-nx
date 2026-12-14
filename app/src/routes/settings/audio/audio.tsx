@@ -103,14 +103,13 @@ function Actions() {
 
 /** The tracks by pool, each pool's mode on top. */
 function Pools() {
-  const { tracks, error } = useCatalog();
-
   const art = useConfig((s) => s.config.game_assets);
   const game = useConfig((s) => s.config.game);
 
-  const [tab, setTab] = useState<PoolTab>("area");
-
+  const { tracks, error } = useCatalog();
   const player = usePlayer();
+
+  const [tab, setTab] = useState<PoolTab>("area");
 
   const listen = art && game !== null;
   const pools: readonly ShownPool[] = tab === "voices" ? VOICE_POOLS : [tab];

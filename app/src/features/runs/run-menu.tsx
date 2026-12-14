@@ -201,10 +201,10 @@ function ShareItems({ row }: { row: RunRow }) {
 /** The menu's Play or Continue, off while a seed is made, the launch runs
  * or the target can't start. Subscribes to those. */
 function PlayItem({ row }: { row: RunRow }) {
+  const seedsBusy = useSeeds((s) => s.busy);
+
   const click = usePlay(row, "menu");
   const why = usePlayBlocked(row);
-
-  const seedsBusy = useSeeds((s) => s.busy);
 
   const { busy } = useRequest();
 

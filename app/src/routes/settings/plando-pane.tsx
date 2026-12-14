@@ -77,9 +77,9 @@ function OptionsError() {
 /** The pins as a table or on the map, in folders. Subscribes to the pins,
  * which it counts, and to the view last left. */
 function PinTabs() {
-  const pins = usePins();
-
   const [view, setView] = useUi.usePath("plando.view");
+
+  const pins = usePins();
 
   const n = Object.keys(pins).length;
 
@@ -134,12 +134,16 @@ function AddRow() {
   const [check, setCheck] = useState("");
   const [item, setItem] = useState("");
 
+  const reading = loading && !options;
+
   const checks = useMemo(() => checkLabels(options?.checks ?? []), [options]);
-  const items = useMemo(() => itemLabels(options?.items ?? []), [options]);
 
   const picked = checks.get(check.trim());
   const needs = picked?.needs;
   const hash = needs ? undefined : picked?.hash;
+
+  const items = useMemo(() => itemLabels(options?.items ?? []), [options]);
+
   const actor = items.get(item.trim())?.actor;
   const pin = () => {
     if (!hash || !actor) return;
@@ -147,7 +151,6 @@ function AddRow() {
     setCheck("");
     setItem("");
   };
-  const reading = loading && !options;
 
   return (
     <div className="flex flex-col gap-1.5">

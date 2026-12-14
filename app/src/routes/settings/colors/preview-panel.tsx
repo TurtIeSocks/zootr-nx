@@ -47,11 +47,11 @@ export function PreviewPanel({
   saved,
   note,
 }: PreviewPanelProps) {
+  const tab = useUi((s) => s.colors.tab);
+
   /** The divider, as a percent from the left: vanilla shows left of it,
    * the pick right of it. At 0 the pick fills the frame. */
   const [wipe, setWipe] = useState(0);
-
-  const tab = useUi((s) => s.colors.tab);
 
   const setTab = (t: Tab) => useUi.setPath("colors.tab", t);
   const onModel = tab === "model" && palette.views.length > 0;

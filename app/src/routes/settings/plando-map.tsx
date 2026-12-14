@@ -57,11 +57,11 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
   // Its hover is its own, apart from any other map's.
   const [panel] = useState(() => createPanel());
 
+  const failed = error ?? (pins.status === "error" ? pins.error : undefined);
+
   useEffect(() => {
     void init();
   }, []);
-
-  const failed = error ?? (pins.status === "error" ? pins.error : undefined);
 
   return (
     <LoadGate
@@ -95,6 +95,21 @@ interface DrawnProps {
 function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   const panel = usePanelStore();
   const box = useRef<HTMLDivElement>(null);
+  const store = useSaveDraft();
+
+  const [stamp, setStamp] = useState<string | null>(null);
+
+  const checkOf = (hash: string | null) =>
+    options.checks.find((c) => c.hash === hash);
+  // Holding an item, a click pins it there, or frees a check that has it
+  // already. A check the settings don't deal still opens its card.
+  const pick = (r: Row) => {
+    const check = checkOf(r.spot.hash);
+    if (!stamp || !check || check.needs)
+      return panel.setState({ own: r.spot.hash });
+    const hash = check.hash;
+    void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
+  };
 
   const rows = useMemo(
     () => plandoRows(spots, options, plando),
@@ -115,12 +130,6 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
 
   const onMap = new Set(state.pins.flatMap((p) => [p.hash, ...(p.also ?? [])]));
   const off = options.checks.filter((c) => !onMap.has(c.hash)).length;
-  const checkOf = (hash: string | null) =>
-    options.checks.find((c) => c.hash === hash);
-
-  const store = useSaveDraft();
-
-  const [stamp, setStamp] = useState<string | null>(null);
 
   useEffect(() => {
     if (!stamp) return;
@@ -128,16 +137,6 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [stamp]);
-
-  // Holding an item, a click pins it there, or frees a check that has it
-  // already. A check the settings don't deal still opens its card.
-  const pick = (r: Row) => {
-    const check = checkOf(r.spot.hash);
-    if (!stamp || !check || check.needs)
-      return panel.setState({ own: r.spot.hash });
-    const hash = check.hash;
-    void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
-  };
 
   return (
     <div className="flex flex-col gap-2">

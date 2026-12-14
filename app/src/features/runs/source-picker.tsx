@@ -31,9 +31,9 @@ export const SourcePicker = memo(function SourcePicker({
 
   const devTools = useDevTools();
 
-  const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
-
   const picked = value.kind;
+
+  const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
 
   return (
     <RadioGroup.Root

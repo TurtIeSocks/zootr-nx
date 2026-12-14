@@ -23,14 +23,14 @@ export function FreshScope({ children }: FreshScopeProps) {
 
   const [last] = useState(() => useUi.getPath("live.seen"));
 
+  const other = now !== last.log;
+
+  const seen = useMemo(() => ({ other, from: last.id }), [other, last.id]);
+
   useEffect(() => {
     look();
     return useLive.subscribePath("next", look);
   }, []);
-
-  const other = now !== last.log;
-
-  const seen = useMemo(() => ({ other, from: last.id }), [other, last.id]);
 
   return <SeenContext value={seen}>{children}</SeenContext>;
 }

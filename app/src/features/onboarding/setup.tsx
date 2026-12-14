@@ -140,10 +140,10 @@ interface NextButtonProps {
  * Subscribes to the dump and the targets, and takes the stepper's save
  * request. */
 function NextButton({ step, where, hadTargets, onNext }: NextButtonProps) {
-  const { busy, run } = useRequest();
-
   const game = useConfig((s) => s.config.game);
   const hasTargets = useConfig((s) => s.config.targets.length > 0);
+
+  const { busy, run } = useRequest();
 
   const noDump = useNoDump();
 

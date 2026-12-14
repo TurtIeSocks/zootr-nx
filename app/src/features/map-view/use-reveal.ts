@@ -15,12 +15,17 @@ const NONE: Unseen = { unmapped: [], unvisited: [] };
 export function useReveal(state: MapState | null, dev = false) {
   const setting = useUi((s) => s.mapReveal);
 
-  const reveal = dev ? "all" : setting;
-
   /** What the game would leave out: null with no game. */
   const [unseen, setUnseen] = useState<Unseen | null>(NONE);
 
+  const reveal = dev ? "all" : setting;
+
   const on = reveal !== "all";
+
+  const hidden = useMemo(
+    () => hiddenAreas(state?.areas ?? [], reveal, unseen ?? NONE),
+    [state, reveal, unseen],
+  );
 
   useEffect(() => {
     if (!on) return;
@@ -40,11 +45,6 @@ export function useReveal(state: MapState | null, dev = false) {
       setUnseen(NONE);
     };
   }, [on]);
-
-  const hidden = useMemo(
-    () => hiddenAreas(state?.areas ?? [], reveal, unseen ?? NONE),
-    [state, reveal, unseen],
-  );
 
   return { hidden, lost: on && unseen === null };
 }

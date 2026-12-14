@@ -61,10 +61,10 @@ function QuestField({ children }: PropsWithChildren) {
 /** Sends the step, once a quest with steps is picked and the game can be
  * read. */
 function MoveButton({ onMoved }: { onMoved: () => void }) {
-  const can = useCanSend();
-
   const quests = useDev((s) => s.options.quests);
   const step = useUi((s) => stepOf(quests, s.dev.quest));
+
+  const can = useCanSend();
 
   return (
     <Button

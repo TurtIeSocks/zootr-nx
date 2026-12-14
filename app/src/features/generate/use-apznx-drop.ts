@@ -8,10 +8,10 @@ const apznx = (paths: string[]) =>
 /** While mounted, a `.apznx` dropped anywhere on the window goes to
  * `open`. Says whether one is being dragged over it now. */
 export function useApznxDrop(open: (path: string) => void) {
-  const [over, setOver] = useState(false);
-
   // The latest `open`, so the window listens once rather than per change.
   const latest = useRef(open);
+
+  const [over, setOver] = useState(false);
 
   useEffect(() => {
     latest.current = open;

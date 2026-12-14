@@ -71,14 +71,13 @@ const NEAR_END = 8;
 export function ApLog() {
   const lines = useAp((s) => s.lines);
 
-  const [filter, setFilter] = useState<LogFilter>("all");
-  const [error, setError] = useState<string>();
-
-  const shown = lines.filter((l) => keeps(filter, kindOf(l.text)));
-
   const list = useRef<HTMLOListElement>(null);
 
+  const [filter, setFilter] = useState<LogFilter>("all");
+  const [error, setError] = useState<string>();
   const [following, setFollowing] = useState(true);
+
+  const shown = lines.filter((l) => keeps(filter, kindOf(l.text)));
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows each new line
   useLayoutEffect(() => {

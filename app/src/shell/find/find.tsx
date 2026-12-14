@@ -81,18 +81,16 @@ function useSettingHits(): Hit[] {
 /** The actions, kept until what they say or can do changes. */
 function useActionHits(): Hit[] {
   const run = useRoute((s) => s.run);
-
-  const row = useRunRow(run);
-
-  const target = row?.run.target;
-
-  const devTools = useDevTools();
-
   const blocked = useSeeds((s) => s.blocked);
   const busy = useSeeds((s) => s.busy);
   const generating = useSeeds((s) => s.generating);
   const theme = useUi((s) => s.theme);
   const mapDev = useUi((s) => s.mapDev);
+
+  const row = useRunRow(run);
+  const devTools = useDevTools();
+
+  const target = row?.run.target;
 
   const build = useBuild(target);
   const running = useTargetRunning(target);
@@ -139,10 +137,9 @@ function useActionHits(): Hit[] {
 /** The open run's checks, kept until they change. */
 function useCheckHits(): Hit[] {
   const seeded = useChecks((s) => s.id !== null);
+  const rows = useChecks((s) => s.rows);
 
   const started = useMode() === "started";
-
-  const rows = useChecks((s) => s.rows);
 
   return useMemo(
     () => (seeded && started ? checks(rows) : []),
@@ -165,32 +162,17 @@ export function Find() {
 }
 
 function FindDialog() {
-  const [query, setQuery] = useState("");
-  const [scope, setScope] = useState<PaletteGroup>();
-  /** What a run that's still open says, by hit id. */
-  const [said, setSaid] = useState<Record<string, string>>({});
+  const recent = useUi((s) => s.find.recent);
 
   const pageHits = usePageHits();
   const settingHits = useSettingHits();
   const actionHits = useActionHits();
   const checkHits = useCheckHits();
 
-  // Each source is kept apart, so a change rebuilds only its own hits and
-  // the rest keep theirs; the query and the scope draw this beside them.
-  const hits = useMemo(
-    () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
-    [pageHits, settingHits, actionHits, checkHits],
-  );
-
-  const recent = useUi((s) => s.find.recent);
-
-  // A scope with nothing typed lists its whole group.
-  const found = query.trim()
-    ? search(hits, query)
-    : scope
-      ? hits
-      : recents(hits, recent);
-  const items = found.map((h) => (said[h.id] ? { ...h, body: said[h.id] } : h));
+  const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<PaletteGroup>();
+  /** What a run that's still open says, by hit id. */
+  const [said, setSaid] = useState<Record<string, string>>({});
 
   // Holds still, so a row that didn't change skips its redraw.
   const run = useCallback((h: Hit) => {
@@ -209,6 +191,21 @@ function FindDialog() {
     say(h.pending ?? "…");
     void out.then((words) => (words ? say(words) : close()));
   }, []);
+
+  // Each source is kept apart, so a change rebuilds only its own hits and
+  // the rest keep theirs; the query and the scope draw this beside them.
+  const hits = useMemo(
+    () => [...pageHits, ...settingHits, ...actionHits, ...checkHits],
+    [pageHits, settingHits, actionHits, checkHits],
+  );
+
+  // A scope with nothing typed lists its whole group.
+  const found = query.trim()
+    ? search(hits, query)
+    : scope
+      ? hits
+      : recents(hits, recent);
+  const items = found.map((h) => (said[h.id] ? { ...h, body: said[h.id] } : h));
 
   return (
     <Palette

@@ -17,9 +17,9 @@ const typing = (target: EventTarget | null) =>
 export function Query() {
   const [query, setQuery] = useUi.usePath("checks.query");
 
-  const [opened, setOpened] = useState(false);
-
   const input = useRef<HTMLInputElement>(null);
+
+  const [opened, setOpened] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

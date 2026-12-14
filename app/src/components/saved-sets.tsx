@@ -117,13 +117,14 @@ function SetSelect({
 }: Pick<SavedSetsProps, "kind" | "id" | "words"> & {
   setAsking: (name: string | null) => void;
 }) {
+  const { busy } = useRequest();
+  const scope = useScope();
+  const open = useOpenSet(kind, setAsking);
+
   const sets = savedSets(kind);
 
   const saved = useDraft((s) => sets.setsOf(s.config));
   const shown = useDraft((s) => sets.savedAs(s.config));
-  const { busy } = useRequest();
-  const scope = useScope();
-  const open = useOpenSet(kind, setAsking);
 
   const names = Object.keys(saved).sort();
 
@@ -189,16 +190,17 @@ function NameInput({ words }: Pick<SavedSetsProps, "words">) {
 /** Keeps the draft under the typed name. Subscribes to whether the draft
  * is empty or already kept under that name, and to the request. */
 function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
+  const typed = use(NameContext).trim();
+  const { busy } = useRequest();
+  const store = useSaveDraft();
+
   const sets = savedSets(kind);
 
-  const typed = use(NameContext).trim();
   const empty = useDraft((s) => sets.size(sets.draftOf(s.config)) === 0);
   const kept = useDraft((s) => {
     const was = sets.setsOf(s.config)[typed];
     return !!was && sameDraft(was, sets.draftOf(s.config));
   });
-  const { busy } = useRequest();
-  const store = useSaveDraft();
 
   return (
     <Button
@@ -214,13 +216,14 @@ function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
 /** Drops the saved set by the typed name, once armed. Subscribes to
  * whether one is kept by that name, and to the request. */
 function DeleteButton({ kind }: Pick<SavedSetsProps, "kind">) {
-  const sets = savedSets(kind);
-
   const setName = use(SetNameContext);
   const typed = use(NameContext).trim();
-  const kept = useDraft((s) => !!sets.setsOf(s.config)[typed]);
   const { busy } = useRequest();
   const store = useSaveDraft();
+
+  const sets = savedSets(kind);
+
+  const kept = useDraft((s) => !!sets.setsOf(s.config)[typed]);
 
   return (
     <ArmedButton
@@ -272,10 +275,11 @@ function ReplaceDialog({
   asking: string | null;
   setAsking: (name: string | null) => void;
 }) {
+  const open = useOpenSet(kind, setAsking);
+
   const sets = savedSets(kind);
 
   const size = useDraft((s) => sets.size(sets.draftOf(s.config)));
-  const open = useOpenSet(kind, setAsking);
 
   return (
     <BasicDialog

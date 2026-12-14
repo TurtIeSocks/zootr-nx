@@ -12,9 +12,9 @@ import { useUi } from "@/stores/ui";
 
 /** A save slot's items, status and flags, edited and saved at once. */
 export function Save() {
-  const [version, setVersion] = useState(0);
-
   const slot = useUi((s) => s.save.slot);
+
+  const [version, setVersion] = useState(0);
 
   const [done, setDone] = useState<SaveEdit>();
 

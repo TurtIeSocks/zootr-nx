@@ -65,6 +65,13 @@ function PickerBody<TMode extends ColorMode | undefined>({
   ColorPickerProps<TMode>,
   "history" | "defaultHistory" | "onHistoryChange"
 >) {
+  const lastEmittedRef = useRef<string | null>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
+  const pendingRef = useRef<string | null>(null);
+  const setRecents = use(SetRecentsContext);
+
+  const [open, setOpen] = useState(false);
+
   const parsedFromValue = parseColor(value);
 
   // Internal canonical oklch is the source of truth for the L×C pad / sliders.
@@ -79,14 +86,6 @@ function PickerBody<TMode extends ColorMode | undefined>({
   const [internalMode, setInternalMode] = useState<ColorMode>(
     () => modeProp ?? parsedFromValue?.mode ?? "oklch",
   );
-
-  const lastEmittedRef = useRef<string | null>(null);
-  const probeRef = useRef<HTMLSpanElement>(null);
-
-  const [open, setOpen] = useState(false);
-
-  const pendingRef = useRef<string | null>(null);
-  const setRecents = use(SetRecentsContext);
 
   useEffect(() => {
     if (value === lastEmittedRef.current) return;

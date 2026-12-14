@@ -30,10 +30,10 @@ export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
 /** The button itself, off while a seed is made, the launch runs or the target
  * can't start. Subscribes to those. */
 function PlayTrigger({ row, label }: Required<PlayButtonProps>) {
+  const seedsBusy = useSeeds((s) => s.busy);
+
   const click = usePlay(row, "button");
   const why = usePlayBlocked(row);
-
-  const seedsBusy = useSeeds((s) => s.busy);
 
   const { busy } = useRequest();
 

@@ -37,13 +37,12 @@ export function SettingControl({ def }: SettingControlProps) {
     (s) => forcedPick(def, s.config.settings, s.schema)?.id,
   );
   const off = useUnmet(def) !== undefined;
+  const number = useDraft((s) => numberOf(def, s.config.settings));
 
   // Unmet, a setting does nothing, so it shows off (no pick for a choice)
   // while its stored value waits for the setting it needs. Forced, it
   // shows the forced pick.
   const shown = forced ?? (off ? undefined : value);
-
-  const number = useDraft((s) => numberOf(def, s.config.settings));
 
   const set = (value: boolean | number | string) =>
     run(() => changeDraft({ [def.id]: value }));

@@ -38,9 +38,9 @@ export function GenerationToasts() {
   const stopping = useSeeds((s) => s.stopping);
   const listed = useSeeds((s) => s.listed);
 
-  const onPage = !!steps && listed.includes(stepsOf(steps));
-
   const was = useRef(false);
+
+  const onPage = !!steps && listed.includes(stepsOf(steps));
 
   useEffect(() => {
     if (!steps) return;

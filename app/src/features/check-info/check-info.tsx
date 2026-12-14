@@ -176,9 +176,10 @@ function Where({ row, details, dev }: WhereProps) {
   const rows = useChecks((s) => s.rows);
   const start = useChecks((s) => s.start);
 
+  const lacking = details?.steps.filter((s) => !s.met).flatMap((s) => s.items);
+
   const spots = useMemo(() => rows.map((r) => r.spot), [rows]);
 
-  const lacking = details?.steps.filter((s) => !s.met).flatMap((s) => s.items);
   const found =
     (dev || kindOf(row.status) === "needs") && lacking
       ? where(lacking, spots, start)

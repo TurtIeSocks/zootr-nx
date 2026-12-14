@@ -81,16 +81,16 @@ export function ModCard({
   reveal,
   locate,
 }: ModCardProps) {
-  const name = modName(mod.path);
-
   const seedNotes = useSeeds((s) => s.modNotes);
-
-  const lines = useMemo(() => textLines(seedNotes, name), [seedNotes, name]);
 
   const sort = useSortable({ id: mod.path });
 
+  const name = modName(mod.path);
   const files = filesOf(listed);
   const kinds = files ? kindsOf(files.files) : [];
+
+  const lines = useMemo(() => textLines(seedNotes, name), [seedNotes, name]);
+
   const notes = [
     files === null && (
       <Note

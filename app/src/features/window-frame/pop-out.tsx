@@ -44,40 +44,21 @@ interface PopOutProps {
  * controller only while its window is key.
  */
 export function PopOut({ title, fits = false, children }: PopOutProps) {
-  useWindowFrame(fits);
-
   const mode = useUi((s) => s.pop.mode);
   const look = useUi((s) => s.pop.look);
 
-  const floats = mode !== "window";
-
+  useWindowFrame(fits);
   const bar = useBar();
   const arranging = useArranging();
   const hovered = useHovered();
-
-  // The window's own background shows only where the page has none.
-  useEffect(() => {
-    const clear = floats ? "transparent" : "";
-    document.documentElement.style.backgroundColor = clear;
-    document.body.style.backgroundColor = clear;
-  }, [floats]);
-
   const typingNow = useRef(false);
 
+  const floats = mode !== "window";
   const say = (now: boolean) => {
     if (!floats || typingNow.current === now) return;
     typingNow.current = now;
     void commands.popOutTyping(now);
   };
-
-  // Key gone to the game (a click on it) ends the typing, field or not.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `say` reads the latest mode through `floats` on each render; the listener only needs swapping when that changes.
-  useEffect(() => {
-    const gone = () => say(false);
-    window.addEventListener("blur", gone);
-    return () => window.removeEventListener("blur", gone);
-  }, [floats]);
-
   // A press on a field asks for key before the field takes focus, since a
   // panel without key gets no typing.
   const press = (e: PointerEvent | FocusEvent) => {
@@ -88,11 +69,25 @@ export function PopOut({ title, fits = false, children }: PopOutProps) {
     setTimeout(() => {
       if (!typing(document.activeElement)) say(false);
     });
-
   const openMenu = (e: MouseEvent) => {
     e.preventDefault();
     void openModeMenu();
   };
+
+  // The window's own background shows only where the page has none.
+  useEffect(() => {
+    const clear = floats ? "transparent" : "";
+    document.documentElement.style.backgroundColor = clear;
+    document.body.style.backgroundColor = clear;
+  }, [floats]);
+
+  // Key gone to the game (a click on it) ends the typing, field or not.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `say` reads the latest mode through `floats` on each render; the listener only needs swapping when that changes.
+  useEffect(() => {
+    const gone = () => say(false);
+    window.addEventListener("blur", gone);
+    return () => window.removeEventListener("blur", gone);
+  }, [floats]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the right-click menu is a shortcut; the bar's mode button and the dev header's reach it by keyboard.

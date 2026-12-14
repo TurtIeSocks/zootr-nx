@@ -88,9 +88,9 @@ function CountInput() {
 /** Sends the give, once an item is named and the game can be read.
  * Subscribes to whether it can send and whether an item is typed. */
 function GiveButton() {
-  const can = useCanSend();
-
   const typed = useUi((s) => !!s.dev.give.item.trim());
+
+  const can = useCanSend();
 
   return (
     <Button

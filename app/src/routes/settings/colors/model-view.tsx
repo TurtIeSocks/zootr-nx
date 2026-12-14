@@ -112,17 +112,27 @@ function show(s: Stage, next: Model): Model {
 export function ModelView({ palette, picked, children }: ModelViewProps) {
   const view = useUi((s) => s.colors.views[palette.id] ?? 0);
 
-  const setView = (i: number) =>
-    useUi.setPath("colors.views", (s) => ({ ...s, [palette.id]: i }));
-  const v = Math.min(view, palette.views.length - 1);
-
-  const [failed, setFailed] = useState(false);
-  const [turning, setTurning] = useState(true);
-
   const box = useRef<HTMLDivElement>(null);
   const at = useRef<Stage | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  const [turning, setTurning] = useState(true);
   const [model, setModel] = useState<Model | null>(null);
+
+  // Vanilla albedos load once a part; painted ones again as the pick
+  // moves, the newest pick only, one round in flight.
+  useAlbedos(palette.id, model, false, null);
+  useAlbedos(palette.id, model, true, picked);
+
+  const setView = (i: number) =>
+    useUi.setPath("colors.views", (s) => ({ ...s, [palette.id]: i }));
+  const v = Math.min(view, palette.views.length - 1);
+  const toggleTurning = () => {
+    const controls = at.current?.controls;
+    if (!controls) return;
+    controls.autoRotate = !turning;
+    setTurning(!turning);
+  };
 
   useEffect(() => {
     const el = box.current;
@@ -150,18 +160,6 @@ export function ModelView({ palette, picked, children }: ModelViewProps) {
       alive = false;
     };
   }, [palette.id, v]);
-
-  const toggleTurning = () => {
-    const controls = at.current?.controls;
-    if (!controls) return;
-    controls.autoRotate = !turning;
-    setTurning(!turning);
-  };
-
-  // Vanilla albedos load once a part; painted ones again as the pick
-  // moves, the newest pick only, one round in flight.
-  useAlbedos(palette.id, model, false, null);
-  useAlbedos(palette.id, model, true, picked);
 
   return (
     <div className="flex flex-col gap-3">
@@ -206,10 +204,10 @@ function useAlbedos(
   painted: boolean,
   picked: Picked | null,
 ) {
-  const drawn = painted ? "painted" : "vanilla";
-
   // Outlives renders, so a round in flight sees the newest pick and model.
   const at = useRef({ model, picked, loading: false });
+
+  const drawn = painted ? "painted" : "vanilla";
 
   useEffect(() => {
     const s = at.current;

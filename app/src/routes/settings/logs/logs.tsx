@@ -44,10 +44,10 @@ const Source = createContext(useAppLog);
 
 /** The lines shown, after the filter and the hidden levels. */
 function useShown() {
-  const lines = useContext(Source)((s) => s.lines);
-
   const grep = useUi((s) => s.logs.grep);
   const hidden = useUi((s) => s.logs.hidden);
+
+  const lines = useContext(Source)((s) => s.lines);
 
   const dev = useDevTools();
 
@@ -161,10 +161,10 @@ function ErrorsSwitch() {
 /** Counts the lines as shown while the page is open, which clears the
  * sidebar's dot, and brings a line asked for into view and picks it. */
 function Attend() {
+  const [reveal, setReveal] = useAttention.usePath("reveal");
+
   const store = useLogStore();
   const next = useContext(Source)((s) => s.next);
-
-  const [reveal, setReveal] = useAttention.usePath("reveal");
 
   useEffect(() => useAttention.setPath("seen", next), [next]);
   useEffect(() => {

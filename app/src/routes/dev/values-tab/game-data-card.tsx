@@ -92,9 +92,9 @@ function ShownValue() {
 /** For a quest's saved step: a note that writing it leaves the quest
  * where it was, and a way to move the quest itself in Give. */
 function SavedStep() {
-  const name = useValueName();
-
   const quests = useDev((s) => s.options.quests);
+
+  const name = useValueName();
 
   const challenge = name.startsWith(SAVED) ? name.slice(SAVED.length) : "";
 
