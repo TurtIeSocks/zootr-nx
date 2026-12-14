@@ -99,42 +99,28 @@ function Actions() {
 
 /** The palettes by group, and the preview beside them. */
 function Palettes() {
-  const { palettes, loading, error } = use(CatalogContext);
-  const colors = useDraft((s) => s.config.colors);
-
   const art = useConfig((s) => s.config.game_assets);
   const game = useConfig((s) => s.config.game);
 
-  const mods = useDraft((s) => s.config.overlays);
+  const { palettes, loading, error } = use(CatalogContext);
+  const colors = useDraft((s) => s.config.colors);
 
-  /** The on mods: a change draws every preview again through them. */
-  const modded = onMods(mods);
+  const mods = useDraft((s) => s.config.overlays);
+  const store = useSaveDraft();
+  // The row's callbacks hold still, so a pick redraws its own row only.
+  const saves = useRef(store);
 
   const [group, setGroup] = useState<Group>("link");
   const [selected, setSelected] = useState<string>();
   /** Colors the pickers hold that haven't saved yet, by palette. */
   const [live, setLive] = useState<Record<string, Picked>>({});
 
-  const store = useSaveDraft();
-  // The row's callbacks hold still, so a pick redraws its own row only.
-  const saves = useRef(store);
+  /** The on mods: a change draws every preview again through them. */
+  const modded = onMods(mods);
 
   saves.current = store;
 
   const timers = useRef<Record<string, number>>({});
-
-  // A saved draft (a loaded set, a reset) wins over a held color.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: clears whenever the saved draft changes
-  useEffect(() => setLive({}), [colors]);
-
-  const pickLive = useCallback((id: string, picked: Picked) => {
-    setLive((l) => ({ ...l, [id]: picked }));
-    window.clearTimeout(timers.current[id]);
-    timers.current[id] = window.setTimeout(
-      () => void saves.current(setPick(id, picked)),
-      SAVE_AFTER_MS,
-    );
-  }, []);
 
   const shown = palettes.filter((p) => p.group === group);
   const current =
@@ -145,6 +131,15 @@ function Palettes() {
   };
   const picked = (p: PaletteView): Picked | null => live[p.id] ?? saved(p);
   const previews = art && game !== null;
+
+  const pickLive = useCallback((id: string, picked: Picked) => {
+    setLive((l) => ({ ...l, [id]: picked }));
+    window.clearTimeout(timers.current[id]);
+    timers.current[id] = window.setTimeout(
+      () => void saves.current(setPick(id, picked)),
+      SAVE_AFTER_MS,
+    );
+  }, []);
 
   const panel = (
     <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -186,6 +181,10 @@ function Palettes() {
       )}
     </div>
   );
+
+  // A saved draft (a loaded set, a reset) wins over a held color.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clears whenever the saved draft changes
+  useEffect(() => setLive({}), [colors]);
 
   if (error) return <p className="text-danger text-sm">{error}</p>;
 

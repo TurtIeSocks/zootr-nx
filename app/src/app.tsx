@@ -116,13 +116,12 @@ function First() {
  * sheet over them. */
 function Shell() {
   const { tab, section, run } = useLanding();
-
-  const scope = useMemo(() => scopeOf(run), [run]);
+  const where = useTrail().at(-1)?.label ?? tab;
 
   // Outside a run Play is the page of playthroughs.
   const View = run === null && tab === "Play" ? Playthroughs : VIEWS[tab];
 
-  const where = useTrail().at(-1)?.label ?? tab;
+  const scope = useMemo(() => scopeOf(run), [run]);
 
   return (
     <ScopeContext.Provider value={scope}>

@@ -28,11 +28,11 @@ interface FlagRowProps {
 /** One value: its name and type, then its field, or one per element for
  * an array once opened. */
 export function FlagRow({ row }: FlagRowProps) {
+  const reset = useRequestState();
+
   const [open, setOpenRow] = useState(false);
 
   const array = isArray(row.kind);
-
-  const reset = useRequestState();
 
   const edit = (index: number) => (value: string) =>
     stage([{ hash: row.hash, index, value }]);

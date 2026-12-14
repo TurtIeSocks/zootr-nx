@@ -14,10 +14,10 @@ interface PaneResetButtonProps {
 /** A pane's draft back to none set or to its seed's. Locked palettes
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
-  const run = runOf(useScope());
-
   const defaults = usePaneResets(pane, "defaults");
   const seed = usePaneResets(pane, "seed");
+
+  const run = runOf(useScope());
 
   const reset = (to: ResetTo, changes: boolean): Reset => ({
     run: () =>

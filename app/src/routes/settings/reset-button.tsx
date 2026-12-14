@@ -16,10 +16,9 @@ export function ResetButton({ defs }: ResetButtonProps) {
   const changed = useDraft((s) =>
     defs.some((d) => isChanged(d, s.config.settings)),
   );
+  const drifted = useDriftedIn(defs);
 
   const run = runOf(useScope());
-
-  const drifted = useDriftedIn(defs);
 
   const seed = (): Patch => {
     const base = driftBaseNow(run);

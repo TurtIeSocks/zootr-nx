@@ -115,9 +115,9 @@ function ArsenalProvider({
 /** The grid itself, once its items load. Subscribes to the draft's
  * settings and the schema. */
 function StartGrid({ def }: StartInventoryProps) {
-  const settings = useDraft((s) => s.config.settings);
-
   const schema = useConfig((s) => s.schema);
+
+  const settings = useDraft((s) => s.config.settings);
 
   const { start } = use(ArsenalContext);
 

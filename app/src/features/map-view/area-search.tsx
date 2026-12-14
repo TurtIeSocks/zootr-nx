@@ -25,6 +25,12 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const [at, setAt] = useState(0);
 
   const ws = words(query);
+  const go = (a: Area | undefined) => {
+    if (!a) return;
+    onLevel(levelFor(state, a, level.age));
+    input.current?.blur();
+  };
+  const title = areaOf(state, level)?.label ?? "World map";
 
   const found = useMemo(
     () =>
@@ -34,20 +40,14 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
     [state.areas, query],
   );
 
+  const shown = open && found.length > 0;
+
   useEffect(() => {
     // Optional: jsdom lacks it.
     document
       .getElementById(`${id}-${at}`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [id, at]);
-
-  const go = (a: Area | undefined) => {
-    if (!a) return;
-    onLevel(levelFor(state, a, level.age));
-    input.current?.blur();
-  };
-  const title = areaOf(state, level)?.label ?? "World map";
-  const shown = open && found.length > 0;
 
   return (
     <div className="map-control absolute top-3 left-1/2 z-10 -translate-x-1/2">

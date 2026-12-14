@@ -55,9 +55,9 @@ export function BuildNote({ name }: { name: string }) {
 /** The status itself, for {@link BuildNote}, which keeps the rebuild's
  * request through the build going away and coming back. */
 function BuildDetails({ name }: { name: string }) {
-  const build = useBuild(name);
-
   const rebuilt = useSeeds((s) => s.rebuilt);
+
+  const build = useBuild(name);
 
   if (!build) return null;
 

@@ -38,11 +38,10 @@ interface RunStepsProps {
  * when its seed was made and how long it took. */
 export function RunSteps({ row }: RunStepsProps) {
   const { from: source } = useRunSource();
+  const secs = useBuiltIn(row.run.id);
 
   const from =
     row.run.kind.type === "ap" ? "from its slot file" : `from ${source}`;
-
-  const secs = useBuiltIn(row.run.id);
 
   const seed = row.seed;
   const took = secs === undefined ? "" : `, ${secs.toFixed(1)} s`;

@@ -33,9 +33,9 @@ export const LiveRow = memo(function LiveRow({ row }: LiveRowProps) {
   const { selected, pointer } = useLine(row.id);
   const fresh = useFresh(row.id);
 
-  const c = row.change;
-
   const [editing, setEditing] = useState(false);
+
+  const c = row.change;
 
   return (
     <div
@@ -120,9 +120,9 @@ interface RowActionsProps {
 /** A row's buttons, over the trailing edge while it's hovered or focused.
  * Mute only while recording, since it asks the session. */
 function RowActions({ row }: RowActionsProps) {
-  const { run } = useRequest();
-
   const state = useLive((s) => s.status.state);
+
+  const { run } = useRequest();
 
   return (
     <span className="absolute inset-y-0 right-2 flex items-center gap-0.5 bg-surface-hover pl-2 group-data-selected/row:bg-primary-soft opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/row:opacity-100">

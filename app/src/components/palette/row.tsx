@@ -22,9 +22,9 @@ export const Row = memo(function Row({
   onHover,
   onRun,
 }: RowProps) {
-  const { icon: Icon, trail, title, body } = item;
-
   const ref = useRef<HTMLButtonElement>(null);
+
+  const { icon: Icon, trail, title, body } = item;
 
   useEffect(() => {
     // The arrows can walk past the list's fold. Optional: jsdom lacks it.

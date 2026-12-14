@@ -82,9 +82,9 @@ function ItemsLoader({ slot, version }: SlotTabsProps) {
 
 /** The slot's flags, as it would be saved, under the flag filters. */
 function FlagsLoader({ slot, version }: SlotTabsProps) {
-  const viewKey = useViewKey(slot, version);
-
   const query = useUi((s) => s.save.flags);
+
+  const viewKey = useViewKey(slot, version);
 
   const key = useMemo(() => ({ ...viewKey, query }), [viewKey, query]);
 

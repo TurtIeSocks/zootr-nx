@@ -53,13 +53,13 @@ interface ScopeBannerProps {
  * the defaults, one playthrough not started (with Copy to defaults), or a
  * started one the page is locked for. */
 export function ScopeBanner({ editable }: ScopeBannerProps) {
-  const id = runOf(useScope());
-
-  const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
-
   const copy = useRequestState({ inline: true });
 
   const [asking, setAsking] = useState(false);
+
+  const id = runOf(useScope());
+
+  const state = useRuns((s) => s.rows.find((r) => r.run.id === id)?.state);
 
   if (id === null) {
     return (

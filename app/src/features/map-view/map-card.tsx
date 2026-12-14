@@ -35,9 +35,9 @@ export function MapCard({
   className,
   children,
 }: ShellProps) {
-  const at = useMemo(() => ({ current: anchor }), [anchor]);
-
   const flat = use(FlatCards);
+
+  const at = useMemo(() => ({ current: anchor }), [anchor]);
 
   if (flat)
     return (

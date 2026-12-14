@@ -126,9 +126,9 @@ interface ChangeButtonProps {
 /** The button that changes the seed, off while a seed is being made, the
  * game runs or the seed asked for can't be built. Subscribes to those. */
 function ChangeButton({ row, text, onChange }: ChangeButtonProps) {
-  const ready = useSeedReady(text ?? "");
-
   const busy = useSeeds((s) => s.busy);
+
+  const ready = useSeedReady(text ?? "");
 
   const running = useTargetRunning(row.run.target);
 

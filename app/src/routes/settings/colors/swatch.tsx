@@ -31,9 +31,9 @@ export function Swatch({ hex, name, label, onChange }: SwatchProps) {
 /** The picker itself. Subscribes to the recent colors, and saves them when
  * they change. */
 function HexPicker({ hex, label, onChange }: Omit<SwatchProps, "name">) {
-  const store = useSaveDraft();
-
   const recents = useConfig((s) => s.config.color_recents);
+
+  const store = useSaveDraft();
 
   return (
     <ColorPicker

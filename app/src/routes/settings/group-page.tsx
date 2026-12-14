@@ -136,18 +136,17 @@ const useHeader = (defs: SettingDef[]) => ({
  * change any, kept up to date, and the change itself, read at the click. */
 function useAllNone(defs: SettingDef[]) {
   const { run } = useRequest();
-
-  const patch = (on: boolean) => {
-    const { schema } = useConfig.getState();
-    return setToggles(defs, schema, draftNow().settings, on);
-  };
-
   const all = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
   );
   const none = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, false)),
   );
+
+  const patch = (on: boolean) => {
+    const { schema } = useConfig.getState();
+    return setToggles(defs, schema, draftNow().settings, on);
+  };
 
   return {
     would: (on: boolean) => (on ? all : none),
@@ -201,9 +200,9 @@ const useLockingIds = (defs: SettingDef[]) =>
 
 /** Why a section's items are locked on, a line for each parent. */
 function LockedNotes({ defs }: DefsProps) {
-  const ids = useLockingIds(defs);
-
   const schema = useConfig((s) => s.schema);
+
+  const ids = useLockingIds(defs);
 
   if (!ids) return null;
 

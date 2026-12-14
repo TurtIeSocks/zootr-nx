@@ -109,10 +109,10 @@ const usePick = (id: string) => useDraft((s) => s.config.colors[id]);
 /** Locks the palette against Randomize and Reset. Subscribes to the lock
  * and the request. */
 function LockPalette({ palette }: Pick<PartProps, "palette">) {
+  const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
+
   const store = useSaveDraft();
   const { busy } = useRequest();
-
-  const locked = useConfig((s) => s.config.color_locks.includes(palette.id));
 
   return (
     <TipButton

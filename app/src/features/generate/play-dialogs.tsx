@@ -44,11 +44,11 @@ export function PlayDialogs({ row, owner }: PlayDialogsProps) {
 /** The question of settings changed since the seed. Subscribes to how many
  * its button or menu asked about. */
 function PendingAsk({ row, owner }: PlayDialogsProps) {
+  const { run } = useRequest();
+
   const at = askKey(row, owner);
 
   const changes = useSeeds((s) => s.asks[at]?.changes);
-
-  const { run } = useRequest();
 
   return (
     <PendingDialog
@@ -63,12 +63,12 @@ function PendingAsk({ row, owner }: PlayDialogsProps) {
 /** The question of a game build without the installed hook patch. Subscribes
  * to the target its button or menu asked about and the target's build. */
 function RebuildAsk({ row, owner }: PlayDialogsProps) {
+  const build = useBuild(row.run.target);
+  const { run } = useRequest();
+
   const at = askKey(row, owner);
 
   const name = useSeeds((s) => s.asks[at]?.target);
-
-  const build = useBuild(row.run.target);
-  const { run } = useRequest();
 
   return (
     <RebuildDialog

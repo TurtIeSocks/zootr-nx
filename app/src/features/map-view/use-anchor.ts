@@ -10,9 +10,9 @@ export function useAnchor(
   box: React.RefObject<HTMLElement | null>,
   hash: string | null,
 ) {
-  const [anchor, setAnchor] = useState<Element | null>(null);
-
   const shown = useRef<Element | null>(null);
+
+  const [anchor, setAnchor] = useState<Element | null>(null);
 
   useLayoutEffect(() => {
     const root = box.current;

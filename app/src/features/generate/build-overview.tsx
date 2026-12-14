@@ -16,10 +16,10 @@ import { useDraft } from "@/stores/draft";
  * since. Started, nothing can change, so the tiles open in place and can
  * be searched. */
 export function BuildOverview({ row }: { row: RunRow }) {
-  const started = row.state === "started";
-
   const [query, setQuery] = useState("");
   const [defaults, setDefaults] = useState(false);
+
+  const started = row.state === "started";
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -56,8 +56,6 @@ interface DraftTilesProps {
  * tiles and not the search above them. Each extra's tile is worked out once
  * per change of what it reads. */
 function DraftTiles({ row, defaults, query }: DraftTilesProps) {
-  const started = row.state === "started";
-
   const settings = useDraft((s) => s.config.settings);
   const place = useDraft((s) => s.config.place);
   const name = useDraft((s) => savedAs(s.config));
@@ -65,6 +63,8 @@ function DraftTiles({ row, defaults, query }: DraftTilesProps) {
   const noTab = useDraft((s) => s.config.no_randomizer_tab);
   const colors = useDraft((s) => s.config.colors);
   const audio = useDraft((s) => s.config.audio);
+
+  const started = row.state === "started";
 
   const plando = useMemo(
     () => plandoView(Object.keys(place).length, name),

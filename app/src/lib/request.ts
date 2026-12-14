@@ -46,10 +46,10 @@ export interface RequestOptions {
 export function useRequestState({
   inline = false,
 }: RequestOptions = {}): RequestController {
+  const running = useRef(false);
+
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>();
-
-  const running = useRef(false);
 
   const run = useCallback(
     async (req: () => Promise<unknown>) => {

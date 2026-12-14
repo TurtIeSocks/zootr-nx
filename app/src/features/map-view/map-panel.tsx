@@ -55,6 +55,8 @@ export function MapPanel({
   list = false,
   bare = false,
 }: MapPanelProps) {
+  const box = useRef<HTMLDivElement>(null);
+
   const [store] = useState(() =>
     createPanel({ state, filter, mode, popOut, list, bare }),
   );
@@ -62,8 +64,6 @@ export function MapPanel({
   useLayoutEffect(() => {
     store.setState({ filter, mode, popOut, list, bare });
   }, [store, filter, mode, popOut, list, bare]);
-
-  const box = useRef<HTMLDivElement>(null);
 
   return (
     <PanelContext value={store}>
@@ -118,10 +118,10 @@ interface PanelMapProps {
 /** The map itself, from the map's store. The one part that redraws when
  * the pins change; each pin that didn't change skips its redraw. */
 function PanelMap({ corner, follow }: PanelMapProps) {
+  const picked = useChecks((s) => s.picked);
+  const stones = useChecks((s) => s.stones);
+
   const store = usePanelStore();
-
-  const { hoverRow, hoverStone } = store.getState();
-
   const state = usePanel((s) => s.state);
   const rows = usePanel((s) => s.rows);
   const layered = usePanel((s) => s.layered);
@@ -130,8 +130,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
   const hidden = usePanel((s) => s.hidden);
   const bare = usePanel((s) => s.bare);
 
-  const picked = useChecks((s) => s.picked);
-  const stones = useChecks((s) => s.stones);
+  const { hoverRow, hoverStone } = store.getState();
 
   const onLevel = useCallback(
     (level: Level) => step(store.getState().mode, { type: "pick", level }),

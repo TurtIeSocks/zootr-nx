@@ -80,11 +80,12 @@ export function MapSvg({
   keep,
   zoomBy,
 }: MapSvgProps) {
+  const dev = usePanel((s) => s.dev.on);
+
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
   useImperativeHandle(zoomBy, () => zoom);
-  const dev = usePanel((s) => s.dev.on);
 
   const r = box[2] / 110;
 

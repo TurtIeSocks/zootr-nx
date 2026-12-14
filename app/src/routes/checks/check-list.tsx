@@ -22,12 +22,11 @@ import { useSections } from "@/routes/checks/use-sections";
  * milliseconds each time it opened. */
 export function CheckList() {
   const shown = useFolded(useSections());
-
-  const list = useMemo(() => listed(shown), [shown]);
-
   const handle = useRef<GroupedTableVirtuosoHandle>(null);
   const pointed = useRef(false);
   useNearestPoll(pointed);
+
+  const list = useMemo(() => listed(shown), [shown]);
 
   useEffect(
     () =>

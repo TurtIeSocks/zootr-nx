@@ -52,9 +52,9 @@ export function NewRunDialog({ open, onClose, from }: NewRunDialogProps) {
  * offered only once there is a run to compare with: the first is
  * Standard. */
 function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
-  const names = useTargetNames();
-
   const rows = useRuns((s) => s.rows);
+
+  const names = useTargetNames();
 
   const devTools = useDevTools();
 
@@ -72,21 +72,19 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
     file: "",
   }));
 
+  const seedReady = useSeedReady(start.share);
+
   const change = (patch: Partial<RunDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
+  const slot = start.kind === "slot";
+  const shared = start.kind === "share";
+  const file = start.file.trim();
+  const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
 
   const pick = useCallback(
     (patch: Partial<Start>) => setStart((s) => ({ ...s, ...patch })),
     [],
   );
-
-  const slot = start.kind === "slot";
-  const shared = start.kind === "share";
-
-  const seedReady = useSeedReady(start.share);
-
-  const file = start.file.trim();
-  const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
 
   return (
     <RequestForm

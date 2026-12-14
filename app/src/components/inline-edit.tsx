@@ -45,22 +45,13 @@ export function InlineEdit({
   as: As = "p",
   className,
 }: InlineEditProps) {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(value);
-
   const { busy, run } = useRequestState();
   const settled = useRef(false);
   const back = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
 
-  // A key that ends the edit hands focus back to the text, so the keyboard
-  // doesn't lose its place.
-  useEffect(() => {
-    if (!editing && refocus.current) {
-      refocus.current = false;
-      back.current?.focus();
-    }
-  }, [editing]);
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value);
 
   const begin = () => {
     settled.current = false;
@@ -85,6 +76,15 @@ export function InlineEdit({
       finish(true, true);
     }
   };
+
+  // A key that ends the edit hands focus back to the text, so the keyboard
+  // doesn't lose its place.
+  useEffect(() => {
+    if (!editing && refocus.current) {
+      refocus.current = false;
+      back.current?.focus();
+    }
+  }, [editing]);
 
   if (editing) {
     const props = {

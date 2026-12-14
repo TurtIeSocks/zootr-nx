@@ -88,9 +88,9 @@ export function listening<T>(
 
 /** Whether the overlays are being arranged, as the app says. */
 export function useArranging(): boolean {
-  const [arranging, setArranging] = useState(false);
-
   const mode = useUi((s) => s.pop.mode);
+
+  const [arranging, setArranging] = useState(false);
 
   useEffect(() => {
     if (mode !== "overlay") return;
@@ -112,9 +112,9 @@ export function useArranging(): boolean {
  * panel the game keeps key from gets no mouse moves, so `:hover` sticks.
  * Null when it isn't an overlay, where `:hover` works. */
 export function useHovered(): boolean | null {
-  const [hovered, setHovered] = useState(false);
-
   const mode = useUi((s) => s.pop.mode);
+
+  const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
     if (mode !== "overlay") return;

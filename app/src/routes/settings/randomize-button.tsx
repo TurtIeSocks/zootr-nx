@@ -21,9 +21,9 @@ const RANDOMIZE_TIP =
 export function RandomizeButton() {
   const scope = runOf(useScope());
 
-  useLoadDraft(scope);
-
   const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
+
+  useLoadDraft(scope);
 
   return (
     <>
@@ -36,9 +36,9 @@ export function RandomizeButton() {
 /** Rolls the settings. Subscribes to the request and to whether a seed is
  * generating. */
 function Roll() {
-  const { busy, run } = useRequest();
-
   const generating = useSeeds((s) => s.generating);
+
+  const { busy, run } = useRequest();
 
   const scope = runOf(useScope());
   const roll = () =>
@@ -76,9 +76,9 @@ function Roll() {
 /** Puts the settings back to before the roll. Subscribes to the request
  * and to whether a seed is generating. */
 function Undo() {
-  const { busy, run } = useRequest();
-
   const generating = useSeeds((s) => s.generating);
+
+  const { busy, run } = useRequest();
 
   const scope = runOf(useScope());
   const undo = () =>

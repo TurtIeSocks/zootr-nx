@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 const SRC = join(__dirname, "..");
 const BARE = join(SRC, "..", "lint", "bare.grit");
 const APART = join(SRC, "..", "lint", "stand-apart.grit");
+const LISTED = join(SRC, "..", "lint", "lib", "stores.js");
 
 /** Every source file under `src`, tests left out. */
 function sources(dir: string): string[] {
@@ -55,4 +56,15 @@ function grouped(): string[] {
 
 test("the spacing lint rule groups every store hook, and usePath", () => {
   expect(grouped()).toEqual([...stores(), "usePath"].sort());
+});
+
+/** The store hooks `lint/lib/stores.js` lists for the plugins. */
+function listed(): string[] {
+  return [...readFileSync(LISTED, "utf8").matchAll(/"(use\w+)"/g)]
+    .flatMap((m) => (m[1] ? [m[1]] : []))
+    .sort();
+}
+
+test("the plugins' store list names every store hook", () => {
+  expect(listed()).toEqual(stores());
 });

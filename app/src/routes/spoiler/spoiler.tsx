@@ -10,10 +10,9 @@ import { useRunSeed } from "@/stores/tracked";
  * seed when there's none. */
 export function Spoiler() {
   const inRun = useRoute((s) => s.run !== null);
+  const installed = useSeeds((s) => s.history.installed?.id);
 
   const seed = useRunSeed();
-
-  const installed = useSeeds((s) => s.history.installed?.id);
 
   const id = inRun ? seed : installed;
 

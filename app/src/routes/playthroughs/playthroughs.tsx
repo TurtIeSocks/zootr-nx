@@ -46,10 +46,11 @@ function Runs({ onNew }: RunsProps) {
   const devTools = useDevTools();
 
   const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
-  const groups = useMemo(() => groupRuns(runs), [runs]);
-  const last = useMemo(() => lastPlayedRun(runs), [runs]);
 
   const showTarget = new Set(runs.map((r) => r.run.target)).size > 1;
+
+  const groups = useMemo(() => groupRuns(runs), [runs]);
+  const last = useMemo(() => lastPlayedRun(runs), [runs]);
 
   return (
     <LoadGate loaded={loaded} error={error}>

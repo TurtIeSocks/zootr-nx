@@ -17,9 +17,9 @@ interface ResetSplitProps {
  * in its menu. The seed is the one drift measures from: a run's own, or the
  * last one built for Global. */
 export function ResetSplit({ resets, words }: ResetSplitProps) {
-  const { run } = useRequest();
-
   const [lead, setLead] = useUi.usePath("settings.reset");
+
+  const { run } = useRequest();
 
   const hasSeed = useHasSeed();
 

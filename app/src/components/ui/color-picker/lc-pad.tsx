@@ -15,6 +15,21 @@ export function LcPad({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const handlePointer = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const nx = clamp01((event.clientX - rect.left) / rect.width);
+    const ny = clamp01((event.clientY - rect.top) / rect.height);
+    onChange(1 - ny, nx * CHROMA_MAX);
+  };
+  const markerX = (c / CHROMA_MAX) * 100;
+  const markerY = (1 - l) * 100;
+  // The pad is a 2-D control: lightness on the vertical axis, chroma on the
+  // horizontal. `role="application"` carries no implicit value semantics and
+  // does not support `aria-valuetext`, so we fold the live value of BOTH axes
+  // into the accessible name itself. The label updates as the user nudges, so
+  // a screen reader announces the new lightness/chroma on every arrow press.
+  const label = `Lightness and chroma. Lightness ${(l * 100).toFixed(0)} percent, chroma ${c.toFixed(2)}. Use arrow keys to adjust lightness up and down, chroma left and right.`;
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -35,23 +50,6 @@ export function LcPad({
     }
     ctx.putImageData(image, 0, 0);
   }, [h]);
-
-  const handlePointer = (event: React.PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const nx = clamp01((event.clientX - rect.left) / rect.width);
-    const ny = clamp01((event.clientY - rect.top) / rect.height);
-    onChange(1 - ny, nx * CHROMA_MAX);
-  };
-
-  const markerX = (c / CHROMA_MAX) * 100;
-  const markerY = (1 - l) * 100;
-
-  // The pad is a 2-D control: lightness on the vertical axis, chroma on the
-  // horizontal. `role="application"` carries no implicit value semantics and
-  // does not support `aria-valuetext`, so we fold the live value of BOTH axes
-  // into the accessible name itself. The label updates as the user nudges, so
-  // a screen reader announces the new lightness/chroma on every arrow press.
-  const label = `Lightness and chroma. Lightness ${(l * 100).toFixed(0)} percent, chroma ${c.toFixed(2)}. Use arrow keys to adjust lightness up and down, chroma left and right.`;
 
   return (
     <div

@@ -64,9 +64,9 @@ function ChecksSearch() {
 
 /** How many of the checks the search leaves. */
 function CheckCount() {
-  const { spoiler } = useSpoiler();
-
   const query = useUi((s) => s.spoiler.query);
+
+  const { spoiler } = useSpoiler();
 
   const shown = foundChecks(spoiler.spots, query);
 
@@ -79,9 +79,9 @@ function CheckCount() {
 
 /** The checks the search leaves, a row each. */
 function ChecksTable() {
-  const { spoiler } = useSpoiler();
-
   const query = useUi((s) => s.spoiler.query);
+
+  const { spoiler } = useSpoiler();
 
   return (
     <DataTable

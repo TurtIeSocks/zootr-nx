@@ -30,9 +30,9 @@ export function LabelInput({ change, onDone }: LabelInputProps) {
 /** The editor's text box. Leaving it closes the editor, unless saving
  * failed and its error is showing. */
 function LabelField({ change, onDone }: LabelInputProps) {
-  const [text, setText] = useState(change.label ?? "");
-
   const { error, run } = useRequest();
+
+  const [text, setText] = useState(change.label ?? "");
 
   const key = (e: KeyboardEvent) => {
     if (e.key === "Escape") onDone();

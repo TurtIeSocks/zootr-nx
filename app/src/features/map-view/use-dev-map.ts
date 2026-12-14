@@ -33,28 +33,27 @@ const loadShortcuts = (on: boolean): Promise<MapShortcut[] | null> =>
  * dev mode draws the seed's and says why, as it does a warp that failed
  * or logic it couldn't read. */
 export function useDevMap(state: MapState) {
-  const on = useMapDev();
-
   const rows = useChecks((s) => s.rows);
   const doors = useChecks((s) => s.doors);
 
+  const on = useMapDev();
+
   const every = useLoad(loadPins, on, true);
-
-  const pins = on && every.status === "ok" ? every.data : null;
-  const failed = on && every.status === "error" ? every.error : undefined;
-
   const warping = useRequestState();
   const { logic, failed: unread, reload } = useDevLogic(on);
   const read = useLoad(loadParts, on ? (logic?.version ?? 0) : null, true);
+  const quick = useLoad(loadShortcuts, on, true);
+
+  const pins = on && every.status === "ok" ? every.data : null;
+  const failed = on && every.status === "error" ? every.error : undefined;
 
   const parts =
     on && read.status === "ok" ? (read.data ?? undefined) : undefined;
   const unparted = on && read.status === "error" ? read.error : undefined;
 
-  const quick = useLoad(loadShortcuts, on, true);
-
   const shortcuts =
     on && quick.status === "ok" ? (quick.data ?? undefined) : undefined;
+  const error = failed ?? unread ?? unparted;
 
   const drawn = useMemo(
     () =>
@@ -67,8 +66,6 @@ export function useDevMap(state: MapState) {
       }),
     [on, pins, state, rows, doors, warping, logic, reload, parts, shortcuts],
   );
-
-  const error = failed ?? unread ?? unparted;
 
   return useMemo(() => withError(drawn, error), [drawn, error]);
 }

@@ -19,9 +19,9 @@ import { useUi } from "@/stores/ui";
 /** A column a round, a card a check or source it collects. The cards
  * related to the pick glow. */
 export function SpheresTab() {
-  const { spoiler } = useSpoiler();
-
   const heroOnly = useUi((s) => s.spoiler.heroOnly);
+
+  const { spoiler } = useSpoiler();
 
   const glows = useGlows();
 

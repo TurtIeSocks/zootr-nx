@@ -26,9 +26,9 @@ interface SaveBarProps {
 export function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const slot = useUi((s) => s.save.slot);
 
-  const [stale, setStale] = useState<number>();
-
   const n = usePendingCount();
+
+  const [stale, setStale] = useState<number>();
 
   // Nothing pending (a save, Discard, a slot switch) ends what it warned of.
   useEffect(() => {
@@ -78,10 +78,9 @@ interface WriteBarProps {
  * request. */
 function WriteBar({ onSaved, onStale }: WriteBarProps) {
   const slot = useUi((s) => s.save.slot);
+  const running = useSeeds((s) => s.running);
 
   const n = usePendingCount();
-
-  const running = useSeeds((s) => s.running);
 
   const save = useRequest();
 

@@ -22,13 +22,13 @@ import { fix, useShell } from "@/stores/shell";
  * run there is no seed to differ from, so no bar. A page's own unsaved
  * bar takes its place while it shows. */
 export function DriftBar() {
-  const id = runOf(useScope());
-
-  const found = useRuns((s) => s.rows.some((r) => r.run.id === id));
+  const unsaved = useShell((s) => (s.unsaved ?? 0) > 0);
 
   const drifted = useDrifting();
 
-  const unsaved = useShell((s) => (s.unsaved ?? 0) > 0);
+  const id = runOf(useScope());
+
+  const found = useRuns((s) => s.rows.some((r) => r.run.id === id));
 
   return id !== null && found && drifted && !unsaved && <Bar id={id} />;
 }
@@ -54,11 +54,11 @@ function Bar({ id }: { id: string }) {
 /** What differs, in bold. Subscribes to the scope's drift and whether the
  * run started. */
 function Words({ id }: { id: string }) {
-  const { changes, panes, from } = useScopeDrift();
-
   const started = useRuns(
     (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
   );
+
+  const { changes, panes, from } = useScopeDrift();
 
   return (
     <b className="font-semibold">

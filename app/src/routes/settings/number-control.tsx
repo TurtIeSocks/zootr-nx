@@ -33,17 +33,17 @@ export function NumberControl({
   const [moving, setMoving] = useState(value);
   const [typed, setTyped] = useState(String(value));
 
-  useEffect(() => {
-    setMoving(value);
-    setTyped(String(value));
-  }, [value]);
-
   const commit = (n: number) => {
     const next = onStep(n, kind);
     setMoving(next);
     setTyped(String(next));
     if (next !== value) onCommit(next);
   };
+
+  useEffect(() => {
+    setMoving(value);
+    setTyped(String(value));
+  }, [value]);
 
   return (
     <div className="flex w-56 items-center gap-3">

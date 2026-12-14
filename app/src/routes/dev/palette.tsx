@@ -109,10 +109,11 @@ export function Palette() {
 const close = () => useDev.setPath("palette", false);
 
 function PaletteDialog() {
+  const can = useCanSend();
+
   const [query, setQuery] = useState("");
 
   const hits = useHits(query);
-  const can = useCanSend();
 
   const items = hits.map((hit, i) => ({
     ...hit,

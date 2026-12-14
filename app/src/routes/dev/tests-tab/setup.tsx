@@ -19,9 +19,9 @@ interface SetupProps {
 /** A setup: its met goals of all, name and Apply Now, then its goals as
  * the game holds them and what to expect. */
 export function Setup({ name }: SetupProps) {
-  const goals = useGoals(name);
-
   const expect = useDev((s) => s.tests.setups[name]?.expect);
+
+  const goals = useGoals(name);
 
   return (
     <li className="p-3">

@@ -9,10 +9,10 @@ import { useDraft } from "@/stores/draft";
 /** What the draft can pick from with the current settings, kept while a
  * newer read is on its way so the table doesn't blink on each edit. */
 export function usePlandoOptions(plando: Plando) {
+  const game = useConfig((s) => s.config.game);
+
   const settings = useDraft((s) => s.config.settings);
   const scope = useScope();
-
-  const game = useConfig((s) => s.config.game);
 
   const [options, setOptions] = useState<PlandoOptions>();
   const [error, setError] = useState<string>();

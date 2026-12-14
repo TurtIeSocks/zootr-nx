@@ -20,11 +20,23 @@ const PAD = 8;
  * sliding out from under the minimap's edge and back in before it hides.
  * The card closes as the minimap's own would. */
 export function DrawerWindow() {
+  const stones = useChecks((s) => s.stones);
+
+  // The window fits the card, which the app keeps to the minimap's height.
+  const measured = useRef<HTMLDivElement>(null);
+
   const [card, setCard] = useState<DrawerCard | null>(null);
   // The last card stays drawn while it slides away.
   const [last, setLast] = useState<string | null>(null);
 
-  const stones = useChecks((s) => s.stones);
+  const open = !!card?.hash;
+  const close = () => void commands.minimapDrawer(null, WIDTH);
+  const stone = stones.find((s) => s.name === stoneOf(last));
+  // Left of the minimap (start) it slides out leftward, from its right.
+  const left = card?.side !== "end";
+  // Level with the minimap's bottom (end), or its top.
+  const low = card?.align !== "start";
+  const room = card?.room ? `${card.room - 2 * PAD}px` : "100%";
 
   useEffect(() => {
     void initSeeds();
@@ -35,8 +47,6 @@ export function DrawerWindow() {
     return listening((cb) => events.drawerCard.listen(cb), setCard);
   }, []);
 
-  const open = !!card?.hash;
-
   useEffect(() => {
     if (card?.hash) setLast(card.hash);
   }, [card?.hash]);
@@ -46,9 +56,6 @@ export function DrawerWindow() {
     const hide = window.setTimeout(() => void commands.drawerShut(), SLIDE);
     return () => window.clearTimeout(hide);
   }, [open]);
-
-  // The window fits the card, which the app keeps to the minimap's height.
-  const measured = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const box = measured.current;
@@ -62,14 +69,6 @@ export function DrawerWindow() {
     fit.observe(box);
     return () => fit.disconnect();
   }, []);
-
-  const close = () => void commands.minimapDrawer(null, WIDTH);
-  const stone = stones.find((s) => s.name === stoneOf(last));
-  // Left of the minimap (start) it slides out leftward, from its right.
-  const left = card?.side !== "end";
-  // Level with the minimap's bottom (end), or its top.
-  const low = card?.align !== "start";
-  const room = card?.room ? `${card.room - 2 * PAD}px` : "100%";
 
   return (
     <div

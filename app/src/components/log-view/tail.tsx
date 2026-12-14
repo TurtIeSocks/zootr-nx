@@ -28,24 +28,14 @@ interface TailProps {
  * A press off every line clears the selection. */
 export function Tail({ shown, next, box: given, empty, children }: TailProps) {
   const own = useRef<HTMLDivElement>(null);
-
-  const box = given ?? own;
+  const store = useLogStore();
 
   const [follow, setFollow] = useState(true);
   const [seen, setSeen] = useState(0);
 
+  const box = given ?? own;
+
   const waiting = follow ? 0 : shown.filter((r) => r.id >= seen).length;
-
-  const store = useLogStore();
-
-  // The lines a range or ⌘A picks from, as drawn.
-  useLayoutEffect(() => store.setState({ shown }), [store, shown]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scrolls again as rows arrive
-  useLayoutEffect(() => {
-    if (follow && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [follow, shown.length]);
-
   const scrolled = () => {
     const el = box.current;
     if (!el) return;
@@ -54,6 +44,14 @@ export function Tail({ shown, next, box: given, empty, children }: TailProps) {
     setFollow(bottom);
     if (!bottom) setSeen(next());
   };
+
+  // The lines a range or ⌘A picks from, as drawn.
+  useLayoutEffect(() => store.setState({ shown }), [store, shown]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scrolls again as rows arrive
+  useLayoutEffect(() => {
+    if (follow && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [follow, shown.length]);
 
   return (
     <div className="relative min-h-0 flex-1">

@@ -41,9 +41,9 @@ export function Toaster() {
 
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
-  const { kind, text, step, fraction, action, onOpen, at } = item;
-
   const [open, setOpen] = useState(false);
+
+  const { kind, text, step, fraction, action, onOpen, at } = item;
 
   const { Icon, className } = MARKS[kind];
   const { said, details } = errorParts(text);

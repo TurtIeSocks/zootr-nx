@@ -26,12 +26,15 @@ export function HudPreview({ palettes, picked }: HudPreviewProps) {
     const palette = palettes.find((p) => p.id === id);
     return { palette, picked: palette ? picked(palette) : null };
   };
-  const hearts = slots("hearts");
-  const meter = slots("magic-meter");
 
   const text = useSlots(slots("ui-text"))[0];
   const navi = useSlots(slots("navi-prompt"))[0];
+
+  const hearts = slots("hearts");
+
   const pulse = useSlots(hearts)[1];
+
+  const meter = slots("magic-meter");
 
   return (
     <Card title="HUD" description="Every HUD palette at once, as picked">
