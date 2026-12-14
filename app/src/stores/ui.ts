@@ -160,6 +160,9 @@ export interface Ui {
   /** The map's dev mode: every check, whatever the seed, filter or reveal
    * setting. Each map window keeps its own. */
   mapDev: boolean;
+  /** Dev mode's Rooms layer: the logic's rooms and parts outlined over
+   * the map, with their links and small-key doors. */
+  mapRooms: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -266,6 +269,7 @@ const INITIAL: Ui = {
   mapHiddenKinds: [],
   warpSpot: "auto",
   mapDev: false,
+  mapRooms: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },

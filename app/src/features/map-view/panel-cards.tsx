@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
+import { RoomCard } from "@/features/map-view/room-card";
+import { roomOf } from "@/features/map-view/rooms-data";
 import { StoneCard } from "@/features/map-view/stone-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
 import { useHovered } from "@/features/map-view/use-hovered";
@@ -41,8 +43,21 @@ function PickedCards({ box }: { box: Box }) {
     <>
       <CardOfCheck hash={picked} box={box} pinned onClose={unpick} />
       <CardOfStone hash={picked} box={box} onClose={unpick} />
+      <CardOfRoom picked={picked} box={box} />
     </>
   );
+}
+
+/** The card of the room part a pick names, if it names one, beside its
+ * label. */
+function CardOfRoom({ picked, box }: { picked: string; box: Box }) {
+  const anchor = useAnchor(box, picked);
+
+  const at = roomOf(picked);
+
+  if (!at) return null;
+
+  return <RoomCard at={at} anchor={anchor} onClose={unpick} />;
 }
 
 /** The hovered mark's card, beside it, while there's a hover, and not on

@@ -11,6 +11,7 @@ import { MapDevButton } from "@/features/map-view/map-dev-button";
 import { MapLayers } from "@/features/map-view/map-layers";
 import { MapSettings } from "@/features/map-view/map-settings";
 import { usePanel } from "@/features/map-view/panel-store";
+import { SelectionCard } from "@/features/map-view/selection-card";
 import { call } from "@/lib/api";
 import { useBusy, useRun } from "@/lib/request";
 
@@ -22,6 +23,7 @@ export function PanelCorner() {
       <MapSettings />
       <MapLayers />
       <MapDevButton />
+      <SelectionCard />
     </>
   );
 }

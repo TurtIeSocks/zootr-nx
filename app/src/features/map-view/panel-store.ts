@@ -61,6 +61,8 @@ export interface PanelState {
   /** The mark picked in a map that keeps its pick apart from the Checks
    * tab's, by hash: the plando map's. */
   own: string | null;
+  /** The checks dev mode's Selection card changes at once, by hash. */
+  selected: Set<string>;
 }
 
 /** What the map's marks call to hover. Each keeps its identity, so a mark
@@ -78,6 +80,12 @@ interface PanelActions {
   hoverRow: (row: Row | null) => void;
   /** A gossip stone hovered, or left. */
   hoverStone: (stone: Stone | null) => void;
+  /** Selects `hashes`, added to the selection, or in its place. */
+  select: (hashes: string[], add: boolean) => void;
+  /** Selects `hash`, or unselects it if it was. */
+  toggle: (hash: string) => void;
+  /** Selects nothing. */
+  unselect: () => void;
 }
 
 export type Panel = PanelState & PanelActions;
@@ -130,6 +138,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
       age: undefined,
       hover: null,
       own: null,
+      selected: new Set(),
       ...init,
       enter,
       leave,
@@ -140,6 +149,17 @@ export function createPanel(init: Partial<PanelState> = {}) {
       },
       hoverRow: (r) => (r ? enter(r.spot.hash) : leave()),
       hoverStone: (s) => (s ? enter(stoneKey(s.name)) : leave()),
+      select: (hashes, add) =>
+        set((s) => ({
+          selected: new Set([...(add ? s.selected : []), ...hashes]),
+        })),
+      toggle: (hash) =>
+        set((s) => {
+          const selected = new Set(s.selected);
+          if (!selected.delete(hash)) selected.add(hash);
+          return { selected };
+        }),
+      unselect: () => set({ selected: new Set() }),
     };
   });
 }

@@ -80,7 +80,22 @@ function DevLegend() {
           </li>
         ))}
       </ul>
+      <RoomsBox />
     </>
+  );
+}
+
+/** Dev mode's Rooms layer's box. It subscribes to that layer. */
+function RoomsBox() {
+  const rooms = useUi((s) => s.mapRooms);
+
+  return (
+    <CheckboxField
+      className="mt-2 gap-1.5 text-xs"
+      checked={rooms}
+      onChange={(on) => useUi.setPath("mapRooms", on)}
+      label="Rooms: parts, links and key doors"
+    />
   );
 }
 
