@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -34,7 +35,12 @@ import { useUi } from "@/stores/ui";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  useUi.setState({ mapRooms: false, mapKeyDoors: false, mapLandmarks: false });
+  useUi.setState({
+    mapRooms: false,
+    mapKeyDoors: false,
+    mapLandmarks: false,
+    mapPinSize: 1,
+  });
   useChecks.setState({ picked: null });
 });
 
@@ -390,6 +396,31 @@ test("the landmarks are a layer of their own, each with the links through it", a
     "FakeCrack: smash\n0 > 0t by walk: smash",
   );
   expect(container.querySelector("[data-part]")).toBeNull();
+});
+
+test("a landmark is as big as a check's pin, and grows with the size setting", async () => {
+  mock();
+  useUi.setState({ mapLandmarks: true });
+  const { container } = render(
+    <PanelContext value={panel(6)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  const mark = () =>
+    container
+      .querySelector("[data-landmark='obstacle'] circle")
+      ?.getAttribute("r");
+  await waitFor(() => expect(mark()).toBe("1"));
+  act(() => useUi.setState({ mapPinSize: 2 }));
+  expect(mark()).toBe("2");
 });
 
 test("the layer stays off until its box is ticked", () => {
