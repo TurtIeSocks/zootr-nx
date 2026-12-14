@@ -1,0 +1,137 @@
+language js
+
+// A component or a hook reads top to bottom in groups, a blank line between
+// one group and the next: store subscriptions, any other hook, useState,
+// useReducer, local variables, useCallback, useMemo, useEffect, then the
+// returns, each on its own. `biome check --write` adds the line. It only
+// spaces: the order of the statements is theirs.
+//
+// The gap between two statements is not in either one's text, so it is read
+// out of the body's text between them. A trailing comment after the first
+// statement hides the gap, and the rule leaves that pair alone.
+
+// The store hooks, as in bare.grit: src/lib/lint-stores.test.ts keeps both
+// lists in step with the stores. `usePath` subscribes too.
+pattern store() {
+  or {
+    "useAp",
+    "useAppLog",
+    "useAttention",
+    "useChecks",
+    "useConfig",
+    "useDev",
+    "useGameFrame",
+    "useHeld",
+    "useItems",
+    "useLive",
+    "useMap",
+    "useNearby",
+    "useReport",
+    "useRollUndo",
+    "useRoute",
+    "useRunDrafts",
+    "useRunLog",
+    "useRuns",
+    "useSearchFolds",
+    "useSeeds",
+    "useSetup",
+    "useShell",
+    "useUi",
+    "useUpdate",
+    "usePath"
+  }
+}
+
+pattern kind($k) {
+  or {
+    and { store(),
+    $k = "store" },
+    and { "useState",
+    $k = "state" },
+    and { "useReducer",
+    $k = "reducer" },
+    and { "useCallback",
+    $k = "callback" },
+    and { "useMemo",
+    $k = "memo" },
+    and { r"^use(?:Layout|Insertion)?Effect$",
+    $k = "effect" },
+    $k = "hook"
+  }
+}
+
+pattern group($g) {
+  or {
+    and { JsReturnStatement(),
+    $g = "return" },
+    and { JsIfStatement() as $if where { $if <: contains JsReturnStatement() },
+    $g = "return" },
+    and { JsVariableStatement() as $v where {
+      $v <: r"(?s)^(?:const|let)\s[^=]*=\s*(use(?:[A-Z]\w*)?)\b.*"($hook),
+      $hook <: kind(k=$g)
+    } },
+    and { JsExpressionStatement() as $e where {
+      $e <: r"(?s)^(use(?:[A-Z]\w*)?)\b.*"($hook),
+      $hook <: kind(k=$g)
+    } },
+    $g = "local"
+  }
+}
+
+pattern statement() {
+  or {
+    JsVariableStatement(),
+    JsExpressionStatement(),
+    JsReturnStatement(),
+    JsIfStatement(),
+    JsFunctionDeclaration(),
+    JsForStatement(),
+    JsForOfStatement(),
+    JsForInStatement(),
+    JsWhileStatement(),
+    JsTryStatement(),
+    JsTryFinallyStatement(),
+    JsSwitchStatement(),
+    JsThrowStatement(),
+    JsBlockStatement(),
+    TsTypeAliasDeclaration(),
+    TsInterfaceDeclaration()
+  }
+}
+
+// A piece of the body's text that ends with `$prevText` and one line break:
+// comment lines may sit between, a blank line may not.
+pattern tight($prevText) {
+  $piece where {
+    $parts = split(string=$piece, separator=$prevText),
+    $parts <: [..., $gap],
+    $gap <: r"^[ \t]*(?:\r?\n[ \t]*(?://[^\n]*|/\*(?s:.*?)\*/))*\r?\n[ \t]*$"
+  }
+}
+
+pattern apart($list) {
+  $cur where {
+    $cur <: after $prev,
+    $prev <: statement(),
+    $cur <: group(g=$cg),
+    $prev <: group(g=$pg),
+    or { $cg <: "return", $pg <: "return", ! $cg <: $pg },
+    $src = text(string=$list),
+    $curText = text(string=$cur),
+    $prevText = text(string=$prev),
+    $pieces = split(string=$src, separator=$curText),
+    $pieces <: some tight(prevText=$prevText),
+    $prev <: r"(?s)^.*()$"($end),
+    $end => `
+`,
+    register_diagnostic(span=$cur, message="A blank line goes above this. In a component or a hook each group stands apart: store subscriptions, other hooks, useState, useReducer, local variables, useCallback, useMemo, useEffect, then each return. `biome check --write` adds it.", fix_kind="safe")
+  }
+}
+
+pattern named() { r"^(?:[A-Z]|use[A-Z]).*" }
+
+or {
+  JsFunctionDeclaration(id=$name, body=JsFunctionBody(statements=$list)),
+  JsFunctionExpression(id=$name, body=JsFunctionBody(statements=$list)),
+  JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=JsArrowFunctionExpression(body=JsFunctionBody(statements=$list))))
+} where { $name <: named(), $list <: some apart(list=$list) }
