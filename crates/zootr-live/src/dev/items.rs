@@ -5,10 +5,11 @@ use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
 
-use crate::inventory::{Intent, Inventory, Pouch};
+use crate::inventory::{Intent, Inventory, Move, Pouch};
 use crate::save_editor::{self, ItemsView};
 
 use super::Dev;
+use super::give::Grant;
 use crate::live::{self, Memory};
 
 impl<M: Memory> Dev<M> {
@@ -19,7 +20,10 @@ impl<M: Memory> Dev<M> {
         Ok(save_editor::grid(&inv, pouch, &texts))
     }
 
-    /// Writes what a click on cell `at` changes, then reads the grid again.
+    /// Makes what a click on cell `at` changes, then reads the grid again:
+    /// each tier Link comes to own or loses through the game's own give or
+    /// take, so what follows from owning it follows, then the grid's writes
+    /// for the rest (counts, `IsGet`, a bag's cap, the lift grade).
     pub fn click(
         &self,
         inv: &Inventory,
@@ -28,7 +32,16 @@ impl<M: Memory> Dev<M> {
         intent: Intent,
     ) -> Result<ItemsView> {
         let (loaded, texts) = self.loaded(inv)?;
-        for edit in loaded.edits(pouch, &texts, at, intent)? {
+        let edits = loaded.edits(pouch, &texts, at, intent)?;
+        for change in loaded.moves(at, &edits) {
+            match change {
+                Move::Give(actor) => {
+                    drop(self.grant(vec![Grant::Game(actor.get().into(), false)], false)?)
+                }
+                Move::Take(actor) => self.take_item(actor.get())?,
+            }
+        }
+        for edit in edits {
             ensure!(edit.index == 0, "the grid wrote an array element");
             live::set(self.game(), self.global(), edit.hash, &edit.value)?;
         }

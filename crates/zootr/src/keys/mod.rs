@@ -369,6 +369,9 @@ pub const FORTRESS_N: usize = DUNGEONS.len() + 1;
 /// dump keeps them only as hashes, so they're spelled out here.
 pub(crate) const IS_GET_BOSS_KEY: &str = "IsGetBossKey";
 pub const IS_GET_MAP: &str = "IsGetMap";
+/// On once Link has found one of a dungeon's small keys: the HUD draws
+/// its count only then (live, 2026-12-14).
+pub(crate) const IS_GET_SMALL_KEY_ONCE: &str = "IsGetSmallKeyOnce";
 pub(crate) const IS_GET_COMPASS: &str = "IsGetCompass";
 
 /// The save's `field` of `dungeon`, its member of the dungeon table.

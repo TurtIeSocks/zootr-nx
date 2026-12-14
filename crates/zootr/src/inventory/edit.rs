@@ -299,7 +299,8 @@ impl Inventory {
     }
 
     /// The edits a click on cell `at`, in [`Inventory::cells`]'s order,
-    /// makes to `save`, which the grid was last loaded from.
+    /// makes to `save`, which the grid was last loaded from, with what
+    /// they owe past the counts ([`Inventory::follows`]).
     pub fn edits(
         &self,
         pouch: &Pouch,
@@ -309,6 +310,7 @@ impl Inventory {
     ) -> Result<Vec<Edit>> {
         let mut out = self.cell_edits(pouch, save, at, intent)?;
         out.extend(self.owning(&out, intent));
+        out.extend(self.follows(at, &out));
         Ok(out)
     }
 

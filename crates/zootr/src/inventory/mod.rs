@@ -16,6 +16,7 @@ use crate::savefile::Change;
 
 mod art;
 mod edit;
+mod follow;
 mod glyph;
 mod grid;
 mod layout;
@@ -23,6 +24,7 @@ mod menu;
 pub mod pickups;
 pub use art::{art, icons, place};
 pub use edit::{Intent, Pouch, Texts};
+pub use follow::Move;
 pub use glyph::Glyph;
 use grid::{CHECKS_ONLY, GRID, Slot};
 pub use grid::{Held, below, held, section, tiers_at, tiers_of};
@@ -92,6 +94,10 @@ struct Kept {
     /// The hash of the `IsGet` flag of the dungeon's ring, on the small
     /// keys cell of a dungeon whose keys come as one.
     ring: Option<u32>,
+    /// The Bools a count above none turns on, as a key's get does: the HUD
+    /// draws the count only once `IsGetSmallKeyOnce` is on (live,
+    /// 2026-12-14).
+    marks: Vec<u32>,
 }
 
 /// Every cell of every row, in order. A dungeon has an item when one of its
@@ -119,6 +125,7 @@ fn kept(found: &[ItemCheck]) -> Vec<Kept> {
                     key: here.then(|| murmur3(keys::dungeon_flag(member, field).as_bytes())),
                     dungeon: member,
                     ring: None,
+                    marks: Vec::new(),
                 }
             })
     })
@@ -189,9 +196,19 @@ impl Inventory {
                 gd.kind(flag).map(|_| (count, flag))
             })
             .collect();
+        let mut dungeons = kept(found);
+        for k in dungeons.iter_mut().filter(|k| k.small) {
+            let once = keys::dungeon_flag(k.dungeon, keys::IS_GET_SMALL_KEY_ONCE);
+            let got = format!("{}.{}", crate::gamedata::IS_GET, keys::SMALL);
+            let marks = [once, got].map(|n| murmur3(n.as_bytes()));
+            k.marks = marks
+                .into_iter()
+                .filter(|&h| gd.kind(h).is_some())
+                .collect();
+        }
         Ok(Self {
             keys,
-            dungeons: kept(found),
+            dungeons,
             values: HashMap::new(),
             owned,
             counts: HashMap::new(),
