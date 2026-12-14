@@ -14,7 +14,20 @@ afterEach(() => {
 
 /** How often the page's frame drew: the runs change under it, and it
  * should stay still. */
-const drawn = vi.hoisted(() => ({ frames: 0 }));
+const drawn = vi.hoisted(() => ({ frames: 0, rows: [] as string[] }));
+vi.mock("@/features/runs/run-progress-mark", async (original) => {
+  const real =
+    await original<typeof import("@/features/runs/run-progress-mark")>();
+  return {
+    ...real,
+    RunProgressMark: (
+      props: React.ComponentProps<typeof real.RunProgressMark>,
+    ) => {
+      drawn.rows.push(props.row.run.id);
+      return real.RunProgressMark(props);
+    },
+  };
+});
 vi.mock("@/components/page-header", async (original) => {
   const real = await original<typeof import("@/components/page-header")>();
   return {
@@ -41,4 +54,24 @@ test("a change to the runs does not draw the page's frame again", () => {
   act(() => useRuns.setState({ rows: [named("First"), named("Second")] }));
   expect(screen.getByText("Second")).toBeTruthy();
   expect(drawn.frames - before).toBe(0);
+});
+
+test("renaming one run draws that row and no other", () => {
+  useConfig.setPath("config.game", "/oot.nup");
+  useConfig.setPath("config.targets", [
+    { name: "Emu", app: "/a", mod_dir: "/m" },
+  ]);
+  const rows = ["A", "B", "C", "D"].map(named);
+  useRuns.setState({ rows, loaded: true });
+  render(<Playthroughs />);
+  drawn.rows.length = 0;
+  act(() =>
+    useRuns.setState({
+      rows: rows.map((r) =>
+        r.run.id === "B" ? { ...r, run: { ...r.run, name: "Renamed" } } : r,
+      ),
+    }),
+  );
+  expect(screen.getByText("Renamed")).toBeTruthy();
+  expect(drawn.rows).toEqual(["B"]);
 });

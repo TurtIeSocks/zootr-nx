@@ -204,9 +204,9 @@ test("a row whose save is read shows its ring and checks", async () => {
     status: "ok",
     data: { found: 214, total: 1709, rewards: 3, songs: 6, played: 11_520 },
   });
-  render(
-    <PlaythroughRow row={started("Gauntlet", NOW - 60)} showTarget={false} />,
-  );
+  const row = started("Gauntlet", NOW - 60);
+  useRuns.setState({ rows: [row], loaded: true });
+  render(<PlaythroughRow id={row.run.id} showTarget={false} />);
   expect(
     await screen.findByRole("img", { name: "214 of 1709 checks" }),
   ).toBeTruthy();

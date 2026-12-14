@@ -1,8 +1,10 @@
-import { use, useMemo } from "react";
+import { use, useMemo, useState } from "react";
+import { type TableComponents, TableVirtuoso } from "react-virtuoso";
 import type { Spot } from "@/bindings";
-import { DataTable } from "@/components/data-table";
 import { SearchInput } from "@/components/search-input";
+import { tableClass } from "@/components/styles";
 import { Tip } from "@/components/tip";
+import type { TrProps } from "@/features/check-info";
 import { areaOf, itemOf, placeOf, rule, ruleText } from "@/lib/spoiler/rows";
 import { cn } from "@/lib/utils";
 import { foundChecks } from "@/routes/spoiler/found-checks";
@@ -37,13 +39,25 @@ export function ChecksTab() {
           <ChecksSearch />
           <CheckCount />
         </div>
-        <div className="min-h-0 flex-1 overflow-auto border-line border-t">
-          <ChecksTable />
-          <Impossible />
-          <Unprovable />
-        </div>
+        <ChecksScroll />
       </div>
     </RuleTexts>
+  );
+}
+
+/** The box the table and the sections below it scroll in together. */
+function ChecksScroll() {
+  const [box, setBox] = useState<HTMLElement | null>(null);
+
+  return (
+    <div
+      ref={setBox}
+      className="min-h-0 flex-1 overflow-auto border-line border-t"
+    >
+      {box && <ChecksTable box={box} />}
+      <Impossible />
+      <Unprovable />
+    </div>
   );
 }
 
@@ -77,33 +91,57 @@ function CheckCount() {
   );
 }
 
-/** The checks the search leaves, a row each. */
-function ChecksTable() {
+/** The checks the search leaves, a row each, drawing only those in view:
+ * a full-shuffle seed holds near two thousand. The list scrolls in `box`,
+ * which the sections below it share. */
+function ChecksTable({ box }: { box: HTMLElement }) {
   const query = useUi((s) => s.spoiler.query);
 
   const { spoiler } = useSpoiler();
 
   return (
-    <DataTable
-      inset={5}
-      headClassName="sticky top-0 bg-surface-raised"
-      head={
-        <>
-          <th>Area</th>
-          <th>Chest</th>
-          <th>Holds</th>
-          <th>Round</th>
-          <th>
-            <span className="sr-only">Way of the Hero</span>
-          </th>
-          <th>Rule</th>
-        </>
-      }
-    >
-      {foundChecks(spoiler.spots, query).map((s) => (
-        <CheckRow key={s.hash} spot={s} />
-      ))}
-    </DataTable>
+    <TableVirtuoso
+      customScrollParent={box}
+      data={foundChecks(spoiler.spots, query)}
+      computeItemKey={(_, s) => s.hash}
+      components={COMPONENTS}
+      fixedHeaderContent={Columns}
+      itemContent={() => null}
+      increaseViewportBy={400}
+    />
+  );
+}
+
+/** The list's own parts: its table looks like every other, and each row is
+ * drawn whole, the list's cells ignored. */
+const COMPONENTS: TableComponents<Spot> = {
+  Table: (props) => (
+    <table
+      {...props}
+      className={cn(
+        tableClass,
+        "[&_td]:h-8.5 [&_td]:border-line [&_td]:border-b [&_td]:px-3 [&_td]:first:pl-5",
+      )}
+    />
+  ),
+  TableRow: ({ item, children: _, context: _context, ...tr }) => (
+    <CheckRow spot={item} {...tr} />
+  ),
+};
+
+/** The columns' names, pinned over the rows by the list. */
+function Columns() {
+  return (
+    <tr className="bg-surface-raised text-left text-ink-faint text-xs [&>th]:border-line [&>th]:border-b [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium [&>th]:first:pl-5">
+      <th>Area</th>
+      <th>Chest</th>
+      <th>Holds</th>
+      <th>Round</th>
+      <th>
+        <span className="sr-only">Way of the Hero</span>
+      </th>
+      <th>Rule</th>
+    </tr>
   );
 }
 
@@ -114,11 +152,12 @@ interface CheckRowProps {
 
 /** One check: where, what it holds, its round and its rule. Marked while
  * it's the picked one. */
-function CheckRow({ spot: s }: CheckRowProps) {
+function CheckRow({ spot: s, ...tr }: CheckRowProps & TrProps) {
   const picked = useSpoiler().picked;
 
   return (
     <tr
+      {...tr}
       className={cn(
         "hover:bg-surface-hover",
         picked === s.hash && "bg-primary-soft",

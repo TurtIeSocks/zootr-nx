@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { memo } from "react";
 import type { RunRow } from "@/bindings";
 import { SeedIcons } from "@/components/seed-icons";
 import { Badge } from "@/components/ui/badge";
@@ -11,17 +12,38 @@ import {
   useRunFound,
   useRunTotal,
 } from "@/features/runs";
+import { useRunRow } from "@/stores/runs";
 import { go } from "@/stores/shell";
 
 /** Props for {@link PlaythroughRow}. */
 interface PlaythroughRowProps {
-  row: RunRow;
+  /** The run's id: the row follows its run alone. */
+  id: string;
   /** Names the run's target: the runs use more than one. */
   showTarget: boolean;
 }
 
-/** One playthrough as a row: a click opens it on Play. */
-export function PlaythroughRow({ row, showTarget }: PlaythroughRowProps) {
+/** One playthrough as a row: a click opens it on Play. Subscribes to its own
+ * run, so a change to another run leaves it undrawn. */
+export const PlaythroughRow = memo(function PlaythroughRow({
+  id,
+  showTarget,
+}: PlaythroughRowProps) {
+  const row = useRunRow(id);
+
+  if (!row) return null;
+
+  return <RowArticle row={row} showTarget={showTarget} />;
+});
+
+/** Props for {@link RowArticle}. */
+interface RowArticleProps {
+  row: RunRow;
+  showTarget: boolean;
+}
+
+/** The row's article, for the run it follows. */
+function RowArticle({ row, showTarget }: RowArticleProps) {
   const { run, seed, state } = row;
   const note = run.note?.split("\n")[0]?.trim();
   const [first, second] =

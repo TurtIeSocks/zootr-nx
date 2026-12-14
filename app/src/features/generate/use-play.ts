@@ -27,18 +27,26 @@ function withAsk(
   return ask ? { ...rest, [at]: ask } : rest;
 }
 
-/** Opens the asks of the Play keyed `at`, empty: its dialogs are on screen. */
-export const openAsks = (at: string) =>
-  useSeeds.setState((s) => ({ asks: withAsk(s.asks, at, {}) }));
+/** The Plays whose dialogs are on screen, by key. Kept here and not in
+ * `useSeeds.asks`, where a key absent and a key holding `{}` mean the same:
+ * a row mounting writes no store. */
+const open = new Set<string>();
+
+/** Opens the asks of the Play keyed `at`: its dialogs are on screen. Writes
+ * nothing, as it asks nothing yet. */
+export const openAsks = (at: string) => void open.add(at);
 
 /** Closes the asks of the Play keyed `at`: its dialogs are gone. */
-export const closeAsks = (at: string) =>
-  useSeeds.setState((s) => ({ asks: withAsk(s.asks, at, undefined) }));
+export function closeAsks(at: string) {
+  open.delete(at);
+  if (Object.hasOwn(useSeeds.getState().asks, at))
+    useSeeds.setState((s) => ({ asks: withAsk(s.asks, at, undefined) }));
+}
 
 /** Sets what the Play keyed `at` asks, or `{}` for nothing, unless its
  * dialogs are gone: an answer that comes late asks nobody. */
 export function setAsk(at: string, ask: PlayAsk) {
-  if (!Object.hasOwn(useSeeds.getState().asks, at)) return;
+  if (!open.has(at)) return;
   useSeeds.setState((s) => ({ asks: withAsk(s.asks, at, ask) }));
 }
 
