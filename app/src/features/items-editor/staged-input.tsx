@@ -30,7 +30,9 @@ export function StagedInput({
   note,
   labels,
 }: StagedInputProps) {
+  // biome-ignore lint/plugin: the field's Enter and blur commit the draft, and a failed commit sets the error its note line shows, so both live where the handlers do
   const [draft, setDraft] = useState(value);
+  // biome-ignore lint/plugin: set by the commit the field's own handlers run, and read by the line under it
   const [error, setError] = useState<string>();
 
   const commit = (v: string) => {

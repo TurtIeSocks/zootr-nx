@@ -29,6 +29,7 @@ export function ItemsEditor({
   onStatus,
   locks = [],
 }: ItemsEditorProps) {
+  // biome-ignore lint/plugin: a click on any tile sets it, from the columns, and the line above the grid reads it, so the two meet here
   const [error, setError] = useState<string>();
 
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
