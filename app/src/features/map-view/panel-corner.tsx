@@ -12,26 +12,27 @@ import { MapLayers } from "@/features/map-view/map-layers";
 import { MapSettings } from "@/features/map-view/map-settings";
 import { usePanel } from "@/features/map-view/panel-store";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
-import { useDevTools } from "@/stores/config";
+import { useBusy, useRun } from "@/lib/request";
 
 /** The controls over the map's top right corner. */
 export function PanelCorner() {
-  const popOut = usePanel((s) => s.popOut);
-  const devTools = useDevTools();
-
   return (
     <>
-      {popOut && <PopOutButtons />}
+      <PopOutButtons />
       <MapSettings />
       <MapLayers />
-      {devTools && <MapDevButton />}
+      <MapDevButton />
     </>
   );
 }
 
-/** Pops the map out, or the minimap over the game. */
+/** Pops the map out, or the minimap over the game, where the panel allows
+ * it. It subscribes to that. */
 function PopOutButtons() {
+  const popOut = usePanel((s) => s.popOut);
+
+  if (!popOut) return null;
+
   return (
     <>
       <PopOutButton
@@ -79,7 +80,8 @@ function PopOutTrigger({
   open,
   ...props
 }: Omit<PopOutButtonProps, "tip"> & ComponentProps<typeof Button>) {
-  const popping = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   return (
     <Button
@@ -87,10 +89,10 @@ function PopOutTrigger({
       variant="secondary"
       className="shadow-md"
       aria-label={label}
-      disabled={popping.busy}
+      disabled={busy}
       {...props}
       onClick={(e) => {
-        popping.run(open);
+        run(open);
         props.onClick?.(e);
       }}
     >

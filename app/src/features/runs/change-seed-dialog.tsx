@@ -1,17 +1,18 @@
 import { TriangleAlert } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { useId, useState } from "react";
+import { useEffect, useId } from "react";
 import type { RunRow } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { Button } from "@/components/ui/button";
+import { CloseGameNote } from "@/features/runs/close-game-note";
 import { useRunPlayed } from "@/features/runs/progress";
 import { playedFor } from "@/features/runs/row-text";
 import { SeedEntry } from "@/features/runs/seed-entry";
 import { useSeedReady } from "@/features/runs/seed-read";
-import { CLOSE_GAME } from "@/lib/config";
 import { rerollRun } from "@/stores/run-play";
 import { useSeeds, useTargetRunning } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link ChangeSeedDialog}. */
 interface ChangeSeedDialogProps {
@@ -29,13 +30,6 @@ export function ChangeSeedDialog({
   open,
   onClose,
 }: ChangeSeedDialogProps) {
-  const running = useTargetRunning(row.run.target);
-
-  const [pick, setPick] = useState<"random" | "given">("random");
-  const [text, setText] = useState("");
-
-  const started = row.state === "started";
-
   return (
     <BasicDialog
       open={open}
@@ -43,35 +37,87 @@ export function ChangeSeedDialog({
       title="Change seed"
       description={`A different seed for ${row.run.name}`}
     >
+      <ChangeSeedForm row={row} onClose={onClose} />
+    </BasicDialog>
+  );
+}
+
+/** Props for {@link ChangeSeedForm}. */
+interface ChangeSeedFormProps {
+  row: RunRow;
+  onClose: () => void;
+}
+
+/** The dialog's body. Its choice and seed start over as it opens and as
+ * it closes. */
+function ChangeSeedForm({ row, onClose }: ChangeSeedFormProps) {
+  const started = row.state === "started";
+
+  useEffect(
+    () => () => useShell.setPath("play.runs.changeSeed", undefined),
+    [],
+  );
+
+  return (
+    <>
       {started && <WipeWarning row={row} />}
-      <RadioGroup.Root
-        aria-label="New seed"
-        value={pick}
-        onValueChange={(v) => setPick(v as "random" | "given")}
-        className="flex flex-col gap-3"
-      >
-        <Pick value="random">A new random seed</Pick>
-        <Pick value="given">A share string or seed</Pick>
-      </RadioGroup.Root>
-      {pick === "given" && (
-        <SeedEntry
-          value={text}
-          onChange={setText}
-          numberNote="settings stay as they are"
-        />
-      )}
-      {running && <p className="text-[13px] text-ink-muted">{CLOSE_GAME}.</p>}
+      <SeedPick />
+      <GivenSeed />
+      <CloseGameNote target={row.run.target} />
       <CancelFooter>
         <ChangeButton
           row={row}
-          text={pick === "random" ? null : text}
           onChange={() => {
             onClose();
+            const { pick = "random", text = "" } =
+              useShell.getState().play?.runs?.changeSeed ?? {};
             void rerollRun(row.run.id, pick === "random" ? null : text.trim());
           }}
         />
       </CancelFooter>
-    </BasicDialog>
+    </>
+  );
+}
+
+/** The choice between a new random seed and one given. Subscribes to it. */
+function SeedPick() {
+  const pick = useShell((s) => s.play?.runs?.changeSeed?.pick ?? "random");
+
+  return (
+    <RadioGroup.Root
+      aria-label="New seed"
+      value={pick}
+      onValueChange={(v) =>
+        useShell.setPath("play.runs.changeSeed.pick", v as "random" | "given")
+      }
+      className="flex flex-col gap-3"
+    >
+      <Pick value="random">A new random seed</Pick>
+      <Pick value="given">A share string or seed</Pick>
+    </RadioGroup.Root>
+  );
+}
+
+/** The box for a share string or seed number, once that's the choice.
+ * Subscribes to the choice and the text. */
+function GivenSeed() {
+  const given = useShell((s) => s.play?.runs?.changeSeed?.pick === "given");
+
+  if (!given) return null;
+
+  return <GivenEntry />;
+}
+
+/** The seed entry. Subscribes to the text. */
+function GivenEntry() {
+  const text = useShell((s) => s.play?.runs?.changeSeed?.text ?? "");
+
+  return (
+    <SeedEntry
+      value={text}
+      onChange={(t) => useShell.setPath("play.runs.changeSeed.text", t)}
+      numberNote="settings stay as they are"
+    />
   );
 }
 
@@ -118,15 +164,19 @@ function WipeWarning({ row }: { row: RunRow }) {
 /** Props for {@link ChangeButton}. */
 interface ChangeButtonProps {
   row: RunRow;
-  /** The share string or seed asked for, or null for a random one. */
-  text: string | null;
   onChange: () => void;
 }
 
 /** The button that changes the seed, off while a seed is being made, the
  * game runs or the seed asked for can't be built. Subscribes to those. */
-function ChangeButton({ row, text, onChange }: ChangeButtonProps) {
+function ChangeButton({ row, onChange }: ChangeButtonProps) {
   const busy = useSeeds((s) => s.busy);
+  // The share string or seed asked for, or null for a random one.
+  const text = useShell((s) =>
+    s.play?.runs?.changeSeed?.pick === "given"
+      ? (s.play.runs.changeSeed.text ?? "")
+      : null,
+  );
 
   const ready = useSeedReady(text ?? "");
 

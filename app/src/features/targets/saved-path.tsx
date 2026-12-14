@@ -1,10 +1,11 @@
 import { Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { Field } from "@/components/field";
 import { PathInput, type PathInputProps } from "@/components/path-input";
 import { Button } from "@/components/ui/button";
 import type { AppField } from "@/lib/app-fields";
 import { useRequestState } from "@/lib/request";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link SavedPath}. */
 export interface SavedPathProps
@@ -30,7 +31,11 @@ export function SavedPath({
   status,
   ...input
 }: SavedPathProps) {
-  const [path, setPath] = useState(saved ?? "");
+  // What was typed starts again when the field goes.
+  useEffect(
+    () => () => useShell.setPath("pages.targets.gamePath", undefined),
+    [],
+  );
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -41,8 +46,8 @@ export function SavedPath({
         hint={field.description}
       >
         <div className="flex gap-2">
-          <PathInput {...input} id={field.id} value={path} onChange={setPath} />
-          <SaveButton path={path} saved={saved} save={save} saving={saving} />
+          <TypedPath {...input} id={field.id} saved={saved} />
+          <SaveButton saved={saved} save={save} saving={saving} />
         </div>
       </Field>
       {status}
@@ -50,16 +55,36 @@ export function SavedPath({
   );
 }
 
-/** Props for {@link SaveButton}. */
-interface SaveButtonProps
-  extends Pick<SavedPathProps, "saved" | "save" | "saving"> {
-  /** The path typed now. */
-  path: string;
+/** The path typed now, the saved one until something is typed. */
+const useTyped = (saved: string | null) =>
+  useShell((s) => s.pages?.targets?.gamePath ?? saved ?? "");
+
+/** Props for {@link TypedPath}. */
+interface TypedPathProps extends Omit<PathInputProps, "value" | "onChange"> {
+  saved: string | null;
 }
 
+/** The input, showing the path typed. Subscribes to it. */
+function TypedPath({ saved, ...input }: TypedPathProps) {
+  const path = useTyped(saved);
+
+  return (
+    <PathInput
+      {...input}
+      value={path}
+      onChange={(p) => useShell.setPath("pages.targets.gamePath", p)}
+    />
+  );
+}
+
+/** Props for {@link SaveButton}. */
+type SaveButtonProps = Pick<SavedPathProps, "saved" | "save" | "saving">;
+
 /** Saves the path typed, off while it's the saved one or a save runs. It
- * keeps the request itself. */
-function SaveButton({ path, saved, save, saving }: SaveButtonProps) {
+ * keeps the request itself. Subscribes to the path typed. */
+function SaveButton({ saved, save, saving }: SaveButtonProps) {
+  const path = useTyped(saved);
+
   const request = useRequestState();
 
   return (

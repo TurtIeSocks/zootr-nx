@@ -84,18 +84,69 @@ export function useRequestState({
   );
 }
 
-/** The request around a subtree. Kept apart from its provider, so the
+/** The actions of the request around a subtree. Its value keeps its
+ * identity for the provider's life. Kept apart from the provider, so the
  * provider's file exports only components and Fast Refresh keeps its
  * state. */
-export const RequestContext = createContext<RequestController | null>(null);
+export const RequestActionsContext = createContext<Pick<
+  RequestController,
+  "run" | "clear"
+> | null>(null);
 
-/** The request of the `RequestProvider` around the caller. Throws outside
- * one. */
-export function useRequest() {
-  const request = use(RequestContext);
+/** Whether the request around a subtree is running. */
+export const RequestBusyContext = createContext<boolean | null>(null);
 
-  if (!request)
-    throw new Error("useRequest has to be used within <RequestProvider>");
+/** What the request around a subtree said, held in a box so that "said
+ * nothing" is not the missing provider. */
+export const RequestSaidContext = createContext<{
+  said: Said | undefined;
+} | null>(null);
 
-  return request;
+function useActions() {
+  const actions = use(RequestActionsContext);
+
+  if (!actions)
+    throw new Error(
+      "The request hooks have to be used within <RequestProvider>",
+    );
+
+  return actions;
+}
+
+/** Runs a request in the `RequestProvider` around the caller. Never changes,
+ * so the caller doesn't redraw for the request. */
+export function useRun() {
+  return useActions().run;
+}
+
+/** Drops what the request around the caller said. Never changes. */
+export function useClearSaid() {
+  return useActions().clear;
+}
+
+/** Whether the request around the caller is running. */
+export function useBusy() {
+  const busy = use(RequestBusyContext);
+
+  if (busy === null)
+    throw new Error("useBusy has to be used within <RequestProvider>");
+
+  return busy;
+}
+
+/** What the request around the caller last said. */
+export function useSaid() {
+  const box = use(RequestSaidContext);
+
+  if (!box) throw new Error("useSaid has to be used within <RequestProvider>");
+
+  return box.said;
+}
+
+/** Why the request around the caller last failed, when it did and the
+ * request is `inline`. */
+export function useRequestError() {
+  const said = useSaid();
+
+  return said?.ok ? undefined : said?.text;
 }

@@ -6,34 +6,24 @@ import {
   ListChecks,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
 import { commands } from "@/bindings";
 import { Card } from "@/components/card";
 import { TipButton } from "@/components/tip-button";
+import { AdvancedFields } from "@/features/targets/advanced-fields";
 import { BuildNote } from "@/features/targets/build-note";
-import { TargetField } from "@/features/targets/target-field";
-import { TargetFindings } from "@/features/targets/target-findings";
+import { CardFindings } from "@/features/targets/card-findings";
+import { CheckedField } from "@/features/targets/checked-field";
 import {
-  cardFills,
   cardTarget,
-  changeCard,
   checkCard,
   removeCard,
   useCardField,
-  useCardFindings,
   useCardSaved,
 } from "@/features/targets/targets-cards";
-import {
-  ADVANCED_FIELDS,
-  type DraftField,
-  FIELDS,
-  shown,
-} from "@/features/targets/targets-draft";
+import { FIELDS } from "@/features/targets/targets-draft";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useCopied } from "@/lib/use-copied";
-import { useDevTools } from "@/stores/config";
-import { useSeeds } from "@/stores/seeds";
 
 /** Why a target that isn't saved can't be shared yet. */
 const UNSAVED = "Save this target to share it";
@@ -51,24 +41,9 @@ interface TargetCardProps {
 export function TargetCard({ cardKey }: TargetCardProps) {
   const typed = useCardField(cardKey, "name");
   const release = useCardField(cardKey, "release");
-  const findings = useCardFindings(cardKey);
-  const saved = useCardSaved(cardKey);
-  const devTools = useDevTools();
-  const { run } = useRequest();
-
-  const advanced = shown(ADVANCED_FIELDS, devTools);
-
-  // Read once, so clearing the fields doesn't close the section on them.
-  const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
+  const run = useRun();
 
   const name = typed.trim();
-
-  const appGone = useSeeds(
-    (s) => s.status.targets.find((t) => t.name === name)?.app === false,
-  );
-  const dirGone = useSeeds(
-    (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
-  );
 
   const title = typed || "New Target";
 
@@ -76,17 +51,6 @@ export function TargetCard({ cardKey }: TargetCardProps) {
     run(async () =>
       checkCard(cardKey, await call(commands.checkTarget(cardTarget(cardKey)))),
     );
-  const download = () =>
-    run(async () => {
-      const file = await pickFile({
-        defaultPath: `${name}.json`,
-        filters: [{ name: "Target", extensions: ["json"] }],
-      });
-      if (file) await call(commands.saveTarget(name, file));
-    });
-  const fieldRow = (field: DraftField, warn?: string) => (
-    <CardField key={field.key} cardKey={cardKey} field={field} warn={warn} />
-  );
 
   return (
     <Card
@@ -102,15 +66,7 @@ export function TargetCard({ cardKey }: TargetCardProps) {
             <ListChecks />
           </TipButton>
           <CopyButton cardKey={cardKey} />
-          <TipButton
-            label={`Download ${title}`}
-            tip={saved ? "Save this target to a file to share" : UNSAVED}
-            variant="ghost"
-            disabled={!saved}
-            onClick={download}
-          >
-            <Download />
-          </TipButton>
+          <DownloadButton cardKey={cardKey} />
           <TipButton
             label={`Remove ${title}`}
             tip="Remove this target"
@@ -124,54 +80,13 @@ export function TargetCard({ cardKey }: TargetCardProps) {
     >
       <div className="grid gap-4 px-4 pt-2 pb-4">
         <BuildNote name={name} />
-        {findings && <TargetFindings findings={findings} />}
-        {FIELDS.map((field) =>
-          fieldRow(
-            field,
-            saved ? missing(field.key, appGone, dirGone) : undefined,
-          ),
-        )}
-        <details className="text-[13px]" open={advancedOpen}>
-          <summary className="cursor-pointer text-ink-muted">Advanced</summary>
-          <div className="grid gap-4 pt-3">
-            {advanced.map((field) => fieldRow(field))}
-          </div>
-        </details>
+        <CardFindings cardKey={cardKey} />
+        {FIELDS.map((field) => (
+          <CheckedField key={field.key} cardKey={cardKey} field={field} />
+        ))}
+        <AdvancedFields cardKey={cardKey} />
       </div>
     </Card>
-  );
-}
-
-/** What a saved target's `key` field names that status didn't find, if
- * anything. */
-function missing(key: string, appGone: boolean, dirGone: boolean) {
-  if (key === "app" && appGone) return "App not found";
-  if (key === "mod_dir" && dirGone) return "Mod folder not found";
-  return undefined;
-}
-
-/** Props for {@link CardField}. */
-interface CardFieldProps {
-  cardKey: string;
-  field: DraftField;
-  /** Replaces the hint while set. */
-  warn?: string;
-}
-
-/** A card's field, bound to its value in the store: the generic
- * {@link TargetField} drawn by what it holds alone, so a keystroke draws
- * this field and no other. */
-function CardField({ cardKey, field, warn }: CardFieldProps) {
-  const value = useCardField(cardKey, field.key);
-
-  return (
-    <TargetField
-      id={`${cardKey}-${field.key}`}
-      field={field}
-      value={value}
-      warn={warn}
-      onChange={(next) => changeCard(cardKey, { [field.key]: next })}
-    />
   );
 }
 
@@ -181,7 +96,7 @@ function CardField({ cardKey, field, warn }: CardFieldProps) {
 function CopyButton({ cardKey }: TargetCardProps) {
   const typed = useCardField(cardKey, "name");
   const saved = useCardSaved(cardKey);
-  const { run } = useRequest();
+  const run = useRun();
   const { copied, flash } = useCopied();
 
   const name = typed.trim();
@@ -202,6 +117,36 @@ function CopyButton({ cardKey }: TargetCardProps) {
       onClick={copy}
     >
       {copied ? <Check /> : <ClipboardCopy />}
+    </TipButton>
+  );
+}
+
+/** A card's Download: saves the saved target to a file to share. It
+ * subscribes to the card's name and whether it's saved. */
+function DownloadButton({ cardKey }: TargetCardProps) {
+  const typed = useCardField(cardKey, "name");
+  const saved = useCardSaved(cardKey);
+  const run = useRun();
+
+  const name = typed.trim();
+  const download = () =>
+    run(async () => {
+      const file = await pickFile({
+        defaultPath: `${name}.json`,
+        filters: [{ name: "Target", extensions: ["json"] }],
+      });
+      if (file) await call(commands.saveTarget(name, file));
+    });
+
+  return (
+    <TipButton
+      label={`Download ${typed || "New Target"}`}
+      tip={saved ? "Save this target to a file to share" : UNSAVED}
+      variant="ghost"
+      disabled={!saved}
+      onClick={download}
+    >
+      <Download />
     </TipButton>
   );
 }

@@ -17,7 +17,7 @@ import {
 } from "@/features/check-info";
 import { nearText, useNearby } from "@/lib/checks/nearby";
 import { isDone, nameOf } from "@/lib/checks/rows";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { rowId } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
@@ -149,7 +149,7 @@ function NearBadge({ hash }: { hash: string }) {
  * button that marks it got by hand, or clears that, through the row's
  * request. */
 function GotToggle({ row }: RowProps) {
-  const marking = useRequest();
+  const run = useRun();
 
   if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
 
@@ -163,7 +163,7 @@ function GotToggle({ row }: RowProps) {
         aria-label={`Got ${nameOf(row)}`}
         aria-pressed={got}
         onClick={() =>
-          marking.run(() => mark(row.spot.hash, got ? null : { kind: "Got" }))
+          run(() => mark(row.spot.hash, got ? null : { kind: "Got" }))
         }
       >
         <StatusIcon row={row} />

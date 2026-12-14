@@ -40,7 +40,7 @@ export function RunSettings({ row }: { row: RunRow }) {
         </DropdownMenu>
         <SaveFavorite />
       </div>
-      <BuildOverview row={row} />
+      <BuildOverview row={row} spot="settings" />
     </section>
   );
 }
@@ -57,15 +57,18 @@ function SettingsSource() {
   );
 }
 
-/** The favorites and built-ins a click loads into the run. Subscribes to
- * both lists. */
-function FavoriteItems() {
-  const mine = useConfig((s) => s.config.favorites);
-  const builtIns = useConfig((s) => s.builtIns);
-
+/** Loads `source` into the run. */
+function useLoad() {
   const scope = useScope();
 
-  const load = (source: Source) => void takeDraft(scope, source);
+  return (source: Source) => void takeDraft(scope, source);
+}
+
+/** The favorites and built-ins a click loads into the run. */
+function FavoriteItems() {
+  const mine = useConfig((s) => s.config.favorites);
+
+  const load = useLoad();
 
   return (
     <>
@@ -77,17 +80,29 @@ function FavoriteItems() {
           {f.name}
         </DropdownMenuItem>
       ))}
-      {builtIns.length > 0 && (
-        <>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel>Built in</DropdownMenuLabel>
-          {builtIns.map((b) => (
-            <DropdownMenuItem key={b.id} onSelect={() => load(b)}>
-              {b.name}
-            </DropdownMenuItem>
-          ))}
-        </>
-      )}
+      <BuiltInItems />
+    </>
+  );
+}
+
+/** The built-in sources, under a label of their own. Absent while there
+ * are none. Subscribes to the list. */
+function BuiltInItems() {
+  const builtIns = useConfig((s) => s.builtIns);
+
+  const load = useLoad();
+
+  if (builtIns.length === 0) return null;
+
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel>Built in</DropdownMenuLabel>
+      {builtIns.map((b) => (
+        <DropdownMenuItem key={b.id} onSelect={() => load(b)}>
+          {b.name}
+        </DropdownMenuItem>
+      ))}
     </>
   );
 }

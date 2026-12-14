@@ -10,7 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { mark, useLive } from "@/stores/live";
 
@@ -73,12 +73,11 @@ interface MarkFormProps {
 /** The marker's text. Enter adds it; blank marks it "Mark". It mounts with
  * the popover, so each opening starts empty. */
 function MarkForm({ onDone }: MarkFormProps) {
-  const { run } = useRequest();
+  const run = useRun();
 
-  const [what, setWhat] = useState("");
-
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const what = String(new FormData(e.currentTarget).get("what"));
     run(async () => {
       await mark(what);
       onDone();
@@ -89,11 +88,10 @@ function MarkForm({ onDone }: MarkFormProps) {
     <form onSubmit={submit}>
       <Input
         autoFocus
+        name="what"
         aria-label="What happened?"
         placeholder="What happened?"
         className="h-7"
-        value={what}
-        onChange={(e) => setWhat(e.target.value)}
       />
       <RequestError className="mt-1" />
     </form>

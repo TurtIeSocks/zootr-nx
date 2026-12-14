@@ -19,33 +19,58 @@ interface SetupProps {
 /** A setup: its met goals of all, name and Apply Now, then its goals as
  * the game holds them and what to expect. */
 export function Setup({ name }: SetupProps) {
-  const expect = useDev((s) => s.tests.setups[name]?.expect);
-
-  const goals = useGoals(name);
-
   return (
     <li className="p-3">
       <div className="flex items-center gap-2">
-        <Tally goals={goals} />
+        <SetupTally name={name} />
         <span className="min-w-0 flex-1 truncate font-medium text-[13.5px]">
           {name}
         </span>
         <ApplyNow name={name} />
       </div>
-      {(goals.length > 0 || expect) && (
-        <ul className="mt-2 flex flex-col gap-1 text-xs">
-          {goals.map((g) => (
-            <GoalLine key={g.name} goal={g} setup={name} />
-          ))}
-          {expect && <li className="mt-0.5 text-ink-muted">{expect}</li>}
-        </ul>
-      )}
-      {goals.length === 0 && !expect && (
-        <p className="mt-1.5 text-ink-faint text-xs">
-          No goals. Applies the spawn and items only
-        </p>
-      )}
+      <GoalList name={name} />
+      <NoGoals name={name} />
     </li>
+  );
+}
+
+/** The setup's met goals of all. */
+function SetupTally({ name }: SetupProps) {
+  const goals = useGoals(name);
+
+  return <Tally goals={goals} />;
+}
+
+/** The setup's goals and what to expect, when it has either. */
+function GoalList({ name }: SetupProps) {
+  const expect = useDev((s) => s.tests.setups[name]?.expect);
+
+  const goals = useGoals(name);
+
+  if (goals.length === 0 && !expect) return null;
+
+  return (
+    <ul className="mt-2 flex flex-col gap-1 text-xs">
+      {goals.map((g) => (
+        <GoalLine key={g.name} goal={g} setup={name} />
+      ))}
+      {expect && <li className="mt-0.5 text-ink-muted">{expect}</li>}
+    </ul>
+  );
+}
+
+/** The note for a setup with neither goals nor an expectation. */
+function NoGoals({ name }: SetupProps) {
+  const expect = useDev((s) => s.tests.setups[name]?.expect);
+
+  const goals = useGoals(name);
+
+  if (goals.length > 0 || expect) return null;
+
+  return (
+    <p className="mt-1.5 text-ink-faint text-xs">
+      No goals. Applies the spawn and items only
+    </p>
   );
 }
 
@@ -107,7 +132,16 @@ function GoalLine({ goal, setup }: { goal: Goal; setup: string }) {
       )}
     >
       <GoalMark goal={goal} setup={setup} />
-      <GoalText goal={goal} setup={setup} />
+      <span className="min-w-0 break-all">
+        {goal.name}={goal.want}
+        {(goal.error ?? goal.now) !== null && !goal.met && (
+          <span className="text-ink-faint">
+            {" "}
+            ({goal.error ?? `now ${goal.now}`})
+          </span>
+        )}
+        <HeldBefore goal={goal} setup={setup} />
+      </span>
     </li>
   );
 }
@@ -137,25 +171,14 @@ function GoalMark({ goal, setup }: { goal: Goal; setup: string }) {
   );
 }
 
-/** What the game holds for a goal, and whether it held before Apply.
- * Subscribes to whether the setup held the goal before. */
-function GoalText({ goal, setup }: { goal: Goal; setup: string }) {
+/** Says a goal held before Apply. Subscribes to whether the setup held the
+ * goal before. */
+function HeldBefore({ goal, setup }: { goal: Goal; setup: string }) {
   const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
 
-  const early = goal.met && held;
+  if (!goal.met || !held) return null;
 
-  return (
-    <span className="min-w-0 break-all">
-      {goal.name}={goal.want}
-      {(goal.error ?? goal.now) !== null && !goal.met && (
-        <span className="text-ink-faint">
-          {" "}
-          ({goal.error ?? `now ${goal.now}`})
-        </span>
-      )}
-      {early && <span className="text-ink-faint"> (held before Apply)</span>}
-    </span>
-  );
+  return <span className="text-ink-faint"> (held before Apply)</span>;
 }
 
 /** A goal line before the game has answered for it. */

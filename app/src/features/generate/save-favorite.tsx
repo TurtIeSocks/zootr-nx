@@ -1,19 +1,26 @@
 import { BookmarkPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import { GhostButton } from "@/components/buttons/ghost";
-import { FavoriteDialog } from "@/features/generate/favorite-dialog";
+import { SaveFavoriteDialog } from "@/features/generate/save-favorite-dialog";
+import { useShell } from "@/stores/shell";
 
 /** Saves the run's settings, pins, colors and music as a favorite. */
 export function SaveFavorite() {
-  const [naming, setNaming] = useState(false);
+  // The dialog closes with the button.
+  useEffect(
+    () => () => useShell.setPath("play.generate.favorite", undefined),
+    [],
+  );
 
   return (
     <>
-      <GhostButton onClick={() => setNaming(true)}>
+      <GhostButton
+        onClick={() => useShell.setPath("play.generate.favorite", true)}
+      >
         <BookmarkPlus />
         Save as favorite
       </GhostButton>
-      <FavoriteDialog open={naming} onClose={() => setNaming(false)} />
+      <SaveFavoriteDialog />
     </>
   );
 }

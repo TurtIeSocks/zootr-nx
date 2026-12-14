@@ -18,7 +18,7 @@ import {
   useTargetsEdited,
 } from "@/features/targets/targets-cards";
 import { VariablesCard } from "@/features/targets/variables-card";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRequestError, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 
 /** The apps that run the game, edited together and saved at once. The
@@ -82,7 +82,9 @@ function SaveNotes() {
 function TargetsBar() {
   const edited = useTargetsEdited();
   const invalid = useInvalid();
-  const { busy, error, run } = useRequest();
+  const busy = useBusy();
+  const error = useRequestError();
+  const run = useRun();
 
   if (!edited) return null;
 

@@ -2,7 +2,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { use } from "react";
 import { commands, type Overlay } from "@/bindings";
 import { call } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useScope } from "@/lib/scope";
 import { ListingsContext } from "@/routes/settings/listings-context";
 import { ModCard } from "@/routes/settings/mod-card";
@@ -21,7 +21,7 @@ interface ModRowProps {
  * folders' listings. */
 export function ModRow({ at }: ModRowProps) {
   const mods = useMods();
-  const { run } = useRequest();
+  const run = useRun();
   const scope = useScope();
   const change = useChangeMods();
   const { listed, shared } = use(ListingsContext);

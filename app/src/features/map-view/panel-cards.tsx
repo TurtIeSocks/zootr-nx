@@ -14,15 +14,13 @@ type Box = React.RefObject<HTMLElement | null>;
 
 /** The picked check's or stone's card, and the hovered one's, each beside
  * its mark. On the minimap the card opens in its drawer, beside it: here
- * it would be clipped by the map and cover it. It subscribes to whether
- * this is the minimap. */
+ * it would be clipped by the map and cover it. */
 export function PanelCards({ box }: { box: Box }) {
-  const bare = usePanel((s) => s.bare);
-
   return (
     <>
       <HoveredCards box={box} />
-      {bare ? <MinimapDrawer /> : <PickedCards box={box} />}
+      <MinimapDrawer />
+      <PickedCards box={box} />
     </>
   );
 }
@@ -30,12 +28,14 @@ export function PanelCards({ box }: { box: Box }) {
 /** The Checks tab's pick closes. */
 const unpick = () => useChecks.setPath("picked", null);
 
-/** The picked mark's card, beside it, once there's a pick. It subscribes
- * to the pick. */
+/** The picked mark's card, beside it, once there's a pick, and not on the
+ * minimap. It subscribes to the pick and the minimap. */
 function PickedCards({ box }: { box: Box }) {
   const picked = useChecks((s) => s.picked);
 
-  if (!picked) return null;
+  const bare = usePanel((s) => s.bare);
+
+  if (bare || !picked) return null;
 
   return (
     <>
@@ -77,9 +77,19 @@ function HoveredCards({ box }: { box: Box }) {
 }
 
 /** Keeps the minimap's drawer showing the hovered card's check or, with
- * none, the picked one's. It subscribes to the hover, the pick and
- * whether the minimap's being arranged. */
+ * none, the picked one's, on the minimap only. It subscribes to the
+ * minimap. */
 function MinimapDrawer() {
+  const bare = usePanel((s) => s.bare);
+
+  if (!bare) return null;
+
+  return <DrawerFeed />;
+}
+
+/** The drawer's feed. It subscribes to the hover, the pick and whether the
+ * minimap's being arranged. */
+function DrawerFeed() {
   const picked = useChecks((s) => s.picked);
 
   const store = usePanelStore();

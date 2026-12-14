@@ -12,17 +12,59 @@ import { call, message } from "@/lib/api";
 import { fileName } from "@/lib/mods";
 import { AP_GUIDE_URL, apworldUrl } from "@/lib/release";
 import { useCopied } from "@/lib/use-copied";
+import { ApworldError } from "@/routes/play/apworld-error";
 import { replaceSlotFile } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
+import { useShell } from "@/stores/shell";
 import { useUpdate } from "@/stores/update";
 
 /** The slot of an Archipelago run that hasn't started: the `.apznx` it
  * builds from, which a drop or Browse replaces, and its steps below. */
 export function SlotCard({ row }: { row: RunRow }) {
+  // The apworld's error goes with the card.
+  useEffect(
+    () => () => useShell.setPath("play.play.apworldError", undefined),
+    [],
+  );
+
+  return (
+    <section className="rounded-lg border border-line bg-surface shadow-xs">
+      <CardHeader
+        title="Slot"
+        help="ap-slot"
+        action={
+          <span className="flex items-center gap-2 text-ink-faint text-xs">
+            For hosts:
+            <SaveApworld />
+          </span>
+        }
+      />
+      <div className="flex flex-col gap-3 px-4 pb-4">
+        <SlotDrop row={row} />
+        <GenerateSteps ap run={row.run.id} />
+        <p className="text-[12.5px] text-ink-muted leading-[17px]">
+          Your host sends your .apznx and the room's server.{" "}
+          <button
+            type="button"
+            className={linkClass}
+            onClick={() => void openUrl(AP_GUIDE_URL)}
+          >
+            Setup Guide
+          </button>
+        </p>
+        <ApworldError />
+      </div>
+    </section>
+  );
+}
+
+/** The slot's drop zone and what came of the last file given it: a turned
+ * away drop's reason, and why a file couldn't replace the slot. Subscribes
+ * to whether a seed is being made, which turns drops away. */
+function SlotDrop({ row }: { row: RunRow }) {
   const busy = useSeeds((s) => s.busy);
 
   const [error, setError] = useState<string>();
-  const [apworldError, setApworldError] = useState<string>();
   // A drop turned away shows its reason while it still holds.
   const [refused, setRefused] = useState(false);
 
@@ -48,64 +90,40 @@ export function SlotCard({ row }: { row: RunRow }) {
   };
 
   return (
-    <section className="rounded-lg border border-line bg-surface shadow-xs">
-      <CardHeader
-        title="Slot"
-        help="ap-slot"
-        action={
-          <span className="flex items-center gap-2 text-ink-faint text-xs">
-            For hosts:
-            <SaveApworld onError={setApworldError} />
-          </span>
-        }
-      />
-      <div className="flex flex-col gap-3 px-4 pb-4">
-        <DropZone onDrop={open}>
-          <span className="grid size-10 place-items-center rounded-md bg-surface text-ink-muted shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] [&_svg]:size-5">
-            <FileUp />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-medium text-sm">
-              {file ? fileName(file) : "Drop a slot's .apznx here"}
-            </p>
-            <p className="mt-0.5 text-[12.5px] text-ink-muted leading-[17px]">
-              {file
-                ? "Drop another .apznx here to replace it. "
-                : `${row.run.name}'s slot file wasn't kept. `}
-              It brings its own settings.
-              {slot && ` Installed now: ${slot}.`}
-            </p>
-          </div>
-          <TipButton
-            label="Browse…"
-            tip={why || "Pick your slot's .apznx"}
-            variant="secondary"
-            size="default"
-            disabled={!!why}
-            onClick={browse}
-          >
-            <FolderOpen />
-            Browse…
-          </TipButton>
-        </DropZone>
-        {refused && why && (
-          <InlineError error={`The file wasn't opened. ${why}`} />
-        )}
-        <InlineError error={error} />
-        <GenerateSteps ap run={row.run.id} />
-        <p className="text-[12.5px] text-ink-muted leading-[17px]">
-          Your host sends your .apznx and the room's server.{" "}
-          <button
-            type="button"
-            className={linkClass}
-            onClick={() => void openUrl(AP_GUIDE_URL)}
-          >
-            Setup Guide
-          </button>
-        </p>
-        <InlineError error={apworldError} />
-      </div>
-    </section>
+    <>
+      <DropZone onDrop={open}>
+        <span className="grid size-10 place-items-center rounded-md bg-surface text-ink-muted shadow-[var(--shadow-xs),0_0_0_1px_var(--line)] [&_svg]:size-5">
+          <FileUp />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium text-sm">
+            {file ? fileName(file) : "Drop a slot's .apznx here"}
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-ink-muted leading-[17px]">
+            {file
+              ? "Drop another .apznx here to replace it. "
+              : `${row.run.name}'s slot file wasn't kept. `}
+            It brings its own settings.
+            {slot && ` Installed now: ${slot}.`}
+          </p>
+        </div>
+        <TipButton
+          label="Browse…"
+          tip={why || "Pick your slot's .apznx"}
+          variant="secondary"
+          size="default"
+          disabled={!!why}
+          onClick={browse}
+        >
+          <FolderOpen />
+          Browse…
+        </TipButton>
+      </DropZone>
+      {refused && why && (
+        <InlineError error={`The file wasn't opened. ${why}`} />
+      )}
+      <InlineError error={error} />
+    </>
   );
 }
 
@@ -134,11 +152,7 @@ function DropZone({ onDrop, children }: DropZoneProps) {
 /** The Slot header's corner button: the host's apworld, which only a host
  * needs. A release build saves its own copy, so it always matches the app. A
  * build without one links the release's. Subscribes to the app's version. */
-function SaveApworld({
-  onError,
-}: {
-  onError: (error: string | undefined) => void;
-}) {
+function SaveApworld() {
   const version = useUpdate((s) => s.current);
 
   const { copied, flash } = useCopied();
@@ -160,10 +174,10 @@ function SaveApworld({
     if (!path) return;
     try {
       await call(commands.saveApworld(path));
-      onError(undefined);
+      useShell.setPath("play.play.apworldError", undefined);
       flash("apworld");
     } catch (e) {
-      onError(message(e));
+      useShell.setPath("play.play.apworldError", message(e));
     }
   };
 

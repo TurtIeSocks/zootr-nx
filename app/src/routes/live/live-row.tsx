@@ -4,7 +4,7 @@ import { PICKED } from "@/components/log-view/line";
 import { useLine } from "@/components/log-view/use-selection";
 import { Tip } from "@/components/tip";
 import { ARROW, clock, lineOf, type Row, unnamed } from "@/lib/live/rows";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { useCopied } from "@/lib/use-copied";
 import { cn } from "@/lib/utils";
 import { LabelInput } from "@/routes/live/label-input";
@@ -33,8 +33,6 @@ export const LiveRow = memo(function LiveRow({ row }: LiveRowProps) {
   const { selected, pointer } = useLine(row.id);
   const fresh = useFresh(row.id);
 
-  const [editing, setEditing] = useState(false);
-
   const c = row.change;
 
   return (
@@ -50,29 +48,43 @@ export const LiveRow = memo(function LiveRow({ row }: LiveRowProps) {
       )}
     >
       <span className="text-ink-faint tabular-nums">{clock(row.at)}</span>
-      {editing ? (
-        <LabelInput change={c} onDone={() => setEditing(false)} />
-      ) : unnamed(c) ? (
-        <Tip tip="Rename this value">
-          <button
-            type="button"
-            className="cursor-pointer truncate text-left text-ink-muted hover:underline"
-            onClick={() => setEditing(true)}
-          >
-            <RowName row={row} />
-          </button>
-        </Tip>
-      ) : (
-        <span className="truncate">
-          <RowName row={row} />
-        </span>
-      )}
+      <NameCell row={row} />
       <span className="text-ink-faint">{c.kind}</span>
       <ChangeText change={c.change} count={row.count} />
       <RowActions row={row} />
     </div>
   );
 }, sameRow);
+
+/** Props for {@link NameCell}. */
+interface NameCellProps {
+  row: Row;
+}
+
+/** The value's name. An unnamed one opens a label editor. */
+function NameCell({ row }: NameCellProps) {
+  const [editing, setEditing] = useState(false);
+
+  const c = row.change;
+
+  return editing ? (
+    <LabelInput change={c} onDone={() => setEditing(false)} />
+  ) : unnamed(c) ? (
+    <Tip tip="Rename this value">
+      <button
+        type="button"
+        className="cursor-pointer truncate text-left text-ink-muted hover:underline"
+        onClick={() => setEditing(true)}
+      >
+        <RowName row={row} />
+      </button>
+    </Tip>
+  ) : (
+    <span className="truncate">
+      <RowName row={row} />
+    </span>
+  );
+}
 
 /** Props for {@link ChangeText}. */
 interface ChangeTextProps {
@@ -120,22 +132,34 @@ interface RowActionsProps {
 /** A row's buttons, over the trailing edge while it's hovered or focused.
  * Mute only while recording, since it asks the session. */
 function RowActions({ row }: RowActionsProps) {
-  const state = useLive((s) => s.status.state);
-
-  const { run } = useRequest();
-
   return (
     <span className="absolute inset-y-0 right-2 flex items-center gap-0.5 bg-surface-hover pl-2 group-data-selected/row:bg-primary-soft opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/row:opacity-100">
       <CopyRowButton row={row} />
-      {state === "Recording" && (
-        <RowButton
-          label="Mute this value"
-          onClick={() => run(() => mute(row.change.hash))}
-        >
-          <VolumeX />
-        </RowButton>
-      )}
+      <MuteButton row={row} />
     </span>
+  );
+}
+
+/** Props for {@link MuteButton}. */
+interface MuteButtonProps {
+  row: Row;
+}
+
+/** Mutes the value, only while recording. */
+function MuteButton({ row }: MuteButtonProps) {
+  const state = useLive((s) => s.status.state);
+
+  const run = useRun();
+
+  if (state !== "Recording") return null;
+
+  return (
+    <RowButton
+      label="Mute this value"
+      onClick={() => run(() => mute(row.change.hash))}
+    >
+      <VolumeX />
+    </RowButton>
   );
 }
 

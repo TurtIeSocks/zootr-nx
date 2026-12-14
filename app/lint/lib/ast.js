@@ -305,6 +305,8 @@ export const REACT = new Set([
   "useSyncExternalStore",
   "useTransition",
 ]);
+/** React's hooks that hold a value a component draws from. */
+const STATE = new Set(["useState", "useReducer"]);
 /** Hooks whose result is what they read, passed through. */
 export const PASS = new Set(["useMemo", "useCallback"]);
 
@@ -329,10 +331,19 @@ export function hookCalls(n, out = [], top = true) {
  * subscription (a store selector, or a custom hook's result) with the names
  * it binds. `carried`: for each name, the subscriptions its value was made
  * from, and whether it's a function. `madeFrom`: the subscriptions a node's
- * names were made from. */
-export function hooksOf(fn) {
+ * names were made from. With `local`, a value from `useState` or
+ * `useReducer` is a subscription too, and `writes` maps its setter, and
+ * each name made from the setter, to the state it writes. */
+export function hooksOf(fn, local = false) {
   const carried = new Map();
+  const writes = new Map();
   const subs = [];
+  const writtenBy = (n) => {
+    const out = new Set();
+    for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
+      for (const sub of writes.get(txt(ref)) ?? []) out.add(sub);
+    return out;
+  };
   const madeFrom = (n) => {
     const out = new Set();
     for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
@@ -346,15 +357,27 @@ export function hooksOf(fn) {
       const hook = hookCall(init);
       let names = bound(kids(d)[0]);
       if (hook && !PASS.has(hook.last)) {
-        if (REACT.has(hook.last)) continue;
-        // `usePath` gives the value, then its setter.
-        if (hook.last === "usePath") names = names.slice(0, 1);
-        const sub = { node: hook.call, names, store: selectsStore(hook) };
+        const state = local && STATE.has(hook.last);
+        if (REACT.has(hook.last) && !state) continue;
+        // `usePath` and local state give the value, then its setter.
+        const setter = state ? names[1] : undefined;
+        if (hook.last === "usePath" || state) names = names.slice(0, 1);
+        const sub = {
+          node: hook.call,
+          names,
+          store: !state && selectsStore(hook),
+          state,
+        };
         subs.push(sub);
         for (const name of names)
           carried.set(name, { subs: new Set([sub]), fn: false });
+        if (setter) writes.set(setter, new Set([sub]));
       } else {
         const from = madeFrom(init);
+        const wrote = writtenBy(init);
+        for (const name of names)
+          if (wrote.size > 0) writes.set(name, wrote);
+          else writes.delete(name);
         const isFn = FN.has(init.kind) || hook?.last === "useCallback";
         for (const name of names) {
           if (from.size > 0) carried.set(name, { subs: from, fn: isFn });
@@ -363,5 +386,5 @@ export function hooksOf(fn) {
       }
     }
   }
-  return { subs, carried, madeFrom };
+  return { subs, carried, madeFrom, writes };
 }

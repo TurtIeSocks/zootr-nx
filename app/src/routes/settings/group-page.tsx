@@ -8,7 +8,7 @@ import { divided } from "@/components/styles";
 import { FirstRunBanner } from "@/features/onboarding";
 import { GROUP_HELP } from "@/lib/help-topics";
 import { ROLLED_GROUPS } from "@/lib/randomize";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import {
   apMark,
@@ -135,7 +135,7 @@ const useHeader = (defs: SettingDef[]) => ({
 /** What All and None do over a section's toggles: whether each would
  * change any, kept up to date, and the change itself, read at the click. */
 function useAllNone(defs: SettingDef[]) {
-  const { run } = useRequest();
+  const run = useRun();
   const all = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
   );
@@ -243,7 +243,7 @@ interface SettingItemProps {
 /** One setting of a checklist, reading its own state, so a change redraws
  * only the items it changes. */
 const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
-  const { run } = useRequest();
+  const run = useRun();
   const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
   const locked = useLockedBy(def) !== undefined;
   const changed = useDrifted(def.id);

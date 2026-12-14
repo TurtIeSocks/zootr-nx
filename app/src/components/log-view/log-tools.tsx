@@ -4,7 +4,7 @@ import { SearchInput } from "@/components/search-input";
 import { TipButton } from "@/components/tip-button";
 import { call } from "@/lib/api";
 import { MOD } from "@/lib/platform";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 
 /** Props for {@link GrepInput}. */
 interface GrepInputProps {
@@ -69,7 +69,7 @@ interface OpenLogButtonProps {
 
 /** Shows a log file in its folder, through the page's request. */
 export function OpenLogButton({ log, what }: OpenLogButtonProps) {
-  const { run } = useRequest();
+  const run = useRun();
 
   return (
     <TipButton

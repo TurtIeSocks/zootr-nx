@@ -7,12 +7,13 @@ import {
 } from "@testing-library/react";
 import { Box } from "lucide-react";
 import { useState } from "react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Palette } from "@/components/palette/palette";
 import type {
   PaletteGroup,
   PaletteItem,
 } from "@/components/palette/palette.types";
+import { useShell } from "@/stores/shell";
 
 /** How often the footer drew: a keystroke in the field must leave it
  * alone. */
@@ -28,6 +29,7 @@ vi.mock("@/components/palette/keys", async (original) => {
   };
 });
 
+beforeEach(() => useShell.setState({}, true));
 afterEach(cleanup);
 
 const GROUPS = [
@@ -54,6 +56,7 @@ function Harness({
 
   return (
     <Palette
+      where="find"
       label="Search"
       placeholder=""
       hint="Type something"
@@ -172,6 +175,20 @@ test("arrows move over the shown rows only; Enter runs; Esc closes", () => {
   expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ id: "b1" }));
   fireEvent.keyDown(field(), { key: "Escape" });
   expect(onClose).toHaveBeenCalled();
+});
+
+test("Enter runs the row a hover highlighted, and the next palette starts at the top", () => {
+  const onRun = vi.fn();
+  const view = render(
+    <Harness items={[item("a1", "a"), item("a2", "a")]} onRun={onRun} />,
+  );
+  fireEvent.mouseMove(screen.getByRole("button", { name: "a2" }));
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: "a2" }));
+  view.unmount();
+  render(<Harness items={[item("a1", "a"), item("a2", "a")]} onRun={onRun} />);
+  fireEvent.keyDown(field(), { key: "Enter" });
+  expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ id: "a1" }));
 });
 
 test("the arrows scroll the row they reach into view", () => {

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { WhyButton } from "@/components/why-button";
 import { GenerateSteps } from "@/features/generate";
 import { errorParts } from "@/lib/api";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import {
   rebuild,
@@ -55,8 +55,6 @@ export function BuildNote({ name }: { name: string }) {
 /** The status itself, for {@link BuildNote}, which keeps the rebuild's
  * request through the build going away and coming back. */
 function BuildDetails({ name }: { name: string }) {
-  const rebuilt = useSeeds((s) => s.rebuilt);
-
   const build = useBuild(name);
 
   if (!build) return null;
@@ -80,7 +78,7 @@ function BuildDetails({ name }: { name: string }) {
           <ErrorWords text={withHint(build.text, byHand)} />
         </Callout>
       )}
-      {rebuilt === name && <GenerateSteps />}
+      <RebuildSteps name={name} />
       <RequestError />
     </div>
   );
@@ -92,16 +90,17 @@ function BuildDetails({ name }: { name: string }) {
 function RebuildButton({ name }: { name: string }) {
   const generating = useSeeds((s) => s.generating);
 
-  const request = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const running = useTargetRunning(name);
 
   return (
     <WhyButton
       size="sm"
       variant="secondary"
-      disabled={generating || request.busy}
+      disabled={generating || busy}
       why={running && `Close ${name} first`}
-      onClick={() => request.run(() => rebuild(name))}
+      onClick={() => run(() => rebuild(name))}
     >
       <Hammer /> Rebuild
     </WhyButton>
@@ -122,4 +121,14 @@ function StopButton({ name }: { name: string }) {
       <CircleStop /> {stopping ? "Stopping" : "Stop"}
     </GhostButton>
   );
+}
+
+/** The rebuild's steps while the build is this target's. It subscribes to
+ * whose build it is. */
+function RebuildSteps({ name }: { name: string }) {
+  const rebuilt = useSeeds((s) => s.rebuilt);
+
+  if (rebuilt !== name) return null;
+
+  return <GenerateSteps />;
 }

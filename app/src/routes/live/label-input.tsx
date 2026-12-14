@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Change } from "@/bindings";
 import { RequestError } from "@/components/request-error";
 import { Input } from "@/components/ui/input";
-import { useRequest } from "@/lib/request";
+import { useRequestError, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { label } from "@/stores/live";
 
@@ -30,7 +30,8 @@ export function LabelInput({ change, onDone }: LabelInputProps) {
 /** The editor's text box. Leaving it closes the editor, unless saving
  * failed and its error is showing. */
 function LabelField({ change, onDone }: LabelInputProps) {
-  const { error, run } = useRequest();
+  const error = useRequestError();
+  const run = useRun();
 
   const [text, setText] = useState(change.label ?? "");
 

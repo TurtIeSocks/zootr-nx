@@ -31,7 +31,6 @@ const reload = () => Promise.all([loadRuns(), loadChecks(), loadItems()]);
  * for the page's progress, Checks and items, until the page closes. */
 export function SlotPicker({ row }: { row: RunRow }) {
   const [read, setRead] = useState<RunSlots>();
-  const [view, setView] = useState<number | null>(null);
 
   const id = row.run.id;
   const latest = read?.slots.find((s) => s.slot === read.latest);
@@ -63,7 +62,6 @@ export function SlotPicker({ row }: { row: RunRow }) {
     .sort((a, b) => b.saved - a.saved);
   const pick = (value: string) => {
     const slot = value === LATEST ? null : Number(value);
-    setView(slot);
     commands
       .runViewSlot(id, slot)
       .then(reload)
@@ -87,7 +85,7 @@ export function SlotPicker({ row }: { row: RunRow }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup
-          value={view === null || !viewing ? LATEST : String(view)}
+          value={viewing ? String(shown.slot) : LATEST}
           onValueChange={pick}
         >
           <DropdownMenuRadioItem value={LATEST} className="tabular-nums">

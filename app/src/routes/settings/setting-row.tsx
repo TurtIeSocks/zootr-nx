@@ -3,7 +3,7 @@ import { Fragment, memo } from "react";
 import type { SettingDef } from "@/bindings";
 import { ApBadge, Row } from "@/components/row";
 import { TipButton } from "@/components/tip-button";
-import { useRequest } from "@/lib/request";
+import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import {
   controlId,
@@ -147,7 +147,7 @@ function HeldPicks({ def }: SettingRowProps) {
 /** Puts a setting back to what drift measures from: the last seed's
  * value, or its default. Shows on hover or focus. */
 function ResetSetting({ def }: SettingRowProps) {
-  const { run } = useRequest();
+  const run = useRun();
   const base = useDriftSettings();
   const from = useDriftFrom();
 

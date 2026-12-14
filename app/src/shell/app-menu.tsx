@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Bug, ChevronDown, Code, Newspaper, SunMoon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,76 +15,101 @@ import { Item } from "@/shell/item";
 import { Restart } from "@/shell/restart";
 import { Wordmark } from "@/shell/wordmark";
 import { reportBug } from "@/stores/report";
+import { useShell } from "@/stores/shell";
 import { useUpdate } from "@/stores/update";
 
 /** The wordmark as the app's menu: updates and what's new, the theme, a
  * bug report and the source. A ready update dots it. */
 export function AppMenu() {
+  // What's new closes with the menu.
+  useEffect(
+    () => () => useShell.setPath("settings.menu.changelog", undefined),
+    [],
+  );
+
+  return (
+    <>
+      <MenuPopover />
+      <WhatsNew />
+    </>
+  );
+}
+
+/** What's new, as the menu opens it. Subscribes to whether it's open. */
+function WhatsNew() {
+  const open = useShell((s) => s.settings?.menu?.changelog ?? false);
+
+  return (
+    <Changelog
+      open={open}
+      onOpenChange={(next) => useShell.setPath("settings.menu.changelog", next)}
+    />
+  );
+}
+
+/** The wordmark button and the popover of the menu's items. */
+function MenuPopover() {
   const [open, setOpen] = useState(false);
-  const [changelog, setChangelog] = useState(false);
 
   const close = () => setOpen(false);
 
   return (
-    <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="relative inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-sm pr-1 pl-2 transition-colors duration-(--duration-fast) ease-out hover:bg-sidebar-hover data-[state=open]:bg-sidebar-hover"
-          >
-            <Wordmark />
-            <ChevronDown aria-hidden className="size-3.5 text-ink-faint" />
-            <UpdateDot />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={6} className="w-66 p-1">
-          <Head />
-          <Rule />
-          <Restart close={close} />
-          <Item
-            icon={<Newspaper aria-hidden />}
-            onClick={() => {
-              close();
-              setChangelog(true);
-            }}
-          >
-            What's new
-          </Item>
-          <CheckItem />
-          <Rule />
-          <div className="flex items-center gap-2 py-1 pr-1 pl-2 text-[13px]">
-            <SunMoon aria-hidden className="size-4 text-ink-muted" />
-            Theme
-            <div className="ml-auto">
-              <ThemeSwitch />
-            </div>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="relative inline-flex h-7 cursor-pointer items-center gap-0.5 rounded-sm pr-1 pl-2 transition-colors duration-(--duration-fast) ease-out hover:bg-sidebar-hover data-[state=open]:bg-sidebar-hover"
+        >
+          <Wordmark />
+          <ChevronDown aria-hidden className="size-3.5 text-ink-faint" />
+          <UpdateDot />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={6} className="w-66 p-1">
+        <Head />
+        <Rule />
+        <Restart close={close} />
+        <Item
+          icon={<Newspaper aria-hidden />}
+          onClick={() => {
+            close();
+            useShell.setPath("settings.menu.changelog", true);
+          }}
+        >
+          What's new
+        </Item>
+        <CheckItem />
+        <Rule />
+        <div className="flex items-center gap-2 py-1 pr-1 pl-2 text-[13px]">
+          <SunMoon aria-hidden className="size-4 text-ink-muted" />
+          Theme
+          <div className="ml-auto">
+            <ThemeSwitch />
           </div>
-          <Rule />
-          <Item
-            icon={<Bug aria-hidden />}
-            external
-            onClick={() => {
-              close();
-              reportBug();
-            }}
-          >
-            Report a bug
-          </Item>
-          <Item
-            icon={<Code aria-hidden />}
-            external
-            onClick={() => {
-              close();
-              void openUrl(`https://github.com/${RELEASES_REPO}`);
-            }}
-          >
-            Source on GitHub
-          </Item>
-        </PopoverContent>
-      </Popover>
-      <Changelog open={changelog} onOpenChange={setChangelog} />
-    </>
+        </div>
+        <Rule />
+        <Item
+          icon={<Bug aria-hidden />}
+          external
+          onClick={() => {
+            close();
+            reportBug();
+          }}
+        >
+          Report a bug
+        </Item>
+        <Item
+          icon={<Code aria-hidden />}
+          external
+          onClick={() => {
+            close();
+            void openUrl(`https://github.com/${RELEASES_REPO}`);
+          }}
+        >
+          Source on GitHub
+        </Item>
+      </PopoverContent>
+    </Popover>
   );
 }
 

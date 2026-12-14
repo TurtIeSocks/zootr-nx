@@ -17,7 +17,7 @@ import { useCopied } from "@/lib/use-copied";
 import { BuiltBy } from "@/routes/play/built-by";
 import { ExtrasBadges } from "@/routes/play/extras-badges";
 import { GenerateButton } from "@/routes/play/generate-button";
-import { HookOffNote } from "@/routes/play/hook-off-note";
+import { HookOff } from "@/routes/play/hook-off";
 import { RescueNote } from "@/routes/play/rescue-note";
 import { useRunDrift } from "@/routes/play/run-drift";
 import { RunSteps } from "@/routes/play/run-steps";
@@ -199,24 +199,18 @@ function DriftNote({ row }: { row: RunRow }) {
 function Notes({ row }: { row: RunRow }) {
   const target = row.run.target;
 
-  const found = useSeeds((s) =>
-    s.status.targets.some((t) => t.name === target),
-  );
   const foreign = useSeeds(
     (s) => s.status.targets.find((t) => t.name === target)?.foreign,
   );
   const build = useSeeds(
     (s) => s.status.targets.find((t) => t.name === target)?.build?.text,
   );
-  const hookOff = useSeeds(
-    (s) => s.status.targets.find((t) => t.name === target)?.hook_off,
-  );
 
   const texts = [...new Set([foreign, build].filter((t): t is string => !!t))];
 
   return (
     <>
-      {hookOff && found && <HookOffNote name={target} />}
+      <HookOff target={target} />
       {row.seed?.rescues.map((r) => (
         <RescueNote key={r.time} rescue={r} />
       ))}

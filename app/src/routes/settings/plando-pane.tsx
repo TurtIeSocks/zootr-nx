@@ -1,5 +1,5 @@
 import { Loader2, Map as MapIcon, Table2 } from "lucide-react";
-import { use, useMemo, useState } from "react";
+import { type ReactNode, use, useEffect, useMemo } from "react";
 import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
@@ -7,18 +7,20 @@ import { PageHeader } from "@/components/page-header";
 import { SavedSets } from "@/components/saved-sets";
 import { Button } from "@/components/ui/button";
 import { checkLabels, itemLabels, place } from "@/lib/plando";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { NeedsSetting } from "@/routes/settings/needs-setting";
 import { Placements } from "@/routes/settings/placements";
 import { PlandoItemField } from "@/routes/settings/plando-item-field";
+import { PlandoLabelsContext } from "@/routes/settings/plando-labels-context";
 import { PlandoMap } from "@/routes/settings/plando-map";
 import { PlandoOptionsContext } from "@/routes/settings/plando-options-context";
 import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
 import { usePlandoOptions } from "@/routes/settings/use-plando-options";
 import { useSettingLabel } from "@/routes/settings/use-setting-label";
 import { useDraft } from "@/stores/draft";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** The plando draft the next seed gets, and the saved plandos to load into
@@ -97,7 +99,9 @@ function PinTabs() {
           panel: (
             <>
               <div className="p-4">
-                <AddRow />
+                <PlandoLabelsProvider>
+                  <AddRow />
+                </PlandoLabelsProvider>
               </div>
               <Placements />
             </>
@@ -125,32 +129,50 @@ function PinnedMap() {
   return <PlandoMap plando={usePins()} options={options} />;
 }
 
-/** Pick a check and an item, then Pin. Pinning a check already pinned
- * replaces its item. */
-function AddRow() {
-  const { options, loading } = use(PlandoOptionsContext);
+/** Gives the add row's parts the checks and items to pick by, each under
+ * its label. Reads what the draft can pick from, so one change of it builds
+ * the maps once for the row. */
+function PlandoLabelsProvider({ children }: { children: ReactNode }) {
+  const { options } = use(PlandoOptionsContext);
+
+  const labels = useMemo(
+    () => ({
+      checks: checkLabels(options?.checks ?? []),
+      items: itemLabels(options?.items ?? []),
+    }),
+    [options],
+  );
+
+  return <PlandoLabelsContext value={labels}>{children}</PlandoLabelsContext>;
+}
+
+/** The check typed, if it names one the settings deal. */
+const pickedCheck = (checks: ReturnType<typeof checkLabels>, typed: string) =>
+  checks.get(typed.trim());
+
+/** Pins the pair typed, if it names a check and an item, and clears them.
+ * Reads them as it's called. */
+function usePin() {
   const store = useSaveDraft();
+  const { checks, items } = use(PlandoLabelsContext);
 
-  const [check, setCheck] = useState("");
-  const [item, setItem] = useState("");
-
-  const reading = loading && !options;
-
-  const checks = useMemo(() => checkLabels(options?.checks ?? []), [options]);
-
-  const picked = checks.get(check.trim());
-  const needs = picked?.needs;
-  const hash = needs ? undefined : picked?.hash;
-
-  const items = useMemo(() => itemLabels(options?.items ?? []), [options]);
-
-  const actor = items.get(item.trim())?.actor;
-  const pin = () => {
+  return () => {
+    const { check = "", item = "" } =
+      useShell.getState().settings?.plando?.add ?? {};
+    const picked = pickedCheck(checks, check);
+    const hash = picked?.needs ? undefined : picked?.hash;
+    const actor = items.get(item.trim())?.actor;
     if (!hash || !actor) return;
     void store(place(hash, actor));
-    setCheck("");
-    setItem("");
+    useShell.setPath("settings.plando.add", undefined);
   };
+}
+
+/** Pick a check and an item, then Pin. Pinning a check already pinned
+ * replaces its item. What's typed is kept in the shell store while the row
+ * is drawn. */
+function AddRow() {
+  useEffect(() => () => useShell.setPath("settings.plando.add", undefined), []);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -158,56 +180,69 @@ function AddRow() {
         Pin an Item
       </p>
       <div className="flex gap-2">
-        <CheckField
-          reading={reading}
-          checks={checks}
-          value={check}
-          onChange={setCheck}
-          onEnter={pin}
-        />
-        <PlandoItemField
-          items={items}
-          value={item}
-          onChange={setItem}
-          onEnter={pin}
-        />
-        <AddButton reading={reading} disabled={!hash || !actor} onClick={pin} />
+        <CheckField />
+        <ItemField />
+        <AddButton />
       </div>
-      {needs ? (
-        <NeedsSetting setting={needs} />
-      ) : (
-        <p className="text-ink-muted text-xs">
-          {check.trim() && !hash
-            ? "Not a check the game has. Pick one from the list"
-            : item.trim() && !actor
-              ? "Not an item the pool holds. Pick one from the list"
-              : "Checks your settings leave out say which setting deals them"}
-        </p>
-      )}
+      <AddNote />
     </div>
   );
 }
 
-/** Props for {@link CheckField}. */
-interface CheckFieldProps {
-  /** The game is still being read. */
-  reading: boolean;
-  checks: ReturnType<typeof checkLabels>;
-  value: string;
-  onChange: (v: string) => void;
-  onEnter: () => void;
+/** The item picker. Subscribes to the item typed. */
+function ItemField() {
+  const item = useShell((s) => s.settings?.plando?.add?.item ?? "");
+
+  const { items } = use(PlandoLabelsContext);
+  const pin = usePin();
+
+  return (
+    <PlandoItemField
+      items={items}
+      value={item}
+      onChange={(next) => useShell.setPath("settings.plando.add.item", next)}
+      onEnter={pin}
+    />
+  );
+}
+
+/** What's under the row: the setting a check needs, or what to fix about
+ * what's typed. Subscribes to the check and the item typed. */
+function AddNote() {
+  const check = useShell((s) => s.settings?.plando?.add?.check ?? "");
+  const item = useShell((s) => s.settings?.plando?.add?.item ?? "");
+
+  const { checks, items } = use(PlandoLabelsContext);
+
+  const picked = pickedCheck(checks, check);
+  const needs = picked?.needs;
+  const hash = needs ? undefined : picked?.hash;
+  const actor = items.get(item.trim())?.actor;
+
+  return needs ? (
+    <NeedsSetting setting={needs} />
+  ) : (
+    <p className="text-ink-muted text-xs">
+      {check.trim() && !hash
+        ? "Not a check the game has. Pick one from the list"
+        : item.trim() && !actor
+          ? "Not an item the pool holds. Pick one from the list"
+          : "Checks your settings leave out say which setting deals them"}
+    </p>
+  );
 }
 
 /** The check picker: a check the settings leave out says which setting
- * deals it. Subscribes to the settings' labels. */
-function CheckField({
-  reading,
-  checks,
-  value,
-  onChange,
-  onEnter,
-}: CheckFieldProps) {
+ * deals it. Subscribes to the check typed and to the settings' labels. */
+function CheckField() {
+  const value = useShell((s) => s.settings?.plando?.add?.check ?? "");
+
+  const { options, loading } = use(PlandoOptionsContext);
   const label = useSettingLabel();
+  const { checks } = use(PlandoLabelsContext);
+  const pin = usePin();
+
+  const reading = loading && !options;
 
   return (
     <NameField
@@ -215,8 +250,8 @@ function CheckField({
       placeholder={reading ? "Reading the game…" : "Check"}
       names={[...checks.keys()]}
       value={value}
-      onChange={onChange}
-      onEnter={onEnter}
+      onChange={(next) => useShell.setPath("settings.plando.add.check", next)}
+      onEnter={pin}
       note={(n) => {
         const off = checks.get(n)?.needs;
         return off ? `needs ${label(off)}` : undefined;
@@ -225,20 +260,25 @@ function CheckField({
   );
 }
 
-/** Props for {@link AddButton}. */
-interface AddButtonProps {
-  reading: boolean;
-  /** There's nothing to pin yet. */
-  disabled: boolean;
-  onClick: () => void;
-}
+/** Pins the pair typed, once it names a check the settings deal and an
+ * item. Subscribes to what's typed and to the request, which holds it off. */
+function AddButton() {
+  const { checks, items } = use(PlandoLabelsContext);
 
-/** Pins the pair picked. Subscribes to the request, which holds it off. */
-function AddButton({ reading, disabled, onClick }: AddButtonProps) {
-  const { busy } = useRequest();
+  const disabled = useShell((s) => {
+    const { check = "", item = "" } = s.settings?.plando?.add ?? {};
+    const picked = pickedCheck(checks, check);
+    return !!picked?.needs || !picked?.hash || !items.get(item.trim())?.actor;
+  });
+
+  const { options, loading } = use(PlandoOptionsContext);
+  const busy = useBusy();
+  const pin = usePin();
+
+  const reading = loading && !options;
 
   return (
-    <Button variant="secondary" disabled={busy || disabled} onClick={onClick}>
+    <Button variant="secondary" disabled={busy || disabled} onClick={pin}>
       {reading && <Loader2 className="animate-spin" />}
       Pin
     </Button>

@@ -11,8 +11,7 @@ import {
   TriangleAlert,
   WifiOff,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { InlineError } from "@/components/callout";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CardHeader, CardNote } from "@/components/card";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
@@ -28,7 +27,9 @@ import {
   type LogFilter,
   SENT,
 } from "@/routes/play/ap-lines";
+import { LogError } from "@/routes/play/log-error";
 import { type ApLine, useAp } from "@/stores/ap";
+import { useShell } from "@/stores/shell";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -74,10 +75,15 @@ export function ApLog() {
   const list = useRef<HTMLOListElement>(null);
 
   const [filter, setFilter] = useState<LogFilter>("all");
-  const [error, setError] = useState<string>();
   const [following, setFollowing] = useState(true);
 
   const shown = lines.filter((l) => keeps(filter, kindOf(l.text)));
+
+  // The error goes with the log.
+  useEffect(
+    () => () => useShell.setPath("play.play.apLogError", undefined),
+    [],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows each new line
   useLayoutEffect(() => {
@@ -97,11 +103,11 @@ export function ApLog() {
               value={filter}
               onValueChange={setFilter}
             />
-            <CopyLog onError={setError} />
+            <CopyLog />
           </div>
         }
       />
-      <InlineError className="px-4 pb-2" error={error} />
+      <LogError />
       {shown.length ? (
         <div className="relative">
           <ol
@@ -146,11 +152,7 @@ export function ApLog() {
 
 /** The button that copies the whole log. Subscribes to whether the log is
  * empty. */
-function CopyLog({
-  onError,
-}: {
-  onError: (error: string | undefined) => void;
-}) {
+function CopyLog() {
   const empty = useAp((s) => !s.lines.length);
 
   const { copied, flash } = useCopied();
@@ -162,10 +164,10 @@ function CopyLog({
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      onError(undefined);
+      useShell.setPath("play.play.apLogError", undefined);
       flash("log");
     } catch (e) {
-      onError(message(e));
+      useShell.setPath("play.play.apLogError", message(e));
     }
   };
 

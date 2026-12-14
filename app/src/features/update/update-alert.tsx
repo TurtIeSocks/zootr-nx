@@ -23,37 +23,50 @@ export function UpdateAlert() {
   return latest && <UpdateLine latest={latest} />;
 }
 
-/** The line itself, once there is a release to say. Holds the popover's
- * open state and asks the updater about the release. */
+/** The line itself, once there is a release to say. Asks the updater about
+ * the release. */
 function UpdateLine({ latest }: { latest: Release }) {
   useOffer(latest.version);
-
-  const [open, setOpen] = useState(false);
 
   return (
     <div className="flex items-center gap-2 rounded-md bg-primary-soft py-2 pr-2 pl-2.5 text-[12.5px] text-primary-ink">
       <CircleArrowUp aria-hidden className="size-3.5 shrink-0" />
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="min-w-0 flex-1 cursor-pointer truncate text-left"
-          >
-            <b className="font-semibold">v{latest.version}</b> <ReadyWord />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent side="right" align="end" className="w-96 p-0">
-          <ReleaseCard
-            release={latest}
-            onSkip={() => {
-              skip(latest.version);
-              setOpen(false);
-            }}
-          />
-        </PopoverContent>
-      </Popover>
+      <ReleasePopover latest={latest} />
       <RestartButton />
     </div>
+  );
+}
+
+/** Props for {@link ReleasePopover}. */
+interface ReleasePopoverProps {
+  latest: Release;
+}
+
+/** The release's version, which opens its card in a popover. Holds the
+ * popover's open state. */
+function ReleasePopover({ latest }: ReleasePopoverProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="min-w-0 flex-1 cursor-pointer truncate text-left"
+        >
+          <b className="font-semibold">v{latest.version}</b> <ReadyWord />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="right" align="end" className="w-96 p-0">
+        <ReleaseCard
+          release={latest}
+          onSkip={() => {
+            skip(latest.version);
+            setOpen(false);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
   );
 }
 

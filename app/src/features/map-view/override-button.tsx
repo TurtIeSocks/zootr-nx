@@ -1,7 +1,7 @@
 import { FilePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePanelStore } from "@/features/map-view/panel-store";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 
 /** Props for {@link OverrideButton}. */
 interface OverrideButtonProps {
@@ -15,7 +15,8 @@ interface OverrideButtonProps {
  * opens it in the editor, then reads the logic again. It subscribes to the
  * request around it. */
 export function OverrideButton({ what, write }: OverrideButtonProps) {
-  const request = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const store = usePanelStore();
 
   return (
@@ -24,9 +25,9 @@ export function OverrideButton({ what, write }: OverrideButtonProps) {
       variant="secondary"
       className="mt-1 h-6 px-2 text-xs"
       aria-label={`Override ${what}`}
-      disabled={request.busy}
+      disabled={busy}
       onClick={() =>
-        request.run(async () => {
+        run(async () => {
           await write();
           store.getState().dev.reload?.();
         })

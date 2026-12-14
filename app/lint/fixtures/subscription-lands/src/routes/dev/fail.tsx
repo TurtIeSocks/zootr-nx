@@ -69,3 +69,74 @@ function Places() {
     </>
   );
 }
+
+// Local state is held to the same: `editing` only picks one child of the
+// row, so the row's icon redraws with it.
+function Line({ id }: { id: string }) {
+  const [editing, setEditing] = useState(false); // expect-error
+  return (
+    <div>
+      <Icon id={id} />
+      {editing ? (
+        <NameField id={id} onDone={() => setEditing(false)} />
+      ) : (
+        <NameButton id={id} onEdit={() => setEditing(true)} />
+      )}
+    </div>
+  );
+}
+
+// A store value that picks one child among several is that child's.
+function Actions({ id }: { id: string }) {
+  const state = useLive((s) => s.status.state); // expect-error
+  return (
+    <span>
+      <CopyButton id={id} />
+      {state === "recording" && <MuteButton id={id} />}
+    </span>
+  );
+}
+
+// A draft only its field reads.
+function Rename() {
+  const [name, setName] = useState(""); // expect-error
+  return (
+    <form>
+      <Label>Name</Label>
+      <Input value={name} onChange={setName} />
+    </form>
+  );
+}
+
+// Written and read inside one child, through a handler made from the
+// setter: that child is its home.
+function Notes({ id }: { id: string }) {
+  const [shown, setShown] = useState(false); // expect-error
+  const flip = () => setShown((s) => !s);
+  return (
+    <div>
+      <Icon id={id} />
+      <footer>
+        <button type="button" onClick={flip}>
+          Notes
+        </button>
+        {shown && <NoteList id={id} />}
+      </footer>
+    </div>
+  );
+}
+
+// A setter in an effect marks nothing: the state moves with its effect.
+function Clock() {
+  const [now, setNow] = useState(0); // expect-error
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div>
+      <Icon id="clock" />
+      <time>{now}</time>
+    </div>
+  );
+}

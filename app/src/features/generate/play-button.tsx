@@ -3,7 +3,7 @@ import type { RunRow } from "@/bindings";
 import { WhyButton } from "@/components/why-button";
 import { PlayDialogs } from "@/features/generate/play-dialogs";
 import { usePlay, usePlayBlocked } from "@/features/generate/use-play";
-import { useRequest } from "@/lib/request";
+import { useBusy } from "@/lib/request";
 import { useSeeds } from "@/stores/seeds";
 import { fix } from "@/stores/shell";
 
@@ -35,7 +35,7 @@ function PlayTrigger({ row, label }: Required<PlayButtonProps>) {
   const click = usePlay(row, "button");
   const why = usePlayBlocked(row);
 
-  const { busy } = useRequest();
+  const busy = useBusy();
 
   return (
     <WhyButton

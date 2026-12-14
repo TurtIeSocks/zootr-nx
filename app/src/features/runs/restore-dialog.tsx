@@ -3,11 +3,12 @@ import { commands, type RunRow, type SaveSnapshot } from "@/bindings";
 import { BasicDialog, CancelFooter } from "@/components/dialogs";
 import { RequestError } from "@/components/request-error";
 import { Button } from "@/components/ui/button";
+import { CloseGameNote } from "@/features/runs/close-game-note";
 import { rereadProgress } from "@/features/runs/progress";
 import { clockFor, savedAt, whyText } from "@/features/runs/save-text";
 import { call, message } from "@/lib/api";
 import { CLOSE_GAME } from "@/lib/config";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { toast } from "@/lib/toast";
 import { load } from "@/stores/runs";
@@ -88,8 +89,6 @@ interface RestoreBodyProps {
 
 /** The list to pick from, then the ask before the restore. */
 function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
-  const running = useTargetRunning(row.run.target);
-
   const [picked, setPicked] = useState<string>();
   const [asking, setAsking] = useState(false);
 
@@ -101,7 +100,7 @@ function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
         <p className="text-[13px] text-ink-muted">
           Restore {row.run.name}'s save from {savedAt(chosen.at)}? Its save as
           it is now is kept as a snapshot first, so this can be undone.
-          {running && ` ${CLOSE_GAME}.`}
+          <CloseGameText target={row.run.target} />
         </p>
         <RequestError />
         <CancelFooter
@@ -153,17 +152,47 @@ function RestoreBody({ row, snapshots, onClose }: RestoreBodyProps) {
           ))}
         </fieldset>
       )}
-      {running && <p className="text-[13px] text-ink-muted">{CLOSE_GAME}.</p>}
+      <CloseGameNote target={row.run.target} />
       <CancelFooter>
-        <Button
-          variant="destructive"
-          disabled={!chosen || running}
+        <AskButton
+          target={row.run.target}
+          disabled={!chosen}
           onClick={() => setAsking(true)}
-        >
-          Restore…
-        </Button>
+        />
       </CancelFooter>
     </>
+  );
+}
+
+/** The plain sentence that says to close the game while `target`'s runs.
+ * Subscribes to that. */
+function CloseGameText({ target }: { target: string }) {
+  const running = useTargetRunning(target);
+
+  return running && ` ${CLOSE_GAME}.`;
+}
+
+/** Props for {@link AskButton}. */
+interface AskButtonProps {
+  target: string;
+  /** Nothing is picked yet. */
+  disabled: boolean;
+  onClick: () => void;
+}
+
+/** The button that asks before the restore, off while nothing is picked or
+ * the game runs. Subscribes to the game. */
+function AskButton({ target, disabled, onClick }: AskButtonProps) {
+  const running = useTargetRunning(target);
+
+  return (
+    <Button
+      variant="destructive"
+      disabled={disabled || running}
+      onClick={onClick}
+    >
+      Restore…
+    </Button>
   );
 }
 
@@ -177,7 +206,8 @@ interface RestoreButtonProps {
 /** The button that puts the chosen snapshot back, off while the request
  * runs or the game does. Subscribes to the request and the game. */
 function RestoreButton({ row, chosen, onClose }: RestoreButtonProps) {
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
   const running = useTargetRunning(row.run.target);
 
   const restore = () =>

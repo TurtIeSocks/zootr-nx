@@ -1,5 +1,5 @@
 import { Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { Outside, OutsideItem, PlandoItem, Section } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { Tip } from "@/components/tip";
@@ -7,6 +7,7 @@ import { GotArt } from "@/features/tracker";
 import { hasAll, words } from "@/lib/matching";
 import { itemLabels, itemText, levelsTip } from "@/lib/plando";
 import { cn } from "@/lib/utils";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link PlandoDrawer}. */
 interface PlandoDrawerProps {
@@ -55,46 +56,23 @@ export function PlandoDrawer({
   stamp,
   onStamp,
 }: PlandoDrawerProps) {
-  const [query, setQuery] = useState("");
-
   const picked = items.find((i) => i.actor === stamp);
   const started = new Set(
     outside.filter((o) => o.why === "started").map((o) => o.item.name),
   ).size;
 
-  const groups = useMemo(() => {
-    const ws = words(query);
-    const pool = itemLabels(items);
-    const rest = itemLabels(outside.map((o) => o.item));
-    const why = new Map(outside.map((o) => [o.item.actor, WHY[o.why]]));
-    const rows: Row[] = [
-      ...pool.values(),
-      ...[...rest].filter(([name]) => !pool.has(name)).map(([, i]) => i),
-    ]
-      .filter((i) => hasAll(itemText(i), ws))
-      .map((item) => ({ item, why: why.get(item.actor) }));
-    return GROUPS.map(([section, heading]) => ({
-      heading,
-      rows: rows.filter((r) => r.item.section === section),
-    })).filter((g) => g.rows.length > 0);
-  }, [items, outside, query]);
+  // The search starts empty each time the drawer is drawn.
+  useEffect(
+    () => () => useShell.setPath("settings.plando.query", undefined),
+    [],
+  );
 
   return (
     <aside
       aria-label="Items"
       className="flex w-80 shrink-0 flex-col border-line border-l bg-surface"
     >
-      <label className="flex items-center gap-2 border-line border-b px-3 py-2">
-        <Search className="size-4 shrink-0 text-ink-faint" />
-        <input
-          type="search"
-          aria-label="Search items"
-          placeholder="Search items"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-faint"
-        />
-      </label>
+      <SearchItems />
       <div className="flex-1 overflow-y-auto pb-2">
         {outside.length > 0 && (
           <p className="px-3 pt-2 text-ink-faint text-xs">
@@ -103,30 +81,12 @@ export function PlandoDrawer({
             on its shuffle to pin it
           </p>
         )}
-        {groups.map((g) => (
-          <section key={g.heading} aria-label={g.heading}>
-            <h3 className="sticky top-0 z-10 bg-surface px-3 pt-3 pb-1 font-medium text-ink-muted text-xs">
-              {g.heading}
-            </h3>
-            <ul className="px-1.5">
-              {g.rows.map(({ item, why }) => (
-                <li key={item.actor}>
-                  <ItemRow
-                    item={item}
-                    why={why}
-                    pressed={item.actor === stamp}
-                    onClick={() =>
-                      onStamp(item.actor === stamp ? null : item.actor)
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        {groups.length === 0 && (
-          <p className="px-3 pt-3 text-ink-muted text-xs">No item matches</p>
-        )}
+        <DrawerGroups
+          items={items}
+          outside={outside}
+          stamp={stamp}
+          onStamp={onStamp}
+        />
       </div>
       <div className="flex min-h-11 items-center gap-2 border-line border-t px-3 py-2 text-[13px]">
         {picked ? (
@@ -149,6 +109,95 @@ export function PlandoDrawer({
         )}
       </div>
     </aside>
+  );
+}
+
+/** The drawer's search field. */
+function SearchItems() {
+  return (
+    <label
+      htmlFor="plando-search"
+      className="flex items-center gap-2 border-line border-b px-3 py-2"
+    >
+      <Search className="size-4 shrink-0 text-ink-faint" />
+      <QueryInput />
+    </label>
+  );
+}
+
+/** The input the search is typed in. Subscribes to the search. */
+function QueryInput() {
+  const query = useShell((s) => s.settings?.plando?.query ?? "");
+
+  return (
+    <input
+      id="plando-search"
+      type="search"
+      aria-label="Search items"
+      placeholder="Search items"
+      value={query}
+      onChange={(e) =>
+        useShell.setPath("settings.plando.query", e.target.value)
+      }
+      className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink-faint"
+    />
+  );
+}
+
+/** The drawer's groups of items the search matches, or that none does.
+ * Subscribes to the search. */
+function DrawerGroups({
+  items,
+  outside,
+  stamp,
+  onStamp,
+}: Pick<PlandoDrawerProps, "items" | "outside" | "stamp" | "onStamp">) {
+  const query = useShell((s) => s.settings?.plando?.query ?? "");
+
+  const groups = useMemo(() => {
+    const ws = words(query);
+    const pool = itemLabels(items);
+    const rest = itemLabels(outside.map((o) => o.item));
+    const why = new Map(outside.map((o) => [o.item.actor, WHY[o.why]]));
+    const rows: Row[] = [
+      ...pool.values(),
+      ...[...rest].filter(([name]) => !pool.has(name)).map(([, i]) => i),
+    ]
+      .filter((i) => hasAll(itemText(i), ws))
+      .map((item) => ({ item, why: why.get(item.actor) }));
+    return GROUPS.map(([section, heading]) => ({
+      heading,
+      rows: rows.filter((r) => r.item.section === section),
+    })).filter((g) => g.rows.length > 0);
+  }, [items, outside, query]);
+
+  return (
+    <>
+      {groups.map((g) => (
+        <section key={g.heading} aria-label={g.heading}>
+          <h3 className="sticky top-0 z-10 bg-surface px-3 pt-3 pb-1 font-medium text-ink-muted text-xs">
+            {g.heading}
+          </h3>
+          <ul className="px-1.5">
+            {g.rows.map(({ item, why }) => (
+              <li key={item.actor}>
+                <ItemRow
+                  item={item}
+                  why={why}
+                  pressed={item.actor === stamp}
+                  onClick={() =>
+                    onStamp(item.actor === stamp ? null : item.actor)
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {groups.length === 0 && (
+        <p className="px-3 pt-3 text-ink-muted text-xs">No item matches</p>
+      )}
+    </>
   );
 }
 

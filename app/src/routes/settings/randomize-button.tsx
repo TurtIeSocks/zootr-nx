@@ -2,7 +2,7 @@ import { Shuffle, Undo2 } from "lucide-react";
 import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { rollPatch, undoPatch } from "@/lib/randomize";
-import { useRequest } from "@/lib/request";
+import { useBusy, useRun } from "@/lib/request";
 import { runOf, useScope } from "@/lib/scope";
 import { patched } from "@/lib/settings";
 import { useConfig } from "@/stores/config";
@@ -17,18 +17,16 @@ const RANDOMIZE_TIP =
 
 /** Randomize beside Reset, and an Undo while the draft is still the
  * roll's. Held off while a request runs or a seed is generating. Call it
- * inside a request. Subscribes to whether there is a roll to undo. */
+ * inside a request. */
 export function RandomizeButton() {
   const scope = runOf(useScope());
-
-  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
 
   useLoadDraft(scope);
 
   return (
     <>
       <Roll />
-      {back && <Undo />}
+      <Undo />
     </>
   );
 }
@@ -38,7 +36,8 @@ export function RandomizeButton() {
 function Roll() {
   const generating = useSeeds((s) => s.generating);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const scope = runOf(useScope());
   const roll = () =>
@@ -73,14 +72,19 @@ function Roll() {
   );
 }
 
-/** Puts the settings back to before the roll. Subscribes to the request
- * and to whether a seed is generating. */
+/** Puts the settings back to before the roll, while there is one. Subscribes
+ * to whether there is a roll to undo, to the request and to whether a seed
+ * is generating. */
 function Undo() {
   const generating = useSeeds((s) => s.generating);
 
-  const { busy, run } = useRequest();
+  const busy = useBusy();
+  const run = useRun();
 
   const scope = runOf(useScope());
+
+  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
+
   const undo = () =>
     run(async () => {
       const last = undoable(
@@ -92,6 +96,8 @@ function Undo() {
       dropRoll();
       await changeDraft(last.before);
     });
+
+  if (!back) return null;
 
   return (
     <Button variant="ghost" disabled={busy || generating} onClick={undo}>

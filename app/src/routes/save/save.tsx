@@ -1,5 +1,5 @@
 import { CircleCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import type { SaveEdit } from "@/bindings";
 import { Callout } from "@/components/callout";
 import { Page, PageHeader } from "@/components/page-header";
@@ -8,17 +8,21 @@ import { RequestProvider } from "@/lib/request-provider";
 import { SaveBar } from "@/routes/save/save-bar";
 import { SlotTabs } from "@/routes/save/slot-tabs";
 import { SlotsLoader } from "@/routes/save/slots-loader";
-import { useUi } from "@/stores/ui";
+import { useShell } from "@/stores/shell";
+
+/** Reads the slot again. */
+const reload = () => useShell.setPath("pages.save.version", (v = 0) => v + 1);
 
 /** A save slot's items, status and flags, edited and saved at once. */
 export function Save() {
-  const slot = useUi((s) => s.save.slot);
-
-  const [version, setVersion] = useState(0);
-
-  const [done, setDone] = useState<SaveEdit>();
-
-  const reload = () => setVersion((v) => v + 1);
+  // The page starts clean each time it opens.
+  useEffect(
+    () => () => {
+      useShell.setPath("pages.save.version", undefined);
+      useShell.setPath("pages.save.done", undefined);
+    },
+    [],
+  );
 
   return (
     <Page wide>
@@ -27,13 +31,13 @@ export function Save() {
         help="save-editor"
         description="Changes a save you already have: items, hearts and the rest, and any flag. Close the game first. The old save is kept next to it as a backup."
       />
-      <SlotsLoader version={version} />
-      {done && <Saved done={done} />}
-      {slot !== null && <SlotTabs slot={slot} version={version} />}
+      <SlotsLoader />
+      <Saved />
+      <SlotTabs />
       <RequestProvider inline>
         <SaveBar
-          onSaved={(edit) => {
-            setDone(edit);
+          onSaved={(edit: SaveEdit) => {
+            useShell.setPath("pages.save.done", edit);
             reload();
           }}
           onReload={reload}
@@ -43,8 +47,13 @@ export function Save() {
   );
 }
 
-/** What the last save changed and where the old file went. */
-function Saved({ done }: { done: SaveEdit }) {
+/** What the last save changed and where the old file went. Subscribes to
+ * it. */
+function Saved() {
+  const done = useShell((s) => s.pages?.save?.done);
+
+  if (!done) return null;
+
   return (
     <Callout tone="green" icon={CircleCheck}>
       <details>
