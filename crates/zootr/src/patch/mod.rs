@@ -259,8 +259,8 @@ impl Hook {
             .collect()
     }
 
-    /// [`Hook::patches`] for a seed with the progressive lines, `flags` and
-    /// `spots`, and nothing else.
+    /// [`Hook::patches`] for a seed with the progressive lines, `flags`,
+    /// `spots` and every shared slot, and nothing else.
     pub(crate) fn plain(&self, flags: u32, spots: &[Spot]) -> Result<Vec<Patch>> {
         self.patches(
             &crate::progressive::LINES,
@@ -271,15 +271,16 @@ impl Hook {
             None,
             &[],
             &[],
+            &menu_slots::Cycled::every(),
         )
     }
 
     /// The skips, the hook, its table for `lines`, the
     /// [`zootr_hook::KEYED`] lines `keyed`, `flags` (with [`DEV`] always, so
     /// the mailbox answers in every seed), `credits`, `spots`, the ice
-    /// traps' `look`, Return to Start's `starts` and the Dream World's
-    /// checks `dream`, then the calls and function hooks that reach it,
-    /// every one in every seed.
+    /// traps' `look`, Return to Start's `starts`, the Dream World's checks
+    /// `dream` and the shared slots `cycled` (with [`MENU_CYCLE`]), then the
+    /// calls and function hooks that reach it, every one in every seed.
     #[allow(clippy::too_many_arguments)]
     pub fn patches<A: AsRef<str>>(
         &self,
@@ -291,6 +292,7 @@ impl Hook {
         look: Option<&LookSpec>,
         starts: &[StartSpec],
         dream: &[DreamSpec],
+        cycled: &menu_slots::Cycled,
     ) -> Result<Vec<Patch>> {
         let owned: Vec<Vec<(&str, &str)>> = (lines.iter())
             .map(|l| l.iter().map(|(a, b)| (a.as_ref(), b.as_ref())).collect())
@@ -301,9 +303,11 @@ impl Hook {
             .collect();
         let keyed: Vec<&[(&str, &str)]> = keyed.iter().map(Vec::as_slice).collect();
         let flags = flags | DEV;
-        let cycled = menu_slots::ALL.iter().filter(|_| flags & MENU_CYCLE != 0);
-        let actors: Vec<_> = cycled.clone().map(|s| s.actors()).collect();
-        let slots: Vec<_> = cycled.zip(&actors).map(|(s, a)| s.spec(a)).collect();
+        let actors = match flags & MENU_CYCLE {
+            0 => Vec::new(),
+            _ => cycled.actors(),
+        };
+        let slots = cycled.specs(&actors);
         let table = encode(
             flags, &lines, &keyed, credits, &slots, spots, look, starts, dream,
         );
@@ -477,6 +481,7 @@ mod tests {
                     Some(&ice_trap_look),
                     &starts,
                     &every_dream_chest(),
+                    &menu_slots::Cycled::every(),
                 );
                 assert!(
                     p.is_ok(),
@@ -682,8 +687,18 @@ mod tests {
         let big = vec![(name.as_str(), name.as_str()); 20];
         for h in Hook::all() {
             assert!(
-                h.patches(&[&big], &[], 0, &[], &[], None, &[], &[])
-                    .is_err()
+                h.patches(
+                    &[&big],
+                    &[],
+                    0,
+                    &[],
+                    &[],
+                    None,
+                    &[],
+                    &[],
+                    &Default::default()
+                )
+                .is_err()
             );
         }
     }
@@ -715,6 +730,7 @@ mod tests {
             None,
             &[],
             &[],
+            &menu_slots::Cycled::every(),
         ))
         .unwrap();
         let flat = |p: &[Patch]| -> Vec<u8> {

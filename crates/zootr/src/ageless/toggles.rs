@@ -179,6 +179,11 @@ impl Enabled {
         Self(TOGGLES.iter().filter(|t| on.contains(t.id)).collect())
     }
 
+    /// The pause menu rows the toggles on open to both ages.
+    pub fn rows(&self) -> Vec<&'static Name> {
+        self.0.iter().flat_map(|t| t.rows.iter().copied()).collect()
+    }
+
     /// Whether any toggle on needs the other Link's clips.
     pub fn clips(&self) -> bool {
         self.0.iter().any(|t| t.part == Part::Clips)

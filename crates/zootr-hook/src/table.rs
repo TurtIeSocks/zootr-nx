@@ -23,7 +23,7 @@ pub const FREE_BOMBCHUS: u32 = 1;
 /// The header's flag for a seed where Link runs faster in the Bunny Hood.
 pub const BUNNY_HOOD: u32 = 2;
 /// The header's flag for a seed where Link picks what each shared menu
-/// slot (trade, masks) shows.
+/// slot (trade, masks, and the Hookshot with Hookshot Select) shows.
 pub const MENU_CYCLE: u32 = 4;
 /// The header's flag for a seed with ice traps, which spring on Link's
 /// update.
@@ -305,17 +305,18 @@ pub(crate) fn take_name<'a>(rest: &mut &'a [u8]) -> Option<&'a [u8]> {
     Some(name)
 }
 
-/// A menu slot several actors share, as the seed writes it: the page,
-/// the age flag's hash, the slot's first and last cells on its page, the
-/// actor count, each
-/// actor's age bits, then each one's kind, then the size of the names and
-/// each one's name the way the lines write it. Actors are in the game's
-/// table order.
+/// The GameData Bool true while Link is a child, by its hash: what a
+/// slot's ages are read against.
+pub const CHILDHOOD: u32 = 0xcea2_20d3;
+
+/// A menu slot several actors share, as the seed writes it: the page, the
+/// slot's first and last cells on its page, the actor count, each actor's
+/// age bits, then each one's kind, then each one's name with a NUL after
+/// it. Actors are in the game's table order. The table's room is tight, so
+/// a slot spends no byte the count doesn't need.
 #[derive(Clone, Copy, Debug)]
 pub struct Slot<'a> {
     pub page: Page,
-    /// The GameData Bool true while Link is a child.
-    pub age_flag: u32,
     /// Where the slot's cell is in its page's list.
     pub cell: u8,
     /// Its last cell: a slot split into one row per actor has a cell for
@@ -345,16 +346,16 @@ impl<'a> Slot<'a> {
 
     /// The slot `bytes` starts with, and what follows it.
     fn parse(bytes: &'a [u8]) -> Option<(Self, &'a [u8])> {
-        let (&[page], rest) = bytes.split_first_chunk()?;
-        let (hash, rest) = rest.split_first_chunk()?;
-        let (&[cell, last, n], rest) = rest.split_first_chunk()?;
+        let (&[page, cell, last, n], rest) = bytes.split_first_chunk()?;
         let (ages, rest) = rest.split_at_checked(n as usize)?;
         let (kinds, rest) = rest.split_at_checked(n as usize)?;
-        let (size, rest) = rest.split_first_chunk()?;
-        let (names, rest) = rest.split_at_checked(u16::from_le_bytes(*size).into())?;
+        let mut size = 0;
+        for _ in 0..n {
+            size += rest.get(size..)?.iter().position(|&b| b == 0)? + 1;
+        }
+        let (names, rest) = rest.split_at_checked(size)?;
         let slot = Self {
             page: Page::from_u8(page)?,
-            age_flag: u32::from_le_bytes(*hash),
             cell,
             last,
             actors: MultiSlot { ages },
@@ -364,19 +365,19 @@ impl<'a> Slot<'a> {
         Some((slot, rest))
     }
 
+    /// Each actor's name, a NUL after each in the table.
+    fn names(&self) -> impl Iterator<Item = &'a [u8]> {
+        self.names.split(|&b| b == 0).take(self.kinds.len())
+    }
+
     /// Actor `i`'s name, a NUL after it in the table, and its kind.
     pub fn actor(&self, i: usize) -> Option<(&'a [u8], u8)> {
-        let mut rest = self.names;
-        for _ in 0..i {
-            take_name(&mut rest)?;
-        }
-        Some((take_name(&mut rest)?, *self.kinds.get(i)?))
+        Some((self.names().nth(i)?, *self.kinds.get(i)?))
     }
 
     /// The actor named `name`.
     pub fn index(&self, name: &[u8]) -> Option<usize> {
-        let mut rest = self.names;
-        (0..self.kinds.len()).find(|_| take_name(&mut rest) == Some(name))
+        self.names().position(|n| n == name)
     }
 }
 
@@ -384,7 +385,6 @@ impl<'a> Slot<'a> {
 #[cfg(not(target_os = "none"))]
 pub struct SlotSpec<'a> {
     pub page: Page,
-    pub age_flag: u32,
     pub cell: u8,
     pub last: u8,
     pub actors: &'a [(&'a str, u8, u8)],
@@ -505,18 +505,12 @@ pub fn encode(
     );
     for slot in slots {
         let n = u8::try_from(slot.actors.len()).expect("a slot has under 256 actors");
-        body.push(slot.page as u8);
-        body.extend(slot.age_flag.to_le_bytes());
-        body.extend([slot.cell, slot.last, n]);
+        body.extend([slot.page as u8, slot.cell, slot.last, n]);
         body.extend(slot.actors.iter().map(|a| a.1));
         body.extend(slot.actors.iter().map(|a| a.2));
-        let mut names = Vec::new();
         for (name, ..) in slot.actors {
-            push_name(&mut names, name);
+            body.extend(name.bytes().chain([0]));
         }
-        let len = u16::try_from(names.len()).expect("a slot's names are under 64 KB");
-        body.extend(len.to_le_bytes());
-        body.extend(names);
     }
     let slot = body.len() - size - credits;
     body.extend(look.map(LookSpec::bytes).unwrap_or_default());
@@ -567,7 +561,7 @@ mod tests {
             &[HOOK, BAGS, GLOVES],
             &[SEEDS],
             CREDITS,
-            &[SLOT, MASKS],
+            &[SLOT, MASKS, HOOKS],
             SPOTS,
             Some(&look()),
             STARTS,
@@ -828,7 +822,6 @@ mod tests {
 
     const SLOT: SlotSpec = SlotSpec {
         page: Page::Items,
-        age_flag: 0xc0ff_ee00,
         cell: 22,
         last: 24,
         actors: &[("FakeCheck", 2, 44), ("FakeSaw", 2, 39), ("FakeEgg", 1, 31)],
@@ -836,18 +829,27 @@ mod tests {
 
     const MASKS: SlotSpec = SlotSpec {
         page: Page::Equipment,
-        age_flag: 0xc0ff_ee00,
         cell: 12,
         last: 12,
         actors: &[("FakeTruth", 3, 16), ("FakeKeaton", 3, 12)],
     };
 
+    const HOOKS: SlotSpec = SlotSpec {
+        page: Page::Items,
+        cell: 7,
+        last: 8,
+        actors: &[("FakeLongshot", 2, 6), ("FakeHookshot", 3, 5)],
+    };
+
     #[test]
     fn the_slots_read_back_by_index_and_name() {
         with_table(|t| {
-            let [Some(slot), Some(masks)] = t.slots else {
-                panic!("two slots");
+            let [Some(slot), Some(masks), Some(hooks)] = t.slots else {
+                panic!("three slots");
             };
+            assert_eq!((hooks.cell, hooks.last), (7, 8));
+            assert_eq!(hooks.actors.ages, [2, 3]);
+            assert_eq!(hooks.actor(1), Some((&b"FakeHookshot"[..], 5)));
             assert_eq!(
                 (masks.page, masks.cell, masks.last),
                 (Page::Equipment, 12, 12)
@@ -855,7 +857,7 @@ mod tests {
             assert_eq!(masks.actor(1), Some((&b"FakeKeaton"[..], 12)));
             assert_eq!(masks.index(b"FakeTruth"), Some(0));
             assert_eq!(slot.page, Page::Items);
-            assert_eq!((slot.age_flag, slot.cell, slot.last), (0xc0ff_ee00, 22, 24));
+            assert_eq!((slot.cell, slot.last), (22, 24));
             assert_eq!(slot.actors.ages, [2, 2, 1]);
             assert_eq!(slot.actor(1), Some((&b"FakeSaw"[..], 39)));
             assert_eq!(slot.actor(2), Some((&b"FakeEgg"[..], 31)));

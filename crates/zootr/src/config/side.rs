@@ -145,14 +145,18 @@ mod tests {
         );
         assert_eq!(harness.save_dir.as_deref(), Some(Path::new("/h/save")));
         assert_eq!(harness.control.as_deref(), Some(Path::new("/h/ctl.txt")));
+        let at = |key: &str, parts: &[&str]| {
+            let path = parts.iter().fold(dir.to_path_buf(), |p, part| p.join(part));
+            format!("{key}={}", path.display())
+        };
         assert_eq!(
             harness.env,
             [
-                "OWN=1",
-                "ROMFS=/h/mod/romfs",
-                "CHEATS=/h/mod/cheats",
-                "IN=/h/ctl.txt",
-                "SAVES=/h/save"
+                "OWN=1".to_string(),
+                at("ROMFS", &["mod", "romfs"]),
+                at("CHEATS", &["mod", "cheats"]),
+                at("IN", &["ctl.txt"]),
+                at("SAVES", &["save"]),
             ]
         );
         let file = harness.settings_file.as_ref().unwrap();

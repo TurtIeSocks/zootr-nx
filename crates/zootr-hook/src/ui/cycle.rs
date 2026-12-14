@@ -36,16 +36,23 @@ pub struct Out {
 }
 
 /// Off, or cycling with what the slot showed on entering and shows now.
-/// All zeros is `Off`, as the game's memory starts.
+/// All zeros is `Off`, as the game's memory starts. Each is a table index,
+/// under 32 as a slot's held bits are, kept in a byte: every slot's state
+/// lives in the page tail, which the third slot filled to the byte.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(u8)]
 pub enum Cycle {
     #[default]
     Off,
     On {
-        before: usize,
-        now: usize,
+        before: u8,
+        now: u8,
     },
+}
+
+/// A table index as [`Cycle`] keeps it.
+fn kept(i: usize) -> u8 {
+    i as u8
 }
 
 impl Cycle {
@@ -60,7 +67,7 @@ impl Cycle {
         held: impl Fn(usize) -> bool,
     ) -> Option<usize> {
         if let Self::On { now, .. } = *self {
-            return Some(now);
+            return Some(now.into());
         }
         choice
             .filter(|&i| slot.usable(i, age, &held))
@@ -82,8 +89,8 @@ impl Cycle {
                 return Out::default();
             };
             *self = Self::On {
-                before: shown,
-                now: shown,
+                before: kept(shown),
+                now: kept(shown),
             };
             return Out {
                 swallow: Buttons::A,
@@ -95,7 +102,7 @@ impl Cycle {
             *self = Self::Off;
             return Out {
                 swallow: pressed & Buttons::B,
-                show: Some(before),
+                show: Some(before.into()),
                 sound: Some(Sound::Leave),
                 ..Out::default()
             };
@@ -103,7 +110,7 @@ impl Cycle {
         if pressed.any(Buttons::A) {
             *self = Self::Off;
             return Out {
-                chosen: Some(now),
+                chosen: Some(now.into()),
                 ..Out::default()
             };
         }
@@ -111,8 +118,12 @@ impl Cycle {
         if turn == Buttons::NONE {
             return Out::default();
         }
+        let now = usize::from(now);
         let next = (slot.step(age, &held, now, turn.any(Buttons::RIGHT))).unwrap_or(now);
-        *self = Self::On { before, now: next };
+        *self = Self::On {
+            before,
+            now: kept(next),
+        };
         Out {
             swallow: turn,
             show: Some(next),

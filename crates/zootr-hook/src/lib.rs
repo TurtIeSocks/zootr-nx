@@ -107,8 +107,8 @@ pub use table::SlotSpec;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    ANY_MAGIC, BOMBCHU_BAG, BUNNY_HOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, HEADER,
-    Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_JUMP,
+    ANY_MAGIC, BOMBCHU_BAG, BUNNY_HOOD, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
+    HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, SHUFFLED_JUMP,
     SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table, after_grant,
     fnv, pick, pick_with,
 };
