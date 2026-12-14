@@ -6,6 +6,9 @@ import type { Edit } from "@/lib/checks/rows";
 import { DUMP_GONE, NEED_DUMP, NEED_TARGET } from "@/lib/config";
 import type { Section, Tab } from "@/lib/nav";
 import { useConfig } from "@/stores/config";
+import type { PagesMoments } from "@/stores/moments-pages";
+import type { PlayMoments } from "@/stores/moments-play";
+import type { SettingsMoments } from "@/stores/moments-settings";
 import { useRoute } from "@/stores/route";
 
 /** The main window's moments: what's open, and what was sent where. */
@@ -21,6 +24,12 @@ interface Shell {
   drafts?: Record<string, number>;
   /** The search over the whole app is open. */
   find?: boolean;
+  /** Settings' own moments, and the pieces several pages show. */
+  settings?: SettingsMoments;
+  /** Play's, Playthroughs' and the runs' moments. */
+  play?: PlayMoments;
+  /** Save's, the map's, setup's and the targets' moments. */
+  pages?: PagesMoments;
 }
 
 /** The shell store. Not saved: every launch starts with nothing open. */
