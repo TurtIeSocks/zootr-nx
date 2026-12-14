@@ -1,23 +1,24 @@
 import { Lock } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import type { RunRow } from "@/bindings";
-import { GhostButton } from "@/components/buttons/ghost";
 import { Button } from "@/components/ui/button";
-import { BuildOverview, useRunSource } from "@/features/generate";
-import { NewRunDialog } from "@/features/runs";
+import { useRunSource } from "@/features/generate";
 import { dayOf } from "@/lib/format";
+import { LockedNewRun } from "@/routes/play/locked-new-run";
+import { LockedOverview } from "@/routes/play/locked-overview";
+import { LockedView } from "@/routes/play/locked-view";
+import { useShell } from "@/stores/shell";
 
 /** "today", or "on Dec 6". */
 const dated = (day: string) => (day === "today" ? day : `on ${day}`);
 
 /** A started run's settings, in one row: where they came from and when
  * they locked, View to read them in place, and a new playthrough that
- * starts from them. */
+ * starts from them. The view and the dialog close with the row. */
 export function SettingsLocked({ row }: { row: RunRow }) {
-  const [open, setOpen] = useState(false);
-  const [creating, setCreating] = useState(false);
-
   const started = row.run.started;
+
+  useEffect(() => () => useShell.setPath("play.play.locked", undefined), []);
 
   return (
     <section
@@ -32,23 +33,17 @@ export function SettingsLocked({ row }: { row: RunRow }) {
           <h2 className="font-semibold text-sm">Settings locked</h2>
           <Source started={started} />
         </div>
-        <GhostButton aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          {open ? "Hide" : "View"}
-        </GhostButton>
-        <Button variant="secondary" size="sm" onClick={() => setCreating(true)}>
+        <LockedView />
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => useShell.setPath("play.play.locked.creating", true)}
+        >
           New playthrough with these
         </Button>
       </div>
-      {open && (
-        <div className="border-line border-t p-4">
-          <BuildOverview row={row} />
-        </div>
-      )}
-      <NewRunDialog
-        open={creating}
-        onClose={() => setCreating(false)}
-        from={row.run.id}
-      />
+      <LockedOverview row={row} />
+      <LockedNewRun from={row.run.id} />
     </section>
   );
 }

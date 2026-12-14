@@ -6,7 +6,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect } from "react";
 import type { RunRow } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,11 +20,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { WhyButton } from "@/components/why-button";
-import { SeedDialog } from "@/routes/play/seed-dialog";
-import { ShareDialog } from "@/routes/play/share-dialog";
+import { GenerateSeed } from "@/routes/play/generate-seed";
+import { GenerateShare } from "@/routes/play/generate-share";
 import { generateRun } from "@/stores/run-play";
 import { type Steps, stepName, stopGenerate, useSeeds } from "@/stores/seeds";
-import { fix } from "@/stores/shell";
+import { fix, useShell } from "@/stores/shell";
 
 /** Why an Archipelago run has no file to build from, or "". */
 function noFile({ run }: RunRow) {
@@ -49,7 +49,8 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const blocked = useSeeds((s) => s.blocked);
   const busy = useSeeds((s) => s.busy);
 
-  const [dialog, setDialog] = useState<"seed" | "share">();
+  // The dialogs close with the button.
+  useEffect(() => () => useShell.setPath("play.play.generate", undefined), []);
 
   if (mine) return <Progress />;
 
@@ -72,8 +73,6 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   // made again at random.
   if (again || row.run.kind.type === "ap") return go;
 
-  const close = () => setDialog(undefined);
-
   return (
     <>
       <ButtonGroup>
@@ -90,19 +89,23 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => setDialog("seed")}>
+            <DropdownMenuItem
+              onSelect={() => useShell.setPath("play.play.generate", "seed")}
+            >
               <Hash />
               Generate with a seed…
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setDialog("share")}>
+            <DropdownMenuItem
+              onSelect={() => useShell.setPath("play.play.generate", "share")}
+            >
               <ClipboardPaste />
               Paste a share code…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </ButtonGroup>
-      <SeedDialog id={row.run.id} open={dialog === "seed"} onClose={close} />
-      <ShareDialog id={row.run.id} open={dialog === "share"} onClose={close} />
+      <GenerateSeed id={row.run.id} />
+      <GenerateShare id={row.run.id} />
     </>
   );
 }
