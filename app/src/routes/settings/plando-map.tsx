@@ -15,13 +15,7 @@ import {
 } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { LoadGate } from "@/components/load-gate";
-import {
-  createPanel,
-  MapView,
-  PanelContext,
-  usePanel,
-  usePanelStore,
-} from "@/features/map-view";
+import { MapView, usePanel, usePanelStore } from "@/features/map-view";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { known } from "@/lib/map/levels";
@@ -30,6 +24,7 @@ import { useLoad } from "@/lib/use-load";
 import { useSaveDraft } from "@/lib/use-save-config";
 import { cn } from "@/lib/utils";
 import { HoveredPlandoCard } from "@/routes/settings/hovered-plando-card";
+import { OwnPanel } from "@/routes/settings/own-panel";
 import { PickedPlandoCard } from "@/routes/settings/picked-plando-card";
 import { PlandoDrawer } from "@/routes/settings/plando-drawer";
 import { init, useMap } from "@/stores/map";
@@ -54,9 +49,6 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
 
   const pins = useLoad(loadPins, "pins", true);
 
-  // Its hover is its own, apart from any other map's.
-  const [panel] = useState(() => createPanel());
-
   const failed = error ?? (pins.status === "error" ? pins.error : undefined);
 
   useEffect(() => {
@@ -64,12 +56,12 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
   }, []);
 
   return (
-    <LoadGate
-      loaded={loaded && !!state && pins.status === "ok" && !!options}
-      error={failed}
-    >
-      {state && pins.status === "ok" && options && (
-        <PanelContext value={panel}>
+    <OwnPanel>
+      <LoadGate
+        loaded={loaded && !!state && pins.status === "ok" && !!options}
+        error={failed}
+      >
+        {state && pins.status === "ok" && options && (
           <Drawn
             base={state}
             spots={pins.data.spots}
@@ -77,9 +69,9 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
             plando={plando}
             options={options}
           />
-        </PanelContext>
-      )}
-    </LoadGate>
+        )}
+      </LoadGate>
+    </OwnPanel>
   );
 }
 

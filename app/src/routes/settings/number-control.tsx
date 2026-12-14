@@ -30,7 +30,9 @@ export function NumberControl({
   disabled,
   onCommit,
 }: NumberControlProps) {
+  // biome-ignore lint/plugin: the slider and the box each write it and the other follows, siblings under this one
   const [moving, setMoving] = useState(value);
+  // biome-ignore lint/plugin: the box and the slider each write it and the other follows, siblings under this one
   const [typed, setTyped] = useState(String(value));
 
   const commit = (n: number) => {

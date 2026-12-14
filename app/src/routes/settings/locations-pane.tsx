@@ -37,7 +37,9 @@ export function LocationsPane() {
 function Draft() {
   const { options, error, loading } = usePlandoOptions(NO_PINS);
 
+  // biome-ignore lint/plugin: the filter box writes it and the columns read it, siblings under this one
   const [query, setQuery] = useState("");
+  // biome-ignore lint/plugin: the open-all button writes it and the columns read it, siblings under this one
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
   const reading = loading && !options;

@@ -2,25 +2,19 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
   Box,
-  CircleAlert,
   Ellipsis,
   File,
-  FileCode,
   Footprints,
   GripVertical,
   Image,
-  Layers,
   LayoutPanelTop,
   type LucideIcon,
   Package,
-  Sparkles,
   Type,
   Volume2,
 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
 import type { Overlay } from "@/bindings";
 import { InlineError } from "@/components/callout";
-import { linkClass } from "@/components/styles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,11 +33,10 @@ import {
   type Listed,
   modName,
   type Overlap,
-  textLines,
   tilde,
 } from "@/lib/mods";
 import { cn } from "@/lib/utils";
-import { useSeeds } from "@/stores/seeds";
+import { ModNotes } from "./mod-notes";
 
 const KIND_ICONS: Record<Kind, LucideIcon> = {
   models: Box,
@@ -81,57 +74,11 @@ export function ModCard({
   reveal,
   locate,
 }: ModCardProps) {
-  const seedNotes = useSeeds((s) => s.modNotes);
-
   const sort = useSortable({ id: mod.path });
 
   const name = modName(mod.path);
   const files = filesOf(listed);
   const kinds = files ? kindsOf(files.files) : [];
-
-  const lines = useMemo(() => textLines(seedNotes, name), [seedNotes, name]);
-
-  const notes = [
-    files === null && (
-      <Note
-        key="gone"
-        icon={CircleAlert}
-        tone="danger"
-        action="Locate…"
-        on={locate}
-      >
-        Folder not found: seeds skip it
-      </Note>
-    ),
-    overlap && (
-      <Note
-        key="overlap"
-        icon={Layers}
-        tone="gold"
-        action="files"
-        pieces={overlap.files}
-      >
-        {count(overlap.count, "file")} also in {overlap.winner}, which wins them
-      </Note>
-    ),
-    ...lines.map((l) => (
-      <Note
-        key={l.line}
-        icon={Sparkles}
-        tone="gold"
-        action="lines"
-        pieces={l.pieces}
-      >
-        {l.line}
-      </Note>
-    )),
-    files?.code && (
-      <Note key="code" icon={FileCode} tone="info">
-        Ships code patches (<code className="type-mono">exefs</code>), which
-        aren't applied: only its files are
-      </Note>
-    ),
-  ].filter(Boolean);
 
   return (
     <li
@@ -229,59 +176,7 @@ export function ModCard({
           <InlineError error={listed.error} />
         </div>
       )}
-      {notes.length > 0 && (
-        <ul className="flex flex-col gap-px border-line border-t">{notes}</ul>
-      )}
-    </li>
-  );
-}
-
-/** Props for {@link Note}. */
-interface NoteProps {
-  icon: LucideIcon;
-  tone: "gold" | "info" | "danger";
-  /** A link at the trailing edge: `Locate…` runs `on`, `files` and
-   * `lines` list `pieces` under the note. */
-  action?: "Locate…" | "files" | "lines";
-  on?: () => void;
-  pieces?: string[];
-  children: ReactNode;
-}
-
-const TONES = {
-  gold: "text-gold-ink",
-  info: "text-info-ink",
-  danger: "text-danger-ink",
-};
-
-/** One line under a mod's hairline: an icon, the words, and an action. */
-function Note({ icon: Icon, tone, action, on, pieces, children }: NoteProps) {
-  const [shown, setShown] = useState(false);
-
-  const toggles = pieces !== undefined;
-
-  return (
-    <li className="flex flex-col">
-      <div className="flex items-center gap-2 py-2 pr-3 pl-10.5 text-ink-muted text-[12.5px]">
-        <Icon aria-hidden className={cn("size-3.5 shrink-0", TONES[tone])} />
-        <span className="min-w-0 flex-1">{children}</span>
-        {action && (
-          <button
-            type="button"
-            className={cn(linkClass, "text-[12.5px]")}
-            onClick={toggles ? () => setShown(!shown) : on}
-          >
-            {toggles ? `${shown ? "Hide" : "Show"} ${action}` : action}
-          </button>
-        )}
-      </div>
-      {toggles && shown && (
-        <ul className="max-h-48 overflow-auto pr-3 pb-2 pl-10.5 font-mono text-[12px] text-ink-muted">
-          {pieces.map((piece) => (
-            <li key={piece}>{piece}</li>
-          ))}
-        </ul>
-      )}
+      <ModNotes name={name} listed={listed} overlap={overlap} locate={locate} />
     </li>
   );
 }

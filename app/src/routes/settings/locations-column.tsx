@@ -55,54 +55,100 @@ export function LocationsColumn({
   searching,
   onToggle,
 }: LocationsColumnProps) {
-  const { reading } = use(LocationsContext);
-  const save = useSaveNow();
+  return (
+    <section className="rounded-lg border border-line bg-surface shadow-xs">
+      <ColumnHeader move={move} shown={shown} />
+      <ColumnBody
+        move={move}
+        shown={shown}
+        open={open}
+        searching={searching}
+        onToggle={onToggle}
+      />
+    </section>
+  );
+}
+
+/** The checks of `shown` on `move`'s side of the draft's list. Subscribes
+ * to the list. */
+function useChecks(shown: Listed[], move: Move) {
   const listed = useDraft((s) => s.config.exclude);
 
-  const { change, verb, title, note } = MOVES[move];
-
-  const checks = useMemo(() => {
+  return useMemo(() => {
     const names = new Set(listed);
     return shown.filter((c) => names.has(c.name) === (move === "include"));
   }, [shown, listed, move]);
-  const areas = useMemo(() => byArea(checks), [checks]);
+}
+
+/** Props for {@link ColumnHeader}. */
+interface ColumnHeaderProps {
+  move: Move;
+  /** Every check the filter shows, in both columns. */
+  shown: Listed[];
+}
+
+/** The column's title and count, and the button that moves every check it
+ * shows. Subscribes to the draft's list. */
+function ColumnHeader({ move, shown }: ColumnHeaderProps) {
+  const checks = useChecks(shown, move);
+
+  const save = useSaveNow();
+
+  const { change, verb, title } = MOVES[move];
 
   return (
-    <section className="rounded-lg border border-line bg-surface shadow-xs">
-      <CardHeader
-        title={title}
-        meta={count(checks.length, "check")}
-        action={
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={checks.length === 0}
-            onClick={() => save(change(checks.map((c) => c.name)))}
-          >
-            {verb} Visible
-          </Button>
-        }
-      />
-      {checks.length === 0 ? (
-        <CardNote>
-          {reading ? "Reading the game…" : `Nothing here. ${note}`}
-        </CardNote>
-      ) : (
-        <ul aria-label={title} className="max-h-[60vh] overflow-y-auto pb-2">
-          {areas.map(({ area, checks }) => (
-            <Area
-              key={area}
-              area={area}
-              move={move}
-              checks={checks}
-              shown={searching || open.has(area)}
-              searching={searching}
-              onToggle={onToggle}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
+    <CardHeader
+      title={title}
+      meta={count(checks.length, "check")}
+      action={
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={checks.length === 0}
+          onClick={() => save(change(checks.map((c) => c.name)))}
+        >
+          {verb} Visible
+        </Button>
+      }
+    />
+  );
+}
+
+/** The column's tree by area, or why it's empty. Subscribes to the draft's
+ * list. */
+function ColumnBody({
+  move,
+  shown,
+  open,
+  searching,
+  onToggle,
+}: LocationsColumnProps) {
+  const checks = useChecks(shown, move);
+
+  const { reading } = use(LocationsContext);
+
+  const { title, note } = MOVES[move];
+
+  const areas = useMemo(() => byArea(checks), [checks]);
+
+  return checks.length === 0 ? (
+    <CardNote>
+      {reading ? "Reading the game…" : `Nothing here. ${note}`}
+    </CardNote>
+  ) : (
+    <ul aria-label={title} className="max-h-[60vh] overflow-y-auto pb-2">
+      {areas.map(({ area, checks }) => (
+        <Area
+          key={area}
+          area={area}
+          move={move}
+          checks={checks}
+          shown={searching || open.has(area)}
+          searching={searching}
+          onToggle={onToggle}
+        />
+      ))}
+    </ul>
   );
 }
 

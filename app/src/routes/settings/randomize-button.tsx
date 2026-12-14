@@ -17,18 +17,16 @@ const RANDOMIZE_TIP =
 
 /** Randomize beside Reset, and an Undo while the draft is still the
  * roll's. Held off while a request runs or a seed is generating. Call it
- * inside a request. Subscribes to whether there is a roll to undo. */
+ * inside a request. */
 export function RandomizeButton() {
   const scope = runOf(useScope());
-
-  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
 
   useLoadDraft(scope);
 
   return (
     <>
       <Roll />
-      {back && <Undo />}
+      <Undo />
     </>
   );
 }
@@ -73,14 +71,18 @@ function Roll() {
   );
 }
 
-/** Puts the settings back to before the roll. Subscribes to the request
- * and to whether a seed is generating. */
+/** Puts the settings back to before the roll, while there is one. Subscribes
+ * to whether there is a roll to undo, to the request and to whether a seed
+ * is generating. */
 function Undo() {
   const generating = useSeeds((s) => s.generating);
 
   const { busy, run } = useRequest();
 
   const scope = runOf(useScope());
+
+  const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
+
   const undo = () =>
     run(async () => {
       const last = undoable(
@@ -92,6 +94,8 @@ function Undo() {
       dropRoll();
       await changeDraft(last.before);
     });
+
+  if (!back) return null;
 
   return (
     <Button variant="ghost" disabled={busy || generating} onClick={undo}>
