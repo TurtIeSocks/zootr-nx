@@ -75,10 +75,9 @@ interface MarkFormProps {
 function MarkForm({ onDone }: MarkFormProps) {
   const { run } = useRequest();
 
-  const [what, setWhat] = useState("");
-
-  const submit = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const what = String(new FormData(e.currentTarget).get("what"));
     run(async () => {
       await mark(what);
       onDone();
@@ -89,11 +88,10 @@ function MarkForm({ onDone }: MarkFormProps) {
     <form onSubmit={submit}>
       <Input
         autoFocus
+        name="what"
         aria-label="What happened?"
         placeholder="What happened?"
         className="h-7"
-        value={what}
-        onChange={(e) => setWhat(e.target.value)}
       />
       <RequestError className="mt-1" />
     </form>
