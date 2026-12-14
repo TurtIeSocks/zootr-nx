@@ -32,10 +32,10 @@ fakeGame();
 /** The header's two lines: where Link is. */
 const where = () => screen.getByRole("banner");
 
-test("the place line shows the area, then the area and map id", async () => {
+test("the place line names the area once, the map id left to its tip", async () => {
   await renderReady();
-  expect(within(where()).getAllByText("FakeHill")).toHaveLength(2);
-  expect(within(where()).getByText("FakeHill_Child")).toBeTruthy();
+  expect(within(where()).getAllByText("FakeHill")).toHaveLength(1);
+  expect(within(where()).queryByText("FakeHill_Child")).toBeNull();
 });
 
 test("the place line shows the last warp's spot until the map changes", async () => {
@@ -52,7 +52,7 @@ test("the place line shows the last warp's spot until the map changes", async ()
 
   act(() => useDev.setPath("game.state.map", "FakeKakariko_Child"));
   expect(within(where()).queryByText("FakeHill_FrontOfMarket")).toBeNull();
-  expect(within(where()).getAllByText("FakeKakariko")).toHaveLength(2);
+  expect(within(where()).getAllByText("FakeKakariko")).toHaveLength(1);
 });
 
 test("a loading map and a playing event show as a badge", async () => {

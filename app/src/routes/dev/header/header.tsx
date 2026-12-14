@@ -7,15 +7,13 @@ import { ModeButton } from "./mode-button";
 import { TimePicker } from "./time-picker";
 import { WhereLabel } from "./where-label";
 
-/** The window's head, always on screen: where Link is, his age, the
- * search and the window mode, and the infinite switches. */
+/** The window's head, always on screen: where Link is, Find anything and
+ * the window mode, then his age, the time and the infinite switches. */
 export function Header() {
   return (
-    <header className="flex flex-col gap-3 bg-surface p-4 pb-3">
-      <div className="flex items-start gap-2">
+    <header className="flex flex-col gap-2.5 bg-surface p-4 pb-3">
+      <div className="flex items-center gap-2">
         <WhereLabel />
-        <AgePicker />
-        <TimePicker />
         <TipButton
           label="Find anything"
           tip="⌘K"
@@ -26,7 +24,11 @@ export function Header() {
         </TipButton>
         <ModeButton />
       </div>
-      <InfinitySwitches />
+      <div className="flex items-center gap-2">
+        <AgePicker />
+        <TimePicker />
+        <InfinitySwitches />
+      </div>
     </header>
   );
 }
