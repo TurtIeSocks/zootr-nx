@@ -2,8 +2,8 @@ import { FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { commands } from "@/bindings";
 import { ArmedButton } from "@/components/armed-button";
+import { GhostButton } from "@/components/buttons/ghost";
 import { InlineError } from "@/components/callout";
-import { Button } from "@/components/ui/button";
 import { ReleaseCard, ReleaseLink } from "@/features/update";
 import { call, message } from "@/lib/api";
 import { RELEASES_REPO } from "@/lib/release";
@@ -45,10 +45,10 @@ export function HistoryRescue({ error }: { error: string }) {
         </p>
       )}
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={reveal}>
+        <GhostButton onClick={reveal}>
           <FolderOpen className="size-3.5" />
           Show Folder
-        </Button>
+        </GhostButton>
         <ArmedButton
           variant="danger-ghost"
           size="sm"
