@@ -132,10 +132,14 @@ function SearchInput({
         setAt(0);
       }}
       onKeyDown={(e) => {
-        const found = foundIn(
-          state.areas,
-          useShell.getState().pages?.mapView?.[place]?.query ?? "",
-        );
+        // Only these keys need the list.
+        const found =
+          e.key === "ArrowDown" || e.key === "Enter"
+            ? foundIn(
+                state.areas,
+                useShell.getState().pages?.mapView?.[place]?.query ?? "",
+              )
+            : [];
         if (e.key === "ArrowDown")
           setAt((i) => Math.min(i + 1, found.length - 1));
         else if (e.key === "ArrowUp") setAt((i) => Math.max(i - 1, 0));

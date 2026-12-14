@@ -53,13 +53,14 @@ interface NameFormProps {
 /** The name dialog's form, saving through the request around it. Its
  * drafts start from `label` as it opens and clear as it closes. */
 function NameForm({ label, onSave, onSaved }: NameFormProps) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seeds once, as the form opens: a `label` that changes while it's open must not wipe what's typed
   useLayoutEffect(() => {
     useShell.setPath("play.generate.name", {
       name: label?.name ?? "",
       note: label?.note ?? "",
     });
     return () => useShell.setPath("play.generate.name", undefined);
-  }, [label?.name, label?.note]);
+  }, []);
 
   return (
     <RequestForm

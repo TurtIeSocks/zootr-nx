@@ -1,5 +1,5 @@
 import { Loader2, Map as MapIcon, Table2 } from "lucide-react";
-import { use, useEffect, useMemo } from "react";
+import { type ReactNode, use, useEffect, useMemo } from "react";
 import { FolderCount, FolderTabs } from "@/components/folder-tabs";
 import { NameField } from "@/components/name-field";
 import { DumpError } from "@/components/needs-dump";
@@ -13,6 +13,7 @@ import { useSaveDraft } from "@/lib/use-save-config";
 import { NeedsSetting } from "@/routes/settings/needs-setting";
 import { Placements } from "@/routes/settings/placements";
 import { PlandoItemField } from "@/routes/settings/plando-item-field";
+import { PlandoLabelsContext } from "@/routes/settings/plando-labels-context";
 import { PlandoMap } from "@/routes/settings/plando-map";
 import { PlandoOptionsContext } from "@/routes/settings/plando-options-context";
 import { PaneResetButton } from "@/routes/settings/shared/pane-reset-button";
@@ -98,7 +99,9 @@ function PinTabs() {
           panel: (
             <>
               <div className="p-4">
-                <AddRow />
+                <PlandoLabelsProvider>
+                  <AddRow />
+                </PlandoLabelsProvider>
               </div>
               <Placements />
             </>
@@ -126,20 +129,21 @@ function PinnedMap() {
   return <PlandoMap plando={usePins()} options={options} />;
 }
 
-/** The checks to pick by the label each shows, from what the draft can
- * pick from. */
-function useCheckLabels() {
+/** Gives the add row's parts the checks and items to pick by, each under
+ * its label. Reads what the draft can pick from, so one change of it builds
+ * the maps once for the row. */
+function PlandoLabelsProvider({ children }: { children: ReactNode }) {
   const { options } = use(PlandoOptionsContext);
 
-  return useMemo(() => checkLabels(options?.checks ?? []), [options]);
-}
+  const labels = useMemo(
+    () => ({
+      checks: checkLabels(options?.checks ?? []),
+      items: itemLabels(options?.items ?? []),
+    }),
+    [options],
+  );
 
-/** The items to pick by the label each shows, from what the draft can pick
- * from. */
-function useItemLabels() {
-  const { options } = use(PlandoOptionsContext);
-
-  return useMemo(() => itemLabels(options?.items ?? []), [options]);
+  return <PlandoLabelsContext value={labels}>{children}</PlandoLabelsContext>;
 }
 
 /** The check typed, if it names one the settings deal. */
@@ -150,8 +154,7 @@ const pickedCheck = (checks: ReturnType<typeof checkLabels>, typed: string) =>
  * Reads them as it's called. */
 function usePin() {
   const store = useSaveDraft();
-  const checks = useCheckLabels();
-  const items = useItemLabels();
+  const { checks, items } = use(PlandoLabelsContext);
 
   return () => {
     const { check = "", item = "" } =
@@ -190,7 +193,7 @@ function AddRow() {
 function ItemField() {
   const item = useShell((s) => s.settings?.plando?.add?.item ?? "");
 
-  const items = useItemLabels();
+  const { items } = use(PlandoLabelsContext);
   const pin = usePin();
 
   return (
@@ -209,8 +212,7 @@ function AddNote() {
   const check = useShell((s) => s.settings?.plando?.add?.check ?? "");
   const item = useShell((s) => s.settings?.plando?.add?.item ?? "");
 
-  const checks = useCheckLabels();
-  const items = useItemLabels();
+  const { checks, items } = use(PlandoLabelsContext);
 
   const picked = pickedCheck(checks, check);
   const needs = picked?.needs;
@@ -237,7 +239,7 @@ function CheckField() {
 
   const { options, loading } = use(PlandoOptionsContext);
   const label = useSettingLabel();
-  const checks = useCheckLabels();
+  const { checks } = use(PlandoLabelsContext);
   const pin = usePin();
 
   const reading = loading && !options;
@@ -261,8 +263,7 @@ function CheckField() {
 /** Pins the pair typed, once it names a check the settings deal and an
  * item. Subscribes to what's typed and to the request, which holds it off. */
 function AddButton() {
-  const checks = useCheckLabels();
-  const items = useItemLabels();
+  const { checks, items } = use(PlandoLabelsContext);
 
   const disabled = useShell((s) => {
     const { check = "", item = "" } = s.settings?.plando?.add ?? {};

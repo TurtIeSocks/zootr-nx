@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Bug, ChevronDown, Code, Newspaper, SunMoon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeSwitch } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -21,6 +21,12 @@ import { useUpdate } from "@/stores/update";
 /** The wordmark as the app's menu: updates and what's new, the theme, a
  * bug report and the source. A ready update dots it. */
 export function AppMenu() {
+  // What's new closes with the menu.
+  useEffect(
+    () => () => useShell.setPath("settings.menu.changelog", undefined),
+    [],
+  );
+
   return (
     <>
       <MenuPopover />
