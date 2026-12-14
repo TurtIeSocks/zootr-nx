@@ -151,6 +151,29 @@ pub(crate) async fn save_click(
     .await
 }
 
+/// The dev panel's Items tab: the grid as the running game holds it now.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_items(app: AppHandle) -> Res<ItemsView> {
+    blocking(move || {
+        let (_, _, grid) = loaded(&app)?;
+        crate::dev_panel::dev_game()?.items(&grid.inv, &grid.pouch)
+    })
+    .await
+}
+
+/// Writes what a click on a grid cell changes to the running game, and
+/// says what the grid holds after.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_click(app: AppHandle, at: u32, intent: Intent) -> Res<ItemsView> {
+    blocking(move || {
+        let (_, _, grid) = loaded(&app)?;
+        crate::dev_panel::dev_game()?.click(&grid.inv, &grid.pouch, at as usize, intent)
+    })
+    .await
+}
+
 /// The grid and caps of a new game starting with `start`, for the
 /// settings' Inventory panel, as a seed with `settings` deals it, with the
 /// words each setting in `given` gives shown held and locked.

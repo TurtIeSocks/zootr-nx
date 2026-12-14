@@ -43,13 +43,13 @@ test("results group by kind, at most four each, the match bolded", async () => {
     "FakeHill · FakeHill_FrontOfMarket",
     "FakeKakariko · FakeKakariko_FrontOfGate",
   ]);
-  expect(group("Give").map((b) => b.textContent)).toEqual(["Item_FakeBomb"]);
+  expect(group("Items").map((b) => b.textContent)).toEqual(["Item_FakeBomb"]);
   expect(group("Values")).toHaveLength(4);
   await vi.waitFor(() =>
     expect(group("Tests").map((b) => b.textContent)).toEqual(["FakeWell"]),
   );
   expect(
-    within(group("Give")[0] as HTMLElement).getByText("Fake").tagName,
+    within(group("Items")[0] as HTMLElement).getByText("Fake").tagName,
   ).toBe("B");
 });
 
@@ -110,7 +110,7 @@ test("Tab opens the result's tab with the query in its search", async () => {
   field = await find("bomb");
   fireEvent.keyDown(field, { key: "Tab" });
   expect(
-    (screen.getByRole("textbox", { name: "Item" }) as HTMLInputElement).value,
-  ).toBe("bomb");
+    screen.getByRole("tab", { name: "Items" }).getAttribute("aria-selected"),
+  ).toBe("true");
   expect(fake.devGive).not.toHaveBeenCalled();
 });

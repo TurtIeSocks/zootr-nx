@@ -15,6 +15,8 @@ export interface SortKey {
   name: string;
   tag: string | null;
   distance?: number;
+  /** Where Visibility puts it: lower first. */
+  shown?: number;
 }
 
 const byName = (a: SortKey, b: SortKey) =>
@@ -22,7 +24,8 @@ const byName = (a: SortKey, b: SortKey) =>
   (a.tag ?? "").localeCompare(b.tag ?? "", undefined, { numeric: true });
 
 /** `rows` by name then tag, or nearest first with the rows of unknown
- * distance after, by name. With no distance known, nearest is by name. */
+ * distance after, by name. Visibility groups them by `shown` first, each
+ * group nearest first. With no distance known, nearest is by name. */
 export function sortRows<T>(
   rows: T[],
   by: ActorSort,
@@ -31,7 +34,11 @@ export function sortRows<T>(
   return rows
     .map((row) => ({ row, k: key(row) }))
     .sort(({ k: a }, { k: b }) => {
-      if (by === "near") {
+      if (by === "visibility") {
+        const v = (a.shown ?? 0) - (b.shown ?? 0);
+        if (v) return v;
+      }
+      if (by !== "az") {
         const far = (k: SortKey) => k.distance ?? Number.POSITIVE_INFINITY;
         const d = far(a) - far(b);
         if (d) return d;

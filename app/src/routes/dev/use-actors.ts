@@ -1,13 +1,10 @@
 import { useEffect } from "react";
-import { commands, type DevActor } from "@/bindings";
+import { commands, type DevActor, type DevNear } from "@/bindings";
 import { call, message } from "@/lib/api";
 import { type ActorView, distance, sortRows } from "@/routes/dev/sort";
 import { matches, tag } from "@/routes/dev/tag";
-import { useDev } from "@/stores/dev";
-import { useUi } from "@/stores/ui";
-
-/** How often Link's position is read while a list sorts by it. */
-export const LINK_EVERY_MS = 2000;
+import { type LiveRead, useDev } from "@/stores/dev";
+import { type ActorShow, useUi } from "@/stores/ui";
 
 /** Reads the map's placements into the store, again when the map changes.
  * Call once, from the list that shows them. */
@@ -40,53 +37,79 @@ export function useMapReads() {
   }, [map]);
 }
 
-/** Reads where Link stands into the store while `list` sorts by it: at
- * once, on each map change, then every {@link LINK_EVERY_MS}. Unknown until
- * the first read answers, or while a read fails. Call once, beside
+/** Takes where Link stands now as the distances' place. */
+export const takeLink = () => useDev.setPath("link", useDev.getState().here);
+
+/** While Follow is on, takes each new read of where Link stands as the
+ * distances' place. Otherwise only Refresh takes one: the list draws at
+ * once in A–Z and gets its distances on demand. Call once, beside
  * {@link useMapReads}. */
-export function useLinkReads(list: "warp" | "all") {
-  const on = useUi((s) => s.dev.sort[list] === "near");
-  const map = useDev((s) => s.game.state?.map);
+export function useFollowLink() {
+  const follow = useUi((s) => s.dev.actors.follow);
 
   useEffect(() => {
-    useDev.setPath("link", undefined);
-    if (!on || !map) return;
-    let live = true;
-    const read = () =>
-      call(commands.devLink())
-        .then((p) => live && useDev.setPath("link", p))
-        .catch(() => live && useDev.setPath("link", undefined));
-    void read();
-    const every = setInterval(read, LINK_EVERY_MS);
-    return () => {
-      live = false;
-      clearInterval(every);
-    };
-  }, [on, map]);
+    if (!follow) return;
+    takeLink();
+    return useDev.subscribePath("here", takeLink);
+  }, [follow]);
 }
 
-/** A placement as a list shows it: what tells it from its actor's other
- * placements, and how far it's placed from Link when that's known and the
- * list sorts by it. */
+/** A placement as the list shows it: what tells it from its actor's other
+ * placements, how far it's placed from Link when that's known, and the
+ * live actor it made, when it's loaded now. */
 export interface ShownActor {
   placed: DevActor;
   tag: string | null;
   distance?: number;
+  near?: DevNear;
 }
 
-/** The map's placements as `list` shows them: those matching the search,
- * in that list's order. With `starred`, only the starred ones of those,
- * and stars are read only then. Tags count over every placement, so a
- * search keeps each one's `#n` and label. */
-export function useActorRows(
-  list: "warp" | "all",
-  starred: boolean,
-): ActorView<ShownActor> {
+/** Where Visibility puts each state: hidden by us first, then shown, then
+ * those the eye can't toggle. */
+const SHOWN: Record<DevNear["hidden"] | "unloaded", number> = {
+  ours: 0,
+  shown: 1,
+  game: 2,
+  unloaded: 3,
+};
+
+/** The live actors `read` found on `map`, by placement hash. */
+const loadedOn = (read: LiveRead, map?: string) =>
+  new Map(
+    read.status === "ok" && read.map === map
+      ? read.list.map((n) => [n.hash, n])
+      : [],
+  );
+
+/** Whether a placement shows under `show`: every one, those loaded now,
+ * or those the panel hid (listed in `ours`, or marked so by the last
+ * read). */
+const shows = (
+  show: ActorShow,
+  hash: string,
+  near: DevNear | undefined,
+  ours: Set<string>,
+) =>
+  show === "all" ||
+  (show === "loaded"
+    ? near !== undefined
+    : near?.hidden === "ours" || ours.has(hash));
+
+/** The map's placements as the list shows them: those matching the
+ * search and the Show menu, in the picked order. Under Loaded it waits
+ * for the live read of this map. With `starred`, only the starred ones of
+ * those, and stars are read only then. Tags count over every placement,
+ * so a search keeps each one's `#n` and label. */
+export function useActorRows(starred: boolean): ActorView<ShownActor> {
   const map = useDev((s) => s.game.state?.map);
   const read = useDev((s) => s.placed);
-  const query = useUi((s) => s.dev.teleport.actors);
-  const sort = useUi((s) => s.dev.sort[list]);
-  const link = useDev((s) => s.link);
+  const live = useDev((s) => s.live.read);
+  const query = useUi((s) => s.dev.actors.query);
+  const sort = useUi((s) => s.dev.actors.sort);
+  const show = useUi((s) => s.dev.actors.show);
+  const hidden = useDev((s) => s.live.hidden);
+  const linkMap = useDev((s) => s.link?.map);
+  const linkAt = useDev((s) => s.link?.at);
   const stars = useUi((s) => (starred ? s.dev.stars.actors : undefined));
 
   // A read for the map Link just left isn't this map's.
@@ -94,13 +117,23 @@ export function useActorRows(
 
   if (read.status !== "ok") return read;
 
+  if (show === "loaded" && live.status === "error") return live;
+
+  if (show === "loaded" && (live.status !== "ok" || live.map !== map))
+    return { status: "loading" };
+
+  const loaded = loadedOn(live, map);
+  const at = linkMap === map ? linkAt : undefined;
+  const ours = new Set(hidden.filter((h) => h.map === map).map((h) => h.hash));
   const rows = read.list
     .filter((p) => (stars?.includes(p.hash) ?? true) && matches(p, query))
+    .filter((p) => shows(show, p.hash, loaded.get(p.hash), ours))
     .map(
       (placed): ShownActor => ({
         placed,
         tag: tag(read.list, placed),
-        distance: sort === "near" ? distance(link, placed.pos) : undefined,
+        distance: distance(at, placed.pos),
+        near: loaded.get(placed.hash),
       }),
     );
 
@@ -110,6 +143,7 @@ export function useActorRows(
       name: r.placed.actor,
       tag: r.tag,
       distance: r.distance,
+      shown: SHOWN[r.near?.hidden ?? "unloaded"],
     })),
   };
 }

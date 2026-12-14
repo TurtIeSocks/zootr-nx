@@ -20,13 +20,17 @@ const SWITCHES: {
   },
 ];
 
-/** A toggle chip for each infinite switch, showing what the game holds:
+/** An icon toggle for each infinite switch, showing what the game holds:
  * the last state read, or what a toggle read back since. */
 export function InfinitySwitches() {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="ml-auto flex gap-1">
       {SWITCHES.map((s) => (
-        <Tip key={s.name} tip={s.tip} wrap>
+        <Tip
+          key={s.name}
+          tip={`Infinite ${s.label.toLowerCase()}: ${s.tip}`}
+          wrap
+        >
           <SwitchChip {...s} />
         </Tip>
       ))}
@@ -49,6 +53,7 @@ function SwitchChip({
   return (
     <button
       type="button"
+      aria-label={label}
       aria-pressed={on}
       disabled={!can}
       onClick={() =>
@@ -57,10 +62,9 @@ function SwitchChip({
           return `Infinite ${label.toLowerCase()} ${now[name] ? "on" : "off"}`;
         })
       }
-      className="inline-flex h-7 w-full min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-2 font-medium text-[12.5px] text-ink-muted transition-colors duration-(--duration-fast) enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:border-transparent aria-pressed:bg-primary-soft aria-pressed:text-primary-ink [&_svg]:size-3.5 [&_svg]:shrink-0"
+      className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-ink-muted transition-colors duration-(--duration-fast) enabled:hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-45 aria-pressed:border-transparent aria-pressed:bg-primary-soft aria-pressed:text-primary-ink [&_svg]:size-3.5 [&_svg]:shrink-0"
     >
       <Icon aria-hidden />
-      <span className="truncate">{label}</span>
     </button>
   );
 }

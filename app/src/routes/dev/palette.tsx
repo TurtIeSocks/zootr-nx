@@ -26,7 +26,7 @@ const KEYS = [{ keys: ["⇥"], label: "open in its tab" }];
 /** The groups, in order, with their headings. */
 const GROUPS: { id: Hit["tab"]; title: string }[] = [
   { id: "warp", title: "Warp" },
-  { id: "give", title: "Give" },
+  { id: "items", title: "Items" },
   { id: "values", title: "Values" },
   { id: "tests", title: "Tests" },
 ];
@@ -62,7 +62,7 @@ function useHits(query: string): Hit[] {
         },
       })),
       ...top(items, query).map((label) => ({
-        tab: "give" as const,
+        tab: "items" as const,
         label,
         sends: true,
         run: () => void give(label, 1),
@@ -88,10 +88,7 @@ function useHits(query: string): Hit[] {
 
 /** Opens `tab` with `query` in its search. */
 function openWith(tab: Hit["tab"], query: string) {
-  if (tab === "warp") {
-    useUi.setPath("dev.teleport.tab", "places");
-    useUi.setPath("dev.teleport.places", query);
-  } else if (tab === "give") useUi.setPath("dev.give.item", query);
+  if (tab === "warp") useUi.setPath("dev.teleport.places", query);
   else if (tab === "values") useUi.setPath("dev.set.name", query);
   openTab(tab);
 }

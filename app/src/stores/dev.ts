@@ -10,6 +10,7 @@ import {
   type GameClock,
   type GameOptions,
   type Goal,
+  type ItemsView,
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { type FullTest, full, fullTest } from "@/lib/config";
@@ -30,6 +31,13 @@ interface Game {
 export type LiveRead =
   | { status: "loading" }
   | { status: "ok"; map: string; list: DevNear[] }
+  | { status: "error"; error: string };
+
+/** The Items tab's grid as last read, why it couldn't be, or still
+ * reading. */
+export type GridRead =
+  | { status: "loading" }
+  | { status: "ok"; view: ItemsView }
   | { status: "error"; error: string };
 
 /** A map's placed actors as its lists last read them, why they couldn't
@@ -56,6 +64,12 @@ export interface HiddenActor {
   actor: string;
   label: string | null;
   map: string;
+}
+
+/** Where Link stands, and on which map. */
+export interface Spot {
+  map: string;
+  at: (number | null)[];
 }
 
 /** What a request is for, which picks its entry's icon. */
@@ -120,15 +134,19 @@ interface Dev {
     /** When the last read came, in ms, or 0 before the first. */
     at: number;
     hidden: HiddenActor[];
-    /** Read again every few seconds as Link moves. */
-    follow: boolean;
-    query: string;
   };
   /** The map's placed actors, read while a list of them shows. */
   placed: MapRead;
-  /** Where Link stands, read while a list sorts by it. A float the game
-   * couldn't read is null. */
-  link?: (number | null)[];
+  /** The Items tab's grid as the game holds it, read while it shows. */
+  grid: GridRead;
+  /** Where Link stands now and on which map, read each poll while the game
+   * is idle. A float the game couldn't read is null. */
+  here?: Spot;
+  /** {@link here} as the actor list's distances last took it: on Refresh,
+   * and on each read while Follow is on. */
+  link?: Spot;
+  /** What is typed in the header's warp to a point: `x,y,z`. */
+  warpTo: string;
   /** Every request's result, and the one running: one at a time across
    * the window. */
   activity: {
@@ -161,10 +179,10 @@ export const useDev = create<Dev>()(
         read: { status: "loading" },
         at: 0,
         hidden: [],
-        follow: false,
-        query: "",
       },
       placed: { of: null, status: "loading" },
+      grid: { status: "loading" },
+      warpTo: "",
       options: { places: [], spawns: [], items: [], names: [], quests: {} },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },
@@ -198,6 +216,35 @@ async function readGame() {
   }
   const clock = await commands.gameClock();
   useDev.setPath("clock", clock.status === "ok" ? clock.data : null);
+  void readHere();
+}
+
+/** How long after a failed read of Link's place the next waits. The hook
+ * answers it while Link plays: one it doesn't take (a menu, a pause)
+ * holds every other request for seconds. */
+const HERE_RETRY_MS = 5000;
+/** When a read of Link's place last failed. */
+let hereFailed = 0;
+/** A read of Link's place is out: the next poll skips its own. */
+let hereReading = false;
+
+/** Reads where Link stands, while the game is idle: loaded, no event, no
+ * request running, and none of these reads out or failed just now. */
+async function readHere() {
+  const { game, activity } = useDev.getState();
+  const state = game.state;
+  if (!state || state.loading || state.event || activity.running) return;
+  if (hereReading || Date.now() - hereFailed < HERE_RETRY_MS) return;
+  hereReading = true;
+  try {
+    const at = await call(commands.devLink());
+    // The same place keeps its object: a still Link redraws nothing.
+    useDev.setPath("here", keep<Spot | undefined>({ map: state.map, at }));
+  } catch {
+    hereFailed = Date.now();
+  } finally {
+    hereReading = false;
+  }
 }
 
 /** Reads the saved setups again, so edits to the config file show. A failed read

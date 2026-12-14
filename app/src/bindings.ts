@@ -112,6 +112,13 @@ export const commands = {
 	savePresets: () => __TAURI_INVOKE<SavePreset[]>("save_presets"),
 	/**  The Items tab. */
 	saveItems: (slot: number, pending: Pending, run: string | null) => typedError<ItemsView, string>(__TAURI_INVOKE("save_items", { slot, pending, run })),
+	/**  The dev panel's Items tab: the grid as the running game holds it now. */
+	devItems: () => typedError<ItemsView, string>(__TAURI_INVOKE("dev_items")),
+	/**
+	 *  Writes what a click on a grid cell changes to the running game, and
+	 *  says what the grid holds after.
+	 */
+	devClick: (at: number, intent: Intent) => typedError<ItemsView, string>(__TAURI_INVOKE("dev_click", { at, intent })),
 	/**  The edits a click on a grid cell makes, to add to the pending ones. */
 	saveClick: (slot: number, pending: Pending, at: number, intent: Intent, run: string | null) => typedError<Edit[], string>(__TAURI_INVOKE("save_click", { slot, pending, at, intent, run })),
 	/**
@@ -496,6 +503,8 @@ export const commands = {
 	devNearby: () => typedError<DevNear[], string>(__TAURI_INVOKE("dev_nearby")),
 	/**  Where Link stands, for sorting the map's placements by distance. */
 	devLink: () => typedError<[(number | null), (number | null), (number | null)], string>(__TAURI_INVOKE("dev_link")),
+	/**  Warp Link to `at` on the map he's in, keeping his facing. */
+	devWarpTo: (at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_warp_to", { at })),
 	/**
 	 *  Hide the live actors of these placements, or show them again. Answers
 	 *  the hashes that had one.

@@ -22,7 +22,7 @@ mod layout;
 mod menu;
 pub mod pickups;
 pub use art::{art, icons, place};
-pub use edit::{Intent, Pouch};
+pub use edit::{Intent, Pouch, Texts};
 pub use glyph::Glyph;
 use grid::{CHECKS_ONLY, GRID, Slot};
 pub use grid::{Held, below, held, section, tiers_at, tiers_of};

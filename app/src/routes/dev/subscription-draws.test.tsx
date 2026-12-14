@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, type ElementType, Profiler } from "react";
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { Dev } from "@/routes/dev/dev";
+import { useUi } from "@/stores/ui";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
 
 /** How often each icon drew, by its name: a component's icon stands for
@@ -27,6 +28,9 @@ vi.mock(
 );
 
 fakeGame();
+
+// The fake game loads no live actor: show every placement.
+beforeEach(() => useUi.setPath("dev.actors.show", "all"));
 
 /** Runs `change`, then says how often each icon drew during it. */
 async function counted(change: () => unknown) {
@@ -73,10 +77,10 @@ test("typing in the places search draws its input and its list only", async () =
 
 test("switching tabs draws the two tabs that changed, not all five", async () => {
   await renderReady();
-  const icons = await drawn(() => openTab("Give"));
+  const icons = await drawn(() => openTab("Items"));
   // The tab left and the tab opened, by their icons.
   expect(icons).toContain("MapPin");
-  expect(icons).toContain("Gift");
+  expect(icons).toContain("Backpack");
   // Actors, Values and Tests kept still.
   expect(icons).not.toContain("Box");
   expect(icons).not.toContain("Variable");
@@ -95,10 +99,10 @@ test("starring a place draws its row and its copy under Starred, not every row",
 
 test("starring a map actor draws its row and its copy under Starred, not every row", async () => {
   await renderReady();
-  fireEvent.click(screen.getByRole("button", { name: "Actors in Map" }));
+  await openTab("Actors");
   const star = await screen.findByRole("button", { name: "Star Npc_A" });
   expect(screen.getAllByRole("button", { name: /^Star / })).toHaveLength(3);
   const icons = await counted(() => fireEvent.click(star));
-  // Each of the two rows draws its star button and its gold mark.
-  expect(icons.Star).toBe(4);
+  // Each of the two rows draws its star button, always shown.
+  expect(icons.Star).toBe(2);
 });

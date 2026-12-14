@@ -92,16 +92,32 @@ impl<M: Memory> Poll<M> {
     /// What the game held at the last look: before any change, the values
     /// a session attaches to.
     pub fn baseline(&self) -> Baseline {
-        let words = (self.was.iter())
-            .filter(|v| matches!(v.kind, "Bool" | "Int" | "UInt" | "Enum" | "Float"))
-            .filter_map(|v| Some((v.hash, word(v.items.first()?)?)))
-            .collect();
         Baseline {
-            words,
+            words: words(&self.was),
             keys: self.keys.clone(),
             in_play: played(&self.was, self.map),
         }
     }
+}
+
+/// Each one-word value among `values`, as a save's `scalar` reads it.
+pub fn words(values: &[Value]) -> HashMap<u32, u32> {
+    (values.iter())
+        .filter(|v| matches!(v.kind, "Bool" | "Int" | "UInt" | "Enum" | "Float"))
+        .filter_map(|v| Some((v.hash, word(v.items.first()?)?)))
+        .collect()
+}
+
+/// Each String64 among `values`, up to its first NUL.
+pub fn texts(values: &[Value]) -> HashMap<u32, String> {
+    (values.iter())
+        .filter(|v| v.kind == "String64")
+        .filter_map(|v| {
+            let b = v.items.first()?;
+            let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
+            Some((v.hash, String::from_utf8_lossy(&b[..end]).into_owned()))
+        })
+        .collect()
 }
 
 /// Whether `map`, the map name, is set among `values`: a save is in play.

@@ -1,10 +1,14 @@
 import { vi } from "vitest";
 import type {
+  Cell,
+  DevNear,
   DevState,
   DevSwitches,
   DevValue,
   GameClock,
   Goal,
+  Intent,
+  ItemsView,
   PadButton,
 } from "@/bindings";
 
@@ -51,6 +55,51 @@ export const devActors = vi.fn((_map: string) =>
   ]),
 );
 export const devLink = vi.fn(() => ok([0, 0, 0]));
+export const devWarpTo = vi.fn((_at: number[]) => ok("warped"));
+/** The live actors the game reads: none until a test sets them. */
+export const devNearby = vi.fn(() => ok([] as DevNear[]));
+
+/** The Hookshot's tier in the game's grid, which a click moves. */
+export const held = { hookshot: 0 };
+const cell = (
+  label: string,
+  tier: number,
+  tiers: number,
+  section: Cell["section"] = "Inventory",
+): Cell => ({
+  section,
+  label,
+  icon: label,
+  glyph: "unknown",
+  tier,
+  tiers,
+  count: null,
+  row: null,
+  hidden: false,
+});
+/** The grid as the game holds it: the Hookshot, and a Small Key in the
+ * Dungeons section that sits on the right of a wide page. */
+const grid = (): ItemsView => ({
+  sections: [
+    { section: "Inventory", column: 1, width: 6, shown: true },
+    { section: "Dungeons", column: 2, width: 4, shown: true },
+  ],
+  cells: [
+    cell("Hookshot", held.hookshot, 2),
+    cell("Small Key", 0, 1, "Dungeons"),
+  ],
+  caps: [null, null],
+  staged: [false, false],
+  locked: [],
+  bars: [],
+  status: [],
+});
+export const devItems = vi.fn(() => ok(grid()));
+export const devClick = vi.fn((_at: number, intent: Intent) => {
+  const by = intent === "up" ? 1 : intent === "down" ? 2 : 0;
+  held.hookshot = (held.hookshot + by) % 3;
+  return ok(grid());
+});
 export const devWarp = vi.fn((actor: string, _side: string) =>
   ok(`warped beside ${actor}`),
 );
@@ -172,8 +221,19 @@ export const bindings = {
     devTeleport: (p: string) => devTeleport(p),
     devActors: (m: string) => devActors(m),
     devLink: () => devLink(),
+    devWarpTo: (at: number[]) => devWarpTo(at),
     devWarp: (a: string, s: string) => devWarp(a, s),
-    devNearby: () => ok([]),
+    devNearby: () => devNearby(),
+    devItems: () => devItems(),
+    itemsState: () =>
+      ok({
+        run: null,
+        cells: [],
+        options: { size: "Medium", background: "#000000", sections: [] },
+        game_art: true,
+      }),
+    itemsIcons: () => ok(null),
+    devClick: (at: number, i: Intent) => devClick(at, i),
     devHide: (h: string[]) => ok(h),
     devApply: (n: string) => devApply(n),
     devValue: (n: string) => devValue(n),
@@ -199,6 +259,7 @@ export const bindings = {
     overlayPutDown: () => overlayPutDown(),
   },
   events: {
+    itemsEvent: { listen: () => Promise.resolve(() => {}) },
     padPressed: {
       listen: (cb: (e: { payload: { button: PadButton } }) => void) => {
         pads.add(cb);
@@ -223,6 +284,8 @@ export function resetGame() {
   setup.name = "Well";
   delete saved.goals;
   build.kind = "current";
+  held.hookshot = 0;
+  devNearby.mockImplementation(() => ok([]));
 }
 
 /** Tauri's window, which the dev panel asks nothing of. */

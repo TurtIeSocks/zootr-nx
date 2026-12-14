@@ -1,7 +1,7 @@
 import {
+  Backpack,
   Box,
   FlaskConical,
-  Gift,
   type LucideIcon,
   MapPin,
   Variable,
@@ -14,7 +14,7 @@ import { TREE, tabsOf } from "@/tree";
 const ICONS: Record<DevTab, LucideIcon> = {
   warp: MapPin,
   actors: Box,
-  give: Gift,
+  items: Backpack,
   values: Variable,
   tests: FlaskConical,
 };

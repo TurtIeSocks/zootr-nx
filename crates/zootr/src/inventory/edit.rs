@@ -4,6 +4,7 @@
 //! egg's cell, where Link holds the egg or what hatches from it. A bag also names
 //! itself as its group's cap, which is where the game reads the cap from.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
@@ -28,6 +29,27 @@ pub enum Intent {
     Down,
     /// This many of a counted item, kept within its cap.
     Count(i32),
+}
+
+/// Where the grid reads a String64 by hash: the bag each group's cap
+/// comes from. A save holds them, and so does a running game, read into a
+/// map.
+pub trait Texts {
+    fn text(&self, hash: u32) -> Option<Cow<'_, str>>;
+}
+
+impl Texts for Save {
+    fn text(&self, hash: u32) -> Option<Cow<'_, str>> {
+        let text = self.element(self.get(hash)?, 0)?;
+        let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
+        std::str::from_utf8(&text[..end]).ok().map(Cow::Borrowed)
+    }
+}
+
+impl Texts for HashMap<u32, String> {
+    fn text(&self, hash: u32) -> Option<Cow<'_, str>> {
+        self.get(&hash).map(|t| Cow::Borrowed(t.as_str()))
+    }
 }
 
 /// The heart pieces the game hides.
@@ -180,15 +202,12 @@ impl Pouch {
     }
 
     /// The bag the save names for `group`, empty for none.
-    fn bag_in<'a>(save: &'a Save, group: &str) -> Option<&'a str> {
-        let e = save.get(Self::expansion(group))?;
-        let text = save.element(e, 0)?;
-        let end = text.iter().position(|&c| c == 0).unwrap_or(text.len());
-        std::str::from_utf8(&text[..end]).ok()
+    fn bag_in<'a>(save: &'a impl Texts, group: &str) -> Option<Cow<'a, str>> {
+        save.text(Self::expansion(group))
     }
 
     /// How many of `actor` the save lets Link hold, for a counted item.
-    pub fn cap(&self, actor: &str, save: &Save) -> Option<i32> {
+    pub fn cap(&self, actor: &str, save: &impl Texts) -> Option<i32> {
         match self.caps.get(actor)? {
             Cap::Fixed(n) => Some(*n),
             Cap::Bag(group) => Some(self.group_cap(group, save)),
@@ -196,15 +215,15 @@ impl Pouch {
     }
 
     /// The cap the bag `save` names for `group` gives: 0 with none.
-    fn group_cap(&self, group: &str, save: &Save) -> i32 {
+    fn group_cap(&self, group: &str, save: &impl Texts) -> i32 {
         Self::bag_in(save, group)
-            .and_then(|bag| self.bags.get(bag))
+            .and_then(|bag| self.bags.get(bag.as_ref()))
             .map_or(0, |b| b.1)
     }
 
     /// The cap of the group `bag` belongs to, as `save` stands: what the
     /// wallet allows, given any wallet.
-    pub fn cap_of_bag(&self, bag: &str, save: &Save) -> Option<i32> {
+    pub fn cap_of_bag(&self, bag: &str, save: &impl Texts) -> Option<i32> {
         let (group, _) = self.bags.get(bag)?;
         Some(self.group_cap(group, save))
     }
@@ -254,7 +273,7 @@ fn actor_of(path: &str) -> Option<&str> {
 impl Inventory {
     /// Each cell's cap in [`Inventory::cells`]'s order: how many a counted
     /// cell can hold, `None` for the rest.
-    pub fn caps(&self, pouch: &Pouch, save: &Save) -> Vec<Option<i32>> {
+    pub fn caps(&self, pouch: &Pouch, save: &impl Texts) -> Vec<Option<i32>> {
         let grid = GRID
             .iter()
             .map(|s| s.count.and_then(|a| pouch.cap(a.get(), save)));
@@ -284,7 +303,7 @@ impl Inventory {
     pub fn edits(
         &self,
         pouch: &Pouch,
-        save: &Save,
+        save: &impl Texts,
         at: usize,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
@@ -347,7 +366,7 @@ impl Inventory {
     fn cell_edits(
         &self,
         pouch: &Pouch,
-        save: &Save,
+        save: &impl Texts,
         at: usize,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
@@ -375,7 +394,7 @@ impl Inventory {
     fn slot_edits(
         &self,
         pouch: &Pouch,
-        save: &Save,
+        save: &impl Texts,
         slot: &Slot,
         intent: Intent,
     ) -> Result<Vec<Edit>> {
@@ -416,7 +435,7 @@ impl Inventory {
             }
         }
         for (&group, &(bag, cap)) in &groups {
-            if Pouch::bag_in(save, group) != Some(bag) {
+            if Pouch::bag_in(save, group).as_deref() != Some(bag) {
                 out.push(Edit::new(Pouch::expansion(group), bag));
             }
             let capped = |a: &&Name| pouch.caps.get(a.get()) == Some(&Cap::Bag(group.into()));
@@ -446,7 +465,7 @@ impl Inventory {
     fn fill(
         &self,
         pouch: &Pouch,
-        save: &Save,
+        save: &impl Texts,
         actor: &Name,
         held: &HashMap<&str, (&str, i32)>,
     ) -> Vec<Edit> {
@@ -579,6 +598,31 @@ mod tests {
         );
         let down = inv.edits(&pouch(), &save, egg, Intent::Down).unwrap();
         assert_eq!(pairs(down), [(h(item::POCKET_EGG), "0".into())]);
+    }
+
+    #[test]
+    fn a_running_games_bag_names_read_as_a_saves_do() {
+        needs_names!();
+        let held = [
+            (item::BOMB_BAG_SMALL, 1),
+            (item::BOMB_BAG_MEDIUM, 1),
+            (item::BOMB, 30),
+        ];
+        let save = save_of(&held, item::BOMB_BAG_MEDIUM.get());
+        let live = HashMap::from([(
+            Pouch::expansion("FakeBomb"),
+            item::BOMB_BAG_MEDIUM.to_string(),
+        )]);
+        let mut inv = inventory();
+        inv.load(crate::inventory::in_save(&save));
+        let bombs = cell_at(&inv.cells(), "Bombs");
+        assert_eq!(inv.caps(&pouch(), &live), inv.caps(&pouch(), &save));
+        for intent in [Intent::Up, Intent::Down, Intent::Count(99)] {
+            assert_eq!(
+                pairs(inv.edits(&pouch(), &live, bombs, intent).unwrap()),
+                pairs(inv.edits(&pouch(), &save, bombs, intent).unwrap()),
+            );
+        }
     }
 
     #[test]

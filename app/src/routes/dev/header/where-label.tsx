@@ -9,29 +9,26 @@ import { useDev } from "@/stores/dev";
 const TITLE_CLASS =
   "flex items-center gap-2 font-semibold text-[15px] leading-5";
 
-/** Where Link is: the last warp's spot while he's still on its map, else
- * the area, then the area and map id, and what holds the game up. Or why
- * the game can't be read. */
+/** Where Link is, named once: the last warp's spot while he's still on
+ * its map, else the area, with the area and map id in its tip. Then what
+ * holds the game up. Or why the game can't be read. */
 export function WhereLabel() {
   const map = useDev((s) => s.game.state?.map);
 
   if (map) {
     return (
-      <div className="min-w-0 flex-1">
-        <p className={TITLE_CLASS}>
-          <Dot on />
-          <span className="truncate">
-            <WarpSpot />
-          </span>
-        </p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] text-ink-faint">
-          <span>{area(map)}</span>
-          <span aria-hidden>·</span>
-          <span className="type-mono">{map}</span>
-          <LoadingGate>
-            <EventPlaying />
-          </LoadingGate>
-        </p>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Tip tip={`${area(map)} · ${map}`}>
+          <p className={cn(TITLE_CLASS, "min-w-0")}>
+            <Dot on />
+            <span className="truncate">
+              <WarpSpot />
+            </span>
+          </p>
+        </Tip>
+        <LoadingGate>
+          <EventPlaying />
+        </LoadingGate>
       </div>
     );
   }
@@ -39,7 +36,6 @@ export function WhereLabel() {
   return (
     <div className="min-w-0 flex-1">
       <ErrorTip />
-      <p className="type-mono mt-0.5 text-ink-faint text-xs">—</p>
     </div>
   );
 }

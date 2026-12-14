@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { ValueInput } from "@/components/value-input";
 import { call } from "@/lib/api";
 import { SAVED, stepsOf } from "@/lib/quest-step";
-import { openTab } from "@/routes/dev/nav";
 import { RECENT_VALUES } from "@/routes/dev/requests";
 import { DevCard } from "@/routes/dev/shared/cards";
 import { FieldStar, StarredField } from "@/routes/dev/shared/stars";
@@ -111,7 +110,6 @@ function SavedStep() {
             challenge,
             step: useDev.getPath("gameValue"),
           });
-          openTab("give");
         }}
       >
         Move the Quest
