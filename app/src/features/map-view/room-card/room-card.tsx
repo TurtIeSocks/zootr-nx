@@ -1,9 +1,11 @@
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { commands } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import { MapCard, type MapCardProps } from "@/features/map-view/map-card";
 import { LinkEdit } from "@/features/map-view/room-card/link-edit";
 import { RoomChecks } from "@/features/map-view/room-card/room-checks";
+import { SaveField } from "@/features/map-view/room-card/save-field";
 import {
   isPart,
   linksInto,
@@ -13,6 +15,7 @@ import {
   useRooms,
 } from "@/features/map-view/rooms-data";
 import { RuleLineView } from "@/features/map-view/rule-line-view";
+import { call } from "@/lib/api";
 import { RequestProvider } from "@/lib/request-provider";
 
 /** Props for {@link RoomCard}. */
@@ -33,7 +36,8 @@ export function RoomCard({ at, ...card }: RoomCardProps) {
   const room = rooms.data.rooms.find((r) => isPart(r, at));
   const into = linksInto(links, at);
   const out = linksOutOf(links, at);
-  const title = `Part ${partName(at.room, at.part)}${room?.name ? ` · ${room.name}` : ""}`;
+  const named = room?.part_name ?? room?.name;
+  const title = `Part ${partName(at.room, at.part)}${named ? ` · ${named}` : ""}`;
 
   return (
     <MapCard
@@ -55,10 +59,21 @@ export function RoomCard({ at, ...card }: RoomCardProps) {
           </Button>
         </header>
         {room && (
-          <p className="text-[11px] text-ink-faint">
-            {room.leaf}
-            {!room.live && " · its derived files don't drive logic"}
-          </p>
+          <>
+            <p className="text-[11px] text-ink-faint">
+              {room.leaf}
+              {!room.live && " · its derived files don't drive logic"}
+            </p>
+            <SaveField
+              key={room.part_name ?? ""}
+              value={room.part_name ?? ""}
+              label="Name of this part"
+              placeholder="Name this part"
+              save={(name) =>
+                call(commands.devSetPartName(room.leaf, room.part, name))
+              }
+            />
+          </>
         )}
         <Section name="Ways in">
           {into.map((l) => (

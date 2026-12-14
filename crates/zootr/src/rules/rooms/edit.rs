@@ -1,6 +1,6 @@
 //! The map's Rooms layer's edits (map rooms layer spec): a link's need,
-//! and one change to many checks, each written as entries of yours line by
-//! line, so comments and order stay. Nothing is written unless every rule
+//! a part's name, and one change to many checks, each written as entries
+//! of yours line by line, so comments and order stay. Nothing is written unless every rule
 //! and room file still loads with all of it.
 
 use std::cmp::Reverse;
@@ -144,6 +144,51 @@ pub fn set_checks(dir: &Path, checks: &[(String, u64)], edit: &CheckEdit) -> Res
     write_checked(dir, &files, &changed.into_iter().collect::<Vec<_>>())
 }
 
+/// Names part `part` of the room at `leaf` in words: in its
+/// `[[part-name]]` of yours where it has one, else in a new one in the
+/// leaf's spots, pinned to the part's spot past the main part. Returns the
+/// file written.
+pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<PathBuf> {
+    let name = name.trim();
+    ensure!(!name.is_empty(), "a part's name says something");
+    let mut files = data::read(dir)?;
+    let book = Book::from_tree(&data::pairs(&files))?;
+    let room = room_at(&book, leaf)?;
+    let at = match part {
+        MAIN => None,
+        _ => Some(
+            (room.file.part.iter())
+                .find(|p| p.key == part)
+                .with_context(|| format!("{leaf} has no part {part}"))?
+                .at,
+        ),
+    };
+    let had = (room.file.part_name.iter()).find(|n| room.file.part_named(n) == Some(part));
+    let i = match had {
+        Some(n) => set_at(
+            &mut files,
+            &n.origin,
+            "[[part-name]]",
+            vec![("name", quote(name))],
+        )?,
+        None => {
+            let path = format!("{leaf}/spots.toml");
+            let i = file_at(&files, &path).unwrap_or_else(|_| {
+                files.push((path, String::new()));
+                files.len() - 1
+            });
+            let lines: Vec<String> =
+                std::iter::once(format!("part = {}", quote(&part.to_string())))
+                    .chain(at.map(|a| format!("at = {}", quote(&a.to_string()))))
+                    .chain([format!("name = {}", quote(name))])
+                    .collect();
+            files[i].1 = append(fresh(&files[i].1), "[[part-name]]", &lines);
+            i
+        }
+    };
+    Ok(write_checked(dir, &files, &[i])?.remove(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::write::scratch;
@@ -258,5 +303,27 @@ mod tests {
         set_link(&dir, &at, "bow").unwrap();
         let again = find(&Book::load_from(&dir).unwrap());
         assert_eq!((again.needs.as_str(), again.origin), ("bow", mine.origin));
+    }
+
+    #[test]
+    fn set_part_name_names_a_part_then_renames_it_in_place() {
+        needs_names!();
+        let dir = scratch("set-part-name");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, part) = (book.rooms.iter())
+            .find_map(|r| Some((r.leaf.clone(), r.file.part.first()?.key)))
+            .expect("a room of two parts");
+        set_part_name(&dir, &leaf, part, "Fake Ledge").unwrap();
+        set_part_name(&dir, &leaf, MAIN, "Fake Floor").unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let names = room_at(&book, &leaf).unwrap().file.part_names();
+        assert_eq!(names.get(&part), Some(&"Fake Ledge"));
+        assert_eq!(names.get(&MAIN), Some(&"Fake Floor"));
+        set_part_name(&dir, &leaf, part, "Fake Shelf").unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = room_at(&book, &leaf).unwrap();
+        assert_eq!(room.file.part_names().get(&part), Some(&"Fake Shelf"));
+        assert_eq!(room.file.part_name.len(), 2, "renamed in place");
+        assert!(set_part_name(&dir, &leaf, part, " ").is_err());
     }
 }

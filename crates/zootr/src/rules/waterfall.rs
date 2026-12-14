@@ -335,9 +335,10 @@ pub fn links_of(rooms: &[&Room]) -> Vec<LinkLine> {
 
 /// Link `l` of room `from`, as a card shows it.
 fn link_line(from: &Room, l: &super::rooms::Link) -> LinkLine {
-    let leaves = match from.file.room == l.to {
-        true => format!("link from part {}", l.from),
-        false => format!("link from {}", from.file.name),
+    let leaves = match (from.file.room == l.to, from.file.part_names().get(&l.from)) {
+        (true, Some(name)) => format!("link from part {} ({name})", l.from),
+        (true, None) => format!("link from part {}", l.from),
+        (false, _) => format!("link from {}", from.file.name),
     };
     LinkLine {
         line: RuleLine {

@@ -32,7 +32,15 @@ pub const KINDS: [(&str, &[&str]); 5] = [
     ("flags", &["flag", "bean", "rupee", "level"]),
     (
         "spots",
-        &["part", "arrival", "exit", "wall", "floor", "grotto"],
+        &[
+            "part",
+            "part-name",
+            "arrival",
+            "exit",
+            "wall",
+            "floor",
+            "grotto",
+        ],
     ),
     ("actors", &["pushable", "knowledge"]),
 ];
@@ -476,6 +484,7 @@ pub(super) fn room(number: Option<u32>, files: &[File]) -> Result<(Top, RoomFile
         spot_link: vec![],
         floor: vec![],
         part: vec![],
+        part_name: vec![],
         wall: vec![],
         bean: vec![],
         rupee: vec![],

@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { nameOf } from "@/lib/checks/rows";
+import { useChecks } from "@/stores/checks";
 
-/** A part's checks by name, and a button that selects them all for the
- * Selection card. */
+/** A part's checks by name, each opening its check's card, and a button
+ * that selects them all for the Selection card. */
 export function RoomChecks({ hashes }: { hashes: string[] }) {
   const all = usePanel((s) => s.all);
 
@@ -18,7 +19,13 @@ export function RoomChecks({ hashes }: { hashes: string[] }) {
     <>
       {rows.map((r) => (
         <li key={r.spot.hash} className="mt-0.5 text-xs">
-          {nameOf(r)}
+          <button
+            type="button"
+            className="text-left hover:underline"
+            onClick={() => useChecks.setPath("picked", r.spot.hash)}
+          >
+            {nameOf(r)}
+          </button>
         </li>
       ))}
       {rows.length < hashes.length && (

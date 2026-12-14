@@ -392,6 +392,8 @@ export const commands = {
 	 *  and `part` given is set, all or nothing.
 	 */
 	devSetChecks: (checks: CheckAt[], needs: string | null, why: string | null, part: string | null) => typedError<null, string>(__TAURI_INVOKE("dev_set_checks", { checks, needs, why, part })),
+	/**  Names part `part` of the room at `leaf` in words, in an entry of yours. */
+	devSetPartName: (leaf: string, part: string, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_part_name", { leaf, part, name })),
 	/**
 	 *  Sets the need of the link `from` the room at `leaf` to room `to`'s
 	 *  part `to_part` by `via`: in its entry of yours, or a new one over the
@@ -989,6 +991,8 @@ export type DevRoom = {
 	leaf: string,
 	/**  The room's name: a dungeon room's, or its map's. */
 	name: string,
+	/**  The part's own name in words, where one of yours gives it. */
+	part_name: string | null,
 	/**  Its checks, by hash. */
 	checks: string[],
 	/**  What its key rules need, each with the age it holds at, if one. */

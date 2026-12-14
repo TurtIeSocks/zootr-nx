@@ -16,6 +16,7 @@ const room = (n: number, part: string, checks: string[]): DevRoom => ({
   part,
   leaf: `areas/fake-keep/room-0${n}-fake`,
   name: "Fake",
+  part_name: null,
   checks,
   keys: [],
   live: true,

@@ -12,7 +12,7 @@
 //! against the level and writes what it makes into the derived files
 //! (puzzle links spec).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, bail, ensure};
 use schemars::JsonSchema;
@@ -40,7 +40,7 @@ pub(super) use layer::overlay;
 pub(super) use load::{load, rule, unique};
 pub(super) use named::check_book_water;
 pub use named::names_water;
-pub use spots::{FloorClaim, Grotto, Part, Point, SpotLink, Spots, UNDER, Wall};
+pub use spots::{FloorClaim, Grotto, Part, PartName, Point, SpotLink, Spots, UNDER, Wall};
 pub use tree::{Place, Water, place_of};
 
 /// The part of a room a file means when it names none: its largest
@@ -128,6 +128,8 @@ pub struct RoomFile {
     pub floor: Vec<FloorClaim>,
     /// Its parts, when it has more than one (room parts spec).
     pub part: Vec<Part>,
+    /// Its parts' names in words, yours.
+    pub part_name: Vec<PartName>,
     /// Walls the collision misses (confirmed walls spec).
     pub wall: Vec<Wall>,
     /// The soils the child plants a bean in here.
@@ -143,6 +145,23 @@ pub struct RoomFile {
 }
 
 impl RoomFile {
+    /// The part `name` names: the one standing at its spot, if it has one
+    /// and a part still stands there, else its key.
+    pub fn part_named(&self, name: &PartName) -> Option<Key> {
+        match name.at {
+            None => Some(name.part),
+            Some(at) => (self.part.iter()).find(|p| p.at == at).map(|p| p.key),
+        }
+    }
+
+    /// Each part's name in words, by key. A name pinned to a spot no part
+    /// stands at now names nothing: a derive moved its part.
+    pub fn part_names(&self) -> BTreeMap<Key, &str> {
+        (self.part_name.iter())
+            .filter_map(|n| Some((self.part_named(n)?, n.name.as_str())))
+            .collect()
+    }
+
     /// The keys of its parts: [`MAIN`] alone for a room of one part.
     pub fn parts(&self) -> BTreeSet<Key> {
         std::iter::once(MAIN)

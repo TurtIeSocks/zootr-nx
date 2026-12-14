@@ -31,6 +31,8 @@ pub(crate) struct DevRoom {
     leaf: String,
     /// The room's name: a dungeon room's, or its map's.
     name: String,
+    /// The part's own name in words, where one of yours gives it.
+    part_name: Option<String>,
     /// Its checks, by hash.
     checks: Vec<String>,
     /// What its key rules need, each with the age it holds at, if one.
@@ -55,6 +57,7 @@ pub(crate) struct KeptOutlines {
 /// Each part of `room`, with its checks and key rules from `book`.
 fn parts_of(book: &zootr::rules::Book, room: &Room) -> Vec<DevRoom> {
     let n = room.file.room;
+    let names = room.file.part_names();
     (room.file.parts().into_iter())
         .map(|key| {
             let spot = room_part(n, key);
@@ -71,6 +74,7 @@ fn parts_of(book: &zootr::rules::Book, room: &Room) -> Vec<DevRoom> {
                 part: key.to_string(),
                 leaf: room.leaf.clone(),
                 name: room.file.name.clone(),
+                part_name: names.get(&key).map(|s| (*s).to_owned()),
                 checks: (room.file.check.iter())
                     .filter(|c| part_of(c.part) == key)
                     .map(|c| c.hash.to_string())
@@ -194,6 +198,17 @@ pub(crate) async fn dev_set_checks(
             part: given(part).map(|p| p.parse()).transpose()?,
         };
         edit::set_checks(&checkout()?, &checks, &edit).map(drop)
+    })
+    .await
+}
+
+/// Names part `part` of the room at `leaf` in words, in an entry of yours.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_set_part_name(leaf: String, part: String, name: String) -> Res<()> {
+    blocking(move || {
+        let part = part.parse()?;
+        edit::set_part_name(&checkout()?, &leaf, part, &name).map(drop)
     })
     .await
 }

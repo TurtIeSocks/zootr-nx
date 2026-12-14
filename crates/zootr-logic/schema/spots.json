@@ -105,6 +105,31 @@
       ],
       "type": "object"
     },
+    "PartName": {
+      "additionalProperties": false,
+      "description": "A part's name in words (map rooms layer spec): `part`'s, or with\n`at`, the part whose spot that is, so the name stays on its floor when\na derive letters the parts afresh. Only yours: derive writes none.",
+      "properties": {
+        "at": {
+          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "part": {
+          "pattern": "^[a-z]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "part",
+        "name"
+      ],
+      "type": "object"
+    },
     "Spot": {
       "additionalProperties": false,
       "description": "An exit or a spot Link lands on, keyed by [`spot`].",
@@ -220,6 +245,12 @@
     "part": {
       "items": {
         "$ref": "#/definitions/Part"
+      },
+      "type": "array"
+    },
+    "part-name": {
+      "items": {
+        "$ref": "#/definitions/PartName"
       },
       "type": "array"
     },

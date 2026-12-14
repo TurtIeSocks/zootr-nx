@@ -108,6 +108,17 @@ pub(super) fn lay_leaf(
                 );
             }
             spots.part.append(&mut file.part);
+            for n in std::mem::take(&mut file.part_name) {
+                ensure!(
+                    !n.name.trim().is_empty(),
+                    "{}: part {} of yours is named nothing",
+                    n.origin,
+                    n.part
+                );
+                // The deepest layer's name wins.
+                base.part_name.retain(|m| (m.part, m.at) != (n.part, n.at));
+                base.part_name.push(n);
+            }
             for w in &file.wall {
                 ensure!(
                     !w.evidence.is_empty(),

@@ -456,6 +456,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::rooms::dev_map_outlines,
             map_dev::rooms::dev_map_rooms,
             map_dev::rooms::dev_set_checks,
+            map_dev::rooms::dev_set_part_name,
             map_dev::rooms::dev_set_link,
             map_dev::parts::dev_warp_part,
             map_dev::shortcuts::dev_shortcuts,

@@ -32,9 +32,10 @@ export function RoomLabels({ map, shapes, r }: RoomLabelsProps) {
     const room = known.find((x) => isPart(x, s));
     const key = roomKey({ map, room: s.room, part: s.part });
     const dungeon = s.floor !== null;
-    const name = dungeon
-      ? `${partName(s.room, s.part)} ${room?.name ?? ""}`.trim()
-      : s.part;
+    // A part's own name, else in a dungeon its room's.
+    const called = room?.part_name ?? (dungeon ? room?.name : null) ?? "";
+    const name =
+      `${dungeon ? partName(s.room, s.part) : s.part} ${called}`.trim();
     const count = room?.checks.length ?? 0;
     const label = count > 0 ? `${name} · ${count}` : name;
     return (
@@ -43,7 +44,7 @@ export function RoomLabels({ map, shapes, r }: RoomLabelsProps) {
         key={`${s.room}:${s.part}:${s.floor}`}
         role="button"
         tabIndex={0}
-        aria-label={`Part ${partName(s.room, s.part)}${room?.name ? `, ${room.name}` : ""}`}
+        aria-label={`Part ${partName(s.room, s.part)}${called ? `, ${called}` : ""}`}
         data-pin={key}
         className="pointer-events-auto cursor-pointer"
         onClick={() => open(key)}

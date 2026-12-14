@@ -1,5 +1,5 @@
 import { commands, type LinkLine } from "@/bindings";
-import { NeedsForm } from "@/features/map-view/room-card/needs-form";
+import { SaveField } from "@/features/map-view/room-card/save-field";
 import { RuleLineView } from "@/features/map-view/rule-line-view";
 import { call } from "@/lib/api";
 
@@ -8,9 +8,10 @@ import { call } from "@/lib/api";
 export function LinkEdit({ link }: { link: LinkLine }) {
   return (
     <RuleLineView line={link.line} disk>
-      <NeedsForm
-        needs={link.line.needs}
+      <SaveField
+        value={link.line.needs}
         label={`Needs of the ${link.line.what}`}
+        mono
         save={(needs) =>
           call(
             commands.devSetLink(
