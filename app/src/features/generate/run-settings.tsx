@@ -40,7 +40,7 @@ export function RunSettings({ row }: { row: RunRow }) {
         </DropdownMenu>
         <SaveFavorite />
       </div>
-      <BuildOverview row={row} />
+      <BuildOverview row={row} spot="settings" />
     </section>
   );
 }

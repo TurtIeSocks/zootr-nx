@@ -1,44 +1,46 @@
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { LoadGate } from "@/components/load-gate";
 import { Page, PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { SetupNote } from "@/features/onboarding";
-import { NewRunDialog } from "@/features/runs";
 import { ContinueCard } from "@/routes/playthroughs/continue-card";
 import { groupRuns, lastPlayedRun } from "@/routes/playthroughs/groups";
+import { NewPlaythrough } from "@/routes/playthroughs/new-playthrough";
 import { PlaythroughRow } from "@/routes/playthroughs/playthrough-row";
 import { PlaythroughsEmpty } from "@/routes/playthroughs/playthroughs-empty";
 import { RestoreVanilla } from "@/routes/playthroughs/restore-vanilla";
 import { useDevTools } from "@/stores/config";
 import { listed, useRuns } from "@/stores/runs";
+import { useShell } from "@/stores/shell";
 
 /** Where the app opens: the run played last to continue, then every run
  * grouped by where it is. With none, what a playthrough is. It reads
  * nothing itself: {@link Runs} follows the runs, so a change to them
  * redraws that and not the page. */
 export function Playthroughs() {
-  const [creating, setCreating] = useState(false);
+  // The dialog closes with the page.
+  useEffect(
+    () => () => useShell.setPath("play.playthroughs.creating", undefined),
+    [],
+  );
 
   return (
     <Page>
       <SetupNote />
-      <Runs onNew={() => setCreating(true)} />
-      <NewRunDialog open={creating} onClose={() => setCreating(false)} />
+      <Runs />
+      <NewPlaythrough />
     </Page>
   );
 }
 
-/** Props for {@link Runs}. */
-interface RunsProps {
-  /** Opens the dialog that makes a playthrough. */
-  onNew: () => void;
-}
+/** Opens the dialog that makes a playthrough. */
+const onNew = () => useShell.setPath("play.playthroughs.creating", true);
 
 /** The runs, once they load: the run to continue, then each group. With
  * none, what a playthrough is. Subscribes to the runs and to dev tools,
  * which list more of them. */
-function Runs({ onNew }: RunsProps) {
+function Runs() {
   const rows = useRuns((s) => s.rows);
   const loaded = useRuns((s) => s.loaded);
   const error = useRuns((s) => s.error);

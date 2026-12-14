@@ -1,9 +1,10 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
 import type { Label } from "@/bindings";
 import { BasicDialog, RequestForm } from "@/components/dialogs";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { NameBox } from "@/features/generate/name-box";
+import { NoteBox } from "@/features/generate/note-box";
 import { RequestProvider } from "@/lib/request-provider";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link NameDialog}. */
 export interface NameDialogProps {
@@ -49,32 +50,28 @@ interface NameFormProps {
   onSaved: () => void;
 }
 
-/** The name dialog's form, saving through the request around it. */
+/** The name dialog's form, saving through the request around it. Its
+ * drafts start from `label` as it opens and clear as it closes. */
 function NameForm({ label, onSave, onSaved }: NameFormProps) {
-  const [name, setName] = useState(label?.name ?? "");
-  const [note, setNote] = useState(label?.note ?? "");
+  useLayoutEffect(() => {
+    useShell.setPath("play.generate.name", {
+      name: label?.name ?? "",
+      note: label?.note ?? "",
+    });
+    return () => useShell.setPath("play.generate.name", undefined);
+  }, [label?.name, label?.note]);
 
   return (
     <RequestForm
       onSubmit={async () => {
+        const { name = "", note = "" } =
+          useShell.getState().play?.generate?.name ?? {};
         await onSave({ name: name.trim(), note: note.trim() });
         onSaved();
       }}
     >
-      <Input
-        clearable={false}
-        autoFocus
-        aria-label="Name"
-        placeholder="Name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <Textarea
-        aria-label="Description"
-        placeholder="Description"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
+      <NameBox />
+      <NoteBox />
     </RequestForm>
   );
 }

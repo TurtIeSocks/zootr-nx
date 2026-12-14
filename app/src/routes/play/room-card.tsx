@@ -1,14 +1,14 @@
-import { Eye, EyeOff } from "lucide-react";
-import { type Ref, useId, useRef, useState } from "react";
+import { type Ref, useEffect, useId, useRef } from "react";
 import type { RunRow, Summary } from "@/bindings";
-import { GhostIconButton } from "@/components/buttons/ghost";
 import { CardHeader } from "@/components/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApLog } from "@/routes/play/ap-log";
 import { DeathLinkBadge } from "@/routes/play/death-link-badge";
+import { RevealPassword } from "@/routes/play/reveal-password";
 import { RoomStatus } from "@/routes/play/room-status";
 import { roomIn, useAp } from "@/stores/ap";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 /** The room of a started Archipelago run, and the client's log. */
@@ -105,29 +105,28 @@ function ServerInput({
   );
 }
 
-/** The password field and the button that shows or hides it. */
+/** The password field and the button that shows or hides it. The password
+ * hides again as the box goes. */
 function PasswordBox({ entry, id }: FieldProps) {
-  const [shown, setShown] = useState(false);
+  useEffect(
+    () => () => useShell.setPath("play.play.passwordShown", undefined),
+    [],
+  );
 
   return (
     <div className="relative">
-      <PasswordInput entry={entry} id={id} shown={shown} />
-      <GhostIconButton
-        className="absolute inset-y-0 right-1 my-auto"
-        aria-label={shown ? "Hide password" : "Show password"}
-        aria-pressed={shown}
-        onClick={() => setShown(!shown)}
-      >
-        {shown ? <EyeOff /> : <Eye />}
-      </GhostIconButton>
+      <PasswordInput entry={entry} id={id} />
+      <RevealPassword />
     </div>
   );
 }
 
-/** The password field. Subscribes to the password kept and to the lock. */
-function PasswordInput({ entry, id, shown }: FieldProps & { shown: boolean }) {
+/** The password field. Subscribes to the password kept, whether it shows and
+ * the lock. */
+function PasswordInput({ entry, id }: FieldProps) {
   const locked = useAp(lockedNow);
   const password = useUi((s) => roomIn(s.ap.rooms, entry).password);
+  const shown = useShell((s) => s.play?.play?.passwordShown ?? false);
 
   return (
     <Input
