@@ -29,3 +29,12 @@ test("a click writes the game at once and shows the grid it leaves", async () =>
   fireEvent.contextMenu(await tile("Hookshot"));
   await vi.waitFor(() => expect(devClick).toHaveBeenLastCalledWith(0, "down"));
 });
+
+test("the grid is one column, the dungeons last, to fit the panel", async () => {
+  await renderReady();
+  await openTab("Items");
+  const hookshot = (await tile("Hookshot")).closest("section");
+  const key = (await tile("Small Key")).closest("section");
+  expect(hookshot?.parentElement).toBe(key?.parentElement);
+  expect(hookshot?.nextElementSibling).toBe(key);
+});

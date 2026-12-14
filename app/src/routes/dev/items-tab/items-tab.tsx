@@ -41,5 +41,5 @@ function GridView() {
 
   if (!view) return null;
 
-  return <ItemsEditor place="dev" view={view} onClick={clickCell} />;
+  return <ItemsEditor place="dev" view={view} onClick={clickCell} stacked />;
 }

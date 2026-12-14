@@ -23,6 +23,9 @@ export interface ItemsEditorProps {
   /** Why each lock `view.locked` indexes holds ("From Met Zelda", "Needs
    * King Zora Moved"), a locked tile's tooltip. */
   locks?: string[];
+  /** Every section in one column, the dungeons last, for a window too
+   * narrow to keep them on the right. */
+  stacked?: boolean;
 }
 
 /** Link's status, then his items as the tracker lays them out. A click on
@@ -34,8 +37,12 @@ export function ItemsEditor({
   onClick,
   onStatus,
   locks = [],
+  stacked = false,
 }: ItemsEditorProps) {
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
+  const columns = stacked
+    ? [[...main(view.sections).flat(), ...side]]
+    : main(view.sections);
   const click = (at: number, intent: Intent) => {
     useShell.setPath(`pages.itemsEditor.${place}.error`, undefined);
     onClick(at, intent).catch((e) =>
@@ -60,7 +67,7 @@ export function ItemsEditor({
       <Card>
         <div className="flex items-start gap-x-12 p-4">
           <div className="flex flex-wrap items-start gap-x-12 gap-y-5">
-            {main(view.sections).map((column) => (
+            {columns.map((column) => (
               <Column
                 key={column[0]?.section}
                 view={view}
@@ -71,7 +78,7 @@ export function ItemsEditor({
               />
             ))}
           </div>
-          {side.length > 0 && (
+          {!stacked && side.length > 0 && (
             <Column
               view={view}
               cells={cells}

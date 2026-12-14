@@ -60,8 +60,13 @@ export const devNearby = vi.fn(() => ok([] as DevNear[]));
 
 /** The Hookshot's tier in the game's grid, which a click moves. */
 export const held = { hookshot: 0 };
-const cell = (label: string, tier: number, tiers: number): Cell => ({
-  section: "Inventory",
+const cell = (
+  label: string,
+  tier: number,
+  tiers: number,
+  section: Cell["section"] = "Inventory",
+): Cell => ({
+  section,
   label,
   icon: label,
   glyph: "unknown",
@@ -71,12 +76,19 @@ const cell = (label: string, tier: number, tiers: number): Cell => ({
   row: null,
   hidden: false,
 });
-/** The grid as the game holds it: the Hookshot alone. */
+/** The grid as the game holds it: the Hookshot, and a Small Key in the
+ * Dungeons section that sits on the right of a wide page. */
 const grid = (): ItemsView => ({
-  sections: [{ section: "Inventory", column: 1, width: 6, shown: true }],
-  cells: [cell("Hookshot", held.hookshot, 2)],
-  caps: [null],
-  staged: [false],
+  sections: [
+    { section: "Inventory", column: 1, width: 6, shown: true },
+    { section: "Dungeons", column: 2, width: 4, shown: true },
+  ],
+  cells: [
+    cell("Hookshot", held.hookshot, 2),
+    cell("Small Key", 0, 1, "Dungeons"),
+  ],
+  caps: [null, null],
+  staged: [false, false],
   locked: [],
   bars: [],
   status: [],
