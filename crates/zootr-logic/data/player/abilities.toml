@@ -61,6 +61,10 @@ damage = "melee or smash or projectile or fire"
 # the web over the basement, so the basement's drop reads it too.
 deku-tree-3f = "setting:trick-deku-3f-no-range or projectile or longshot or hammer"
 
+# Link climbs a wall of vines, ivy or grating. Met until a climb item is
+# shuffled, when this word is all that changes. A ladder takes no word.
+climb = "always"
+
 deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
 dins-fire = "magic and item:dins-fire"

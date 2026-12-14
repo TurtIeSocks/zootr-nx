@@ -2,152 +2,163 @@
 room = 1
 
 [[part]]
-key = "b"
-at = "63.667316,107.85026,-59.53255"
-why = "derived: a walk of 6055 faces"
-
-[[part]]
 key = "c"
-at = "56.671875,98.17448,-63.815105"
-why = "derived: a walk of 3373 faces"
+at = "63.667316,107.85026,-59.53255"
+why = "derived: a walk of 2580 faces"
 
 [[part]]
 key = "d"
-at = "41.21452,96.80469,-105.18359"
-why = "derived: a walk of 1177 faces"
+at = "44.45638,96.74186,-103.265625"
+why = "derived: a walk of 1655 faces"
 
 [[part]]
 key = "e"
-at = "33.523438,112.10677,-22.372396"
-why = "derived: a walk of 736 faces"
+at = "36.803387,117.30078,-106.001305"
+why = "derived: a walk of 1542 faces"
 
 [[part]]
 key = "f"
-at = "-1836.6699,92.89258,545.30664"
-why = "derived: a walk of 685 faces"
+at = "33.523438,112.10677,-22.372396"
+why = "derived: a walk of 641 faces"
 
 [[part]]
 key = "g"
-at = "12.9713545,133.0625,-123.5599"
-why = "derived: a walk of 684 faces"
+at = "47.90625,96.84115,-101.052086"
+why = "derived: a walk of 635 faces"
 
 [[part]]
 key = "h"
-at = "16.629688,127.53125,-266.85782"
-why = "derived: a walk of 650 faces"
-
-[[part]]
-key = "i"
-at = "47.90625,96.84115,-101.052086"
-why = "derived: a walk of 476 faces"
+at = "12.755859,127.28516,-242.55469"
+why = "derived: a walk of 630 faces"
 
 [[part]]
 key = "j"
-at = "18.973438,125.53906,-248.36719"
-why = "derived: a walk of 451 faces"
+at = "131.82344,106.92969,-70.129684"
+why = "derived: a walk of 397 faces"
 
 [[part]]
 key = "k"
-at = "131.82344,106.92969,-70.129684"
-why = "derived: a walk of 436 faces"
+at = "-14.409375,117.2625,-107.44688"
+why = "derived: a walk of 339 faces"
 
 [[part]]
 key = "l"
-at = "-24.445313,116.1276,-49.541668"
-why = "derived: a walk of 335 faces"
+at = "16.682291,109.7526,-57.596355"
+why = "derived: a walk of 276 faces"
 
 [[part]]
 key = "m"
-at = "145.53386,105.125,-75.46615"
-why = "derived: a walk of 332 faces"
+at = "7.481771,126.828125,-221.8177"
+why = "derived: a walk of 274 faces"
 
 [[part]]
 key = "n"
-at = "20.395834,110.40885,-62.61198"
-why = "derived: a walk of 331 faces"
+at = "29.857813,119.07344,-49.840626"
+why = "derived: a walk of 259 faces"
 
 [[part]]
 key = "o"
-at = "27.520834,96.65267,-100.72721"
-why = "derived: a walk of 282 faces"
+at = "39.252605,96.97396,-114.625"
+why = "derived: a walk of 220 faces"
 
 [[part]]
 key = "p"
-at = "29.857813,119.07344,-49.840626"
-why = "derived: a walk of 263 faces"
-
-[[part]]
-key = "q"
-at = "36.803387,117.30078,-106.001305"
-why = "derived: a walk of 214 faces"
+at = "65.74593,107.74121,-62.765137"
+why = "derived: a walk of 187 faces"
 
 [[part]]
 key = "r"
-at = "30.607666,108.10226,-56.875732"
-why = "derived: a walk of 193 faces"
+at = "15.494792,119.25781,-138.8073"
+why = "derived: a walk of 139 faces"
 
 [[part]]
 key = "s"
-at = "32.49951,117.17904,-147.45833"
-why = "derived: a walk of 127 faces"
+at = "38.60677,96.836586,-112.086586"
+why = "derived: a walk of 101 faces"
 
 [[part]]
 key = "t"
 at = "20.765625,128.01172,-138.96484"
-why = "derived: a walk of 92 faces"
-
-[[part]]
-key = "u"
-at = "31.626139,117.18473,-144.8885"
-why = "derived: a walk of 84 faces"
+why = "derived: a walk of 90 faces"
 
 [[part]]
 key = "v"
-at = "37.597656,97.041664,-116.38932"
-why = "derived: a walk of 66 faces"
-
-[[part]]
-key = "w"
-at = "42.24121,96.770836,-102.992516"
-why = "derived: a walk of 55 faces"
+at = "8.536458,125.85677,-233.45833"
+why = "derived: a walk of 82 faces"
 
 [[part]]
 key = "x"
-at = "28.552084,96.714195,-102.29362"
-why = "derived: a walk of 51 faces"
+at = "-3.059375,125.88281,-250.54062"
+why = "derived: a walk of 76 faces"
 
 [[part]]
 key = "y"
-at = "36.91634,96.8597,-113.07031"
-why = "derived: a walk of 46 faces"
+at = "-1.9828125,130.28906,-134.47656"
+why = "derived: a walk of 74 faces"
 
 [[part]]
-key = "z"
-at = "66.96322,107.740234,-63.443684"
-why = "derived: a walk of 24 faces"
+key = "aa"
+at = "23.599747,118.968605,-140.03645"
+why = "derived: a walk of 68 faces"
+
+[[part]]
+key = "ac"
+at = "30.182816,120.37687,-47.35878"
+why = "derived: a walk of 44 faces"
+
+[[part]]
+key = "ae"
+at = "12.9713545,133.0625,-123.5599"
+why = "derived: a walk of 34 faces"
+
+[[part]]
+key = "ag"
+at = "-26.344263,123.516785,-92.38021"
+why = "derived: a walk of 20 faces"
+
+[[part]]
+key = "ai"
+at = "-2.7441406,117.33594,-120.884766"
+why = "derived: a walk of 16 faces"
+
+[[part]]
+key = "ak"
+at = "-0.8297828,133.215,-134.31525"
+why = "derived: a walk of 15 faces"
+
+[[part]]
+key = "al"
+at = "126.14844,106.92969,-84.5"
+why = "derived: a walk of 13 faces"
+
+[[part]]
+key = "ao"
+at = "3.6884463,131.63101,-133.00731"
+why = "derived: a walk of 11 faces"
+
+[[part]]
+key = "as"
+at = "129.03645,106.92969,-74.1276"
+why = "derived: a walk of 8 faces"
 
 [[grotto]]
 mouth = "35.850994,117.3131,-106.245"
-parts = ["d", "i", "o", "v", "w", "x", "y"]
+parts = ["d", "g", "o", "s"]
 checks = [4993011432510724566, 6050451915923533728, 9162653017526462607]
 stones = [12697542494545401463]
 
 [[exit]]
 hash = 0xc19f3e2a
 name = "Hyrule Field Adult Market Front Of Hyrule Castle"
-part = "b"
 
 [[exit]]
 hash = 0xc79e292b
 name = "Market Child Market Front Of Hyrule Castle"
-part = "b"
 
 [[arrival]]
 hash = 0x6ac8e7f6
 name = "Hyrule Castle Hyrule Castle Entrance"
-part = "b"
 
 [[arrival]]
 hash = 0xc86625ab
 name = "Hyrule Castle Entrance Pos"
-part = "b"

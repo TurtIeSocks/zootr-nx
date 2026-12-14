@@ -33,7 +33,7 @@ part = "b"
 [[check]]
 hash = 7677963516305772491
 needs = "kill-gold-skulltula"
-why = "it pops out and drops 7.2 m to its room's floor, within a blade's reach"
+why = "it pops out and drops 7.5 m to its room's floor, within a blade's reach"
 part = "b"
 
 [[check]]

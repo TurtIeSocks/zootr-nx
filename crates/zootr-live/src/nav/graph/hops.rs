@@ -81,7 +81,11 @@ impl<'a> Graph<'a> {
                         leave: mid,
                         land,
                     };
-                    let clear = g.face != face && d > LOOK && !self.leap_walled(mid, land);
+                    let clear = g.face != face
+                        && d > LOOK
+                        && !self.leap_walled(mid, land)
+                        && !self.floor_walled(face, mid)
+                        && !self.floor_walled(g.face, land);
                     return clear.then_some(hop);
                 }
                 d += STEP;
@@ -289,7 +293,8 @@ impl<'a> Graph<'a> {
                 .max_by(|a, b| a.1.total_cmp(&b.1));
             let (floor, h) = under.filter(|&(_, h)| h < mid[1] - drop)?;
             let wet = (self.waters.iter()).any(|w| {
-                w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
+                let surface = w.surface_at(past[0], past[2]);
+                w.covers(past[0], past[2]) && surface < mid[1] && surface - h >= self.float
             });
             let land = [past[0], h, past[2]];
             (wet && floor != face && !self.leap_walled(mid, land)).then_some(Hop {

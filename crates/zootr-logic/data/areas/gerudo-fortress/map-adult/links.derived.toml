@@ -32,44 +32,50 @@ via = "hover"
 why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-to = "ab"
+to = "y"
+needs = "always"
+via = "walk"
+why = "walk, 73 edges"
+
+[[link]]
+to = "y"
+needs = "jump"
+via = "jump"
+why = "gap 1.0 to 1.3 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall)"
+
+[[link]]
+to = "ac"
 needs = "always"
 via = "jump"
 why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "ae"
+to = "af"
 needs = "jump"
 via = "jump"
 why = "gap 1.5 to 3.2 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "ae"
+to = "af"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 4.5 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "ao"
+to = "ap"
 needs = "always"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 1413926223583455916; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "ar"
+to = "as"
 needs = "always"
 via = "drop"
 why = "drop 2.5 to 3.0 m"
-
-[[link]]
-to = "as"
-needs = "always"
-via = "walk"
-why = "walk, 44 edges"
 
 [[link]]
 to = "aw"
@@ -224,14 +230,14 @@ why = "gap 0.8 to 3.2 m, falling up to 5.0 m: within a running jump off the edge
 
 [[link]]
 from = "h"
-to = "ap"
+to = "aq"
 needs = "jump"
 via = "jump"
 why = "gap 3.0 m, falling up to 2.2 m: within a running jump off the edge (3.7 m for that fall)"
 
 [[link]]
 from = "h"
-to = "ap"
+to = "aq"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.7 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
@@ -259,14 +265,14 @@ why = "walk, 5 edges"
 
 [[link]]
 from = "j"
-to = "ab"
+to = "ac"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521"
 
 [[link]]
 from = "j"
-to = "ao"
+to = "ap"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 11882917239557815297"
@@ -331,7 +337,7 @@ why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "l"
-to = "ak"
+to = "al"
 needs = "small-key"
 via = "jump"
 why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 9473633810608522543, Gerudo Switch Shutter A 03 13654920463841843247; Door Chain Lock A 01 9473633810608522543: small-key"
@@ -339,7 +345,7 @@ guess = true
 
 [[link]]
 from = "l"
-to = "an"
+to = "ao"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 12886866668755682376"
@@ -489,7 +495,7 @@ why = "gap 0.7 m, falling up to 1.5 m: within a running jump off the edge (3.4 m
 
 [[link]]
 from = "q"
-to = "af"
+to = "ag"
 needs = "always"
 via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 14558915414942561396"
@@ -625,21 +631,21 @@ guess = true
 
 [[link]]
 from = "x"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "drop"
 why = "drop 3.9 to 4.9 m"
 
 [[link]]
 from = "x"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "climb"
 why = "climb 13252142467145647883"
 
 [[link]]
 from = "x"
-to = "ag"
+to = "ah"
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 3.0 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
@@ -653,69 +659,83 @@ why = "walk, 5 edges"
 
 [[link]]
 from = "y"
-to = "aj"
+to = 1
+needs = "always"
+via = "walk"
+why = "walk, 73 edges"
+
+[[link]]
+from = "y"
+to = 1
+needs = "jump"
+via = "jump"
+why = "level gap 1.0 to 1.3 m: within a running jump (2.7 m)"
+
+[[link]]
+from = "z"
+to = "ak"
 needs = "always"
 via = "drop"
 why = "drop 3.3 to 4.5 m"
 
 [[link]]
-from = "y"
-to = "aj"
+from = "z"
+to = "ak"
 needs = "always"
 via = "climb"
 why = "climb 3432627800055399647"
 
 [[link]]
-from = "y"
-to = "aj"
+from = "z"
+to = "ak"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
-from = "z"
-to = "aa"
+from = "aa"
+to = "ab"
 needs = "always"
 via = "drop"
 why = "drop 2.5 to 3.9 m"
 
 [[link]]
-from = "z"
-to = "aa"
+from = "aa"
+to = "ab"
 needs = "jump"
 via = "jump"
 why = "gap 1.5 m, falling up to 2.2 m: within a running jump off the edge (3.7 m for that fall)"
 
 [[link]]
-from = "z"
-to = "aq"
+from = "aa"
+to = "ar"
 needs = "always"
 via = "drop"
 why = "drop 2.0 to 2.5 m"
 
 [[link]]
-from = "z"
-to = "aq"
+from = "aa"
+to = "ar"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 3.0 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
-from = "aa"
+from = "ab"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 4.9 m"
 
 [[link]]
-from = "aa"
+from = "ab"
 to = 1
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 2.2 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
-from = "ab"
+from = "ac"
 to = 1
 needs = "always"
 via = "jump"
@@ -723,28 +743,28 @@ why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
-from = "ab"
+from = "ac"
 to = "j"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 15998991358630916521"
 
 [[link]]
-from = "ab"
+from = "ac"
 to = "bn"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "ab"
+from = "ac"
 to = "bz"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
-from = "ab"
+from = "ac"
 to = "bz"
 needs = "always"
 via = "jump"
@@ -752,21 +772,21 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
-from = "ad"
+from = "ae"
 to = "bm"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "ad"
+from = "ae"
 to = "bm"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "ae"
+from = "af"
 to = 1
 needs = "hover-boots"
 via = "hover"
@@ -774,98 +794,98 @@ why = "level gap 4.5 to 4.8 m: past a running jump, within the Hover Boots' floa
 guess = true
 
 [[link]]
-from = "af"
+from = "ag"
 to = "q"
 needs = "always"
 via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 14558915414942561396"
 
 [[link]]
-from = "af"
+from = "ag"
 to = "bb"
 needs = "always"
 via = "walk"
 why = "walk, 5 edges"
 
 [[link]]
-from = "af"
+from = "ag"
 to = "br"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = "i"
 needs = "always"
 via = "drop"
 why = "drop 2.9 to 4.6 m"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = "i"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.2 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = "x"
 needs = "always"
 via = "climb"
 why = "climb 13252142467145647883"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = "br"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
-from = "ag"
+from = "ah"
 to = "br"
 needs = "always"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 10735462441189539692"
 
 [[link]]
-from = "ah"
+from = "ai"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 3.3 to 4.7 m"
 
 [[link]]
-from = "ai"
+from = "aj"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 3.5 to 4.9 m"
 
 [[link]]
-from = "ai"
+from = "aj"
 to = 1
 needs = "jump"
 via = "jump"
 why = "gap 1.5 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
 
 [[link]]
-from = "aj"
-to = "y"
+from = "ak"
+to = "z"
 needs = "always"
 via = "climb"
 why = "climb 3432627800055399647"
 
 [[link]]
-from = "aj"
+from = "ak"
 to = "bo"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "ak"
+from = "al"
 to = "l"
 needs = "small-key"
 via = "jump"
@@ -873,7 +893,7 @@ why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
-from = "ak"
+from = "al"
 to = "bv"
 needs = "small-key"
 via = "walk"
@@ -881,49 +901,49 @@ why = "walk, 2 edges; Door Chain Lock A 01 9473633810608522543: small-key"
 guess = true
 
 [[link]]
-from = "al"
+from = "am"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 0.6 to 4.7 m"
 
 [[link]]
-from = "al"
+from = "am"
 to = 1
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.0 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall)"
 
 [[link]]
-from = "am"
+from = "an"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 3.8 m"
 
 [[link]]
-from = "an"
+from = "ao"
 to = "l"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 12886866668755682376"
 
 [[link]]
-from = "an"
+from = "ao"
 to = "bf"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "an"
+from = "ao"
 to = "bt"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
-from = "ao"
+from = "ap"
 to = 1
 needs = "always"
 via = "jump"
@@ -931,67 +951,60 @@ why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
-from = "ao"
+from = "ap"
 to = "j"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 07 11882917239557815297"
 
 [[link]]
-from = "ao"
+from = "ap"
 to = "bl"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
-from = "ao"
+from = "ap"
 to = "bu"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = "h"
 needs = "always"
 via = "drop"
 why = "drop 1.1 m"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = "h"
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 3.7 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall)"
 
 [[link]]
-from = "ap"
+from = "aq"
 to = "h"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.7 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "aq"
+from = "ar"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 3.6 to 4.1 m"
 
 [[link]]
-from = "aq"
+from = "ar"
 to = 1
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.2 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-
-[[link]]
-from = "as"
-to = 1
-needs = "always"
-via = "walk"
-why = "walk, 44 edges"
 
 [[link]]
 from = "at"
@@ -1075,7 +1088,7 @@ why = "walk, 6 edges"
 
 [[link]]
 from = "bb"
-to = "af"
+to = "ag"
 needs = "always"
 via = "walk"
 why = "walk, 5 edges"
@@ -1131,7 +1144,7 @@ why = "walk, 5 edges"
 
 [[link]]
 from = "bf"
-to = "an"
+to = "ao"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
@@ -1236,7 +1249,7 @@ why = "walk, 3 edges"
 
 [[link]]
 from = "bl"
-to = "ao"
+to = "ap"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
@@ -1250,14 +1263,14 @@ why = "walk, 3 edges"
 
 [[link]]
 from = "bm"
-to = "ad"
+to = "ae"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
 from = "bm"
-to = "ad"
+to = "ae"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
@@ -1279,7 +1292,7 @@ guess = true
 
 [[link]]
 from = "bn"
-to = "ab"
+to = "ac"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
@@ -1293,7 +1306,7 @@ why = "walk, 3 edges"
 
 [[link]]
 from = "bo"
-to = "aj"
+to = "ak"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
@@ -1335,21 +1348,21 @@ why = "gap 0.8 m, falling up to 4.0 m: within a running jump off the edge (4.2 m
 
 [[link]]
 from = "br"
-to = "af"
+to = "ag"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
 from = "br"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
 from = "br"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 10735462441189539692"
@@ -1377,7 +1390,7 @@ why = "walk, 5 edges"
 
 [[link]]
 from = "bt"
-to = "an"
+to = "ao"
 needs = "always"
 via = "walk"
 why = "walk, 3 edges"
@@ -1391,7 +1404,7 @@ why = "walk, 2 edges"
 
 [[link]]
 from = "bu"
-to = "ao"
+to = "ap"
 needs = "always"
 via = "walk"
 why = "walk, 2 edges"
@@ -1406,7 +1419,7 @@ guess = true
 
 [[link]]
 from = "bv"
-to = "ak"
+to = "al"
 needs = "small-key"
 via = "walk"
 why = "walk, 2 edges; Door Chain Lock A 01 9473633810608522543: small-key"
@@ -1484,14 +1497,14 @@ why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 
 
 [[link]]
 from = "bz"
-to = "ab"
+to = "ac"
 needs = "always"
 via = "walk"
 why = "walk, 4 edges"
 
 [[link]]
 from = "bz"
-to = "ab"
+to = "ac"
 needs = "always"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 05 16406037800717783122; on terrain floor no live run has walked"

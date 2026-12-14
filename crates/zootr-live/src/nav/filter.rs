@@ -27,6 +27,8 @@ pub struct Touch {
     pub climbing: bool,
     /// He stands on it, where it faces up: no unridable tag.
     pub ridable: bool,
+    /// He climbs it: a ladder's tag.
+    pub ladder: bool,
 }
 
 /// A material preset's masks (`None` leaves the other side's alone) and
@@ -172,6 +174,9 @@ impl Filter {
             on_foot: player && has(field::UNSPECIFIED),
             climbing: player && has(field::CLIMBING_PLAYER),
             ridable: tags & bit(&self.tags, field::UNRIDABLE.get()) == 0,
+            ladder: [field::LADDER, field::LADDER_UP]
+                .iter()
+                .any(|t| tags & bit(&self.tags, t.get()) != 0),
         }
     }
 

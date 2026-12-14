@@ -13,6 +13,7 @@ use ounce_formats::Romfs;
 use ounce_formats::vec3::{length, sub};
 
 use super::kinds;
+use super::mesh::WallSet;
 use super::shape::{Shape, cached, place, shape_of};
 use crate::warp::Placement;
 
@@ -39,6 +40,8 @@ pub struct Climb {
     pub out: [f32; 2],
     /// Half its thickness, in m.
     pub half: f32,
+    /// A ladder, which takes no climbing: not a wall of ivy or grating.
+    pub ladder: bool,
 }
 
 /// How far, flat, from a climb's face a thing on it may stand, in m.
@@ -90,6 +93,7 @@ pub fn climb(min: [f32; 3], max: [f32; 3], placed: &Placement) -> Option<Climb> 
         top,
         out: [x / flat, z / flat],
         half: length(across[thin]) / 2.0,
+        ladder: kinds::ladder(&placed.name),
     })
 }
 
@@ -131,12 +135,12 @@ pub fn joined(mut climbs: Vec<Climb>) -> Vec<Climb> {
     out
 }
 
-/// The climbs among `placed`, [`joined`]: each placement
+/// The climbs among `placed` and `ladders`, [`joined`]: each placement
 /// [`kinds::climbs`] names that has a shape. Each actor's shape is read
 /// once.
-pub fn climbs(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Climb>> {
+pub fn climbs(romfs: &Romfs, placed: &[Placement], ladders: &[Climb]) -> Result<Vec<Climb>> {
     let mut shapes: HashMap<&str, Option<Bounds>> = HashMap::new();
-    let mut out = vec![];
+    let mut out = ladders.to_vec();
     for p in placed.iter().filter(|p| kinds::climbs(&p.name)) {
         let load = || Ok(shape_of(romfs, &p.name)?.as_ref().and_then(bounds));
         if let Some((min, max)) = *cached(&mut shapes, &p.name, load)? {
@@ -144,6 +148,127 @@ pub fn climbs(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Climb>> {
         }
     }
     Ok(joined(out))
+}
+
+/// How near two of a mesh's ladder triangles come to be one ladder, in m:
+/// a rung and its rail.
+const TOUCH: f32 = 0.3;
+
+/// The climbs among `triangles`, the ones of `placed`'s mesh a ladder's
+/// tag marks, in the world: each piece of them that touch, from the middle
+/// of its lowest edge to the middle of its highest.
+pub fn mesh_climbs(triangles: &[[[f32; 3]; 3]], placed: &Placement) -> Vec<Climb> {
+    let bounds: Vec<Bounds> = (triangles.iter())
+        .map(|t| {
+            let lo = std::array::from_fn(|i| t.iter().map(|v| v[i]).fold(f32::MAX, f32::min));
+            let hi = std::array::from_fn(|i| t.iter().map(|v| v[i]).fold(f32::MIN, f32::max));
+            (lo, hi)
+        })
+        .collect();
+    let near = |a: &Bounds, b: &Bounds| {
+        (0..3).all(|i| a.0[i] <= b.1[i] + TOUCH && b.0[i] <= a.1[i] + TOUCH)
+    };
+    let mut piece: Vec<usize> = (0..triangles.len()).collect();
+    let root = |piece: &[usize], mut i: usize| {
+        while piece[i] != i {
+            i = piece[i];
+        }
+        i
+    };
+    for a in 0..bounds.len() {
+        for b in a + 1..bounds.len() {
+            if near(&bounds[a], &bounds[b]) {
+                let (ra, rb) = (root(&piece, a), root(&piece, b));
+                piece[ra.max(rb)] = ra.min(rb);
+            }
+        }
+    }
+    let mut pieces: HashMap<usize, Vec<usize>> = HashMap::new();
+    for i in 0..triangles.len() {
+        pieces.entry(root(&piece, i)).or_default().push(i);
+    }
+    let mut out: Vec<Climb> = (pieces.into_values())
+        .filter_map(|tris| ladder(tris.iter().map(|&i| &triangles[i]), placed))
+        .collect();
+    out.sort_by(|a, b| a.foot.map(f32::to_bits).cmp(&b.foot.map(f32::to_bits)));
+    out
+}
+
+/// How far out from a mesh ladder's face a wall closes its side, in m.
+const BEHIND: f32 = 1.0;
+/// How far out in front of a mesh ladder's face Link stands on it, in m.
+const STAND: f32 = 0.4;
+
+impl Climb {
+    /// The mesh ladder turned to look out its open side, its foot and top
+    /// moved out in front of it: a ladder in a shaft backs onto its wall,
+    /// with a sliver of floor behind it that Link never stands on.
+    pub fn faced(mut self, solid: &WallSet) -> Self {
+        let mid = (self.foot[1] + self.top[1]) / 2.0;
+        let open = |s: f32| {
+            let at = |d: f32| {
+                let [x, z] = self.out.map(|o| s * o * d);
+                [self.foot[0] + x, mid, self.foot[2] + z]
+            };
+            !solid.crosses(at(self.half + 0.05), at(self.half + BEHIND))
+        };
+        if !open(1.0) && open(-1.0) {
+            self.out = self.out.map(|o| -o);
+        }
+        let [x, z] = self.out.map(|o| o * (self.half + STAND));
+        for p in [&mut self.foot, &mut self.top] {
+            (p[0], p[2]) = (p[0] + x, p[2] + z);
+        }
+        self
+    }
+}
+
+/// The climb of one ladder's triangles, or `None` when it rises under
+/// [`RISE`]. Its face looks the way its triangles' do, flat, and it is as
+/// thick as they stand apart that way.
+fn ladder<'t>(
+    tris: impl Iterator<Item = &'t [[f32; 3]; 3]> + Clone,
+    placed: &Placement,
+) -> Option<Climb> {
+    let points = || tris.clone().flatten();
+    let lo = |i: usize| points().map(|v| v[i]).fold(f32::MAX, f32::min);
+    let hi = |i: usize| points().map(|v| v[i]).fold(f32::MIN, f32::max);
+    if hi(1) - lo(1) < RISE {
+        return None;
+    }
+    // Each triangle's flat facing, turned to agree with the first: a
+    // ladder's front and back face opposite ways.
+    let mut way = [0.0f32; 2];
+    for t in tris.clone() {
+        let n = ounce_formats::vec3::cross(sub(t[1], t[0]), sub(t[2], t[0]));
+        let f = [n[0], n[2]];
+        let sign = if f[0] * way[0] + f[1] * way[1] < 0.0 {
+            -1.0
+        } else {
+            1.0
+        };
+        way = [way[0] + sign * f[0], way[1] + sign * f[1]];
+    }
+    let flat = way[0].hypot(way[1]);
+    let out = match flat > 1e-4 {
+        true => [way[0] / flat, way[1] / flat],
+        false => match hi(0) - lo(0) < hi(2) - lo(2) {
+            true => [1.0, 0.0],
+            false => [0.0, 1.0],
+        },
+    };
+    let along = points().map(|v| v[0] * out[0] + v[2] * out[1]);
+    let half = (along.clone().fold(f32::MIN, f32::max) - along.fold(f32::MAX, f32::min)) / 2.0;
+    let (x, z) = ((lo(0) + hi(0)) / 2.0, (lo(2) + hi(2)) / 2.0);
+    Some(Climb {
+        name: placed.name.clone(),
+        hash: placed.hash,
+        foot: [x, lo(1), z],
+        top: [x, hi(1), z],
+        out,
+        half,
+        ladder: true,
+    })
 }
 
 #[cfg(test)]

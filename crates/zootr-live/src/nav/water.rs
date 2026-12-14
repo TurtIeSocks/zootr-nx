@@ -23,11 +23,20 @@ use crate::world::Presence;
 const DEEP: f32 = 10.0;
 /// The meshes of a water model that hold its volume.
 const VOLUME: &str = "WaterVolume";
+/// A piece of a water's model naming the surface Link swims on.
+const SURFACE: &str = "Surface";
+/// How far a water's surface points may lie apart in height for it to
+/// count as flat, in m: past it, it steps down (a river's falls).
+const STEPPED: f32 = 0.3;
 
 /// The lowest and highest corner of a box.
 pub type Bounds = ([f32; 3], [f32; 3]);
 /// A model's triangles, each its three corners.
 pub type Triangles = Vec<[[f32; 3]; 3]>;
+
+/// A water's model: the box it spans, the triangles it draws and its
+/// surface's points where they step down.
+pub type Model = (Bounds, Triangles, Vec<[f32; 3]>);
 /// How far apart two overlapping waters' surfaces may be and still be one
 /// water, in m: Zora's River steps down 3 m from plane to plane.
 const FALLS: f32 = 3.0;
@@ -80,7 +89,12 @@ pub struct Water {
     pub corners: [[f32; 2]; 4],
     /// Its model's triangles in x, z, which [`Water::spreads`] reads.
     pub cover: Vec<[[f32; 2]; 3]>,
+    /// Its surface's top.
     pub surface: f32,
+    /// Its surface's points in the world when it steps down (Hyrule
+    /// Castle's river falls 10 m in terraces), which
+    /// [`Water::surface_at`] reads. Empty when it's flat.
+    pub heights: Vec<[f32; 3]>,
     /// How far under the surface it reaches, in m.
     pub depth: f32,
     /// `None` when it's always there.
@@ -107,21 +121,38 @@ impl Water {
             ],
             cover: vec![],
             surface,
+            heights: vec![],
             depth: (max[1] - min[1]) * placed.pose.scale[1].abs(),
             presence: placed.presence.clone(),
         }
     }
 
-    /// [`Water::of`], with the `triangles` its model draws.
-    pub fn shaped(placed: &Placement, bounds: Bounds, triangles: &Triangles) -> Self {
+    /// [`Water::of`], with the `triangles` its model draws and its
+    /// surface's `heights` as the model has them.
+    pub fn shaped(placed: &Placement, (bounds, triangles, heights): &Model) -> Self {
         let flat = |c: [f32; 3]| {
             let p = place(c, &placed.pose);
             [p[0], p[2]]
         };
         Self {
             cover: (triangles.iter()).map(|t| t.map(flat)).collect(),
-            ..Self::of(placed, bounds)
+            heights: (heights.iter()).map(|&h| place(h, &placed.pose)).collect(),
+            ..Self::of(placed, *bounds)
         }
+    }
+
+    /// Its surface's height over (x, z): its nearest surface point's,
+    /// where it steps down, else its top.
+    pub fn surface_at(&self, x: f32, z: f32) -> f32 {
+        let far = |h: &&[f32; 3]| (h[0] - x).hypot(h[2] - z);
+        (self.heights.iter())
+            .min_by(|a, b| far(a).total_cmp(&far(b)))
+            .map_or(self.surface, |h| h[1])
+    }
+
+    /// Its bottom: as deep under its top as it reaches.
+    pub fn bottom(&self) -> f32 {
+        self.surface - self.depth
     }
 
     /// Whether its box covers (x, z), edges included.
@@ -140,7 +171,7 @@ impl Water {
     /// under the surface to [`IN`] over it.
     pub fn holds(&self, p: [f32; 3]) -> bool {
         self.covers(p[0], p[2])
-            && (self.surface - self.depth - IN..=self.surface + IN).contains(&p[1])
+            && (self.bottom() - IN..=self.surface_at(p[0], p[2]) + IN).contains(&p[1])
     }
 
     /// Whether it's there, with `set` saying which flags are set.
@@ -185,13 +216,16 @@ fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
 /// The box an actor's water model spans, and its triangles: its volume
 /// meshes' when it has them, else all its meshes', [`DEEP`] deep. `None`
 /// when it has no model.
-pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
+pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Model>> {
     Ok(
-        spanned(romfs, game, actor)?.map(|((mut min, max), has_volume, triangles)| {
+        spanned(romfs, game, actor)?.map(|(((mut min, max), triangles, heights), has_volume)| {
             if !has_volume {
                 min[1] = max[1] - DEEP;
             }
-            ((min, max), triangles)
+            let ys = heights.iter().map(|h| h[1]);
+            let spread = ys.clone().fold(f32::MIN, f32::max) - ys.fold(f32::MAX, f32::min);
+            let heights = if spread > STEPPED { heights } else { vec![] };
+            ((min, max), triangles, heights)
         }),
     )
 }
@@ -199,12 +233,13 @@ pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds,
 /// The box an actor's model spans as it is: its volume meshes' when it
 /// has them, else all its meshes'. `None` when it has no model.
 pub fn model_box(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
-    Ok(spanned(romfs, game, actor)?.map(|(b, ..)| b))
+    Ok(spanned(romfs, game, actor)?.map(|((b, ..), _)| b))
 }
 
-/// The box an actor's model spans, whether it has volume meshes, and
-/// their triangles: none when a mesh's can't be read.
-fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
+/// The model an actor's water spans (its box, its triangles, none when
+/// a mesh's can't be read, and its surface's points), and whether it has
+/// volume meshes.
+fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Model, bool)>> {
     let Some((project, model)) = crate::standins::model_file(&ActorPack::load(romfs, actor)?)?
     else {
         return Ok(None);
@@ -216,6 +251,7 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
     let data = romfs.dicts().decompress(path, data)?;
     // A mesh whose vertices aren't plain floats (the Water Temple's water
     // surface) is left out: the rest of the model still spans its box.
+    let mut heights = vec![];
     let meshes: Vec<(bool, Vec<[f32; 3]>, Option<Triangles>)> = (ounce_formats::shape_names(&data)
         .into_iter())
     .filter_map(|shape| {
@@ -225,6 +261,9 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
         };
         let triangles = (ounce_formats::triangles(&data, &shape).ok())
             .and_then(|t| t.as_chunks::<3>().0.iter().map(corners).collect());
+        if shape.contains(SURFACE) {
+            heights.extend(&points);
+        }
         Some((shape.contains(VOLUME), points, triangles))
     })
     .collect();
@@ -238,7 +277,7 @@ fn spanned(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, bo
         .map(|t| t.concat())
         .unwrap_or_default();
     let points = used.into_iter().flat_map(|(_, points, _)| points);
-    Ok(span(points).map(|b| (b, has_volume, triangles)))
+    Ok(span(points).map(|b| ((b, triangles, heights), has_volume)))
 }
 
 /// The waters among `placed` that `set` shows: each placement
@@ -260,14 +299,14 @@ pub fn waters(
 pub fn planes(
     placed: &[Placement],
     is: impl Fn(&str) -> bool,
-    model: impl Fn(&str) -> Result<Option<(Bounds, Triangles)>>,
+    model: impl Fn(&str) -> Result<Option<Model>>,
     set: impl Fn(&str) -> bool,
 ) -> Result<Vec<Water>> {
-    let mut models: HashMap<&str, Option<(Bounds, Triangles)>> = HashMap::new();
+    let mut models: HashMap<&str, Option<Model>> = HashMap::new();
     let mut out = vec![];
     for p in placed.iter().filter(|p| is(&p.name)) {
-        if let Some((b, t)) = cached(&mut models, &p.name, || model(&p.name))? {
-            out.extend(Some(Water::shaped(p, *b, t)).filter(|w| w.shown(&set)));
+        if let Some(m) = cached(&mut models, &p.name, || model(&p.name))? {
+            out.extend(Some(Water::shaped(p, m)).filter(|w| w.shown(&set)));
         }
     }
     Ok(out)
@@ -354,6 +393,27 @@ impl Graph<'_> {
         self.float = float(child);
         self.shores = self.find_shores(waters);
         self.waters = waters.to_vec();
+        self.link_crossings();
+        self
+    }
+
+    /// Swims between dry shores alone, for a place whose landmarks cut
+    /// the swim sheet out of its floor: Link climbs out onto land, not
+    /// onto the sheet (Hyrule Castle's moat, from the lane to Talon's
+    /// steps).
+    pub fn swims_ashore(&mut self) {
+        let shores = std::mem::take(&mut self.shores);
+        self.shores = shores
+            .into_iter()
+            .filter(|s| !self.deep(self.centers[s.face]))
+            .collect();
+        self.link_crossings();
+    }
+
+    /// Links each two stretches of shore Link swims between, both ways
+    /// unless it's up a fall.
+    fn link_crossings(&mut self) {
+        let waters = self.waters.clone();
         for c in self.crossings().into_iter().filter(|c| c.not.is_none()) {
             let via = Via::Swim(waters[c.from.water].hash);
             let weight = super::drive::SPEED / SWIM_SPEED;
@@ -363,7 +423,6 @@ impl Graph<'_> {
                 }
             }
         }
-        self
     }
 
     /// A climb down into water lands Link in it, not on the floor under
@@ -400,9 +459,13 @@ impl Graph<'_> {
 
     /// Whether `p` stands on land Link walks: mesh under it from
     /// above his [`float`] depth under `surface` to [`CLIMB_OUT`] over it.
+    /// The navmesh's swim sheet at that depth ([`SHEET`]) is water, not
+    /// land (Hyrule Castle's moat: 0.8 m under, the depth a child floats).
     fn land(&self, p: [f32; 3], surface: f32) -> bool {
-        (self.floor([p[0], surface, p[2]], self.float.max(CLIMB_OUT)))
-            .is_some_and(|f| f.height > surface - self.float && f.height <= surface + CLIMB_OUT)
+        (self.floor([p[0], surface, p[2]], self.float.max(CLIMB_OUT))).is_some_and(|f| {
+            f.height > surface - self.float + if self.landmarks { SHEET } else { 0.0 }
+                && f.height <= surface + CLIMB_OUT
+        })
     }
 
     /// The shores of each water: each border edge's middle from Link's
@@ -417,9 +480,10 @@ impl Graph<'_> {
                 mid[2] + out[1] * OFF_SHORE,
             ];
             let water = waters.iter().position(|w| {
-                (w.surface - self.float..=w.surface + CLIMB_OUT).contains(&mid[1])
+                let surface = w.surface_at(past[0], past[2]);
+                (surface - self.float..=surface + CLIMB_OUT).contains(&mid[1])
                     && w.covers(past[0], past[2])
-                    && !self.land(past, w.surface)
+                    && !self.land(past, surface)
             });
             if let Some(water) = water {
                 found.push(Shore {
@@ -448,7 +512,7 @@ impl Graph<'_> {
                     .collect();
                 if over.is_empty() {
                     Some(NoSwim::Dry(p))
-                } else if over.iter().all(|w| self.land(p, w.surface)) {
+                } else if over.iter().all(|w| self.land(p, w.surface_at(p[0], p[2]))) {
                     Some(NoSwim::Land(p))
                 } else {
                     None
@@ -483,8 +547,8 @@ impl Graph<'_> {
     fn under(&self, p: [f32; 3], depth: f32, over: fn(&Water, f32, f32) -> bool) -> bool {
         (self.waters.iter()).any(|w| {
             over(w, p[0], p[2])
-                && (w.surface - w.depth - IN..w.surface).contains(&p[1])
-                && w.surface - p[1] >= depth
+                && (w.bottom() - IN..w.surface_at(p[0], p[2])).contains(&p[1])
+                && w.surface_at(p[0], p[2]) - p[1] >= depth
         })
     }
 
@@ -494,24 +558,24 @@ impl Graph<'_> {
     pub fn above(&self, p: [f32; 3]) -> Option<[f32; 3]> {
         let under = |w: &&Water| {
             w.covers(p[0], p[2])
-                && (w.surface - w.depth - IN..w.surface - self.float).contains(&p[1])
+                && (w.bottom() - IN..w.surface_at(p[0], p[2]) - self.float).contains(&p[1])
         };
         let w = self.waters.iter().find(under)?;
-        Some([p[0], w.surface, p[2]])
+        Some([p[0], w.surface_at(p[0], p[2]), p[2]])
     }
 
     /// The spot on the surface of the water `p` lies in.
-    fn surface_over(&self, p: [f32; 3]) -> Option<[f32; 3]> {
+    pub(crate) fn surface_over(&self, p: [f32; 3]) -> Option<[f32; 3]> {
         let w = (self.waters.iter()).find(|w| {
-            w.covers(p[0], p[2]) && (w.surface - w.depth - IN..w.surface).contains(&p[1])
+            w.covers(p[0], p[2]) && (w.bottom() - IN..w.surface_at(p[0], p[2])).contains(&p[1])
         })?;
-        Some([p[0], w.surface, p[2]])
+        Some([p[0], w.surface_at(p[0], p[2]), p[2]])
     }
 
     /// Whether Link at `p` swims: a water holds him, with no land under him
     /// near its surface.
     pub fn in_water(&self, p: [f32; 3]) -> bool {
-        (self.waters.iter()).any(|w| w.holds(p) && !self.land(p, w.surface))
+        (self.waters.iter()).any(|w| w.holds(p) && !self.land(p, w.surface_at(p[0], p[2])))
     }
 
     /// Where Link, in water at `p` off the mesh, swims ashore: the nearest
@@ -749,13 +813,33 @@ pub(crate) mod tests {
         // The tile's half over the diagonal from (-5, -5) to (5, 5), moved
         // to x 100: the box covers the other half too.
         let half = vec![[[-5.0, 0.0, -5.0], [5.0, 0.0, -5.0], [5.0, 0.0, 5.0]]];
-        let w = Water::shaped(&placed([100.0, 0.0, 0.0], 0.0, [1.0; 3]), TILE, &half);
+        let w = Water::shaped(
+            &placed([100.0, 0.0, 0.0], 0.0, [1.0; 3]),
+            &(TILE, half, vec![]),
+        );
         assert!(w.spreads(104.0, -4.0));
         assert!(w.spreads(100.0, 0.0), "its edge");
         assert!(!w.spreads(96.0, 4.0), "in its box, off its triangles");
         assert!(w.covers(96.0, 4.0), "its box");
-        let boxed = Water::shaped(&placed([0.0; 3], 0.0, [1.0; 3]), TILE, &vec![]);
+        let boxed = Water::shaped(&placed([0.0; 3], 0.0, [1.0; 3]), &(TILE, vec![], vec![]));
         assert!(boxed.spreads(-4.0, 4.0), "no triangles: its box");
+    }
+
+    #[test]
+    fn a_stepped_surface_reads_its_nearest_point_and_a_flat_one_its_top() {
+        // A river falling 2 m from its west end to its east end, at y 10.
+        let steps = vec![[-4.0, 0.0, 0.0], [4.0, -2.0, 0.0]];
+        let w = Water::shaped(
+            &placed([0.0, 10.0, 0.0], 0.0, [1.0; 3]),
+            &(TILE, vec![], steps),
+        );
+        assert_eq!(w.surface_at(-3.0, 1.0), 10.0);
+        assert_eq!(w.surface_at(3.0, -1.0), 8.0);
+        let flat = Water::shaped(
+            &placed([0.0, 10.0, 0.0], 0.0, [1.0; 3]),
+            &(TILE, vec![], vec![]),
+        );
+        assert_eq!(flat.surface_at(3.0, -1.0), flat.surface);
     }
 
     #[test]

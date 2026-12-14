@@ -40,6 +40,10 @@ pub(super) const BESIDE: f32 = 1.0;
 /// The logic node that drives a shutter's lattice.
 pub(super) const SHUTTER: &str = "ActorLogicShutter";
 
+/// The logic node that opens a gate, and its input that does: Hyrule
+/// Castle's, open once its guard is bribed.
+pub(super) const GATE_DOOR: (&str, &str) = ("ActorLogicGateDoor", "isOpen");
+
 /// How near an obstacle stands to a locked one to share its locks, in m: a
 /// Deku shutter's leaves stand 0.4 m out from its frame.
 pub(super) const WITH: f32 = 1.0;

@@ -112,6 +112,8 @@ pub(in crate::rules) struct RawPlace {
     #[schemars(with = "Vec<crate::silver::Entry>")]
     _silver: Option<serde::de::IgnoredAny>,
     water: Option<Water>,
+    #[serde(default)]
+    landmarks: bool,
 }
 
 /// A dungeon whose water stands at one of several levels (Water Temple
@@ -136,6 +138,10 @@ pub struct Place {
     /// checked, and only your entries count. A place with no leaves, one
     /// derive hasn't mapped yet, has none.
     pub derived: bool,
+    /// Whether derive cuts it into parts by its landmarks: every walk is
+    /// a part, and a scrap that holds nothing joins the one part it opens
+    /// onto (landmark derive spec, 2).
+    pub landmarks: bool,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
     /// Each map's leaf, its folder under the place's (empty for the
@@ -230,6 +236,7 @@ impl Place {
             folder: folder.to_owned(),
             name: raw.name,
             derived: raw.derived,
+            landmarks: raw.landmarks,
             rooms,
             maps,
             water: raw.water,
@@ -242,6 +249,16 @@ impl Place {
 /// The place in `places` that holds the map `node`.
 pub fn place_of<'p>(places: &'p [Place], node: &str) -> Option<&'p Place> {
     places.iter().find(|p| p.holds(node))
+}
+
+/// Whether the map `node` is in a place its landmarks cut, by the place
+/// files built in alone.
+pub fn landmarked(node: &str) -> bool {
+    let file = format!("/{PLACE}");
+    (crate::rules::data::BUILT_IN.iter())
+        .filter(|(p, _)| p.starts_with(AREAS) && p.ends_with(&file))
+        .filter_map(|&(p, t)| Place::read(p, t).ok())
+        .any(|p| p.landmarks && p.holds(node))
 }
 
 /// `dir` under `root`, or `root` itself when `dir` is empty.

@@ -146,6 +146,8 @@ pub(super) struct Floor<'k> {
     bridges: HashSet<u64>,
     /// An overworld map: its floor is cut fine round its obstacles.
     area: bool,
+    /// How an overworld map's pause map draws it.
+    pub pictured: Option<crate::map::art::Pictured>,
 }
 
 impl<'k> Floor<'k> {
@@ -161,6 +163,10 @@ impl<'k> Floor<'k> {
         kinds: &HashMap<u32, &'k Kind>,
     ) -> Result<Self> {
         let mut level = Level::of(romfs, game, map)?;
+        let pictured = match seed {
+            Some(_) => crate::map::art::pictured(romfs, game, map)?,
+            None => None,
+        };
         let rooms_of = match seed {
             Some(room) => (level.placed.iter())
                 .filter_map(|p| Some((p.hash?, room)))
@@ -228,6 +234,7 @@ impl<'k> Floor<'k> {
             hidden,
             bridges,
             area,
+            pictured,
         })
     }
 
@@ -261,6 +268,15 @@ impl<'k> Floor<'k> {
             .filter(|(h, _, solids)| solids.iter().any(|s| on(h, s)))
             .map(|(h, k, _)| (*h, *k))
             .collect()
+    }
+
+    /// Whether `at` stands under an obstacle: inside its ring, at its
+    /// height. Floor no one stands on, but the obstacle.
+    pub fn under(&self, at: [f32; 3]) -> bool {
+        let level = |s: &Solid| at[1] >= s.low - ON && at[1] <= s.high + ON;
+        (self.obstacles.iter())
+            .flat_map(|(_, _, solids)| solids)
+            .any(|s| level(s) && s.holds([at[0], at[2]]))
     }
 
     /// Whether obstacle `h` is a block Link moves aside.

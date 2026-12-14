@@ -170,31 +170,31 @@ part = "q"
 hash = 2651615114908793933
 needs = "always"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
-part = "af"
+part = "ag"
 
 [[check]]
 hash = 16214070848493878572
 needs = "always"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
-part = "af"
+part = "ag"
 
 [[check]]
 hash = 940439159177345831
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "ak"
+part = "al"
 
 [[check]]
 hash = 6163979871466990965
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "ak"
+part = "al"
 
 [[check]]
 hash = 12036531709858383178
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "ak"
+part = "al"
 
 [[check]]
 hash = 1503765887478653725

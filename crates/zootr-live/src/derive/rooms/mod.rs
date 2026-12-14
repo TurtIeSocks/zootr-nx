@@ -12,7 +12,7 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::{actor, flag};
-use crate::nav::graph::{Cross, Hop, dist};
+use crate::nav::graph::{Cross, DROP_MIN, Graph, Hop, dist};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
@@ -47,14 +47,17 @@ pub mod quests;
 mod reach;
 mod render;
 mod ride;
+mod scraps;
 mod seen;
 mod silver;
 mod spots;
 mod tuning;
 mod walks;
+pub mod watch;
+mod ways;
 
 use entries::{past_shutters, past_shutters_from};
-use floor::{Floor, catches};
+use floor::Floor;
 use hand::{Taken, TakenBy, in_front};
 use label::{path_of, via_of};
 use locks::{Setters, locks_in};
@@ -65,10 +68,7 @@ use reach::{
 use render::scope_files;
 use render::{CheckOut, Traced, all_of};
 use spots::flat;
-use tuning::{
-    BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE,
-    PIERRE_BODY,
-};
+use tuning::{BREAKING_FLOORS, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE, PIERRE_BODY};
 
 /// One placement for each small-key door among `placed`: the lock that
 /// names it (`keys::doors`).
@@ -82,6 +82,13 @@ fn key_doors(placed: &[Placement]) -> Vec<Placement> {
 
 /// A straight path between two points, or a link's two ends.
 pub type Segment = ([f32; 3], [f32; 3]);
+
+/// `map`'s level as derive reads an area's: with the collision floor
+/// under its obstacles, refined round them.
+pub fn area_level(romfs: &Romfs, game: &Path, map: &str) -> Result<crate::nav::Level> {
+    let book = Book::load()?;
+    Ok(Floor::of(romfs, game, map, Some(0), &kinds_by_hash(&book))?.level)
+}
 
 /// Each kind in `book` by its name's hash.
 fn kinds_by_hash(book: &Book) -> HashMap<u32, &Kind> {
@@ -102,6 +109,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let jump = limits().level_jump();
     // A scope's floors are its own work. The flag map and the rest of what
     // it reads of the whole game are every scope's: read beside them.
+    // A place its landmarks cut keeps each walk, and how much floor each
+    // part has, for its scraps.
+    let every = scope.place(&book.places).is_some_and(|p| p.landmarks);
     let floors = || Floor::each(romfs, game, &scope.maps, &kind_of);
     let (floors, (whole, flagmap)) = par_join(floors, || par_join(|| Whole::of(romfs), flagmap));
     let (whole, flagmap) = (whole?, flagmap?);
@@ -143,6 +153,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     let mut floored = BTreeSet::new();
     let (mut faces, mut unplaced) = (0, 0);
     let mut auto_parts = BTreeMap::new();
+    let sights = match every {
+        true => zootr::sight::sights(romfs)?,
+        false => Default::default(),
+    };
+    let mut areas: HashMap<u32, f32> = HashMap::new();
     for (((map, seed), mut floor), flames) in scope.maps.iter().zip(floors).zip(&flames) {
         let map = map.as_str();
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
@@ -157,20 +172,51 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             false => key_doors(&level.placed),
         };
         let mut graph = level.graph().with_doors(&small_doors);
+        if every {
+            graph.swims_ashore();
+        }
+        let drawn = (floor.pictured.as_ref())
+            .filter(|_| every)
+            .map(|pic| graph.clip_to(pic, &level.placed, |h| check_hashes.contains(&h)));
         confirmed.wall(&mut graph);
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
         floor::name_locks(&mut floor.obstacles, &named);
         let obstacles = &floor.obstacles;
         numbered.extend(rooms_of.values().copied());
         let on = |a: [f32; 3], b: [f32; 3]| floor.on(a, b);
-        let mut labels = floor.labels(&graph, |w| confirmed.cuts(w));
+        // Where a guard sees Link, or Link swims, is no floor: no way runs
+        // through it, and a swim crosses water by its own link.
+        let watch = watch::Watch::of(romfs, &level.placed, &sights)?;
+        if every {
+            let walls = level.climbs.iter().filter(|c| !c.ladder);
+            traced.climb_walls.extend(walls.filter_map(|c| c.hash));
+        }
+        let seen_on = |g: &Graph, p: [f32; 3]| every && (g.deep(p) || watch.sees(g, p));
+        let mut labels = floor.labels(&graph, |w| {
+            confirmed.cuts(w) || w.iter().any(|&p| seen_on(&graph, p))
+        });
         confirmed.claim(&graph, &mut labels, |a, b| !floor.on(a, b).is_empty())?;
         confirmed.cut(&graph, &mut labels)?;
+        for (r, kept) in labels.room.iter_mut().zip(drawn.iter().flatten()) {
+            if !kept {
+                *r = None;
+            }
+        }
+        for (r, &c) in labels.room.iter_mut().zip(&graph.centers) {
+            if seen_on(&graph, c) {
+                *r = None;
+            }
+        }
         if seed.is_some() {
             let mut kept = check_hashes.clone();
-            kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            // A landmark's floor is a part only by what stands on it.
+            if !every {
+                kept.extend(obstacles.iter().map(|(h, ..)| *h));
+            }
             let held = walks::held(level, &kept);
-            auto_parts.extend(walks::cut(&graph, &mut labels, &held));
+            let under = |at: [f32; 3]| floor.under(at);
+            let every = every.then_some(&under as &dyn Fn([f32; 3]) -> bool);
+            auto_parts.extend(walks::cut(&graph, &mut labels, &held, every));
         }
         // Once rooms are numbered: a small-key door one room holds both
         // sides of is walled, and cuts the room where its wall parts it.
@@ -180,9 +226,17 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             });
         auto_parts.extend(cut);
         let graph = graph;
+        let seen = |p: [f32; 3]| seen_on(&graph, p);
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
         let room = &labels.room;
+        if every {
+            for (f, r) in room.iter().enumerate() {
+                if let Some(r) = r {
+                    *areas.entry(*r).or_default() += graph.mesh.flat_area(f);
+                }
+            }
+        }
         faces += room.len();
         unplaced += room.iter().filter(|l| l.is_none()).count();
         floored.extend(room.iter().flatten().map(|&n| confirmed::split(n).0));
@@ -263,10 +317,12 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let cross = |a: usize, b: usize, path: Segment, via: rooms::Via| {
             let (pa, pb) = (labels.part[a], labels.part[b]);
             let own = pa != pb && room[a].is_some() && room[a] == room[b];
-            (own && !here.takes_parts_arc(pa, pb, via)).then(|| hand::Crossing {
+            let way = [graph.centers[a], path.0, path.1, graph.centers[b]];
+            let open = !way.iter().any(|&p| seen(p));
+            (own && open && !here.takes_parts_arc(pa, pb, via)).then(|| hand::Crossing {
                 from: pa,
                 to: pb,
-                on: floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]),
+                on: floor.on_way(&way),
                 via,
                 puzzle: None,
                 blind: false,
@@ -305,7 +361,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // A jump, drop or float through a confirmed wall: walks are
             // already cut from the graph.
             let way = [graph.centers[a], path.0, path.1, graph.centers[b]];
-            if confirmed.cuts(&way) || walls.cuts(&way, by) {
+            if confirmed.cuts(&way) || walls.cuts(&way, by) || way.iter().any(|&p| seen(p)) {
+                return;
+            }
+            // In a place its landmarks cut, a lock nothing here sets (the
+            // castle gate, opened by a scene played elsewhere) stays shut.
+            let unset = |h: &u64| {
+                (traced.locks.get(h)).is_some_and(|ls| {
+                    ls.iter()
+                        .all(|l| l.setters.is_empty() && l.room.is_none() && l.side.is_none())
+                })
+            };
+            if every && floor.on_way(&way).iter().any(|(h, _)| unset(h)) {
                 return;
             }
             if ra != rb && !here.takes_room_arc(ra, rb, via) {
@@ -336,6 +403,20 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             }
         };
         let bottoms = graph.bottoms();
+        // Where a place's water is no floor, a way into it lands Link
+        // swimming: he comes ashore where he swims to (the lane's edge
+        // over the moat, to Talon's steps).
+        let swum = |a: usize, b: usize, (leave, land): Segment| {
+            let into = every && labels.room[b].is_none() && !graph.deep(leave) && graph.deep(land);
+            let surface = into.then(|| graph.surface_over(land)).flatten()?;
+            // From over the water: floor under it (left beneath a river's
+            // bed) isn't where Link falls in from.
+            if leave[1] + DROP_MIN < surface[1] {
+                return None;
+            }
+            let (shore, swim) = graph.ashore(surface)?;
+            (shore.face != a).then(|| (shore, label::via_of(swim)))
+        };
         for (from, arcs) in graph.arcs.iter().enumerate() {
             for arc in arcs {
                 let path = path_of(&graph, from, arc);
@@ -348,6 +429,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 };
                 let via = label::on_foot(via, &bottoms, from, arc.to);
                 note(from, arc.to, via, metric, by, path, 0.0);
+                if let Some((shore, (via, by))) = swum(from, arc.to, path) {
+                    note(from, shore.face, via, metric, by, (path.0, shore.at), 0.0);
+                }
                 crossings.extend(cross(from, arc.to, path, via));
             }
         }
@@ -367,93 +451,31 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 (from, to),
                 0.0,
             );
+            if let Some((shore, (via, by))) = swum(a, b, (from, to)) {
+                note(
+                    a,
+                    shore.face,
+                    via,
+                    from[1] - to[1],
+                    by,
+                    (from, shore.at),
+                    0.0,
+                );
+            }
             crossings.extend(cross(a, b, (from, to), rooms::Via::Drop));
         }
-        // A floor that breaks drops Link to the floor under it. The navmesh
-        // stops at its rim, so no arc crosses it: the fall runs from the
-        // rim nearest it to the floor straight under it, through it. A
-        // breaking floor on the way down holds until it's broken in turn:
-        // Link lands on its rim (the Fire Temple's two face blocks, one
-        // over the other).
+        // A breaking floor's fall, a grotto's hole, a level gap's jump and
+        // the Hover Boots' float.
         let breaking: Vec<[f32; 3]> = (obstacles.iter())
             .filter_map(|(h, _, _)| level.placement(*h).ok())
             .filter(|p| BREAKING_FLOORS.iter().any(|f| p.name.contains(f)))
             .map(|p| p.pose.at)
             .collect();
-        for &at in &breaking {
-            let placed = |f: usize| room[f].is_some();
-            let Some(rim) = graph.nearest_floor(at, NEAR, placed) else {
-                continue;
-            };
-            let below = [at[0], at[1] - FLOOR_DEPTH, at[2]];
-            let under = graph.floor_under(below, FALL_REACH, placed);
-            let low = under.map_or(at[1] - FALL_REACH, |u| u.at[1]);
-            let Some(land) =
-                catches(&breaking, at, low).map_or(under, |q| graph.nearest_floor(q, NEAR, placed))
-            else {
-                continue;
-            };
-            let over = [at[0], at[1] + FLOOR_DEPTH, at[2]];
-            let height = rim.at[1] - land.at[1];
-            note(
-                rim.face,
-                land.face,
-                rooms::Via::Fall,
-                height,
-                None,
-                (over, land.at),
-                height,
-            );
-        }
-        // A grotto's hole drops Link to its floor, past the hole's cover.
-        for hop in grotto::holes(&graph, &level.placed, |f| room[f].is_some()) {
-            let (path, height) = ((hop.leave, hop.land), hop.leave[1] - hop.land[1]);
-            note(
-                hop.from,
-                hop.to,
-                rooms::Via::Fall,
-                height,
-                None,
-                path,
-                height,
-            );
-            crossings.extend(cross(hop.from, hop.to, path, rooms::Via::Fall));
-        }
-        // A level gap with refused floor rising into it is no gap: the
-        // floor stands in Link's way, though the line over it is clear.
-        let open = |h: &Hop| !graph.risen(h.leave, h.land);
-        // Level jumps fall nothing; a leap falls from its edge to its floor.
-        let gaps = graph
-            .gaps(jump)
-            .into_iter()
-            .filter(open)
-            .map(|g| (g, false));
-        for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
-            let Hop {
-                from: a,
-                to: b,
-                leave: from,
-                land: to,
-            } = hop;
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
-            let fall = if leap { from[1] - to[1] } else { 0.0 };
-            note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
-            crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
-        }
-        // The Hover Boots carry Link level across a gap too wide to jump,
-        // either way: the far edge may first meet floor in no room.
-        for hop in graph.gaps(limits().hover()).into_iter().filter(open) {
-            let (from, to) = (hop.leave, hop.land);
-            let width = (from[0] - to[0]).hypot(from[2] - to[2]);
-            if width <= jump {
-                continue;
-            }
-            for (a, b, path) in [
-                (hop.from, hop.to, (from, to)),
-                (hop.to, hop.from, (to, from)),
-            ] {
-                note(a, b, rooms::Via::Hover, width, None, path, 0.0);
-                crossings.extend(cross(a, b, path, rooms::Via::Hover));
+        let holes = grotto::holes(&graph, &level.placed, |f| room[f].is_some());
+        for w in ways::past_arcs(&graph, &breaking, holes, |f| room[f].is_some(), jump) {
+            note(w.from, w.to, w.via, w.metric, None, w.path, w.fall);
+            if w.crossed {
+                crossings.extend(cross(w.from, w.to, w.path, w.via));
             }
         }
         // A moving floor on a rail carries Link from the floor beside one of
@@ -717,9 +739,16 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             // Dungeons keep their rules.
             let area = scope.is_area();
             let hit = skulltula || crate::pickups::HIVES.holds(check);
+            // An area's on a ladder or a climbing wall leaves its token
+            // there, where Link climbs. Dungeons keep their rules.
+            let shows = match floor.pops_out.contains(&check.hash) {
+                true => Shows::PopsOut,
+                false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
+                false => Shows::Hangs,
+            };
             if area && hit && walled.is_none() && floor_at(holder).is_none() {
                 let room_of = confirmed::split(r).0;
-                r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
+                r = skulltula_part(&graph, room, stands, room_of, at, shows).unwrap_or(r);
             }
             // An area's rock that is itself a check (a maze boulder) is
             // broken with its own tool from any floor beside it, a part Link
@@ -816,13 +845,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 }
             }
             let in_r = |f: usize| room[f] == Some(r) && stands(f);
-            // An area's on a ladder or a climbing wall leaves its token
-            // there, where Link climbs. Dungeons keep their rules.
-            let shows = match floor.pops_out.contains(&check.hash) {
-                true => Shows::PopsOut,
-                false if area && level.climbs.iter().any(|c| c.holds(at)) => Shows::OnClimb,
-                false => Shows::Hangs,
-            };
             // A holder that breaks takes what breaks it from its room's
             // floor or from past the obstacles it pays (none other on the
             // way), or by hand from any part of its room within its reach.
@@ -939,6 +961,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         &mut warnings,
     );
     let placed = confirmed.flags();
+    if every {
+        scraps::fold(&mut traced, &mut auto_parts, &areas);
+    }
     traced.parts = confirmed.parts();
     traced.parts.extend(auto_parts);
     let place_path = scope.place_path(&book.places);

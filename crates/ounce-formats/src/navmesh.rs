@@ -144,6 +144,11 @@ impl NavMesh {
         &self.edges[face.start_edge..face.start_edge + face.edges]
     }
 
+    /// Face `f`'s area seen from above, in m².
+    pub fn flat_area(&self, f: usize) -> f32 {
+        self.fan(f).map(|(.., det)| det).sum::<f32>().abs() / 2.0
+    }
+
     /// Face `f` fanned into triangles from its first corner: each one's
     /// corner `p`, its sides `u` and `w` from there (to the first corner
     /// and along the face's edge), and twice its flat area, signed. One

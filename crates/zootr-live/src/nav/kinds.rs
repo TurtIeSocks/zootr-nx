@@ -134,6 +134,11 @@ pub fn climbs(name: &str) -> bool {
     matches!(word(name), Some(LADDER | CLIMB_WALL))
 }
 
+/// Whether a placement named `name` is a ladder.
+pub fn ladder(name: &str) -> bool {
+    word(name) == Some(LADDER)
+}
+
 /// What `use` adds when it refuses a ladder or a climbable wall.
 pub const USE_SAYS: &str = "`climb` takes it";
 /// What `go` adds when it finds no route to one.

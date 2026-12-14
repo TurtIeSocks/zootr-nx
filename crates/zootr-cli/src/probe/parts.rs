@@ -4,11 +4,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
-use crate::map::{outlines::outlines, with_plans};
+use crate::map::outlines::{RoomShape, outlines};
+use crate::map::{art, with_plans};
 use crate::nav::bounds::rooms_on;
+use crate::nav::picture::{Picture, Rgb};
 use crate::rules::Book;
 use crate::rules::rooms::room_part;
 
@@ -58,10 +60,26 @@ fn merged(parts: &BTreeSet<String>, free: &BTreeMap<String, BTreeSet<String>>) -
 /// Prints `map`'s parts (floor, label point, area, rings), then its links
 /// by need, then the groups left once every two parts that reach each
 /// other with no need merge.
-pub(super) fn parts(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+pub(super) fn parts(
+    romfs: &Romfs,
+    game: &Path,
+    map: &str,
+    out: Option<&Path>,
+    only: &[String],
+) -> Result<()> {
     let book = Book::load()?;
     let floors = with_plans::floors(romfs, game)?;
     let drawn = outlines(romfs, game, map, &book, floors.get(map))?;
+    if let Some(out) = out {
+        let shown: Vec<RoomShape> = (drawn.shapes.iter())
+            .filter(|s| {
+                only.is_empty()
+                    || only.contains(&room_part(s.room, s.part.parse().unwrap_or_default()))
+            })
+            .cloned()
+            .collect();
+        draw(romfs, game, map, &shown, out)?;
+    }
     let mut parts = BTreeSet::new();
     let mut small = 0;
     for s in &drawn.shapes {
@@ -112,5 +130,44 @@ pub(super) fn parts(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
         groups.len()
     );
     println!("merged: {}", joined.join(" "));
+    Ok(())
+}
+
+/// Part `i` of `n`'s colour: hues a golden angle apart, so neighbours
+/// in the list differ.
+fn ink(i: usize) -> Rgb {
+    let h = (i as f32 * 137.5) % 360.0 / 60.0;
+    let x = 1.0 - (h % 2.0 - 1.0).abs();
+    let [r, g, b] = match h as u32 {
+        0 => [1.0, x, 0.0],
+        1 => [x, 1.0, 0.0],
+        2 => [0.0, 1.0, x],
+        3 => [0.0, x, 1.0],
+        4 => [x, 0.0, 1.0],
+        _ => [1.0, 0.0, x],
+    };
+    [r, g, b].map(|v: f32| (v * 200.0) as u8)
+}
+
+/// Writes `shapes`' outlines over `map`'s picture, each numbered at its
+/// label, and prints which number is which part.
+fn draw(romfs: &Romfs, game: &Path, map: &str, shapes: &[RoomShape], out: &Path) -> Result<()> {
+    let art::Pictured { frame, picture, .. } =
+        art::pictured(romfs, game, map)?.context("no area draws this map")?;
+    let lo = [frame[0], frame[1]];
+    let scale = picture.width as f32 / frame[2];
+    let hi = [lo[0] + frame[2], lo[1] + picture.height as f32 / scale];
+    let mut pic = Picture::new(lo, hi, scale, [30, 30, 30]);
+    pic.backdrop(&picture.rgba);
+    for (i, s) in shapes.iter().enumerate() {
+        for ring in &s.rings {
+            pic.tint(ring, ink(i));
+        }
+    }
+    for (i, s) in shapes.iter().enumerate() {
+        pic.number(i as u32, [s.label[0], s.label[2]], 4.0, [0, 0, 0]);
+        println!("#{i} = {}", room_part(s.room, s.part.parse()?));
+    }
+    std::fs::write(out, pic.png()?)?;
     Ok(())
 }

@@ -73,7 +73,7 @@ pub(super) fn skulltula_reach(
         why,
         guess: true,
     };
-    let Some(floor) = graph.nearest_floor(at, REACH_MAX, &stands) else {
+    let Some(floor) = floor_of(graph, at, shows, &stands) else {
         return far(format!("no floor of its room within {REACH_MAX} m"));
     };
     let d = dist(floor.at, at);
@@ -84,6 +84,21 @@ pub(super) fn skulltula_reach(
         return drop;
     }
     skulltula_from(d, "its room's floor", shows, words)
+}
+
+/// The floor `keep` allows that a gold skulltula at `at` is taken from:
+/// the one straight under it where it pops out (it drops to its tree's
+/// foot, not to a ledge beside the tree), else the nearest.
+fn floor_of(
+    graph: &Graph,
+    at: [f32; 3],
+    shows: Shows,
+    keep: impl Fn(usize) -> bool,
+) -> Option<Snap> {
+    let under = (shows == Shows::PopsOut)
+        .then(|| graph.floor_under(at, REACH_MAX, &keep))
+        .flatten();
+    under.or_else(|| graph.nearest_floor(at, REACH_MAX, &keep))
 }
 
 /// What takes a gold skulltula `d` m from where Link stands (`from`, in
@@ -123,18 +138,19 @@ pub(super) fn skulltula_from(d: f32, from: &str, shows: Shows, words: &Words) ->
     }
 }
 
-/// The part of room `of` with the floor `stands` keeps nearest the gold
-/// skulltula at `at`, within [`REACH_MAX`]: where it's hit from when it
-/// hangs over floor in no room.
+/// The part of room `of` with the floor `stands` keeps that the gold
+/// skulltula at `at` is taken from ([`floor_of`]), within [`REACH_MAX`]:
+/// where it's hit from when it hangs over floor in no room.
 pub(super) fn skulltula_part(
     graph: &Graph,
     room: &[Option<u32>],
     stands: impl Fn(usize) -> bool,
     of: u32,
     at: [f32; 3],
+    shows: Shows,
 ) -> Option<u32> {
     let mine = |f: usize| room[f].is_some_and(|n| split(n).0 == of) && stands(f);
-    room[graph.nearest_floor(at, REACH_MAX, mine)?.face]
+    room[floor_of(graph, at, shows, mine)?.face]
 }
 
 /// The other parts of `from`'s room from whose floor every weapon a
@@ -567,13 +583,33 @@ pub(super) mod tests {
         let part_c = 1 | 2 << 16;
         let room = [Some(part_c), Some(1), None];
         let at = [2.0, 6.0, 2.0];
-        assert_eq!(skulltula_part(&g, &room, |_| true, 1, at), Some(part_c));
+        assert_eq!(
+            skulltula_part(&g, &room, |_| true, 1, at, Shows::Hangs),
+            Some(part_c)
+        );
         let other = [Some(2), Some(1), None];
         assert_eq!(
-            skulltula_part(&g, &other, |_| true, 1, at),
+            skulltula_part(&g, &other, |_| true, 1, at, Shows::Hangs),
             Some(1),
             "another room's floor"
         );
+    }
+
+    /// Hyrule Castle's tree gold skulltula hangs 7.7 m over the garden, and
+    /// 4.4 m from a stone top beside the tree. It pops out and drops to the
+    /// tree's foot, so it's the garden's, not the stone top's.
+    #[test]
+    fn a_gold_skulltula_that_pops_out_takes_the_floor_under_it() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0), quad(5.0, 0.0, 8.0, 4.0, 5.5)]);
+        let g = Graph::build(&m, &[], step_up());
+        let (garden, top) = (1 | 2 << 16, 1 | 3 << 16);
+        let room = [Some(garden), Some(top)];
+        let at = [3.0, 7.7, 2.0];
+        let part = |shows| skulltula_part(&g, &room, |_| true, 1, at, shows);
+        assert_eq!(part(Shows::Hangs), Some(top), "the nearest floor");
+        assert_eq!(part(Shows::PopsOut), Some(garden));
+        let tree = skulltula_reach(&g, |_| true, at, Shows::PopsOut, &gold_words());
+        assert!(tree.why.contains("drops 7.7 m"), "{}", tree.why);
     }
 
     /// The Sacred Forest Meadow's adult gold skulltula hangs by the maze

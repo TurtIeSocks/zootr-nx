@@ -153,7 +153,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
             Sort::Water,
             &w.name,
             "swim",
-            [sum(0), w.surface, sum(1)],
+            [sum(0), w.surface_at(sum(0), sum(1)), sum(1)],
             w.hash,
         );
     }
@@ -225,8 +225,11 @@ mod tests {
             assert!(near(sort, needs, x, z), "{what}");
         }
         assert!(marks.iter().any(|m| m.sort == Sort::Water), "the moat");
+        // The storms grotto's crack before its Gold Skulltula. The other,
+        // 8898900343028268561, opens onto floor where nothing is: that
+        // floor folds into the room's, and no link names it.
         let crack = (marks.iter())
-            .find(|m| m.id == "8898900343028268561")
+            .find(|m| m.id == "10716860147301402845")
             .expect("the grotto's crack");
         assert!(!crack.links.is_empty(), "links name it");
     }

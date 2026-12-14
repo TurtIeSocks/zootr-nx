@@ -30,8 +30,15 @@ pub(super) fn held(level: &Level, kept: &BTreeSet<u64>) -> Vec<[f32; 3]> {
 /// Cuts each room still whole into its walks, the floor Link walks both
 /// ways with nothing in the way: an overworld map is one room, and its
 /// places are these parts. The biggest walk stays the room's own; each
-/// other takes the next key, with a spot at its first face.
-pub(super) fn cut(graph: &Graph, labels: &mut Labels, held: &[[f32; 3]]) -> super::Parts {
+/// other takes the next key, with a spot at its first face. With `every`
+/// (a place cut by its landmarks, and what stands under its obstacles)
+/// each walk is a part, but for [`super::scraps`].
+pub(super) fn cut(
+    graph: &Graph,
+    labels: &mut Labels,
+    held: &[[f32; 3]],
+    every: Option<&dyn Fn([f32; 3]) -> bool>,
+) -> super::Parts {
     let on = |p: [f32; 3]| {
         graph.locate(p).map(|s| s.face).or_else(|| {
             (graph.centers.iter().enumerate())
@@ -46,6 +53,9 @@ pub(super) fn cut(graph: &Graph, labels: &mut Labels, held: &[[f32; 3]]) -> supe
         .filter_map(|&p| on(p))
         .map(|f| labels.walk[f])
         .collect();
+    if let Some(under) = every {
+        super::scraps::join(graph, labels, &kept, under);
+    }
     let mut sizes: BTreeMap<(u32, usize), (usize, usize)> = BTreeMap::new();
     for (f, (r, w)) in labels.room.iter().zip(&labels.walk).enumerate() {
         if let Some(r) = r.filter(|r| confirmed::split(*r).1 == rooms::MAIN) {
@@ -64,8 +74,8 @@ pub(super) fn cut(graph: &Graph, labels: &mut Labels, held: &[[f32; 3]]) -> supe
         walks.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
         // A scrap of floor with nothing on it would be a part no rule needs.
         let rest = &walks[1..];
-        let (parts_of, scraps): (Vec<_>, Vec<_>) =
-            (rest.iter()).partition(|(size, w, _)| *size >= BIG_WALK || kept.contains(w));
+        let (parts_of, scraps): (Vec<_>, Vec<_>) = (rest.iter())
+            .partition(|(size, w, _)| every.is_some() || *size >= BIG_WALK || kept.contains(w));
         dropped.extend(scraps.into_iter().map(|&(_, w, _)| (r, w)));
         small.extend(
             (parts_of.iter())
@@ -160,7 +170,7 @@ mod tests {
             part: (0..5).collect(),
             walk: (0..5).collect(),
         };
-        let parts = cut(&g, &mut labels, &[[5.0, 0.0, 1.0]]);
+        let parts = cut(&g, &mut labels, &[[5.0, 0.0, 1.0]], None);
         let b = confirmed::node(1, rooms::Key(1));
         assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [b]);
         assert_eq!(labels.room, [Some(1), Some(b), Some(b), Some(b), None]);
@@ -182,7 +192,7 @@ mod tests {
             part: vec![0, 1, 2],
             walk: vec![0, 1, 2],
         };
-        let parts = cut(&graph, &mut labels, &[[41.0, 0.0, 1.0]]);
+        let parts = cut(&graph, &mut labels, &[[41.0, 0.0, 1.0]], None);
         let c = confirmed::node(2, rooms::Key(2));
         assert_eq!(parts.keys().copied().collect::<Vec<_>>(), [c]);
         assert_eq!(labels.room, [Some(2), Some(c), Some(b)]);

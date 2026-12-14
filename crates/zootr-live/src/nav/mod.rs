@@ -71,6 +71,26 @@ pub mod trace;
 pub mod water;
 pub mod went;
 
+/// A distance the heap can order.
+#[derive(Clone, Copy)]
+pub struct Far(pub f32);
+impl PartialEq for Far {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+impl Eq for Far {}
+impl PartialOrd for Far {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Far {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.total_cmp(&other.0)
+    }
+}
+
 /// The stick directions clockwise from up, an eighth of a turn apart.
 pub(crate) const CLOCKWISE: [&str; 8] = [
     "up",
@@ -190,6 +210,14 @@ pub struct Level {
     /// Of the collision floor faces, from [`Level::floors`] on, which
     /// are terrain's.
     pub terrain: Vec<bool>,
+    /// Whether the map is in a place its landmarks cut (Hyrule Castle):
+    /// there a seen wall on collision floor cuts the ways across it, a
+    /// drop a wall stands over is no drop, a ladder's mesh is climbed, a
+    /// climb out of water is grabbed from the shore, and water reads its
+    /// surface where it stands, stepped down a river. Elsewhere each waits
+    /// on a place that needs it, since floor hugging a wall reads as cut
+    /// too (the Kokiri Forest boulder maze's).
+    pub landmarks: bool,
     /// What [`Level::graph`] worked out of this level's mesh, kept for the
     /// next graph of it: none until the first graph, and dropped by anything
     /// that changes the mesh ([`Level::with_floors`], [`Level::refined`]).
@@ -222,27 +250,40 @@ impl Level {
         if !flags.is_empty() {
             let set = |flag: &str| flags.get(flag) == Some(&true);
             level.waters = water::waters(romfs, game, &level.placed, set)?;
+            if !level.landmarks {
+                level.waters.iter_mut().for_each(|w| w.heights.clear());
+            }
         }
         Ok(level)
     }
 
     /// The map `map`, its waters as with no flag set, Link a child in a
-    /// child's map (`_Child`) and an adult anywhere else.
+    /// child's map (`_Child`, or one the pause map shows only for a child)
+    /// and an adult anywhere else.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         let placed = warp::placements_in(romfs, map)?;
+        let landmarks = crate::rules::rooms::landmarked(map);
+        let walls = mesh::walls(romfs, game, map, &placed)?;
+        let ladders = if landmarks { &walls.ladders[..] } else { &[] };
+        let climbs = climb::climbs(romfs, &placed, ladders)?;
+        let mut waters = water::waters(romfs, game, &placed, |_| false)?;
+        if !landmarks {
+            waters.iter_mut().for_each(|w| w.heights.clear());
+        }
         Ok(Self {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
-            walls: mesh::walls(romfs, game, map, &placed)?,
-            climbs: climb::climbs(romfs, &placed)?,
+            walls,
+            climbs,
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,
-            waters: water::waters(romfs, game, &placed, |_| false)?,
+            waters,
             lava: lava::lavas(romfs, game, &placed)?,
-            child: map.ends_with(warp::CHILD),
+            child: map.ends_with(warp::CHILD) || crate::map::art::child_only(romfs, game, map)?,
             floors: None,
             terrain: vec![],
+            landmarks,
             placed,
             work: OnceLock::new(),
         })
@@ -329,6 +370,7 @@ impl Level {
             child: false,
             floors: None,
             terrain: vec![],
+            landmarks: false,
             work: OnceLock::new(),
         }
     }
@@ -347,6 +389,7 @@ impl Level {
     fn worked(&self) -> graph::Graph<'_> {
         let graph =
             graph::Graph::build_with_lava(&self.mesh, &self.placed, graph::step_up(), &self.lava)
+                .landmarked(self.landmarks)
                 .with_doors(&self.soft);
         let graph = match self.floors {
             Some(first) => graph.with_floors(first, &self.walls),

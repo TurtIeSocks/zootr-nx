@@ -13,7 +13,7 @@ why = "broken from the floor beside it; Lift Rock A 01 321976280272956796 in fro
 [[check]]
 hash = 341792603838029977
 needs = "kill-gold-skulltula"
-why = "it pops out and drops 7.9 m to its room's floor, within a blade's reach"
+why = "it pops out and drops 8.0 m to its room's floor, within a blade's reach"
 
 [[check]]
 hash = 493105369468884447

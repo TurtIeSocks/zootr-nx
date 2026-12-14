@@ -326,8 +326,9 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
         walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
-    let wet =
-        |[x, y, z]: [f32; 3]| (waters.iter()).any(|w| w.covers(x, z) && w.surface - y >= float);
+    let wet = |[x, y, z]: [f32; 3]| {
+        (waters.iter()).any(|w| w.covers(x, z) && w.surface_at(x, z) - y >= float)
+    };
     let round = Round::of(walls);
     // Stairs stand twice, as their slope and their steps: the slope until
     // a live check says which Link's controller stands on (rule 7).
@@ -488,8 +489,12 @@ impl<'a> Graph<'a> {
     /// no shared edge does. Then each walk or step on or off a collision
     /// floor that runs through one of `walls`' solid walls at Link's waist
     /// or head is cut: unlike the navmesh, a floor's triangles run on
-    /// under the walls stood on them.
+    /// under the walls stood on them. In a place its landmarks cut, the
+    /// floor's own walls cut its ways as well ([`super::Level::landmarks`]).
     pub fn with_floors(mut self, first: usize, walls: &Walls) -> Self {
+        if self.landmarks {
+            self.first_floor = first;
+        }
         // The floor past each edge hangs on no link, so it's found for
         // all of them at once, over the cores, before any is linked.
         let borders = self.borders();

@@ -43,6 +43,17 @@ impl Picture {
 
     /// Fills the polygon through `ring` (x, z), convex or not, even-odd.
     pub fn fill(&mut self, ring: &[[f32; 2]], c: Rgb) {
+        self.paint(ring, |_| c);
+    }
+
+    /// [`Picture::fill`], half `c` and half what's under.
+    pub fn tint(&mut self, ring: &[[f32; 2]], c: Rgb) {
+        self.paint(ring, |o| {
+            [0, 1, 2].map(|i| ((o[i] as u16 + c[i] as u16) / 2) as u8)
+        });
+    }
+
+    fn paint(&mut self, ring: &[[f32; 2]], c: impl Fn(Rgb) -> Rgb) {
         let pts: Vec<[f32; 2]> = ring.iter().map(|&p| self.px(p)).collect();
         let (top, bottom) =
             (pts.iter()).fold((f32::MAX, f32::MIN), |(t, b), p| (t.min(p[1]), b.max(p[1])));
@@ -58,7 +69,10 @@ impl Picture {
             xs.sort_by(f32::total_cmp);
             for pair in xs.as_chunks::<2>().0 {
                 for x in pair[0].round() as i64..pair[1].round() as i64 {
-                    self.put(x, y, c);
+                    if (0..self.width as i64).contains(&x) && (0..self.height as i64).contains(&y) {
+                        let i = (y as u32 * self.width + x as u32) as usize;
+                        self.pixels[i] = c(self.pixels[i]);
+                    }
                 }
             }
         }
@@ -114,6 +128,17 @@ impl Picture {
             for &s in LIT[d] {
                 let (a, b) = SEGS[s];
                 self.line(corners[a], corners[b], c, width);
+            }
+        }
+    }
+
+    /// Lays `rgba` (row-major, this picture's size) over the ground by its
+    /// alpha.
+    pub fn backdrop(&mut self, rgba: &[u8]) {
+        for (px, c) in self.pixels.iter_mut().zip(rgba.as_chunks::<4>().0) {
+            let a = c[3] as u32;
+            for i in 0..3 {
+                px[i] = ((px[i] as u32 * (255 - a) + c[i] as u32 * a) / 255) as u8;
             }
         }
     }

@@ -22,6 +22,7 @@ use super::water::{Shore, Water};
 pub use crate::checks::dist;
 use crate::warp::{self, Placement, Side};
 
+mod drawn;
 mod hops;
 mod walls;
 
@@ -57,7 +58,7 @@ pub(super) const FLOOR: f32 = 3.0;
 const CELL: f32 = 4.0;
 /// The heights above the floor a path is tested against walls at: a
 /// child Link's waist and head, which an adult's body spans too.
-pub(super) const BODY: [f32; 2] = [0.5, 1.0];
+pub const BODY: [f32; 2] = [0.5, 1.0];
 /// Link's body radius, which clears the ledge before he falls.
 pub const RADIUS: f32 = 0.3;
 /// Whether a path over the floor through `path` meets a wall at any of
@@ -224,6 +225,11 @@ pub struct Graph<'a> {
     cells: Grid,
     /// Each face's [`NavMesh::span`].
     spans: Vec<[[f32; 2]; 2]>,
+    /// The first face of collision floor whose walls cut its ways
+    /// ([`super::Level::landmarks`]): none (`usize::MAX`) elsewhere.
+    pub(in crate::nav) first_floor: usize,
+    /// Whether its place's landmarks cut it ([`super::Level::landmarks`]).
+    pub(in crate::nav) landmarks: bool,
 }
 
 /// What a graph worked out from a level's mesh, which borrows nothing of it:
@@ -241,6 +247,8 @@ pub(in crate::nav) struct Work {
     step_up: f32,
     cells: Grid,
     spans: Vec<[[f32; 2]; 2]>,
+    first_floor: usize,
+    landmarks: bool,
 }
 
 impl<'a> Graph<'a> {
@@ -286,6 +294,8 @@ impl<'a> Graph<'a> {
             step_up,
             cells: Grid::of(CELL, corners),
             spans: (0..mesh.faces.len()).map(|f| mesh.span(f)).collect(),
+            first_floor: usize::MAX,
+            landmarks: false,
             lava,
             centers,
         };
@@ -314,7 +324,13 @@ impl<'a> Graph<'a> {
                 continue;
             };
             let ledge = floors.and_then(|first| self.navmesh_foot(c, foot.face, top, first));
-            for low in std::iter::once(foot).chain(ledge) {
+            // A climb rising out of water is grabbed from it, past any
+            // ledge on its way up: Link swims to it from the shore. The
+            // castle river's ivy passes a rock 3 m over the water.
+            let shore = (self.surface_over(c.foot).and_then(|s| self.ashore(s)))
+                .map(|(shore, _)| shore)
+                .filter(|s| self.landmarks && s.face != foot.face && s.face != top.face);
+            for low in std::iter::once(foot).chain(ledge).chain(shore) {
                 self.link(low.face, top.face, Via::Climb(c.hash), low.at, top.at);
                 self.link(top.face, low.face, Via::Climb(c.hash), top.at, low.at);
             }
@@ -390,6 +406,8 @@ impl<'a> Graph<'a> {
             step_up,
             cells,
             spans,
+            first_floor,
+            landmarks,
             ..
         } = self;
         Work {
@@ -402,6 +420,8 @@ impl<'a> Graph<'a> {
             step_up,
             cells,
             spans,
+            first_floor,
+            landmarks,
         }
     }
 
@@ -425,6 +445,8 @@ impl<'a> Graph<'a> {
             step_up: work.step_up,
             cells: work.cells.clone(),
             spans: work.spans.clone(),
+            first_floor: work.first_floor,
+            landmarks: work.landmarks,
         }
     }
 
@@ -765,6 +787,7 @@ mod tests {
             top: [1.0, 4.0, 0.4],
             out: [0.0, 1.0],
             half: 0.1,
+            ladder: true,
         }
     }
 

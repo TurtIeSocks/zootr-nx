@@ -124,8 +124,8 @@ evidence = [
 [[check]]
 hash = 9362225887419425752
 needs = "hookshot"
-why = "from the roof 10 m below it (part ag), the Hookshot kills the Gold Skulltula on the wall and brings its token back"
-part = "ag"
+why = "from the roof 10 m below it (part ah), the Hookshot kills the Gold Skulltula on the wall and brings its token back"
+part = "ah"
 part-at = "59.61914,122.10156,-71.44531"
 guess = true
 evidence = [

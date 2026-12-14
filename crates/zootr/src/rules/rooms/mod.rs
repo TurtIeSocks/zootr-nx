@@ -41,7 +41,7 @@ pub(super) use load::{load, rule, unique};
 pub(super) use named::check_book_water;
 pub use named::names_water;
 pub use spots::{FloorClaim, Grotto, Part, PartName, Point, SpotLink, Spots, UNDER, Wall};
-pub use tree::{Place, Water, place_of};
+pub use tree::{Place, Water, landmarked, place_of};
 
 /// The part of a room a file means when it names none: its largest
 /// (room parts spec).

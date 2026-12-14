@@ -5,8 +5,8 @@
 //! space, so no Havok mesh is read. Placed with its actor's pose, a shape
 //! is a footprint on the floor that a route keeps clear of.
 
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, pack_file};
@@ -28,6 +28,9 @@ pub const FILE: &Name = field::FILE_PATH;
 const BOUNDS: &Name = field::AUTO_CALC;
 const CUTS_MESH: &Name = field::NAV_MESH_OBJECT_REF;
 const EXTENSION: &Name = field::EXTENSION_PATH;
+const CONTROLLERS: &Name = field::CONTROLLER_ENTITY_NAME_PATH_ARY;
+const UNITS: &Name = field::RIGID_BODY_CONTROLLER_UNIT_ARY;
+const BONE: &Name = field::TRACKING_BONE_NAME;
 /// What an elastic body's controller extension file is named for.
 const ELASTIC: &str = "ElasticBody";
 /// An entry's own name in a controller set's lists.
@@ -227,24 +230,128 @@ pub fn shape_of(romfs: &Romfs, actor: &str) -> Result<Option<Shape>> {
     let Some(name) = main.or_else(first).or_else(only) else {
         return Ok(None);
     };
-    // A rigid body file shared from outside the pack isn't in the dump's
-    // pack: its shape then goes by the body's own name.
-    let body = match entry(&set, RIGID_BODIES, name) {
+    let Some((shape, body)) = body_shape(&pack, &set, name)? else {
+        return Ok(None);
+    };
+    let collides = body.is_none_or(|b| text(&b, LAYER.get()).is_some());
+    // A main body that follows a bone the model's rest pose moves, as
+    // each leaf of a double gate does, stands where that pose puts it,
+    // and the actor stands as every such body. A main body on a bone
+    // at rest (a chest's, under its lid's) stands as itself.
+    let bones = bones(&pack, &set)?;
+    let skeleton = match bones.get(name) {
+        Some(_) => skeleton_of(romfs, &pack)?,
+        None => None,
+    };
+    let at_rest = |s: &ounce_formats::Skeleton| {
+        let bone = bones.get(name).and_then(|b| s.bone(b));
+        bone.is_none_or(|b| {
+            let still = |r: usize, c: usize| (s.bones[b][r][c] - f32::from(r == c)).abs() < 1e-4;
+            (0..3).all(|r| (0..4).all(|c| still(r, c)))
+        })
+    };
+    let Some(skeleton) = skeleton.filter(|s| !at_rest(s)) else {
+        return Ok(Some(Shape {
+            parts: parts(&shape),
+            cuts_mesh,
+            collides,
+        }));
+    };
+    let mut out = vec![];
+    for (body, bone) in &bones {
+        let Some((shape, _)) = body_shape(&pack, &set, body)? else {
+            continue;
+        };
+        let rest = skeleton.bone(bone).map(|b| skeleton.bones[b]);
+        let rest = rest.with_context(|| format!("{actor} has no bone {bone}"))?;
+        out.extend(parts(&shape).iter().map(|p| on_bone(p, &rest)));
+    }
+    Ok(Some(Shape {
+        parts: out,
+        cuts_mesh,
+        collides,
+    }))
+}
+
+/// The shape file of the rigid body `name` of a controller set, and the
+/// body's own file when the pack holds it. A body file shared from
+/// outside the pack isn't in the dump's pack: its shape then goes by the
+/// body's own name.
+fn body_shape(
+    pack: &ActorPack,
+    set: &BymlMap,
+    name: &str,
+) -> Result<Option<(BymlMap, Option<BymlMap>)>> {
+    let body = match entry(set, RIGID_BODIES, name) {
         Some(file) => pack.resolve(file)?,
         None => None,
     };
     let shape = body.as_ref().and_then(|b| text(b, BODY_SHAPE.get()));
-    let Some(file) = entry(&set, SHAPES, shape.unwrap_or(name)) else {
+    let Some(file) = entry(set, SHAPES, shape.unwrap_or(name)) else {
         return Ok(None);
     };
-    let Some(shape) = pack.resolve(file)? else {
+    Ok(pack.resolve(file)?.map(|shape| (shape, body)))
+}
+
+/// Each rigid body of a controller set that follows a bone of the
+/// actor's model, with that bone's name.
+fn bones(pack: &ActorPack, set: &BymlMap) -> Result<BTreeMap<String, String>> {
+    let mut out = BTreeMap::new();
+    for controller in maps(set, CONTROLLERS.get()) {
+        let Some(file) = text(controller, FILE.get()) else {
+            continue;
+        };
+        let Some(controller) = pack.resolve(file)? else {
+            continue;
+        };
+        for unit in maps(&controller, UNITS.get()) {
+            if let (Some(body), Some(bone)) = (text(unit, ENTRY_NAME), text(unit, BONE.get()))
+                && !bone.is_empty()
+            {
+                out.insert(body.to_owned(), bone.to_owned());
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The skeleton of the model `pack`'s ModelInfo names, in its rest pose,
+/// or `None` when it names none (a chest) or the game doesn't hold it.
+fn skeleton_of(romfs: &Romfs, pack: &ActorPack) -> Result<Option<ounce_formats::Skeleton>> {
+    let Ok(shows) = crate::copies::Shows::actor(pack) else {
         return Ok(None);
     };
-    Ok(Some(Shape {
-        parts: parts(&shape),
-        cuts_mesh,
-        collides: body.is_none_or(|b| text(&b, LAYER.get()).is_some()),
-    }))
+    let path = format!("Model/{}.{}.bfres.zs", shows.project, shows.fmdb);
+    match crate::game::read_any(romfs, &path) {
+        Ok(data) => ounce_formats::skeleton(&data).map(Some),
+        Err(_) => Ok(None),
+    }
+}
+
+/// `part` hung from a bone at `rest`: its corners moved by the bone, its
+/// bounds the moved box's.
+fn on_bone(part: &Part, rest: &ounce_formats::Affine) -> Part {
+    let at = |p: [f32; 3]| -> [f32; 3] {
+        std::array::from_fn(|r| (0..3).map(|c| rest[r][c] * p[c]).sum::<f32>() + rest[r][3])
+    };
+    let corners = (0..8).map(|i| {
+        at(std::array::from_fn(|axis| match i >> axis & 1 {
+            0 => part.min[axis],
+            _ => part.max[axis],
+        }))
+    });
+    let (min, max) = corners.fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), c| {
+        (
+            std::array::from_fn(|i| lo[i].min(c[i])),
+            std::array::from_fn(|i| hi[i].max(c[i])),
+        )
+    });
+    Part {
+        kind: part.kind.clone(),
+        min,
+        max,
+        points: part.points.iter().map(|&p| at(p)).collect(),
+    }
 }
 
 /// A part placed in the world: its footprint on the floor, a convex ring

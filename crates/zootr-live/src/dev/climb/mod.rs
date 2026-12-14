@@ -325,6 +325,7 @@ mod tests {
             top: [x, 4.0, 0.0],
             out: [0.0, 1.0],
             half: 0.1,
+            ladder: true,
         }
     }
 

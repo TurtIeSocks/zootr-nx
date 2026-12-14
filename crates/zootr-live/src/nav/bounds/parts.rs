@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use anyhow::Result;
 
+use crate::nav::Far;
 use crate::nav::graph::{Cross, Graph, Via, dist};
 use crate::rules::rooms::{Key, MAIN, Room, part_of};
 use crate::rules::{Book, Ctx, Have, Need};
@@ -28,45 +29,41 @@ pub struct Seed {
     pub head: f32,
 }
 
-/// A distance the heap orders.
-#[derive(Clone, Copy, PartialEq)]
-struct Far(f32);
-impl Eq for Far {}
-impl PartialOrd for Far {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-impl Ord for Far {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0.total_cmp(&other.0)
-    }
-}
+/// How much further a way over a link (a drop, a climb, a crawl, a swim)
+/// counts than its length, in m: more than any walk, so a seed takes all
+/// the floor it walks to before any it only drops or climbs to.
+const LEAP: f32 = 1000.0;
 
 /// Each face's neighbours by any arc but a door, both ways, as derive's
 /// rooms spread: a ledge whose only arc is a drop off it is still its
-/// room's.
-fn walks(graph: &Graph) -> Vec<Vec<usize>> {
+/// room's. Each carries what the way costs beyond its length: [`LEAP`]
+/// unless Link walks it.
+fn walks(graph: &Graph) -> Vec<Vec<(usize, f32)>> {
     let mut near = vec![vec![]; graph.centers.len()];
     for (from, arcs) in graph.arcs.iter().enumerate() {
         for arc in arcs {
-            let door = matches!(
-                arc.cross,
+            let extra = match arc.cross {
                 Cross::Link {
-                    via: Via::Door(_),
+                    via: Via::Door(_), ..
+                } => continue,
+                Cross::Edge(_)
+                | Cross::Link {
+                    via: Via::Walk | Via::Step,
                     ..
-                }
-            );
-            if !door && arc.to != from {
-                near[from].push(arc.to);
-                near[arc.to].push(from);
+                } => 0.0,
+                Cross::Link { .. } => LEAP,
+            };
+            if arc.to != from {
+                near[from].push((arc.to, extra));
+                near[arc.to].push((from, extra));
             }
         }
     }
     near
 }
 
-/// Each face's part: the part of the nearest seed by walking. On an area's
+/// Each face's part: the part of the nearest seed, by walking first
+/// ([`LEAP`]). On an area's
 /// map (`main` its room), the biggest walk no seed reaches is the room's
 /// main part, as derive keeps the biggest walk the room's own. A face no
 /// seed reaches is in no part.
@@ -87,8 +84,8 @@ pub fn label(graph: &Graph, seeds: &[Seed], main: Option<u32>) -> Vec<Option<Par
         if d > best[f] {
             continue;
         }
-        for &to in &near[f] {
-            let next = d + dist(graph.centers[f], graph.centers[to]);
+        for &(to, extra) in &near[f] {
+            let next = d + extra + dist(graph.centers[f], graph.centers[to]);
             if next < best[to] {
                 best[to] = next;
                 part[to] = part[f];
@@ -107,7 +104,7 @@ pub fn label(graph: &Graph, seeds: &[Seed], main: Option<u32>) -> Vec<Option<Par
                 seen[f] = true;
                 while let Some(g) = todo.pop() {
                     walk.push(g);
-                    for &h in &near[g] {
+                    for &(h, _) in &near[g] {
                         if !seen[h] && part[h].is_none() {
                             seen[h] = true;
                             todo.push(h);
