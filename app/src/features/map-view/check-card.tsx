@@ -1,8 +1,7 @@
 import type { Row } from "@/bindings";
-import { CheckInfo } from "@/features/check-info";
+import { CardInfo } from "@/features/map-view/card-info";
 import { MapCard, type MapCardProps } from "@/features/map-view/map-card";
 import { usePanel } from "@/features/map-view/panel-store";
-import { UndealtInfo } from "@/features/map-view/undealt-info";
 import { WarpHere } from "@/features/map-view/warp-here";
 import { Waterfall } from "@/features/map-view/waterfall";
 import { cn } from "@/lib/utils";
@@ -21,10 +20,6 @@ interface CheckCardProps extends MapCardProps {
 export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
   const dev = usePanel((s) => s.dev.on);
 
-  const hash = row?.spot.hash;
-
-  const undealt = usePanel((s) => !!hash && s.dev.undealt.has(hash));
-
   if (!row) return null;
 
   const onClose = pinned ? card.onClose : undefined;
@@ -38,11 +33,7 @@ export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
         dev ? "max-h-[32rem] w-[28rem]" : "max-h-80 w-96",
       )}
     >
-      {undealt ? (
-        <UndealtInfo row={row} onClose={onClose} />
-      ) : (
-        <CheckInfo row={row} onClose={onClose} dev={dev} />
-      )}
+      <CardInfo row={row} onClose={onClose} />
       <WarpHere hash={row.spot.hash} />
       {dev && pinned && <Waterfall hash={row.spot.hash} />}
     </MapCard>

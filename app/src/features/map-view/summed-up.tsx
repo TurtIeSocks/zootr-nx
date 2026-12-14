@@ -27,6 +27,7 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
 
   const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
 
+  // biome-ignore lint/plugin: the list, its toggle and the note under them all read it, and the toggle writes it, siblings that meet here
   const [all, setAll] = useState(false);
 
   if (loaded.status === "loading")

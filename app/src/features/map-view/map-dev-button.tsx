@@ -8,13 +8,19 @@ import {
 } from "@/components/ui/tooltip";
 import { toggleMapDev } from "@/lib/map/dev-mode";
 import { MAC, MOD } from "@/lib/platform";
+import { useDevTools } from "@/stores/config";
 import { useUi } from "@/stores/ui";
 
 /** The shortcut that toggles dev mode, as this platform writes it. */
 const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 
-/** Turns the map's dev mode on or off, under its settings and legend. */
+/** Turns the map's dev mode on or off, under its settings and legend, with
+ * the dev tools on. It subscribes to that. */
 export function MapDevButton() {
+  const devTools = useDevTools();
+
+  if (!devTools) return null;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>

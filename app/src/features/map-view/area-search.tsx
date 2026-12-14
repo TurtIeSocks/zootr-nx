@@ -20,7 +20,9 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
 
+  // biome-ignore lint/plugin: the field writes it and the list under it reads it, siblings that meet here
   const [query, setQuery] = useState("");
+  // biome-ignore lint/plugin: the field focuses it open and its placeholder reads it, and so does the list it opens
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
 
