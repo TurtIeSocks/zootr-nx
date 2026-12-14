@@ -168,10 +168,10 @@ mod tests {
         let stone = crate::standins::row(&tables.pouch, LIKE.get()).unwrap();
         use crate::known::field::{ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT};
         let worn = [ACTION_GUIDE_TYPE, ADULT_EQUIPMENT, CHILD_EQUIPMENT];
-        assert!(worn.iter().all(|k| stone.get(k.get()).is_some()));
+        assert!(worn.iter().all(|k| stone.contains_key(k.get())));
         rows(&mut tables).unwrap();
         let row = crate::standins::row(&tables.pouch, NAME).unwrap();
-        assert!(worn.iter().all(|k| row.get(k.get()).is_none()));
+        assert!(worn.iter().all(|k| !row.contains_key(k.get())));
     }
 
     #[test]
