@@ -27,6 +27,20 @@ const state = {
   game_art: false,
 } as ItemsState;
 
+/** How many times the window drew its grid's box. */
+const frame = vi.hoisted(() => ({ draws: 0 }));
+
+vi.mock("@/features/tracker", async (actual) => {
+  const real = await actual<typeof import("@/features/tracker")>();
+  return {
+    ...real,
+    ItemsGrid: (props: Parameters<typeof real.ItemsGrid>[0]) => {
+      frame.draws += 1;
+      return <real.ItemsGrid {...props} />;
+    },
+  };
+});
+
 vi.mock("@/bindings", () => ({
   FLOAT_BAR: 28,
   TRACKER_COLUMNS: 10,
@@ -119,4 +133,14 @@ test("the window is asked for its tiles once, and not again for the same tiles",
   await act(async () => recheck?.());
   expect(win.setSize).toHaveBeenCalledTimes(2);
   expect(win.setSize).toHaveBeenLastCalledWith({ width: 300, height: 140 });
+});
+
+test("a change of the pop out's collapsed state doesn't draw the window's frame", async () => {
+  render(<TrackerWindow />);
+  await screen.findByRole("img", { name: "Bombs" });
+  const before = frame.draws;
+  act(() => {
+    useUi.setState({ pop: { ...POP, mode: "window", collapsed: true } });
+  });
+  expect(frame.draws).toBe(before);
 });
