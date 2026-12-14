@@ -132,7 +132,7 @@ const COMPONENTS: TableComponents<Spot> = {
 /** The columns' names, pinned over the rows by the list. */
 function Columns() {
   return (
-    <tr className="bg-surface-raised text-left font-medium text-ink-faint text-xs [&>th]:border-line [&>th]:border-b [&>th]:px-3 [&>th]:py-2 [&>th]:first:pl-5">
+    <tr className="bg-surface-raised text-left text-ink-faint text-xs [&>th]:border-line [&>th]:border-b [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium [&>th]:first:pl-5">
       <th>Area</th>
       <th>Chest</th>
       <th>Holds</th>
