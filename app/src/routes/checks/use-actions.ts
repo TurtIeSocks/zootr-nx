@@ -28,10 +28,12 @@ interface Action {
  * and Rename open the text dialog. */
 export function useActions(row: Row): Action[] {
   const marking = useRequest();
+
   const edit = (e: Edit) => openCheckText(row.spot.hash, e);
   const setMark = (m: Parameters<typeof mark>[1]) =>
     marking.run(() => mark(row.spot.hash, m));
   const name = nameOf(row);
+
   return [
     {
       label: "Skip",

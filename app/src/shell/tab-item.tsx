@@ -20,6 +20,7 @@ interface TabItemProps {
  * checks done, the live state, an unsaved draft. */
 export function TabItem({ tab, label, icon }: TabItemProps) {
   const [current, setTab] = useRoute.usePath("tab");
+
   return (
     <NavItem
       icon={icon ?? TAB_ICONS[tab]}
@@ -41,7 +42,9 @@ function ChecksCount() {
   const id = useChecks((s) => s.id);
   const done = useChecks((s) => s.done);
   const total = useChecks((s) => s.total);
+
   if (id === null) return null;
+
   return (
     <span className={meta}>
       {done}/{total}
@@ -52,5 +55,6 @@ function ChecksCount() {
 /** The live tracker's state, as a dot. */
 function LiveState() {
   const state = useLive((s) => s.status.state);
+
   return <LiveDot state={state} />;
 }

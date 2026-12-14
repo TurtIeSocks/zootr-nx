@@ -14,6 +14,7 @@ export function StatusIcon({ row }: StatusIconProps) {
   const status = row.checked ? "done" : row.status;
   const { icon: Icon, className } = LOOKS[kindOf(status)];
   const label = statusLabel(status);
+
   return label ? (
     <Icon className={cn("size-4", className)} aria-label={label} />
   ) : (

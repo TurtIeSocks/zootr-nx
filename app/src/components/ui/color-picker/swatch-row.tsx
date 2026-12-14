@@ -19,6 +19,7 @@ export function SwatchRow({
   dataSlot,
 }: SwatchRowProps) {
   if (entries.length === 0) return null;
+
   return (
     <div
       data-slot={dataSlot}

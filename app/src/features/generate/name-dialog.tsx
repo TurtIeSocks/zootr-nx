@@ -53,6 +53,7 @@ interface NameFormProps {
 function NameForm({ label, onSave, onSaved }: NameFormProps) {
   const [name, setName] = useState(label?.name ?? "");
   const [note, setNote] = useState(label?.note ?? "");
+
   return (
     <RequestForm
       onSubmit={async () => {

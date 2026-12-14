@@ -33,12 +33,16 @@ const latest = (moments: Moment[]): Found[] =>
 /** The last five things Link found, from the run's timeline. */
 export function LatestFinds({ seed }: { seed: number }) {
   const done = useChecks((s) => s.done);
+
   const key = useMemo<Key>(() => ({ id: seed, done }), [seed, done]);
+
   const loaded = useLoad(loadTimeline, key, true);
+
   const timeline = loaded.status === "ok" ? loaded.data : undefined;
   const finds = timeline
     ? latest([...timeline.untimed, ...timeline.moments])
     : [];
+
   return (
     <Card
       title="Latest finds"

@@ -23,6 +23,7 @@ export function SectionItem({
 }: SectionItemProps) {
   const tab = useRoute((s) => s.tab);
   const current = useRoute((s) => s.section);
+
   return (
     <NavItem
       icon={icon}

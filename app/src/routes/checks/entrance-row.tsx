@@ -72,7 +72,9 @@ export function EntranceRow({ door, ...tr }: DoorProps & TrProps) {
  * row read every door. Picking goes through the request around it. */
 function PickItems({ door }: DoorProps) {
   const doors = useChecks((s) => s.doors);
+
   const picking = useRequest();
+
   const choose = (target: string | null) =>
     picking.run(() => pick(door.id, target));
   const items = (of: DoorRow[]) =>
@@ -84,6 +86,7 @@ function PickItems({ door }: DoorProps) {
   const kinds = KINDS.map(
     ([kind, name]) => [name, doors.filter((d) => d.kind === kind)] as const,
   ).filter(([, of]) => of.length > 0);
+
   return (
     <>
       {kinds.length === 1
@@ -108,8 +111,12 @@ function PickItems({ door }: DoorProps) {
 /** Where a door leads: found, guessed, or `?`. */
 function Behind({ door }: DoorProps) {
   const target = door.found ?? door.pick;
+
   const name = useChecks((s) => (target ? targetName(s.doors, target) : ""));
+
   if (door.found) return <>{name}</>;
+
   if (door.pick) return <span className="text-ink-muted italic">{name}</span>;
+
   return <span className="text-ink-faint">?</span>;
 }

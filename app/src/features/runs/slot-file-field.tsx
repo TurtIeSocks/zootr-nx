@@ -19,6 +19,7 @@ interface SlotFileFieldProps {
  * inside a request: a picker that fails says why there. */
 export function SlotFileField({ file, onChange }: SlotFileFieldProps) {
   const over = useApznxDrop(onChange);
+
   return (
     <div
       data-over={over}
@@ -51,6 +52,7 @@ export function SlotFileField({ file, onChange }: SlotFileFieldProps) {
  * in, which it is off for while the picker is open. */
 function BrowseButton({ file, onChange }: SlotFileFieldProps) {
   const { busy, run } = useRequest();
+
   const browse = () =>
     run(async () => {
       const path = await pickFile({
@@ -59,6 +61,7 @@ function BrowseButton({ file, onChange }: SlotFileFieldProps) {
       });
       if (typeof path === "string" && path) onChange(path);
     });
+
   return (
     <Button type="button" variant="secondary" disabled={busy} onClick={browse}>
       <FolderOpen />

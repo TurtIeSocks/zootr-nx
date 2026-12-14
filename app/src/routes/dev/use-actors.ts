@@ -91,7 +91,9 @@ export function useActorRows(
 
   // A read for the map Link just left isn't this map's.
   if (read.of !== map) return { status: "loading" };
+
   if (read.status !== "ok") return read;
+
   const rows = read.list
     .filter((p) => (stars?.includes(p.hash) ?? true) && matches(p, query))
     .map(
@@ -101,6 +103,7 @@ export function useActorRows(
         distance: sort === "near" ? distance(link, placed.pos) : undefined,
       }),
     );
+
   return {
     status: "ok",
     rows: sortRows(rows, sort, (r) => ({

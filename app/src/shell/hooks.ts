@@ -12,15 +12,19 @@ export function useLanding(): Route {
   const tab = useRoute((s) => s.tab);
   const section = useRoute((s) => s.section);
   const run = useRoute((s) => s.run);
+
   const landed = (s: { rows: Parameters<typeof rowIn>[0]; loaded: boolean }) =>
     landing({ tab, section, run }, rowIn(s.rows, run), s.loaded);
+
   const toTab = useRuns((s) => landed(s)?.tab);
   const toRun = useRuns((s) => landed(s)?.run);
+
   useEffect(() => {
     if (toTab !== undefined && toRun !== undefined) {
       useRoute.setState({ tab: toTab, run: toRun });
     }
   }, [toTab, toRun]);
+
   return toTab !== undefined && toRun !== undefined
     ? { tab: toTab, section, run: toRun }
     : { tab, section, run };
@@ -30,5 +34,6 @@ export function useLanding(): Route {
  * state. */
 export function useMode(): Mode {
   const run = useRoute((s) => s.run);
+
   return useRuns((s) => modeOf(run, rowIn(s.rows, run)));
 }

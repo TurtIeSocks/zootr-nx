@@ -70,10 +70,14 @@ const NEAR_END = 8;
  * section. It keeps to the newest line until scrolled up. */
 export function ApLog() {
   const lines = useAp((s) => s.lines);
+
   const [filter, setFilter] = useState<LogFilter>("all");
   const [error, setError] = useState<string>();
+
   const shown = lines.filter((l) => keeps(filter, kindOf(l.text)));
+
   const list = useRef<HTMLOListElement>(null);
+
   const [following, setFollowing] = useState(true);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows each new line
@@ -149,7 +153,9 @@ function CopyLog({
   onError: (error: string | undefined) => void;
 }) {
   const empty = useAp((s) => !s.lines.length);
+
   const { copied, flash } = useCopied();
+
   const copy = async () => {
     const text = useAp
       .getState()
@@ -163,6 +169,7 @@ function CopyLog({
       onError(message(e));
     }
   };
+
   return (
     <TipButton
       label="Copy log"
@@ -185,6 +192,7 @@ function Row({ line }: { line: ApLine }) {
     kind === "room" && line.text === "connected" ? CircleCheck : icon;
   const got =
     kind === "received" && /^received (.+) from (.+)$/.exec(line.text);
+
   return (
     <li
       data-kind={kind}

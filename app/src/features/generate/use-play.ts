@@ -88,7 +88,9 @@ function driftCount(row: RunRow): number {
  * doesn't need when it happens. */
 export function usePlay(row: RunRow, owner: PlayOwner): () => void {
   const { run } = useRequest();
+
   const at = askKey(row, owner);
+
   return () => {
     if (row.state !== "ready") return launchOrAsk(row, run, at);
     // Measured on the click, not on each render: a Home with every row's

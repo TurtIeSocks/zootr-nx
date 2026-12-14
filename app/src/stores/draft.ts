@@ -131,6 +131,7 @@ export function useDraftOf<T>(
   select: (s: ConfigState) => T,
 ): T {
   useLoadDraft(run);
+
   // Both stores are read inside the subscription, so the caller redraws
   // only when what it selected changes, not on every write to a run's
   // draft. Global has no draft of its own: a run's draft changing never
@@ -143,6 +144,7 @@ export function useDraftOf<T>(
     },
     [run],
   );
+
   return useSyncExternalStore(subscribe, () => select(stateOf(run)));
 }
 

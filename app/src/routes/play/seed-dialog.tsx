@@ -26,6 +26,7 @@ export function SeedDialog({ id, open, onClose }: SeedDialogProps) {
 
 function SeedForm({ id, onDone }: { id: string; onDone: () => void }) {
   const [seed, setSeed] = useState("");
+
   return (
     <RequestForm
       submit="Generate"

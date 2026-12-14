@@ -15,6 +15,7 @@ const TONES: Record<Note["tone"], string> = {
  * hairlines. Memoized, and it reads its own pick. */
 export const NoteRow = memo(function NoteRow({ note }: { note: Note }) {
   const { selected, pointer } = useLine(note.id);
+
   return (
     <p
       data-line

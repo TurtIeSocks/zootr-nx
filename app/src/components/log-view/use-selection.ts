@@ -103,7 +103,9 @@ export const LogContext = createContext<StoreApi<LogLines> | null>(null);
  * `getState`. Reading it doesn't subscribe. */
 export function useLogStore() {
   const store = use(LogContext);
+
   if (!store) throw new Error("useLogStore has to be used within <LogScope>");
+
   return store;
 }
 
@@ -116,6 +118,7 @@ export const useLog = <T>(select: (s: LogLines) => T): T =>
 export function useLine(id: number): LineProps {
   const selected = useLog((s) => s.ids.has(id));
   const { press, enter } = useLogStore().getState();
+
   return {
     selected,
     pointer: {

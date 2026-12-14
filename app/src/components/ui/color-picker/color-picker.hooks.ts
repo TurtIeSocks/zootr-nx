@@ -21,14 +21,20 @@ export function useControllableState<T>({
   onChange,
 }: UseControllableStateParams<T>): [T, (next: T | ((prev: T) => T)) => void] {
   const [uncontrolled, setUncontrolled] = useState<T>(defaultProp);
+
   const isControlled = prop !== undefined;
   const value = isControlled ? (prop as T) : uncontrolled;
 
   const valueRef = useRef(value);
+
   valueRef.current = value;
+
   const isControlledRef = useRef(isControlled);
+
   isControlledRef.current = isControlled;
+
   const onChangeRef = useRef(onChange);
+
   onChangeRef.current = onChange;
 
   const setValue = useCallback((next: T | ((prev: T) => T)) => {

@@ -8,6 +8,7 @@ afterEach(cleanup);
 /** A controlled field, as the app's are, and what it last heard. */
 function Field(props: InputProps & { start?: string }) {
   const [value, setValue] = useState(props.start ?? "");
+
   return (
     <>
       <Input

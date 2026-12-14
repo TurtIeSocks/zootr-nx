@@ -32,8 +32,11 @@ const sameRow = (a: LiveRowProps, b: LiveRowProps) =>
 export const LiveRow = memo(function LiveRow({ row }: LiveRowProps) {
   const { selected, pointer } = useLine(row.id);
   const fresh = useFresh(row.id);
+
   const c = row.change;
+
   const [editing, setEditing] = useState(false);
+
   return (
     <div
       data-line
@@ -81,6 +84,7 @@ interface ChangeTextProps {
 /** "old -> new" as old, an arrow and new. Anything else as it came. */
 function ChangeText({ change, count }: ChangeTextProps) {
   const at = change.indexOf(ARROW);
+
   return (
     <span className="break-all">
       {at < 0 ? (
@@ -117,7 +121,9 @@ interface RowActionsProps {
  * Mute only while recording, since it asks the session. */
 function RowActions({ row }: RowActionsProps) {
   const { run } = useRequest();
+
   const state = useLive((s) => s.status.state);
+
   return (
     <span className="absolute inset-y-0 right-2 flex items-center gap-0.5 bg-surface-hover pl-2 group-data-selected/row:bg-primary-soft opacity-0 transition-opacity duration-(--duration-fast) focus-within:opacity-100 group-hover/row:opacity-100">
       <CopyRowButton row={row} />
@@ -141,6 +147,7 @@ interface CopyRowButtonProps {
 /** Copies the row, saying "Copied" for a moment. */
 function CopyRowButton({ row }: CopyRowButtonProps) {
   const { copied, copy } = useCopied();
+
   return (
     <RowButton
       label={copied ? "Copied" : "Copy row"}
@@ -182,6 +189,7 @@ interface RowNameProps {
 /** The value's name, marked when it came from a save, then its label. */
 function RowName({ row }: RowNameProps) {
   const c = row.change;
+
   return (
     <>
       {row.save && (

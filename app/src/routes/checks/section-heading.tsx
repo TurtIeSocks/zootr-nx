@@ -36,5 +36,6 @@ const NO_HINTS: AreaHint[] = [];
  * its hints read the same, so this redraws only when one changes. */
 function AreaHints({ area }: { area: string }) {
   const hints = useChecks((s) => s.areaHints[area] ?? NO_HINTS);
+
   return <AreaPills hints={hints} />;
 }

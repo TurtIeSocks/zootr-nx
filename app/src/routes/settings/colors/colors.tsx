@@ -75,6 +75,7 @@ const paintable = (palettes: PaletteView[]) =>
 function Actions() {
   const { run } = useRequest();
   const { palettes } = use(CatalogContext);
+
   const ids = paintable(palettes);
   // One request: a save nested in `run` would be dropped as already running.
   const randomize = (drawNow: boolean) =>
@@ -86,6 +87,7 @@ function Actions() {
         ),
       );
     });
+
   return (
     <PaneActions
       pane="colors"
@@ -99,19 +101,26 @@ function Actions() {
 function Palettes() {
   const { palettes, loading, error } = use(CatalogContext);
   const colors = useDraft((s) => s.config.colors);
+
   const art = useConfig((s) => s.config.game_assets);
   const game = useConfig((s) => s.config.game);
+
   const mods = useDraft((s) => s.config.overlays);
+
   /** The on mods: a change draws every preview again through them. */
   const modded = onMods(mods);
+
   const [group, setGroup] = useState<Group>("link");
   const [selected, setSelected] = useState<string>();
   /** Colors the pickers hold that haven't saved yet, by palette. */
   const [live, setLive] = useState<Record<string, Picked>>({});
+
   const store = useSaveDraft();
   // The row's callbacks hold still, so a pick redraws its own row only.
   const saves = useRef(store);
+
   saves.current = store;
+
   const timers = useRef<Record<string, number>>({});
 
   // A saved draft (a loaded set, a reset) wins over a held color.
@@ -179,12 +188,14 @@ function Palettes() {
   );
 
   if (error) return <p className="text-danger text-sm">{error}</p>;
+
   if (loading)
     return (
       <div className="relative h-48">
         <Loading label="Reading the palettes from the game" />
       </div>
     );
+
   return (
     <FolderTabs
       label="Palette groups"

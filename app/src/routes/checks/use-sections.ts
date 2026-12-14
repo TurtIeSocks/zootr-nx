@@ -14,6 +14,7 @@ export function useSections(): Section[] {
   const query = useUi((s) => s.checks.query);
   const filter = useUi((s) => s.checks.filter);
   const nearby = useNearby((s) => s.nearby);
+
   return useMemo(
     () => sectionsOf({ rows, doors, stones, elsewhere }, query, filter, nearby),
     [rows, doors, stones, elsewhere, query, filter, nearby],

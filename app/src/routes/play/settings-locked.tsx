@@ -16,7 +16,9 @@ const dated = (day: string) => (day === "today" ? day : `on ${day}`);
 export function SettingsLocked({ row }: { row: RunRow }) {
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+
   const started = row.run.started;
+
   return (
     <section
       aria-label="Settings"
@@ -55,6 +57,7 @@ export function SettingsLocked({ row }: { row: RunRow }) {
  * Subscribes to the run's source. */
 function Source({ started }: { started: number | null | undefined }) {
   const { from, on } = useRunSource();
+
   return (
     <p className="text-[13px] text-ink-muted">
       {on} on, from {from}

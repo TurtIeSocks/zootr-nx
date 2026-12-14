@@ -7,6 +7,7 @@ import { useSpoiler } from "@/routes/spoiler/spoiler-context";
 /** The checks Link can't reach Ganondorf without, by area, with their rounds. */
 export function HeroTab() {
   const { spoiler } = useSpoiler();
+
   return (
     <div className="flex flex-col gap-4 px-5 py-4">
       {heroAreas(spoiler.spots).map((a) => (

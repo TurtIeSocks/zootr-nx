@@ -24,6 +24,7 @@ const sortKey = (check?: PlandoCheck) =>
 export function Placements() {
   const plando = useDraft((s) => s.config.place);
   const { options } = use(PlandoOptionsContext);
+
   const checks = new Map(options?.checks.map((c) => [c.hash, c]));
   const items = new Map(options?.items.map((i) => [i.actor, i.name]));
   const rows = Object.entries(plando)
@@ -86,6 +87,7 @@ interface CheckCellProps {
  * tools. */
 function CheckCell({ hash, check, read }: CheckCellProps) {
   const devTools = useConfig((s) => s.config.dev_tools);
+
   return (
     <Tip tip={devTools && hash}>
       <td>
@@ -100,6 +102,7 @@ function CheckCell({ hash, check, read }: CheckCellProps) {
  * Subscribes to the settings' labels. */
 function NotDealt({ check }: { check: PlandoCheck | undefined }) {
   const setting = useSettingLabel();
+
   return (
     <Badge variant="gold" className="ml-2">
       {check?.needs
@@ -114,6 +117,7 @@ function NotDealt({ check }: { check: PlandoCheck | undefined }) {
 function RemovePin({ hash, label }: { hash: string; label: string }) {
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   return (
     <Button
       size="icon-sm"

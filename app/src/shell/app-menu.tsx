@@ -22,7 +22,9 @@ import { useUpdate } from "@/stores/update";
 export function AppMenu() {
   const [open, setOpen] = useState(false);
   const [changelog, setChangelog] = useState(false);
+
   const close = () => setOpen(false);
+
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
@@ -90,6 +92,7 @@ export function AppMenu() {
  * release, so one arriving draws it alone. */
 function UpdateDot() {
   const release = useNewer();
+
   return (
     release && (
       <span
@@ -118,7 +121,9 @@ function Head() {
 function Build() {
   const current = useUpdate((s) => s.current);
   const commit = useUpdate((s) => s.commit);
+
   const build = [current && `v${current}`, commit].filter(Boolean).join(" · ");
+
   return (
     <small className="mt-0.5 block font-mono text-[11.5px] text-ink-faint">
       {build}
@@ -129,6 +134,7 @@ function Build() {
 /** The badge naming the update waiting, when one is. */
 function ReadyBadge() {
   const release = useNewer();
+
   return (
     release && (
       <Badge variant="green" className="ml-auto">

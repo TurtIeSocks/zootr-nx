@@ -79,9 +79,12 @@ function PickerBody<TMode extends ColorMode | undefined>({
   const [internalMode, setInternalMode] = useState<ColorMode>(
     () => modeProp ?? parsedFromValue?.mode ?? "oklch",
   );
+
   const lastEmittedRef = useRef<string | null>(null);
   const probeRef = useRef<HTMLSpanElement>(null);
+
   const [open, setOpen] = useState(false);
+
   const pendingRef = useRef<string | null>(null);
   const setRecents = use(SetRecentsContext);
 

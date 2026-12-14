@@ -26,10 +26,14 @@ interface SpoilerBodyProps {
  * `id`, so another seed starts a fresh load and pick. */
 export function SpoilerBody({ id }: SpoilerBodyProps) {
   const loaded = useLoad(loadSpoiler, id);
+
   const [picked, pick] = useState<string>();
+
   if (loaded.status === "loading") return <Loading />;
+
   if (loaded.status === "error")
     return <InlineError error={loaded.error} className="px-5 py-3" />;
+
   return (
     <SpoilerContext value={{ spoiler: loaded.data, picked, pick }}>
       <div className="border-line border-b px-5 py-2.5">
@@ -46,6 +50,7 @@ export function SpoilerBody({ id }: SpoilerBodyProps) {
 /** The shown tab's body. */
 function TabPanel() {
   const Panel = PANELS[useShownTab()];
+
   return <Panel />;
 }
 

@@ -111,13 +111,17 @@ function show(s: Stage, next: Model): Model {
  * model swaps in only the shapes that differ. No game shaders. */
 export function ModelView({ palette, picked, children }: ModelViewProps) {
   const view = useUi((s) => s.colors.views[palette.id] ?? 0);
+
   const setView = (i: number) =>
     useUi.setPath("colors.views", (s) => ({ ...s, [palette.id]: i }));
   const v = Math.min(view, palette.views.length - 1);
+
   const [failed, setFailed] = useState(false);
   const [turning, setTurning] = useState(true);
+
   const box = useRef<HTMLDivElement>(null);
   const at = useRef<Stage | null>(null);
+
   const [model, setModel] = useState<Model | null>(null);
 
   useEffect(() => {
@@ -203,8 +207,10 @@ function useAlbedos(
   picked: Picked | null,
 ) {
   const drawn = painted ? "painted" : "vanilla";
+
   // Outlives renders, so a round in flight sees the newest pick and model.
   const at = useRef({ model, picked, loading: false });
+
   useEffect(() => {
     const s = at.current;
     Object.assign(s, { model, picked });

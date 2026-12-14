@@ -7,8 +7,11 @@ import { useChecks } from "@/stores/checks";
  * whenever its standing changes. */
 export function useDetails(row: Row | undefined) {
   const [details, setDetails] = useState<Details | null>(null);
+
   const hash = row?.spot.hash;
+
   const id = useChecks((s) => s.id);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new status means new details
   useEffect(() => {
     if (hash == null || id === null) return;
@@ -21,5 +24,6 @@ export function useDetails(row: Row | undefined) {
       live = false;
     };
   }, [hash, id, row?.status]);
+
   return details;
 }

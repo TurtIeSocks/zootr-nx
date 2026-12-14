@@ -18,7 +18,9 @@ import { useRuns } from "@/stores/runs";
 /** A settings group's page, or one of the app's panes, in the page frame. */
 export function Settings() {
   const section = useRoute((s) => s.section);
+
   if (section === "logs") return <Logs />;
+
   return (
     <Page wide={WIDE.has(section)}>
       {OWN.has(section) ? (
@@ -54,6 +56,7 @@ function Scoped({ editable, children }: ScopedProps) {
   const locked = useRuns(
     (s) => s.rows.find((r) => r.run.id === run)?.state === "started",
   );
+
   return (
     <>
       <ScopeBanner editable={editable} />

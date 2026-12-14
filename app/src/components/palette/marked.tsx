@@ -33,6 +33,7 @@ export function Marked({ text, words, className }: MarkedProps) {
     if (last?.bold === bold) last.text += text[i];
     else runs.push({ text: text[i] ?? "", bold });
   }
+
   return (
     <span className={cn("truncate", className)}>
       {runs.map((r, i) =>

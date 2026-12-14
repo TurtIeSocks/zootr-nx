@@ -26,7 +26,9 @@ export function AgeBadge({ age, first }: AgeBadgeProps) {
       </Tip>
     );
   }
+
   if (!age) return null;
+
   return (
     <Tip tip={`Only ${age.toLowerCase()} Link can get this`} focusable>
       <Badge shape="square">

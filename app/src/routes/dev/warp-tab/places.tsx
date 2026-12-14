@@ -33,6 +33,7 @@ export function Places() {
 /** The places search box. Subscribes to the search text it writes. */
 function PlaceSearch() {
   const [query, setQuery] = useUi.usePath("dev.teleport.places");
+
   return (
     <SearchInput
       label="Search places"
@@ -45,11 +46,13 @@ function PlaceSearch() {
 
 function StarredAreas() {
   const starred = useStarred();
+
   return <PlaceGroup title="Starred" spots={starred} kind="starred" />;
 }
 
 function RecentAreas() {
   const recent = useRecent();
+
   return <PlaceGroup title="Recent" spots={recent} kind="recent" />;
 }
 

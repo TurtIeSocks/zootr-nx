@@ -16,7 +16,9 @@ import { openSettings } from "@/stores/shell";
  * the list each read the status. */
 export function StatusRow() {
   const [open, setOpen] = useState(false);
+
   const close = () => setOpen(false);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -42,9 +44,11 @@ function problems({ game, targets }: Status): string[] {
  * status, so a target changing draws it alone. */
 function StatusButton(props: ComponentProps<"button">) {
   const status = useSeeds((s) => s.status);
+
   const bad = problems(status);
   const n = status.targets.length;
   const running = status.targets.some((t) => t.running);
+
   return (
     <button
       type="button"
@@ -75,6 +79,7 @@ function StatusButton(props: ComponentProps<"button">) {
  * status, so a target changing draws it alone. */
 function StatusParts({ close }: { close: () => void }) {
   const targets = useSeeds((s) => s.status.targets);
+
   return (
     <>
       <GamePart close={close} />
@@ -97,6 +102,7 @@ function StatusParts({ close }: { close: () => void }) {
  * changing draws it not at all. */
 function GamePart({ close }: { close: () => void }) {
   const game = useSeeds((s) => s.status.game);
+
   return (
     <Part found={game} page="settings" onOpen={close}>
       Game dump

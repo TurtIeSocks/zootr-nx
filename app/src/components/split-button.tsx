@@ -56,6 +56,7 @@ export function SplitButton({
   ...props
 }: SplitButtonProps) {
   const [open, setOpen] = useState(false);
+
   return (
     <ButtonGroup>
       <WhyButton

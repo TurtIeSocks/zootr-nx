@@ -48,6 +48,7 @@ interface GridSectionProps {
 export function GridSection({ placement, edit }: GridSectionProps) {
   const { section } = placement;
   const title = TITLES[section];
+
   return (
     <section
       aria-label={title}
@@ -94,11 +95,16 @@ export function GridSection({ placement, edit }: GridSectionProps) {
  * options that size and ink them. */
 function SectionTiles({ placement }: { placement: Placement }) {
   const { section } = placement;
+
   const all = useItems((s) => s.cells);
+
   const cells = useMemo(() => inSection(all, section), [all, section]);
+
   const size = useItems((s) => PIXELS[s.options.size]);
   const titles = useItems((s) => s.options.titles);
+
   const ink = useInk();
+
   return (
     <SectionGrid
       placement={placement}
@@ -116,6 +122,7 @@ function SectionTiles({ placement }: { placement: Placement }) {
  * light one, white on a dark one, whichever contrasts more. */
 function useInk() {
   const light = useItems((s) => isLight(s.options.background));
+
   return light ? "text-neutral-900" : "text-white";
 }
 
@@ -134,7 +141,9 @@ const TrackerTile = memo(function TrackerTile({
   ink,
 }: TrackerTileProps) {
   const { gained, done } = useGained(cell.tier);
+
   const veil = useItems((s) => missingColor(s.options));
+
   return (
     <Tile
       cell={cell}

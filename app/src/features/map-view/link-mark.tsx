@@ -17,11 +17,13 @@ interface LinkMarkProps {
  * game's own shadow when its art is on. */
 export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
   const [shadow, setShadow] = useState(true);
+
   // The arrow points up, -z, and turns clockwise: π - yaw faces it along
   // (sin yaw, cos yaw).
   const turn = 180 - (yaw * 180) / Math.PI;
   // The shadow's arrow fills the middle two fifths of its picture.
   const size = r * 5;
+
   return (
     <g className="pointer-events-none" transform={`rotate(${turn} ${x} ${z})`}>
       <title>Link</title>
@@ -44,6 +46,7 @@ export function LinkMark({ x, z, r, yaw }: LinkMarkProps) {
  * colour. */
 function Arrow({ x, z, r }: Pick<LinkMarkProps, "x" | "z" | "r">) {
   const color = useUi((s) => s.linkArrow);
+
   return (
     <path
       d={`M ${x} ${z - r} L ${x + r * 0.7} ${z + r * 0.75} L ${x} ${z + r * 0.4} L ${x - r * 0.7} ${z + r * 0.75} Z`}

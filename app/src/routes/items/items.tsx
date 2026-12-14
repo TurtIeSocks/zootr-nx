@@ -25,9 +25,11 @@ import { Titles } from "./titles";
 export function Items() {
   const loaded = useItems((s) => s.loaded);
   const error = useItems((s) => s.error);
+
   useEffect(() => {
     if (!useItems.getState().loaded) void load();
   }, []);
+
   return (
     <LoadGate loaded={loaded} error={error}>
       <Page wide className="min-h-0 flex-1">
@@ -66,7 +68,9 @@ export function Items() {
 function OwnIconsBanner() {
   const own = useItems((s) => s.art === "fallback");
   const [dismissed, setDismissed] = useUi.usePath("items.bannerDismissed");
+
   if (!own || dismissed) return null;
+
   return (
     <Callout
       tone="info"
@@ -114,6 +118,7 @@ function PopOutButton() {
  * draws while the request runs. */
 function PopOut() {
   const popOut = useRequestState();
+
   return (
     <Button
       variant="secondary"
@@ -130,7 +135,9 @@ function PopOut() {
 /** Says the icons are still being built from the dump. */
 function Building() {
   const art = useItems((s) => s.art);
+
   if (art !== "building") return null;
+
   return (
     <Callout icon={LoaderCircle} className="[&>svg]:animate-spin">
       Building icons from your game dump. This happens once per dump.

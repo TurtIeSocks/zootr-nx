@@ -25,13 +25,18 @@ interface SaveBarProps {
  * provider around it. */
 export function SaveBar({ onSaved, onReload }: SaveBarProps) {
   const slot = useUi((s) => s.save.slot);
+
   const [stale, setStale] = useState<number>();
+
   const n = usePendingCount();
+
   // Nothing pending (a save, Discard, a slot switch) ends what it warned of.
   useEffect(() => {
     if (n === 0) setStale(undefined);
   }, [n]);
+
   if (n === 0 || slot === null) return null;
+
   return (
     <>
       {stale !== undefined && (
@@ -73,9 +78,13 @@ interface WriteBarProps {
  * request. */
 function WriteBar({ onSaved, onStale }: WriteBarProps) {
   const slot = useUi((s) => s.save.slot);
+
   const n = usePendingCount();
+
   const running = useSeeds((s) => s.running);
+
   const save = useRequest();
+
   const write = () =>
     save.run(async () => {
       if (slot === null) return;
@@ -100,6 +109,7 @@ function WriteBar({ onSaved, onStale }: WriteBarProps) {
       );
       onSaved(edit);
     });
+
   return (
     <UnsavedBar
       message={`${count(n, "change")} to slot ${slot}`}

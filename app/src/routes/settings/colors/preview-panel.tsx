@@ -50,7 +50,9 @@ export function PreviewPanel({
   /** The divider, as a percent from the left: vanilla shows left of it,
    * the pick right of it. At 0 the pick fills the frame. */
   const [wipe, setWipe] = useState(0);
+
   const tab = useUi((s) => s.colors.tab);
+
   const setTab = (t: Tab) => useUi.setPath("colors.tab", t);
   const onModel = tab === "model" && palette.views.length > 0;
   const tag = note && (
@@ -123,13 +125,16 @@ interface ShotsProviderProps extends PropsWithChildren {
 function ShotsProvider({ palette, picked, children }: ShotsProviderProps) {
   const sheet = useUi((s) => s.colors.sheets[palette.id] ?? 0);
   const changes = useUi((s) => s.colors.changes);
+
   const shot = {
     id: palette.id,
     sheet: Math.min(sheet, palette.sheets - 1),
     changes,
   };
+
   const after = useLoadedImage(previewUrl({ ...shot, picked }));
   const before = useLoadedImage(previewUrl({ ...shot, picked: null }));
+
   return <ShotsContext value={{ after, before }}>{children}</ShotsContext>;
 }
 
@@ -147,6 +152,7 @@ interface ShotsProps {
  * panel. */
 function Shots({ palette, tag, wipe }: ShotsProps) {
   const { after, before } = use(ShotsContext);
+
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-md border border-line bg-surface-sunken">
       {tag}
@@ -187,6 +193,7 @@ function Shots({ palette, tag, wipe }: ShotsProps) {
  * Subscribes to it. */
 function ChangesSwitch() {
   const changes = useUi((s) => s.colors.changes);
+
   return (
     <SwitchField
       id="colors-changes"
@@ -213,6 +220,7 @@ function SheetThumb({ palette, sheet, saved }: SheetThumbProps) {
     (s) =>
       sheet === Math.min(s.colors.sheets[palette.id] ?? 0, palette.sheets - 1),
   );
+
   return (
     <Thumb
       label={`Preview ${sheet + 1} of ${palette.sheets}`}
@@ -236,6 +244,7 @@ interface ThumbProps {
 /** One of a palette's sheets, small: pressing it shows it large. */
 function Thumb({ label, url, pressed, onPress }: ThumbProps) {
   const { src } = useLoadedImage(url);
+
   return (
     <button
       type="button"

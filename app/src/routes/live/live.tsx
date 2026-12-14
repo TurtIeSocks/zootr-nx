@@ -59,18 +59,21 @@ export function Live() {
 /** The log's view: Quiet or All. */
 function ViewPicker() {
   const [quiet, setQuiet] = useUi.usePath("live.quiet");
+
   return <Segmented options={VIEWS} value={quiet} onValueChange={setQuiet} />;
 }
 
 /** Filters the log by name or change. */
 function LiveGrep() {
   const [grep, setGrep] = useUi.usePath("live.grep");
+
   return <GrepInput value={grep} onChange={setGrep} />;
 }
 
 /** Folds back to back changes of one value, or stops. */
 function FoldButton() {
   const [folding, setFolding] = useUi.usePath("live.fold");
+
   return (
     <TipButton
       label="Fold repeats"
@@ -91,6 +94,7 @@ function FoldButton() {
 /** Clears every line, and the selection with them. */
 function ClearButton() {
   const store = useLogStore();
+
   return (
     <Tip tip="Clear every line">
       <ArmedButton
@@ -110,11 +114,13 @@ function ClearButton() {
 /** Shows the session log in its folder. */
 function LiveLogButton() {
   const log = useLive((s) => s.session?.log);
+
   return <OpenLogButton log={log} what="session log" />;
 }
 
 /** Why the live store last failed. */
 function LiveError() {
   const failed = useLive((s) => s.error);
+
   return <InlineError error={failed} className="px-4 pt-2" />;
 }

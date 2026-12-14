@@ -11,8 +11,11 @@ import { uninstall, useSeeds } from "@/stores/seeds";
  * as they are. It asks first. */
 export function RestoreVanilla() {
   const installed = useSeeds((s) => s.history.installed !== null);
+
   const [asking, setAsking] = useState(false);
+
   if (!installed) return null;
+
   return (
     <>
       <RestoreButton onClick={() => setAsking(true)} />
@@ -48,6 +51,7 @@ interface RestoreButtonProps {
 function RestoreButton({ onClick }: RestoreButtonProps) {
   const busy = useSeeds((s) => s.busy);
   const running = useSeeds((s) => s.running);
+
   return (
     <WhyButton
       variant="secondary"
@@ -70,6 +74,7 @@ interface ConfirmRestoreProps {
 /** The question's yes. Subscribes to the busy flag. */
 function ConfirmRestore({ onConfirm }: ConfirmRestoreProps) {
   const busy = useSeeds((s) => s.busy);
+
   return (
     <Button disabled={busy} onClick={onConfirm}>
       Restore vanilla game

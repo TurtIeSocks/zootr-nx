@@ -10,8 +10,11 @@ import { useSetup } from "@/stores/setup";
 export function FirstRunBanner() {
   const run = useRoute((s) => s.run);
   const first = useSetup((s) => s.firstRun);
+
   const row = useRunRow(run);
+
   if (run === null || run !== first || row?.state !== "new") return null;
+
   return (
     <Callout tone="info" icon={Sparkles}>
       Choose your settings, then go to Play and Generate. Every setting starts

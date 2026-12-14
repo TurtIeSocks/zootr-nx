@@ -9,6 +9,7 @@ import { useDevTools } from "@/stores/config";
 export function VariablesCard() {
   // Read once, so typing a variable doesn't spring it open.
   const [initial] = useState(namesAVariable);
+
   return (
     <Card>
       <details open={initial} className="px-4 py-3 text-[13px]">
@@ -38,6 +39,7 @@ export function VariablesCard() {
  * It subscribes to that. */
 function VariableRows() {
   const devTools = useDevTools();
+
   return (
     <tbody>
       {shown(VARIABLES, devTools).map((v) => (

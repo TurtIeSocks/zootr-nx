@@ -11,6 +11,7 @@ const SIZES: { id: IconSize; label: string }[] = (
 /** The tile size. */
 export function Size() {
   const size = useItems((s) => s.options.size);
+
   return (
     <Segmented
       full

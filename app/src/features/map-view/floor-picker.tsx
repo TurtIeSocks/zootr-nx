@@ -9,7 +9,9 @@ export function FloorPicker({ state, level, onLevel }: PickerProps) {
   const area = areaOf(state, level);
   const floors =
     area && isDungeon(area) ? (state.floors[area.pictures[0]] ?? []) : [];
+
   if (floors.length < 2) return null;
+
   return (
     <Segmented
       vertical

@@ -111,6 +111,10 @@
       "includes": ["app/src/**"]
     },
     {
+      "path": "./app/lint/stand-apart.grit",
+      "includes": ["app/src/**"]
+    },
+    {
       "path": "./app/lint/use-path-for-pairs.js",
       "includes": ["app/src/**"]
     },

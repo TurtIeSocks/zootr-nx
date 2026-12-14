@@ -37,7 +37,9 @@ export function GenerationToasts() {
   const rebuilt = useSeeds((s) => s.rebuilt);
   const stopping = useSeeds((s) => s.stopping);
   const listed = useSeeds((s) => s.listed);
+
   const onPage = !!steps && listed.includes(stepsOf(steps));
+
   const was = useRef(false);
 
   useEffect(() => {
@@ -69,5 +71,6 @@ export function GenerationToasts() {
     }
     was.current = generating;
   }, [steps, generating, stopping, rebuilt, onPage]);
+
   return null;
 }

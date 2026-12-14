@@ -13,8 +13,10 @@ let commit: (c: string) => void = () => {};
 /** Stands for the picker: reads the setter alone. */
 function Committer() {
   const setRecents = use(SetRecentsContext);
+
   drawn.commit++;
   commit = (c) => setRecents((prev) => [c, ...prev]);
+
   return null;
 }
 

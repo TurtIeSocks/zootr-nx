@@ -8,6 +8,7 @@ import { Shortcuts } from "@/routes/play/shortcuts";
  * latest finds beside the tracker's pages, and its locked settings. */
 export function RunStarted({ row }: { row: RunRow }) {
   const seed = row.run.seed ? Number(row.run.seed) : undefined;
+
   return (
     <>
       <RunStats row={row} />

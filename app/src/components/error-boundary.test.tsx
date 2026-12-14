@@ -19,6 +19,7 @@ let broken = true;
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Fragile() {
   if (broken) throw new Error("spots is null");
+
   return <p>Fine now</p>;
 }
 

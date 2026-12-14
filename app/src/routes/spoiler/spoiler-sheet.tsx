@@ -15,6 +15,7 @@ interface SpoilerSheetProps {
 export function SpoilerSheet({ id }: SpoilerSheetProps) {
   const installed = useSeeds((s) => s.history.installed?.id);
   const [revealed, setRevealed] = useShell.usePath("revealed");
+
   return id === installed && revealed !== id ? (
     <Cover onReveal={() => setRevealed(id)} />
   ) : (

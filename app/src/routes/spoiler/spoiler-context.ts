@@ -18,7 +18,9 @@ export const SpoilerContext = createContext<SpoilerState | null>(null);
 /** The spoiler sheet's loaded spoiler and pick. */
 export function useSpoiler(): SpoilerState {
   const state = use(SpoilerContext);
+
   if (!state) throw new Error("useSpoiler has to be used within <SpoilerGate>");
+
   return state;
 }
 
@@ -26,7 +28,10 @@ export function useSpoiler(): SpoilerState {
  * which has no rounds to show, or Entrances chosen on a seed without them. */
 export function useShownTab(): SpoilerTab {
   const { spoiler } = useSpoiler();
+
   const tab = useUi((s) => s.spoiler.tab);
+
   const shown = tab !== "entrances" || spoiler.entrances.length > 0;
+
   return hasLogic(spoiler) && shown ? tab : "checks";
 }

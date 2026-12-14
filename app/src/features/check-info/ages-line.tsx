@@ -12,7 +12,9 @@ interface AgesLineProps {
  * check's words, the items that meet it at that age. */
 export function AgesLine({ details }: AgesLineProps) {
   const { steps, ages } = details;
+
   if (ages.length === 0) return null;
+
   const tip = (age: AgeItems) => {
     const rows = new Map<string, string>();
     steps.forEach((s, i) => {
@@ -31,6 +33,7 @@ export function AgesLine({ details }: AgesLineProps) {
       </ol>
     );
   };
+
   return (
     <p className="mt-1 text-ink-muted">
       <span className="text-ink-faint">Age: </span>

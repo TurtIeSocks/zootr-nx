@@ -48,8 +48,11 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const mine = useSeeds((s) => s.generating && s.steps?.of?.run === row.run.id);
   const blocked = useSeeds((s) => s.blocked);
   const busy = useSeeds((s) => s.busy);
+
   const [dialog, setDialog] = useState<"seed" | "share">();
+
   if (mine) return <Progress />;
+
   const why = noFile(row) || blocked;
   const go = (
     <WhyButton
@@ -64,10 +67,13 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
       {again ? "Generate again" : "Generate"}
     </WhyButton>
   );
+
   // An Archipelago slot brings its own seed, and a seed already made is
   // made again at random.
   if (again || row.run.kind.type === "ap") return go;
+
   const close = () => setDialog(undefined);
+
   return (
     <>
       <ButtonGroup>
@@ -116,6 +122,7 @@ const totalOf = ({ steps }: { steps: Steps | null }) =>
  * end. Hover or focus shows Stop, which a click asks for. */
 function Progress() {
   const stopping = useSeeds((s) => s.stopping);
+
   return (
     <Button
       className="group/gen relative isolate min-w-[228px] justify-start overflow-hidden"
@@ -147,6 +154,7 @@ function Progress() {
 function Fill() {
   const done = useSeeds(doneOf);
   const total = useSeeds(totalOf);
+
   return (
     <span
       aria-hidden
@@ -162,6 +170,7 @@ function Now() {
     const last = s.steps?.rows.at(-1);
     return last ? `${stepName(last.step)}…` : "Starting…";
   });
+
   return (
     <span className="inline-flex items-center gap-2 group-focus-visible/gen:hidden group-hover/gen:hidden">
       <Loader2 className="animate-spin" />
@@ -174,6 +183,7 @@ function Now() {
 function Count() {
   const done = useSeeds(doneOf);
   const total = useSeeds(totalOf);
+
   return (
     <span className="ml-auto font-[450] tabular-nums opacity-80">
       {Math.min(done + 1, total)} / {total}

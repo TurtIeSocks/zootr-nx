@@ -7,5 +7,6 @@ import { useUpdate } from "@/stores/update";
 export function useNewer(): Release | null {
   const latest = useUpdate((s) => s.latest);
   const skipped = useUi((s) => s.update.skipped);
+
   return latest && latest.version !== skipped ? latest : null;
 }

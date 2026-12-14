@@ -27,10 +27,14 @@ export interface HelpProps {
  * a second click. Opening never takes focus. */
 export function Help({ topic }: HelpProps) {
   const t: Topic = typeof topic === "string" ? TOPICS[topic] : topic;
+
   const [open, setOpen] = useState(false);
+
   const pinned = useRef(false);
   const timer = useRef<number>(undefined);
+
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
   const hover = (over: boolean) => {
     window.clearTimeout(timer.current);
     if (pinned.current) return;
@@ -44,6 +48,7 @@ export function Help({ topic }: HelpProps) {
     pinned.current = false;
     setOpen(false);
   };
+
   return (
     <Popover open={open} onOpenChange={(next) => !next && close()}>
       <PopoverTrigger asChild>

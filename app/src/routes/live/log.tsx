@@ -14,6 +14,7 @@ import { useLive } from "@/stores/live";
 export function Log() {
   const shown = useShown();
   const box = useRef<HTMLDivElement>(null);
+
   return (
     <Tail
       shown={shown}
@@ -55,6 +56,7 @@ function RoomScope({ box, children }: RoomScopeProps) {
 /** What the log says with nothing in it. */
 function Empty() {
   const state = useLive((s) => s.status.state);
+
   return state === "Recording"
     ? "Waiting for changes"
     : "Recording starts when the game does";
@@ -63,7 +65,9 @@ function Empty() {
 /** How many older rows went to the session log only. */
 function Dropped() {
   const dropped = useLive((s) => s.dropped);
+
   if (dropped === 0) return null;
+
   return (
     <p className="px-4 py-1 font-sans text-ink-faint">
       {dropped} older rows are only in the session log.

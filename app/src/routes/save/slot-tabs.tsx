@@ -45,6 +45,7 @@ interface SlotTabsProps {
 /** The inner tabs, each a view of the slot as Save would leave it. */
 export function SlotTabs({ slot, version }: SlotTabsProps) {
   const [tab, setTab] = useUi.usePath("save.tab");
+
   return (
     <div className="flex flex-col gap-3">
       <Segmented
@@ -65,6 +66,7 @@ export function SlotTabs({ slot, version }: SlotTabsProps) {
 function useViewKey(slot: number, version: number): ViewKey {
   const presets = usePendingPresets();
   const edits = usePendingEdits();
+
   return useMemo(
     () => ({ slot, pending: { presets, edits }, version }),
     [slot, presets, edits, version],
@@ -74,21 +76,27 @@ function useViewKey(slot: number, version: number): ViewKey {
 /** The slot's items, as it would be saved. */
 function ItemsLoader({ slot, version }: SlotTabsProps) {
   const items = useLoad(loadItems, useViewKey(slot, version), true);
+
   return <Loading loaded={items}>{(v) => <ItemsTab view={v} />}</Loading>;
 }
 
 /** The slot's flags, as it would be saved, under the flag filters. */
 function FlagsLoader({ slot, version }: SlotTabsProps) {
   const viewKey = useViewKey(slot, version);
+
   const query = useUi((s) => s.save.flags);
+
   const key = useMemo(() => ({ ...viewKey, query }), [viewKey, query]);
+
   const flags = useLoad(loadFlags, key, true);
+
   return <Loading loaded={flags}>{(v) => <FlagsTab view={v} />}</Loading>;
 }
 
 /** The presets a save can take. */
 function PresetsLoader() {
   const presets = useLoad(loadPresets, null);
+
   return (
     <Loading loaded={presets}>{(p) => <PresetsTab presets={p} />}</Loading>
   );

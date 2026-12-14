@@ -25,6 +25,7 @@ export function TargetField({
   onChange,
 }: TargetFieldProps) {
   const { key, label, help, hint, pick, multiline, choices } = field;
+
   return (
     <Field id={id} label={label} help={help} hint={hint} warn={warn}>
       {choices ? (

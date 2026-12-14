@@ -32,6 +32,7 @@ export function LiveDot({ state }: LiveDotProps) {
         aria-label="waiting"
       />
     );
+
   return (
     <span
       className="relative size-2 shrink-0 rounded-full bg-danger"

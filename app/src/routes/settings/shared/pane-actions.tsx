@@ -27,6 +27,7 @@ export function PaneActions({ pane, tip, onRandomize }: PaneActionsProps) {
 /** The pane's Randomize button. Subscribes to its request. */
 function PaneRandomize({ tip, onRandomize }: Omit<PaneActionsProps, "pane">) {
   const { busy } = useRequest();
+
   return (
     <Tip tip={tip}>
       <Button variant="ghost" disabled={busy} onClick={onRandomize}>

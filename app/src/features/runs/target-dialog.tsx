@@ -12,8 +12,11 @@ import { updateRun } from "@/stores/runs";
 /** Moves a run to another target. */
 export function TargetDialog({ row, open, onClose }: RunDialogProps) {
   const { id, name, note, target } = row.run;
+
   const options = useTargetsFor(row);
+
   const [picked, setPicked] = useState(target);
+
   return (
     <BasicDialog
       open={open}
@@ -60,7 +63,10 @@ export function TargetDialog({ row, open, onClose }: RunDialogProps) {
  * those of its game version, as the backend asks. */
 function useTargetsFor(row: RunRow) {
   const targets = useConfig((s) => s.config.targets);
+
   if (row.state !== "started") return targets;
+
   const version = versionOf(row, targets);
+
   return targets.filter((t) => t.release === version);
 }

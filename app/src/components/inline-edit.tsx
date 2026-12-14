@@ -47,10 +47,12 @@ export function InlineEdit({
 }: InlineEditProps) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(value);
+
   const { busy, run } = useRequestState();
   const settled = useRef(false);
   const back = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
+
   // A key that ends the edit hands focus back to the text, so the keyboard
   // doesn't lose its place.
   useEffect(() => {
@@ -102,7 +104,9 @@ export function InlineEdit({
       <Input {...props} clearable={false} className="h-9 text-base" />
     );
   }
+
   const shown = busy ? text.trim() || value : value;
+
   return (
     <As className={cn("min-w-0", className)}>
       <Tip tip={value ? `Edit ${label}` : ""}>

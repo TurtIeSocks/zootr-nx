@@ -87,6 +87,7 @@ interface PartProps {
 /** The track's length, or its picked song's. Subscribes to the pick. */
 function TrackLength({ track, catalog }: PartProps) {
   const donor = donorOf(catalog, track, useTrackPick(track.id));
+
   return <code>{length(donor ?? track)}</code>;
 }
 
@@ -94,7 +95,9 @@ function TrackLength({ track, catalog }: PartProps) {
 function ModeSwitch({ track, catalog }: PartProps) {
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   const mode = trackMode(draftOf(track.id, useTrackPick(track.id)), track.id);
+
   return (
     <Segmented
       options={TRACK_MODES}
@@ -123,8 +126,11 @@ function SongSelect({ track, catalog }: PartProps) {
   const store = useSaveDraft();
   const { busy } = useRequest();
   const pick = useTrackPick(track.id);
+
   const songs = useMemo(() => songsFor(catalog, track), [catalog, track]);
+
   if (trackMode(draftOf(track.id, pick), track.id) !== "pick") return null;
+
   return (
     <Select
       value={pick}
@@ -154,7 +160,9 @@ function SongSelect({ track, catalog }: PartProps) {
 function ResetTrack({ track }: Pick<PartProps, "track">) {
   const store = useSaveDraft();
   const { busy } = useRequest();
+
   const mode = trackMode(draftOf(track.id, useTrackPick(track.id)), track.id);
+
   return (
     <TipButton
       label={`Reset ${track.label}`}
@@ -174,5 +182,6 @@ function ResetTrack({ track }: Pick<PartProps, "track">) {
 function TrackNote({ track, catalog }: PartProps) {
   const donor = donorOf(catalog, track, useTrackPick(track.id));
   const note = donor && bandNote(track, donor);
+
   return note ? <p className="text-ink-muted text-xs">{note}</p> : null;
 }

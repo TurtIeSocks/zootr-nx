@@ -23,6 +23,7 @@ interface NeedsLineProps {
 export function NeedsLine({ details }: NeedsLineProps) {
   const { steps } = details;
   const label = <span className="text-ink-faint">Needs: </span>;
+
   if (steps.length === 0)
     return (
       <p className="mt-1 text-ink-muted">
@@ -30,6 +31,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
         <span className="font-medium text-ink">nothing</span>
       </p>
     );
+
   const words = wordsOf(steps);
   const way = (
     <ol className="space-y-1.5">
@@ -47,6 +49,7 @@ export function NeedsLine({ details }: NeedsLineProps) {
       ))}
     </ol>
   );
+
   return (
     <p className="mt-1 text-ink-muted">
       {label}

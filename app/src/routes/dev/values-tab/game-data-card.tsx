@@ -40,6 +40,7 @@ function ReadError() {
   const error = useShown((read) => read?.error);
 
   if (!error) return null;
+
   return <p className="mt-2 text-danger-ink text-xs">{error}</p>;
 }
 
@@ -49,6 +50,7 @@ function ShownValue() {
   const value = useShown((read) => read?.value);
 
   if (!value) return null;
+
   return (
     <>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
@@ -91,8 +93,11 @@ function ShownValue() {
  * where it was, and a way to move the quest itself in Give. */
 function SavedStep() {
   const name = useValueName();
+
   const quests = useDev((s) => s.options.quests);
+
   const challenge = name.startsWith(SAVED) ? name.slice(SAVED.length) : "";
+
   if (!stepsOf(quests, challenge)) return null;
 
   return (
@@ -152,6 +157,7 @@ function SetValueButton() {
 /** The field for a value's type, holding the picked value. */
 function ValueField({ info }: { info: Info }) {
   const [value, setValue] = useDev.usePath("gameValue");
+
   return <ValueInput info={info} value={value} onChange={setValue} />;
 }
 

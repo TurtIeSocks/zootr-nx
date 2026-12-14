@@ -24,14 +24,20 @@ const itemsOf = (set: SetItem[]) =>
  * Searched when the card opens. */
 export function SummedUp({ hash, version }: { hash: string; version: number }) {
   const seed = useChecks((s) => s.id);
+
   const loaded = useLoad(loadSets, `${hash}@${version}@${seed}`);
+
   const [all, setAll] = useState(false);
+
   if (loaded.status === "loading")
     return <p className="text-ink-faint text-xs">Summing up…</p>;
+
   if (loaded.status === "error")
     return <InlineError error={loaded.error} className="mt-1" />;
+
   const sets = loaded.data;
   const free = sets.sets.length === 1 && sets.sets[0]?.length === 0;
+
   return (
     <div>
       <Status sets={sets} />
@@ -92,7 +98,9 @@ export function SummedUp({ hash, version }: { hash: string; version: number }) {
 /** Whether the run's seed has the check in logic. */
 function Status({ sets }: { sets: DevSets }) {
   if (!sets.seed || sets.in_logic == null || !sets.dealt) return null;
+
   const said = sets.in_logic ? "In logic" : "Out of logic";
+
   return (
     <p className="mt-1 text-xs">
       <span className="text-ink-faint">Status: </span>

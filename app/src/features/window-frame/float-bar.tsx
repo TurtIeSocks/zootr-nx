@@ -23,6 +23,7 @@ const toggle = () => useUi.setPath("pop.collapsed", (c) => !c);
  */
 export function FloatBar({ title }: FloatBarProps) {
   const mode = useUi((s) => s.pop.mode);
+
   // An overlay drags while it's arranged, the only time it has a bar.
   const drags = mode === "floating" || mode === "overlay" || undefined;
 
@@ -67,6 +68,7 @@ export function FloatBar({ title }: FloatBarProps) {
  * whether it is collapsed. */
 function CollapseButton() {
   const collapsed = useUi((s) => s.pop.collapsed);
+
   return (
     <GhostIconButton
       aria-label={collapsed ? "Open" : "Collapse"}
@@ -83,6 +85,8 @@ function CollapseButton() {
 function WaitingNote() {
   const docked = useUi((s) => s.pop.mode === "docked");
   const seen = useGameFrame((s) => s.frame !== null);
+
   if (!docked || seen) return null;
+
   return <span className="text-ink-faint"> · Waiting for the game</span>;
 }

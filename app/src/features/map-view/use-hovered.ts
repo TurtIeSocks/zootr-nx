@@ -7,18 +7,26 @@ import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
  * card's host stops any hover waiting to show or hide. */
 export function useHovered(picked: string | null) {
   const store = usePanelStore();
+
   const { stay } = store.getState();
+
   const hover = usePanel((s) => s.hover);
+
   useEffect(() => stay, [stay]);
+
   const last = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
     if (last.current === picked) return;
     last.current = picked;
     store.setState({ hover: null });
   });
+
   const kept = usePanel((s) => s.hover !== null && !!s.dev.warping?.busy);
+
   useEffect(() => {
     if (kept) stay();
   }, [kept, stay]);
+
   return hover === picked ? null : hover;
 }

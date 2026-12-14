@@ -27,7 +27,9 @@ export function Missing() {
  * missing items have one of their own. Subscribes to that color. */
 function FollowBackground() {
   const own = useItems((s) => s.options.missing !== null);
+
   if (!own) return null;
+
   return (
     <GhostButton onClick={() => set({ missing: null })}>
       Follow background
@@ -40,6 +42,7 @@ function FollowBackground() {
 function MissingPicker() {
   const missing = useItems((s) => s.options.missing);
   const background = useItems((s) => s.options.background);
+
   return (
     <ColorPicker
       mode="hex"
@@ -53,6 +56,7 @@ function MissingPicker() {
 /** What the missing items' color does. Subscribes to that color. */
 function MissingNote() {
   const own = useItems((s) => s.options.missing !== null);
+
   return (
     <p className={noteClass}>
       {own

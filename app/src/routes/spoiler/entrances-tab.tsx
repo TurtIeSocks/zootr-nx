@@ -4,6 +4,7 @@ import { useSpoiler } from "@/routes/spoiler/spoiler-context";
 /** Each shuffled way and where it leads in this seed. */
 export function EntrancesTab() {
   const { spoiler } = useSpoiler();
+
   return (
     <ul aria-label="Entrances" className="flex flex-col px-5 py-4">
       {spoiler.entrances.map((d) => (

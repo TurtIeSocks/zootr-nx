@@ -19,10 +19,13 @@ interface AreaSearchProps {
 export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
+
   const ws = words(query);
+
   const found = useMemo(
     () =>
       state.areas
@@ -30,12 +33,14 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
         .sort((a, b) => a.label.localeCompare(b.label)),
     [state.areas, query],
   );
+
   useEffect(() => {
     // Optional: jsdom lacks it.
     document
       .getElementById(`${id}-${at}`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [id, at]);
+
   const go = (a: Area | undefined) => {
     if (!a) return;
     onLevel(levelFor(state, a, level.age));
@@ -43,6 +48,7 @@ export function AreaSearch({ state, level, onLevel }: AreaSearchProps) {
   };
   const title = areaOf(state, level)?.label ?? "World map";
   const shown = open && found.length > 0;
+
   return (
     <div className="map-control absolute top-3 left-1/2 z-10 -translate-x-1/2">
       <div

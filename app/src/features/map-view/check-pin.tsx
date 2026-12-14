@@ -48,21 +48,28 @@ export const CheckPin = memo(function CheckPin({
   const status = statusOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
+
   const showFound = useUi((s) => s.mapFound);
+
   const got = status === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
   const hash = row.spot.hash;
+
   const undealt = usePanel((s) => s.dev.undealt.has(hash));
+
   const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
+
   const rule = usePanel((s) =>
     s.dev.on && s.dev.logic ? ruleOf(s.dev.logic.rules, hash) : null,
   );
+
   // An undealt check's dashed ring still shows where its rule comes from.
   const colour = rule
     ? RULE_LOOKS[rule].className
     : undealt
       ? "text-ink-faint"
       : statusClass(status);
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g

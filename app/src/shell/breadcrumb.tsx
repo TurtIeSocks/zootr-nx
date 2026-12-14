@@ -7,6 +7,7 @@ import { go } from "@/stores/shell";
  * change draws it alone. */
 export function Breadcrumb() {
   const trail = useTrail();
+
   return (
     <ol
       aria-label="Breadcrumb"

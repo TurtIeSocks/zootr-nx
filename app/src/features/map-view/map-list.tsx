@@ -9,7 +9,9 @@ export function MapList() {
   const level = usePanel((s) => s.level);
   const rows = usePanel((s) => s.rows);
   const hidden = usePanel((s) => s.hidden);
+
   const here = rowsOn(state, level, rows, hidden);
   const off = offMap(state, rows);
+
   return <ListedChecks here={here} off={off} />;
 }

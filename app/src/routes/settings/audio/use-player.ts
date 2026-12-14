@@ -10,9 +10,11 @@ const songUrl = (id: string) => schemeUrl("zootr-audio", `${id}.wav`);
 export function usePlayer() {
   const audio = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
+
   const [playing, setPlaying] = useState<string | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string>();
+
   /** Counts plays, so a decode that lands after another play was asked
    * for is dropped. */
   const turn = useRef(0);

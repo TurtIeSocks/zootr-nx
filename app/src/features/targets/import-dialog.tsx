@@ -51,6 +51,7 @@ function ImportForm({ onImport }: Pick<ImportDialogProps, "onImport">) {
   /** A target read from `text` that waits for the player's confirm. */
   const [held, setHeld] = useState<Target>();
   const [sure, setSure] = useState(false);
+
   const extra = held ? beyondForm(held) : [];
   const edit = (next: string) => {
     setText(next);
@@ -113,6 +114,7 @@ function ImportForm({ onImport }: Pick<ImportDialogProps, "onImport">) {
  * dialog's request runs, which it subscribes to. */
 function OpenFileButton({ onRead }: { onRead: (text: string) => void }) {
   const { busy, run } = useRequest();
+
   const openFile = () =>
     run(async () => {
       const file = await pickFile({
@@ -120,6 +122,7 @@ function OpenFileButton({ onRead }: { onRead: (text: string) => void }) {
       });
       if (file) onRead(await call(commands.readTargetFile(file)));
     });
+
   return (
     <Button
       type="button"

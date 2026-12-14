@@ -94,9 +94,11 @@ function NameScope({
   children: ReactNode;
 }) {
   const scope = useScope();
+
   const [name, setName] = useState(
     () => savedSets(kind).savedAs(draftNow(scope)) ?? "",
   );
+
   return (
     <NameContext value={name}>
       <SetNameContext value={setName}>{children}</SetNameContext>
@@ -116,11 +118,13 @@ function SetSelect({
   setAsking: (name: string | null) => void;
 }) {
   const sets = savedSets(kind);
+
   const saved = useDraft((s) => sets.setsOf(s.config));
   const shown = useDraft((s) => sets.savedAs(s.config));
   const { busy } = useRequest();
   const scope = useScope();
   const open = useOpenSet(kind, setAsking);
+
   const names = Object.keys(saved).sort();
 
   return (
@@ -149,8 +153,10 @@ function SetSelect({
  * the draft's size. */
 function SetValue({ kind, words }: Pick<SavedSetsProps, "kind" | "words">) {
   const sets = savedSets(kind);
+
   const saved = useDraft((s) => sets.setsOf(s.config));
   const size = useDraft((s) => sets.size(sets.draftOf(s.config)));
+
   return (
     <SelectValue
       placeholder={
@@ -168,6 +174,7 @@ function SetValue({ kind, words }: Pick<SavedSetsProps, "kind" | "words">) {
 function NameInput({ words }: Pick<SavedSetsProps, "words">) {
   const name = use(NameContext);
   const setName = use(SetNameContext);
+
   return (
     <Input
       clearable={false}
@@ -183,6 +190,7 @@ function NameInput({ words }: Pick<SavedSetsProps, "words">) {
  * is empty or already kept under that name, and to the request. */
 function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
   const sets = savedSets(kind);
+
   const typed = use(NameContext).trim();
   const empty = useDraft((s) => sets.size(sets.draftOf(s.config)) === 0);
   const kept = useDraft((s) => {
@@ -191,6 +199,7 @@ function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
   });
   const { busy } = useRequest();
   const store = useSaveDraft();
+
   return (
     <Button
       disabled={busy || !typed || empty || kept}
@@ -206,11 +215,13 @@ function SaveButton({ kind }: Pick<SavedSetsProps, "kind">) {
  * whether one is kept by that name, and to the request. */
 function DeleteButton({ kind }: Pick<SavedSetsProps, "kind">) {
   const sets = savedSets(kind);
+
   const setName = use(SetNameContext);
   const typed = use(NameContext).trim();
   const kept = useDraft((s) => !!sets.setsOf(s.config)[typed]);
   const { busy } = useRequest();
   const store = useSaveDraft();
+
   return (
     <ArmedButton
       variant="secondary"
@@ -230,8 +241,10 @@ function DeleteButton({ kind }: Pick<SavedSetsProps, "kind">) {
  * keeps it. Subscribes to the draft's size and the set it matches. */
 function SetNote({ kind, words }: Pick<SavedSetsProps, "kind" | "words">) {
   const sets = savedSets(kind);
+
   const size = useDraft((s) => sets.size(sets.draftOf(s.config)));
   const shown = useDraft((s) => sets.savedAs(s.config));
+
   return (
     <p className="flex items-center gap-1 text-ink-muted text-xs">
       {size === 0 ? (
@@ -260,8 +273,10 @@ function ReplaceDialog({
   setAsking: (name: string | null) => void;
 }) {
   const sets = savedSets(kind);
+
   const size = useDraft((s) => sets.size(sets.draftOf(s.config)));
   const open = useOpenSet(kind, setAsking);
+
   return (
     <BasicDialog
       open={asking !== null}

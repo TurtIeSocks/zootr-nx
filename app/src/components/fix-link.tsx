@@ -4,6 +4,7 @@ import { fix, fixable } from "@/stores/shell";
  * fixed when a page fixes it, else as plain text. */
 export function FixLink({ why }: { why: string }) {
   if (!fixable(why)) return why;
+
   return (
     <button
       type="button"

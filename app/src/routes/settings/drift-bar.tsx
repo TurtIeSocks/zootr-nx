@@ -23,9 +23,13 @@ import { fix, useShell } from "@/stores/shell";
  * bar takes its place while it shows. */
 export function DriftBar() {
   const id = runOf(useScope());
+
   const found = useRuns((s) => s.rows.some((r) => r.run.id === id));
+
   const drifted = useDrifting();
+
   const unsaved = useShell((s) => (s.unsaved ?? 0) > 0);
+
   return id !== null && found && drifted && !unsaved && <Bar id={id} />;
 }
 
@@ -51,9 +55,11 @@ function Bar({ id }: { id: string }) {
  * run started. */
 function Words({ id }: { id: string }) {
   const { changes, panes, from } = useScopeDrift();
+
   const started = useRuns(
     (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
   );
+
   return (
     <b className="font-semibold">
       {started
@@ -72,6 +78,7 @@ function Apply({ id }: { id: string }) {
   const started = useRuns(
     (s) => s.rows.find((r) => r.run.id === id)?.state === "started",
   );
+
   return (
     <WhyButton
       disabled={busy}

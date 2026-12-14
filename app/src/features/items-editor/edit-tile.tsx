@@ -26,6 +26,7 @@ interface EditTileProps {
 /** A tile as a button, with its count as a button of its own. */
 export function EditTile({ cell, cap, staged, onClick }: EditTileProps) {
   const absent = cell.tiers === 0;
+
   return (
     <div className="relative">
       <Tip
@@ -71,6 +72,7 @@ interface CountButtonProps {
 function CountButton({ cell, cap, onCount }: CountButtonProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+
   return (
     <Popover
       open={open}

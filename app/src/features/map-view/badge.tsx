@@ -32,6 +32,7 @@ export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
   // Slices by status, clockwise from the top.
   const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), 0);
   let from = 0;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>

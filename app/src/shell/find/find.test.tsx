@@ -36,6 +36,7 @@ const cows = toggleDef("fake-cows", {
 // biome-ignore lint/style/useComponentExportOnlyModules: a test file never hot reloads
 function Harness() {
   const tab = useRoute((s) => s.tab);
+
   return (
     <>
       <Topbar />

@@ -20,8 +20,11 @@ interface SeedEntryProps {
  * checks it pins; a number's settings. */
 export function SeedEntry({ value, onChange, numberNote }: SeedEntryProps) {
   const id = useId();
+
   const read = seedReadOf(value, useShareRead(value));
+
   const schema = useConfig((s) => s.schema);
+
   const changes =
     read.kind === "code"
       ? changesFromBase(schema, { settings: read.shared.settings })
@@ -40,6 +43,7 @@ export function SeedEntry({ value, onChange, numberNote }: SeedEntryProps) {
             .filter(Boolean)
             .join(" · ")
         : undefined;
+
   return (
     <Field
       id={id}

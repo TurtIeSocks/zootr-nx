@@ -32,6 +32,7 @@ import { usePlayingRun } from "@/stores/tracked";
 export function RunHero({ row }: { row: RunRow }) {
   const { run, seed } = row;
   const played = row.state === "started" ? playedAgo(row) : undefined;
+
   return (
     <RequestProvider>
       <section className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
@@ -136,6 +137,7 @@ export function RunHero({ row }: { row: RunRow }) {
  * whether the game runs it. */
 function PlayingBadge({ row }: { row: RunRow }) {
   const playing = usePlayingRun(row);
+
   return playing ? <Badge variant="green">Playing</Badge> : null;
 }
 
@@ -150,6 +152,7 @@ function created({ run }: RunRow) {
 /** The seed's share code as a chip that copies it on a click. */
 function ShareChip({ code }: { code: string }) {
   const { copied, copy } = useCopied();
+
   return (
     <Tip tip={copied ? "Copied" : "Copy the share code"}>
       <button
@@ -169,8 +172,11 @@ function ShareChip({ code }: { code: string }) {
  * is. Nothing shows while they match. */
 function DriftNote({ row }: { row: RunRow }) {
   const drift = useRunDrift(row);
+
   const n = drift.changes.length + drift.panes.length;
+
   if (row.state !== "ready" || n === 0) return null;
+
   return (
     <div className="flex items-center gap-2.5 rounded-md bg-gold-soft py-2.5 pr-2.5 pl-3 text-[13px] text-gold-ink">
       <Info className="size-4 shrink-0" />
@@ -192,6 +198,7 @@ function DriftNote({ row }: { row: RunRow }) {
  * or a build the history doesn't know. */
 function Notes({ row }: { row: RunRow }) {
   const target = row.run.target;
+
   const found = useSeeds((s) =>
     s.status.targets.some((t) => t.name === target),
   );
@@ -204,7 +211,9 @@ function Notes({ row }: { row: RunRow }) {
   const hookOff = useSeeds(
     (s) => s.status.targets.find((t) => t.name === target)?.hook_off,
   );
+
   const texts = [...new Set([foreign, build].filter((t): t is string => !!t))];
+
   return (
     <>
       {hookOff && found && <HookOffNote name={target} />}

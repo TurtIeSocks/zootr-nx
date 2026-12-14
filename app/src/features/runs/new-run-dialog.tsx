@@ -53,8 +53,11 @@ export function NewRunDialog({ open, onClose, from }: NewRunDialogProps) {
  * Standard. */
 function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
   const names = useTargetNames();
+
   const rows = useRuns((s) => s.rows);
+
   const devTools = useDevTools();
+
   const [draft, setDraft] = useState<RunDraft>({
     target: names[0] ?? "",
     name: nextName(rows),
@@ -68,17 +71,23 @@ function NewRunForm({ onMade, from }: { onMade: () => void; from?: string }) {
     share: "",
     file: "",
   }));
+
   const change = (patch: Partial<RunDraft>) =>
     setDraft((d) => ({ ...d, ...patch }));
+
   const pick = useCallback(
     (patch: Partial<Start>) => setStart((s) => ({ ...s, ...patch })),
     [],
   );
+
   const slot = start.kind === "slot";
   const shared = start.kind === "share";
+
   const seedReady = useSeedReady(start.share);
+
   const file = start.file.trim();
   const kind: RunKind = slot ? { type: "ap", file } : { type: "standard" };
+
   return (
     <RequestForm
       submit="Create playthrough"

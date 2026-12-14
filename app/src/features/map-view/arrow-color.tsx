@@ -4,6 +4,7 @@ import { LINK_RED, useUi } from "@/stores/ui";
 /** The colour of Link's marker, for the map's settings. */
 export function ArrowColor() {
   const [color, setColor] = useUi.usePath("linkArrow");
+
   return (
     <ColorPicker
       mode="hex"

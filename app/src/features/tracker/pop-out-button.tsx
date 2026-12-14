@@ -8,6 +8,7 @@ import { useRequestState } from "@/lib/request";
 /** Opens the section in a window of its own, one request at a time. */
 export function PopOutButton({ section }: { section: Section }) {
   const pop = useRequestState();
+
   return (
     <GhostIconButton
       aria-label={`Pop out ${TITLES[section]}`}

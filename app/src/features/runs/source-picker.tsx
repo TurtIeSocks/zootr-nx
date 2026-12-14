@@ -28,9 +28,13 @@ export const SourcePicker = memo(function SourcePicker({
   onChange,
 }: SourcePickerProps) {
   const rows = useRuns((s) => s.rows);
+
   const devTools = useDevTools();
+
   const runs = useMemo(() => listed(rows, devTools), [rows, devTools]);
+
   const picked = value.kind;
+
   return (
     <RadioGroup.Root
       aria-label="Settings start from"
@@ -100,5 +104,6 @@ export const SourcePicker = memo(function SourcePicker({
 const BaseLine = memo(function BaseLine() {
   const schema = useConfig((s) => s.schema);
   const config = useConfig((s) => s.config);
+
   return `${changeWords(changesFromBase(schema, config))} from the base game`;
 });

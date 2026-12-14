@@ -60,6 +60,7 @@ export function MapLayers() {
 
 function DevLegend() {
   const dev = usePanel((s) => s.dev.on);
+
   if (!dev) return null;
 
   return (

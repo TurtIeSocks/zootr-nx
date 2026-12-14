@@ -38,9 +38,13 @@ interface Key {
  * they happened, while it plays. Outside a run, the installed seed's. */
 export function Timeline() {
   const run = useRoute((s) => s.run);
+
   const seed = useRunSeed();
+
   if (run === null) return <OutsideRun />;
+
   if (seed === undefined) return <NoSeed />;
+
   return (
     <WhilePlaying>
       <SeedTimeline id={seed} live />
@@ -51,6 +55,7 @@ export function Timeline() {
 /** The timeline outside a run: the installed seed's. */
 function OutsideRun() {
   const id = useSeeds((s) => s.history.installed?.id);
+
   return id === undefined ? <NoSeed /> : <SeedTimeline id={id} live />;
 }
 
@@ -91,9 +96,13 @@ function SeedTimeline({ id, live }: SeedTimelineProps) {
  * and area loads move. */
 function useTimeline(id: number, live: boolean) {
   const done = useChecks((s) => s.done);
+
   const visits = useVisits(live);
+
   const n = live ? done : 0;
+
   const key = useMemo<Key>(() => ({ id, done: n, visits }), [id, n, visits]);
+
   return useLoad(loadTimeline, key, true);
 }
 
@@ -109,6 +118,7 @@ interface SummaryProps {
  * which the played time counts. */
 function Summary({ id, timeline }: SummaryProps) {
   const areas = useUi((s) => s.timeline.areas);
+
   const laid = lay(timeline?.moments ?? [], areas);
 
   return (
@@ -149,6 +159,7 @@ function AreasSwitch() {
  * moment in order. Subscribes to whether area loads show. */
 function Moments({ timeline }: { timeline: Loaded }) {
   const areas = useUi((s) => s.timeline.areas);
+
   const { rows } = lay(timeline.moments, areas);
   const { untimed } = timeline;
 
@@ -186,6 +197,7 @@ interface UntimedProps {
  * `live`: the page loads again on each. */
 function useVisits(live: boolean) {
   const [visits, setVisits] = useState(0);
+
   useEffect(() => {
     if (!live) return;
     const unlisten = events.visitEvent.listen(() => setVisits((n) => n + 1));
@@ -193,12 +205,14 @@ function useVisits(live: boolean) {
       void unlisten.then((stop) => stop());
     };
   }, [live]);
+
   return visits;
 }
 
 /** The checks with no time, folded above the list. */
 function Untimed({ moments }: UntimedProps) {
   const [open, setOpen] = useState(false);
+
   return (
     <div className="border-line border-b p-3">
       <Disclosure
@@ -230,6 +244,7 @@ function Row({ line }: { line: Line }) {
       </div>
     );
   }
+
   return <MomentRow moment={line.moment} elapsed={line.elapsed} />;
 }
 
@@ -253,6 +268,7 @@ interface MomentRowProps {
 function MomentRow({ moment, elapsed: since }: MomentRowProps) {
   const { time, what } = moment;
   const area = what.kind === "area";
+
   return (
     <div
       className={cn(

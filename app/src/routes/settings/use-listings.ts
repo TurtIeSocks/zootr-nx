@@ -7,7 +7,9 @@ export function useListings(
   paths: string[],
 ): Record<string, Listed | undefined> {
   const [listed, setListed] = useState<Record<string, Listed>>({});
+
   const key = paths.join("\n");
+
   useEffect(() => {
     let live = true;
     for (const path of key.split("\n").filter(Boolean)) {
@@ -20,5 +22,6 @@ export function useListings(
       live = false;
     };
   }, [key]);
+
   return listed;
 }

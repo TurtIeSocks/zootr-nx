@@ -25,6 +25,7 @@ const MARKS: Record<ToastKind, { Icon: typeof Info; className: string }> = {
  * in the window's root. */
 export function Toaster() {
   const items = useToasts();
+
   return (
     <ToastPrimitive.Provider label="Notifications" swipeDirection="right">
       {items.map((item) => (
@@ -41,9 +42,12 @@ export function Toaster() {
 /** One toast: its icon, words, action and a way to close it. */
 function ToastCard({ item }: { item: ToastItem }) {
   const { kind, text, step, fraction, action, onOpen, at } = item;
+
   const [open, setOpen] = useState(false);
+
   const { Icon, className } = MARKS[kind];
   const { said, details } = errorParts(text);
+
   return (
     <ToastPrimitive.Root
       data-slot="toast"
@@ -166,7 +170,9 @@ function ToastAction({ label, run, stays = false }: ToastActionProps) {
       {label}
     </button>
   );
+
   if (stays) return button;
+
   return (
     <ToastPrimitive.Action altText={label} asChild>
       {button}

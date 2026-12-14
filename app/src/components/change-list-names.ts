@@ -37,12 +37,14 @@ const ok = <T>(l: Loaded<T | null>) =>
 export function usePaneNames(changes: PaneChange[]) {
   const needs = (kind: PaneChange["kind"]) =>
     changes.some((c) => c.kind === kind);
+
   const palettes = useLoad(
     needs("palette") ? readPalettes : NONE,
     usePaletteKey(),
   );
   const tracks = useLoad(needs("track") ? readTracks : NONE, null);
   const plando = useLoad(needs("pin") ? readPlando : NONE, null);
+
   // Kept for the same loads, so a draw of the list that changes none of
   // them hands the rows the same function.
   return useMemo(() => {

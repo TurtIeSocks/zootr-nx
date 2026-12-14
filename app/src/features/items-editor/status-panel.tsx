@@ -50,6 +50,7 @@ function StatusInput({
     field.choices.map((c) => [c.value, c.label]),
   );
   const max = field.max !== null ? field.max / per : null;
+
   return (
     <div className="flex flex-col gap-1 text-[13px]">
       <span className="text-ink-muted text-xs">{field.label}</span>

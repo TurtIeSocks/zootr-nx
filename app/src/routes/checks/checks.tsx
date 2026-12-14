@@ -24,6 +24,7 @@ import { useUi } from "@/stores/ui";
 export function Checks() {
   const loaded = useChecks((s) => s.loaded);
   const error = useChecks((s) => (s.loaded ? undefined : s.error));
+
   return (
     <LoadGate loaded={loaded} error={error}>
       <Loaded />
@@ -34,7 +35,9 @@ export function Checks() {
 /** The loaded checks, or where to make a seed when the run has none. */
 function Loaded() {
   const seeded = useChecks((s) => s.id !== null);
+
   if (!seeded) return <NoSeed />;
+
   return (
     <PanelPage
       barClassName="gap-x-4"
@@ -62,12 +65,14 @@ function Loaded() {
 /** Why the last load or refresh failed, under the bar. */
 function ChecksError() {
   const error = useChecks((s) => s.error);
+
   return <InlineError error={error} className="px-3 pt-2" />;
 }
 
 /** Picks which rows show. */
 function FilterPicker() {
   const [filter, setFilter] = useUi.usePath("checks.filter");
+
   return (
     <Segmented options={FILTERS} value={filter} onValueChange={setFilter} />
   );
@@ -77,12 +82,15 @@ function FilterPicker() {
  * A kept Nearest shows Area until the game is up. */
 function SortPicker() {
   const [sort, setSort] = useUi.usePath("checks.sort");
+
   const playing = usePlayingNow();
+
   const options = useMemo(
     () =>
       SORTS.map((o) => (o.id === "near" ? { ...o, disabled: !playing } : o)),
     [playing],
   );
+
   return (
     <Tip tip={!playing && "Start the game to sort by where Link is"}>
       <span>
@@ -100,6 +108,7 @@ function SortPicker() {
 function Done() {
   const done = useChecks((s) => s.done);
   const total = useChecks((s) => s.total);
+
   return (
     <Meter value={done} max={total} className="text-[13px]">
       <span>

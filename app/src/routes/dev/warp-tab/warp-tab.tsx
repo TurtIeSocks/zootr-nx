@@ -23,6 +23,7 @@ export function WarpTab() {
 /** The open one of Warp's tabs. */
 function WarpBody() {
   const places = useUi((s) => s.dev.teleport.tab === "places");
+
   return places ? (
     <Places />
   ) : (

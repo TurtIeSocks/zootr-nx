@@ -60,7 +60,9 @@ interface ErrorWordsProps {
 /** A message's words, with its details behind a toggle when it has any. */
 export function ErrorWords({ text, lead }: ErrorWordsProps) {
   const [open, setOpen] = useState(false);
+
   const { said, details } = errorParts(text);
+
   return (
     <>
       <p className="flex items-center gap-1.5">
@@ -98,6 +100,7 @@ interface InlineErrorProps {
  * error. */
 export function InlineError({ error, className, report }: InlineErrorProps) {
   if (!error) return null;
+
   return (
     <div
       role="alert"

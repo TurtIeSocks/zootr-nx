@@ -37,6 +37,7 @@ export function MapBackground() {
  * colour picked. */
 function BackgroundPicker() {
   const [color, setColor] = useUi.usePath("mapBackground");
+
   return (
     <div className="flex items-center gap-1">
       {color !== null && (

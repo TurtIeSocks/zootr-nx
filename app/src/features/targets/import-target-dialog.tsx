@@ -12,6 +12,7 @@ export function ImportTargetDialog({
   onImport: (target: Target) => void;
 }) {
   const [open, setOpen] = useState(false);
+
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>

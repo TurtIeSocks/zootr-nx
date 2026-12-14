@@ -32,7 +32,9 @@ export function Swatch({ hex, name, label, onChange }: SwatchProps) {
  * they change. */
 function HexPicker({ hex, label, onChange }: Omit<SwatchProps, "name">) {
   const store = useSaveDraft();
+
   const recents = useConfig((s) => s.config.color_recents);
+
   return (
     <ColorPicker
       mode="hex"

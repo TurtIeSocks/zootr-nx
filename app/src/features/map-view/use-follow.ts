@@ -57,6 +57,7 @@ export function useFollowPoll(
   const store = usePanelStore();
   /** Where Link last stood, for `always` to see him move. */
   const was = useRef<readonly [number, number]>(null);
+
   useEffect(() => {
     if (!(on || auto)) return;
     let live = true;

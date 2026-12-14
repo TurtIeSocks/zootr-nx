@@ -15,6 +15,7 @@ export function AlphaStrip({
   onChange: (next: number) => void;
 }) {
   const color = `oklch(${l} ${c} ${h})`;
+
   return (
     <Strip
       slot="color-picker-alpha"

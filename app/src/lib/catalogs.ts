@@ -20,7 +20,9 @@ export const palettes = new Map<string, PaletteView[]>();
 export function usePaletteKey() {
   const game = useConfig((s) => s.config.game);
   const art = useConfig((s) => s.config.game_assets);
+
   const mods = useDraft((s) => s.config.overlays);
+
   return `${runOf(useScope())}\n${game}\n${art}\n${onMods(mods)}`;
 }
 

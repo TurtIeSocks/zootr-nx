@@ -81,10 +81,13 @@ export function MapSvg({
   zoomBy,
 }: MapSvgProps) {
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
+
   const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
   useImperativeHandle(zoomBy, () => zoom);
   const dev = usePanel((s) => s.dev.on);
+
   const r = box[2] / 110;
+
   const byHash = useMemo(
     () => new Map(rows.map((r) => [r.spot.hash, r])),
     [rows],
@@ -110,7 +113,9 @@ export function MapSvg({
     () => new Map(all.map((r) => [r.spot.hash, r])),
     [all],
   );
+
   if (!frame) return null;
+
   return (
     <svg
       ref={svg}

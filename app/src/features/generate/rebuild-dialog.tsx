@@ -30,12 +30,14 @@ export function RebuildDialog({
   // The dialog keeps the name, and so its buttons' state, while it fades
   // out.
   const shown = useKept(name);
+
   const then = (f: () => void) => () => {
     onClose();
     f();
   };
   const text = build?.text ? errorParts(build.text) : undefined;
   const accept = build?.status.kind === "unaccepted";
+
   return (
     <BasicDialog
       open={name !== undefined}
@@ -82,6 +84,7 @@ function PlayAnyway({
   onClick,
 }: ButtonProps & { accept: boolean }) {
   const running = useTargetRunning(target);
+
   return (
     <WhyButton
       variant="secondary"
@@ -97,6 +100,7 @@ function PlayAnyway({
  * it does. */
 function RebuildAndPlay({ target, onClick }: ButtonProps) {
   const running = useTargetRunning(target);
+
   return (
     <WhyButton why={running && `Close ${target} first`} onClick={onClick}>
       Rebuild and Play

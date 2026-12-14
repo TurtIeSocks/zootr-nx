@@ -17,8 +17,10 @@ export function ItemsGrid({ edit, bare }: ItemsGridProps) {
   const sections = useItems((s) => s.options.sections);
   const background = useItems((s) => s.options.background);
   const gap = useItems((s) => s.options.gap);
+
   // An empty column isn't drawn, so the pop out trims to what's shown.
   const columns = columnsOf(sections, TRACKER_COLUMNS);
+
   return (
     <div
       className={cn("inline-flex items-start p-3", edit && "rounded-lg")}

@@ -11,8 +11,11 @@ const MUTED_LISTED = 20;
 /** How many values are muted this session, listing them on hover. */
 export function MutedCount() {
   const muted = useLive((s) => s.muted);
+
   if (muted.length === 0) return null;
+
   const more = muted.length - MUTED_LISTED;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild tabIndex={0}>

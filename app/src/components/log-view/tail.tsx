@@ -28,11 +28,16 @@ interface TailProps {
  * A press off every line clears the selection. */
 export function Tail({ shown, next, box: given, empty, children }: TailProps) {
   const own = useRef<HTMLDivElement>(null);
+
   const box = given ?? own;
+
   const [follow, setFollow] = useState(true);
   const [seen, setSeen] = useState(0);
+
   const waiting = follow ? 0 : shown.filter((r) => r.id >= seen).length;
+
   const store = useLogStore();
+
   // The lines a range or ⌘A picks from, as drawn.
   useLayoutEffect(() => store.setState({ shown }), [store, shown]);
 

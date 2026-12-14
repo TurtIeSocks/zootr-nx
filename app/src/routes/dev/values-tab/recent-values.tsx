@@ -6,6 +6,7 @@ import { useUi } from "@/stores/ui";
 /** The names set lately, with the value set, each loaded with a click. */
 export function RecentValues() {
   const recent = useUi((s) => s.dev.recent.values);
+
   if (recent.length === 0) return null;
 
   return (

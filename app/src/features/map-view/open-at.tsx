@@ -18,6 +18,7 @@ interface OpenAtProps {
  * with the editor command. */
 export function OpenAt({ at, code = false, disk }: OpenAtProps) {
   const where = `${at.path}:${at.line}`;
+
   return (
     <span className="inline-flex max-w-full items-center gap-1 align-middle">
       <span className="truncate font-mono text-[11px] text-ink-faint">
@@ -40,6 +41,7 @@ function OpenButton({
   where: string;
 }) {
   const request = useRequest();
+
   return (
     <Button
       size="icon-sm"

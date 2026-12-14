@@ -20,6 +20,7 @@ export function ChecksTab() {
   const {
     spoiler: { spots, start },
   } = useSpoiler();
+
   // Each check's rule, worked out once a spoiler rather than a keystroke.
   const texts = useMemo(
     () =>
@@ -28,6 +29,7 @@ export function ChecksTab() {
       ),
     [spots, start],
   );
+
   return (
     <RuleTexts value={texts}>
       <div className="flex min-h-0 flex-1 flex-col">
@@ -48,6 +50,7 @@ export function ChecksTab() {
 /** The box that filters the checks. Subscribes to the query. */
 function ChecksSearch() {
   const [query, setQuery] = useUi.usePath("spoiler.query");
+
   return (
     <SearchInput
       autoFocus
@@ -62,8 +65,11 @@ function ChecksSearch() {
 /** How many of the checks the search leaves. */
 function CheckCount() {
   const { spoiler } = useSpoiler();
+
   const query = useUi((s) => s.spoiler.query);
+
   const shown = foundChecks(spoiler.spots, query);
+
   return (
     <span className="text-[13px] text-ink-muted">
       {shown.length} of {spoiler.spots.length} checks
@@ -74,7 +80,9 @@ function CheckCount() {
 /** The checks the search leaves, a row each. */
 function ChecksTable() {
   const { spoiler } = useSpoiler();
+
   const query = useUi((s) => s.spoiler.query);
+
   return (
     <DataTable
       inset={5}
@@ -108,6 +116,7 @@ interface CheckRowProps {
  * it's the picked one. */
 function CheckRow({ spot: s }: CheckRowProps) {
   const picked = useSpoiler().picked;
+
   return (
     <tr
       className={cn(
@@ -131,6 +140,7 @@ function CheckRow({ spot: s }: CheckRowProps) {
 /** A check's name, picking it. With dev tools on, hovering gives its hash. */
 function PlaceCell({ spot: s }: CheckRowProps) {
   const devTools = useDevTools();
+
   return (
     <Tip tip={devTools && `${s.holder} ${s.hash}`}>
       <td>
@@ -148,6 +158,7 @@ function PlaceCell({ spot: s }: CheckRowProps) {
 /** A check's rule in words, whole on hover. */
 function RuleCell({ spot: s }: CheckRowProps) {
   const text = use(RuleTexts).get(s.hash);
+
   return (
     <Tip tip={text}>
       <td className="max-w-80 truncate text-ink-muted">{text}</td>
@@ -158,8 +169,11 @@ function RuleCell({ spot: s }: CheckRowProps) {
 /** The checks left vanilla because they can't be reached on this seed. */
 function Impossible() {
   const { spoiler } = useSpoiler();
+
   const impossible = spoiler.spots.filter((s) => s.impossible);
+
   if (impossible.length === 0) return null;
+
   return (
     <section className="px-5 py-4 text-[13px]">
       <h3 className="mb-1 font-semibold">
@@ -177,7 +191,9 @@ function Impossible() {
 /** The checks that hold filler until logic can show a way in. */
 function Unprovable() {
   const { spoiler } = useSpoiler();
+
   if (spoiler.unprovable.length === 0) return null;
+
   return (
     <section className="px-5 py-4 text-[13px]">
       <h3 className="mb-1 font-semibold">

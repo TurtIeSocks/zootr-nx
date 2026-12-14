@@ -78,17 +78,20 @@ export function Audio() {
 function useCatalog() {
   const [tracks, setTracks] = useState<TrackView[]>([]);
   const [error, setError] = useState<string>();
+
   useEffect(() => {
     readTracks()
       .then(setTracks)
       .catch((e) => setError(String(e)));
   }, []);
+
   return { tracks, error };
 }
 
 /** Randomize, and the page's resets. */
 function Actions() {
   const store = useSaveDraft();
+
   return (
     <PaneActions
       pane="audio"
@@ -101,10 +104,14 @@ function Actions() {
 /** The tracks by pool, each pool's mode on top. */
 function Pools() {
   const { tracks, error } = useCatalog();
+
   const art = useConfig((s) => s.config.game_assets);
   const game = useConfig((s) => s.config.game);
+
   const [tab, setTab] = useState<PoolTab>("area");
+
   const player = usePlayer();
+
   const listen = art && game !== null;
   const pools: readonly ShownPool[] = tab === "voices" ? VOICE_POOLS : [tab];
 
@@ -132,6 +139,7 @@ function Pools() {
   );
 
   if (error) return <p className="text-danger text-sm">{error}</p>;
+
   return (
     <FolderTabs
       label="Music pools"

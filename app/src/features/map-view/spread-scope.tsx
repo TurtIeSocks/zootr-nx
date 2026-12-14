@@ -30,6 +30,7 @@ export function SpreadScope({
   children,
 }: SpreadScopeProps) {
   const pinSize = useUi((s) => s.mapPinSize);
+
   // Kept, because it's work over the whole level and the map redraws on a
   // poll: `fanOut` sorts and compares every pin against every other, which
   // is 7 ms at a thousand pins and 18 ms at two thousand.
@@ -46,5 +47,6 @@ export function SpreadScope({
       ),
     [shown, said, place, r, pinSize],
   );
+
   return <SpreadContext value={spread}>{children}</SpreadContext>;
 }

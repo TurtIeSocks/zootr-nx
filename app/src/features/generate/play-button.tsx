@@ -32,8 +32,11 @@ export function PlayButton({ row, label = "Play" }: PlayButtonProps) {
 function PlayTrigger({ row, label }: Required<PlayButtonProps>) {
   const click = usePlay(row, "button");
   const why = usePlayBlocked(row);
+
   const seedsBusy = useSeeds((s) => s.busy);
+
   const { busy } = useRequest();
+
   return (
     <WhyButton
       disabled={seedsBusy || busy}

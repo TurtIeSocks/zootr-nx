@@ -18,8 +18,11 @@ interface ResetSplitProps {
  * last one built for Global. */
 export function ResetSplit({ resets, words }: ResetSplitProps) {
   const { run } = useRequest();
+
   const [lead, setLead] = useUi.usePath("settings.reset");
+
   const hasSeed = useHasSeed();
+
   const the = runOf(useScope()) === null ? "the last seed" : "this seed";
   const option = (to: ResetTo, o: Omit<SplitOption, "act">): SplitOption => ({
     ...o,
@@ -47,6 +50,7 @@ export function ResetSplit({ resets, words }: ResetSplitProps) {
   // With no seed built, resetting to the seed can't act at all, so the
   // defaults lead until there's one.
   const shown: ResetTo = lead === "seed" && !hasSeed ? "defaults" : lead;
+
   return (
     <SplitButton
       variant="ghost"

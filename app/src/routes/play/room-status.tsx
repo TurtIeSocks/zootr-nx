@@ -39,6 +39,7 @@ export function RoomStatus(props: RoomStatusProps) {
 /** Why the last Connect couldn't start. Subscribes to the client's error. */
 function StartError() {
   const error = useAp((s) => s.error);
+
   return <InlineError error={error ?? undefined} />;
 }
 
@@ -47,6 +48,7 @@ function StartError() {
  * is never alone. */
 function RoomLine({ entry, onSetUp }: RoomStatusProps) {
   const slot = entry.ap_slot ?? "";
+
   const status = useAp((s) => s.status);
   // Each line the client logs reaches only what it says: these read the
   // log in the selector and answer with a primitive, so a line that
@@ -59,10 +61,12 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
     `ap.rooms.${entry.id}.server`,
     entry.ap_server ?? "",
   );
+
   const addr = server && (
     <span className="font-mono text-[12.5px] text-ink-muted">{server}</span>
   );
   const go = () => void connect(entry);
+
   // The client reaches the room through the running game.
   const playing = useLive((s) => s.status.state !== "Waiting");
 
@@ -81,6 +85,7 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
       </Strip>
     );
   }
+
   if (status === "connecting") {
     return (
       <Strip
@@ -92,6 +97,7 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
       </Strip>
     );
   }
+
   if (status === "refused") {
     return (
       <Strip dot="bad" action={<Act label="Try Again" onClick={go} />}>
@@ -101,6 +107,7 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
       </Strip>
     );
   }
+
   if (!server) {
     return (
       <Strip dot="off" action={<Act label="Set Up Room" onClick={onSetUp} />}>
@@ -111,6 +118,7 @@ function RoomLine({ entry, onSetUp }: RoomStatusProps) {
       </Strip>
     );
   }
+
   return (
     <Strip
       dot="off"
@@ -137,6 +145,7 @@ function Connecting() {
   const retrying = useAp(
     (s) => s.status === "connecting" && reconnecting(s.lines),
   );
+
   return (
     <b className="font-semibold">{retrying ? "Reconnecting" : "Connecting"}</b>
   );

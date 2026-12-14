@@ -11,7 +11,9 @@ export function useAnchor(
   hash: string | null,
 ) {
   const [anchor, setAnchor] = useState<Element | null>(null);
+
   const shown = useRef<Element | null>(null);
+
   useLayoutEffect(() => {
     const root = box.current;
     const find = (sync: boolean) => {
@@ -36,5 +38,6 @@ export function useAnchor(
     });
     return () => watch.disconnect();
   }, [box, hash]);
+
   return anchor;
 }

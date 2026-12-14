@@ -91,9 +91,11 @@ export function Palette<T extends PaletteItem>({
 }: PaletteProps<T>) {
   // The highlight starts again with each query or scope.
   const key = `${scope?.id ?? ""}\n${query}`;
+
   // By id, so a hover's handler holds still while the results change under
   // it, and the highlight follows its item.
   const [sel, setSel] = useState<{ key: string; id?: string }>({ key });
+
   const shown = shownBy(
     scope ? [scope] : groups,
     scope ? items.filter((i) => i.group === scope.id) : items,
@@ -107,8 +109,11 @@ export function Palette<T extends PaletteItem>({
       flat.findIndex((i) => i.id === id),
     );
   const at = sel.key === key ? indexOf(sel.id) : 0;
+
   const hover = useCallback((item: T) => setSel({ key, id: item.id }), [key]);
+
   const words = useMemo(() => wordsOf(query), [query]);
+
   // From the latest highlight, so presses faster than a render all count.
   const step = (by: number) =>
     setSel((s) => {

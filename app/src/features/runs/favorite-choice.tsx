@@ -23,6 +23,7 @@ export function FavoriteChoice({
   onChange,
 }: FavoriteChoiceProps) {
   const favorites = useConfig((s) => s.config.favorites);
+
   return (
     <Choice
       kind="favorite"
@@ -52,6 +53,7 @@ function FavoritePick({
 }) {
   const favorites = useConfig((s) => s.config.favorites);
   const schema = useConfig((s) => s.schema);
+
   const options = useMemo(
     () =>
       favorites.map((f) => ({
@@ -60,6 +62,7 @@ function FavoritePick({
       })),
     [schema, favorites],
   );
+
   return (
     <Pick
       label="Favorite"

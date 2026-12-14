@@ -41,7 +41,9 @@ function SwitchChip({
   icon: Icon,
 }: Omit<(typeof SWITCHES)[number], "tip">) {
   const [on] = useDev.usePath(`game.state.switches.${name}`, false);
+
   const can = useCanSend();
+
   const what = `infinite ${label.toLowerCase()}`;
 
   return (

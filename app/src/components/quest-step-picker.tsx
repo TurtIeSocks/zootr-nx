@@ -47,6 +47,7 @@ export function QuestStepPicker({
     choices: steps,
     default: null,
   };
+
   return (
     <div className="flex gap-1.5">
       <NameField

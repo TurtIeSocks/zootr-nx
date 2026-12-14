@@ -29,12 +29,16 @@ interface FlagRowProps {
  * an array once opened. */
 export function FlagRow({ row }: FlagRowProps) {
   const [open, setOpenRow] = useState(false);
+
   const array = isArray(row.kind);
+
   const reset = useRequestState();
+
   const edit = (index: number) => (value: string) =>
     stage([{ hash: row.hash, index, value }]);
   const resettable =
     row.changed && row.default !== null && row.input !== "read" && !array;
+
   return (
     <div className="flex flex-col gap-1 py-1 pr-3 pl-9 text-[13px]">
       <div className="flex items-center gap-3">
@@ -113,6 +117,7 @@ interface KindWordProps {
  * differently. */
 function KindWord({ kind }: KindWordProps) {
   const dev = useDevTools();
+
   return (
     <span className="w-24 shrink-0 text-ink-muted text-xs">
       {kindWord(kind, dev)}

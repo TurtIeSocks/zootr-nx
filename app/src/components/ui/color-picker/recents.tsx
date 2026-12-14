@@ -26,6 +26,7 @@ export function Recents({
     defaultProp: defaultHistory ?? [],
     onChange: onHistoryChange,
   });
+
   return (
     <RecentsContext value={recents}>
       <SetRecentsContext value={setRecents}>{children}</SetRecentsContext>

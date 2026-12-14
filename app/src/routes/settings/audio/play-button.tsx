@@ -18,6 +18,7 @@ export function PlayButton({ player, track }: PlayButtonProps) {
   const id = heard(draftOf(track.id, useTrackPick(track.id)), track);
   const on = id !== null && player.playing === id;
   const loading = id !== null && player.loading === id;
+
   return (
     <Tip
       tip={

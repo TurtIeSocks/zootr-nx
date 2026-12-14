@@ -7,8 +7,10 @@ import { readStone } from "@/stores/checks";
  * it. A stone read in the game says so instead: its flag stays. */
 export function ReadButton({ stone }: { stone: Stone }) {
   const reading = useRequest();
+
   if (stone.game)
     return <span className="text-ink-muted">Read in the game</span>;
+
   return (
     <Button
       size="sm"

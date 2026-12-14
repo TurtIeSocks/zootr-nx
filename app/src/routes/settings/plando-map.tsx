@@ -51,13 +51,18 @@ export function PlandoMap({ plando, options }: PlandoMapProps) {
   const loaded = useMap((s) => s.loaded);
   const state = useMap((s) => s.state);
   const error = useMap((s) => s.error);
+
   const pins = useLoad(loadPins, "pins", true);
+
   // Its hover is its own, apart from any other map's.
   const [panel] = useState(() => createPanel());
+
   useEffect(() => {
     void init();
   }, []);
+
   const failed = error ?? (pins.status === "error" ? pins.error : undefined);
+
   return (
     <LoadGate
       loaded={loaded && !!state && pins.status === "ok" && !!options}
@@ -90,6 +95,7 @@ interface DrawnProps {
 function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
   const panel = usePanelStore();
   const box = useRef<HTMLDivElement>(null);
+
   const rows = useMemo(
     () => plandoRows(spots, options, plando),
     [spots, options, plando],
@@ -106,18 +112,23 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     }),
     [base, pinned, listed],
   );
+
   const onMap = new Set(state.pins.flatMap((p) => [p.hash, ...(p.also ?? [])]));
   const off = options.checks.filter((c) => !onMap.has(c.hash)).length;
   const checkOf = (hash: string | null) =>
     options.checks.find((c) => c.hash === hash);
+
   const store = useSaveDraft();
+
   const [stamp, setStamp] = useState<string | null>(null);
+
   useEffect(() => {
     if (!stamp) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setStamp(null);
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [stamp]);
+
   // Holding an item, a click pins it there, or frees a check that has it
   // already. A check the settings don't deal still opens its card.
   const pick = (r: Row) => {
@@ -127,6 +138,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     const hash = check.hash;
     void store(plando[hash] === stamp ? unplace(hash) : place(hash, stamp));
   };
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-7 items-center gap-2">
@@ -171,8 +183,10 @@ interface PlandoViewProps {
  * pick marked. Subscribes to that level and that pick. */
 function PlandoView({ base, state, rows, onPick }: PlandoViewProps) {
   const [kept, setLevel] = useUi.usePath("plando.level");
+
   const picked = usePanel((s) => s.own);
   const { hoverRow } = usePanelStore().getState();
+
   return (
     <MapView
       state={state}
@@ -194,6 +208,7 @@ function PlandoView({ base, state, rows, onPick }: PlandoViewProps) {
  * Subscribes to whether the drawer is open. */
 function ItemsToggle({ onClose }: { onClose: () => void }) {
   const [drawer, setDrawer] = useUi.usePath("plando.drawer");
+
   return (
     <GhostButton
       aria-pressed={drawer}
@@ -216,6 +231,8 @@ function ItemsToggle({ onClose }: { onClose: () => void }) {
  * it is. */
 function DrawerSlot(props: ComponentProps<typeof PlandoDrawer>) {
   const drawer = useUi((s) => s.plando.drawer);
+
   if (!drawer) return null;
+
   return <PlandoDrawer {...props} />;
 }

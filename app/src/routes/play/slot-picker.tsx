@@ -31,8 +31,10 @@ const reload = () => Promise.all([loadRuns(), loadChecks(), loadItems()]);
  * for the page's progress, Checks and items, until the page closes. */
 export function SlotPicker({ row }: { row: RunRow }) {
   const id = row.run.id;
+
   const [read, setRead] = useState<RunSlots>();
   const [view, setView] = useState<number | null>(null);
+
   // A new row (a quit, a view, a restore) reads the slots again.
   useEffect(() => {
     let live = true;
@@ -50,9 +52,12 @@ export function SlotPicker({ row }: { row: RunRow }) {
     },
     [id],
   );
+
   const latest = read?.slots.find((s) => s.slot === read.latest);
   const shown = read?.slots.find((s) => s.slot === read.shown);
+
   if (!read || !latest || !shown) return null;
+
   const viewing = shown.slot !== latest.slot;
   const earlier = read.slots
     .filter((s) => s.slot !== latest.slot)
@@ -65,6 +70,7 @@ export function SlotPicker({ row }: { row: RunRow }) {
       .then(reload)
       .catch((e) => toast.error(message(e)));
   };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

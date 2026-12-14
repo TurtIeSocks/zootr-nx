@@ -21,12 +21,16 @@ import { useUpdate } from "@/stores/update";
 export function SlotCard({ row }: { row: RunRow }) {
   const file = row.run.kind.type === "ap" ? row.run.kind.file : "";
   const slot = row.seed?.ap_slot;
+
   const busy = useSeeds((s) => s.busy);
+
   const why = busy ? "A seed is already being made" : "";
+
   const [error, setError] = useState<string>();
   const [apworldError, setApworldError] = useState<string>();
   // A drop turned away shows its reason while it still holds.
   const [refused, setRefused] = useState(false);
+
   if (refused && !why) setRefused(false);
   const open = (path: string) => {
     setRefused(!!why);
@@ -42,6 +46,7 @@ export function SlotCard({ row }: { row: RunRow }) {
     });
     if (path) open(path);
   };
+
   return (
     <section className="rounded-lg border border-line bg-surface shadow-xs">
       <CardHeader
@@ -115,6 +120,7 @@ interface DropZoneProps {
  * The drop's listener is set up once: it calls the latest `onDrop`. */
 function DropZone({ onDrop, children }: DropZoneProps) {
   const over = useApznxDrop(onDrop);
+
   return (
     <div
       data-over={over}
@@ -134,7 +140,9 @@ function SaveApworld({
   onError: (error: string | undefined) => void;
 }) {
   const version = useUpdate((s) => s.current);
+
   const [bundled, setBundled] = useState(false);
+
   useEffect(() => {
     commands
       .apworldBundled()
@@ -142,7 +150,9 @@ function SaveApworld({
         console.debug("Couldn't ask for the apworld", e),
       );
   }, []);
+
   const { copied, flash } = useCopied();
+
   const saved = !!copied;
   const name = version ? `znx.apworld ${version}` : "znx.apworld";
 
@@ -165,6 +175,7 @@ function SaveApworld({
       onError(message(e));
     }
   };
+
   return (
     <TipButton
       label={saved ? "Saved" : "Save apworld"}

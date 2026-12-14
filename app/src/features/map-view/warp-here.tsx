@@ -10,7 +10,9 @@ import { call } from "@/lib/api";
 export function WarpHere({ hash }: { hash: string }) {
   const pinned = usePanel((s) => s.dev.on && s.dev.pinned.has(hash));
   const warping = usePanel((s) => s.dev.warping);
+
   if (!pinned || !warping) return null;
+
   return (
     <div className="mt-2">
       <div className="flex items-center gap-2">

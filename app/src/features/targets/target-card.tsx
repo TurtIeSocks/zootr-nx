@@ -54,18 +54,24 @@ export function TargetCard({ cardKey }: TargetCardProps) {
   const findings = useCardFindings(cardKey);
   const saved = useCardSaved(cardKey);
   const devTools = useDevTools();
+
   const advanced = shown(ADVANCED_FIELDS, devTools);
+
   const { run } = useRequest();
+
   const name = typed.trim();
   const title = typed || "New Target";
+
   const appGone = useSeeds(
     (s) => s.status.targets.find((t) => t.name === name)?.app === false,
   );
   const dirGone = useSeeds(
     (s) => s.status.targets.find((t) => t.name === name)?.mod_dir === false,
   );
+
   // Read once, so clearing the fields doesn't close the section on them.
   const [advancedOpen] = useState(() => cardFills(cardKey, advanced));
+
   const check = () =>
     run(async () =>
       checkCard(cardKey, await call(commands.checkTarget(cardTarget(cardKey)))),
@@ -157,6 +163,7 @@ interface CardFieldProps {
  * this field and no other. */
 function CardField({ cardKey, field, warn }: CardFieldProps) {
   const value = useCardField(cardKey, field.key);
+
   return (
     <TargetField
       id={`${cardKey}-${field.key}`}
@@ -176,6 +183,7 @@ function CopyButton({ cardKey }: TargetCardProps) {
   const saved = useCardSaved(cardKey);
   const { run } = useRequest();
   const { copied, flash } = useCopied();
+
   const name = typed.trim();
   const copy = () =>
     run(async () => {
@@ -184,6 +192,7 @@ function CopyButton({ cardKey }: TargetCardProps) {
       );
       flash("target");
     });
+
   return (
     <TipButton
       label={`Copy ${typed || "New Target"}`}

@@ -22,6 +22,7 @@ export function RuleLineView({
   children,
 }: RuleLineViewProps) {
   const tags = [line.yours ? "yours" : "derived", line.guess && "guess"];
+
   return (
     <li
       className={cn("mt-1", struck && "text-ink-faint line-through")}

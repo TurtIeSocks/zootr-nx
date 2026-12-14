@@ -24,6 +24,7 @@ interface ContinueCardProps {
 export function ContinueCard({ row }: ContinueCardProps) {
   const { run, seed } = row;
   const at = lastPlayed(run.played ?? run.started ?? run.created);
+
   return (
     <RequestProvider>
       <section
@@ -59,7 +60,9 @@ export function ContinueCard({ row }: ContinueCardProps) {
 function ContinueRing({ row }: { row: RunRow }) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
+
   if (found === undefined || total === undefined) return null;
+
   return <ProgressRing found={found} total={total} percent />;
 }
 
@@ -69,12 +72,14 @@ function ContinueMeta({ row, at }: { row: RunRow; at: string }) {
   const found = useRunFound(row);
   const total = useRunTotal(row);
   const played = useRunPlayed(row);
+
   const meta = [
     found !== undefined && total !== undefined
       ? `${outOf(found, total)} checks`
       : undefined,
     played === undefined ? `Last played ${at}` : `${playedFor(played)} played`,
   ].filter((m) => m !== undefined);
+
   return meta.map((m, i) => (
     <span key={m} className="flex items-center gap-2">
       {i > 0 && <span aria-hidden>·</span>}

@@ -27,7 +27,9 @@ export function Choice({
   children,
 }: ChoiceProps) {
   const id = useId();
+
   const open = kind === picked;
+
   return (
     <div
       data-open={open}

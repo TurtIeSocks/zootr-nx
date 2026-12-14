@@ -23,8 +23,10 @@ export function PlandoCard({
   ...card
 }: PlandoCardProps) {
   if (!check) return null;
+
   const actor = plando[check.hash];
   const name = options.items.find((i) => i.actor === actor)?.name ?? actor;
+
   return (
     <MapCard
       {...card}

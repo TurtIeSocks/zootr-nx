@@ -30,9 +30,12 @@ export function ChangeSeedDialog({
   onClose,
 }: ChangeSeedDialogProps) {
   const running = useTargetRunning(row.run.target);
+
   const [pick, setPick] = useState<"random" | "given">("random");
   const [text, setText] = useState("");
+
   const started = row.state === "started";
+
   return (
     <BasicDialog
       open={open}
@@ -81,6 +84,7 @@ function Pick({
   children: string;
 }) {
   const id = useId();
+
   return (
     <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5">
       <RadioGroup.Item
@@ -99,6 +103,7 @@ function Pick({
  * snapshot is kept, and how long it has been played. */
 function WipeWarning({ row }: { row: RunRow }) {
   const played = useRunPlayed(row);
+
   return (
     <Callout tone="gold" icon={TriangleAlert}>
       <b className="font-semibold">
@@ -122,8 +127,11 @@ interface ChangeButtonProps {
  * game runs or the seed asked for can't be built. Subscribes to those. */
 function ChangeButton({ row, text, onChange }: ChangeButtonProps) {
   const ready = useSeedReady(text ?? "");
+
   const busy = useSeeds((s) => s.busy);
+
   const running = useTargetRunning(row.run.target);
+
   return (
     <Button
       variant={row.state === "started" ? "destructive" : "default"}

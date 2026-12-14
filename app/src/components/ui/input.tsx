@@ -66,9 +66,11 @@ function Input({
       {...props}
     />
   );
+
   if (!clears && !icon) return field;
 
   const filled = props.value === undefined ? typed : String(props.value) !== "";
+
   return (
     <div className={cn("relative w-full min-w-0", boxClassName)}>
       {icon && (

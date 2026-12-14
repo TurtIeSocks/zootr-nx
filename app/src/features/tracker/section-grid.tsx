@@ -30,6 +30,7 @@ export function SectionGrid({
   children,
 }: SectionGridProps) {
   const rows = cells.some(({ cell }) => cell.row);
+
   return (
     <>
       {heading && (

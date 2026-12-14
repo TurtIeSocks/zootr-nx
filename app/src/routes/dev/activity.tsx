@@ -51,6 +51,7 @@ export function Activity() {
 /** An entry's icon: its kind's, or an alert when it failed. */
 function EntryIcon({ entry }: { entry: Entry }) {
   const Icon = entry.ok ? ICONS[entry.kind] : CircleAlert;
+
   return <Icon aria-hidden className="size-4 shrink-0" />;
 }
 

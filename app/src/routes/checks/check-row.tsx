@@ -38,7 +38,9 @@ export const CheckRow = memo(function CheckRow({
   ...tr
 }: RowProps & TrProps) {
   const done = isDone(row);
+
   const picked = useChecks((s) => s.picked === row.spot.hash);
+
   return (
     <RequestProvider>
       <tr
@@ -92,6 +94,7 @@ export const CheckRow = memo(function CheckRow({
  * tools are on. Subscribes to the dev tools switch. */
 function NameCell({ row }: RowProps) {
   const devTools = useDevTools();
+
   return (
     <Tip tip={devTools && `${row.spot.holder} ${row.spot.hash}`}>
       <td
@@ -116,6 +119,7 @@ function NameCell({ row }: RowProps) {
  * picked. Subscribes to whether it is the picked one. */
 function NameButton({ row }: RowProps) {
   const picked = useChecks((s) => s.picked === row.spot.hash);
+
   return (
     <button
       type="button"
@@ -131,7 +135,9 @@ function NameButton({ row }: RowProps) {
 /** How far the check is from Link, while Nearest sorts the list. */
 function NearBadge({ hash }: { hash: string }) {
   const near = useNearby((s) => s.nearby?.checks[hash]);
+
   if (!near) return null;
+
   return (
     <span className="text-ink-faint text-xs tabular-nums">
       {nearText(near)}
@@ -144,8 +150,11 @@ function NearBadge({ hash }: { hash: string }) {
  * request. */
 function GotToggle({ row }: RowProps) {
   const marking = useRequest();
+
   if (row.checked && row.by !== "Hand") return <StatusIcon row={row} />;
+
   const got = row.mark?.kind === "Got";
+
   return (
     <Tip tip={got ? "Clear got by hand" : "Got it"}>
       <button
@@ -166,7 +175,9 @@ function GotToggle({ row }: RowProps) {
 /** "hidden" until the game reports it, or "untracked" when it never will. */
 function Unseen({ row }: RowProps) {
   const unseen = "text-ink-faint italic";
+
   if (row.tracked) return <span className={unseen}>hidden</span>;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild tabIndex={0}>

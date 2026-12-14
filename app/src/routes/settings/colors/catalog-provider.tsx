@@ -7,8 +7,10 @@ import { CatalogContext } from "@/routes/settings/colors/catalog-context";
  * under it. Subscribes to what the read is keyed on. */
 export function CatalogProvider({ children }: PropsWithChildren) {
   const key = usePaletteKey();
+
   const [palettes, setPalettes] = useState(() => kept.get(key));
   const [error, setError] = useState<string>();
+
   useEffect(() => {
     const read = kept.get(key);
     setPalettes(read);
@@ -21,6 +23,7 @@ export function CatalogProvider({ children }: PropsWithChildren) {
       live = false;
     };
   }, [key]);
+
   return (
     <CatalogContext
       value={{ palettes: palettes ?? [], loading: !palettes && !error, error }}

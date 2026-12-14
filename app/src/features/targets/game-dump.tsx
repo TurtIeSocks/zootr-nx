@@ -10,6 +10,7 @@ import { useNoDump } from "@/stores/seeds";
  * saved path, it starts again on each save. */
 export function GameDump() {
   const saved = useConfig((s) => s.config.game);
+
   return (
     <SavedPath
       field={APP_FIELDS.game}
@@ -28,9 +29,13 @@ export function GameDump() {
  * it isn't once one was saved. */
 function Ready() {
   const saved = useConfig((s) => s.config.game !== null);
+
   const why = useNoDump();
+
   if (!saved) return null;
+
   if (why) return <InlineError error={why} />;
+
   return (
     <p className="flex items-center gap-1 text-primary-ink text-xs">
       <Check className="size-3.5" /> Ready, with the 1.1.1 update

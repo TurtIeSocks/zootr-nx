@@ -20,8 +20,11 @@ import { useUi } from "@/stores/ui";
  * related to the pick glow. */
 export function SpheresTab() {
   const { spoiler } = useSpoiler();
+
   const heroOnly = useUi((s) => s.spoiler.heroOnly);
+
   const glows = useGlows();
+
   return (
     <GlowContext value={glows}>
       <div className="flex min-h-full gap-3 px-5 py-4">
@@ -50,7 +53,9 @@ export function SpheresTab() {
  * settings its rules read. Seeds from before it was kept show none. */
 function StartColumn() {
   const { start } = useSpoiler().spoiler;
+
   if (start.items.length === 0 && start.settings.length === 0) return null;
+
   return (
     <section className="w-52 shrink-0">
       <h3 className="mb-2 font-semibold text-[13px]">Start</h3>
@@ -79,13 +84,16 @@ interface CardViewProps {
 /** A source as a dashed note, or a check as a card that picks it. */
 function CardView({ card }: CardViewProps) {
   const glow = useGlow(card.kind === "check" ? card.spot.hash : undefined);
+
   if (card.kind === "source")
     return (
       <div className={cn(CARD, "border-line border-dashed text-ink-muted")}>
         {card.name}
       </div>
     );
+
   const s = card.spot;
+
   return (
     <PickButton
       hash={s.hash}
@@ -119,9 +127,11 @@ interface StartCardProps {
 function StartCard({ held: h }: StartCardProps) {
   const { spoiler } = useSpoiler();
   const glow = useGlow(h.item);
+
   const from = (h.from ?? []).flatMap(
     (hash) => spoiler.spots.find((s) => s.hash === hash) ?? [],
   );
+
   return (
     <li data-glow={glow} className={cn(CARD, "border-line")}>
       <span className="flex items-center gap-1.5">
@@ -171,6 +181,7 @@ const CARD =
  * needs and unlocks shows as needed. */
 function useGlows(): Map<string, Glow> {
   const { spoiler, picked } = useSpoiler();
+
   return useMemo(() => {
     const { spots, start } = spoiler;
     const spot = spots.find((s) => s.hash === picked);

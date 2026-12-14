@@ -23,6 +23,7 @@ export function DrawerWindow() {
   const [card, setCard] = useState<DrawerCard | null>(null);
   // The last card stays drawn while it slides away.
   const [last, setLast] = useState<string | null>(null);
+
   const stones = useChecks((s) => s.stones);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function DrawerWindow() {
   }, []);
 
   const open = !!card?.hash;
+
   useEffect(() => {
     if (card?.hash) setLast(card.hash);
   }, [card?.hash]);
@@ -47,6 +49,7 @@ export function DrawerWindow() {
 
   // The window fits the card, which the app keeps to the minimap's height.
   const measured = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const box = measured.current;
     if (!box || typeof ResizeObserver === "undefined") return;
@@ -67,6 +70,7 @@ export function DrawerWindow() {
   // Level with the minimap's bottom (end), or its top.
   const low = card?.align !== "start";
   const room = card?.room ? `${card.room - 2 * PAD}px` : "100%";
+
   return (
     <div
       className={cn(
@@ -112,5 +116,6 @@ function LastCheckCard({
   onClose: () => void;
 }) {
   const row = useChecks((s) => s.rows.find((r) => r.spot.hash === hash));
+
   return <CheckCard row={row} anchor={null} pinned onClose={onClose} />;
 }

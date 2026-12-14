@@ -36,6 +36,7 @@ export function CheckPins({
   /** Each pin's twins as last drawn, so a pin whose twins didn't change gets
    * the same array and its memo holds. */
   const kept = useRef(new Map<string, Row[]>());
+
   return shown.map((p) => {
     // The check still open stands for the pin; its twins ride along.
     const at = rowsAt(p, byHash);
@@ -74,5 +75,6 @@ const SizedPin = memo(function SizedPin({
   ...pin
 }: React.ComponentProps<typeof CheckPin>) {
   const size = useUi((s) => s.mapPinSize);
+
   return <CheckPin {...pin} r={r * size} />;
 });

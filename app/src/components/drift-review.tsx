@@ -32,6 +32,7 @@ interface DriftReviewProps {
  * from: Review, on the drift bar and on Play's pill. */
 export function DriftReview({ children, side, drift }: DriftReviewProps) {
   const [open, setOpen] = useState(false);
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
@@ -46,6 +47,7 @@ export function DriftReview({ children, side, drift }: DriftReviewProps) {
  * own. */
 function useReviewed(drift?: DriftView) {
   const own = useScopeDrift();
+
   return drift ?? own;
 }
 
@@ -73,6 +75,7 @@ function ReviewBody({
 /** Says what the drift is measured from. Subscribes to the drift. */
 function ReviewTitle({ drift }: { drift?: DriftView }) {
   const { base, from: words } = useReviewed(drift);
+
   return (
     <p className="type-overline pb-1">
       Changed {driftSince(words)} {(base && nameOf(base)) || words}
@@ -83,6 +86,7 @@ function ReviewTitle({ drift }: { drift?: DriftView }) {
 /** Lists what differs. Subscribes to the drift. */
 function ReviewChanges({ drift }: { drift?: DriftView }) {
   const { changes, panes } = useReviewed(drift);
+
   return <ChangeList changes={changes} panes={panes} />;
 }
 
@@ -97,6 +101,7 @@ function RestoreButton({
 }) {
   const { base, from: words } = useReviewed(drift);
   const scope = useScope();
+
   return (
     <GhostButton
       onClick={() => {

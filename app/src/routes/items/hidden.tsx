@@ -6,7 +6,9 @@ import { setSections, useItems } from "@/stores/items";
 /** A Show button for each hidden section. */
 export function Hidden() {
   const hidden = useItems((s) => s.hidden);
+
   if (hidden.length === 0) return null;
+
   return (
     <div className="mt-1 flex flex-wrap gap-1.5">
       {hidden.map((s) => (

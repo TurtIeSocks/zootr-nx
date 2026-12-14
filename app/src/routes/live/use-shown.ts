@@ -9,6 +9,8 @@ export function useShown() {
   const grep = useUi((s) => s.live.grep);
   const folding = useUi((s) => s.live.fold);
   const hidden = useUi((s) => s.live.hiddenKinds);
+
   const shown = visible(items, quiet, grep, hidden);
+
   return folding ? fold(shown) : shown;
 }

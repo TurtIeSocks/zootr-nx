@@ -10,9 +10,13 @@ import { useSpoiler } from "@/routes/spoiler/spoiler-context";
  * and check that gives it. Nothing while no check is picked. */
 export function Detail() {
   const { spoiler, picked } = useSpoiler();
+
   const spot = spoiler.spots.find((s) => s.hash === picked);
+
   if (!spot) return null;
+
   const parts = ruleInWords(spot, spoiler.spots, spoiler.start.items);
+
   return (
     <section
       aria-label="Check detail"

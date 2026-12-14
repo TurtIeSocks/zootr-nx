@@ -6,6 +6,7 @@ import type { RunFieldProps } from "@/features/runs/run-field-props";
 /** The description. */
 export function NoteField({ draft, onChange }: RunFieldProps) {
   const id = useId();
+
   return (
     <Field id={id} label="Description">
       <Textarea

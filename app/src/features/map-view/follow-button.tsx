@@ -36,6 +36,7 @@ const LOOKS = {
 function useLost() {
   const start = usePanel((s) => s.mode);
   const mode = useMode(start);
+
   return usePanel((s) => s.here === null) && mode !== "off";
 }
 
@@ -58,12 +59,14 @@ function FollowTrigger(props: ComponentProps<typeof Button>) {
   const start = usePanel((s) => s.mode);
   const mode = useMode(start);
   const lost = useLost();
+
   const look = LOOKS[mode];
   const Icon = lost ? LocateOff : look.Icon;
   const press = () => {
     const { state, here } = store.getState();
     step(start, { type: "button", level: here ? levelOf(state, here) : null });
   };
+
   return (
     <Button
       size="icon-sm"
@@ -88,6 +91,7 @@ function FollowTip() {
   const start = usePanel((s) => s.mode);
   const mode = useMode(start);
   const lost = useLost();
+
   return (
     <TooltipContent side="left">
       {lost ? "No game running" : LOOKS[mode].tip}

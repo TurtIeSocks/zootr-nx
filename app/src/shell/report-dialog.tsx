@@ -41,6 +41,7 @@ async function issueOnly() {
 /** The Report a bug dialog. Mount it once per window. */
 export function ReportDialog() {
   const open = useReport((s) => s.open);
+
   return (
     <BasicDialog
       open={open}

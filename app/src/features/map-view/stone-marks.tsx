@@ -28,6 +28,7 @@ export function StoneMarks({
   onHoverStone,
 }: StoneMarksProps) {
   const spread = useSpread();
+
   return said.map((p) => {
     const stone = stones.find((s) => s.name === p.name);
     if (!stone) return null;

@@ -20,8 +20,11 @@ const RANDOMIZE_TIP =
  * inside a request. Subscribes to whether there is a roll to undo. */
 export function RandomizeButton() {
   const scope = runOf(useScope());
+
   useLoadDraft(scope);
+
   const back = useRollUndo((s) => s.back && s.snapshot?.run === scope);
+
   return (
     <>
       <Roll />
@@ -34,7 +37,9 @@ export function RandomizeButton() {
  * generating. */
 function Roll() {
   const { busy, run } = useRequest();
+
   const generating = useSeeds((s) => s.generating);
+
   const scope = runOf(useScope());
   const roll = () =>
     run(async () => {
@@ -57,6 +62,7 @@ function Roll() {
         after: patched(before, patch),
       });
     });
+
   return (
     <Tip tip={RANDOMIZE_TIP}>
       <Button variant="ghost" disabled={busy || generating} onClick={roll}>
@@ -71,7 +77,9 @@ function Roll() {
  * and to whether a seed is generating. */
 function Undo() {
   const { busy, run } = useRequest();
+
   const generating = useSeeds((s) => s.generating);
+
   const scope = runOf(useScope());
   const undo = () =>
     run(async () => {
@@ -84,6 +92,7 @@ function Undo() {
       dropRoll();
       await changeDraft(last.before);
     });
+
   return (
     <Button variant="ghost" disabled={busy || generating} onClick={undo}>
       <Undo2 />

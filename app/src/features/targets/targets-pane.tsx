@@ -27,6 +27,7 @@ import { RequestProvider } from "@/lib/request-provider";
  * and why Save refused go when the page does. */
 export function TargetsPane() {
   useEffect(() => leaveTargets, []);
+
   return (
     <RequestProvider inline>
       <TargetsForm />
@@ -39,6 +40,7 @@ export function TargetsPane() {
  * only which cards there are: each draws its own fields. */
 function TargetsForm() {
   const keys = useCardKeys();
+
   return (
     <>
       <PageHeader
@@ -67,6 +69,7 @@ function TargetsForm() {
 /** What the last save changed on its own. */
 function SaveNotes() {
   const notes = useSaveNotes();
+
   return notes.map((note) => (
     <Callout key={note} tone="info" icon={FolderInput}>
       {note}
@@ -80,7 +83,9 @@ function TargetsBar() {
   const edited = useTargetsEdited();
   const invalid = useInvalid();
   const { busy, error, run } = useRequest();
+
   if (!edited) return null;
+
   return (
     <UnsavedBar
       message="Unsaved changes to targets"

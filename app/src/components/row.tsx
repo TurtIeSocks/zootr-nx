@@ -41,6 +41,7 @@ export interface ApBadgeProps {
  * saying why. */
 export function ApBadge({ mark }: ApBadgeProps) {
   if (!mark) return null;
+
   return (
     <Tip focusable tip={mark.why}>
       <Badge variant="ap">{mark.label}</Badge>
@@ -85,6 +86,7 @@ export function Row({
   children,
 }: RowProps) {
   const [isUntested, text] = untested(description);
+
   return (
     <div
       data-reveal

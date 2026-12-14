@@ -8,6 +8,7 @@ import { type DraftChange, saveDraft } from "@/stores/draft";
 export function useSaveDraft() {
   const { run } = useRequest();
   const scope = useScope();
+
   return (change: DraftChange) => run(() => saveDraft(change, scope));
 }
 
@@ -17,6 +18,7 @@ export function useSaveDraft() {
  * is worked out from the draft the one before left. A failure is a toast. */
 export function useSaveNow() {
   const scope = useScope();
+
   return (change: DraftChange) => {
     saveDraft(change, scope).catch((e) => toast.error(e));
   };

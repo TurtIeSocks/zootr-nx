@@ -23,5 +23,6 @@ export function targetNames(
 export function useTargetNames() {
   const targets = useConfig((s) => s.config.targets);
   const picked = useConfig((s) => s.config.picked);
+
   return useMemo(() => targetNames(targets, picked), [targets, picked]);
 }

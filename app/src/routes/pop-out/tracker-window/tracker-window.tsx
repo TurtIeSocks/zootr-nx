@@ -9,6 +9,7 @@ import { init, useItems } from "@/stores/items";
  * window follows the grid's size. */
 export function TrackerWindow() {
   const ready = useItems((s) => s.loaded);
+
   const onBody = useWindowBackground();
   const grid = useRef<HTMLDivElement>(null);
 
@@ -37,6 +38,7 @@ export function TrackerWindow() {
   }, [ready]);
 
   if (!ready) return null;
+
   return (
     <div ref={grid} className="inline-block">
       <ItemsGrid bare={onBody} />

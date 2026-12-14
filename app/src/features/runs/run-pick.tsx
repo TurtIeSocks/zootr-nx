@@ -19,9 +19,12 @@ export function RunPick({
   onChange: (id: string) => void;
 }) {
   const rows = useRuns((s) => s.rows);
+
   const devTools = useDevTools();
+
   const schema = useConfig((s) => s.schema);
   const drafts = useRunDrafts((s) => s.drafts);
+
   const options = useMemo(
     () =>
       listed(rows, devTools).map((r) => ({
@@ -30,6 +33,7 @@ export function RunPick({
       })),
     [schema, rows, devTools, drafts],
   );
+
   return (
     <Pick
       label="Playthrough"

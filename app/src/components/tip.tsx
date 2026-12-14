@@ -31,6 +31,7 @@ export interface TipProps {
  * disabled), never its own label again. */
 export function Tip({ tip, focusable, wrap, wide, children }: TipProps) {
   if (tip == null || tip === false || tip === "") return children;
+
   return (
     <Tooltip delayDuration={TIP_MS}>
       <TooltipTrigger asChild tabIndex={focusable ? 0 : undefined}>
@@ -55,11 +56,14 @@ interface CutTextProps {
  * shown whole on hover only then. */
 export function CutText({ text, className }: CutTextProps) {
   const ref = useRef<HTMLSpanElement>(null);
+
   const [open, setOpen] = useState(false);
+
   const cut = () => {
     const el = ref.current;
     return el !== null && el.scrollWidth > el.clientWidth;
   };
+
   return (
     <Tooltip
       delayDuration={TIP_MS}

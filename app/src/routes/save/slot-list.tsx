@@ -32,16 +32,20 @@ interface Asking {
  * pending asks first. */
 export function SlotList({ rows }: SlotListProps) {
   const slot = useUi((s) => s.save.slot);
+
   const pending = usePendingCount();
+
   // What was asked outlives the dialog's closing, so it reads the same
   // while it fades out.
   const [asking, setAsking] = useState<Asking>();
   const [open, setOpen] = useState(false);
+
   if (rows.length === 0) {
     return (
       <p className="text-ink-muted text-xs">No saves in the save folder yet</p>
     );
   }
+
   const pick = (row: SlotRow) => {
     if (row.slot === slot || pending === 0)
       return pickSlot(row.slot, row.stamp);
@@ -49,6 +53,7 @@ export function SlotList({ rows }: SlotListProps) {
     setOpen(true);
   };
   const continues = rows.find((r) => r.continues);
+
   return (
     <>
       <div role="radiogroup" aria-label="Slot" className="flex flex-col gap-1">
@@ -103,6 +108,7 @@ interface SlotButtonProps {
 function SlotButton({ row, picked, onPick }: SlotButtonProps) {
   const { said, details } = errorParts(row.error ?? "");
   const words = <span className="text-danger-ink">{said}</span>;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: a row of facts, not a bare radio
     <button

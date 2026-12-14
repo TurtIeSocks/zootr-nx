@@ -15,5 +15,6 @@ export const SeenContext = createContext<Seen>({ other: false, from: 0 });
 /** Whether row `id` is new since you last looked. */
 export function useFresh(id: number) {
   const { other, from } = use(SeenContext);
+
   return other || id >= from;
 }

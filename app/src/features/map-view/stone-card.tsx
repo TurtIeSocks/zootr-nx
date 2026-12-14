@@ -13,6 +13,7 @@ interface StoneCardProps extends MapCardProps {
  * hint and "Mark unread", or "Read in the game". */
 export function StoneCard({ stone, ...card }: StoneCardProps) {
   if (!stone) return null;
+
   return (
     <MapCard
       {...card}

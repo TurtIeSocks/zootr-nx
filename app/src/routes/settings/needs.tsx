@@ -15,6 +15,7 @@ interface NeedsProps {
 /** What a setting that does nothing yet waits on, under it. */
 export function Needs({ needs }: NeedsProps) {
   const alone = needs.length === 1;
+
   return (
     <Hint icon={Lock}>
       {!alone && "Needs one of: "}
@@ -39,8 +40,11 @@ const pickLabel = (def: SettingDef, id: string) =>
  * starting inventory's: "Other holding word". */
 function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
   const needed = useConfig((s) => s.schema.find((d) => d.id === needs.id));
+
   if (!needed) return null;
+
   const link = <SettingLink def={needed} />;
+
   if (needs.holds !== null) {
     return (
       <>
@@ -49,9 +53,11 @@ function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
       </>
     );
   }
+
   // A switch's base pick is it off: what it needs is it on.
   const base =
     needed.kind.type === "choice" && isSwitch(needed) && needed.kind.off;
+
   if (needs.not !== null && needs.not !== base) {
     const pick = pickLabel(needed, needs.not);
     return alone ? (
@@ -64,5 +70,6 @@ function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
       </>
     );
   }
+
   return alone ? <>Needs {link} on first</> : <>{link} on</>;
 }

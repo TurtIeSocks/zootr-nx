@@ -9,7 +9,9 @@ import { RequestProvider } from "@/lib/request-provider";
  * breaks and why, with the map on the last logic that loaded. */
 export function LogicBanner({ className }: { className?: string }) {
   const error = usePanel((s) => (s.dev.on ? s.dev.logic?.error : null));
+
   if (!error) return null;
+
   return (
     <div className={className}>
       <Callout tone="danger" icon={FileWarning}>
@@ -31,6 +33,7 @@ export function LogicBanner({ className }: { className?: string }) {
  * checkout's on disk. It subscribes to whether it is. */
 function ErrorAt({ at }: { at: At }) {
   const disk = usePanel((s) => s.dev.logic?.disk ?? false);
+
   return (
     <RequestProvider>
       <OpenAt at={at} disk={disk} />

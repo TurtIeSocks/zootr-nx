@@ -11,5 +11,6 @@ export const GlowContext = createContext<Map<string, Glow>>(new Map());
 /** How the card with `key` relates to the pick, if it does. */
 export function useGlow(key?: string): Glow | undefined {
   const glows = use(GlowContext);
+
   return key === undefined ? undefined : glows.get(key);
 }

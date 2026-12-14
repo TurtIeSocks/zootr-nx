@@ -24,10 +24,14 @@ export function RoomWarps({ area, age }: RoomWarpsProps) {
   const warping = usePanel((s) => s.dev.warping);
   const parts = usePanel((s) => s.dev.parts);
   const shortcuts = usePanel((s) => s.dev.shortcuts);
+
   if (!on || !warping || !parts) return null;
+
   const mine = partsOf(parts, area, age);
   const quick = shortcutsOf(shortcuts, area);
+
   if (mine.length === 0 && quick.length === 0) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

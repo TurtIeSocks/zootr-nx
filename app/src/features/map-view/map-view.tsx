@@ -98,20 +98,29 @@ export function MapView({
   clock,
 }: MapViewProps) {
   const frame = useMemo(() => frameOf(state, level), [state, level]);
+
   const zoomBy = useRef<((k: number) => void) | null>(null);
+
   const [missing, setMissing] = useState<string[]>([]);
+
   const background = useUi((s) => s.mapBackground);
+
   const area = areaOf(state, level);
   const { age } = level;
+
   const back = useMemo(
     () => (area ? () => onLevel({ ...WORLD, age }) : undefined),
     [area, age, onLevel],
   );
+
   useBack(back);
+
   const unseen = !!area && !!hidden?.has(area.name);
   const pictures = unseen ? [] : picturesOf(state, level);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new level tries its pictures afresh
   useEffect(() => setMissing([]), [level]);
+
   const note = !frame
     ? "No map art for this area"
     : unseen && area
@@ -121,6 +130,7 @@ export function MapView({
         : missing.length > 0 && missing.length === pictures.length
           ? "No map art"
           : null;
+
   return (
     <div
       className="relative min-h-0 flex-1 overflow-hidden"
@@ -226,7 +236,9 @@ export function MapView({
  * no game to read. Only this re-renders as it ticks. */
 function Clock() {
   const clock = useClock();
+
   if (!clock) return null;
+
   return (
     <span
       className={cn(

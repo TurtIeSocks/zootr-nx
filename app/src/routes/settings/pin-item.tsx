@@ -17,12 +17,16 @@ interface PinItemProps {
 /** The item picker for one check, Pin, and Unpin once pinned. */
 export function PinItem({ check, current, options }: PinItemProps) {
   const store = useSaveDraft();
+
   const [item, setItem] = useState(current ?? "");
+
   const items = useMemo(() => itemLabels(options.items), [options]);
+
   const actor = items.get(item.trim())?.actor;
   const pin = () => {
     if (actor) void store(place(check.hash, actor));
   };
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-2">
@@ -61,6 +65,7 @@ interface PinButtonProps {
 /** Pins the item picked. Subscribes to the request, which holds it off. */
 function PinButton({ disabled, onClick }: PinButtonProps) {
   const { busy } = useRequest();
+
   return (
     <Button variant="secondary" disabled={busy || disabled} onClick={onClick}>
       Pin
@@ -71,6 +76,7 @@ function PinButton({ disabled, onClick }: PinButtonProps) {
 /** Takes the pin off. Subscribes to the request, which holds it off. */
 function UnpinButton({ onClick }: PinButtonProps) {
   const { busy } = useRequest();
+
   return (
     <Button variant="ghost" disabled={busy} onClick={onClick}>
       Unpin

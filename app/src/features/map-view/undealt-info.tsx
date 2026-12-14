@@ -17,6 +17,7 @@ interface UndealtInfoProps {
 export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
   const { spot } = row;
   const kind = spot.kind ? KINDS[spot.kind].label : null;
+
   return (
     <>
       <div className="flex items-center gap-2 font-medium">
@@ -55,6 +56,7 @@ export function UndealtInfo({ row, onClose }: UndealtInfoProps) {
  * It subscribes to whether the run has one. */
 function WhyUndealt() {
   const seeded = useChecks((s) => s.id !== null);
+
   return (
     <p className="mt-1 text-ink-muted">
       {seeded

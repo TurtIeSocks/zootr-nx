@@ -17,9 +17,11 @@ export function MapTab() {
   const checks = useChecks((s) => s.loaded);
   // The gate shows an error only while it is still closed.
   const error = useMap((s) => (s.loaded && checks ? undefined : s.error));
+
   useEffect(() => {
     void init();
   }, []);
+
   return (
     <LoadGate loaded={loaded && checks} error={error}>
       <Loaded />
@@ -29,10 +31,13 @@ export function MapTab() {
 
 function Loaded() {
   const state = useMap((s) => s.state);
+
   const dev = useMapDev();
   // Here, not in the panel, so it works before a seed is installed too.
   useMapDevKey(useDevTools());
+
   if (!state || (state.id === null && !dev)) return <NoSeed />;
+
   return (
     <PanelPage>
       <MapError />
@@ -44,5 +49,6 @@ function Loaded() {
 /** The map's error, if any, above the panel. Subscribes to the error. */
 function MapError() {
   const error = useMap((s) => s.error);
+
   return <InlineError error={error} className="px-3 pt-2" />;
 }

@@ -68,7 +68,9 @@ interface GroupProps {
  * developer tools on. */
 function useGroupDefs(group: string) {
   const schema = useConfig((s) => s.schema);
+
   const devTools = useDevTools();
+
   return schema.filter(
     (d) => d.group === group && (devTools || !d.experimental),
   );
@@ -84,6 +86,7 @@ function ResetGroup({ group }: GroupProps) {
  * developer tools. */
 function Grids({ group }: GroupProps) {
   const defs = useGroupDefs(group);
+
   return defs
     .filter((d) => d.kind.type === "inventory")
     .map((d) => <StartInventory key={d.id} def={d} />);
@@ -93,6 +96,7 @@ function Grids({ group }: GroupProps) {
  * the schema and developer tools. */
 function Sections({ group }: GroupProps) {
   const rest = useGroupDefs(group).filter((d) => d.kind.type !== "inventory");
+
   return [...new Set(rest.map((d) => d.section))].map((title) => {
     const inside = rest.filter((d) => d.section === title);
     const props = { id: `${group}/${title}`, defs: inside };
@@ -132,16 +136,19 @@ const useHeader = (defs: SettingDef[]) => ({
  * change any, kept up to date, and the change itself, read at the click. */
 function useAllNone(defs: SettingDef[]) {
   const { run } = useRequest();
+
   const patch = (on: boolean) => {
     const { schema } = useConfig.getState();
     return setToggles(defs, schema, draftNow().settings, on);
   };
+
   const all = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
   );
   const none = useDraft(
     (s) => !empty(setToggles(defs, s.schema, s.config.settings, false)),
   );
+
   return {
     would: (on: boolean) => (on ? all : none),
     onPick: (on: boolean) => run(() => changeDraft(patch(on))),
@@ -152,6 +159,7 @@ function useAllNone(defs: SettingDef[]) {
  * toggles. */
 function Rows({ id, title, defs }: SectionProps) {
   const toggles = defs.some((d) => d.kind.type === "toggle");
+
   return (
     <Fold id={id} title={title} {...useHeader(defs)}>
       {toggles && <SectionAllNone of={title} defs={defs} />}
@@ -194,8 +202,11 @@ const useLockingIds = (defs: SettingDef[]) =>
 /** Why a section's items are locked on, a line for each parent. */
 function LockedNotes({ defs }: DefsProps) {
   const ids = useLockingIds(defs);
+
   const schema = useConfig((s) => s.schema);
+
   if (!ids) return null;
+
   return ids.split(" ").map((id) => {
     const parent = schema.find((d) => d.id === id);
     return parent && <LockedBy key={id} parent={parent} />;
@@ -205,7 +216,9 @@ function LockedNotes({ defs }: DefsProps) {
 /** The checklist of a section, inside its request. */
 function SubgroupList({ id, title, defs }: SectionProps) {
   const header = useHeader(defs);
+
   const shared = new Set(defs.map((d) => d.description)).size === 1;
+
   return (
     <Checklist
       id={id}
@@ -235,7 +248,9 @@ const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
   const on = useDraft((s) => isOn(def, s.config.settings, s.schema));
   const locked = useLockedBy(def) !== undefined;
   const changed = useDrifted(def.id);
+
   const [isUntested, description] = untested(def.description);
+
   return (
     <ChecklistItem
       control={controlId(def)}

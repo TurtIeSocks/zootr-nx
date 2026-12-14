@@ -42,6 +42,7 @@ export function Dev() {
   React.useEffect(() => {
     void init();
   }, []);
+
   usePaletteKey(openPalette);
   usePad(PAD);
 

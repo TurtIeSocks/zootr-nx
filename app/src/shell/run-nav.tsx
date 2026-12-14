@@ -12,7 +12,9 @@ import { go } from "@/stores/shell";
  * page shows. It is the way to Play. */
 export function RunNav({ row }: { row: RunRow }) {
   const tab = useRoute((s) => s.tab);
+
   const current = tab === "Play";
+
   return (
     <button
       type="button"
@@ -53,6 +55,7 @@ function lineOf(row: RunRow, version: string | undefined) {
  * config change draws it alone. */
 function RunLine({ row }: { row: RunRow }) {
   const version = useConfig((s) => versionOf(row, s.config.targets));
+
   return (
     <span className="mt-px block truncate text-ink-faint text-xs leading-4">
       {lineOf(row, version)}
@@ -64,7 +67,9 @@ function RunLine({ row }: { row: RunRow }) {
  * game starting draws it alone. */
 function PlayingDot({ row }: { row: RunRow }) {
   const playing = useSeeds((s) => isPlaying(row, s.status.targets));
+
   if (!playing) return null;
+
   return (
     <span
       role="img"

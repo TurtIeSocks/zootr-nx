@@ -31,6 +31,7 @@ export function SavedPath({
   ...input
 }: SavedPathProps) {
   const [path, setPath] = useState(saved ?? "");
+
   return (
     <div className="flex flex-col gap-1.5">
       <Field
@@ -60,6 +61,7 @@ interface SaveButtonProps
  * keeps the request itself. */
 function SaveButton({ path, saved, save, saving }: SaveButtonProps) {
   const request = useRequestState();
+
   return (
     <Button
       onClick={() => request.run(() => save(path.trim() || null))}

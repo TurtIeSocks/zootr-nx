@@ -18,7 +18,9 @@ const RELEASES = `https://github.com/${RELEASES_REPO}/releases/latest`;
  * place of the app, which can't start without it. */
 export function HistoryRescue({ error }: { error: string }) {
   const latest = useUpdate((s) => s.latest);
+
   const [failed, setFailed] = useState<string | null>(null);
+
   const act = (f: () => Promise<unknown>) => () => {
     setFailed(null);
     f().catch((e: unknown) => setFailed(message(e)));
@@ -28,6 +30,7 @@ export function HistoryRescue({ error }: { error: string }) {
     await call(commands.historySetAside());
     await refresh();
   });
+
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 px-6 py-12 text-sm">
       <InlineError error={error} />

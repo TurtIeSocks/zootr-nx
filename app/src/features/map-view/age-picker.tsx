@@ -10,9 +10,11 @@ import { useUi } from "@/stores/ui";
  * area opens at. An age the area has no map for can't be picked. */
 export function AgePicker({ state, level, onLevel }: PickerProps) {
   const [auto, setAuto] = useUi.usePath("mapAuto");
+
   const area = areaOf(state, level);
   const has = (age: 0 | 1) =>
     !area || isDungeon(area) || area.maps[age] !== null;
+
   return (
     <Segmented
       vertical

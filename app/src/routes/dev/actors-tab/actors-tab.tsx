@@ -26,5 +26,6 @@ export function ActorsTab() {
 /** The open one of Actors' tabs. */
 function ActorsBody() {
   const nearby = useUi((s) => s.dev.actors.tab === "nearby");
+
   return nearby ? <Nearby /> : <MapActors list="all" />;
 }

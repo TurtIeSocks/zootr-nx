@@ -28,6 +28,7 @@ interface PartsMenuProps {
  * other's in its own submenu, then each of `shortcuts`. */
 export function PartsMenu({ label, parts, shortcuts }: PartsMenuProps) {
   const [first, ...rest] = parts;
+
   return (
     <>
       <DropdownMenuLabel>{label}</DropdownMenuLabel>
@@ -50,7 +51,9 @@ export function PartsMenu({ label, parts, shortcuts }: PartsMenuProps) {
  * leaves it. */
 function Shortcuts({ shortcuts }: { shortcuts: MapShortcut[] }) {
   const store = usePanelStore();
+
   if (shortcuts.length === 0) return null;
+
   return (
     <>
       <DropdownMenuSeparator />
@@ -77,6 +80,7 @@ function Shortcuts({ shortcuts }: { shortcuts: MapShortcut[] }) {
  * others. */
 function Landings({ part }: { part: MapPart }) {
   const store = usePanelStore();
+
   const go = (l: Landing) =>
     void store
       .getState()
@@ -84,7 +88,9 @@ function Landings({ part }: { part: MapPart }) {
         call(commands.devWarpPart(l.place, l.beside, l.spot)),
       );
   const [first, ...others] = part.landings;
+
   if (!first) return null;
+
   return (
     <>
       <DropdownMenuItem onSelect={() => go(first)}>

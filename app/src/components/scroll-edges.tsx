@@ -46,10 +46,12 @@ export function ScrollEdges({
   children,
 }: ScrollEdgesProps) {
   const ref = useRef<HTMLDivElement>(null);
+
   const [edges, setEdges] = useState<{ left: Edge; right: Edge }>({
     left: null,
     right: null,
   });
+
   const measure = useCallback(() => {
     const el = ref.current;
     if (!el) return;
@@ -72,6 +74,7 @@ export function ScrollEdges({
       return JSON.stringify(next) === JSON.stringify(was) ? was : next;
     });
   }, [marks]);
+
   // Content, glows and size all move what's past an edge.
   useEffect(() => {
     const el = ref.current;
@@ -89,10 +92,12 @@ export function ScrollEdges({
       sizes?.disconnect();
     };
   }, [measure]);
+
   const scroll = (by: number) => {
     const el = ref.current;
     el?.scrollBy({ left: by * el.clientWidth * STEP, behavior: "smooth" });
   };
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div
@@ -128,6 +133,7 @@ interface EdgeButtonProps {
 function EdgeButton({ side, marks, onClick }: EdgeButtonProps) {
   const Icon = side === "left" ? ChevronLeft : ChevronRight;
   const label = [`Scroll ${side}`, ...marks.map((m) => `${m.label} past here`)];
+
   return (
     <div
       className={cn(

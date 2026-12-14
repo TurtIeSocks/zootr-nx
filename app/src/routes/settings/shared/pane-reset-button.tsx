@@ -15,8 +15,10 @@ interface PaneResetButtonProps {
  * keep their picks. */
 export function PaneResetButton({ pane }: PaneResetButtonProps) {
   const run = runOf(useScope());
+
   const defaults = usePaneResets(pane, "defaults");
   const seed = usePaneResets(pane, "seed");
+
   const reset = (to: ResetTo, changes: boolean): Reset => ({
     run: () =>
       saveDraft(
@@ -27,6 +29,7 @@ export function PaneResetButton({ pane }: PaneResetButtonProps) {
       ),
     changes,
   });
+
   return (
     <ResetSplit
       resets={{

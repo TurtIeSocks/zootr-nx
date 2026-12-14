@@ -19,6 +19,7 @@ import { skip, useUpdate } from "@/stores/update";
  * Absent while there's none or it was skipped. */
 export function UpdateAlert() {
   const latest = useNewer();
+
   return latest && <UpdateLine latest={latest} />;
 }
 
@@ -26,7 +27,9 @@ export function UpdateAlert() {
  * open state and asks the updater about the release. */
 function UpdateLine({ latest }: { latest: Release }) {
   const [open, setOpen] = useState(false);
+
   useOffer(latest.version);
+
   return (
     <div className="flex items-center gap-2 rounded-md bg-primary-soft py-2 pr-2 pl-2.5 text-[12.5px] text-primary-ink">
       <CircleArrowUp aria-hidden className="size-3.5 shrink-0" />
@@ -58,6 +61,7 @@ function UpdateLine({ latest }: { latest: Release }) {
  * updater's offer. */
 function ReadyWord() {
   const update = useUpdate((s) => s.installable);
+
   return update ? "is ready" : "is out";
 }
 
@@ -68,7 +72,9 @@ function RestartButton() {
   const update = useUpdate((s) => s.installable);
   const progress = useUpdate((s) => s.progress);
   const running = useSeeds((s) => s.running);
+
   if (!update) return null;
+
   return (
     <WhyButton
       size="sm"

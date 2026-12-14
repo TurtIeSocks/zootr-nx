@@ -82,6 +82,7 @@ function Jump({ tab, icon: Icon, name, line }: JumpProps) {
 function useChecksLine(row: RunRow): string {
   const id = useChecks((s) => s.id);
   const rows = useChecks((s) => s.rows);
+
   return useMemo(() => {
     if (id === null || String(id) !== row.run.seed)
       return "What's left to find";

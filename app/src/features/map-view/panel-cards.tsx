@@ -18,6 +18,7 @@ type Box = React.RefObject<HTMLElement | null>;
  * this is the minimap. */
 export function PanelCards({ box }: { box: Box }) {
   const bare = usePanel((s) => s.bare);
+
   return (
     <>
       <HoveredCards box={box} />
@@ -33,7 +34,9 @@ const unpick = () => useChecks.setPath("picked", null);
  * to the pick. */
 function PickedCards({ box }: { box: Box }) {
   const picked = useChecks((s) => s.picked);
+
   if (!picked) return null;
+
   return (
     <>
       <CardOfCheck hash={picked} box={box} pinned onClose={unpick} />
@@ -49,7 +52,9 @@ function HoveredCards({ box }: { box: Box }) {
   const bare = usePanel((s) => s.bare);
   const hovered = useHovered(useChecks((s) => s.picked));
   const { unhover, stay, leave } = usePanelStore().getState();
+
   if (bare || !hovered) return null;
+
   return (
     <>
       <CardOfCheck
@@ -77,13 +82,16 @@ function HoveredCards({ box }: { box: Box }) {
 function MinimapDrawer() {
   const store = usePanelStore();
   const hover = usePanel((s) => s.hover);
+
   const picked = useChecks((s) => s.picked);
+
   // Not while the minimap's being arranged.
   const arranging = useArranging();
   useMinimapDrawer(true, arranging ? null : (hover ?? picked), () => {
     unpick();
     store.getState().unhover();
   });
+
   return null;
 }
 
@@ -103,6 +111,7 @@ type CardOfCheckProps = Omit<
 function CardOfCheck({ hash, box, ...card }: CardOfCheckProps) {
   const row = usePanel((s) => s.all.find((r) => r.spot.hash === hash));
   const anchor = useAnchor(box, hash);
+
   return <CheckCard row={row} anchor={anchor} {...card} />;
 }
 
@@ -123,6 +132,8 @@ function CardOfStone({ hash, box, ...card }: CardOfStoneProps) {
   const stone = useChecks((s) =>
     s.stones.find((st) => st.name === stoneOf(hash)),
   );
+
   const anchor = useAnchor(box, hash);
+
   return <StoneCard stone={stone} anchor={anchor} {...card} />;
 }

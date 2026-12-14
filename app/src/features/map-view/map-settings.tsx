@@ -57,7 +57,9 @@ export function MapSettings() {
  * mode, which shows every check whatever it says. */
 function FilterOptions() {
   const [filter, setFilter] = useUi.usePath(usePanel((s) => s.filter));
+
   const dev = usePanel((s) => s.dev.on);
+
   return (
     <Segmented
       full
@@ -73,6 +75,7 @@ function FilterOptions() {
 /** The slider for how big the pins are. It subscribes to the size. */
 function SizeSlider() {
   const [size, setSize] = useUi.usePath("mapPinSize");
+
   return (
     <Slider
       aria-label="Check size"
@@ -88,6 +91,7 @@ function SizeSlider() {
 /** The pin size as a percentage. It subscribes to the size. */
 function SizePercent() {
   const size = useUi((s) => s.mapPinSize);
+
   return (
     <span className="w-10 shrink-0 text-right text-xs tabular-nums text-ink-faint">
       {Math.round(size * 100)}%
@@ -99,7 +103,9 @@ function SizePercent() {
  * dev mode, which shows everything whatever it says. */
 function RevealOptions() {
   const [reveal, setReveal] = useUi.usePath("mapReveal");
+
   const dev = usePanel((s) => s.dev.on);
+
   return (
     <Segmented
       full
@@ -116,8 +122,10 @@ function RevealOptions() {
  * mode and to whether the game is lost. */
 function RevealNote() {
   const reveal = useUi((s) => s.mapReveal);
+
   const lost = usePanel((s) => s.lost);
   const dev = usePanel((s) => s.dev.on);
+
   return (
     <p className={noteClass}>
       {dev
@@ -133,6 +141,7 @@ function RevealNote() {
  * to that. */
 function FoundSwitch() {
   const [found, setFound] = useUi.usePath("mapFound");
+
   return <Switch id="map-found" checked={found} onCheckedChange={setFound} />;
 }
 

@@ -45,9 +45,12 @@ const Source = createContext(useAppLog);
 /** The lines shown, after the filter and the hidden levels. */
 function useShown() {
   const lines = useContext(Source)((s) => s.lines);
+
   const grep = useUi((s) => s.logs.grep);
   const hidden = useUi((s) => s.logs.hidden);
+
   const dev = useDevTools();
+
   return useMemo(
     () => visible(lines, grep, hidden, dev),
     [lines, grep, hidden, dev],
@@ -58,13 +61,16 @@ function useShown() {
  * then its new lines. */
 export function Logs() {
   const run = useRoute((s) => s.run);
+
   if (run === null) return <LogsOf run={false} />;
+
   return <RunLogs key={run} run={run} />;
 }
 
 /** Follows run `run`'s log while the page shows it. */
 function RunLogs({ run }: { run: string }) {
   useEffect(() => followRunLog(run), [run]);
+
   return (
     <Source.Provider value={useRunLog}>
       <LogsOf run />
@@ -104,6 +110,7 @@ function LogsOf({ run }: { run: boolean }): ReactNode {
 /** Filters the log by what its lines say. */
 function LogsGrep() {
   const [grep, setGrep] = useUi.usePath("logs.grep");
+
   return <GrepInput value={grep} onChange={setGrep} />;
 }
 
@@ -111,8 +118,11 @@ function LogsGrep() {
  * tools on. */
 function LevelsMenu() {
   const [hidden, setHidden] = useUi.usePath("logs.hidden");
+
   const levels = useDevTools() ? LEVELS : LEVELS.filter((l) => l !== "debug");
+
   const off = levels.filter((l) => hidden.includes(l)).length;
+
   return (
     <HiddenMenu
       label="Levels"
@@ -130,7 +140,9 @@ function LevelsMenu() {
  * Subscribes to the hidden levels. */
 function ErrorsSwitch() {
   const [hidden, setHidden] = useUi.usePath("logs.hidden");
+
   const on = QUIET.every((l) => hidden.includes(l));
+
   return (
     <Switch
       aria-label="Errors only"
@@ -151,7 +163,9 @@ function ErrorsSwitch() {
 function Attend() {
   const store = useLogStore();
   const next = useContext(Source)((s) => s.next);
+
   const [reveal, setReveal] = useAttention.usePath("reveal");
+
   useEffect(() => useAttention.setPath("seen", next), [next]);
   useEffect(() => {
     if (reveal === undefined) return;
@@ -161,12 +175,14 @@ function Attend() {
     row.scrollIntoView?.({ block: "center" });
     setReveal(undefined);
   }, [reveal, store, setReveal]);
+
   return null;
 }
 
 /** Says where the log is written, or why it isn't. */
 function FileNote({ run }: { run: boolean }) {
   const unsaved = useContext(Source)((s) => s.unsaved);
+
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="font-medium text-sm">{run ? "Run Log" : "App Log"}</span>
@@ -183,12 +199,14 @@ function FileNote({ run }: { run: boolean }) {
 /** Shows the log's file in its folder. */
 function LogsFileButton({ run }: { run: boolean }) {
   const file = useContext(Source)((s) => s.file);
+
   return <OpenLogButton log={file} what={run ? "run's log" : "app's log"} />;
 }
 
 /** Why the store last failed. */
 function LogsError() {
   const failed = useContext(Source)((s) => s.error);
+
   return <InlineError error={failed} className="px-4 pt-2" />;
 }
 
@@ -196,6 +214,7 @@ function LogsError() {
 function LogLines() {
   const shown = useShown();
   const source = useContext(Source);
+
   return (
     <Tail
       shown={shown}
@@ -217,6 +236,7 @@ const LogRow = memo(function LogRow({
   line: AppLog["lines"][number];
 }) {
   const { selected, pointer } = useLine(line.id);
+
   return (
     <div
       data-line

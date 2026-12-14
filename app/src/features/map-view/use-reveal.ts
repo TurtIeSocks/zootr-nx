@@ -14,10 +14,14 @@ const NONE: Unseen = { unmapped: [], unvisited: [] };
  * Dev mode leaves none out. */
 export function useReveal(state: MapState | null, dev = false) {
   const setting = useUi((s) => s.mapReveal);
+
   const reveal = dev ? "all" : setting;
+
   /** What the game would leave out: null with no game. */
   const [unseen, setUnseen] = useState<Unseen | null>(NONE);
+
   const on = reveal !== "all";
+
   useEffect(() => {
     if (!on) return;
     let live = true;
@@ -36,9 +40,11 @@ export function useReveal(state: MapState | null, dev = false) {
       setUnseen(NONE);
     };
   }, [on]);
+
   const hidden = useMemo(
     () => hiddenAreas(state?.areas ?? [], reveal, unseen ?? NONE),
     [state, reveal, unseen],
   );
+
   return { hidden, lost: on && unseen === null };
 }

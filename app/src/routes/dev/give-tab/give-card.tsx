@@ -65,6 +65,7 @@ function CountStep({ by }: { by: 1 | -1 }) {
  * count again on leaving it. Subscribes to the count. */
 function CountInput() {
   const [count, setCount] = useUi.usePath("dev.give.count");
+
   const [cleared, setCleared] = useState(false);
 
   return (
@@ -88,6 +89,7 @@ function CountInput() {
  * Subscribes to whether it can send and whether an item is typed. */
 function GiveButton() {
   const can = useCanSend();
+
   const typed = useUi((s) => !!s.dev.give.item.trim());
 
   return (
@@ -106,6 +108,7 @@ function GiveButton() {
 /** The last gives, each given again with a click. */
 function RecentGives() {
   const gives = useUi((s) => s.dev.recent.gives);
+
   if (gives.length === 0) return null;
 
   return (

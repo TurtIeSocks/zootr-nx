@@ -29,6 +29,7 @@ export const StoneMark = memo(function StoneMark({
   const label = stone.hint
     ? `Gossip stone: ${stoneText(stone.hint)}`
     : "Gossip stone, unread";
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g

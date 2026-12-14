@@ -11,6 +11,7 @@ export function useChangeMods() {
   const { run } = useRequest();
   const scope = useScope();
   const { setShown } = use(ShownContext);
+
   return (overlays: Overlay[]) => {
     setShown(overlays);
     return run(() => saveDraft({ overlays }, scope)).finally(() =>

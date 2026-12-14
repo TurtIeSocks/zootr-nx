@@ -23,6 +23,7 @@ export function WhyButton({
   ...props
 }: WhyButtonProps) {
   const blocked = why != null && why !== false && why !== "";
+
   return (
     <Tip tip={blocked ? why : tip}>
       <Button
