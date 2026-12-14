@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { GhostButton } from "@/components/buttons/ghost";
 
 /** The colors a stream keys out, one click each. */
 const KEY_COLORS = [
@@ -18,19 +18,14 @@ export function KeyColors({ onPick }: KeyColorsProps) {
   return (
     <div className="flex items-center gap-1">
       {KEY_COLORS.map(({ label, color }) => (
-        <Button
-          key={color}
-          size="sm"
-          variant="ghost"
-          onClick={() => onPick(color)}
-        >
+        <GhostButton key={color} onClick={() => onPick(color)}>
           <span
             aria-hidden
             className="size-3 rounded-sm border border-line-strong"
             style={{ background: color }}
           />
           {label}
-        </Button>
+        </GhostButton>
       ))}
     </div>
   );

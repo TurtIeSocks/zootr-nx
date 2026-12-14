@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { GhostButton } from "@/components/buttons/ghost";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -41,10 +41,10 @@ export function HiddenMenu<T extends string>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="ghost" disabled={disabled}>
+        <GhostButton disabled={disabled}>
           {label}
           {off > 0 && <span className="text-ink-faint">· {off} hidden</span>}
-        </Button>
+        </GhostButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={className}>
         <DropdownMenuLabel>{heading}</DropdownMenuLabel>

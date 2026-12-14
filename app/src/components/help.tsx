@@ -1,7 +1,7 @@
 import { CircleHelp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { GhostButton } from "@/components/buttons/ghost";
 import { noteClass } from "@/components/styles";
-import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -78,9 +78,7 @@ export function Help({ topic }: HelpProps) {
           </p>
         ))}
         {t.link && (
-          <Button
-            variant="ghost"
-            size="sm"
+          <GhostButton
             className="mt-2 -ml-2"
             onClick={() => {
               close();
@@ -88,7 +86,7 @@ export function Help({ topic }: HelpProps) {
             }}
           >
             {t.link.label}
-          </Button>
+          </GhostButton>
         )}
       </PopoverContent>
     </Popover>
