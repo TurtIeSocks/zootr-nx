@@ -11,6 +11,7 @@ import type { Spoiler, Spot } from "@/bindings";
 import { oldSeed, seed } from "@/routes/spoiler/fixture";
 import { SpoilerSheet } from "@/routes/spoiler/spoiler-sheet";
 import { useUi } from "@/stores/ui";
+import { virtual } from "@/test/virtual";
 
 const backend = {
   spoiler: seed() as Spoiler,
@@ -36,7 +37,7 @@ afterEach(() => {
 /** A seed's spoiler body, for a seed that isn't the installed one. */
 function open(spoiler = seed()) {
   backend.spoiler = spoiler;
-  return within(render(<SpoilerSheet id={7} />).container);
+  return within(render(<SpoilerSheet id={7} />, virtual).container);
 }
 
 const tab = (name: string) => screen.getByRole("button", { name });
@@ -264,7 +265,7 @@ test("the tab, the hero filter and the search are kept for the next spoiler", as
 test("a slow load for a seed no longer shown is dropped", async () => {
   const answers = new Map<number, (s: Spoiler) => void>();
   backend.load = (id) => new Promise((resolve) => answers.set(id, resolve));
-  const view = render(<SpoilerSheet id={7} />);
+  const view = render(<SpoilerSheet id={7} />, virtual);
   await vi.waitFor(() => expect(answers.has(7)).toBe(true));
   view.rerender(<SpoilerSheet id={8} />);
   await vi.waitFor(() => expect(answers.has(8)).toBe(true));

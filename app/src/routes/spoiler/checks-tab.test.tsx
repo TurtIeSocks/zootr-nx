@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { seed } from "@/routes/spoiler/fixture";
 import { SpoilerSheet } from "@/routes/spoiler/spoiler-sheet";
 import { useUi } from "@/stores/ui";
+import { virtual } from "@/test/virtual";
 
 vi.mock("@/bindings", () => ({
   commands: {
@@ -31,7 +32,7 @@ afterEach(() => {
 
 test("a change of the query runs the search once, for the count and the table", async () => {
   useUi.setPath("spoiler.tab", "checks");
-  render(<SpoilerSheet id={7} />);
+  render(<SpoilerSheet id={7} />, virtual);
   await screen.findByLabelText("Search areas and items");
   const before = searched.ran;
   act(() => useUi.setPath("spoiler.query", "stump"));
