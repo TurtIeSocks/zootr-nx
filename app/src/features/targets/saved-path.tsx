@@ -30,6 +30,7 @@ export function SavedPath({
   status,
   ...input
 }: SavedPathProps) {
+  // biome-ignore lint/plugin/subscriptionLands: the input writes the path and Save reads it; they are siblings, so the state lives above both.
   const [path, setPath] = useState(saved ?? "");
 
   return (
