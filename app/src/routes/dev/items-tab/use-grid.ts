@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { commands, events, type Intent } from "@/bindings";
 import { call, message } from "@/lib/api";
 import { useDev } from "@/stores/dev";
+import { init } from "@/stores/items";
 
 /** Reads so far, so a read a later one overtook is dropped. */
 let reads = 0;
@@ -27,9 +28,15 @@ export async function clickCell(at: number, intent: Intent): Promise<void> {
 }
 
 /** Reads the grid while it shows: at once, on each map change, and each
- * time the tracker sees Link's items change in the game. */
+ * time the tracker sees Link's items change in the game. Starts the items
+ * store too, as the pop outs do: it says whether the tiles draw the dump's
+ * icons, and builds them, which no other part of this window asks for. */
 export function useGridReads() {
   const map = useDev((s) => s.game.state?.map);
+
+  useEffect(() => {
+    void init();
+  }, []);
 
   useEffect(() => {
     if (!map) return;

@@ -223,6 +223,14 @@ export const bindings = {
     devWarp: (a: string, s: string) => devWarp(a, s),
     devNearby: () => devNearby(),
     devItems: () => devItems(),
+    itemsState: () =>
+      ok({
+        run: null,
+        cells: [],
+        options: { size: "Medium", background: "#000000", sections: [] },
+        game_art: true,
+      }),
+    itemsIcons: () => ok(null),
     devClick: (at: number, i: Intent) => devClick(at, i),
     devHide: (h: string[]) => ok(h),
     devApply: (n: string) => devApply(n),

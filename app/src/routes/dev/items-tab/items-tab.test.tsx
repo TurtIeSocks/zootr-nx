@@ -38,3 +38,11 @@ test("the grid is one column, the dungeons last, to fit the panel", async () => 
   expect(hookshot?.parentElement).toBe(key?.parentElement);
   expect(hookshot?.nextElementSibling).toBe(key);
 });
+
+test("the tiles draw the dump's icons once the app has built them", async () => {
+  await renderReady();
+  await openTab("Items");
+  const tileImg = async () => (await tile("Hookshot")).querySelector("img");
+  await vi.waitFor(async () => expect(await tileImg()).toBeTruthy());
+  expect((await tileImg())?.getAttribute("src")).toContain("Hookshot.png");
+});
