@@ -530,22 +530,24 @@ export function presetEntries(
     : presets.map((p) => ({ value: p, label: p }));
 }
 
-/** The color picked from the screen with the browser's eye dropper, or
- * null when there is none or the pick is cancelled. */
-export async function pickFromScreen(): Promise<Oklch | null> {
-  if (typeof window === "undefined") return null;
+/** Picks a color from the screen with the browser's eye dropper and
+ * hands it to `emit`. Does nothing without one, and swallows a cancelled
+ * pick or an `emit` that throws. */
+export async function pickFromScreen(
+  emit: (picked: Oklch) => void,
+): Promise<void> {
+  if (typeof window === "undefined") return;
   const EyeDropper = (
     window as unknown as {
       EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> };
     }
   ).EyeDropper;
-  if (!EyeDropper) return null;
+  if (!EyeDropper) return;
   try {
     const result = await new EyeDropper().open();
     const parsed = parseHex(result.sRGBHex);
-    return parsed ? srgbToOklch(parsed.r, parsed.g, parsed.b, 1) : null;
+    if (parsed) emit(srgbToOklch(parsed.r, parsed.g, parsed.b, 1));
   } catch {
     // user cancelled — ignore
-    return null;
   }
 }

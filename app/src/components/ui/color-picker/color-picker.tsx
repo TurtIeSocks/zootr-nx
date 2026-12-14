@@ -171,10 +171,7 @@ function PickerBody<TMode extends ColorMode | undefined>({
 
   const entries = presetEntries(presets);
 
-  const handleEyeDropper = async () => {
-    const picked = await pickFromScreen();
-    if (picked) emit(picked);
-  };
+  const handleEyeDropper = () => pickFromScreen(emit);
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
