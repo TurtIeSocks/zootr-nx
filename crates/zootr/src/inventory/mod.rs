@@ -2,7 +2,7 @@
 //! watcher's live changes. See `docs/research/saves.md`.
 
 use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use anyhow::{Context, Result};
 use ounce_formats::{Romfs, Save, murmur3};
@@ -176,17 +176,25 @@ pub struct Inventory {
     /// Counts taken from elsewhere over the save's, by actor: hearts,
     /// counted from the checks.
     counts: HashMap<&'static Name, i32>,
+    /// The GameData it was built from, holding our own items.
+    gd: Arc<GameData>,
 }
 
 impl Inventory {
     /// The grid for `romfs`, whose chests say which dungeon has what.
-    pub fn new(gd: &GameData, romfs: &Romfs) -> Result<Self> {
-        Self::build(gd, &checks::scan(romfs)?)
+    pub fn new(romfs: &Romfs) -> Result<Self> {
+        Self::build(with_ours(romfs)?, &checks::scan(romfs)?)
     }
 
-    fn build(gd: &GameData, found: &[ItemCheck]) -> Result<Self> {
-        let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
-        let key = held_key(gd)?;
+    /// The GameData it was built from: the game's own, with every item of
+    /// our own a seed can add.
+    pub fn gamedata(&self) -> &GameData {
+        &self.gd
+    }
+
+    fn build(gd: GameData, found: &[ItemCheck]) -> Result<Self> {
+        let stock: HashMap<u32, u32> = stock_keys(&gd)?.into_iter().collect();
+        let key = held_key(&gd)?;
         let actors = || GRID.iter().flat_map(|s| s.tiers.iter().chain(&s.count));
         let keys = actors().map(|&a| (a, key(a))).collect();
         let owned = actors()
@@ -212,6 +220,7 @@ impl Inventory {
             values: HashMap::new(),
             owned,
             counts: HashMap::new(),
+            gd: Arc::new(gd),
         })
     }
 
@@ -335,6 +344,20 @@ impl Inventory {
             .chain(dungeons)
             .collect()
     }
+}
+
+/// The game's GameData with every item of our own a seed can add, so the
+/// grid keys each by its count and `IsGet` as the game does. A seed
+/// without one loads no value for it, and [`Inventory::absent`] hides it.
+fn with_ours(romfs: &Romfs) -> Result<GameData> {
+    GameData::edited(romfs, |root| {
+        crate::magic::meter::game_data(root)?;
+        crate::bombchu_bags::game_data(root)?;
+        crate::starter_bags::wallet_game_data(root)?;
+        crate::power_bracelet::game_data(root)?;
+        crate::bronze_scale::game_data(root)?;
+        crate::rocs_feather::game_data(root)
+    })
 }
 
 /// A save's raw scalars.
@@ -681,11 +704,10 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gd = GameData::load(&romfs).unwrap();
-        let inv = Inventory::new(&gd, &romfs).unwrap();
-        // Ours are added with the seed.
+        let gd = with_ours(&romfs).unwrap();
+        let inv = Inventory::new(&romfs).unwrap();
         let missing: Vec<_> = (inv.keys.iter())
-            .filter(|(a, k)| gd.entry(**k).is_none() && !crate::known::is_ours(a))
+            .filter(|(_, k)| gd.entry(**k).is_none())
             .map(|(a, _)| *a)
             .collect();
         assert!(
@@ -693,6 +715,13 @@ pub(super) mod tests {
             "no {} entry for {missing:?}",
             flag::GAME_DATA
         );
+        // A count without its `IsGet` leaves the menus blank, and the
+        // Bronze Scale's swim reads the count.
+        let unowned: Vec<_> = (inv.keys.iter())
+            .filter(|(a, k)| crate::known::is_ours(a) && !inv.owned.contains_key(k))
+            .map(|(a, _)| *a)
+            .collect();
+        assert!(unowned.is_empty(), "no count and IsGet for {unowned:?}");
         let lost: Vec<_> = (inv.dungeons.iter())
             .filter(|k| k.key.is_some_and(|k| gd.entry(k).is_none()))
             .map(|k| k.label.as_str())
@@ -705,8 +734,7 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let gd = GameData::load(&romfs).unwrap();
-        let cells = Inventory::new(&gd, &romfs).unwrap().cells();
+        let cells = Inventory::new(&romfs).unwrap().cells();
         let has = |row: &str| -> String {
             let found = KEPT.iter().map(|k| cell(&cells, &format!("{row} {}", k.2)));
             found.map(|c| if c.tiers > 0 { 'x' } else { '-' }).collect()

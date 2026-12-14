@@ -20,13 +20,6 @@ pub const PATH: &str = "GameData/GameDataList.Product.110.byml.zs";
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
 pub const IS_GET: &str = "IsGet";
 
-/// The `IsGet` a new game built from the dump takes `hash`'s default from,
-/// when `hash` is the `IsGet` of `name`, an item of our own copying `like`:
-/// only a seed's GameData has `name`.
-pub fn is_get_copied_from(hash: u32, name: &str, like: &str) -> Option<u32> {
-    let is_get = |item: &str| ounce_formats::murmur3(format!("{IS_GET}.{item}").as_bytes());
-    (hash == is_get(name)).then(|| is_get(like))
-}
 /// A GameData name's hash, or a hash as given: `0x612320f9`, or
 /// `#612320f9` as `probe data` and the live log print it.
 pub fn hash(name: &str) -> Result<u32> {
@@ -42,7 +35,7 @@ const BOOL_EXP: &Name = flag::BOOL_EXP;
 /// The ResetType of a flag that never resets (`NoRespawn`): Gold
 /// Skulltulas, heart pieces, placed rupees. `docs/research/tokens-freestanding-pots.md`.
 const NO_RESPAWN: i64 = 24;
-#[cfg_attr(any(test, feature = "fixture"), derive(Default))]
+#[derive(Default)]
 pub struct GameData {
     /// Table (`Bool`, `BoolExp`, `Enum`...) and entry, by hash.
     entries: HashMap<u32, (String, Byml)>,
@@ -165,7 +158,18 @@ impl GameData {
 
     /// GameData from its decompressed file.
     pub fn parse(data: &[u8]) -> Result<Self> {
-        let doc = BymlDoc::parse(data).context(PATH)?;
+        Self::from_doc(&BymlDoc::parse(data).context(PATH)?)
+    }
+
+    /// The game's own GameData with `edit` made to it, as a seed makes its
+    /// edits.
+    pub fn edited(romfs: &Romfs, edit: impl FnOnce(&mut Byml) -> Result<()>) -> Result<Self> {
+        let mut doc = BymlDoc::parse(&romfs.read(PATH)?).context(PATH)?;
+        edit(&mut doc.root)?;
+        Self::from_doc(&doc)
+    }
+
+    fn from_doc(doc: &BymlDoc) -> Result<Self> {
         let mut entries = HashMap::new();
         let mut names = HashMap::new();
         let mut keys = HashMap::new();

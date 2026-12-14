@@ -140,11 +140,6 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
-/// [`crate::magic::meter::copied_from`]'s, for the Bronze Scale.
-pub fn copied_from(hash: u32) -> Option<u32> {
-    gamedata::is_get_copied_from(hash, NAME, LIKE.get())
-}
-
 /// Its rows: the Silver Scale's, with no dive depth.
 pub fn rows(tables: &mut Tables) -> Result<()> {
     tables.copy_item(NAME, LIKE)?;

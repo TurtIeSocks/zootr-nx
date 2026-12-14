@@ -76,11 +76,6 @@ pub fn game_data(root: &mut Byml) -> Result<()> {
     gamedata::copy_item(root, LIKE.get(), NAME)
 }
 
-/// [`crate::magic::meter::copied_from`]'s, for Roc's Feather.
-pub fn copied_from(hash: u32) -> Option<u32> {
-    gamedata::is_get_copied_from(hash, NAME, LIKE.get())
-}
-
 /// Its rows: the Stone of Agony's, under its own name. The pouch row drops
 /// the Stone's deal, which had the Equipment page show the feather's cell
 /// only while Link held the Stone, and what the Stone wears: equipping

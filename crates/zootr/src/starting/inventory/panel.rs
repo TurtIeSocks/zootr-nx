@@ -12,35 +12,32 @@ use crate::bombchu_bags;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
 use crate::known::{Name, actor, field, item};
-use crate::magic::meter;
 use crate::save_editor::{self, ItemsView, LIFE, MAX_LIFE, Opened, RUPEES};
 use crate::savefile::{self, Edit};
 use crate::value;
 
 /// A new game's save, as far as the grid and the kept Status fields go:
-/// every value they read, at its GameData default, holding what every new
-/// game holds (`Pouch::new_game_holds`). The Magic Meter's, which only a seed's GameData
-/// has, at the default of what it copies, and the Bombchu Bags' too where
-/// `pouch` has them.
+/// every value they read, at its default in the grid's GameData (ours
+/// included), holding what every new game holds (`Pouch::new_game_holds`).
+/// The Bombchu Bags' only where `pouch` has them.
 fn fresh(gd: &GameData, inv: &Inventory, pouch: &Pouch) -> Result<Save> {
     let chu_bags = pouch.bag_cap(bombchu_bags::BAGS[0]).is_some();
-    let copied = |hash| {
-        let bag = || chu_bags.then(|| bombchu_bags::copied_from(hash)).flatten();
-        (meter::copied_from(hash))
-            .or_else(|| crate::power_bracelet::copied_from(hash))
-            .or_else(|| crate::bronze_scale::copied_from(hash))
-            .or_else(|| crate::rocs_feather::copied_from(hash))
-            .or_else(bag)
+    let bag = |at: usize| {
+        inventory::tiers_at(at)
+            .iter()
+            .any(|a| bombchu_bags::BAGS.contains(&a.get()))
     };
+    let cells = (inv.cell_hashes(pouch).into_iter().enumerate())
+        .filter(|&(at, _)| chu_bags || !bag(at))
+        .flat_map(|(_, hashes)| hashes);
+    let ours = inv.gamedata();
     let mut seen = HashSet::new();
-    let hashes = (inv.cell_hashes(pouch).into_iter().flatten()).chain([MAX_LIFE, LIFE, RUPEES]);
     let mut entries = Vec::new();
-    for hash in hashes.filter(|h| seen.insert(*h)) {
-        let from = match gd.kind(hash) {
-            Some(_) => hash,
-            None => copied(hash).unwrap_or(hash),
-        };
-        let (Some(kind), Some(entry)) = (gd.kind(from), gd.entry(from)) else {
+    for hash in cells
+        .chain([MAX_LIFE, LIFE, RUPEES])
+        .filter(|h| seen.insert(*h))
+    {
+        let (Some(kind), Some(entry)) = (ours.kind(hash), ours.entry(hash)) else {
             continue;
         };
         let Some(default) = entry.as_map()?.get(&**field::DEFAULT_VALUE) else {
@@ -380,7 +377,7 @@ mod tests {
     fn layout() -> Option<(GameData, Inventory, Pouch)> {
         let romfs = crate::game::dev_dump()?;
         let gd = GameData::load(&romfs).unwrap();
-        let inv = Inventory::new(&gd, &romfs).unwrap();
+        let inv = Inventory::new(&romfs).unwrap();
         Some((gd, inv, Pouch::load(&romfs).unwrap()))
     }
 

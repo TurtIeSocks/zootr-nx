@@ -83,7 +83,7 @@ pub(super) fn save_command(romfs: &Romfs, cmd: SaveCommand) -> Result<()> {
             for (word, n) in words.iter().filter(|(w, _)| w != starting::NONE) {
                 start.add(word, *n)?;
             }
-            let (inv, pouch) = (Inventory::new(&gd, romfs)?, Pouch::load(romfs)?);
+            let (inv, pouch) = (Inventory::new(romfs)?, Pouch::load(romfs)?);
             let path = to_write(&slot)?;
             let mut save = savefile::load(&path)?;
             let log = starting::onto(&gd, &inv, &pouch, &mut save, &start)?;

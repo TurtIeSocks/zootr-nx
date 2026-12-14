@@ -40,7 +40,7 @@ fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)>
     let grid = cached(&app.state::<Layout>().0, || {
         let romfs = romfs(&config)?;
         Ok(Grid {
-            inv: Inventory::new(&gd, &romfs)?,
+            inv: Inventory::new(&romfs)?,
             pouch: Pouch::load(&romfs)?,
         })
     })?;
