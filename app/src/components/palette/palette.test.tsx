@@ -8,11 +8,25 @@ import {
 import { Box } from "lucide-react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import {
-  Palette,
-  type PaletteGroup,
-  type PaletteItem,
-} from "@/components/palette/palette";
+import { Palette } from "@/components/palette/palette";
+import type {
+  PaletteGroup,
+  PaletteItem,
+} from "@/components/palette/palette.types";
+
+/** How often the footer drew: a keystroke in the field must leave it
+ * alone. */
+const drawn = vi.hoisted(() => ({ keys: 0 }));
+vi.mock("@/components/palette/keys", async (original) => {
+  const real = await original<typeof import("@/components/palette/keys")>();
+  return {
+    ...real,
+    Keys: (props: React.ComponentProps<typeof real.Keys>) => {
+      drawn.keys++;
+      return real.Keys(props);
+    },
+  };
+});
 
 afterEach(cleanup);
 
@@ -202,4 +216,14 @@ test("a row shows its trail, its title and its line, every word bolded", () => {
       .getAllByText(/^(folder|App)$/i)
       .map((b) => b.tagName),
   ).toEqual(["B", "B", "B"]);
+});
+
+test("a keystroke in the field draws the palette, not its footer", () => {
+  render(<Harness items={[item("one", "a")]} />);
+  const before = drawn.keys;
+  // The counter sees a draw at all.
+  expect(before).toBeGreaterThan(0);
+  type("o");
+  expect(field()).toHaveProperty("value", "o");
+  expect(drawn.keys - before).toBe(0);
 });

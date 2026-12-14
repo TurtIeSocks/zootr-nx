@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { commands, type Edit, type Pending } from "@/bindings";
 import { call } from "@/lib/api";
 import { useRoute } from "@/stores/route";
@@ -7,12 +6,11 @@ import { useUi } from "@/stores/ui";
 /** The Save page's tabs. */
 export type SaveTab = "items" | "flags" | "presets";
 
-/** What's waiting to be saved, as the commands take it. */
-export function usePending(): Pending {
-  const presets = useUi((s) => s.save.presets);
-  const edits = useUi((s) => s.save.edits);
-  return useMemo(() => ({ presets, edits }), [presets, edits]);
-}
+/** The presets turned on, waiting to be saved. */
+export const usePendingPresets = () => useUi((s) => s.save.presets);
+
+/** The single edits waiting to be saved. */
+export const usePendingEdits = () => useUi((s) => s.save.edits);
 
 /** How many changes are waiting: each preset, and each thing the edits
  * change, as the backend counts them (a cell once, however many values

@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
 import { ButtonGroup } from "./button-group";
 
@@ -28,13 +29,18 @@ export function Segmented<T extends BaseOption>({
   options,
   value,
   onValueChange,
+  full,
   disabled,
   vertical,
   className,
   ...props
 }: Props<T>) {
   return (
-    <ButtonGroup {...props} orientation={vertical ? "vertical" : "horizontal"}>
+    <ButtonGroup
+      {...props}
+      orientation={vertical ? "vertical" : "horizontal"}
+      className={cn(full && "w-full", className)}
+    >
       {options.map((o) => (
         <Button
           key={`${o.id}`}
@@ -44,6 +50,7 @@ export function Segmented<T extends BaseOption>({
           aria-pressed={o.id === value}
           disabled={disabled || o.disabled}
           onClick={() => onValueChange(o.id)}
+          className={cn(full && "flex-1")}
         >
           {o.label}
         </Button>

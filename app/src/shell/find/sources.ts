@@ -9,7 +9,7 @@ import {
   SunMoon,
 } from "lucide-react";
 import type { Row, RunRow, SettingDef } from "@/bindings";
-import type { PaletteItem } from "@/components/palette/palette";
+import type { PaletteItem } from "@/components/palette/palette.types";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/features/targets";
 import { APP_FIELDS, MOD_FIELDS } from "@/lib/app-fields";
 import { revealCheck } from "@/lib/checks/reveal-check";

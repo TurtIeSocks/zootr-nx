@@ -1,8 +1,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
 import { ItemsGrid } from "@/features/tracker";
-import { frameFor } from "@/routes/pop-out/fit-window";
-import { useWindowBackground } from "@/routes/pop-out/window-background";
+import { frameFor } from "@/routes/pop-out/shared/fit-window";
+import { useWindowBackground } from "@/routes/pop-out/shared/window-background";
 import { init, useItems } from "@/stores/items";
 
 /** The pop out: the grid alone on its background, for OBS to capture. The

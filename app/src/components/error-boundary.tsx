@@ -83,7 +83,6 @@ function CrashNotice({
   const details = [`${label}: ${error}`, error.stack, where]
     .filter(Boolean)
     .join("\n\n");
-  const { copied, copy } = useCopied();
   return (
     <div
       role="alert"
@@ -106,13 +105,7 @@ function CrashNotice({
         <Button size="sm" onClick={onRetry}>
           Try Again
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => void copy("details", details)}
-        >
-          {copied ? "Copied" : "Copy Details"}
-        </Button>
+        <CopyDetails details={details} />
         <Button
           size="sm"
           variant="secondary"
@@ -122,5 +115,19 @@ function CrashNotice({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Copies what broke to the clipboard, and says it did. */
+function CopyDetails({ details }: { details: string }) {
+  const { copied, copy } = useCopied();
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={() => void copy("details", details)}
+    >
+      {copied ? "Copied" : "Copy Details"}
+    </Button>
   );
 }

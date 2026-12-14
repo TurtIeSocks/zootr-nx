@@ -31,6 +31,20 @@ const state = {
   game_art: false,
 } as ItemsState;
 
+/** How many times the window drew its section's box. */
+const frame = vi.hoisted(() => ({ draws: 0 }));
+
+vi.mock("@/features/tracker", async (actual) => {
+  const real = await actual<typeof import("@/features/tracker")>();
+  return {
+    ...real,
+    GridSection: (props: Parameters<typeof real.GridSection>[0]) => {
+      frame.draws += 1;
+      return <real.GridSection {...props} />;
+    },
+  };
+});
+
 vi.mock("@/bindings", () => ({
   FLOAT_BAR: 28,
   TRACKER_COLUMNS: 10,
@@ -254,4 +268,14 @@ test("dragging a piece smaller than its tiles snaps it back and forgets the size
     expect(win.setSize).toHaveBeenCalledWith({ width: 332, height: 128 }),
   );
   expect(useUi.getState().windowSize).toBeNull();
+});
+
+test("a change of the pop out's collapsed state doesn't draw the piece's frame", async () => {
+  render(<SectionWindow section="Inventory" />);
+  await screen.findByRole("img", { name: "Bombs" });
+  const before = frame.draws;
+  act(() => {
+    useUi.setState({ pop: { ...POP, mode: "window", collapsed: true } });
+  });
+  expect(frame.draws).toBe(before);
 });

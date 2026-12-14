@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import type { Section } from "@/bindings";
 import { GridSection } from "@/features/tracker";
 import { TITLES } from "@/lib/items/layout";
-import { frameFor } from "@/routes/pop-out/fit-window";
-import { useWindowBackground } from "@/routes/pop-out/window-background";
+import { frameFor } from "@/routes/pop-out/shared/fit-window";
+import { useWindowBackground } from "@/routes/pop-out/shared/window-background";
 import { init, useItems } from "@/stores/items";
 import { useUi } from "@/stores/ui";
 

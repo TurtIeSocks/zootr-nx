@@ -54,3 +54,30 @@ test("the slots loading again for another run does not draw the page's header", 
   await screen.findByRole("radiogroup", { name: "Slot" });
   expect(drawn.frames - before).toBe(0);
 });
+
+/** How often the tab strip drew: what's pending feeds the views' reads
+ * beneath it, and the strip should stay still. */
+const strip = vi.hoisted(() => ({ draws: 0 }));
+vi.mock("@/components/ui/segmented", async (original) => {
+  const real = await original<typeof import("@/components/ui/segmented")>();
+  return {
+    ...real,
+    Segmented: (props: React.ComponentProps<typeof real.Segmented>) => {
+      if (props["aria-label"] === "View") strip.draws++;
+      return real.Segmented(props);
+    },
+  };
+});
+
+test("a change to the pending presets or edits does not draw the tab strip", async () => {
+  useUi.setPath("save.tab", "presets");
+  useUi.setPath("save.slot", 0);
+  render(<Save />);
+  await screen.findByRole("button", { name: "Presets" });
+  const before = strip.draws;
+  expect(before).toBeGreaterThan(0);
+  await act(async () => useUi.setPath("save.presets", ["Fake Preset"]));
+  await act(async () => useUi.setPath("save.edits", []));
+  expect(strip.draws - before).toBe(0);
+  useUi.setPath("save.presets", []);
+});

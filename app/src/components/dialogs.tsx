@@ -95,7 +95,7 @@ export function RequestForm({
   start,
   children,
 }: RequestFormProps) {
-  const { busy, run } = useRequest();
+  const { run } = useRequest();
   const send = (e: FormEvent) => {
     e.preventDefault();
     run(onSubmit);
@@ -105,10 +105,25 @@ export function RequestForm({
       {children}
       <RequestError />
       <CancelFooter start={start}>
-        <Button type="submit" disabled={busy || disabled}>
-          {submit}
-        </Button>
+        <SubmitButton disabled={disabled}>{submit}</SubmitButton>
       </CancelFooter>
     </form>
+  );
+}
+
+/** The form's submit button, held off while the request runs. Subscribes
+ * to the request. */
+function SubmitButton({
+  disabled,
+  children,
+}: {
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const { busy } = useRequest();
+  return (
+    <Button type="submit" disabled={busy || disabled}>
+      {children}
+    </Button>
   );
 }

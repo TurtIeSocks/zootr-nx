@@ -1,7 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { row } from "@/routes/checks/fixture";
-import { DrawerWindow } from "@/routes/pop-out/drawer-window/minimap-drawer";
+import { DrawerWindow } from "@/routes/pop-out/drawer-window/drawer-window";
 import { useChecks } from "@/stores/checks";
 
 /** What the drawer was asked and told. */
@@ -12,6 +18,19 @@ const app = vi.hoisted(() => ({
   hear: [] as ((e: { payload: unknown }) => void)[],
 }));
 
+/** How many times the drawer drew its card's frame. */
+const frame = vi.hoisted(() => ({ draws: 0 }));
+
+vi.mock("@/features/map-view", async (actual) => {
+  const real = await actual<typeof import("@/features/map-view")>();
+  return {
+    ...real,
+    FlatCards: (props: Parameters<typeof real.FlatCards>[0]) => {
+      frame.draws += 1;
+      return <real.FlatCards {...props} />;
+    },
+  };
+});
 vi.mock("@/stores/checks", async (actual) => ({
   ...(await actual<typeof import("@/stores/checks")>()),
   init: () => Promise.resolve(),
@@ -74,4 +93,16 @@ test("the drawer slides its check's card out, and hides once it's slid back", as
   await screen.findByText("Deep");
   await vi.waitFor(() => expect(app.shut).toBe(1));
   expect(drawer.getAttribute("data-open")).toBe("false");
+});
+
+test("a change of the rows draws the card, not the drawer's frame", async () => {
+  useChecks.setState({ rows: [row("4", "Fake Keep", "Deep")], stones: [] });
+  render(<DrawerWindow />);
+  await screen.findByText("Deep");
+  const before = frame.draws;
+  act(() => {
+    useChecks.setState({ rows: [row("4", "Fake Keep", "Shallow")] });
+  });
+  await screen.findByText("Shallow");
+  expect(frame.draws).toBe(before);
 });

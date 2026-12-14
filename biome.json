@@ -31,15 +31,11 @@
           "options": {
             "paths": {
               "zustand/react/shallow": {
-                "importNames": [
-                  "useShallow"
-                ],
+                "importNames": ["useShallow"],
                 "message": "useShallow is banned: select each value on its own, or use usePath (zustand-subscription-patterns skill)."
               },
               "zustand/shallow": {
-                "importNames": [
-                  "useShallow"
-                ],
+                "importNames": ["useShallow"],
                 "message": "useShallow is banned: select each value on its own, or use usePath (zustand-subscription-patterns skill)."
               }
             }
@@ -50,9 +46,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "app/src/components/ui/**"
-      ],
+      "includes": ["app/src/components/ui/**"],
       "linter": {
         "rules": {
           "style": {
@@ -62,30 +56,7 @@
       }
     },
     {
-      "includes": [
-        "app/src/routes/dev/**/*.tsx",
-        "app/src/routes/timeline/**/*.tsx",
-        "app/src/routes/checks/**/*.tsx",
-        "app/src/routes/map-tab/**/*.tsx",
-        "app/src/routes/items/**/*.tsx",
-        "app/src/routes/live/**/*.tsx",
-        "app/src/routes/spoiler/**/*.tsx",
-        "app/src/routes/save/**/*.tsx",
-        "app/src/routes/playthroughs/**/*.tsx",
-        "app/src/routes/play/**/*.tsx",
-        "app/src/routes/settings/**/*.tsx",
-        "app/src/features/check-info/**/*.tsx",
-        "app/src/features/generate/**/*.tsx",
-        "app/src/features/items-editor/**/*.tsx",
-        "app/src/features/map-view/**/*.tsx",
-        "app/src/features/onboarding/**/*.tsx",
-        "app/src/features/runs/**/*.tsx",
-        "app/src/features/targets/**/*.tsx",
-        "app/src/features/tracker/**/*.tsx",
-        "app/src/features/update/**/*.tsx",
-        "app/src/features/window-frame/**/*.tsx",
-        "!**/*.test.tsx"
-      ],
+      "includes": ["app/src/**/*.tsx", "!**/*.test.tsx"],
       "linter": {
         "rules": {
           "style": {
@@ -121,39 +92,27 @@
   "plugins": [
     {
       "path": "./app/lint/whole.grit",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/fresh.grit",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/derive.grit",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/bare.grit",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/key.grit",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/use-path-for-pairs.js",
-      "includes": [
-        "app/src/**"
-      ]
+      "includes": ["app/src/**"]
     },
     {
       "path": "./app/lint/imports-point-down.js",
@@ -167,253 +126,82 @@
     {
       "path": "./app/lint/one-export-per-file.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/inline-single-use.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/use-base-component.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/private-to-folder.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/index-is-a-door.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/subscription-lands.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/select-raw-value.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/hook-returns-one-value.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     },
     {
       "path": "./app/lint/memo-earns-its-place.js",
       "includes": [
-        "app/src/routes/dev/**",
-        "app/src/routes/timeline/**",
-        "app/src/routes/checks/**",
-        "app/src/routes/map-tab/**",
-        "app/src/routes/items/**",
-        "app/src/routes/live/**",
-        "app/src/routes/spoiler/**",
-        "app/src/routes/save/**",
-        "app/src/routes/playthroughs/**",
-        "app/src/routes/play/**",
-        "app/src/routes/settings/**",
-        "app/src/features/check-info/**",
-        "app/src/features/generate/**",
-        "app/src/features/items-editor/**",
-        "app/src/features/map-view/**",
-        "app/src/features/onboarding/**",
-        "app/src/features/runs/**",
-        "app/src/features/targets/**",
-        "app/src/features/tracker/**",
-        "app/src/features/update/**",
-        "app/src/features/window-frame/**",
+        "app/src/**",
         "!**/*.test.ts",
-        "!**/*.test.tsx"
+        "!**/*.test.tsx",
+        "!app/src/test/**"
       ]
     }
   ]

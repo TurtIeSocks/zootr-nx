@@ -1,1 +1,1 @@
-export { DrawerWindow } from "./minimap-drawer";
+export { DrawerWindow } from "./drawer-window";
