@@ -4,7 +4,9 @@
 // to at all.
 //
 // Local state is held to the same: a value from `useState` or `useReducer`
-// that only reaches one element belongs to a component of it.
+// that only reaches one element belongs to a component of it. Its setter
+// counts too, wherever it's called: state that one child writes and
+// another reads meets at the component that holds both, which is its home.
 //
 // A component's own branching is what picks its root: `open ? <A /> : <B />`
 // as the whole return, or as the root's only child. A branch that picks one
@@ -46,16 +48,31 @@ function picks(child) {
 }
 
 function check(component, report) {
-  const { subs, carried } = hooksOf(component.fn, true);
-  for (const sub of subs) sub.lands = [];
+  const { subs, carried, writes } = hooksOf(component.fn, true);
+  for (const sub of subs) {
+    sub.lands = [];
+    // The root's children local state reaches, read or written.
+    sub.meets = new Set();
+  }
   const carry = (st, node) => {
     const name = txt(node);
     return st.hidden.has(name) ? undefined : carried.get(name);
+  };
+  const writer = (st, node) => {
+    const name = txt(node);
+    return st.hidden.has(name) ? undefined : writes.get(name);
   };
 
   function visit(n, st) {
     const k = n.kind;
     if (k === "JS_REFERENCE_IDENTIFIER") {
+      // A setter called on the root lands there; called in a child, it
+      // marks that child. One called outside the markup (an effect) marks
+      // nothing: it moves with the state.
+      for (const sub of writer(st, n) ?? []) {
+        if (st.owner?.root) sub.lands.push("root");
+        else if (st.top) sub.meets.add(st.top);
+      }
       const found = carry(st, n);
       if (!found) return;
       const where = st.handler
@@ -65,7 +82,14 @@ function check(component, report) {
             ? "root"
             : st.owner.name
           : "control";
-      for (const sub of found.subs) sub.lands.push(where);
+      for (const sub of found.subs) {
+        // Local state can't be read with getState(): a handler on the root
+        // that reads it needs it there.
+        sub.lands.push(
+          sub.state && where === "handler" && st.owner?.root ? "root" : where,
+        );
+        if (sub.state && st.top) sub.meets.add(st.top);
+      }
       return;
     }
     if (k === "JSX_ATTRIBUTE" && /^on[A-Z]/.test(attrName(n))) {
@@ -74,7 +98,7 @@ function check(component, report) {
         value &&
         (FN.has(value.kind) ||
           (value.kind === "JS_IDENTIFIER_EXPRESSION" &&
-            carried.get(txt(value))?.fn));
+            (carried.get(txt(value))?.fn || writes.has(txt(value)))));
       if (handler) {
         for (const c of n.children()) visit(c, { ...st, handler: true });
         return;
@@ -115,12 +139,15 @@ function check(component, report) {
         const only = real.length === 1 && JSX.has(real[0].kind);
         // One child among several, picked by a branch: its own business.
         const slot = { root: false, name: `a child of <${elementName(n)}>` };
-        for (const g of list)
+        for (const g of list) {
+          const chain = only && JSX.has(g.kind);
           visit(g, {
             ...st,
-            chain: only && JSX.has(g.kind),
+            chain,
             owner: real.length > 1 && picks(g) ? slot : owner,
+            top: chain ? undefined : g,
           });
+        }
       }
       return;
     }
@@ -144,6 +171,8 @@ function check(component, report) {
   for (const sub of subs) {
     if (sub.lands.length === 0) continue;
     if (sub.lands.some((l) => l === "root" || l === "control")) continue;
+    // Local state two of the root's children share has no lower home.
+    if (sub.meets.size > 1) continue;
     const names = sub.names.map((n) => `\`${n}\``).join(", ");
     const nested = [...new Set(sub.lands.filter((l) => l !== "handler"))];
     if (nested.length > 0)

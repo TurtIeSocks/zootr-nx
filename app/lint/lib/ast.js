@@ -332,10 +332,18 @@ export function hookCalls(n, out = [], top = true) {
  * it binds. `carried`: for each name, the subscriptions its value was made
  * from, and whether it's a function. `madeFrom`: the subscriptions a node's
  * names were made from. With `local`, a value from `useState` or
- * `useReducer` is a subscription too. */
+ * `useReducer` is a subscription too, and `writes` maps its setter, and
+ * each name made from the setter, to the state it writes. */
 export function hooksOf(fn, local = false) {
   const carried = new Map();
+  const writes = new Map();
   const subs = [];
+  const writtenBy = (n) => {
+    const out = new Set();
+    for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
+      for (const sub of writes.get(txt(ref)) ?? []) out.add(sub);
+    return out;
+  };
   const madeFrom = (n) => {
     const out = new Set();
     for (const ref of collect(n, "JS_REFERENCE_IDENTIFIER"))
@@ -352,6 +360,7 @@ export function hooksOf(fn, local = false) {
         const state = local && STATE.has(hook.last);
         if (REACT.has(hook.last) && !state) continue;
         // `usePath` and local state give the value, then its setter.
+        const setter = state ? names[1] : undefined;
         if (hook.last === "usePath" || state) names = names.slice(0, 1);
         const sub = {
           node: hook.call,
@@ -362,8 +371,13 @@ export function hooksOf(fn, local = false) {
         subs.push(sub);
         for (const name of names)
           carried.set(name, { subs: new Set([sub]), fn: false });
+        if (setter) writes.set(setter, new Set([sub]));
       } else {
         const from = madeFrom(init);
+        const wrote = writtenBy(init);
+        for (const name of names)
+          if (wrote.size > 0) writes.set(name, wrote);
+          else writes.delete(name);
         const isFn = FN.has(init.kind) || hook?.last === "useCallback";
         for (const name of names) {
           if (from.size > 0) carried.set(name, { subs: from, fn: isFn });
@@ -372,5 +386,5 @@ export function hooksOf(fn, local = false) {
       }
     }
   }
-  return { subs, carried, madeFrom };
+  return { subs, carried, madeFrom, writes };
 }

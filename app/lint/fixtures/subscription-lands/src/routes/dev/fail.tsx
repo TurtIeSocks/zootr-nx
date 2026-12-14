@@ -107,3 +107,36 @@ function Rename() {
     </form>
   );
 }
+
+// Written and read inside one child, through a handler made from the
+// setter: that child is its home.
+function Notes({ id }: { id: string }) {
+  const [shown, setShown] = useState(false); // expect-error
+  const flip = () => setShown((s) => !s);
+  return (
+    <div>
+      <Icon id={id} />
+      <footer>
+        <button type="button" onClick={flip}>
+          Notes
+        </button>
+        {shown && <NoteList id={id} />}
+      </footer>
+    </div>
+  );
+}
+
+// A setter in an effect marks nothing: the state moves with its effect.
+function Clock() {
+  const [now, setNow] = useState(0); // expect-error
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div>
+      <Icon id="clock" />
+      <time>{now}</time>
+    </div>
+  );
+}
