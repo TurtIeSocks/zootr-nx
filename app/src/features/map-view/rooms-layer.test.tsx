@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -18,6 +19,7 @@ import { CheckPin } from "@/features/map-view/check-pin";
 import type { DevView } from "@/features/map-view/dev-view";
 import { field, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
+import { MarkCard } from "@/features/map-view/mark-card";
 import {
   createPanel,
   type Panel,
@@ -33,7 +35,12 @@ import { useUi } from "@/stores/ui";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  useUi.setState({ mapRooms: false, mapKeyDoors: false, mapLandmarks: false });
+  useUi.setState({
+    mapRooms: false,
+    mapKeyDoors: false,
+    mapLandmarks: false,
+    mapPinSize: 1,
+  });
   useChecks.setState({ picked: null });
 });
 
@@ -221,6 +228,26 @@ const mock = () => {
   vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
 };
 
+/** The text of the card `mark` opens on hover, once the hover has waited:
+ * its blocks, each line on its own. */
+async function hoverCard(store: StoreApi<Panel>, mark: Element | null) {
+  if (!mark) throw new Error("no mark to hover");
+  const pin = mark.getAttribute("data-pin") ?? "";
+  fireEvent.pointerEnter(mark);
+  await waitFor(() => expect(store.getState().hover).toBe(pin));
+  const card = render(
+    <PanelContext value={store}>
+      <FlatCards value>
+        <MarkCard hash={pin} box={{ current: null }} onClose={() => {}} />
+      </FlatCards>
+    </PanelContext>,
+  );
+  const section = await card.findByRole("region");
+  return [...section.querySelectorAll("p")]
+    .map((p) => p.textContent)
+    .join("\n");
+}
+
 test("the layer outlines each part in the area's frame, named, and its links", async () => {
   mock();
   useUi.setState({ mapRooms: true });
@@ -280,8 +307,9 @@ test("a click on a part's floor or on a link opens a card, and its links stand o
 test("the key doors are a layer of their own, each with the keys past it", async () => {
   mock();
   useUi.setState({ mapKeyDoors: true });
+  const store = panel(1);
   const { container } = render(
-    <PanelContext value={panel(1)}>
+    <PanelContext value={store}>
       <svg>
         <title>map</title>
         <Rooms
@@ -298,13 +326,13 @@ test("the key doors are a layer of their own, each with the keys past it", async
       container.querySelector("[data-door='7'] [data-keys]")?.textContent,
     ).toBe("🔑2–3"),
   );
-  expect(container.querySelector("[data-door='7'] title")?.textContent).toBe(
-    "Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys",
-  );
+  expect(
+    await hoverCard(store, container.querySelector("[data-door='7']")),
+  ).toBe("Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys");
   expect(container.querySelector("[data-part]")).toBeNull();
 });
 
-test("two ways between one pair of parts draw one arrow, both in its tooltip", async () => {
+test("two ways between one pair of parts draw one arrow, both in its card", async () => {
   const jump = {
     ...(ROOMS.links[0] as DevRooms["links"][number]),
     line: line("hover-boots", { what: "link from part a by jump" }),
@@ -315,8 +343,9 @@ test("two ways between one pair of parts draw one arrow, both in its tooltip", a
   );
   vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
   useUi.setState({ mapRooms: true });
+  const store = panel(4);
   const { container } = render(
-    <PanelContext value={panel(4)}>
+    <PanelContext value={store}>
       <svg>
         <title>map</title>
         <Rooms
@@ -333,16 +362,20 @@ test("two ways between one pair of parts draw one arrow, both in its tooltip", a
       container.querySelectorAll("[data-room-links] [data-via]"),
     ).toHaveLength(2),
   );
-  const up = container.querySelector('[data-ways="2"]');
-  expect(up?.querySelector("title")?.textContent).toContain("by jump");
-  expect(up?.querySelector("title")?.textContent).toContain("by walk");
+  const card = await hoverCard(
+    store,
+    container.querySelector('[data-ways="2"]'),
+  );
+  expect(card).toContain("by jump");
+  expect(card).toContain("by walk");
 });
 
 test("the landmarks are a layer of their own, each with the links through it", async () => {
   mock();
   useUi.setState({ mapLandmarks: true });
+  const store = panel(5);
   const { container } = render(
-    <PanelContext value={panel(5)}>
+    <PanelContext value={store}>
       <svg>
         <title>map</title>
         <Rooms
@@ -359,10 +392,35 @@ test("the landmarks are a layer of their own, each with the links through it", a
   );
   const crack = container.querySelector("[data-landmark='obstacle']");
   expect(crack?.textContent).toContain("💥");
-  expect(crack?.querySelector("title")?.textContent).toBe(
+  expect(await hoverCard(store, crack)).toBe(
     "FakeCrack: smash\n0 > 0t by walk: smash",
   );
   expect(container.querySelector("[data-part]")).toBeNull();
+});
+
+test("a landmark is as big as a check's pin, and grows with the size setting", async () => {
+  mock();
+  useUi.setState({ mapLandmarks: true });
+  const { container } = render(
+    <PanelContext value={panel(6)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  const mark = () =>
+    container
+      .querySelector("[data-landmark='obstacle'] circle")
+      ?.getAttribute("r");
+  await waitFor(() => expect(mark()).toBe("1"));
+  act(() => useUi.setState({ mapPinSize: 2 }));
+  expect(mark()).toBe("2");
 });
 
 test("the layer stays off until its box is ticked", () => {

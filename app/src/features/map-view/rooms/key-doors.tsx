@@ -1,6 +1,9 @@
 import type { DoorSide, KeyDoor } from "@/bindings";
+import { counted, markKey } from "@/features/map-view/marks";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { useOutlines } from "@/features/map-view/rooms-data";
 import { type Box, inside, xz } from "@/lib/map/levels";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link KeyDoors}. */
 interface KeyDoorsProps {
@@ -10,10 +13,6 @@ interface KeyDoorsProps {
   r: number;
 }
 
-/** A count of keys, or its range where items or an age change it. */
-const counted = (keys: number[]) =>
-  keys.length > 1 ? `${keys[0]}–${keys.at(-1)}` : `${keys[0]}`;
-
 /** The side past the door: the one asking the most keys at the least. */
 const far = (door: KeyDoor) =>
   door.into
@@ -22,19 +21,6 @@ const far = (door: KeyDoor) =>
       (best, s) => (!best || (s.keys[0] ?? 0) > (best.keys[0] ?? 0) ? s : best),
       null,
     );
-
-/** A door's tooltip: the parts it leads into and the keys each asks. */
-const said = (door: KeyDoor) =>
-  [
-    "Small-key door",
-    ...door.into.map(
-      (s) =>
-        `into ${s.part}: ${s.keys.length ? `${counted(s.keys)} keys` : "no key asked"}`,
-    ),
-    door.into.length === 0 && "no link names it",
-  ]
-    .filter(Boolean)
-    .join("\n");
 
 /** Each small-key door on the floor drawn: a padlock where its chain
  * locks stand, beside the keys the key calculator asks past it (the
@@ -48,53 +34,80 @@ export function KeyDoors({ map, floor, frame, r }: KeyDoorsProps) {
     <g data-key-doors>
       {doors
         .filter((d) => d.floor === floor && (!frame || inside(frame, ...xz(d))))
-        .map((d) => {
-          const [x, z] = xz(d);
-          const past = far(d);
-          const s = r * 0.6;
-          return (
-            <g
-              key={d.id}
-              data-door={d.id}
-              className="pointer-events-auto"
-              color="var(--color-ink)"
-            >
-              <title>{said(d)}</title>
-              <path
-                d={`M${x - s * 0.55} ${z - s * 0.1}v${-s * 0.35}a${s * 0.55} ${s * 0.55} 0 0 1 ${s * 1.1} 0v${s * 0.35}`}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={r * 0.15}
-              />
-              <rect
-                x={x - s * 0.8}
-                y={z - s * 0.1}
-                width={s * 1.6}
-                height={s * 1.1}
-                rx={s * 0.15}
-                fill="currentColor"
-                stroke="var(--color-surface)"
-                strokeWidth={r * 0.08}
-              />
-              {past && (
-                <text
-                  data-keys
-                  x={x + s * 1.1}
-                  y={z + s * 0.45}
-                  fontSize={r * 0.9}
-                  dominantBaseline="central"
-                  stroke="var(--color-surface)"
-                  strokeWidth={r * 0.3}
-                  paintOrder="stroke"
-                  fill="currentColor"
-                  className="font-semibold"
-                >
-                  {`🔑${counted(past.keys)}`}
-                </text>
-              )}
-            </g>
-          );
-        })}
+        .map((d) => (
+          <SizedDoor key={d.id} door={d} map={map} r={r} />
+        ))}
     </g>
   );
+}
+
+/** Props for {@link DoorMark}. */
+interface DoorMarkProps {
+  door: KeyDoor;
+  map: string;
+  r: number;
+}
+
+/** One door's padlock and keys at radius `r`, a check pin's. Its card
+ * opens on hover. */
+function DoorMark({ door, map, r: p }: DoorMarkProps) {
+  const { enter, leave } = usePanelStore().getState();
+
+  const [x, z] = xz(door);
+  const past = far(door);
+  const s = p * 0.9;
+  const pin = markKey({ kind: "door", map, id: door.id });
+
+  return (
+    <g
+      data-door={door.id}
+      data-pin={pin}
+      className="pointer-events-auto"
+      color="var(--color-ink)"
+      // Not while a drag pans the map.
+      onPointerEnter={(e) => !e.buttons && enter(pin)}
+      onPointerLeave={leave}
+    >
+      <path
+        d={`M${x - s * 0.55} ${z - s * 0.1}v${-s * 0.35}a${s * 0.55} ${s * 0.55} 0 0 1 ${s * 1.1} 0v${s * 0.35}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={p * 0.22}
+      />
+      <rect
+        x={x - s * 0.8}
+        y={z - s * 0.1}
+        width={s * 1.6}
+        height={s * 1.1}
+        rx={s * 0.15}
+        fill="currentColor"
+        stroke="var(--color-surface)"
+        strokeWidth={p * 0.12}
+      />
+      {past && (
+        <text
+          data-keys
+          x={x + s * 1.1}
+          y={z + s * 0.45}
+          fontSize={p * 1.1}
+          dominantBaseline="central"
+          stroke="var(--color-surface)"
+          strokeWidth={p * 0.35}
+          paintOrder="stroke"
+          fill="currentColor"
+          className="font-semibold"
+        >
+          {`🔑${counted(past.keys)}`}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** {@link DoorMark} at the size setting's radius, as a check's pin is: it
+ * reads the setting itself, so a new size redraws each mark once. */
+function SizedDoor({ r, ...mark }: DoorMarkProps) {
+  const size = useUi((s) => s.mapPinSize);
+
+  return <DoorMark {...mark} r={r * size} />;
 }

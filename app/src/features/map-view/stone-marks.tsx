@@ -4,6 +4,7 @@ import { StoneMark } from "@/features/map-view/stone-mark";
 import { useSpread } from "@/features/map-view/use-spread";
 import { stoneKey } from "@/lib/checks/stones";
 import { xz } from "@/lib/map/levels";
+import { useUi } from "@/stores/ui";
 
 /** A stone's pick where the map offers none. */
 const NONE = () => {};
@@ -35,7 +36,7 @@ export const StoneMarks = memo(function StoneMarks({
     if (!stone) return null;
     const [x, z] = spread.get(stoneKey(p.name)) ?? xz(p);
     return (
-      <StoneMark
+      <SizedStone
         key={`${p.map}-${p.name}`}
         stone={stone}
         x={x}
@@ -47,4 +48,16 @@ export const StoneMarks = memo(function StoneMarks({
       />
     );
   });
+});
+
+/** A gossip stone's mark at the size setting's radius, as a check's pin
+ * is. Memoized, and it reads the setting itself, so a new size redraws
+ * each mark once. */
+const SizedStone = memo(function SizedStone({
+  r,
+  ...mark
+}: React.ComponentProps<typeof StoneMark>) {
+  const size = useUi((s) => s.mapPinSize);
+
+  return <StoneMark {...mark} r={r * size} />;
 });

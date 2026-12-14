@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
+import { MarkCard } from "@/features/map-view/mark-card";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { RoomCard } from "@/features/map-view/room-card";
 import { roomOf } from "@/features/map-view/rooms-data";
@@ -60,8 +61,8 @@ function CardOfRoom({ picked, box }: { picked: string; box: Box }) {
   return <RoomCard at={at} anchor={anchor} onClose={unpick} />;
 }
 
-/** The hovered mark's card, beside it, while there's a hover, and not on
- * the minimap, which has no cards here. It subscribes to the pick, the
+/** The hovered mark's card (a check's, a stone's, or a dev layer's),
+ * beside it, while there's a hover, and not on the minimap, which has no cards here. It subscribes to the pick, the
  * hover and the minimap. */
 function HoveredCards({ box }: { box: Box }) {
   const bare = usePanel((s) => s.bare);
@@ -81,6 +82,13 @@ function HoveredCards({ box }: { box: Box }) {
         onLeave={leave}
       />
       <CardOfStone
+        hash={hovered}
+        box={box}
+        onClose={unhover}
+        onEnter={stay}
+        onLeave={leave}
+      />
+      <MarkCard
         hash={hovered}
         box={box}
         onClose={unhover}
