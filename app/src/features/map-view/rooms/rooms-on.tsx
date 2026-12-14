@@ -1,6 +1,5 @@
 import { memo, useMemo } from "react";
 import type { RoomShape } from "@/bindings";
-import { KeyDoors } from "@/features/map-view/rooms/key-doors";
 import { RoomArea } from "@/features/map-view/rooms/room-area";
 import { RoomLabels } from "@/features/map-view/rooms/room-labels";
 import { RoomLinks } from "@/features/map-view/rooms/room-links";
@@ -25,7 +24,7 @@ const drawn = (shape: RoomShape, floor: string | null, frame: Box | null) =>
 
 /** Map `map`'s parts on the floor shown: each outlined in its tint (a
  * click opens its card), then
- * the links between them, the small-key doors and each part's label.
+ * the links between them and each part's label.
  * Memoized: the map redraws on every pan, which changes none of this. */
 export const RoomsOn = memo(function RoomsOn({
   map,
@@ -60,7 +59,6 @@ export const RoomsOn = memo(function RoomsOn({
         />
       ))}
       <RoomLinks map={map} shapes={shapes} r={r} />
-      <KeyDoors map={map} floor={floor} frame={frame} r={r} />
       <RoomLabels map={map} shapes={shapes} r={r} />
     </g>
   );

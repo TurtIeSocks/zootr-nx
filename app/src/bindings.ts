@@ -1122,6 +1122,19 @@ export type DoorRow = {
 	pick: string | null,
 };
 
+/**  A part a small-key door leads into, and the small keys it asks. */
+export type DoorSide = {
+	/**  As the keys file names it (`12b`). */
+	part: string,
+	/**
+	 *  The small keys its keys rule asks, by the key calculator's worst
+	 *  spend order (`keys.derived.toml`, yours over it), fewest first.
+	 *  Several where items or an age change the count, none where no rule
+	 *  names it (no key asked).
+	 */
+	keys: number[],
+};
+
 /**  A shuffled door as the Checks page has it: what Link found behind it. */
 export type DoorWay = {
 	id: string,
@@ -1550,6 +1563,11 @@ export type KeyDoor = {
 	id: string,
 	at: [(number | null), (number | null), (number | null)],
 	floor: string | null,
+	/**
+	 *  Each part a link through it leads into, both sides where it opens
+	 *  from either.
+	 */
+	into: DoorSide[],
 };
 
 export type Kind = { type: "toggle"; default: boolean } | 

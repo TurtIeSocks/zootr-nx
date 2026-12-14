@@ -1,5 +1,6 @@
 import type { Area } from "@/bindings";
 import { usePanel } from "@/features/map-view/panel-store";
+import { KeyDoors } from "@/features/map-view/rooms/key-doors";
 import { RoomsOn } from "@/features/map-view/rooms/rooms-on";
 import { type Box, isDungeon, type Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
@@ -13,26 +14,28 @@ interface RoomsProps {
   r: number;
 }
 
-/** Dev mode's Rooms layer (map rooms layer spec): the logic's rooms and
- * parts outlined over an area's or a dungeon floor's picture, with their
- * links and small-key doors, while dev mode and the layer are on. */
+/** Dev mode's two logic layers (map rooms layer spec) over an area's or
+ * a dungeon floor's picture, each while dev mode and its box are on: the
+ * Rooms layer, the logic's rooms and parts outlined with their links, and
+ * the Key doors layer, each small-key door with its keys. */
 export function Rooms({ area, level, frame, r }: RoomsProps) {
-  const shown = useUi((s) => s.mapRooms);
+  const rooms = useUi((s) => s.mapRooms);
+  const doors = useUi((s) => s.mapKeyDoors);
 
   const dev = usePanel((s) => s.dev.on);
 
   const map = area?.maps[level.age];
 
-  if (!dev || !shown || !area || !map) return null;
+  if (!dev || !(rooms || doors) || !area || !map) return null;
 
   const dungeon = isDungeon(area);
+  const floor = dungeon ? level.floor : null;
+  const within = dungeon ? null : frame;
 
   return (
-    <RoomsOn
-      map={map}
-      floor={dungeon ? level.floor : null}
-      frame={dungeon ? null : frame}
-      r={r}
-    />
+    <>
+      {rooms && <RoomsOn map={map} floor={floor} frame={within} r={r} />}
+      {doors && <KeyDoors map={map} floor={floor} frame={within} r={r} />}
+    </>
   );
 }

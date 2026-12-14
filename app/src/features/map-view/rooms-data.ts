@@ -53,9 +53,6 @@ export const linksInto = (links: LinkLine[], at: RoomAt) =>
 export const linksOutOf = (links: LinkLine[], at: RoomAt) =>
   links.filter((l) => l.from_room === at.room && l.from === at.part);
 
-/** The small-key door a link's need names, by id, if it names one. */
-export const lockOf = (needs: string) => /lock:(\d+)/.exec(needs)?.[1] ?? null;
-
 /** A part's tint: rooms by number, as the ledger tints them, its parts
  * turned apart from each other. */
 export function tint(room: number, part: string) {

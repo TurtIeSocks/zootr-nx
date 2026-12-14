@@ -4,7 +4,6 @@ import {
   checksIn,
   linksInto,
   linksOutOf,
-  lockOf,
   partName,
   ringsPath,
   roomKey,
@@ -64,11 +63,6 @@ test("links into and out of a part are told apart by both ends", () => {
   const at = { map: "m", room: 0, part: "t" };
   expect(linksInto(links, at)).toEqual([links[0]]);
   expect(linksOutOf(links, at)).toEqual([links[1]]);
-});
-
-test("a link's need names its small-key door", () => {
-  expect(lockOf("lock:1234 and bombs")).toBe("1234");
-  expect(lockOf("bombs")).toBeNull();
 });
 
 test("selected checks are found once in each leaf holding them", () => {

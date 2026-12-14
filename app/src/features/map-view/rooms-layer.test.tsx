@@ -33,7 +33,7 @@ import { useUi } from "@/stores/ui";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  useUi.setState({ mapRooms: false });
+  useUi.setState({ mapRooms: false, mapKeyDoors: false });
   useChecks.setState({ picked: null });
 });
 
@@ -143,7 +143,17 @@ const OUTLINES: RoomOutlines = {
       label: [505, 0, 2],
     },
   ],
-  doors: [],
+  doors: [
+    {
+      id: "7",
+      at: [40, 0, 30],
+      floor: null,
+      into: [
+        { part: "0", keys: [] },
+        { part: "0t", keys: [2, 3] },
+      ],
+    },
+  ],
 };
 
 /** A panel in dev mode on the field, its logic at `version`: each test
@@ -234,6 +244,33 @@ test("a click on a part's floor or on a link opens a card, and its links stand o
   expect(up.getAttribute("opacity")).toBe("1");
   fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("the key doors are a layer of their own, each with the keys past it", async () => {
+  mock();
+  useUi.setState({ mapKeyDoors: true });
+  const { container } = render(
+    <PanelContext value={panel(1)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await waitFor(() =>
+    expect(
+      container.querySelector("[data-door='7'] [data-keys]")?.textContent,
+    ).toBe("🔑2–3"),
+  );
+  expect(container.querySelector("[data-door='7'] title")?.textContent).toBe(
+    "Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys",
+  );
+  expect(container.querySelector("[data-part]")).toBeNull();
 });
 
 test("the layer stays off until its box is ticked", () => {

@@ -2,7 +2,7 @@
 //! layer spec): each part's floor outlined, where its label goes, and each
 //! small-key door.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
@@ -14,6 +14,7 @@ use crate::keys::doors;
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::rules::Book;
+use crate::rules::rooms::{LOCK, Room, room_part};
 
 /// One part's floor on one floor of its map.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -40,6 +41,22 @@ pub struct KeyDoor {
     pub id: String,
     pub at: [f32; 3],
     pub floor: Option<String>,
+    /// Each part a link through it leads into, both sides where it opens
+    /// from either.
+    pub into: Vec<DoorSide>,
+}
+
+/// A part a small-key door leads into, and the small keys it asks.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct DoorSide {
+    /// As the keys file names it (`12b`).
+    pub part: String,
+    /// The small keys its keys rule asks, by the key calculator's worst
+    /// spend order (`keys.derived.toml`, yours over it), fewest first.
+    /// Several where items or an age change the count, none where no rule
+    /// names it (no key asked).
+    pub keys: Vec<u32>,
 }
 
 /// What the Rooms layer draws of a map.
@@ -103,14 +120,49 @@ pub fn outlines(
     let doors = (locks.into_iter())
         .map(|(id, ats)| {
             let at = mean(&ats);
+            let id = id.to_string();
             KeyDoor {
-                id: id.to_string(),
+                into: behind(book, &rooms, &id),
                 floor: floor(at[1]),
                 at,
+                id,
             }
         })
         .collect();
     Ok(RoomOutlines { shapes, doors })
+}
+
+/// The words of a need, its brackets aside.
+fn words(needs: &str) -> impl Iterator<Item = &str> {
+    needs
+        .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
+        .filter(|w| !w.is_empty())
+}
+
+/// The parts the links through door `id` among `rooms` lead into, each
+/// with the small keys its place's keys rules ask of it.
+fn behind(book: &Book, rooms: &[&Room], id: &str) -> Vec<DoorSide> {
+    let lock = format!("{LOCK}{id}");
+    let into: BTreeSet<String> = (rooms.iter())
+        .flat_map(|r| &r.file.link)
+        .filter(|l| words(&l.needs).any(|w| w == lock))
+        .map(|l| room_part(l.to, l.to_part))
+        .collect();
+    let place = (rooms.first()).and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
+    let rules = place.map_or(&[][..], |p| &p.keys);
+    (into.into_iter())
+        .map(|part| {
+            let keys: BTreeSet<u32> = (rules.iter())
+                .filter(|r| r.part == part)
+                .flat_map(|r| words(&r.needs))
+                .filter_map(|w| w.strip_prefix("keys:")?.rsplit(':').next()?.parse().ok())
+                .collect();
+            DoorSide {
+                part,
+                keys: keys.into_iter().collect(),
+            }
+        })
+        .collect()
 }
 
 /// The middle of `points`.
@@ -316,6 +368,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(temple.doors.len(), 5, "its small-key doors");
+        for d in &temple.doors {
+            let asks = d.into.iter().any(|s| !s.keys.is_empty());
+            assert!(asks, "door {} leads into no part that asks a key", d.id);
+        }
         assert!(temple.shapes.iter().all(|s| s.floor.is_some()));
         assert!(temple.shapes.iter().any(|s| s.room > 1));
         // Room 15 stands on B1. By height alone its high ground drew it on

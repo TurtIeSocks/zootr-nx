@@ -161,8 +161,11 @@ export interface Ui {
    * setting. Each map window keeps its own. */
   mapDev: boolean;
   /** Dev mode's Rooms layer: the logic's rooms and parts outlined over
-   * the map, with their links and small-key doors. */
+   * the map, with their links. */
   mapRooms: boolean;
+  /** Dev mode's Key doors layer: each small-key door, with the keys the
+   * key calculator asks behind it. */
+  mapKeyDoors: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -270,6 +273,7 @@ const INITIAL: Ui = {
   warpSpot: "auto",
   mapDev: false,
   mapRooms: false,
+  mapKeyDoors: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },
