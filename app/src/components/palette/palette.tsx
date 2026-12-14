@@ -1,5 +1,5 @@
 import { Search, X } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { words as wordsOf } from "@/lib/matching";
 import { cn } from "@/lib/utils";
 import { Group } from "./group";
@@ -10,6 +10,12 @@ import type {
   PaletteKey,
   Shown,
 } from "./palette.types";
+
+/** The footer, drawn when its keys change and not with each keystroke in
+ * the field. */
+const Footer = memo(Keys);
+
+const NO_KEYS: PaletteKey[] = [];
 
 /** Props for {@link Palette}. */
 export interface PaletteProps<T extends PaletteItem> {
@@ -78,7 +84,7 @@ export function Palette<T extends PaletteItem>({
   onRun,
   onClose,
   onKey,
-  keys = [],
+  keys = NO_KEYS,
   runLabel = "run",
   className,
   panelClassName,
@@ -183,7 +189,7 @@ export function Palette<T extends PaletteItem>({
             ))}
           </div>
         )}
-        <Keys keys={keys} runLabel={runLabel} />
+        <Footer keys={keys} runLabel={runLabel} />
       </div>
     </div>
   );
