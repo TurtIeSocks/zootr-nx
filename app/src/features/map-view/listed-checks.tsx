@@ -46,10 +46,14 @@ export function ListedChecks({ here, off }: ListedChecksProps) {
       className="flex min-h-0 w-64 flex-col border-line border-l"
     >
       <div className="border-line border-b p-2">
-        <ChecksSearch here={here} search={search} />
+        <ChecksSearch
+          left={here.filter((r) => !isDone(r)).length}
+          total={here.length}
+          search={search}
+        />
         <TagChips search={search} />
       </div>
-      <Heading>On the map ({here.length})</Heading>
+      <Heading>{`On the map (${here.length})`}</Heading>
       <ul
         aria-label="Here"
         className="min-h-0 flex-1 overflow-auto text-[13px]"
@@ -60,7 +64,9 @@ export function ListedChecks({ here, off }: ListedChecksProps) {
         // Its own list with its own scroll, so it stays in view however
         // long the list above runs.
         <>
-          <Heading className="border-t">Not on the map ({off.length})</Heading>
+          <Heading className="border-t">
+            {`Not on the map (${off.length})`}
+          </Heading>
           <ul
             aria-label="Not on the map"
             className="max-h-[40%] min-h-0 shrink-0 overflow-auto text-[13px]"
@@ -75,11 +81,15 @@ export function ListedChecks({ here, off }: ListedChecksProps) {
 
 /** The search over the list. It subscribes to the window's query, and to
  * dev mode for the tags tip. */
-function ChecksSearch({
-  here,
+const ChecksSearch = memo(function ChecksSearch({
+  left,
+  total,
   search,
 }: {
-  here: Row[];
+  /** How many of the checks here aren't done. */
+  left: number;
+  /** How many checks here. */
+  total: number;
   search: RefObject<HTMLInputElement | null>;
 }) {
   const [query, setQuery] = useUi.usePath("map.query");
@@ -91,7 +101,7 @@ function ChecksSearch({
       <SearchInput
         label="Filter checks"
         // Left, as the area's badge counts, of every check here.
-        placeholder={`${here.filter((r) => !isDone(r)).length} of ${here.length} left`}
+        placeholder={`${left} of ${total} left`}
         ref={search}
         value={query}
         onChange={setQuery}
@@ -100,11 +110,15 @@ function ChecksSearch({
       />
     </Tip>
   );
-}
+});
 
 /** In dev mode, a chip for each search tag: a click adds it to the query
  * and focuses `search`. It subscribes to dev mode. */
-function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
+const TagChips = memo(function TagChips({
+  search,
+}: {
+  search: RefObject<HTMLInputElement | null>;
+}) {
   const dev = usePanel((s) => s.dev.on);
 
   if (!dev) return null;
@@ -135,7 +149,7 @@ function TagChips({ search }: { search: RefObject<HTMLInputElement | null> }) {
       ))}
     </ul>
   );
-}
+});
 
 /** One check in the list. Memoized, and it reads its own pick, so a pick
  * or a search redraws only the entries it changes. */
@@ -175,12 +189,12 @@ const Entry = memo(function Entry({ row: r }: { row: Row }) {
 
 /** Props for {@link Heading}. */
 interface HeadingProps {
-  children: React.ReactNode;
+  children: string;
   className?: string;
 }
 
 /** A section's name in the list, over its entries. */
-function Heading({ children, className }: HeadingProps) {
+const Heading = memo(function Heading({ children, className }: HeadingProps) {
   return (
     <h3
       className={cn(
@@ -191,4 +205,4 @@ function Heading({ children, className }: HeadingProps) {
       {children}
     </h3>
   );
-}
+});

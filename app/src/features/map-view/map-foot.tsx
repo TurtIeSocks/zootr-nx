@@ -1,4 +1,5 @@
 import { Moon, Sun } from "lucide-react";
+import { memo } from "react";
 import { GLASS } from "@/features/map-view/glass";
 import { useClock } from "@/features/map-view/use-clock";
 import { hhmm, isDay } from "@/lib/clock";
@@ -19,7 +20,12 @@ interface MapFootProps {
 /** The map's bottom edge: the game's clock and a note about its art, which
  * says so too when every picture failed to load. Subscribes to whether
  * they did. */
-export function MapFoot({ place, note, pictures, clock }: MapFootProps) {
+export const MapFoot = memo(function MapFoot({
+  place,
+  note,
+  pictures,
+  clock,
+}: MapFootProps) {
   const failed = useShell((s) => {
     const missing = s.pages?.mapView?.[place]?.missing?.length ?? 0;
     return missing > 0 && missing === pictures;
@@ -41,7 +47,7 @@ export function MapFoot({ place, note, pictures, clock }: MapFootProps) {
       )}
     </div>
   );
-}
+});
 
 /** What the game's clock reads, asked again every second: nothing with
  * no game to read. Only this re-renders as it ticks. */

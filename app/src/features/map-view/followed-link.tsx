@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import type { Here, MapState } from "@/bindings";
 import { LinkMark } from "@/features/map-view/link-mark";
 import { usePanel } from "@/features/map-view/panel-store";
@@ -26,7 +26,7 @@ interface FollowedLinkProps {
 /** Link's mark where the game has him, while Follow's on (always, on the
  * minimap), and while following, the map panned to keep him in view. Only
  * this re-renders as he moves. */
-export function FollowedLink({
+export const FollowedLink = memo(function FollowedLink({
   state,
   level,
   r,
@@ -55,7 +55,7 @@ export function FollowedLink({
   if (!link) return null;
 
   return <LinkMark x={link.x} z={link.z} yaw={link.yaw} r={r} />;
-}
+});
 
 /** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
 function near([left, top, w, d]: Box, x: number, z: number) {
