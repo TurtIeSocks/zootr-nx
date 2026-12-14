@@ -80,6 +80,7 @@ const card = (disk: boolean): DevCard => ({
               },
             ),
             leaf: "areas/fake-hill/room-00-fake-gate",
+            from_room: 0,
             from: "a",
             to: 1,
             to_part: "a",

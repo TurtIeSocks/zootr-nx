@@ -7,6 +7,10 @@ import {
 } from "react";
 import type { Box } from "@/lib/map/levels";
 
+/** What a shift press on the map takes a dragged box to: the handler
+ * that gets the box, or none where a shift drag pans as any drag does. */
+export type BoxPick = () => ((box: Box) => void) | null;
+
 /** What a map shows: `box`, over the frame `whole`. */
 interface View {
   whole: Box;
@@ -24,8 +28,15 @@ const sameBox = (a: Box, b: Box) => a.every((n, i) => Object.is(n, b[i]));
 /** Wheel zoom about the pointer, drag to pan and double-click to reset,
  * over `whole`, telling `onMove` of each. A press that doesn't move still
  * clicks what's under it. A new frame starts whole, and with `keep` the
- * view comes back as last left on the same frame. */
-export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
+ * view comes back as last left on the same frame. Where `onBox` gives a
+ * handler, a shift drag draws a box (`marquee`) and hands it over in
+ * place of panning. */
+export function useZoom(
+  whole: Box,
+  onMove?: () => void,
+  keep?: string,
+  onBox?: BoxPick,
+) {
   const [view, setView] = useState((): View => {
     const last = keep ? kept.get(keep) : undefined;
     return last && sameBox(last.whole, whole) ? last : { whole, box: whole };
@@ -34,7 +45,15 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
   if (!sameBox(view.whole, whole)) setView({ whole, box: whole });
 
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    x: number;
+    y: number;
+    moved: boolean;
+    /** A shift drag's: where it started, and what takes its box. */
+    pick?: { from: readonly [number, number]; take: (box: Box) => void };
+  } | null>(null);
+
+  const [marquee, setMarquee] = useState<Box | null>(null);
 
   const { box } = view;
   const toWorld = (cx: number, cy: number) => {
@@ -63,7 +82,10 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
     });
   const handlers = {
     onPointerDown: (e: React.PointerEvent) => {
-      drag.current = { x: e.clientX, y: e.clientY, moved: false };
+      const take = e.shiftKey ? onBox?.() : null;
+      const from = take ? toWorld(e.clientX, e.clientY) : null;
+      const pick = take && from ? { from, take } : undefined;
+      drag.current = { x: e.clientX, y: e.clientY, moved: false, pick };
     },
     onPointerMove: (e: React.PointerEvent<SVGSVGElement>) => {
       const d = drag.current;
@@ -84,10 +106,19 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
         onMove?.();
       }
       if (!d.moved) return;
+      if (d.pick) {
+        const [fx, fz] = d.pick.from;
+        const [x, z] = [Math.min(fx, b[0]), Math.min(fz, b[1])];
+        setMarquee([x, z, Math.abs(b[0] - fx), Math.abs(b[1] - fz)]);
+        return;
+      }
       setBox(([x, z, w, h]) => [x - (b[0] - a[0]), z - (b[1] - a[1]), w, h]);
       drag.current = { ...d, x: e.clientX, y: e.clientY };
     },
     onPointerUp: () => {
+      const pick = drag.current?.pick;
+      if (pick && marquee) pick.take(marquee);
+      setMarquee(null);
       drag.current = null;
     },
     onDoubleClick: () => {
@@ -116,5 +147,12 @@ export function useZoom(whole: Box, onMove?: () => void, keep?: string) {
 
   // The buttons zoom about the middle, which keeps Link there while
   // following, so they don't stop it as the wheel does.
-  return { box, setBox, svg, handlers, zoom: (k: number) => scale(k) };
+  return {
+    box,
+    setBox,
+    svg,
+    handlers,
+    zoom: (k: number) => scale(k),
+    marquee,
+  };
 }

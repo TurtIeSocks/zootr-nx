@@ -22,7 +22,7 @@ use crate::entrances::DUNGEONS;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, flag};
 use crate::live::Memory;
-use crate::rules::rooms::{MAIN, Room, part_of, room_part, spot};
+use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
 use crate::rules::{Book, Ctx, Have};
 use crate::warp::Placement;
 use crate::world::Era;
@@ -210,7 +210,7 @@ impl fmt::Display for Where {
 }
 
 /// The room files on `map`: an area map's own, or its dungeon's.
-pub(crate) fn rooms_on<'b>(book: &'b Book, map: &str) -> Vec<&'b Room> {
+pub fn rooms_on<'b>(book: &'b Book, map: &str) -> Vec<&'b Room> {
     let dungeon = |node: &str| {
         DUNGEONS.iter().any(|d| d.node.get() == node)
             && map
@@ -266,6 +266,23 @@ fn seeds(
     out
 }
 
+/// Each of `graph`'s faces' part of `rooms` (those [`rooms_on`] `level`'s
+/// map), as [`parts::label`] spreads them from [`seeds`].
+pub fn labels(
+    romfs: &Romfs,
+    level: &Level,
+    graph: &Graph,
+    rooms: &[&Room],
+) -> Result<Vec<Option<(u32, Key)>>> {
+    let area = rooms.iter().find(|r| r.node == level.map);
+    let numbered = match area {
+        Some(_) => Default::default(),
+        None => crate::warp::rooms_in(romfs, &level.map)?,
+    };
+    let seeds = seeds(graph, level, rooms, &numbered);
+    Ok(parts::label(graph, &seeds, area.map(|r| r.file.room)))
+}
+
 /// What logic reaches on a map: with what Link holds, and with every item.
 struct Logic {
     held: BTreeSet<Part>,
@@ -290,13 +307,7 @@ impl<'l> Sight<'l> {
     pub fn of(romfs: &Romfs, level: &'l Level, book: &Book, have: &Have) -> Result<Self> {
         let mut sight = Self::physical(romfs, level)?;
         let rooms = rooms_on(book, &level.map);
-        let area = rooms.iter().find(|r| r.node == level.map);
-        let numbered = match area {
-            Some(_) => Default::default(),
-            None => crate::warp::rooms_in(romfs, &level.map)?,
-        };
-        let seeds = seeds(&sight.graph, level, &rooms, &numbered);
-        sight.parts = parts::label(&sight.graph, &seeds, area.map(|r| r.file.room));
+        sight.parts = labels(romfs, level, &sight.graph, &rooms)?;
         let era = if level.child { Era::Child } else { Era::Adult };
         if !rooms.is_empty() {
             let ctxs = Ctx::for_checks().at_levels(&book.places, &level.map);

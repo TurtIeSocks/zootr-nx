@@ -420,7 +420,15 @@ mod tests {
         assert_eq!(
             keys("spots"),
             [
-                "arrival", "exit", "floor", "grotto", "hot", "part", "room", "wall"
+                "arrival",
+                "exit",
+                "floor",
+                "grotto",
+                "hot",
+                "part",
+                "part-name",
+                "room",
+                "wall"
             ]
         );
         assert_eq!(keys("actors"), ["knowledge", "pushable"]);

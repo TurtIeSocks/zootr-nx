@@ -269,6 +269,20 @@ pub fn override_link(
     to_part: Key,
     via: Via,
 ) -> Result<(PathBuf, u32)> {
+    link_over(dir, leaf, from, to, to_part, via, None)
+}
+
+/// [`override_link`], its need `needs` where given in place of the
+/// derived link's.
+pub(super) fn link_over(
+    dir: &Path,
+    leaf: &str,
+    from: Key,
+    to: u32,
+    to_part: Key,
+    via: Via,
+    needs: Option<&str>,
+) -> Result<(PathBuf, u32)> {
     let to_text = match to_part {
         MAIN => to.to_string(),
         p => quote(&format!("{to}{p}")),
@@ -307,7 +321,7 @@ pub fn override_link(
                 lines.push(format!("to-at = {}", pin(to, to_part)?));
             }
             lines.extend([
-                format!("needs = {}", quote(&derived.needs)),
+                format!("needs = {}", quote(needs.unwrap_or(&derived.needs))),
                 format!("via = {}", quote(via.word())),
                 format!("why = {}", quote(&derived.why)),
             ]);
@@ -324,7 +338,7 @@ pub fn override_link(
 }
 
 /// A file of yours' text, or a new one's first line.
-fn fresh(text: &str) -> &str {
+pub(super) fn fresh(text: &str) -> &str {
     match text {
         "" => "# Settled by playtest.\n",
         t => t,
@@ -367,7 +381,7 @@ fn put(text: &str, table: &str, lines: &[String]) -> String {
 }
 
 /// `text` with a new `table` entry at the end.
-fn append(text: &str, table: &str, lines: &[String]) -> String {
+pub(super) fn append(text: &str, table: &str, lines: &[String]) -> String {
     format!("{}\n\n{table}\n{}\n", text.trim_end(), lines.join("\n"))
 }
 

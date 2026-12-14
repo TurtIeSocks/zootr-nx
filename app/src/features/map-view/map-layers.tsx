@@ -80,7 +80,29 @@ function DevLegend() {
           </li>
         ))}
       </ul>
+      <DevLayerBox layer="mapRooms" label="Rooms: parts and links" />
+      <DevLayerBox layer="mapKeyDoors" label="Key doors and their keys" />
     </>
+  );
+}
+
+/** A dev mode layer's box. It subscribes to that layer. */
+function DevLayerBox({
+  layer,
+  label,
+}: {
+  layer: "mapRooms" | "mapKeyDoors";
+  label: string;
+}) {
+  const shown = useUi((s) => s[layer]);
+
+  return (
+    <CheckboxField
+      className="mt-2 gap-1.5 text-xs"
+      checked={shown}
+      onChange={(on) => useUi.setPath(layer, on)}
+      label={label}
+    />
   );
 }
 

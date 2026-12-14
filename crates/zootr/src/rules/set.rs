@@ -117,7 +117,7 @@ fn split_name(edit: &Edit) -> (Option<Edit>, Edit) {
 
 /// Sets `fields` in the `table` entry at `origin` in `tree`. Returns its
 /// file's index.
-fn set_at(
+pub(super) fn set_at(
     tree: &mut [(String, String)],
     origin: &data::Origin,
     table: &str,
@@ -142,7 +142,7 @@ fn place_file(book: &Book, area: &str) -> Result<String> {
 }
 
 /// Which of `tree`'s files is at `path`.
-fn file_at(tree: &[(String, String)], path: &str) -> Result<usize> {
+pub(super) fn file_at(tree: &[(String, String)], path: &str) -> Result<usize> {
     (tree.iter().position(|(p, _)| p == path)).with_context(|| format!("no {path}"))
 }
 
@@ -155,7 +155,11 @@ fn entry_at(text: &str, table: &str, line: u32) -> Option<Range<usize>> {
 
 /// Writes files `at` of the edited `tree` under `dir`, only if every file
 /// still loads. Returns their paths.
-fn write_checked(dir: &Path, tree: &[(String, String)], at: &[usize]) -> Result<Vec<PathBuf>> {
+pub(super) fn write_checked(
+    dir: &Path,
+    tree: &[(String, String)],
+    at: &[usize],
+) -> Result<Vec<PathBuf>> {
     Book::from_tree(&data::pairs(tree)).context("the edited rules don't load, nothing written")?;
     let mut out = vec![];
     for &at in at {
@@ -248,7 +252,7 @@ pub fn set_way(dir: &Path, way: &Way, needs: &str) -> Result<PathBuf> {
 }
 
 /// `text` with `fields` set in the entry at `range`.
-fn set_in(text: &str, range: Range<usize>, fields: Vec<(&str, String)>) -> String {
+pub(super) fn set_in(text: &str, range: Range<usize>, fields: Vec<(&str, String)>) -> String {
     let mut lines: Vec<String> = text.lines().map(String::from).collect();
     set_lines(&mut lines, range, fields);
     lines.join("\n") + if text.ends_with('\n') { "\n" } else { "" }

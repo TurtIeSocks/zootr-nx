@@ -44,6 +44,9 @@ pub(in crate::rules) struct RawFile {
     #[serde(default)]
     #[schemars(with = "Vec<Part>")]
     part: Vec<Spanned<Part>>,
+    #[serde(default, rename = "part-name")]
+    #[schemars(with = "Vec<PartName>")]
+    part_name: Vec<Spanned<PartName>>,
     #[serde(default)]
     #[schemars(with = "Vec<Wall>")]
     wall: Vec<Spanned<Wall>>,
@@ -71,6 +74,7 @@ placed!(
     Spot,
     FloorClaim,
     Part,
+    PartName,
     Wall,
     super::Bean,
     super::Rupee,
@@ -105,6 +109,22 @@ debug_but_origin!(Part {
     region,
     evidence
 });
+
+/// A part's name in words (map rooms layer spec): `part`'s, or with
+/// `at`, the part whose spot that is, so the name stays on its floor when
+/// a derive letters the parts afresh. Only yours: derive writes none.
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PartName {
+    pub part: super::Key,
+    #[serde(default)]
+    pub at: Option<Point>,
+    pub name: String,
+    #[serde(skip)]
+    pub origin: Origin,
+}
+
+debug_but_origin!(PartName { part, at, name });
 
 /// How far under its mouth a part, check or stone lies to be in the
 /// grotto, in m: every grotto lies 15 m or more down, and a sunken rim
@@ -213,6 +233,7 @@ impl RawFile {
             ("arrival", self.arrival.is_empty()),
             ("floor", self.floor.is_empty()),
             ("part", self.part.is_empty()),
+            ("part-name", self.part_name.is_empty()),
             ("wall", self.wall.is_empty()),
             ("bean", self.bean.is_empty()),
             ("rupee", self.rupee.is_empty()),
@@ -289,6 +310,7 @@ impl RoomFile {
             spot_link,
             floor,
             part,
+            part_name,
             wall,
             bean,
             rupee,
@@ -305,6 +327,7 @@ impl RoomFile {
         self.spot_link.extend(spot_link);
         self.floor.extend(floor);
         self.part.extend(part);
+        self.part_name.extend(part_name);
         self.wall.extend(wall);
         self.bean.extend(bean);
         self.rupee.extend(rupee);
@@ -384,6 +407,7 @@ impl RoomFile {
             spot_link,
             floor: lines.place(raw.floor),
             part: lines.place(raw.part),
+            part_name: lines.place(raw.part_name),
             wall: lines.place(raw.wall),
             bean: lines.place(raw.bean),
             rupee: lines.place(raw.rupee),

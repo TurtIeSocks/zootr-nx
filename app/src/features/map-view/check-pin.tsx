@@ -2,7 +2,7 @@ import { memo } from "react";
 import type { Row } from "@/bindings";
 import { Found } from "@/features/map-view/found";
 import { KindIcon } from "@/features/map-view/kind-icon";
-import { usePanel } from "@/features/map-view/panel-store";
+import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { ICON } from "@/features/map-view/pin-icon";
 import { RULE_LOOKS, ruleOf } from "@/features/map-view/rule-looks";
 import { nameOf, statusLabel } from "@/lib/checks/rows";
@@ -47,6 +47,8 @@ export const CheckPin = memo(function CheckPin({
 }: CheckPinProps) {
   const showFound = useUi((s) => s.mapFound);
 
+  const store = usePanelStore();
+
   const status = statusOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
@@ -79,7 +81,13 @@ export const CheckPin = memo(function CheckPin({
       data-undealt={undealt || undefined}
       data-rule={rule ?? undefined}
       className={cn("cursor-pointer", colour)}
-      onClick={() => onPick(row)}
+      // In dev mode a shift click adds it to the Selection card, or takes
+      // it off.
+      onClick={(e) => {
+        const panel = store.getState();
+        if (e.shiftKey && panel.dev.on) panel.toggle(hash);
+        else onPick(row);
+      }}
       // Not while a drag pans the map.
       onPointerEnter={(e) => !e.buttons && onHover?.(row)}
       onPointerLeave={() => onHover?.(null)}
@@ -87,6 +95,7 @@ export const CheckPin = memo(function CheckPin({
       onBlur={() => onHover?.(null)}
       onKeyDown={(e) => e.key === "Enter" && onPick(row)}
     >
+      <SelectedRing hash={hash} x={x} z={z} r={r} size={size} />
       {row.hint && (
         // A ring round the rim, in the hint line's purple: the room hints at it.
         <circle
@@ -120,3 +129,34 @@ export const CheckPin = memo(function CheckPin({
     </g>
   );
 });
+
+/** Props for {@link SelectedRing}. */
+interface SelectedRingProps {
+  hash: string;
+  x: number;
+  z: number;
+  r: number;
+  /** The pin's disc's radius. */
+  size: number;
+}
+
+/** A dashed ring round a pin dev mode's Selection card holds. It
+ * subscribes to whether its check is selected. */
+function SelectedRing({ hash, x, z, r, size }: SelectedRingProps) {
+  const selected = usePanel((s) => s.selected.has(hash));
+
+  if (!selected) return null;
+
+  return (
+    <circle
+      data-selected
+      cx={x}
+      cy={z}
+      r={size + r * 0.65}
+      fill="none"
+      stroke="var(--color-focus)"
+      strokeWidth={r * 0.25}
+      strokeDasharray={`${r * 0.45} ${r * 0.25}`}
+    />
+  );
+}

@@ -12,14 +12,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, ensure};
-use serde::Deserialize;
 use serde::Serialize;
-use serde::de::IntoDeserializer;
 use specta::Type;
 use zootr::checks::{self, ItemCheck};
 use zootr::config::Config;
 use zootr::impossible::{self, Mark};
-use zootr::rules::rooms::{Key, Via, write};
+use zootr::rules::rooms::write;
 use zootr::rules::waterfall::{self, At, Rule, Waterfall};
 use zootr::rules::{Book, Ctx, LOGIC_DIR, data};
 use zootr::settings::NewGame;
@@ -28,6 +26,7 @@ use zootr::shops;
 use crate::{Res, blocking, editor, romfs};
 
 pub(crate) mod parts;
+pub(crate) mod rooms;
 pub(crate) mod shortcuts;
 mod summed;
 use summed::{DevSets, Seed, SeedLabel, Summed};
@@ -481,10 +480,7 @@ pub(crate) async fn dev_override_link(
     via: String,
 ) -> Res<()> {
     blocking(move || {
-        let from: Key = from.parse()?;
-        let to_part: Key = to_part.parse()?;
-        let via = Via::deserialize(via.as_str().into_deserializer())
-            .map_err(|e: serde::de::value::Error| anyhow::anyhow!("{e}"))?;
+        let (from, to_part, via) = rooms::link_key(&from, &to_part, &via)?;
         let (file, line) = write::override_link(&checkout()?, &leaf, from, to, to_part, via)?;
         editor::open(&Config::load()?.editor, &file, line)
     })

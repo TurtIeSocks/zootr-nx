@@ -7,16 +7,20 @@ import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { placeOf } from "@/features/map-view/grottos";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
+import { Rooms } from "@/features/map-view/rooms";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { StoneMarks } from "@/features/map-view/stone-marks";
 import { useZoom } from "@/features/map-view/use-zoom";
 import {
   type Box,
+  inside,
   isDungeon,
   type Level,
   pinsOn,
   stonesOn,
+  xz,
 } from "@/lib/map/levels";
 import { schemeUrl } from "@/lib/platform";
 
@@ -79,9 +83,29 @@ export function MapSvg({
   keep,
   zoomBy,
 }: MapSvgProps) {
+  const store = usePanelStore();
+
+  // In dev mode a shift drag selects the checks of every pin in its box,
+  // the pins drawn when it ends.
+  const boxed = () =>
+    store.getState().dev.on
+      ? (b: Box) =>
+          store.getState().select(
+            shown
+              .filter((p) => inside(b, ...xz(p)))
+              .flatMap((p) => rowsAt(p, byHash).map((r) => r.spot.hash)),
+            true,
+          )
+      : null;
+
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 
-  const { box, setBox, svg, handlers, zoom } = useZoom(whole, onMove, keep);
+  const { box, setBox, svg, handlers, zoom, marquee } = useZoom(
+    whole,
+    onMove,
+    keep,
+    boxed,
+  );
   useImperativeHandle(zoomBy, () => zoom);
 
   const r = box[2] / 110;
@@ -166,6 +190,7 @@ export function MapSvg({
         r={r}
         onLevel={onLevel}
       />
+      <Rooms area={area} level={level} frame={frame} r={r} />
       <SpreadScope shown={shown} said={said} place={place} r={r}>
         <StoneMarks
           said={said}
@@ -192,6 +217,21 @@ export function MapSvg({
         whole={whole}
         setBox={setBox}
       />
+      {marquee && (
+        <rect
+          data-marquee
+          x={marquee[0]}
+          y={marquee[1]}
+          width={marquee[2]}
+          height={marquee[3]}
+          fill="var(--color-focus)"
+          fillOpacity={0.12}
+          stroke="var(--color-focus)"
+          strokeWidth={r * 0.1}
+          strokeDasharray={`${r * 0.4} ${r * 0.25}`}
+          className="pointer-events-none"
+        />
+      )}
     </svg>
   );
 }

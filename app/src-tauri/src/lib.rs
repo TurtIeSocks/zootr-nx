@@ -453,6 +453,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_override_check,
             map_dev::dev_override_link,
             map_dev::parts::dev_map_parts,
+            map_dev::rooms::dev_map_outlines,
+            map_dev::rooms::dev_map_rooms,
+            map_dev::rooms::dev_set_checks,
+            map_dev::rooms::dev_set_part_name,
+            map_dev::rooms::dev_set_link,
             map_dev::parts::dev_warp_part,
             map_dev::shortcuts::dev_shortcuts,
             map_dev::shortcuts::dev_take_shortcut,
@@ -607,6 +612,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());
             app.manage(map_dev::DevLogics::default());
+            app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(ui::UiFile::default());

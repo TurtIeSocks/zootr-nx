@@ -1,0 +1,423 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { StoreApi } from "zustand";
+import {
+  commands,
+  type DevRooms,
+  type RoomOutlines,
+  type RuleLine,
+} from "@/bindings";
+import { CheckPin } from "@/features/map-view/check-pin";
+import type { DevView } from "@/features/map-view/dev-view";
+import { field, state } from "@/features/map-view/fixture";
+import { FlatCards } from "@/features/map-view/flat-cards";
+import {
+  createPanel,
+  type Panel,
+  PanelContext,
+} from "@/features/map-view/panel-store";
+import { RoomCard } from "@/features/map-view/room-card";
+import { Rooms } from "@/features/map-view/rooms";
+import { SelectionCard } from "@/features/map-view/selection-card";
+import { row } from "@/routes/checks/fixture";
+import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  useUi.setState({ mapRooms: false, mapKeyDoors: false });
+  useChecks.setState({ picked: null });
+});
+
+const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
+
+const MAP = "FakeField_Child";
+const LEAF = "areas/fake-field";
+
+const line = (needs: string, patch: Partial<RuleLine> = {}): RuleLine => ({
+  what: "link from part a by walk",
+  needs,
+  why: "",
+  evidence: [],
+  guess: false,
+  yours: false,
+  at: { path: `${LEAF}/links.derived.toml`, line: 4 },
+  ...patch,
+});
+
+/** The field's main part and its ledge, `t`, which holds two pots: a
+ * walk up that needs bombs, and a drop back down. */
+const ROOMS: DevRooms = {
+  rooms: [
+    {
+      room: 0,
+      part: "a",
+      leaf: LEAF,
+      name: "Fake Field",
+      part_name: null,
+      checks: ["1"],
+      keys: [],
+      live: true,
+    },
+    {
+      room: 0,
+      part: "t",
+      leaf: LEAF,
+      name: "Fake Field",
+      part_name: "Fake Ledge",
+      checks: ["2", "3"],
+      keys: [],
+      live: true,
+    },
+  ],
+  links: [
+    {
+      line: line("bombs"),
+      leaf: LEAF,
+      from_room: 0,
+      from: "a",
+      to: 0,
+      to_part: "t",
+      via: "walk",
+    },
+    {
+      line: line("always"),
+      leaf: LEAF,
+      from_room: 0,
+      from: "t",
+      to: 0,
+      to_part: "a",
+      via: "drop",
+    },
+  ],
+};
+
+const OUTLINES: RoomOutlines = {
+  shapes: [
+    {
+      room: 0,
+      part: "a",
+      floor: null,
+      rings: [
+        [
+          [0, 0],
+          [50, 0],
+          [50, 50],
+        ],
+      ],
+      label: [20, 0, 20],
+    },
+    {
+      room: 0,
+      part: "t",
+      floor: null,
+      rings: [
+        [
+          [60, 0],
+          [90, 0],
+          [90, 50],
+        ],
+      ],
+      label: [80, 0, 20],
+    },
+    // Off the field's frame: another area's on a shared map.
+    {
+      room: 0,
+      part: "b",
+      floor: null,
+      rings: [
+        [
+          [500, 0],
+          [510, 0],
+          [510, 5],
+        ],
+      ],
+      label: [505, 0, 2],
+    },
+  ],
+  doors: [
+    {
+      id: "7",
+      at: [40, 0, 30],
+      floor: null,
+      into: [
+        { part: "0", keys: [] },
+        { part: "0t", keys: [2, 3] },
+      ],
+    },
+  ],
+};
+
+/** A panel in dev mode on the field, its logic at `version`: each test
+ * its own, so the loads it keeps don't carry over. */
+function panel(version: number, reload = vi.fn()): StoreApi<Panel> {
+  const dev: DevView = {
+    on: true,
+    undealt: new Set(),
+    pinned: new Set(),
+    logic: { disk: true, error: null, rules: {}, version },
+    reload,
+  };
+  return createPanel({
+    dev,
+    state: state(),
+    level: { area: "FakeField", age: 0, floor: null },
+    all: [
+      row("1", "Fake Field", "Chest"),
+      row("2", "Fake Field", "Pot 1"),
+      row("3", "Fake Field", "Pot 2"),
+    ],
+  });
+}
+
+/** Saves the field `input` is in. */
+const save = (input: HTMLElement) => {
+  const form = input.closest("form");
+  if (!form) throw new Error("no form round the field");
+  fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+};
+
+const mock = () => {
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() => ok(ROOMS));
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
+};
+
+test("the layer outlines each part in the area's frame, named, and its links", async () => {
+  mock();
+  useUi.setState({ mapRooms: true });
+  const { container } = render(
+    <PanelContext value={panel(1)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
+  expect(container.querySelectorAll("[data-part]")).toHaveLength(2);
+  await waitFor(() =>
+    expect(
+      container.querySelectorAll("[data-room-links] [data-via]"),
+    ).toHaveLength(2),
+  );
+  const up = container.querySelector('[data-via="walk"]');
+  expect(up?.getAttribute("stroke-dasharray")).not.toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Part 0t, Fake Ledge" }));
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("a click on a part's floor or on a link opens a card, and its links stand out", async () => {
+  mock();
+  useUi.setState({ mapRooms: true });
+  const { container } = render(
+    <PanelContext value={panel(1)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await screen.findByRole("button", { name: "Part 0t, Fake Ledge" });
+  const floor = container.querySelector('[data-part="0:a"]');
+  if (!floor) throw new Error("no floor for part a");
+  fireEvent.click(floor);
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:a`);
+  const up = await screen.findByRole("button", { name: /to 0t$/ });
+  expect(up.getAttribute("opacity")).toBe("1");
+  fireEvent.click(up);
+  expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("the key doors are a layer of their own, each with the keys past it", async () => {
+  mock();
+  useUi.setState({ mapKeyDoors: true });
+  const { container } = render(
+    <PanelContext value={panel(1)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await waitFor(() =>
+    expect(
+      container.querySelector("[data-door='7'] [data-keys]")?.textContent,
+    ).toBe("🔑2–3"),
+  );
+  expect(container.querySelector("[data-door='7'] title")?.textContent).toBe(
+    "Small-key door\ninto 0: no key asked\ninto 0t: 2–3 keys",
+  );
+  expect(container.querySelector("[data-part]")).toBeNull();
+});
+
+test("the layer stays off until its box is ticked", () => {
+  mock();
+  const { container } = render(
+    <PanelContext value={panel(2)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  expect(container.querySelector("[data-rooms]")).toBeNull();
+});
+
+test("a part's card saves a way in's need and reads the logic again", async () => {
+  mock();
+  const set = vi
+    .spyOn(commands, "devSetLink")
+    .mockImplementation(() => ok(null));
+  const reload = vi.fn();
+  render(
+    <PanelContext value={panel(3, reload)}>
+      <FlatCards value>
+        <RoomCard
+          at={{ map: MAP, room: 0, part: "t" }}
+          anchor={null}
+          onClose={() => {}}
+        />
+      </FlatCards>
+    </PanelContext>,
+  );
+  const needs = await screen.findByRole("textbox", {
+    name: "Needs of the link from part a by walk",
+  });
+  fireEvent.change(needs, { target: { value: "bombs or hammer" } });
+  save(needs);
+  await waitFor(() => expect(reload).toHaveBeenCalled());
+  expect(set).toHaveBeenCalledWith(
+    LEAF,
+    "a",
+    0,
+    "t",
+    "walk",
+    "bombs or hammer",
+  );
+  expect(screen.getByText("to 0 by drop")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Pot 1" }));
+  expect(useChecks.getState().picked).toBe("2");
+});
+
+test("Select all here selects the part's checks, and the card writes to them", async () => {
+  mock();
+  const write = vi
+    .spyOn(commands, "devSetChecks")
+    .mockImplementation(() => ok(null));
+  const store = panel(4);
+  render(
+    <PanelContext value={store}>
+      <FlatCards value>
+        <RoomCard
+          at={{ map: MAP, room: 0, part: "t" }}
+          anchor={null}
+          onClose={() => {}}
+        />
+      </FlatCards>
+      <SelectionCard />
+    </PanelContext>,
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Select all here" }),
+  );
+  expect([...store.getState().selected]).toEqual(["2", "3"]);
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Needs of every selected check" }),
+    {
+      target: { value: "hookshot" },
+    },
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Write to 2" }));
+  await waitFor(() => expect(store.getState().selected.size).toBe(0));
+  expect(write).toHaveBeenCalledWith(
+    [
+      { leaf: LEAF, hash: "2" },
+      { leaf: LEAF, hash: "3" },
+    ],
+    "hookshot",
+    "",
+    null,
+  );
+});
+
+test("a shift click selects a pin in dev mode, and a click picks it", () => {
+  const store = panel(5);
+  const onPick = vi.fn();
+  render(
+    <PanelContext value={store}>
+      <svg>
+        <title>pin</title>
+        <CheckPin
+          row={row("2", "Fake Field", "Pot 1")}
+          x={0}
+          z={0}
+          r={1}
+          picked={false}
+          onPick={onPick}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  const pin = screen.getByRole("button");
+  fireEvent.click(pin, { shiftKey: true });
+  expect(store.getState().selected.has("2")).toBe(true);
+  expect(onPick).not.toHaveBeenCalled();
+  fireEvent.click(pin, { shiftKey: true });
+  expect(store.getState().selected.has("2")).toBe(false);
+  fireEvent.click(pin);
+  expect(onPick).toHaveBeenCalled();
+});
+
+test("a part's card names the part", async () => {
+  mock();
+  const name = vi
+    .spyOn(commands, "devSetPartName")
+    .mockImplementation(() => ok(null));
+  const reload = vi.fn();
+  render(
+    <PanelContext value={panel(6, reload)}>
+      <FlatCards value>
+        <RoomCard
+          at={{ map: MAP, room: 0, part: "t" }}
+          anchor={null}
+          onClose={() => {}}
+        />
+      </FlatCards>
+    </PanelContext>,
+  );
+  expect(await screen.findByText("Part 0t · Fake Ledge")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "Name of this part" }), {
+    target: { value: "Fake Shelf" },
+  });
+  save(screen.getByRole("textbox", { name: "Name of this part" }));
+  await waitFor(() => expect(reload).toHaveBeenCalled());
+  expect(name).toHaveBeenCalledWith(LEAF, "t", "Fake Shelf");
+});
