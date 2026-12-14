@@ -23,15 +23,29 @@ interface BadgeProps {
   text: string;
   label: string;
   onOpen?: () => void;
+  /** Logic says Link can't get in: a padlock on its top right. */
+  locked?: boolean;
 }
 
 /** A place holding checks (an area on the world map, a dungeon's door):
  * a pie of its checks by status round its count. */
-export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
+export function Badge({
+  rows,
+  x,
+  z,
+  r,
+  text,
+  label,
+  onOpen,
+  locked,
+}: BadgeProps) {
   const counts = tally(rows);
   // Slices by status, clockwise from the top.
   const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), 0);
   let from = 0;
+  // The padlock's spot and size, over the ring's top right.
+  const [lx, lz, lr] = [x + r * 0.78, z - r * 0.78, r * 0.42];
+  const ls = lr * 0.62;
 
   return (
     <Tooltip>
@@ -71,6 +85,26 @@ export function Badge({ rows, x, z, r, text, label, onOpen }: BadgeProps) {
           >
             {text}
           </text>
+          {locked && (
+            // A padlock on a disc of the surface, so it reads over the pie.
+            <g data-locked className="text-ink">
+              <circle cx={lx} cy={lz} r={lr} fill="var(--color-surface)" />
+              <path
+                d={`M${lx - ls * 0.5} ${lz - ls * 0.05}v${-ls * 0.35}a${ls * 0.5} ${ls * 0.5} 0 0 1 ${ls} 0v${ls * 0.35}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={lr * 0.16}
+              />
+              <rect
+                x={lx - ls * 0.72}
+                y={lz - ls * 0.05}
+                width={ls * 1.44}
+                height={ls}
+                rx={ls * 0.15}
+                fill="currentColor"
+              />
+            </g>
+          )}
         </g>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

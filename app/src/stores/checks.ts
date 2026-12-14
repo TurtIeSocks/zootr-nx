@@ -11,6 +11,7 @@ import {
   type Row,
   type StandingEvent,
   type Stone,
+  type Unreached,
 } from "@/bindings";
 import { call, message } from "@/lib/api";
 import {
@@ -43,6 +44,9 @@ interface Checks {
   stones: Stone[];
   /** The room's hints at its items in other worlds. */
   elsewhere: Elsewhere[];
+  /** The game maps logic says Link can't get into with what he holds, the
+   * child's then the adult's. None with no logic. */
+  unreached: Unreached;
   /** The check whose detail shows, by hash. */
   picked: string | null;
   /** How many rows are done, kept in step with `rows`. */
@@ -56,6 +60,9 @@ interface Checks {
   error?: string;
 }
 
+/** No maps out of reach: no logic to say. */
+const NONE_UNREACHED: Unreached = [[], []];
+
 /** The checks store. Start it with {@link init}. */
 export const useChecks = create<Checks>()(
   dotPath(
@@ -67,6 +74,7 @@ export const useChecks = create<Checks>()(
       start: [],
       stones: [],
       elsewhere: [],
+      unreached: NONE_UNREACHED,
       picked: null,
       done: 0,
       total: 0,
@@ -94,9 +102,12 @@ useChecks.subscribePath("stones", rehintAreas);
 const apply = (event: ChecksEvent) =>
   useChecks.setPath("rows", (rows) => flip(rows, event));
 
-/** Takes the statuses logic changed. */
-const stand = ({ statuses }: StandingEvent) =>
+/** Takes the statuses logic changed, and the maps it says are out of
+ * reach. */
+const stand = ({ statuses, unreached }: StandingEvent) => {
   useChecks.setPath("rows", (rows) => restand(rows, statuses));
+  useChecks.setPath("unreached", unreached);
+};
 
 /** Events that came while a load ran, held for after it. */
 let early: (() => void)[] | undefined;
@@ -118,7 +129,7 @@ export async function load() {
   const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, doors, start, stones, elsewhere } = await call(
+    const { id, rows, doors, start, stones, elsewhere, unreached } = await call(
       commands.checksState(trackedRun()),
     );
     if (early !== held) return;
@@ -130,6 +141,7 @@ export async function load() {
       start,
       stones,
       elsewhere,
+      unreached,
       picked: s.id === id ? s.picked : null,
       doors: earlyDoors?.seed === id ? earlyDoors.doors : doors,
     }));

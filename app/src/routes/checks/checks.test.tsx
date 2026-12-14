@@ -55,6 +55,7 @@ const fresh = (): ChecksState => ({
   start: [],
   stones: [],
   elsewhere: [],
+  unreached: [[], []],
 });
 
 const backend = {
@@ -542,7 +543,10 @@ test("logic's changes move a check in and out of the Available filter", async ()
   choose("Filter", "Available");
   expect(screen.getByText("Open")).toBeTruthy();
   expect(screen.queryByText("Locked")).toBeNull();
-  backend.stand({ statuses: [{ hash: "2", status: "in_logic" }] });
+  backend.stand({
+    statuses: [{ hash: "2", status: "in_logic" }],
+    unreached: [[], []],
+  });
   expect(screen.getByText("Locked")).toBeTruthy();
   expect(screen.getByText("2 available")).toBeTruthy();
 });

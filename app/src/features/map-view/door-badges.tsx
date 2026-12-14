@@ -1,5 +1,5 @@
 import type { Area, DoorRow, MapState, Row } from "@/bindings";
-import { Badge } from "@/features/map-view/badge";
+import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { isDone } from "@/lib/checks/rows";
 import { type Box, inside, type Level, levelFor, xz } from "@/lib/map/levels";
@@ -47,8 +47,10 @@ export function DoorBadges({
         : [];
       const [x, z] = xz(d);
       return (
-        <Badge
+        <LockedBadge
           key={`${d.id}-${d.map}`}
+          map={dungeon?.dungeon}
+          age={level.age}
           rows={shown}
           x={x}
           z={z}

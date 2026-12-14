@@ -279,6 +279,24 @@ test("an area the layers empty keeps its badge at 0, and it still opens", async 
   await screen.findByRole("img", { name: "Map of Fake Field" });
 });
 
+test("an area logic says Link can't get into wears a padlock, its count kept", async () => {
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("1", "Near", "pot"), ofKind("2", "Far", "chest")],
+    unreached: [["FakeField_Child"], []],
+  });
+  render(<MapTab />);
+  const badge = await screen.findByRole("button", {
+    name: "Fake Field, out of reach",
+  });
+  expect(badge.textContent).toBe("2");
+  expect(badge.querySelector("[data-locked]")).toBeTruthy();
+  act(() => useChecks.setState({ unreached: [[], []] }));
+  const open = await screen.findByRole("button", { name: "Fake Field" });
+  expect(open.querySelector("[data-locked]")).toBeNull();
+});
+
 test("a layer stays off in dev mode", async () => {
   useConfig.setPath("config.dev_tools", true);
   useUi.setPath("mapDev", true);
