@@ -487,7 +487,7 @@ pub enum StartingAge {
     Child,
     /// An adult in the Temple of Time
     Adult,
-    /// Child or adult, rolled from the seed
+    /// Child or adult, rolled from the seed. An adult roll opens the Door of Time and the forest
     Random,
 }
 
@@ -502,11 +502,12 @@ impl StartingAge {
 
     /// Adult goes back to child at the pedestal, which only the open door
     /// swaps at once, and a child sent back mustn't be shut in the forest.
-    /// Random may roll adult, so it forces the same, shown before the roll.
+    /// Random forces it only once it rolls adult ([`super::roll_age`]): a
+    /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult | Self::Random => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
-            Self::Child => NOTHING,
+            Self::Adult => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
+            Self::Child | Self::Random => NOTHING,
         }
     }
 

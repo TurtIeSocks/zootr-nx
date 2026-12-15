@@ -233,11 +233,13 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
-    let saved = |keys| count - doors::spent(n, keys);
-    let own = || rings_of(n, ctx.keys.mode(n).count(saved(ctx.keys.setting())));
+    let own = || match ctx.keys.setting() {
+        DungeonKeys::Vanilla => in_chests(n, count, ctx),
+        _ => rings_of(n, ctx.keys.mode(n).count(count)),
+    };
     let mode = |mode: KeyMode| rings_of(n, mode.count(count));
     let ask = |keys| match keys {
-        DungeonKeys::Vanilla => rings_of(n, saved(keys)),
+        DungeonKeys::Vanilla => in_chests(n, count, ctx),
         DungeonKeys::Rings => rings_of(n, 1),
         DungeonKeys::Mixed => {
             (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
@@ -245,6 +247,18 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
         _ => rings_of(n, count),
     };
     Some(ctx.each_open(KEYS, ask).unwrap_or_else(own))
+}
+
+/// `count` of dungeon `n`'s keys left in their chests, less any a door
+/// the new game opens saves: it does with chests shuffled
+/// ([`doors::opened`]), and a player's choice where the toggle is open.
+fn in_chests(n: usize, count: u32, ctx: &Ctx) -> Need {
+    let saved = rings_of(n, count - doors::spent(n));
+    match (doors::spent(n), ctx.setting(crate::settings::CHESTS)) {
+        (0, _) | (_, Need::Never) => rings_of(n, count),
+        (_, Need::Always) => saved,
+        (_, open) => Need::Any(vec![Need::All(vec![open, saved]), rings_of(n, count)]),
+    }
 }
 
 /// `count` of dungeon `n`'s ring copy.
@@ -705,22 +719,32 @@ mod tests {
         }
     }
 
-    /// With keys in their chests, the Fire Temple asks one key fewer, the
-    /// one its loop door saves, and every other dungeon its own count.
+    /// With keys in their chests and chests shuffled, the Fire Temple asks
+    /// one key fewer, the one its loop door saves, and every other dungeon
+    /// its own count. With chests kept the door stays shut.
     #[test]
     fn vanilla_keys_ask_the_fire_temple_for_one_key_fewer() {
         needs_names!();
-        for keys in [DungeonKeys::Vanilla, DungeonKeys::Singles] {
-            let ctx = Ctx {
+        let cases = [
+            (DungeonKeys::Vanilla, true),
+            (DungeonKeys::Vanilla, false),
+            (DungeonKeys::Singles, true),
+        ];
+        for (keys, chests) in cases {
+            let mut ctx = Ctx {
                 keys: KeyModes::roll(keys, 7),
                 ..Ctx::for_checks()
             };
+            ctx.on.retain(|id| id != crate::settings::CHESTS);
+            if chests {
+                ctx.on.insert(crate::settings::CHESTS.into());
+            }
             for (i, d) in DUNGEONS.iter().enumerate() {
                 let all = copies_of(i + 1);
                 let Some(Need::Items { count, .. }) = smalls(i + 1, all, &ctx) else {
                     panic!("{}", d.name)
                 };
-                let saved = keys == DungeonKeys::Vanilla && d.name == flag::FIRE_TEMPLE;
+                let saved = keys == DungeonKeys::Vanilla && chests && d.name == flag::FIRE_TEMPLE;
                 assert_eq!(count, all - u32::from(saved), "{keys:?}, {}", d.name);
             }
         }

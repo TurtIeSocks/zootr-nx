@@ -173,7 +173,6 @@ fn opening(
     if new_game.shuffle_magic_meter {
         crate::magic::quiet(romfs, &mut rewrites)?;
     }
-    flags.push(starting::navi_guide());
     flags.extend(gifts::egg::hatched(&new_game.on));
     trade_chain::cut_timers(romfs, &mut rewrites)?;
     crate::masks::write(romfs, new_game, &mut rewrites)?;
@@ -381,7 +380,11 @@ pub fn write_mod(
     // Presets and `--default` edits go last, so they win over a skip's.
     let mut edits = flags;
     edits.extend(carpenters::start::edits(&gd, new_game.gerudo_fortress)?);
-    edits.extend(keys::doors::opened(&gd, new_game.keys)?);
+    edits.extend(keys::doors::opened(
+        &gd,
+        new_game.keys,
+        !new_game.keep_chests,
+    )?);
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = BymlDoc::parse(&romfs.read(gamedata::PATH)?)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
