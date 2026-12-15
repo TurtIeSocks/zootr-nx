@@ -604,7 +604,12 @@ pub(crate) mod tests {
         assert_eq!(Config::parse(&saved).unwrap(), old);
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
-        let chests = crate::settings::Settings::from([("chests".into(), true.into())]);
+        // Saved before Shuffle the Magic Meter, which its unsaid default
+        // pooled the meter as.
+        let chests = crate::settings::Settings::from([
+            ("chests".into(), true.into()),
+            (crate::settings::SHUFFLE_MAGIC_METER.into(), true.into()),
+        ]);
         assert_eq!(new.draft.settings, chests);
     }
 
