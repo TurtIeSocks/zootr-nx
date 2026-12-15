@@ -551,7 +551,7 @@ test("a default starting inventory emptied saves as empty, not unset", async () 
 
 test("an item a setting gives shows locked, naming it, and a click does nothing", async () => {
   const met = toggle("fake-met", "Met Fake", {
-    gives: [["on", ["hookshot"]]],
+    gives: [{ value: "on", words: ["hookshot"], unless: null }],
   });
   const load = vi
     .spyOn(commands, "startItems")

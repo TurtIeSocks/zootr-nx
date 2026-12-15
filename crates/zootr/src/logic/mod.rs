@@ -448,7 +448,10 @@ impl Build<'_> {
             .collect();
         let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && c.item == item);
         let mut sources = Vec::new();
-        for s in book.sources.iter().filter(|s| !sold(&s.item)) {
+        // A card in the pool with no check comes from where the seed put it.
+        let pooled = crate::carpenters::pooled(&ctx.on);
+        let gone = |item: &str| sold(item) || pooled == Some(item);
+        for s in book.sources.iter().filter(|s| !gone(&s.item)) {
             if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
                 continue;
             }
@@ -911,6 +914,9 @@ pub(super) mod tests {
         let fast = world(&romfs, &[FORTRESS_FAST]);
         assert!(!source(&fast, &[]) && source(&fast, &[sword]));
         assert!(source(&world(&romfs, &[FORTRESS_FREED]), &[]));
+        // Shuffled with nobody left to free, only the pool holds it.
+        let pooled = world(&romfs, &[FORTRESS_FREED, crate::settings::NPC_GIFTS]);
+        assert!(pooled.sources.iter().all(|s| s.item != card));
     }
 
     #[test]
@@ -947,28 +953,6 @@ pub(super) mod tests {
         };
         assert!(talon(&met));
         assert!(!talon(&world(&romfs, &[NPC_GIFTS, SONGS])));
-    }
-
-    #[test]
-    fn gerudo_fortress_freed_gives_the_card_at_the_start() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        use crate::settings::{FORTRESS_FREED, NPC_GIFTS};
-        let on = [FORTRESS_FREED, NPC_GIFTS];
-        let freed = world(&romfs, &on);
-        let card = gifts::pocket(&on.map(str::to_owned).into());
-        let card = card.into_iter().next().unwrap();
-        let at: Vec<_> = (freed.locations.iter())
-            .filter(|l| l.hash == card)
-            .map(|l| {
-                (
-                    freed.places[l.place].clone(),
-                    l.need.met(&Have::default(), Era::Child),
-                )
-            })
-            .collect();
-        assert_eq!(at, [(start_of(&Spawns::default(), Era::Child), true)]);
     }
 
     #[test]

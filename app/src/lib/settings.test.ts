@@ -393,21 +393,22 @@ test("an unset starting inventory holds its default, and emptied it's changed", 
 test("a setting's value names what it gives the grid", () => {
   const met = def("fake-met", {
     label: "Met Fake",
-    gives: [["on", ["zeldas-letter"]]],
+    gives: [{ value: "on", words: ["zeldas-letter"], unless: null }],
   });
   const fort = choice(
     "fake-fort",
     [opt("normal", "Normal"), opt("freed", "Freed")],
     {
       label: "Fake Fort",
-      gives: [["freed", ["gerudo-card"]]],
+      gives: [{ value: "freed", words: ["gerudo-card"], unless: "fake-gifts" }],
     },
   );
   const lift = def("fake-lift", {
     label: "Fake Lift",
-    gives: [["off", ["power-bracelet"]]],
+    gives: [{ value: "off", words: ["power-bracelet"], unless: null }],
   });
-  const schema = [met, fort, lift];
+  const gifts = def("fake-gifts", { label: "Fake Gifts" });
+  const schema = [met, fort, lift, gifts];
   const off = startGivers(schema, { "fake-lift": true });
   expect(off).toEqual([]);
   const given = startGivers(schema, { "fake-met": true, "fake-fort": "freed" });
@@ -416,6 +417,12 @@ test("a setting's value names what it gives the grid", () => {
     ["Fake Fort: Freed", ["gerudo-card"]],
     ["Fake Lift: Off", ["power-bracelet"]],
   ]);
+  const shuffled = startGivers(schema, {
+    "fake-fort": "freed",
+    "fake-gifts": true,
+    "fake-lift": true,
+  });
+  expect(shuffled).toEqual([]);
 });
 
 test("a setting hides while unmet only when what it needs shares its section", () => {

@@ -291,11 +291,13 @@ export const startGivers = (schema: SettingDef[], settings: Settings) =>
     const pick = chosen(def, settings);
     const on = isOn(def, settings, schema);
     const value = def.kind.type === "toggle" ? (on ? "on" : "off") : pick?.id;
-    const words = def.gives.find(([v]) => v === value)?.[1] ?? [];
-    if (words.length === 0) return [];
+    const given = def.gives.find((g) => g.value === value);
+    const shuffler = schema.find((d) => d.id === given?.unless);
+    const shuffled = shuffler && isOn(shuffler, settings, schema);
+    if (!given || shuffled) return [];
     const toggled = on ? def.label : `${def.label}: Off`;
     const name = pick ? `${def.label}: ${pick.label}` : toggled;
-    return [{ def, name, words }];
+    return [{ def, name, words: given.words }];
   });
 
 /** `start` holding each of `words` at least once. */
