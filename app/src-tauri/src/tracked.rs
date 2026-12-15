@@ -10,6 +10,29 @@ use zootr::playthroughs::Runs;
 
 use crate::runs;
 
+/// Which seed a tracker view shows.
+#[derive(Clone, Debug, serde::Deserialize, specta::Type)]
+// One TS name for it: the recorder has a `Source` too.
+#[serde(rename = "SeedSource")]
+pub(crate) enum Source {
+    /// The run playing, else the run played last.
+    Installed,
+    /// A run, by id.
+    Run(String),
+    /// The bench seed, never installed ([`crate::bench`]).
+    Bench,
+}
+
+impl Source {
+    /// The run [`tracked`] takes: none for the installed seed's.
+    pub(crate) fn run(&self) -> Option<&str> {
+        match self {
+            Source::Run(id) => Some(id),
+            Source::Installed | Source::Bench => None,
+        }
+    }
+}
+
 /// A run as a tracker view reads it.
 pub(crate) struct Tracked {
     pub(crate) run: String,

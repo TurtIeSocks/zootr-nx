@@ -102,7 +102,7 @@ pub(crate) async fn generate_ap(
 }
 
 /// Install a new seed and add it to the history.
-fn record(
+pub(crate) fn record(
     app: &AppHandle,
     steps: Channel<progress::StepEvent>,
     seed: u64,

@@ -6,6 +6,8 @@
 //! `place`.
 
 mod args;
+mod bench;
+mod deal;
 pub mod exclude;
 mod extras;
 mod frozen;
@@ -17,13 +19,14 @@ pub mod plando;
 mod report;
 mod seed;
 mod stamp;
-pub use seed::DOOR_TRIES;
+pub use deal::DOOR_TRIES;
 mod write;
 
 #[cfg(test)]
 pub(crate) mod tests;
 
 pub use args::SeedArgs;
+pub use bench::{Bench, bench};
 pub use extras::{Drafts, Extras};
 pub use frozen::spend_sim;
 #[cfg(any(test, feature = "fixture"))]

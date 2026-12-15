@@ -289,11 +289,8 @@ export const commands = {
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
 	/**  Run `run`'s log so far, for its Logs page. */
 	runLog: (run: string) => typedError<RunLog, string>(__TAURI_INVOKE("run_log", { run })),
-	/**
-	 *  The Checks tab's rows for run `run`, or with none the run playing,
-	 *  else the run played last.
-	 */
-	checksState: (run: string | null) => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state", { run })),
+	/**  The Checks tab's rows for `source`'s seed. */
+	checksState: (source: SeedSource) => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state", { source })),
 	/**  Mark a check in a seed, or clear its mark. Got checks it, for logic too. */
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
@@ -317,11 +314,25 @@ export const commands = {
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out: the whole grid, or one section on its own. */
 	itemsPopOut: (section: Section | null) => typedError<null, string>(__TAURI_INVOKE("items_pop_out", { section })),
+	/**  The map's pictures, pins and doors for `source`'s seed. */
+	mapState: (source: SeedSource) => typedError<MapState, string>(__TAURI_INVOKE("map_state", { source })),
 	/**
-	 *  The map's pictures, pins and doors for run `run`'s seed, or with none
-	 *  the run playing's, else the run played last's.
+	 *  Shuffles a bench seed with the draft settings: seed `seed`, or a new
+	 *  one with none. While held, gives the seed held.
 	 */
-	mapState: (run: string | null) => typedError<MapState, string>(__TAURI_INVOKE("map_state", { run })),
+	benchShuffle: (seed: string | null) => typedError<BenchInfo, string>(__TAURI_INVOKE("bench_shuffle", { seed })),
+	/**  Holds the bench seed, so a shuffle keeps it, or lets it go. */
+	benchHold: (on: boolean) => __TAURI_INVOKE<void>("bench_hold", { on }),
+	/**
+	 *  Generates and installs the bench seed, its seed and settings, as
+	 *  Generate does: the same placements.
+	 */
+	benchInstall: (steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("bench_install", { steps })),
+	/**
+	 *  The chain back to the start from check `hash` on the bench seed: the
+	 *  check, then each check that opened one before it, each once.
+	 */
+	benchOpened: (hash: string) => typedError<OpenedBy[], string>(__TAURI_INVOKE("bench_opened", { hash })),
 	/**  Every check a plando can pin, and where each stands on the map. */
 	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
@@ -703,6 +714,30 @@ export type AudioDraft = {
 	pools?: Partial<{ [key in Pool]: PoolMode }>,
 	tracks?: { [key in string]: string },
 };
+
+/**  A bench seed, as the dev map keys on it. */
+export type BenchInfo = {
+	/**  Bumped on each shuffle. */
+	version: number,
+	seed: string,
+	/**  How many rounds its playthrough numbers. */
+	rounds: number,
+	/**  How long the shuffle took. */
+	millis: number,
+};
+
+/**
+ *  How a check needs what opened it: `All` where it can't do without it,
+ *  `Any` for one of several alternatives.
+ */
+export type BenchNeed = "All" | "Any";
+
+/**  What opened a check on the bench seed. */
+export type BenchOpener = 
+/**  The check whose item did, by hash. */
+({ Check: string }) & { Event?: never } | 
+/**  An item or flag Link gets outside the shuffle. */
+({ Event: string }) & { Check?: never } | "Start";
 
 export type Build = {
 	status: BuildStatus,
@@ -1885,6 +1920,12 @@ export type OnGame = {
 	snap_y?: Edge | null,
 };
 
+/**  One check of a chain and what opened it. */
+export type OpenedBy = {
+	check: string,
+	by: ([BenchOpener, BenchNeed])[],
+};
+
 /**  Why a plando can't pin an item with these settings. */
 export type Outside = 
 /**  Link starts with it, so it left the pool. */
@@ -2486,6 +2527,15 @@ export type SeedLabel = {
 	/**  Its name in the history, empty when it has none. */
 	name: string,
 };
+
+/**  Which seed a tracker view shows. */
+export type SeedSource = 
+/**  The run playing, else the run played last. */
+"Installed" | 
+/**  A run, by id. */
+{ Run: string } | 
+/**  The bench seed, never installed ([`crate::bench`]). */
+"Bench";
 
 export type Session = {
 	source: Source,

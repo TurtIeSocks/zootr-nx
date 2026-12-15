@@ -1,4 +1,4 @@
-import { commands, type RunRow } from "@/bindings";
+import { commands, type RunRow, type SeedSource } from "@/bindings";
 import { isPlaying } from "@/lib/runs";
 import { useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
@@ -7,6 +7,12 @@ import { useSeeds } from "@/stores/seeds";
 /** The run the tracker views load: the one open, or null outside a run,
  * which the backend takes as the run playing, else the run played last. */
 export const trackedRun = () => useRoute.getState().run;
+
+/** {@link trackedRun} as the backend's seed source. */
+export function trackedSource(): SeedSource {
+  const run = trackedRun();
+  return run === null ? "Installed" : { Run: run };
+}
 
 /** Whether run `id` is the one playing, by the targets' status. */
 export function playingNow(id: string | null): boolean {

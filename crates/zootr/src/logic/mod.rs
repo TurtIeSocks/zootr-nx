@@ -29,6 +29,7 @@ pub use fewest::Fewest;
 mod goal;
 mod locations;
 pub mod nothing;
+pub mod opened;
 mod play;
 pub mod regions;
 mod rides;

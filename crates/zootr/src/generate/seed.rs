@@ -1,33 +1,22 @@
 //! Deals a seed's chests and builds its report.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Romfs, par_join, par_map};
 
+use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::{
-    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, SpawnPool, Spawns, Table, leaves, reveal,
-};
-use crate::logic::spend::Sim;
-use crate::logic::{Data, Got, World};
+use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, reveal};
+use crate::logic::{Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
-use crate::rng::Rng;
 use crate::rules::{self, Book, Ctx, Have};
 use crate::settings::{self, NewGame, Settings};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
-
-/// How many door layouts a seed tries before it gives up.
-pub const DOOR_TRIES: u32 = 200;
-
-/// How many of those are rolled blind. A mix blind rolls rarely beat, like
-/// dungeon doors behind a closed Door of Time (`probe entrances` counts
-/// them), places its exits one at a time after that.
-pub(crate) const BLIND_TRIES: u32 = 20;
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
 /// and write the mod.
@@ -53,225 +42,32 @@ fn shuffle_from(
     frozen: Option<&Report>,
     run: &Run,
 ) -> Result<Report> {
-    let mut doors = Rng::new(seed.rotate_left(29));
-    let table = Table::read(romfs)?;
-    let shuffles = Shuffle::of(new_game);
     let book = Book::load()?;
-    let starts = match shuffles.spawns {
-        true => Some(SpawnPool::read(romfs, &table, &book)?),
-        false => None,
-    };
     run.step(Step::Checks)?;
     // The checks dealt read no door, so they're dealt before the roll.
     let checks = checks::dealt(romfs, new_game)?;
-    let logic = new_game.fills();
-    // What logic reads, once: a seed whose fill reads logic measures each
-    // start with it too.
-    let mut data = match logic {
-        true => Some(Data::read(romfs, &checks)?),
-        false => None,
-    };
-    // Starts roll after the doors, from the same RNG, so a seed with them
-    // off rolls the doors it always did. A seed whose fill reads logic
-    // rolls only a start Link leaves on its doors ([`leaves`]).
-    let spawned = |mut entrances: Entrances, rng: &mut Rng, data: Option<&mut Data>| {
-        let Some(pool) = &starts else {
-            return Ok(entrances);
-        };
-        entrances.spawns = match (&new_game.spawn_pins, data) {
-            (Some(pins), _) => pool.pinned(pins)?,
-            (None, None) => pool.roll(rng, &|_| true),
-            (None, Some(data)) => {
-                let doors = NewGame {
-                    entrances: entrances.clone(),
-                    ..new_game.clone()
-                };
-                let reaches = pool.reaches(data, &book, &checks, &doors)?;
-                let keep = |i: usize| reaches[i].as_ref().is_some_and(leaves);
-                pool.roll(rng, &keep)
-            }
-        };
-        Ok::<_, anyhow::Error>(entrances)
-    };
-    let roll = |rng: &mut Rng, data: Option<&mut Data>| {
-        let doors = Entrances::roll(&table, shuffles, &new_game.door_pins, rng)?;
-        spawned(doors, rng, data)
-    };
-    let mut new_game = NewGame {
-        seed,
-        entrances: roll(&mut doors, data.as_mut())?,
-        ..new_game.clone()
-    };
-    let (mut placements, filled, started, kept, impossible) = match (frozen, logic) {
-        (Some(report), _) => {
-            run.step(Step::Placing)?;
-            let (placements, kept, impossible) =
-                super::frozen::placements(&checks, report, &new_game)?;
-            let filled = match logic {
-                true => Some(super::frozen::played(
-                    romfs,
-                    &checks,
-                    &placements,
-                    &new_game,
-                )?),
-                false => None,
-            };
-            (placements, filled, Vec::new(), kept, impossible)
-        }
-        (None, true) => {
-            let shuffles = shuffles.rolls();
-            let start = fill::start(&new_game);
-            let data = data.as_mut().context("logic reads its data")?;
-            let build = |data: &mut Data, new_game: &NewGame| {
-                let world = World::from_data(data, &book, &Ctx::new(new_game), &checks)?;
-                let deal = shuffle::deal(&checks, fixed, new_game)?;
-                // A check no item reaches leaves the shuffle with its own
-                // item, before fill and the beatable check.
-                let gone = fill::impossible(&world, &checks, &deal, &start);
-                let deal = shuffle::deal_keeping(&checks, fixed, new_game, &gone)?;
-                Ok::<_, anyhow::Error>((world, deal, gone))
-            };
-            // Whether vanilla doors leave the seed beatable, asked once.
-            let mut vanilla = None;
-            let mut tries = 1;
-            loop {
-                run.step(Step::Logic)?;
-                let (world, mut deal, gone) = build(data, &new_game)?;
-                let mut reroll = shuffles && !fill::beatable(&world, &checks, &deal, &start);
-                if reroll && vanilla.is_none() {
-                    let doors = NewGame {
-                        entrances: Entrances::default(),
-                        ..new_game.clone()
-                    };
-                    let (world, deal, _) = build(data, &doors)?;
-                    vanilla = Some(fill::beatable(&world, &checks, &deal, &start));
-                }
-                reroll &= vanilla == Some(true);
-                run.step(Step::Placing)?;
-                let (started, kept) = (deal.started.clone(), deal.kept.clone());
-                let filled = match reroll {
-                    true => None,
-                    false => {
-                        let needed = world.items();
-                        ice_traps::swap(romfs, &mut deal.items, &needed, new_game.ice_traps, seed)?;
-                        let sim = Sim::new(&world, &book, &Ctx::new(&new_game))?;
-                        match fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, run) {
-                            Ok(filled) => Some(filled),
-                            Err(e) if !shuffles || tries == DOOR_TRIES => return Err(e),
-                            Err(_) => None,
-                        }
-                    }
-                };
-                if let Some(filled) = filled {
-                    break (
-                        filled.placements.clone(),
-                        Some((world, filled)),
-                        started,
-                        kept,
-                        gone,
-                    );
-                }
-                // A layout logic can't beat, like the Water Temple behind
-                // Jabu-Jabu's child-only door, rolls new doors.
-                ensure!(
-                    shuffles && tries < DOOR_TRIES,
-                    "no door layout logic can beat in {DOOR_TRIES} tries"
-                );
-                run.check()?;
-                tries += 1;
-                new_game.entrances = match tries <= BLIND_TRIES {
-                    true => roll(&mut doors, Some(data))?,
-                    false => {
-                        let beatable = |entrances: &Entrances| {
-                            let new_game = NewGame {
-                                entrances: entrances.clone(),
-                                ..new_game.clone()
-                            };
-                            let (world, deal, _) = build(data, &new_game)?;
-                            Ok(fill::beatable(&world, &checks, &deal, &start))
-                        };
-                        let placed = Entrances::place(
-                            &table,
-                            Shuffle::of(&new_game),
-                            &new_game.door_pins,
-                            &mut doors,
-                            beatable,
-                        )?;
-                        match placed {
-                            Some(placed) => spawned(placed, &mut doors, Some(data))?,
-                            None => roll(&mut doors, Some(data))?,
-                        }
-                    }
-                };
-            }
-        }
-        (None, false) => {
-            run.step(Step::Placing)?;
-            let mut deal = shuffle::deal(&checks, fixed, &new_game)?;
-            let none = BTreeSet::new();
-            ice_traps::swap(romfs, &mut deal.items, &none, new_game.ice_traps, seed)?;
-            let (started, kept) = (deal.started.clone(), deal.kept.clone());
-            (
-                shuffle::scatter(deal, seed, &new_game)?,
-                None,
-                started,
-                kept,
-                HashSet::new(),
-            )
-        }
-    };
-    let needed = filled.as_ref().map(|(world, _)| world.items());
-    let how = new_game.ice_trap_names;
-    let traps = ice_traps::disguise(romfs, &mut placements, needed.as_ref(), how, seed)?;
-    let foreign = [new_game.foreign.clone(), traps].concat();
-    let placed = placements.iter().map(|p| p.item);
-    let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;
-    let new_game = &NewGame {
-        foreign,
-        major: major.into_iter().map(str::to_owned).collect(),
-        ..new_game
-    };
+    let mut dealt = deal(romfs, &checks, seed, fixed, new_game, frozen, &book, run)?;
+    let Spotted {
+        new_game,
+        names,
+        mut spots,
+        have,
+    } = spotted(romfs, &mut dealt, frozen)?;
+    let new_game = &new_game;
     let drops = shuffle::drops(
         &checks,
-        &placements,
+        &dealt.placements,
         crate::progressive::Lines::of(new_game),
     );
-    let have = fill::start(new_game);
-    let actors = placements
-        .iter()
-        .flat_map(|p| [p.check.item.as_str(), p.item])
-        .chain(have.items.keys().map(String::as_str));
-    let names = (Names::load(romfs, actors)?)
-        .progressive(crate::progressive::Lines::of(new_game))
-        .keys(new_game.key_modes())
-        .foreign(&new_game.foreign);
-    let mut spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
-    let given = gifts::pocket(&new_game.on);
-    let listed: std::collections::BTreeSet<u64> = match (&filled, frozen) {
-        (Some((_, filled)), _) => filled.excluded.iter().map(|c| c.hash).collect(),
-        (None, Some(report)) => (report.excluded.iter())
-            .filter_map(|n| crate::check_names::named(n))
-            .collect(),
-        (None, None) => Default::default(),
-    };
-    spots.iter_mut().for_each(|s| {
-        s.excluded = listed.contains(&s.hash);
-        s.given = given.contains(&s.hash);
-        s.kept = kept.contains(&s.hash);
-        s.impossible = impossible.contains(&s.hash);
-    });
-    places::fill(romfs, &mut spots)?;
-    spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
+    let filled = &dealt.filled;
     // The Way of the Hero first: a barren hint reads it.
-    let way = filled.as_ref().map(|(world, f)| fill::way(world, &have, f));
-    if let Some(way) = &way {
-        spots
-            .iter_mut()
-            .for_each(|s| s.hero = way.contains(&s.hash));
-    }
+    let events = match filled {
+        Some((world, filled)) => walked(world, &have, filled, &mut spots),
+        None => Vec::new(),
+    };
     let given = new_game.given_dedicated.as_deref();
     let dedicated = hints::dedicated(&spots, &new_game.on, given, &new_game.foreign);
-    let hints = match (new_game.stone_hints.on(), &new_game.given_hints, &filled) {
+    let hints = match (new_game.stone_hints.on(), &new_game.given_hints, filled) {
         (false, ..) => vec![],
         (true, Some(given), _) => given.clone(),
         (true, None, Some((world, _))) => {
@@ -285,9 +81,8 @@ fn shuffle_from(
         }
         (true, None, None) => vec![],
     };
-    let (mut events, mut unprovable, mut excluded) = (Vec::new(), Vec::new(), Vec::new());
-    if let Some((world, filled)) = &filled {
-        events = rounds(world, filled, &mut spots);
+    let (mut unprovable, mut excluded) = (Vec::new(), Vec::new());
+    if let Some((world, filled)) = filled {
         let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
         // Each spot's rule is found and worded alone, so on every core.
         let needs = par_map(&spots, |s| super::need::need(world, &words, s.hash));
@@ -332,14 +127,96 @@ fn shuffle_from(
         unknown_excluded: vec![],
         start: match frozen {
             Some(report) => report.start.clone(),
-            None => start(&have, new_game, &names, &started),
+            None => start(&have, new_game, &names, &dealt.started),
         },
-        entrances: entrances(&table, new_game, &names)?,
+        entrances: entrances(&dealt.table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
         stones,
         return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
         spawns: new_game.entrances.spawns.clone(),
     })
+}
+
+/// A dealt seed's spots, named and placed, and what came with them.
+pub(super) struct Spotted {
+    /// The dealt new game with its foreign and major items.
+    pub(super) new_game: NewGame,
+    pub(super) names: Names,
+    /// Sorted by area, then name.
+    pub(super) spots: Vec<Spot>,
+    /// What logic starts Link with.
+    pub(super) have: Have,
+}
+
+/// `dealt`'s ice traps disguised and its spots named, each marked as the
+/// deal left it.
+pub(super) fn spotted(
+    romfs: &Romfs,
+    dealt: &mut Dealt,
+    frozen: Option<&Report>,
+) -> Result<Spotted> {
+    let filled = &dealt.filled;
+    let needed = filled.as_ref().map(|(world, _)| world.items());
+    let new_game = &dealt.new_game;
+    let how = new_game.ice_trap_names;
+    let seed = new_game.seed;
+    let traps = ice_traps::disguise(romfs, &mut dealt.placements, needed.as_ref(), how, seed)?;
+    let foreign = [new_game.foreign.clone(), traps].concat();
+    let placed = dealt.placements.iter().map(|p| p.item);
+    let major = ice_traps::wanted(romfs, placed, needed.as_ref())?;
+    let new_game = NewGame {
+        foreign,
+        major: major.into_iter().map(str::to_owned).collect(),
+        ..new_game.clone()
+    };
+    let have = fill::start(&new_game);
+    let actors = (dealt.placements.iter())
+        .flat_map(|p| [p.check.item.as_str(), p.item])
+        .chain(have.items.keys().map(String::as_str));
+    let names = (Names::load(romfs, actors)?)
+        .progressive(crate::progressive::Lines::of(&new_game))
+        .keys(new_game.key_modes())
+        .foreign(&new_game.foreign);
+    let mut spots: Vec<Spot> = (dealt.placements.iter())
+        .map(|p| Spot::new(p, &names))
+        .collect();
+    let given = gifts::pocket(&new_game.on);
+    let listed: BTreeSet<u64> = match (filled, frozen) {
+        (Some((_, filled)), _) => filled.excluded.iter().map(|c| c.hash).collect(),
+        (None, Some(report)) => (report.excluded.iter())
+            .filter_map(|n| crate::check_names::named(n))
+            .collect(),
+        (None, None) => Default::default(),
+    };
+    spots.iter_mut().for_each(|s| {
+        s.excluded = listed.contains(&s.hash);
+        s.given = given.contains(&s.hash);
+        s.kept = dealt.kept.contains(&s.hash);
+        s.impossible = dealt.impossible.contains(&s.hash);
+    });
+    places::fill(romfs, &mut spots)?;
+    spots.sort_by(|a, b| (&a.area_name, a.name(), a.hash).cmp(&(&b.area_name, b.name(), b.hash)));
+    Ok(Spotted {
+        new_game,
+        names,
+        spots,
+        have,
+    })
+}
+
+/// Mark the spots on the Way of the Hero, then number the playthrough's
+/// rounds ([`rounds`]), starting with `have`.
+pub(super) fn walked(
+    world: &World,
+    have: &Have,
+    filled: &fill::Filled,
+    spots: &mut [Spot],
+) -> Vec<RoundEvent> {
+    let way = fill::way(world, have, filled);
+    spots
+        .iter_mut()
+        .for_each(|s| s.hero = way.contains(&s.hash));
+    rounds(world, filled, spots)
 }
 
 /// Each dungeon whose small keys come as a ring, by name. Only a mixed
@@ -612,6 +489,55 @@ fn build(
     frozen: Option<&Report>,
     run: &Run,
 ) -> Result<Report> {
+    // What the steps from here on parse of the dump more than once (every
+    // map, every logic graph), they share until the seed is written.
+    let _held = crate::per_seed::hold(romfs);
+    let prepared = prepare(romfs, seed, settings, extras, frozen)?;
+    let (new_game, place) = (&prepared.new_game, prepared.place(extras));
+    let shuffle = || shuffle_from(romfs, mod_dir, seed, place, new_game, frozen, run);
+    let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
+    let mut report = report?;
+    report.unknown_excluded = prepared.excluded.unknown.clone();
+    run.step(Step::Spoiler)?;
+    let icons = icons::icons(seed, settings, extras);
+    let dump = crate::enemies::shuffle::Dump::of(romfs)?;
+    let drawn = crate::enemies::shuffle::Draw::of(new_game).draw(&dump);
+    let spoiler = format!(
+        "{}{}{}{}",
+        report.spoiler(&icons),
+        crate::enemies::shuffle::spoiler(&dump, &drawn)?,
+        crate::colors::spoiler(&extras.colors),
+        crate::audio::spoiler(&extras.audio)
+    );
+    std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
+    Ok(report)
+}
+
+/// What a seed settles before its shuffle: its new game, its Archipelago
+/// seed resolved, and its exclusion list.
+pub(super) struct Prepared {
+    pub(super) new_game: NewGame,
+    ap: Option<crate::ap::Resolved>,
+    excluded: super::exclude::Excluded,
+}
+
+impl Prepared {
+    /// What the shuffle deals around: Archipelago's placements, else the
+    /// plando's in `extras`.
+    pub(super) fn place<'a>(&'a self, extras: &'a Extras) -> &'a Fixed {
+        self.ap.as_ref().map_or(&extras.place, |ap| &ap.fixed)
+    }
+}
+
+/// Seed `seed`'s new game settled from `settings` and `extras`, pinned to
+/// `frozen` when given.
+pub(super) fn prepare(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    frozen: Option<&Report>,
+) -> Result<Prepared> {
     let ap = extras.ap.as_ref().map(|ap| ap.resolve(romfs)).transpose()?;
     ensure!(
         ap.is_none() || extras.place.is_empty(),
@@ -623,9 +549,6 @@ fn build(
         "an Archipelago seed carries what its world rolled, never {}",
         unrolled.unwrap_or_default()
     );
-    // What the steps from here on parse of the dump more than once (every
-    // map, every logic graph), they share until the seed is written.
-    let _held = crate::per_seed::hold(romfs);
     let mut new_game = settled(romfs, settings, extras, seed)?;
     let rolled = (crate::prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
     ensure!(
@@ -668,23 +591,11 @@ fn build(
     let place = ap.as_ref().map_or(&extras.place, |ap| &ap.fixed);
     super::exclude::refuse_pins(&excluded, place)?;
     new_game.excluded = excluded.hashes.clone();
-    let shuffle = || shuffle_from(romfs, mod_dir, seed, place, &new_game, frozen, run);
-    let ((), report) = par_join(|| super::write::read_ahead(romfs), shuffle);
-    let mut report = report?;
-    report.unknown_excluded = excluded.unknown;
-    run.step(Step::Spoiler)?;
-    let icons = icons::icons(seed, settings, extras);
-    let dump = crate::enemies::shuffle::Dump::of(romfs)?;
-    let drawn = crate::enemies::shuffle::Draw::of(&new_game).draw(&dump);
-    let spoiler = format!(
-        "{}{}{}{}",
-        report.spoiler(&icons),
-        crate::enemies::shuffle::spoiler(&dump, &drawn)?,
-        crate::colors::spoiler(&extras.colors),
-        crate::audio::spoiler(&extras.audio)
-    );
-    std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
-    Ok(report)
+    Ok(Prepared {
+        new_game,
+        ap,
+        excluded,
+    })
 }
 
 /// The new game seed `seed` was made with, its doors as `known` says

@@ -3,7 +3,7 @@ import { dotPath } from "zustand-dot";
 import { commands, type MapState } from "@/bindings";
 import { call, message } from "@/lib/api";
 import { once } from "@/stores/once";
-import { onTracked, trackedRun } from "@/stores/tracked";
+import { onTracked, trackedSource } from "@/stores/tracked";
 
 /** The map's pictures, pins and doors for the open run's seed. */
 interface MapStore {
@@ -23,7 +23,7 @@ let latest = 0;
 export async function load() {
   const mine = ++latest;
   try {
-    const state = await call(commands.mapState(trackedRun()));
+    const state = await call(commands.mapState(trackedSource()));
     if (mine !== latest) return;
     useMap.setState({ loaded: true, state, error: undefined });
   } catch (e) {

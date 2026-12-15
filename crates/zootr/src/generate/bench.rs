@@ -1,0 +1,168 @@
+//! A bench seed: one shuffled in memory and never written, so a map can
+//! show what Generate would deal without installing it.
+
+use std::collections::{HashMap, HashSet};
+
+use anyhow::Result;
+use ounce_formats::Romfs;
+
+use super::deal::{Dealt, deal};
+use super::seed::{Spotted, prepare, spotted, walked};
+use super::{Extras, RoundEvent, Spot};
+use crate::checks::{self, ItemCheck};
+use crate::fill::Filled;
+use crate::logic::World;
+use crate::logic::opened::{Opened, opened};
+use crate::progress::Run;
+use crate::rules::{Book, Ctx, Have};
+use crate::settings::Settings;
+
+/// A seed dealt and played, with no mod written.
+pub struct Bench {
+    pub seed: u64,
+    /// Each check with its item, its round and the Way of the Hero, as
+    /// the seed's report would have them.
+    pub spots: Vec<Spot>,
+    /// The sources each round collects.
+    pub events: Vec<RoundEvent>,
+    /// How many rounds the playthrough numbers.
+    pub rounds: u16,
+    /// Every check the playthrough reaches.
+    pub reached: HashSet<u64>,
+    /// What opened each check reached.
+    pub opened: Vec<Opened>,
+}
+
+/// Seed `seed` with `settings` and `extras` dealt as [`super::generate`]
+/// deals it, logic read from `book`, and played: no mod written.
+pub fn bench(
+    romfs: &Romfs,
+    seed: u64,
+    settings: &Settings,
+    extras: &Extras,
+    book: &Book,
+) -> Result<Bench> {
+    let _held = crate::per_seed::hold(romfs);
+    let prepared = prepare(romfs, seed, settings, extras, None)?;
+    let new_game = &prepared.new_game;
+    let checks = checks::dealt(romfs, new_game)?;
+    let fixed = prepared.place(extras);
+    let run = Run::silent();
+    let mut dealt = deal(romfs, &checks, seed, fixed, new_game, None, book, &run)?;
+    let Spotted {
+        mut spots, have, ..
+    } = spotted(romfs, &mut dealt, None)?;
+    let unfilled;
+    let (world, filled) = match &dealt.filled {
+        Some((world, filled)) => (world, filled),
+        None => {
+            unfilled = played(romfs, book, &checks, &dealt, &have)?;
+            (&unfilled.0, &unfilled.1)
+        }
+    };
+    let events = walked(world, &have, filled, &mut spots);
+    let rounds = (spots.iter().filter_map(|s| s.round))
+        .chain(events.iter().map(|e| e.round))
+        .max()
+        .unwrap_or(0);
+    Ok(Bench {
+        seed,
+        spots,
+        events,
+        rounds,
+        reached: filled.play.reached.clone(),
+        opened: opened(world, &have, &filled.at, &filled.play),
+    })
+}
+
+/// A seed with no fill played as dealt: every check its placement's item,
+/// else its own, for the spheres a filled seed's fill plays.
+fn played<'a>(
+    romfs: &Romfs,
+    book: &Book,
+    checks: &'a [ItemCheck],
+    dealt: &Dealt<'a>,
+    have: &Have,
+) -> Result<(World, Filled<'a>)> {
+    let world = World::build(romfs, book, &Ctx::new(&dealt.new_game), checks)?;
+    let mut at: HashMap<u64, &str> = (checks.iter())
+        .map(|c| (c.hash, crate::keys::held(c)))
+        .collect();
+    at.extend(dealt.placements.iter().map(|p| (p.check.hash, p.item)));
+    let filled = Filled {
+        placements: dealt.placements.clone(),
+        unprovable: vec![],
+        excluded: vec![],
+        play: world.play(have, &at),
+        at,
+        stuck: vec![],
+    };
+    Ok((world, filled))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+
+    fn placed(spots: &[Spot]) -> Vec<(u64, &str, Option<u16>, bool)> {
+        let placed = spots
+            .iter()
+            .map(|s| (s.hash, s.item.as_str(), s.round, s.hero));
+        placed.collect()
+    }
+
+    #[test]
+    fn a_bench_deals_what_generate_installs() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = crate::settings::favorites::randomizer();
+        let extras = Extras::default();
+        let book = Book::load().unwrap();
+        let bench = bench(&romfs, 7, &settings, &extras, &book).unwrap();
+        let dir = scratch::dir("bench-generate");
+        let report = super::super::generate(&romfs, &dir, 7, &settings, &extras, &Run::silent());
+        let report = report.unwrap();
+        assert_eq!(placed(&bench.spots), placed(&report.spots));
+        assert_eq!(bench.events, report.events);
+        assert!(bench.rounds > 1 && bench.spots.iter().any(|s| s.hero));
+        assert_eq!(bench.opened.len(), bench.reached.len());
+    }
+
+    /// A vanilla seed has no fill, but its spheres still run.
+    #[test]
+    fn a_vanilla_bench_still_plays() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let extras = Extras {
+            vanilla: true,
+            ..Extras::default()
+        };
+        let book = Book::load().unwrap();
+        let bench = bench(&romfs, 7, &Settings::new(), &extras, &book).unwrap();
+        assert!(bench.spots.iter().all(|s| s.item == s.vanilla));
+        assert!(bench.rounds > 1 && !bench.reached.is_empty());
+    }
+
+    /// Prints how long a bench takes on the default settings and on the
+    /// randomizer's: the dev map wants it under a second.
+    #[test]
+    fn a_bench_times_itself() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let settings = [
+            ("defaults", Settings::new()),
+            ("randomizer", crate::settings::favorites::randomizer()),
+        ];
+        for (name, settings) in settings {
+            let began = Instant::now();
+            bench(&romfs, 7, &settings, &Extras::default(), &book).unwrap();
+            eprintln!("bench on {name}: {} ms", began.elapsed().as_millis());
+        }
+    }
+}

@@ -23,7 +23,7 @@ use zootr::tracker::{self, By, DoorRow, Flips, Row, Tracker};
 use zootr_live::live::Baseline;
 
 use crate::live_tab::Live;
-use crate::tracked::{self, Tracked};
+use crate::tracked::{self, Source, Tracked};
 use crate::{Res, blocking, edit_history, romfs};
 
 /// A spot checked or unchecked in the seed playing.
@@ -576,12 +576,30 @@ fn send(app: &AppHandle, seed: u32, flips: &Flips, by: Option<By>, at: Option<u3
     }
 }
 
-/// The Checks tab's rows for run `run`, or with none the run playing,
-/// else the run played last.
+/// The Checks tab's rows for `source`'s seed.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn checks_state(app: AppHandle, run: Option<String>) -> Res<ChecksState> {
-    blocking(move || app.state::<Checks>().state(&app, run.as_deref())).await
+pub(crate) async fn checks_state(app: AppHandle, source: Source) -> Res<ChecksState> {
+    blocking(move || match source {
+        Source::Bench => Ok(bench_state(&app)),
+        _ => app.state::<Checks>().state(&app, source.run()),
+    })
+    .await
+}
+
+/// The bench seed's rows, none before its first shuffle. It has no run,
+/// no History entry and no save.
+fn bench_state(app: &AppHandle) -> ChecksState {
+    let held = app.state::<crate::bench::Benches>().held();
+    ChecksState {
+        id: None,
+        rows: held.map(|b| b.rows()).unwrap_or_default(),
+        doors: vec![],
+        start: vec![],
+        stones: vec![],
+        elsewhere: vec![],
+        unreached: Unreached::default(),
+    }
 }
 
 /// Mark a check in a seed, or clear its mark. Got checks it, for logic too.
