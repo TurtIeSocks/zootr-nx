@@ -16,6 +16,9 @@ const ORDER: StatusKind[] = ["in_logic", "needs", "unknown", "done"];
 interface BadgeProps {
   /** What its checks stand at, drawn as a pie round it. */
   rows: Row[];
+  /** The hints there not yet read: a slice of their own, in the hint
+   * line's purple. */
+  hints?: number;
   x: number;
   z: number;
   r: number;
@@ -28,9 +31,11 @@ interface BadgeProps {
 }
 
 /** A place holding checks (an area on the world map, a dungeon's door):
- * a pie of its checks by status round its count. */
+ * a pie of its checks by status and its hints not yet read round its
+ * count. */
 export function Badge({
   rows,
+  hints = 0,
   x,
   z,
   r,
@@ -41,7 +46,7 @@ export function Badge({
 }: BadgeProps) {
   const counts = tally(rows);
   // Slices by status, clockwise from the top.
-  const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), 0);
+  const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), hints);
   let from = 0;
   // The padlock's spot and size, over the ring's top right.
   const [lx, lz, lr] = [x + r * 0.78, z - r * 0.78, r * 0.42];
@@ -74,6 +79,13 @@ export function Badge({
                 />
               );
             })}
+          {hints > 0 && (
+            <path
+              data-hints
+              d={arc(x, z, r, from, from + hints / total)}
+              fill="var(--color-ap-ink)"
+            />
+          )}
           <circle cx={x} cy={z} r={r * 0.62} fill="var(--color-surface)" />
           <text
             x={x}

@@ -5,6 +5,7 @@ import type {
   MapState,
   Pin,
   Row,
+  Stone,
   StonePin,
 } from "@/bindings";
 import { kindOf, type StatusKind } from "@/lib/checks/rows";
@@ -136,6 +137,32 @@ export function oneEach(state: MapState, areas: Area[], age: 0 | 1): Area[] {
   return areas.filter((a) => !isRoom(a) || best.get(key(a)) === a);
 }
 
+/** The seed's gossip stones `area` shows at `age` not yet read, on any
+ * floor and in any of its room plans, each once: the hints a badge counts
+ * with its checks. */
+export function unreadAt(
+  state: MapState,
+  area: Area,
+  age: 0 | 1,
+  stones: Stone[],
+): StonePin[] {
+  const areas = [area, ...roomsOf(state, area, age)];
+  const shown = state.stones.filter((p) =>
+    areas.some((a) => shows(state, a, age, p)),
+  );
+  return unread(stones, shown);
+}
+
+/** Of `pins`, the stones `stones` (the seed's) holds not yet read, each
+ * once: a stone placed in two maps has a pin in each. */
+export function unread(stones: Stone[], pins: StonePin[]): StonePin[] {
+  const names = new Set(stones.filter((s) => !s.read).map((s) => s.name));
+  const seen = new Set<string>();
+  return pins.filter(
+    (p) => names.has(p.name) && !seen.has(p.name) && !!seen.add(p.name),
+  );
+}
+
 /** The pins `area` shows at `age`, on any floor and in any of its room
  * plans, each check once: a check placed in two of its maps has a pin in
  * each. */
@@ -248,6 +275,13 @@ export function tally(rows: Row[]): Partial<Record<StatusKind, number>> {
   }
   return out;
 }
+
+/** How many of `n` `thing`s: "1 check", "2 hints". */
+const many = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+/** A badge's label with what it counts: "Kokiri Forest: 3 checks, 1 hint". */
+export const counted = (label: string, checks: number, hints: number) =>
+  `${label}: ${many(checks, "check")}, ${many(hints, "hint")}`;
 
 /** Whether `age` (0 child, 1 adult) can get `row`'s check: true unless
  * only the other age can. */

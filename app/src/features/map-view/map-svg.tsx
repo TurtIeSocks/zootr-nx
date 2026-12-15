@@ -162,6 +162,7 @@ export function MapSvg({
           level={level}
           hidden={hidden}
           allByHash={allByHash}
+          stones={stones}
           r={r}
           onLevel={onLevel}
         />
@@ -175,6 +176,7 @@ export function MapSvg({
           frame={frame}
           doors={doors}
           allByHash={allByHash}
+          stones={stones}
           r={r}
           onLevel={onLevel}
         />

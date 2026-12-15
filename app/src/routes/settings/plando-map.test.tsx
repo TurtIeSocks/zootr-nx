@@ -104,7 +104,7 @@ async function open() {
     </RequestProvider>,
   );
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
 }
 
@@ -243,7 +243,7 @@ test("a picked check's card goes with its pin when the level changes, and comes 
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: "Plando check" })).toBeNull(),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   expect(
     await screen.findByRole("dialog", { name: "Plando check" }),
   ).toBeTruthy();

@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -75,7 +76,7 @@ async function open(stones: Stone[] = [unread]) {
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
 }
 
@@ -138,11 +139,16 @@ test("a seed without stone hints pins no stones", async () => {
   expect(screen.queryByRole("button", { name: /Gossip stone/ })).toBeNull();
 });
 
-test("stones stay out of the counts", async () => {
+test("an unread stone counts on its area's badge as a hint, a read one doesn't", async () => {
   await open();
   fireEvent.click(
     screen.getByRole("button", { name: "Back to the world map" }),
   );
-  const badge = await screen.findByRole("button", { name: "Fake Field" });
+  const badge = await screen.findByRole("button", { name: /^Fake Field:/ });
+  expect(badge.textContent).toBe("2");
+  expect(badge.getAttribute("aria-label")).toBe("Fake Field: 1 check, 1 hint");
+  expect(badge.querySelector("[data-hints]")).toBeTruthy();
+  act(() => useChecks.setPath("stones", [{ ...unread, read: true }]));
   expect(badge.textContent).toBe("1");
+  expect(badge.querySelector("[data-hints]")).toBeNull();
 });

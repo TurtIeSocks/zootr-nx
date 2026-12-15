@@ -1,14 +1,16 @@
-import type { Area, MapState, Row } from "@/bindings";
+import type { Area, MapState, Row, Stone } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { isCounted, isDone } from "@/lib/checks/rows";
 import {
   type Box,
+  counted,
   inside,
   type Level,
   levelFor,
   pinsAt,
   roomsOf,
+  unreadAt,
   xz,
 } from "@/lib/map/levels";
 
@@ -22,14 +24,16 @@ interface RoomBadgesProps {
   frame: Box;
   /** Every row by hash, for the counts. */
   allByHash: Map<string, Row>;
+  /** The seed's gossip stones: those not yet read count as hints. */
+  stones: Stone[];
   /** A pin's radius, which a badge's is a multiple of. */
   r: number;
   onLevel: (level: Level) => void;
 }
 
 /** A badge at the way into each room plan of an area's map (a grotto's
- * mouth, a room's door past the picture's edge): its count of checks
- * left, counted as an area's badge counts them (no gossip stone, no
+ * mouth, a room's door past the picture's edge): its count of checks left
+ * and hints not yet read, counted as an area's badge counts them (no
  * excluded check), and a click opens its plan. */
 export function RoomBadges({
   state,
@@ -37,6 +41,7 @@ export function RoomBadges({
   area,
   frame,
   allByHash,
+  stones,
   r,
   onLevel,
 }: RoomBadgesProps) {
@@ -44,6 +49,8 @@ export function RoomBadges({
     .filter((room) => room.door && inside(frame, ...xz({ at: room.door })))
     .map((room) => {
       const rows = rowsOf(pinsAt(state, room, level.age), allByHash);
+      const hints = unreadAt(state, room, level.age, stones).length;
+      const checks = rows.filter((r) => isCounted(r) && !isDone(r)).length;
       const [x, z] = xz({ at: room.door ?? [] });
       return (
         <LockedBadge
@@ -51,13 +58,12 @@ export function RoomBadges({
           map={room.maps[level.age]}
           age={level.age}
           rows={rows}
+          hints={hints}
           x={x}
           z={z}
           r={r * 1.2}
-          text={String(
-            rows.filter((row) => isCounted(row) && !isDone(row)).length,
-          )}
-          label={room.label}
+          text={String(checks + hints)}
+          label={counted(room.label, checks, hints)}
           onOpen={() => onLevel(levelFor(state, room, level.age, area))}
         />
       );
