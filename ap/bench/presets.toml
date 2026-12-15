@@ -141,7 +141,7 @@ shuffle-lift = true
 shuffle-swim = true
 shuffle-jump = true
 # At its widest off: the Magic Meter pooled, its line at full length.
-magic-with-first-item = false
+shuffle-magic-meter = true
 logic = "glitchless"
 starting-age = "child"
 rainbow-bridge = "six-medallions"

@@ -170,7 +170,7 @@ fn opening(
     if new_game.stone_hints.on() {
         hints::quiet(romfs, &mut rewrites, stones, new_game.stone_hints)?;
     }
-    if !new_game.magic_with_first_item {
+    if new_game.shuffle_magic_meter {
         crate::magic::quiet(romfs, &mut rewrites)?;
     }
     flags.push(starting::navi_guide());

@@ -862,7 +862,6 @@
       "no-logic"
     ],
     "loose-items": "toggle",
-    "magic-with-first-item": "toggle",
     "maps-compasses": [
       "vanilla",
       "start",
@@ -1054,6 +1053,7 @@
     "shuffle-jump": "toggle",
     "shuffle-kokiri-wallet": "toggle",
     "shuffle-lift": "toggle",
+    "shuffle-magic-meter": "toggle",
     "shuffle-masks": "toggle",
     "shuffle-nut-bag": "toggle",
     "shuffle-overworld-entrances": "toggle",

@@ -2959,7 +2959,7 @@
                 "mirror-shield",
                 "magic and bow and item:light-arrows",
                 "(adult or setting:both-ages-longshot) and item:longshot",
-                "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)",
+                "item:magic-meter or item:double-magic or (setting:shuffle-magic-meter=off and magic-item)",
                 "item:magic-bean",
                 "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin",
                 "item:mask-of-truth or (mask-shop and sarias-song)",

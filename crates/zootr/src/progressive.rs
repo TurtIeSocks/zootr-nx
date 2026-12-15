@@ -247,7 +247,7 @@ impl Default for Lines {
     /// item, so no Magic Meter.
     fn default() -> Self {
         Self::of(&NewGame {
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             ..Default::default()
         })
     }
@@ -262,8 +262,8 @@ impl Lines {
             power_bracelet: new_game.shuffle_lift,
             bronze_scale: new_game.shuffle_swim,
             bombchus: new_game.bombchus,
-            magic_meter: !new_game.magic_with_first_item || new_game.progressive,
-            magic_apart: !new_game.magic_with_first_item,
+            magic_meter: new_game.shuffle_magic_meter || new_game.progressive,
+            magic_apart: new_game.shuffle_magic_meter,
             progressive: new_game.progressive,
         }
     }
@@ -420,7 +420,7 @@ mod tests {
         needs_names!();
         let double = item::FAIRY_BLESS_MP_DOUBLE.get();
         let game = NewGame {
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             progressive: true,
             ..Default::default()
         };
@@ -489,7 +489,7 @@ mod tests {
         assert!(off.held_from_start(bronze));
         let on = Lines::of(&NewGame {
             shuffle_swim: true,
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             ..Default::default()
         });
         assert_eq!(on.first(silver), bronze);

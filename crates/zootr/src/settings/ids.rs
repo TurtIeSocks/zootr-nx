@@ -26,7 +26,9 @@ pub const SHUFFLE_MASKS: &str = "shuffle-masks";
 pub(super) const BUNNY_HOOD: &str = "bunny-hood";
 pub(super) const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
-pub(crate) const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
+/// The Magic Meter in the pool, and only it or Doubled Magic turns the
+/// meter on. Off, the first magic item does, as in the game.
+pub(crate) const SHUFFLE_MAGIC_METER: &str = "shuffle-magic-meter";
 /// Pro's No Lens of Truth, which the `lens` logic word reads.
 pub const TRICK_NO_LENS: &str = "trick-no-lens";
 /// Pro's No Goron Tunic, which the `goron-tunic` logic word reads.

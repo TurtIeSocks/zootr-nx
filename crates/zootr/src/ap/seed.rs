@@ -19,8 +19,8 @@ use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES, DungeonEntrances, IceTraps, Kind,
-    MAGIC_WITH_FIRST_ITEM, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE, SCRUBS,
-    SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS,
+    MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE, SCRUBS, SHUFFLE_KOKIRI_WALLET,
+    SHUFFLE_LIFT, SHUFFLE_MAGIC_METER, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS,
     Scrubs, Settings, choice_id, part, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
@@ -182,8 +182,8 @@ fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
     if open.contains(&value_word(BOMBCHUS, "bag")) {
         lines.bombchus = crate::settings::Bombchus::Bag;
     }
-    lines.magic_meter |= open.contains(MAGIC_WITH_FIRST_ITEM);
-    lines.magic_apart &= !open.contains(MAGIC_WITH_FIRST_ITEM);
+    lines.magic_meter |= open.contains(SHUFFLE_MAGIC_METER);
+    lines.magic_apart &= !open.contains(SHUFFLE_MAGIC_METER);
     lines
 }
 
@@ -761,7 +761,7 @@ mod tests {
         assert_eq!(gives(&[], meter), meter.get());
         // Progressive items keep the meter in the line even with the
         // setting on, so the line's first level is the meter.
-        assert_eq!(gives(&[MAGIC_WITH_FIRST_ITEM], meter), meter.get());
+        assert_eq!(gives(&[SHUFFLE_MAGIC_METER], meter), meter.get());
     }
 
     /// A file from a world before these options opens with what that

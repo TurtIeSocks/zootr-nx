@@ -373,7 +373,7 @@ mod tests {
         NewGame {
             vanilla,
             start: starting::Start::of(start),
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             ..Default::default()
         }
     }

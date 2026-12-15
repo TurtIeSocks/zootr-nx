@@ -372,10 +372,10 @@ fn pool_defs() -> Vec<SettingDef> {
             "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game",
         ),
         toggle(
-            MAGIC_WITH_FIRST_ITEM,
+            SHUFFLE_MAGIC_METER,
             place::ITEM_POOL,
-            "Magic Comes with the First Magic Item",
-            "The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
+            "Shuffle the Magic Meter",
+            "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
         ),
     ]
 }

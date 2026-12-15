@@ -6,8 +6,8 @@ use serde_json::Value;
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
     DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, GERUDO_FORTRESS, GerudoFortress,
-    HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, SCRUBS, Scrubs, Settings,
-    StoneHints, TRIALS, Trials, choice_id,
+    HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, SCRUBS, SHUFFLE_MAGIC_METER,
+    Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -67,6 +67,11 @@ const ZELDA_DONE: &str = "zelda-done";
 /// [`ENEMIES`] chose None.
 const QUIET_ENEMIES: &str = "quiet-enemies";
 
+/// The toggle that let the first magic item turn the meter on, before
+/// [`SHUFFLE_MAGIC_METER`] with the opposite sense. Its off pooled the
+/// Magic Meter, and was the default.
+const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
+
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
 const SPLIT: [(&str, &[&str]); 3] = [
@@ -115,10 +120,11 @@ pub(crate) const OLD_PRESETS: [&str; 7] = [
     CARPENTERS_FAST,
     CLAIM_CHECK,
 ];
-pub const OLD_TOGGLES: [&str; 6] = [
+pub const OLD_TOGGLES: [&str; 7] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
+    MAGIC_WITH_FIRST_ITEM,
     SPLIT[0].0,
     SPLIT[1].0,
     SPLIT[2].0,
@@ -126,7 +132,7 @@ pub const OLD_TOGGLES: [&str; 6] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 13] = [
+const OLD: [&str; 14] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -140,6 +146,7 @@ const OLD: [&str; 13] = [
     HINTS,
     MAPS_COMPASSES,
     QUIET_ENEMIES,
+    MAGIC_WITH_FIRST_ITEM,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -185,6 +192,7 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         ),
         (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
         (QUIET_ENEMIES, false) => chose(ENEMIES, choice_id(Enemies::Vanilla)),
+        (MAGIC_WITH_FIRST_ITEM, on) => Some((SHUFFLE_MAGIC_METER, (!on).into())),
         _ => None,
     }
 }
@@ -256,7 +264,10 @@ impl SettingsVersion {
     pub const BOSS_KEYS: Self = Self(5);
     /// Granny's shop opens early only with [`EARLY_GRANNY`] on.
     pub const EARLY_GRANNY: Self = Self(6);
-    pub const CURRENT: Self = Self::EARLY_GRANNY;
+    /// [`MAGIC_WITH_FIRST_ITEM`] became [`SHUFFLE_MAGIC_METER`], off by
+    /// default as the game plays.
+    pub const MAGIC_METER: Self = Self(7);
+    pub const CURRENT: Self = Self::MAGIC_METER;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -288,6 +299,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             false => Bombchus::BombBag,
         };
         (settings.entry(BOMBCHUS.into())).or_insert(choice_id(chosen).into());
+    }
+    // Left out, the first magic item didn't turn the meter on.
+    if from < SettingsVersion::MAGIC_METER && !settings.contains_key(MAGIC_WITH_FIRST_ITEM) {
+        (settings.entry(SHUFFLE_MAGIC_METER.into())).or_insert(true.into());
     }
     // A preset first: it won over the toggle.
     for old in OLD {
@@ -438,6 +453,35 @@ mod tests {
         let kept = up(&[(SPLIT[2].0, true), ("both-ages-goron-tunic", false)]);
         assert_eq!(kept["both-ages-goron-tunic"], false);
         assert_eq!(kept["both-ages-zora-tunic"], true);
+    }
+
+    /// Magic with the First Item becomes Shuffle the Magic Meter with the
+    /// opposite sense, and a file from before it that left it out pooled
+    /// the meter, as that toggle's off did.
+    #[test]
+    fn magic_with_the_first_item_becomes_the_magic_meter_left_out() {
+        let saved = |first: Option<bool>, from| {
+            let mut s = Settings::new();
+            if let Some(on) = first {
+                s.insert(MAGIC_WITH_FIRST_ITEM.into(), on.into());
+            }
+            upgrade(&mut s, from);
+            assert_eq!(s.get(MAGIC_WITH_FIRST_ITEM), None);
+            s.get(SHUFFLE_MAGIC_METER).cloned()
+        };
+        let old = SettingsVersion::EARLY_GRANNY;
+        assert_eq!(saved(None, old), Some(true.into()));
+        assert_eq!(saved(Some(false), old), Some(true.into()));
+        assert_eq!(saved(Some(true), old), Some(false.into()));
+        assert_eq!(
+            saved(Some(true), SettingsVersion::RANDOMIZER),
+            Some(false.into())
+        );
+        assert_eq!(saved(None, SettingsVersion::CURRENT), None);
+        assert_eq!(
+            renamed_as(MAGIC_WITH_FIRST_ITEM, true).unwrap(),
+            "--setting shuffle-magic-meter=false"
+        );
     }
 
     /// Merchants on from before Beans deals the bean seller's check still,

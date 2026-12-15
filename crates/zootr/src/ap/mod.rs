@@ -158,7 +158,7 @@ pub const OPTIONS: &[&str] = &[
     "shuffle-lift",
     "shuffle-swim",
     "shuffle-jump",
-    "magic-with-first-item",
+    "shuffle-magic-meter",
     "logic",
     "starting-age",
     "rainbow-bridge",
@@ -373,7 +373,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-kokiri-wallet",
         "shuffle-lift",
         "shuffle-swim",
-        "magic-with-first-item",
+        "shuffle-magic-meter",
     ],
 ];
 
