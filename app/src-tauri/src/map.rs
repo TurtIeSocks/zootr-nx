@@ -16,7 +16,6 @@ use zootr::generate::DoorKind;
 use zootr::generate::plando::{self, PlandoPins};
 use zootr::history::History;
 use zootr::map::art::{self, Area, Floor};
-use zootr::map::grottos::{self, GrottoPin};
 use zootr::map::links::Link;
 use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
@@ -56,8 +55,6 @@ pub(crate) struct MapState {
     /// Each dungeon's floors that have pictures, by its picture name.
     floors: BTreeMap<String, Vec<Floor>>,
     doors: Vec<FrontDoor>,
-    /// Each grotto at its mouth, where its checks and stones draw.
-    grottos: Vec<GrottoPin>,
     /// The ways from each map into another.
     links: Vec<Link>,
     pins: Vec<Pin>,
@@ -79,6 +76,8 @@ struct Dump {
     heights: HashMap<String, Floors>,
     /// The areas of each map holding several, for Follow.
     regions: HashMap<String, Regions>,
+    /// Each room plan's floor, for Follow.
+    rooms: Vec<sketch::RoomFloor>,
 }
 
 #[derive(Default)]
@@ -121,7 +120,6 @@ impl Maps {
             areas: dump.areas.clone(),
             floors: dump.floors.clone(),
             doors: dump.doors.clone(),
-            grottos: grottos::grottos()?.pins.clone(),
             links: dump.links.clone(),
             pins,
             stones,
@@ -204,6 +202,7 @@ impl Dump {
         let heights = with_plans::floors(&romfs, game)?;
         let regions = Regions::all(&romfs)?;
         let links = zootr::map::links::links(&romfs, &heights, &regions)?;
+        let rooms = sketch::room_floors(&romfs, game)?;
         Ok(Dump {
             areas,
             floors,
@@ -211,6 +210,7 @@ impl Dump {
             links,
             heights,
             regions,
+            rooms,
         })
     }
 }
@@ -264,6 +264,9 @@ pub(crate) struct Here {
     /// The area he stands in, where his map holds several (the field
     /// holds the ranch and the lake).
     area: Option<String>,
+    /// The room plan whose floor he stands on: a grotto's, or a room's
+    /// past its picture's edge.
+    room: Option<String>,
 }
 
 /// Where Link is in the running game, for Follow. Fails with no game.
@@ -282,10 +285,16 @@ fn here(app: &AppHandle) -> anyhow::Result<Here> {
     let yaw = dev.yaw()?;
     let child = dev.child()?;
     let dump = app.state::<Maps>().dump(app)?;
-    let (map, floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
+    let (map, mut floor) = zootr::map::pins::followed(&dump.heights, &map, room, at[1]);
     let area = (dump.regions.get(&map))
         .and_then(|r| r.link_at(at, child))
         .map(str::to_owned);
+    let room = (dump.rooms.iter())
+        .find(|r| r.map == map && r.holds(at))
+        .map(|r| r.id.clone());
+    if let Some(room) = &room {
+        floor = dump.heights.get(room).map(|f| f.at(at[1]));
+    }
     Ok(Here {
         map,
         at,
@@ -293,6 +302,7 @@ fn here(app: &AppHandle) -> anyhow::Result<Here> {
         yaw,
         child,
         area,
+        room,
     })
 }
 

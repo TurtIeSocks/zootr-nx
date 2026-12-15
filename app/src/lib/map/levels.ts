@@ -24,8 +24,13 @@ export const WORLD: Level = { area: null, age: 0, floor: null };
 export const WORLD_SIZE = [4608, 3360] as const;
 
 /** A dungeon has floors, each its own picture, and shows the same map for
- * both ages. One picture for both ages alone doesn't make one. */
+ * both ages. One picture for both ages alone doesn't make one. A room
+ * plan has floors too. */
 export const isDungeon = (a: Area) => a.dungeon;
+
+/** A room plan: a grotto's or a room's past its host's picture, opened by
+ * its badge on its host. */
+export const isRoom = (a: Area) => a.host !== null;
 
 /** `[left, top, width, depth]`: a picture's ground, in m, or the world
  * picture's pixels. */
@@ -68,41 +73,25 @@ export function picturesOf(state: MapState, level: Level): string[] {
   return floors.find((f) => f.label === level.floor)?.layers ?? [];
 }
 
-/** Each grotto's mouth by its id, once for each map state. */
-const mouths = new WeakMap<MapState, Map<string, readonly [number, number]>>();
-
-/** Where `p` draws on its map: one in a grotto at its grotto's mouth, any
- * other where it stands. */
-export function drawnAt(
-  state: MapState,
-  p: { at: (number | null)[]; grotto: string | null },
-): readonly [number, number] {
-  if (!p.grotto) return xz(p);
-  let by = mouths.get(state);
-  if (!by) {
-    by = new Map(state.grottos.map((g) => [g.id, xz(g)]));
-    mouths.set(state, by);
-  }
-  return by.get(p.grotto) ?? xz(p);
-}
-
-/** Whether `pin` shows on `area` at `age`: in its map, and where it draws
- * in its frame, or on one of its drawn floors. */
+/** Whether `pin` shows on `area` at `age`: in its map and its room plan
+ * (one in a room shows on its room's plan alone), and in its frame or on
+ * one of its drawn floors. */
 function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   if (area.maps[age] !== pin.map) return false;
+  if (pin.room !== (isRoom(area) ? area.name : null)) return false;
   if (isDungeon(area))
     return (state.floors[area.pictures[0]] ?? []).some(
       (f) => f.label === pin.floor,
     );
   const frame = area.frame as Box | null;
-  return frame !== null && inside(frame, ...drawnAt(state, pin));
+  return frame !== null && inside(frame, ...xz(pin));
 }
 
 /** The checks `p` speaks for: its own, and those stacked on its spot. */
 const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
 
 /** Anything placed on a map: a check's pin or a stone's. */
-type Placed = Pick<Pin, "map" | "at" | "floor" | "grotto">;
+type Placed = Pick<Pin, "map" | "at" | "floor" | "room">;
 
 /** The stones `level` draws. */
 export function stonesOn(state: MapState, level: Level): StonePin[] {
@@ -126,13 +115,21 @@ export function pinsOn(state: MapState, level: Level): Pin[] {
   );
 }
 
-/** The pins `area` shows at `age`, on any floor, each check once: a
- * check placed in two of its maps has a pin in each. */
+/** The room plans whose badges `area`'s picture shows at `age`. */
+export const roomsOf = (state: MapState, area: Area, age: 0 | 1): Area[] =>
+  state.areas.filter((a) => a.host === area.name && a.maps[age] !== null);
+
+/** The pins `area` shows at `age`, on any floor and in any of its room
+ * plans, each check once: a check placed in two of its maps has a pin in
+ * each. */
 export function pinsAt(state: MapState, area: Area, age: 0 | 1): Pin[] {
   const seen = new Set<string>();
+  const areas = [area, ...roomsOf(state, area, age)];
   return state.pins.filter(
     (p) =>
-      shows(state, area, age, p) && !seen.has(p.hash) && !!seen.add(p.hash),
+      areas.some((a) => shows(state, a, age, p)) &&
+      !seen.has(p.hash) &&
+      !!seen.add(p.hash),
   );
 }
 
@@ -182,7 +179,7 @@ export function firstFloor(state: MapState, area: Area): string | null {
 /** `level` at `age`, where its area has a map for that age. */
 export function atAge(state: MapState, level: Level, age: 0 | 1): Level {
   const area = areaOf(state, level);
-  return !area || isDungeon(area) || area.maps[age] !== null
+  return !area || (isDungeon(area) && !isRoom(area)) || area.maps[age] !== null
     ? { ...level, age }
     : level;
 }
@@ -205,12 +202,19 @@ export function levelFor(
   age: 0 | 1,
   from?: Area,
 ): Level {
+  const shown =
+    isDungeon(area) && !isRoom(area)
+      ? age
+      : area.maps[age] !== null
+        ? age
+        : age === 0
+          ? 1
+          : 0;
   if (isDungeon(area)) {
     const floor =
       (from && arrivalFloor(state, area, from)) ?? firstFloor(state, area);
-    return { area: area.name, age, floor };
+    return { area: area.name, age: shown, floor };
   }
-  const shown = area.maps[age] !== null ? age : age === 0 ? 1 : 0;
   return { area: area.name, age: shown, floor: null };
 }
 

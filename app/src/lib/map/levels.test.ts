@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Link } from "@/bindings";
-import { field, keep, pin, state } from "@/features/map-view/fixture";
+import { field, keep, pin, roomed, state } from "@/features/map-view/fixture";
 import { follow, levelOf, linkOn } from "@/lib/map/follow";
 import {
   atAge,
@@ -12,6 +12,7 @@ import {
   rowsOn,
   WORLD,
 } from "@/lib/map/levels";
+import { hiddenAreas } from "@/lib/map/reveal";
 import { row } from "@/routes/checks/fixture";
 
 test("an area shows the pins in its frame, a dungeon those on its floor", () => {
@@ -32,17 +33,53 @@ test("a check outside every frame, or with no pin, is listed off the map", () =>
   expect(offMap(state(), rows).map((r) => r.spot.hash)).toEqual(["3", "9"]);
 });
 
-test("a grotto check shows where its grotto's mouth is, not where it lies", () => {
-  const id = "FakeField_Child#c";
-  // Its own spot lies past the frame's edge, its mouth inside it.
-  const s = state({
-    pins: [pin("5", "FakeField_Child", 150, 90, null, id)],
-    grottos: [{ id, map: "FakeField_Child", at: [40, 0, 40] }],
-  });
-  const level = { area: "FakeField", age: 0, floor: null } as const;
-  expect(pinsOn(s, level).map((p) => p.hash)).toEqual(["5"]);
-  const rows = [row("5", "Fake Field", "Fake Race Chest")];
+test("a room's check shows on its room plan alone, where it stands", () => {
+  const s = roomed();
+  const on = (area: string, floor: string | null) =>
+    pinsOn(s, { area, age: 0, floor }).map((p) => p.hash);
+  expect(on("FakeField", null)).toEqual(["1"]);
+  expect(on("FakeField_Child#c", "1F")).toEqual(["5", "6"]);
+  const rows = ["1", "5", "6"].map((h) => row(h, "Fake Field", `Check ${h}`));
   expect(offMap(s, rows)).toEqual([]);
+});
+
+test("a host counts its rooms' checks, and its badge opens the room", () => {
+  const s = roomed();
+  const rows = ["1", "5", "6"].map((h) => row(h, "Fake Field", `Check ${h}`));
+  const counted = (level: Parameters<typeof rowsOn>[1]) =>
+    rowsOn(s, level, rows, new Set()).map((r) => r.spot.hash);
+  expect(counted({ area: "FakeField", age: 0, floor: null })).toEqual([
+    "1",
+    "5",
+    "6",
+  ]);
+  expect(counted(WORLD)).toEqual(["1", "5", "6"]);
+  const room = s.areas[1];
+  if (!room) throw new Error("no room");
+  expect(levelFor(s, room, 1)).toEqual({
+    area: "FakeField_Child#c",
+    age: 0,
+    floor: "1F",
+  });
+});
+
+test("Follow opens the room plan whose floor Link stands on", () => {
+  const s = roomed();
+  const here = {
+    map: "FakeField_Child",
+    at: [150, 0, 90] as [number, number, number],
+    floor: "1F",
+    yaw: 0,
+    child: true,
+    area: null,
+    room: null,
+  };
+  expect(levelOf(s, here)?.area).toBe("FakeField");
+  expect(levelOf(s, { ...here, room: "FakeField_Child#c" })).toEqual({
+    area: "FakeField_Child#c",
+    age: 0,
+    floor: "1F",
+  });
 });
 
 test("an area with one picture for both ages and no floors isn't a dungeon", () => {
@@ -110,6 +147,7 @@ test("Link's spot picks between areas sharing a map", () => {
     yaw: 0,
     child: true,
     area: null,
+    room: null,
   });
   expect(levelOf(s, here(10))?.area).toBe("FakeField");
   expect(levelOf(s, here(250))?.area).toBe("FakeLake");
@@ -125,6 +163,7 @@ test("in a dungeon, whose map is both ages', Link's level takes his age", () => 
     yaw: 0,
     child,
     area: null,
+    room: null,
   });
   expect(levelOf(s, inKeep(false))?.age).toBe(1);
   expect(levelOf(s, inKeep(true))?.age).toBe(0);
@@ -180,6 +219,7 @@ test("Link is drawn at his spot on his level, and at his area on the world", () 
     yaw: 0,
     child: false,
     area: null,
+    room: null,
   };
   const keepAt = (age: 0 | 1, floor: string) => ({
     area: "FakeKeep",
@@ -312,6 +352,7 @@ test("Link's level is the area he stands in, where areas share his map", () => {
     yaw: 0,
     child: true,
     area: "FakeField",
+    room: null,
   };
   expect(levelOf(s, here)?.area).toBe("FakeField");
   expect(levelOf(s, { ...here, area: null })?.area).toBe("FakeRanch");
@@ -334,4 +375,13 @@ test("a dungeon offers its way out on the floor it stands on", () => {
     exitsOn(s, { area: "FakeKeep", age: 0, floor }).map((e) => e.to.label);
   expect(on("1F")).toEqual(["Fake Field"]);
   expect(on("B1")).toEqual([]);
+});
+
+test("a room plan hides and shows with its host", () => {
+  const areas = roomed().areas;
+  const hidden = (unvisited: string[]) => [
+    ...hiddenAreas(areas, "visited", { unmapped: [], unvisited }),
+  ];
+  expect(hidden(["FakeField"])).toEqual(["FakeField", "FakeField_Child#c"]);
+  expect(hidden(["FakeField_Child#c"])).toEqual([]);
 });

@@ -5,6 +5,7 @@ import {
   firstFloor,
   inside,
   isDungeon,
+  isRoom,
   type Level,
   sameLevel,
   WORLD_SIZE,
@@ -14,11 +15,14 @@ import {
 /** Link's age as a level's: 0 a child, 1 an adult. */
 export const ageOf = (here: Here): 0 | 1 => (here.child ? 0 : 1);
 
-/** Where Link is, as a level: his map's area (the one he stands in where
- * areas share a map, else by his spot in their pictures), its age (his own where both ages share the map, as a dungeon's
- * do), and his floor. Null when no area shows his map. */
+/** Where Link is, as a level: the room plan whose floor he stands on, else
+ * his map's area (the one he stands in where areas share a map, else by
+ * his spot in their pictures), its age (his own where both ages share the
+ * map, as a dungeon's do), and his floor. Null when no area shows his
+ * map. */
 export function levelOf(state: MapState, here: Here): Level | null {
   const found = state.areas
+    .filter((a) => (here.room ? a.name === here.room : !isRoom(a)))
     .flatMap((a) =>
       ([0, 1] as const)
         .filter((age) => a.maps[age] === here.map)

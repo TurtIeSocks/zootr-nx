@@ -19,15 +19,17 @@ export const REVEAL_NOTES: Record<Reveal, string> = {
 };
 
 /** The areas, by name, that `reveal` leaves out given `unseen`. A dungeon
- * goes by its map alone, as the game's does. */
+ * goes by its map alone, as the game's does, and a room plan with its
+ * host. */
 export function hiddenAreas(
   areas: Area[],
   reveal: Reveal,
   unseen: Unseen,
 ): Set<string> {
   if (reveal === "all") return new Set();
-  return new Set(
+  const out = new Set(
     areas
+      .filter((a) => a.host === null)
       .filter((a) =>
         isDungeon(a)
           ? !!a.maps[0] && unseen.unmapped.includes(a.maps[0])
@@ -35,4 +37,6 @@ export function hiddenAreas(
       )
       .map((a) => a.name),
   );
+  for (const a of areas) if (a.host && out.has(a.host)) out.add(a.name);
+  return out;
 }

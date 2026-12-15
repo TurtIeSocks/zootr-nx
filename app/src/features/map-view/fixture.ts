@@ -10,6 +10,8 @@ export const field = (patch: Partial<Area> = {}): Area => ({
   world: [0.5, 0.5],
   plan: false,
   dungeon: false,
+  host: null,
+  door: null,
   ...patch,
 });
 
@@ -23,7 +25,41 @@ export const keep = (): Area => ({
   world: [0.2, 0.2],
   plan: false,
   dungeon: true,
+  host: null,
+  door: null,
 });
+
+/** Fake Field's grotto's room plan for tests: its floor past the field's
+ * frame, its mouth (its badge) inside it, on the child map alone. */
+export const room = (): Area =>
+  field({
+    name: "FakeField_Child#c",
+    label: "Fake Field grotto",
+    pictures: ["Room_FakeField_Child_c", "Room_FakeField_Child_c"],
+    frame: [140, 80, 20, 20],
+    world: null,
+    plan: true,
+    dungeon: true,
+    host: "FakeField",
+    door: [40, 0, 40],
+  });
+
+/** A map with the field, its grotto's room plan and the keep: a check on
+ * the field, and two in the grotto, one standing under the field's
+ * frame. */
+export const roomed = (): MapState =>
+  state({
+    areas: [field(), room(), keep()],
+    floors: {
+      ...state().floors,
+      Room_FakeField_Child_c: [{ label: "1F", layers: ["Room_1F"] }],
+    },
+    pins: [
+      pin("1", "FakeField_Child", 10, 10),
+      pin("5", "FakeField_Child", 20, 20, "1F", room().name),
+      pin("6", "FakeField_Child", 150, 90, "1F", room().name),
+    ],
+  });
 
 export const pin = (
   hash: string,
@@ -31,13 +67,13 @@ export const pin = (
   x: number,
   z: number,
   floor: string | null = null,
-  grotto: string | null = null,
+  room: string | null = null,
 ): Pin => ({
   hash,
   map,
   at: [x, 0, z],
   floor,
-  grotto,
+  room,
 });
 
 /** A gossip stone for tests, in Fake Field's child map. */
@@ -47,7 +83,7 @@ export const stonePin = (name: string, x: number, z: number): StonePin => ({
   area: "FakeField",
   at: [x, 0, z],
   floor: null,
-  grotto: null,
+  room: null,
 });
 
 /** A map with the field and the keep, and a pin in each. */
@@ -61,7 +97,6 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     ],
   },
   doors: [],
-  grottos: [],
   links: [],
   pins: [
     pin("1", "FakeField_Child", 10, 10),

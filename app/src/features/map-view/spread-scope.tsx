@@ -1,12 +1,11 @@
 import { type ReactNode, useMemo } from "react";
 import type { Area, Pin, StonePin } from "@/bindings";
 import { fanOut } from "@/features/map-view/fan";
-import type { placeOf } from "@/features/map-view/grottos";
 import { STONE_R } from "@/features/map-view/pin-size";
 import { useRoomSpots } from "@/features/map-view/rooms";
 import { SpreadContext } from "@/features/map-view/use-spread";
 import { stoneKey } from "@/lib/checks/stones";
-import type { Box, Level } from "@/lib/map/levels";
+import type { Box, Level, xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link SpreadScope}. */
@@ -16,7 +15,7 @@ interface SpreadScopeProps {
   /** The gossip stones' pins drawn. */
   said: StonePin[];
   /** Where a pin stands before it's spread. */
-  place: ReturnType<typeof placeOf>;
+  place: typeof xz;
   /** A pin's radius at the size setting's 1. */
   r: number;
   /** The area shown, none on the world map, with its level and frame:

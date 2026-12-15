@@ -11,7 +11,13 @@ import {
 import type { Area, MapState } from "@/bindings";
 import { Marked } from "@/components/palette/marked";
 import { GLASS } from "@/features/map-view/glass";
-import { areaOf, isDungeon, type Level, levelFor } from "@/lib/map/levels";
+import {
+  areaOf,
+  isDungeon,
+  isRoom,
+  type Level,
+  levelFor,
+} from "@/lib/map/levels";
 import { hasAll, words } from "@/lib/matching";
 import { cn } from "@/lib/utils";
 import type { MapPlace } from "@/stores/moments-pages";
@@ -200,7 +206,11 @@ function AreaList({ place, areas, id, at, setAt, onGo }: AreaListProps) {
           className="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-ink-muted text-sm aria-current:bg-hover aria-current:text-ink"
         >
           <Marked text={a.label} words={ws} />
-          {isDungeon(a) && <span className="shrink-0 text-xs">Dungeon</span>}
+          {isDungeon(a) && (
+            <span className="shrink-0 text-xs">
+              {isRoom(a) ? "Room" : "Dungeon"}
+            </span>
+          )}
         </button>
       ))}
     </div>

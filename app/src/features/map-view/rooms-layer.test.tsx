@@ -20,7 +20,6 @@ import { CheckPin } from "@/features/map-view/check-pin";
 import type { DevView } from "@/features/map-view/dev-view";
 import { field, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
-import { placeOf } from "@/features/map-view/grottos";
 import { MarkCard } from "@/features/map-view/mark-card";
 import {
   createPanel,
@@ -31,6 +30,7 @@ import { RoomCard } from "@/features/map-view/room-card";
 import { Rooms } from "@/features/map-view/rooms";
 import { SelectionCard } from "@/features/map-view/selection-card";
 import { SpreadScope } from "@/features/map-view/spread-scope";
+import { xz } from "@/lib/map/levels";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -634,7 +634,7 @@ test("a key door and a landmark that cover each other spread apart", async () =>
         <SpreadScope
           shown={[]}
           said={[]}
-          place={placeOf(state())}
+          place={xz}
           r={20}
           area={field()}
           level={level}
