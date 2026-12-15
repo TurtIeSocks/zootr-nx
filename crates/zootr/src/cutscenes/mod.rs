@@ -4,9 +4,11 @@
 //! start it either. See `docs/research/cutscenes.md`.
 
 mod catalogue;
+mod clock;
 mod named;
 
 pub use catalogue::{Catalogue, Cutscene, Tier};
+use clock::*;
 use named::*;
 
 use std::collections::BTreeSet;
@@ -152,8 +154,6 @@ const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// on: the 7:30 it eases to, and the owl's cutscene sets again.
 const FIELD_ARRIVAL: &Name = scene::HRL_FIELD_0000;
 const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
-/// A wait of one frame, which the field's own flow has.
-const WAIT: (&Name, &Name) = (field::EVENT_SYSTEM_ACTOR, flow::EVENT_WAIT);
 /// The owl's scene on the field's first entry, whose played flag stops the
 /// line past the bridge starting that entry.
 const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
@@ -367,28 +367,6 @@ pub fn doors(skips: &Skips, table: &mut crate::entrances::Table) -> Result<()> {
         true => bridge_landing(table),
         false => Ok(()),
     }
-}
-
-/// Put a wait ahead of the time the skipped field arrival sets. The flag
-/// just before it starts the game's clock, at 6:00, and the clock comes up
-/// a moment later: set in the same frame, 7:30 was lost. The scene's own
-/// loading kept the two apart.
-fn clock_first(f: &mut Flowchart) -> Result<()> {
-    let wait = (flows::events(f, WAIT).into_iter())
-        .find(|(_, p)| flows::int(p, "Frames") == Some(1))
-        .with_context(|| format!("{} never waits a frame", f.name))?
-        .0;
-    let wait = f.events[wait as usize].kind.clone();
-    for at in flows::running(f, WORLD) {
-        let time = f.events[at as usize].kind.clone();
-        let time = f.push(time);
-        let mut wait = wait.clone();
-        if let EventKind::Action { next, .. } = &mut wait {
-            *next = Some(time);
-        }
-        f.events[at as usize].kind = wait;
-    }
-    Ok(())
 }
 
 /// Skip what `skips` covers: the flows that start it, relinked, and the
