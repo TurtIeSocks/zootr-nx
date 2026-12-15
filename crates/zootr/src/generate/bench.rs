@@ -31,6 +31,9 @@ pub struct Bench {
     pub reached: HashSet<u64>,
     /// What opened each check reached.
     pub opened: Vec<Opened>,
+    /// The game as dealt, its doors and starts rolled: what a card's way
+    /// in is read from (`Standing::dealt`).
+    pub new_game: crate::settings::NewGame,
 }
 
 /// Seed `seed` with `settings` and `extras` dealt as [`super::generate`]
@@ -73,6 +76,7 @@ pub fn bench(
         rounds,
         reached: filled.play.reached.clone(),
         opened: opened(world, &have, &filled.at, &filled.play),
+        new_game: dealt.new_game.clone(),
     })
 }
 
@@ -112,6 +116,26 @@ mod tests {
             .iter()
             .map(|s| (s.hash, s.item.as_str(), s.round, s.hero));
         placed.collect()
+    }
+
+    /// A Dev map card reads the whole way, as a playthrough's card does:
+    /// the trail's chest behind the cracked wall asks for the wall on the
+    /// way in, though at the chest it takes nothing.
+    #[test]
+    fn a_bench_card_reads_the_way_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        const WALLED_CHEST: u64 = 9809508929088891725;
+        let settings = crate::settings::favorites::randomizer();
+        let book = Book::load().unwrap();
+        let bench = bench(&romfs, 7, &settings, &Extras::default(), &book).unwrap();
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let standing =
+            crate::standing::Standing::dealt(&romfs, &book, &bench.new_game, &bench.spots, &gd);
+        let steps = standing.unwrap().details(WALLED_CHEST).steps;
+        let words: Vec<&str> = steps.iter().map(|s| s.words.as_str()).collect();
+        assert!(words.iter().any(|w| w.contains("explosives")), "{words:?}");
     }
 
     #[test]

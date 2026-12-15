@@ -3,7 +3,7 @@
 //! bumped on each shuffle.
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Instant;
 
 use anyhow::{Context, anyhow};
@@ -17,9 +17,10 @@ use zootr::history::Summary;
 use zootr::logic::opened::{Need, Opened, Opener};
 use zootr::progress;
 use zootr::settings::Settings;
-use zootr::standing::CheckStatus;
+use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::{Got, Row};
 
+use crate::live_tab::Live;
 use crate::map_dev::DevLogics;
 use crate::{Res, blocking, romfs};
 
@@ -30,9 +31,32 @@ pub(crate) struct Benched {
     settings: Settings,
     extras: generate::Extras,
     millis: u32,
+    /// Its logic standing, built for the first card that asks: each card's
+    /// way in, as a playthrough's card reads it.
+    standing: OnceLock<Result<Standing, String>>,
 }
 
 impl Benched {
+    /// What check `hash` takes: the way into its area, the steps inside
+    /// it, then its own rule, Link holding nothing.
+    fn details(&self, app: &AppHandle, hash: u64) -> anyhow::Result<Details> {
+        let standing = self.standing.get_or_init(|| {
+            (|| {
+                let config = Config::load()?;
+                let romfs = romfs(&config)?;
+                let gd = app.state::<Live>().gamedata(&config)?;
+                let logic = app.state::<DevLogics>().book()?;
+                let (bench, book) = (&self.bench, logic.book());
+                Standing::dealt(&romfs, book, &bench.new_game, &bench.spots, &gd)
+            })()
+            .map_err(|e: anyhow::Error| format!("{e:#}"))
+        });
+        match standing {
+            Ok(s) => Ok(s.details(hash)),
+            Err(e) => Err(anyhow!("{e}")),
+        }
+    }
+
     fn info(&self) -> BenchInfo {
         BenchInfo {
             version: self.version,
@@ -113,6 +137,7 @@ impl Benches {
             settings,
             extras,
             millis,
+            standing: OnceLock::new(),
         });
         kept.held = Some(benched.clone());
         Ok(benched)
@@ -141,6 +166,19 @@ pub(crate) async fn bench_shuffle(app: AppHandle, seed: Option<String>) -> Res<B
             .map(|s| s.parse().map_err(|_| anyhow!("A seed is a whole number")))
             .transpose()?;
         Ok(app.state::<Benches>().shuffle(&app, seed)?.info())
+    })
+    .await
+}
+
+/// What a check of the bench seed takes, its way in and its own rule.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn bench_details(app: AppHandle, hash: String) -> Res<Details> {
+    blocking(move || {
+        let hash: u64 = hash.parse().map_err(|_| anyhow!("{hash} isn't a check"))?;
+        let held = app.state::<Benches>().held();
+        let held = held.ok_or_else(|| anyhow!("Shuffle a bench seed first"))?;
+        held.details(&app, hash)
     })
     .await
 }
@@ -293,10 +331,12 @@ mod tests {
                 rounds: 1,
                 reached: HashSet::from([1]),
                 opened: vec![],
+                new_game: Default::default(),
             },
             settings: Settings::new(),
             extras: generate::Extras::default(),
             millis: 0,
+            standing: OnceLock::new(),
         };
         let rows: Vec<(u64, CheckStatus)> = (benched.rows().into_iter())
             .map(|r| (r.spot.hash, r.status))

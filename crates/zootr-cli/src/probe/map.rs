@@ -375,5 +375,25 @@ fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
             println!("  opened by {by} {how:?}");
         }
     }
+    // Each card's Needs, as the Dev map's card reads it: the way in, then
+    // the check's own rule.
+    let gd = crate::gamedata::GameData::load(romfs)?;
+    let standing =
+        crate::standing::Standing::dealt(romfs, &book, &bench.new_game, &bench.spots, &gd)?;
+    for s in bench
+        .spots
+        .iter()
+        .filter(|s| s.chest_name.to_lowercase().contains(&name))
+    {
+        println!("{}\t{} card:", s.hash, s.chest_name);
+        for step in standing.details(s.hash).steps {
+            let at = match (&step.from, &step.to) {
+                (Some(f), Some(t)) => format!("{f} > {t}: "),
+                (None, Some(t)) => format!("{t}: "),
+                _ => String::new(),
+            };
+            println!("  {at}{}", step.words);
+        }
+    }
     Ok(())
 }

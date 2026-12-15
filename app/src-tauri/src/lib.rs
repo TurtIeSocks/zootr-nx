@@ -445,6 +445,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             bench::bench_shuffle,
             bench::bench_hold,
             bench::bench_install,
+            bench::bench_details,
             bench::bench_opened,
             bench::bench_opened_round,
             map::plando_pins,
