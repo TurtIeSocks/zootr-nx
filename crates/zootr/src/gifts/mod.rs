@@ -65,7 +65,7 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, BEGGAR, CHESTS, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
+    BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
     HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
@@ -480,7 +480,7 @@ pub fn give_all(
             .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
         }
     }
-    pedestal::swords(romfs, rewrites, on)?;
+    pedestal::swords(romfs, rewrites, rules)?;
     if on.contains(NPC_GIFTS) {
         rules::paid_late(romfs, rewrites)?;
     }
