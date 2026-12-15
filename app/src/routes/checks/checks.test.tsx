@@ -17,6 +17,7 @@ import type {
   DoorsEvent,
   Mark,
   RoomHintsEvent,
+  SeedSource,
   StandingEvent,
 } from "@/bindings";
 import { tickedAt } from "@/lib/format";
@@ -85,7 +86,7 @@ const backend = {
 
 const checksDetails = vi.fn((_hash: string) => ok(backend.details));
 
-const checksState = vi.fn((_run: string | null) => ok(backend.state));
+const checksState = vi.fn((_source: SeedSource) => ok(backend.state));
 
 const checksMark = vi.fn(
   (
@@ -136,7 +137,7 @@ vi.mock("@/bindings", () => ({
     stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
-    checksState: (run: string | null) => checksState(run),
+    checksState: (source: SeedSource) => checksState(source),
     checksMark: (id: number, hash: string, mark: Mark | null) =>
       checksMark(id, hash, mark),
     checksPick: (id: number, door: string, dungeon: string | null) =>
@@ -336,7 +337,7 @@ test("another run loads its checks, keeping the old ones until they come", async
     }),
   );
   act(() => useRoute.setPath("run", "other-run"));
-  expect(checksState).toHaveBeenCalledExactlyOnceWith("other-run");
+  expect(checksState).toHaveBeenCalledExactlyOnceWith({ Run: "other-run" });
   expect(screen.getByText("Front left")).toBeTruthy();
   await act(async () =>
     send({

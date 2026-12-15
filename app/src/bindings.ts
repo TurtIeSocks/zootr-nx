@@ -289,11 +289,8 @@ export const commands = {
 	appLogWrite: (level: Level, text: string, key: string | null) => __TAURI_INVOKE<void>("app_log_write", { level, text, key }),
 	/**  Run `run`'s log so far, for its Logs page. */
 	runLog: (run: string) => typedError<RunLog, string>(__TAURI_INVOKE("run_log", { run })),
-	/**
-	 *  The Checks tab's rows for run `run`, or with none the run playing,
-	 *  else the run played last.
-	 */
-	checksState: (run: string | null) => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state", { run })),
+	/**  The Checks tab's rows for `source`'s seed. */
+	checksState: (source: SeedSource) => typedError<ChecksState, string>(__TAURI_INVOKE("checks_state", { source })),
 	/**  Mark a check in a seed, or clear its mark. Got checks it, for logic too. */
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
@@ -317,11 +314,8 @@ export const commands = {
 	itemsIcons: () => typedError<null, string>(__TAURI_INVOKE("items_icons")),
 	/**  Opens the items pop out: the whole grid, or one section on its own. */
 	itemsPopOut: (section: Section | null) => typedError<null, string>(__TAURI_INVOKE("items_pop_out", { section })),
-	/**
-	 *  The map's pictures, pins and doors for run `run`'s seed, or with none
-	 *  the run playing's, else the run played last's.
-	 */
-	mapState: (run: string | null) => typedError<MapState, string>(__TAURI_INVOKE("map_state", { run })),
+	/**  The map's pictures, pins and doors for `source`'s seed. */
+	mapState: (source: SeedSource) => typedError<MapState, string>(__TAURI_INVOKE("map_state", { source })),
 	/**
 	 *  Shuffles a bench seed with the draft settings: seed `seed`, or a new
 	 *  one with none. While held, gives the seed held.
@@ -2533,6 +2527,15 @@ export type SeedLabel = {
 	/**  Its name in the history, empty when it has none. */
 	name: string,
 };
+
+/**  Which seed a tracker view shows. */
+export type SeedSource = 
+/**  The run playing, else the run played last. */
+"Installed" | 
+/**  A run, by id. */
+{ Run: string } | 
+/**  The bench seed, never installed ([`crate::bench`]). */
+"Bench";
 
 export type Session = {
 	source: Source,

@@ -24,7 +24,7 @@ import {
 } from "@/lib/checks/rows";
 import { type AreaHint, hintsByArea, readInGame } from "@/lib/checks/stones";
 import { once } from "@/stores/once";
-import { onTracked, trackedRun } from "@/stores/tracked";
+import { onTracked, trackedSource } from "@/stores/tracked";
 
 /** The open run's checks: kept current by the backend's events while it
  * plays, else read from its last save. Kept outside the views, so the
@@ -133,7 +133,7 @@ export async function load() {
   early = held;
   try {
     const { id, rows, doors, start, stones, elsewhere, unreached } = await call(
-      commands.checksState(trackedRun()),
+      commands.checksState(trackedSource()),
     );
     if (early !== held) return;
     useChecks.setState((s) => ({

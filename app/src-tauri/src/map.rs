@@ -27,6 +27,8 @@ use zootr_live::dev::{self, Place};
 use zootr_live::map::{sketch, with_plans};
 
 use crate::baked::{Bake, Baked, kept};
+use crate::bench::Benches;
+use crate::tracked::Source;
 use crate::{Res, blocking, icon_dump, romfs, tracked};
 
 /// Serves the pause map's pictures at `zootr-map://localhost/<name>.png`.
@@ -83,6 +85,8 @@ struct Dump {
 pub(crate) struct Maps {
     dump: Mutex<Option<(PathBuf, Arc<Dump>)>>,
     pins: Mutex<Option<(u32, Arc<Pins>)>>,
+    /// The bench seed's pins, by its version.
+    bench: Mutex<Option<(u32, Arc<Vec<Pin>>)>>,
     /// Every check a plando can pin, by the dump it came from.
     plando: Mutex<Option<(PathBuf, Arc<PlandoPins>)>>,
 }
@@ -96,13 +100,19 @@ impl Maps {
         })
     }
 
-    fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<MapState> {
+    fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
-        let history = History::load()?;
-        let id = tracked::tracked(run, &history)?.and_then(|t| t.seed);
-        let (mut pins, stones) = match id {
-            Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
-            None => (vec![], vec![]),
+        let (id, (mut pins, stones)) = match source {
+            Source::Bench => (None, self.bench_pins(app, &dump.heights)?),
+            _ => {
+                let history = History::load()?;
+                let id = tracked::tracked(source.run(), &history)?.and_then(|t| t.seed);
+                let pins = match id {
+                    Some(id) => self.pins(id, &history, &dump.heights)?.as_ref().clone(),
+                    None => (vec![], vec![]),
+                };
+                (id, pins)
+            }
         };
         // A map with no drawing keeps no pins: its checks list off the map.
         pins.retain(|p| !pins::LEFT_OUT.contains(&p.map.as_str()));
@@ -144,6 +154,23 @@ impl Maps {
             };
             Ok((pins::pins_on(&romfs, heights, &report.spots)?, stones))
         })
+    }
+
+    /// The bench seed's checks where they stand, none before its first
+    /// shuffle.
+    fn bench_pins(
+        &self,
+        app: &AppHandle,
+        heights: &HashMap<String, Floors>,
+    ) -> anyhow::Result<Pins> {
+        let Some(benched) = app.state::<Benches>().held() else {
+            return Ok((vec![], vec![]));
+        };
+        let pins = held(&self.bench, benched.version, || {
+            let romfs = romfs(&Config::load()?)?;
+            pins::pins_on(&romfs, heights, &benched.bench.spots)
+        })?;
+        Ok((pins.as_ref().clone(), vec![]))
     }
 
     /// The pause map's areas, and how each map holding several splits
@@ -215,12 +242,11 @@ fn held<K: PartialEq, T>(
     Ok(loaded)
 }
 
-/// The map's pictures, pins and doors for run `run`'s seed, or with none
-/// the run playing's, else the run played last's.
+/// The map's pictures, pins and doors for `source`'s seed.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_state(app: AppHandle, run: Option<String>) -> Res<MapState> {
-    blocking(move || app.state::<Maps>().state(&app, run.as_deref())).await
+pub(crate) async fn map_state(app: AppHandle, source: Source) -> Res<MapState> {
+    blocking(move || app.state::<Maps>().state(&app, &source)).await
 }
 
 /// Every check a plando can pin, and where each stands on the map.

@@ -17,6 +17,8 @@ use zootr::history::Summary;
 use zootr::logic::opened::{Need, Opened, Opener};
 use zootr::progress;
 use zootr::settings::Settings;
+use zootr::standing::CheckStatus;
+use zootr::tracker::{Got, Row};
 
 use crate::map_dev::DevLogics;
 use crate::{Res, blocking, romfs};
@@ -38,6 +40,32 @@ impl Benched {
             rounds: self.bench.rounds,
             millis: self.millis,
         }
+    }
+
+    /// Its checks as the Checks tab's rows, none checked: in logic where
+    /// the playthrough reaches them. A check generation left impossible is
+    /// no row.
+    pub(crate) fn rows(&self) -> Vec<Row> {
+        let row = |spot: &generate::Spot| Row {
+            spot: spot.clone(),
+            checked: false,
+            tracked: false,
+            flag: None,
+            label: None,
+            mark: None,
+            status: match self.bench.reached.contains(&spot.hash) {
+                true => CheckStatus::InLogic,
+                false => CheckStatus::Unknown,
+            },
+            age: None,
+            first: None,
+            by: None,
+            ticked: None,
+            hint: None,
+            got: Got::of(&spot.item),
+        };
+        let shown = self.bench.spots.iter().filter(|s| !s.impossible);
+        shown.map(row).collect()
     }
 }
 
@@ -221,6 +249,38 @@ mod tests {
             check,
             by: by.to_vec(),
         }
+    }
+
+    #[test]
+    fn a_bench_row_is_in_logic_where_the_playthrough_reaches_it() {
+        let spot = |hash, impossible| generate::Spot {
+            hash,
+            item: "FakeItem".into(),
+            impossible,
+            ..Default::default()
+        };
+        let benched = Benched {
+            version: 1,
+            bench: Bench {
+                seed: 7,
+                spots: vec![spot(1, false), spot(2, false), spot(3, true)],
+                events: vec![],
+                rounds: 1,
+                reached: HashSet::from([1]),
+                opened: vec![],
+            },
+            settings: Settings::new(),
+            extras: generate::Extras::default(),
+            millis: 0,
+        };
+        let rows: Vec<(u64, CheckStatus)> = (benched.rows().into_iter())
+            .map(|r| (r.spot.hash, r.status))
+            .collect();
+        assert_eq!(
+            rows,
+            [(1, CheckStatus::InLogic), (2, CheckStatus::Unknown)],
+            "an impossible check is no row"
+        );
     }
 
     #[test]
