@@ -7,7 +7,7 @@
 //! courtyard join no floor of their map's main part.
 //!
 //! A Great Fairy's fountain inside its picture is a room too: each check
-//! in it, its badge at the fountain's door ([`room_plans::fountain_door`]).
+//! in it, its badge at the fountain's door ([`fountains::door`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -18,7 +18,7 @@ use ounce_formats::Romfs;
 use super::art::{self, Area};
 use super::past::{PIN_RADII, Past, PastFile};
 use super::pins::{self, LEFT_OUT, Pin};
-use super::{room_plans, rooms, sketch, with_plans};
+use super::{fountains, room_plans, rooms, sketch, with_plans};
 use crate::nav::Level;
 use crate::nav::graph::Arc;
 use crate::nav::route::plan;
@@ -113,7 +113,7 @@ const GREAT_FAIRY: &str = "Great Fairy";
 /// Each of `pins` in a Great Fairy's fountain inside its picture, its
 /// badge at the fountain's door, numbered after the rooms `past` already
 /// numbers on its map. A fountain is found by its Great Fairy's check,
-/// and holds every check on its floor ([`room_plans::in_fountain`]).
+/// and holds every check on its floor ([`fountains::holds`]).
 fn fountains<'a>(
     romfs: &Romfs,
     game: &Path,
@@ -140,14 +140,14 @@ fn fountains<'a>(
             .max()
             .unwrap_or(0);
         for f in fairies.iter().filter(|p| p.map == map) {
-            let pieces = room_plans::fountain(placed(), f.at);
-            let Some(door) = room_plans::fountain_door(&pieces, f.at) else {
+            let pieces = fountains::pieces(placed(), f.at);
+            let Some(door) = fountains::door(&pieces, f.at) else {
                 continue;
             };
             n += 1;
             let held = (pins.iter())
                 .filter(|p| p.map == map && inside_one(p))
-                .filter(|p| room_plans::in_fountain(&pieces, f.at, door, p.at));
+                .filter(|p| fountains::holds(&pieces, f.at, door, p.at));
             out.extend(held.map(|p| Past {
                 name: named(p.hash).unwrap_or_default().to_owned(),
                 hash: p.hash,

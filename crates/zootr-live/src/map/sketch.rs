@@ -16,6 +16,7 @@ use super::art::{self, Area, PLAN, label};
 use super::pins::{self, Floors};
 use super::plan::{Plan, plan, storeys};
 use super::regions::Regions;
+use super::room_names;
 use super::room_plans::{self, Room};
 
 /// The maps with checks and a navmesh but no map art. A dump test holds
@@ -314,17 +315,17 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
     let book = crate::rules::Book::load()?;
     let region = |hash: u64| book.check(hash).and_then(|c| c.region.clone());
     let rooms = room_plans::rooms(&areas, &regions, &held)?;
-    let mut named: Vec<room_plans::Named> = (rooms.iter())
+    let mut named: Vec<room_names::Named> = (rooms.iter())
         .filter_map(|room| {
             let host = room_plans::host(&areas, &regions, &room.map, room.door)?;
-            let label = room_plans::label(room, host, crate::check_names::of, region);
-            Some(room_plans::Named { room, host, label })
+            let label = room_names::label(room, host, crate::check_names::of, region);
+            Some(room_names::Named { room, host, label })
         })
         .collect();
-    room_plans::distinct(&mut named);
+    room_names::distinct(&mut named);
     let mut plans: HashMap<String, Arc<Plan>> = HashMap::new();
     let mut out = Vec::new();
-    for room_plans::Named { room, host, label } in named {
+    for room_names::Named { room, host, label } in named {
         if !plans.contains_key(&room.map) {
             let read = Arc::new(plan(romfs, game, &room.map)?);
             plans.insert(room.map.clone(), read);
