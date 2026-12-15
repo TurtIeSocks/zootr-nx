@@ -37540,7 +37540,9 @@
       "at": [
         {
           "place": "kokiri-forest-child",
-          "rule": true
+          "rule": {
+            "ref": 830
+          }
         }
       ],
       "forbid": [],
