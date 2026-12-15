@@ -31,6 +31,9 @@ pub struct Rule {
     pub needs: Option<Expr>,
     /// The worst order behind the fewest keys it asks.
     pub why: Option<String>,
+    /// Its fewest keys spent well, holding every word: the doors the
+    /// shortest way to it opens. `None` where no keys reach it.
+    pub best: Option<u32>,
 }
 
 /// A word of the dungeon's links, at the one age it means anything at
@@ -350,8 +353,9 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
         )
     };
     let rules = graph.rules(keys);
-    (places.iter().zip(rules))
-        .map(|(&p, r)| {
+    let best = graph.best(Words::MAX);
+    (places.iter().zip(rules).zip(best))
+        .map(|((&p, r), best)| {
             let place = world.places[p].clone();
             let needs = r
                 .reached
@@ -374,6 +378,7 @@ fn rules(bare: &super::nothing::Bare, book: &Book, scope: &Scope, n: usize) -> R
                 reached: r.reached,
                 needs,
                 why,
+                best,
             })
         })
         .collect()

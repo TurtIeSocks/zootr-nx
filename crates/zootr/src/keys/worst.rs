@@ -271,6 +271,27 @@ impl Graph {
     }
 
     /// The locks a door of reaches, through arcs from `seen`.
+    /// Each node's fewest keys when Link spends them well, holding
+    /// `words`: the fewest locks any way to it opens. `None` where no
+    /// keys reach it. Every set of locks is tried, smallest first: a
+    /// dungeon has at most nine doors.
+    pub fn best(&self, words: Words) -> Vec<Option<u32>> {
+        assert!(self.locks <= 16, "{} locks: too many sets to try", self.locks);
+        let mut sets: Vec<Open> = (0..1 << self.locks).collect();
+        sets.sort_by_key(|o| o.count_ones());
+        let mut best = vec![None; self.nodes];
+        for open in sets {
+            if best.iter().all(Option::is_some) {
+                break;
+            }
+            let seen = self.reach(words, open);
+            for (b, _) in best.iter_mut().zip(seen).filter(|(b, s)| b.is_none() && *s) {
+                *b = Some(open.count_ones());
+            }
+        }
+        best
+    }
+
     pub fn touched(&self, seen: &[bool]) -> Open {
         (self.arcs.iter())
             .filter(|a| seen[a.from])
@@ -514,6 +535,19 @@ mod tests {
         g.starts = vec![0, 2];
         assert_eq!(pairs(&g.rules(1))[3], []);
         assert_eq!(pairs(&g.rules(2))[3], [(2, 0)]);
+    }
+
+    /// Spent well, keys go only on the doors the shortest way crosses:
+    /// a room past one door of two asks one, where the worst player
+    /// wastes a key on the other first.
+    #[test]
+    fn spent_well_a_room_asks_only_the_doors_on_its_way() {
+        let arcs = [door(0, 1, 0), door(0, 2, 1), door(1, 3, 2)].concat();
+        let g = graph(4, 3, 0, arcs);
+        assert_eq!(g.best(0), [Some(0), Some(1), Some(1), Some(2)]);
+        assert_eq!(pairs(&g.rules(3))[3], [(3, 0)]);
+        let shut = graph(2, 0, 0, vec![arc(0, 1, Form::False)]);
+        assert_eq!(shut.best(0), [Some(0), None]);
     }
 
     #[test]
