@@ -1,5 +1,6 @@
 import type { Row } from "@/bindings";
 import { CardInfo } from "@/features/map-view/card-info";
+import { ChainText } from "@/features/map-view/chain-text";
 import { MapCard, type MapCardProps } from "@/features/map-view/map-card";
 import { usePanel } from "@/features/map-view/panel-store";
 import { WarpHere } from "@/features/map-view/warp-here";
@@ -35,6 +36,7 @@ export function CheckCard({ row, pinned, ...card }: CheckCardProps) {
     >
       <CardInfo row={row} onClose={onClose} />
       <WarpHere hash={row.spot.hash} />
+      {pinned && <ChainText hash={row.spot.hash} />}
       {dev && pinned && <Waterfall hash={row.spot.hash} />}
     </MapCard>
   );

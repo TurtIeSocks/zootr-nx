@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo } from "react";
 import type { Held, Spot } from "@/bindings";
+import { GLOW_NOTES, type Glow } from "@/lib/spoiler/glow";
 import {
   type Card,
   columns,
@@ -9,7 +10,7 @@ import {
   whereOf,
 } from "@/lib/spoiler/rows";
 import { cn } from "@/lib/utils";
-import { type Glow, GlowContext, useGlow } from "@/routes/spoiler/glow";
+import { GlowContext, useGlow } from "@/routes/spoiler/glow";
 import { HeroStar } from "@/routes/spoiler/hero-star";
 import { ItemIcon } from "@/routes/spoiler/item-icon";
 import { PickButton } from "@/routes/spoiler/pick-button";
@@ -152,7 +153,7 @@ function StartCard({ held: h }: StartCardProps) {
 
 /** Says how a card relates to the pick, to screen readers only. */
 function GlowNote({ glow }: { glow?: Glow }) {
-  return glow && <span className="sr-only"> ({NOTES[glow]})</span>;
+  return glow && <span className="sr-only"> ({GLOW_NOTES[glow]})</span>;
 }
 
 /** A card's second line: where it is, or where it came from. */
@@ -164,13 +165,6 @@ function Origin({ children }: { children: ReactNode }) {
 function Where({ spot }: { spot: Spot }) {
   return <Origin>{whereOf(spot)}</Origin>;
 }
-
-/** What screen readers hear after a glowing card's name. */
-const NOTES: Record<Glow, string> = {
-  all: "needed",
-  any: "one option",
-  unlocked: "unlocked",
-};
 
 /** What every card in a column shares. What the pick needs glows gold,
  * dashed when it's one option, and what it unlocks glows blue. */

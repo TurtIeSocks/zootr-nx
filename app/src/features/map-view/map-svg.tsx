@@ -2,6 +2,7 @@ import { type RefObject, useImperativeHandle, useMemo } from "react";
 import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
 import { AreaBadges } from "@/features/map-view/area-badges";
 import { AreaWarps } from "@/features/map-view/area-warps";
+import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
@@ -216,6 +217,14 @@ export function MapSvg({
           onPick={onPick}
           onHover={onHover}
           art={art}
+        />
+        <ChainLayer
+          state={state}
+          level={level}
+          frame={frame}
+          place={place}
+          r={r}
+          onLevel={onLevel}
         />
       </SpreadScope>
       <FollowedLink
