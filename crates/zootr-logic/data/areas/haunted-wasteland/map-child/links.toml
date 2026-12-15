@@ -54,9 +54,9 @@ evidence = [
 [[link]]
 from = "-111.7,98.94,-51.1"
 to = "-51.4,99.5,-54.4"
-needs = "adult and lens"
+needs = "setting:trick-reverse-mirage-desert and adult and lens"
 via = "walk"
-why = "from the Colossus's end back into the desert, following the Phantom Guide the Lens shows; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
+why = "from the Colossus's end back into the desert, following the Phantom Guide the Lens shows, with Reverse Mirage Desert on; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
 evidence = [
     "hand rules: haunted-wasteland/links.toml's Colossus side",
 ]

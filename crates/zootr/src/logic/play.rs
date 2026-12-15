@@ -508,6 +508,39 @@ mod tests {
         assert_eq!(opens(&have), (true, true, true));
     }
 
+    /// Reverse Mirage Desert opens the Wasteland from the Colossus end. With
+    /// no Gerudo Card the fortress's gate stays shut, so an adult who warps
+    /// in by Requiem gets the desert's chest only with the setting on.
+    #[test]
+    fn reverse_mirage_desert_opens_the_wasteland_from_the_colossus() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        const DESERT_CHEST: u64 = 8825521833684392638;
+        let new_game = crate::settings::NewGame::default();
+        let checks = checks::dealt(&romfs, &new_game).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let id = |w| crate::rules::vocab::id(w).unwrap();
+        let card = id("item:gerudo-card");
+        let mut have = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        have.items.remove(&card);
+        // With songs off, Sheik teaches it at the Colossus itself.
+        have.add(&id("item:requiem-of-spirit"));
+        let gets = |on: &[&str]| {
+            let world = super::super::tests::world(&romfs, on);
+            let kept = |s: &Source| s.item != card;
+            let from = [world.start()];
+            let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+            let seen = world.seen(&play.have);
+            (world.locations.iter()).any(|l| {
+                let era = world.places[l.place].1;
+                l.hash == DESERT_CHEST && seen[l.place] && l.need.met(&play.have, era)
+            })
+        };
+        assert!(!gets(&[]), "only from the fortress's side");
+        assert!(gets(&[crate::settings::TRICK_REVERSE_MIRAGE_DESERT]));
+    }
+
     /// The Boss Rush's rest room chests: shut until Zelda is met and Sheik
     /// has taught the Prelude, then each opens with its rush's monument,
     /// the Spiritual Stones' after Barinade and the Five Sages' after the

@@ -124,7 +124,7 @@
   },
   {
     "default": "normal",
-    "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open, with the membership card in hand, the guards standing down and the valley bridge up. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
+    "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",
     "joint": 0,
     "kind": "choice",
@@ -1039,7 +1039,7 @@
   },
   {
     "default": false,
-    "description": "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game",
+    "description": "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
     "id": "shuffle-masks",
     "kind": "toggle",
     "label": "Shuffle Masks"
@@ -1668,6 +1668,13 @@
     "id": "trick-deku-3f-no-range",
     "kind": "toggle",
     "label": "3F Deku Without Range"
+  },
+  {
+    "default": false,
+    "description": "Logic expects an adult Link back across the Mirage Desert from the Desert Colossus, following the guide the Lens of Truth shows, so its checks open from either end. Off, logic reaches them only from the Gerudo Fortress's side",
+    "id": "trick-reverse-mirage-desert",
+    "kind": "toggle",
+    "label": "Reverse Mirage Desert"
   },
   {
     "default": [],

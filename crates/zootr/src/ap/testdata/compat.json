@@ -1,5 +1,5 @@
 {
-  "compat": 6,
+  "compat": 7,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1081,6 +1081,7 @@
     "trick-no-goron-tunic": "toggle",
     "trick-no-lens": "toggle",
     "trick-no-zora-tunic": "toggle",
+    "trick-reverse-mirage-desert": "toggle",
     "twenty-token-hint": "toggle",
     "zelda-light-arrows-hint": "toggle"
   },

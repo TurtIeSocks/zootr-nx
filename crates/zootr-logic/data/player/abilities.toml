@@ -94,10 +94,11 @@ fire-arrows = "magic and bow and item:fire-arrows"
 flare-dancer = { needs = "hammer or hookshot or (explosives and (melee or shoot or boomerang))", root = true }
 
 # Getting to the fortress side, for a source that needs a trip there: over
-# the bridge, or the back way, Requiem to the Colossus, the Wasteland with
-# the Lens, and the Hover Boots over the quicksand into the fortress. A
-# check there stands in the valley's fortress side region instead.
-fortress-side = { needs = "valley-crossing or (adult and requiem-of-spirit and lens and hover-boots)", root = true }
+# the bridge, or the back way with Reverse Mirage Desert on, Requiem to the
+# Colossus, the Wasteland with the Lens, and the Hover Boots over the
+# quicksand into the fortress. A check there stands in the valley's
+# fortress side region instead.
+fortress-side = { needs = "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens and hover-boots)", root = true }
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 

@@ -2924,7 +2924,7 @@
                 "dins-fire or fire-arrows",
                 "magic and bow and item:fire-arrows",
                 "hammer or hookshot or (explosives and (melee or shoot or boomerang))",
-                "valley-crossing or (adult and requiem-of-spirit and lens and hover-boots)",
+                "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens and hover-boots)",
                 "adult and item:golden-gauntlets",
                 "item:goron-bracelet",
                 "setting:trick-no-goron-tunic or ((adult or setting:both-ages-goron-tunic) and (item:goron-tunic or item:goron-tunic-pickup))",
