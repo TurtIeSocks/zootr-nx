@@ -152,6 +152,8 @@ const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// on: the 7:30 it eases to, and the owl's cutscene sets again.
 const FIELD_ARRIVAL: &Name = scene::HRL_FIELD_0000;
 const FIELD_ARRIVAL_TIME: [i32; 2] = [7, 30];
+/// A wait of one frame, which the field's own flow has.
+const WAIT: (&Name, &Name) = (field::EVENT_SYSTEM_ACTOR, flow::EVENT_WAIT);
 /// The owl's scene on the field's first entry, whose played flag stops the
 /// line past the bridge starting that entry.
 const FIELD_OWL: &Name = scene::HRL_FIELD_0010;
@@ -362,6 +364,28 @@ pub fn doors(skips: &Skips, table: &mut crate::entrances::Table) -> Result<()> {
     }
 }
 
+/// Put a wait ahead of the time the skipped field arrival sets. The flag
+/// just before it starts the game's clock, at 6:00, and the clock comes up
+/// a moment later: set in the same frame, 7:30 was lost. The scene's own
+/// loading kept the two apart.
+fn clock_first(f: &mut Flowchart) -> Result<()> {
+    let wait = (flows::events(f, WAIT).into_iter())
+        .find(|(_, p)| flows::int(p, "Frames") == Some(1))
+        .with_context(|| format!("{} never waits a frame", f.name))?
+        .0;
+    let wait = f.events[wait as usize].kind.clone();
+    for at in flows::running(f, WORLD) {
+        let time = f.events[at as usize].kind.clone();
+        let time = f.push(time);
+        let mut wait = wait.clone();
+        if let EventKind::Action { next, .. } = &mut wait {
+            *next = Some(time);
+        }
+        f.events[at as usize].kind = wait;
+    }
+    Ok(())
+}
+
 /// Skip what `skips` covers: the flows that start it, relinked, and the
 /// new-game flags that stop the map starting it. `all` is every flow.
 pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<String>)> {
@@ -407,7 +431,8 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
                         (field::TIME_HOUR.to_string(), Value::Int(vec![hour])),
                         (field::TIME_MIN.to_string(), Value::Int(vec![min])),
                     ];
-                    arrivals::replace(f, &c.name, WORLD, &params)
+                    arrivals::replace(f, &c.name, WORLD, &params)?;
+                    clock_first(f)
                 } else {
                     cut::swap(f, &c.name, &[])?;
                     if c.name == IMPA_SCENE {
@@ -674,6 +699,20 @@ mod tests {
             field::TIME_HOUR,
             field::TIME_MIN
         )));
+        // The clock starts the frame before, or the time is lost.
+        let castle = Flowchart::parse(&out[&flows::rel(flow::GOTO_HYRULE_CASTLE)]);
+        let castle = castle.unwrap().unwrap();
+        for at in flows::running(&castle, WORLD) {
+            let before = castle.links_to(at);
+            let waits = flows::running(&castle, WAIT);
+            assert!(
+                !before.is_empty()
+                    && before
+                        .iter()
+                        .all(|l| matches!(l, Link::Next(e) if waits.contains(e))),
+                "#{at}: {before:?}"
+            );
+        }
         assert!(hyrule.contains(&format!(
             r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
             field::GAME_DATA_NAME,
