@@ -21,7 +21,7 @@ use ounce_formats::{ModBuilder, Romfs};
 use crate::checks::Drop;
 use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
-use crate::settings::GerudoFortress;
+use crate::settings::{GerudoFortress, NewGame};
 
 pub mod guards;
 pub(crate) mod keys;
@@ -167,7 +167,15 @@ pub fn cell_of_key(key: &str) -> Option<&'static Cell> {
     CELLS.iter().find(|c| *c.key == *key)
 }
 
-/// The flow edits every seed makes: the card stands the guards down, the
+/// Whether Link can hold the card with a carpenter still jailed, or free
+/// the four and not get it: in a randomizer, or with the card from the
+/// start. Otherwise the four and the card come together, and the fortress
+/// and the valley are the game's own.
+pub fn apart(new_game: &NewGame) -> bool {
+    new_game.randomized || new_game.start.owned().contains(&CARD.get())
+}
+
+/// The flow edits a seed makes once they're [`apart`]: the card stands the guards down, the
 /// valley's talk follows the clear event, and the head carpenter's intro
 /// never puts the guards back on watch. The intro's ask comes after the
 /// valley's, which points his flow's every read of the quest elsewhere.
@@ -177,7 +185,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &DropMap) -> Result<
     guards::never_back(romfs, rewrites)
 }
 
-/// The files every seed writes beside the flows and maps: the carpenters
+/// The files a seed writes once they're [`apart`], beside the flows and maps: the carpenters
 /// in every quest step, and the valley's bridge, navmesh, schedule and map
 /// picture.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
@@ -191,6 +199,21 @@ type DropMap = std::collections::HashMap<u64, Drop>;
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+
+    #[test]
+    fn the_card_and_the_carpenters_come_apart_in_a_randomizer_or_with_it_held() {
+        needs_names!();
+        let vanilla = NewGame::default();
+        assert!(!apart(&vanilla));
+        assert!(apart(&NewGame {
+            randomized: true,
+            ..NewGame::default()
+        }));
+        assert!(apart(&NewGame {
+            start: crate::starting::Start::of(&["gerudo-card"]),
+            ..NewGame::default()
+        }));
+    }
 
     #[test]
     fn each_mode_jails_its_cells() {

@@ -3,7 +3,8 @@
 //! trigger, its exit actor and anchors, and the logic group firing the
 //! actor as Link steps in), so it leaves for wherever that exit leads, the
 //! door shuffle's rewrite included. Each piece stands only until the
-//! place's own way out opens. Every seed carries them.
+//! place's own way out opens. Every randomizer carries both, whatever it
+//! moved (the maintainer, 2026-12-15). A Vanilla+ game has neither.
 //!
 //! - The well's basement. Link drops in, and its only way on is the
 //!   basement puzzle's shutter: with the rupees moved, short of five he's
@@ -274,6 +275,12 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         tables.name_itself(escape.pad)?;
     }
     Ok(())
+}
+
+/// The pack [`write`] makes for each pad.
+#[cfg(test)]
+pub(crate) fn pad_packs() -> [String; 2] {
+    ESCAPES.each_ref().map(|e| ounce_formats::pack_file(e.pad))
 }
 
 /// The placements a logic group's references name.

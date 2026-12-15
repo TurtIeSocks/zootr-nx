@@ -140,7 +140,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let silvered = crate::silver::place(root, new_game.silver_rupees)?;
         // Before the door rewrite, which points each copied exit where the
         // exit it copies leads.
-        let escape = crate::escape::place(&rel, root)?;
+        let escape = new_game.randomized && crate::escape::place(&rel, root)?;
         // First, so a check placed in its twin's map takes its drop below.
         let twinned = twins::place(&rel, root, &parts.twins)? > 0;
         // Before the fields, so each twin keeps its holder's vanilla drop.
@@ -192,7 +192,10 @@ impl<'p, 'a> Banc<'p, 'a> {
         let levelled = levels.name(romfs, root, &mut self.chest_events)? > 0;
         // Last: everything above reads a chest by its host's name.
         let looked = chest_looks::swap(&rel, root, new_game)? > 0;
-        let bridged = carpenters::valley::banc(&rel, root)?;
+        let bridged = match carpenters::apart(new_game) {
+            true => carpenters::valley::banc(&rel, root)?,
+            false => 0,
+        };
         self.valley += bridged;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
@@ -236,8 +239,10 @@ impl<'p, 'a> Banc<'p, 'a> {
         let parts = self.parts;
         let (romfs, adult_jabu) = (parts.romfs, parts.new_game.adult_jabu);
         write_maps(builder, &mut self.changed_maps)?;
-        carpenters::valley::check_banc(self.valley)?;
-        carpenters::write(romfs, builder)?;
+        if carpenters::apart(parts.new_game) {
+            carpenters::valley::check_banc(self.valley)?;
+            carpenters::write(romfs, builder)?;
+        }
         adult_jabu::arrival(romfs, builder, adult_jabu)?;
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;

@@ -142,8 +142,12 @@ impl<'a> Parts<'a> {
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
-        exps.extend(carpenters::valley::exps(gd)?);
-        exps.extend(crate::escape::exps(gd)?);
+        if carpenters::apart(self.new_game) {
+            exps.extend(carpenters::valley::exps(gd)?);
+        }
+        if self.new_game.randomized {
+            exps.extend(crate::escape::exps(gd)?);
+        }
         if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
             exps.extend(shops::gate::exps());
         }
@@ -303,7 +307,9 @@ impl<'a> Parts<'a> {
             ageless::gear::shortcut(tables, &boots)?;
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
-        crate::escape::write(romfs, builder, tables)?;
+        if new_game.randomized {
+            crate::escape::write(romfs, builder, tables)?;
+        }
         // Last, so a look reads every model the seed makes.
         self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;
