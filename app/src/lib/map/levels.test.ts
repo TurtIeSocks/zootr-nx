@@ -202,6 +202,19 @@ test("a level counts each check once, at its age, as its world badge does", () =
   expect(hashes(WORLD, new Set(["FakeKeep"]))).toEqual(["1"]);
 });
 
+test("a check stacked on another's pin is on the map and counts where it draws", () => {
+  // The other puzzle's rupee stands on the same spot: one pin for both.
+  const twin = { ...pin("4", "FakeKeep", 5, 5, "B1"), also: ["6"] };
+  const s = state({ pins: [twin] });
+  const rows = ["4", "6"].map((h) => row(h, "Fake Keep", h));
+  expect(offMap(s, rows)).toEqual([]);
+  const keepB1 = { area: "FakeKeep", age: 0, floor: "B1" } as const;
+  expect(rowsOn(s, keepB1, rows, new Set()).map((r) => r.spot.hash)).toEqual([
+    "4",
+    "6",
+  ]);
+});
+
 test("an area's map offers its ways into other overworld areas, at its age", () => {
   const hill = field({
     name: "FakeHill",

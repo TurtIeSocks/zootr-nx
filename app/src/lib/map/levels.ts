@@ -97,6 +97,9 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   return frame !== null && inside(frame, ...drawnAt(state, pin));
 }
 
+/** The checks `p` speaks for: its own, and those stacked on its spot. */
+const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
+
 /** Anything placed on a map: a check's pin or a stone's. */
 type Placed = Pick<Pin, "map" | "at" | "floor" | "grotto">;
 
@@ -147,7 +150,7 @@ export function rowsOn(
     areas
       .filter((a) => !hidden.has(a.name))
       .flatMap((a) => pinsAt(state, a, level.age))
-      .map((p) => p.hash),
+      .flatMap(hashesOf),
   );
   return rows.filter((r) => shown.has(r.spot.hash));
 }
@@ -162,7 +165,7 @@ export function offMap(state: MapState, rows: Row[]): Row[] {
           ([0, 1] as const).some((age) => shows(state, a, age, p)),
         ),
       )
-      .map((p) => p.hash),
+      .flatMap(hashesOf),
   );
   return rows.filter((r) => !shown.has(r.spot.hash));
 }

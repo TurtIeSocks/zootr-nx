@@ -21,8 +21,6 @@ enum Why {
     NoPicture(Vec<String>),
     /// Pinned, but `shows` hides each pin: why, pin by pin.
     Hidden(Vec<String>),
-    /// It rides on another pin's `also`, which `offMap` doesn't read.
-    Also(u64),
 }
 
 impl Why {
@@ -31,7 +29,6 @@ impl Why {
             Why::NoPose => "no-pose",
             Why::NoPicture(_) => "no-picture",
             Why::Hidden(_) => "hidden",
-            Why::Also(_) => "also",
         }
     }
 
@@ -39,7 +36,6 @@ impl Why {
         match self {
             Why::NoPose => String::new(),
             Why::NoPicture(maps) | Why::Hidden(maps) => maps.join("; "),
-            Why::Also(hash) => format!("on pin {hash}"),
         }
     }
 }
@@ -106,15 +102,14 @@ fn hidden(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> O
     Some(format!("{} at {at}: {}", pin.map, why.join(", ")))
 }
 
-/// Why check `hash` shows on no level of the map, or `None` where it shows.
+/// Why check `hash` shows on no level of the map, or `None` where it
+/// shows: on its own pin, or on another's it stands on (`also`).
 fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why> {
-    let own: Vec<&Pin> = pins.iter().filter(|p| p.hash == hash).collect();
-    if own.iter().any(|p| shown(drawn, areas, p)) {
+    let on = (pins.iter()).filter(|p| p.hash == hash || p.also.contains(&hash));
+    if on.clone().any(|p| shown(drawn, areas, p)) {
         return None;
     }
-    if let Some(p) = (pins.iter()).find(|p| p.also.contains(&hash)) {
-        return Some(Why::Also(p.hash));
-    }
+    let own: Vec<&Pin> = on.collect();
     if own.is_empty() {
         return Some(Why::NoPose);
     }
@@ -298,7 +293,7 @@ mod tests {
             why(5),
             Some(Why::NoPicture(vec!["FakeShed: no area lists it".into()]))
         );
-        assert_eq!(why(7), Some(Why::Also(6)));
+        assert_eq!(why(7), None, "on pin 6, which shows");
         assert_eq!(why(8), Some(Why::NoPose));
         assert_eq!(why(9), None, "a grotto's pin shows at its mouth");
     }
