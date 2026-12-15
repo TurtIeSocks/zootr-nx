@@ -12,6 +12,7 @@ import type { StoreApi } from "zustand";
 import {
   commands,
   type DevRooms,
+  type Landmark,
   type RoomOutlines,
   type RuleLine,
 } from "@/bindings";
@@ -398,6 +399,50 @@ test("the landmarks are a layer of their own, each with the links through it", a
     "FakeCrack: smash\n0 > 0t by walk: smash",
   );
   expect(container.querySelector("[data-part]")).toBeNull();
+});
+
+test("a bomb flower and a rock that ask alike read apart", async () => {
+  const like = (id: string, name: string, x: number): Landmark => ({
+    id,
+    sort: "obstacle",
+    name,
+    needs: "goron-bracelet",
+    at: [x, 0, 20],
+    floor: null,
+    links: [],
+  });
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() => ok(ROOMS));
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() =>
+    ok({
+      ...OUTLINES,
+      landmarks: [
+        like("21", "FakeBombFlower", 30),
+        like("22", "FakeLiftRock", 70),
+      ],
+    }),
+  );
+  useUi.setState({ mapLandmarks: true });
+  const { container } = render(
+    <PanelContext value={panel(9)}>
+      <svg>
+        <title>map</title>
+        <Rooms
+          area={field()}
+          level={{ area: "FakeField", age: 0, floor: null }}
+          frame={[0, 0, 100, 72]}
+          r={1}
+        />
+      </svg>
+    </PanelContext>,
+  );
+  await waitFor(() =>
+    expect(container.querySelectorAll("[data-landmark]")).toHaveLength(2),
+  );
+  const marks = [...container.querySelectorAll("[data-landmark]")].map(
+    (m) => m.textContent,
+  );
+  expect(marks.join(" ")).toContain("💣");
+  expect(marks.join(" ")).toContain("🪨");
 });
 
 test("a landmark is as big as a check's pin, and grows with its own size setting", async () => {

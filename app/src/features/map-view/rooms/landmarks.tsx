@@ -15,8 +15,29 @@ interface LandmarksProps {
   r: number;
 }
 
+/** Marks by a word of the landmark's actor name, before its needs: a bomb
+ * flower and a rock to smash ask alike but read apart. */
+const BY_NAME: [string, string][] = [
+  ["BombFlower", "💣"],
+  ["LiftRock", "🪨"],
+  ["WallCrack", "🧱"],
+  ["CrackWall", "🧱"],
+  ["SpiderWeb", "🕸️"],
+  ["GlassTruth", "👁️"],
+  ["DiggingHole", "🪏"],
+  ["Tombstone", "🪦"],
+  ["RedIce", "🧊"],
+  ["Tentacle", "🪃"],
+  ["ChainLock", "🔒"],
+  ["StoneStatue", "🗿"],
+  ["CandleStick", "🕯️"],
+  ["RupeeToken", "💎"],
+];
+
 /** A landmark's mark: what it asks, at a glance. */
-function glyph({ sort, needs }: Landmark) {
+function glyph({ sort, needs, name }: Landmark) {
+  const named = BY_NAME.find(([word]) => name.includes(word));
+  if (named) return named[1];
   if (sort === "hookshot") return "🎯";
   if (sort === "climb") return "🧗";
   if (sort === "crawl") return "🕳️";
@@ -25,6 +46,7 @@ function glyph({ sort, needs }: Landmark) {
   if (needs.includes("song")) return "🎵";
   if (needs === "push" || needs === "silver-gauntlets") return "📦";
   if (needs.includes("fire") || needs.includes("sticks")) return "🔥";
+  if (needs === "hammer") return "🔨";
   if (sort === "obstacle") return "💥";
   return "🔘";
 }
