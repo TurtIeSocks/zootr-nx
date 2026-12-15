@@ -6,6 +6,7 @@
 //! `place`.
 
 mod args;
+mod deal;
 pub mod exclude;
 mod extras;
 mod frozen;
@@ -17,7 +18,7 @@ pub mod plando;
 mod report;
 mod seed;
 mod stamp;
-pub use seed::DOOR_TRIES;
+pub use deal::DOOR_TRIES;
 mod write;
 
 #[cfg(test)]
