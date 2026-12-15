@@ -1,5 +1,5 @@
 {
-  "compat": 4,
+  "compat": 5,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -781,7 +781,6 @@
       "small",
       "matches"
     ],
-    "clock": "toggle",
     "cows": "toggle",
     "crates": "toggle",
     "dampe-first-dig": "toggle",

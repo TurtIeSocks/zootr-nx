@@ -60,6 +60,10 @@ const CARPENTERS_FAST: &str = "carpenters-fast";
 /// the Claim Check.
 const CLAIM_CHECK: &str = "claim-check";
 
+/// The preset that started the world clock. Dropped: every randomizer's
+/// runs ([`super::randomized`]).
+const CLOCK: &str = "clock";
+
 /// The preset that started with Zelda met, before [`MET_ZELDA`].
 const ZELDA_DONE: &str = "zelda-done";
 
@@ -111,7 +115,7 @@ const SPLIT: [(&str, &[&str]); 3] = [
 
 /// Presets the CLI still takes by their old names, and toggles by their
 /// old ids: see [`renamed`] and [`dropped`].
-pub(crate) const OLD_PRESETS: [&str; 7] = [
+pub(crate) const OLD_PRESETS: [&str; 8] = [
     BRIDGE_UP,
     ZELDA_DONE,
     TRIALS_DONE,
@@ -119,6 +123,7 @@ pub(crate) const OLD_PRESETS: [&str; 7] = [
     CARPENTERS_FREED,
     CARPENTERS_FAST,
     CLAIM_CHECK,
+    CLOCK,
 ];
 pub const OLD_TOGGLES: [&str; 7] = [
     BRIDGE_MEDALLIONS,
@@ -132,7 +137,7 @@ pub const OLD_TOGGLES: [&str; 7] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 14] = [
+const OLD: [&str; 15] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -142,6 +147,7 @@ const OLD: [&str; 14] = [
     CARPENTERS_FREED,
     CARPENTERS_FAST,
     CLAIM_CHECK,
+    CLOCK,
     SCRUBS,
     HINTS,
     MAPS_COMPASSES,
@@ -199,7 +205,11 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
 
 /// Why old preset `old` became nothing, for the one line the CLI prints.
 pub(crate) fn dropped(old: &str) -> Option<&'static str> {
-    (old == CLAIM_CHECK).then_some("the Claim Check comes from the pool, so nothing replaces it")
+    match old {
+        CLAIM_CHECK => Some("the Claim Check comes from the pool, so nothing replaces it"),
+        CLOCK => Some("the clock runs from the start in every randomizer"),
+        _ => None,
+    }
 }
 
 /// What old preset or toggle `old` on is now, as the CLI takes it.
@@ -669,6 +679,17 @@ mod tests {
         assert_eq!(renamed(CLAIM_CHECK), None);
         assert!(dropped(CLAIM_CHECK).unwrap().contains("pool"));
         assert_eq!(dropped(BRIDGE_UP), None);
+    }
+
+    #[test]
+    fn the_clock_preset_goes_with_a_note() {
+        for on in [true, false] {
+            let mut s = Settings::from([(CLOCK.into(), on.into())]);
+            upgrade(&mut s, SettingsVersion::CURRENT);
+            assert_eq!(s, Settings::new());
+        }
+        assert_eq!(renamed(CLOCK), None);
+        assert!(dropped(CLOCK).unwrap().contains("randomizer"));
     }
 
     #[test]

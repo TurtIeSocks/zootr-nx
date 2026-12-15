@@ -70,7 +70,7 @@ fn text(e: anyhow::Error) -> String {
 #[tauri::command]
 #[specta::specta]
 fn schema() -> Vec<SettingDef> {
-    zootr::settings::shown()
+    zootr::settings::schema()
 }
 
 /// The favorites that come with the app, as the Favorites list shows them.

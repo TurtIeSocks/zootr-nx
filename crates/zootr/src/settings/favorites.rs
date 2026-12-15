@@ -76,7 +76,6 @@ pub fn randomizer() -> Settings {
         SKIP_ARRIVALS,
         EARLY_GRANNY,
         "menus",
-        "clock",
         "no-tutorials",
         "no-pickup-texts",
         FAST_FISHING,

@@ -684,6 +684,12 @@ mod tests {
     use crate::ap::OPTIONS;
     use crate::rules::settings_read;
 
+    /// With every option at its base, the world still shuffles chests.
+    #[test]
+    fn every_archipelago_seed_is_a_randomizer() {
+        assert!(crate::settings::randomized(&base()));
+    }
+
     /// Every value of each joint member meets every value of each other
     /// member in a paired case or the base, from far fewer cases than
     /// every combination.
