@@ -4631,7 +4631,7 @@
       }
     }
   },
-  "description": "`areas/**/checks.toml` and `checks.derived.toml`",
+  "description": "`areas/**/checks.toml`, `checks.derived.toml` and `checks.drawn.toml`",
   "properties": {
     "check": {
       "items": {

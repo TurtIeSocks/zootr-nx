@@ -1365,7 +1365,7 @@
       }
     }
   },
-  "description": "`areas/**/flags.toml` and `flags.derived.toml`",
+  "description": "`areas/**/flags.toml`, `flags.derived.toml` and `flags.drawn.toml`",
   "properties": {
     "bean": {
       "items": {

@@ -210,7 +210,7 @@
       "type": "object"
     }
   },
-  "description": "`areas/**/spots.toml` and `spots.derived.toml`",
+  "description": "`areas/**/spots.toml`, `spots.derived.toml` and `spots.drawn.toml`",
   "properties": {
     "arrival": {
       "items": {

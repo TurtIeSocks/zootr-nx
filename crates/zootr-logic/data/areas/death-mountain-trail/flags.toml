@@ -3,6 +3,7 @@
 name = "Din's Fire"
 place = "death-mountain-trail-child"
 era = "child"
+region = "death-mountain-trail-great-fairy"
 item = "item:dins-fire"
 needs = "explosives and zeldas-lullaby"
 

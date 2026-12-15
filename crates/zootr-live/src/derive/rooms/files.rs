@@ -139,13 +139,14 @@ mod tests {
     }
 
     /// Each derived area's map files match a fresh derive. An area that
-    /// isn't derived has its files committed, kept fresh by nothing.
+    /// isn't derived has its files committed, kept fresh by nothing, and a
+    /// drawn one's are the maintainer's drawing.
     #[test]
     fn derived_areas_maps_match_a_fresh_derive() {
         needs_names!();
         let book = crate::rules::Book::load().unwrap();
         let areas: Vec<_> = (book.places.iter())
-            .filter(|p| p.derived && p.rooms.is_none())
+            .filter(|p| p.derives() && p.rooms.is_none())
             // An area's derive id is its scope's folder, the game's spelling.
             .map(|p| rooms::areas::area(&p.maps[0].1))
             .collect();

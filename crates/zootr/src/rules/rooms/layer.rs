@@ -252,7 +252,7 @@ fn lay_over<T: Entry>(
         };
         out.push((c.origin().clone(), key, true));
         for &i in &slots {
-            let derived = base[i].origin().path.ends_with(tree::DERIVED);
+            let derived = tree::is_baseline(&base[i].origin().path);
             if let Some((needs, expr)) = base[i].rule().filter(|_| derived) {
                 swapped.push((i, needs.to_owned(), expr.clone()));
             }

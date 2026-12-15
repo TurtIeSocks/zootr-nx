@@ -1356,7 +1356,7 @@
       }
     }
   },
-  "description": "`areas/**/links.toml` and `links.derived.toml`",
+  "description": "`areas/**/links.toml`, `links.derived.toml` and `links.drawn.toml`",
   "properties": {
     "alternative": {
       "items": {

@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
-use super::rooms::tree::{AREAS, DERIVED, PLACE};
+use super::rooms::tree::{AREAS, PLACE, baseline, is_baseline};
 
 /// The files of the tree under [`AREAS`], each cut in two.
 #[derive(Default)]
@@ -138,7 +138,9 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
         if let Some(folder) = path.strip_suffix(&format!("/{PLACE}")) {
             let place: PlacePeek = toml::from_str(text).with_context(|| path.to_owned())?;
             derived_places.insert(folder, place.derived);
-        } else if let Some(dir) = path.strip_suffix(&format!("/checks{DERIVED}")) {
+        } else if let Some((dir, _)) =
+            (path.rsplit_once('/')).filter(|_| baseline(path) == Some("checks"))
+        {
             let peek: ChecksPeek = toml::from_str(text).with_context(|| path.to_owned())?;
             derived_checks.insert(dir, peek.check.iter().map(|c| c.hash).collect());
         }
@@ -146,9 +148,7 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
     let mut out = Halves::default();
     for &(path, text) in tree.iter().filter(|(p, _)| p.starts_with(AREAS)) {
         let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-        let kind = name
-            .strip_suffix(".toml")
-            .filter(|_| !name.ends_with(DERIVED));
+        let kind = name.strip_suffix(".toml").filter(|_| !is_baseline(name));
         let mixed = matches!(kind, Some("links" | "flags" | "checks"));
         if !mixed {
             out.rooms.push((path.to_owned(), text.to_owned()));
@@ -216,6 +216,7 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::rooms::tree::DERIVED;
 
     fn place(folder: &str, derived: bool) -> (String, String) {
         let text = format!(
