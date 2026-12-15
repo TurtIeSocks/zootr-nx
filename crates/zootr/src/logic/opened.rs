@@ -56,7 +56,7 @@ impl Gain<'_> {
 /// hold them and `start` held from the beginning. Round 0's open from the
 /// start. A later round's need each item new at the end of the round
 /// before whose loss loses them, or, where no single loss does, any of
-/// those items.
+/// those items that opens them alone.
 pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Play) -> Vec<Opened> {
     let mentioned = world.items();
     let gains: Vec<Vec<Gain>> = (play.rounds.iter())
@@ -91,6 +91,17 @@ pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Pl
             keys.into_iter().map(move |k| (r, k))
         })
         .collect();
+    // The round's checks a reach with `have` misses.
+    let missed = |r: usize, have: &Have| {
+        let reached = reached(world, have);
+        let checks = play.rounds[r].iter().filter_map(|g| match g {
+            Got::Check(h) => Some(*h),
+            Got::Source(_) => None,
+        });
+        checks
+            .filter(|h| !reached.contains(h))
+            .collect::<HashSet<u64>>()
+    };
     let lost = ounce_formats::par_map(&removals, |&(r, key)| {
         let mut have = start.clone();
         let mut skipped = false;
@@ -100,35 +111,51 @@ pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Pl
                 false => gain.give(&mut have),
             }
         }
-        let reached = reached(world, &have);
+        missed(r, &have)
+    });
+    let lost: HashMap<(usize, &str), HashSet<u64>> = removals.iter().copied().zip(lost).collect();
+    let needed = |r: usize, check: u64| -> Vec<(Opener, Need)> {
+        let loses = |g: &&Gain| lost[&(r, g.key())].contains(&check);
+        (gains[r - 1].iter().filter(loses))
+            .map(|g| (g.opener.clone(), Need::All))
+            .collect()
+    };
+    // A round with a check no single loss loses asks, of each new item,
+    // what it opens alone: the round's earlier gains and it, no other.
+    let any_in = |r: usize| {
         let checks = play.rounds[r].iter().filter_map(|g| match g {
             Got::Check(h) => Some(*h),
             Got::Source(_) => None,
         });
-        checks
-            .filter(|h| !reached.contains(h))
-            .collect::<HashSet<u64>>()
+        checks.into_iter().any(|h| needed(r, h).is_empty())
+    };
+    let alone: Vec<(usize, &str)> = (removals.iter().copied())
+        .filter(|&(r, _)| any_in(r))
+        .collect();
+    let opens = ounce_formats::par_map(&alone, |&(r, key)| {
+        let mut have = start.clone();
+        gains[..r - 1]
+            .iter()
+            .flatten()
+            .for_each(|g| g.give(&mut have));
+        let gain = gains[r - 1].iter().find(|g| g.key() == key);
+        gain.into_iter().for_each(|g| g.give(&mut have));
+        missed(r, &have)
     });
-    let lost: HashMap<(usize, &str), HashSet<u64>> = removals.into_iter().zip(lost).collect();
+    let misses: HashMap<(usize, &str), HashSet<u64>> = alone.into_iter().zip(opens).collect();
     let mut out = Vec::new();
     for (r, round) in play.rounds.iter().enumerate() {
         for got in round {
             let Got::Check(check) = *got else { continue };
             let by = match r {
                 0 => vec![(Opener::Start, Need::All)],
-                _ => {
-                    let new = &gains[r - 1];
-                    let loses = |g: &&Gain| lost[&(r, g.key())].contains(&check);
-                    let needed: Vec<(Opener, Need)> = (new.iter().filter(loses))
-                        .map(|g| (g.opener.clone(), Need::All))
-                        .collect();
-                    match needed.is_empty() {
-                        true => (new.iter())
-                            .map(|g| (g.opener.clone(), Need::Any))
-                            .collect(),
-                        false => needed,
-                    }
-                }
+                _ => match needed(r, check) {
+                    needed if !needed.is_empty() => needed,
+                    _ => (gains[r - 1].iter())
+                        .filter(|g| !misses[&(r, g.key())].contains(&check))
+                        .map(|g| (g.opener.clone(), Need::Any))
+                        .collect(),
+                },
             };
             out.push(Opened { check, by });
         }
@@ -203,8 +230,9 @@ mod tests {
         }
     }
 
-    #[test]
-    fn each_check_names_the_new_items_that_opened_it() {
+    /// What opened each check of [`field`], its hook at 2, its boots at 3
+    /// and its longshot at 4.
+    fn field_opened() -> HashMap<u64, Vec<(Opener, Need)>> {
         let world = field();
         let items = HashMap::from([
             (1, "FakeRupee"),
@@ -214,22 +242,32 @@ mod tests {
         ]);
         let start = Have::default();
         let play = world.play(&start, &items);
-        let by: HashMap<u64, Vec<(Opener, Need)>> = opened(&world, &start, &items, &play)
-            .into_iter()
+        (opened(&world, &start, &items, &play).into_iter())
             .map(|o| (o.check, o.by))
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    fn each_check_names_the_new_items_that_opened_it() {
+        let by = field_opened();
         let (hook, boots) = (Opener::Check(2), Opener::Check(3));
         for check in [1, 2, 3] {
             assert_eq!(by[&check], [(Opener::Start, Need::All)], "{check}");
         }
         assert_eq!(by[&4], [(hook.clone(), Need::All)]);
         let gate = Opener::Event("Fake Gate".into());
-        // No one loss loses it, so every new item is an alternative.
-        let any = [&hook, &boots, &gate].map(|o| (o.clone(), Need::Any));
-        assert_eq!(by[&5], any);
         assert_eq!(by[&6], [(gate, Need::All)], "an event opens it");
         assert_eq!(by[&7], [(hook, Need::All), (boots, Need::All)]);
         assert_eq!(by[&8], [(Opener::Check(4), Need::All)], "a round later");
         assert_eq!(by.len(), 8);
+    }
+
+    /// Check 5 takes the hook or the boots. The gate opens in the same
+    /// round, but alone it gets Link nowhere near 5: no arrow.
+    #[test]
+    fn an_alternative_opens_the_check_alone() {
+        let by = field_opened();
+        let any = [Opener::Check(2), Opener::Check(3)].map(|o| (o, Need::Any));
+        assert_eq!(by[&5], any);
     }
 }
