@@ -1,8 +1,7 @@
 //! Quiet enemies: drill and sweep seeds keep enemies out of the way, so
 //! nothing grabs Link or knocks him back while the harness walks to a
 //! holder and uses it. Each enemy stays placed, since logic graphs and
-//! groups name it by hash, but it shows only once a Bool nothing sets is
-//! set. An enemy a check needs stays: one that holds, sells or gives a
+//! groups name it by hash, but it never shows (`checks::take_out`). An enemy a check needs stays: one that holds, sells or gives a
 //! check, and one whose death a chest's gate reads, so the sweep beats it
 //! for real. Specs: quiet enemies (2026-11-18), real enemy kills
 //! (2026-11-19).
@@ -12,13 +11,10 @@ use std::collections::HashSet;
 use anyhow::Result;
 use ounce_formats::{Byml, Romfs};
 
-use crate::checks::{GYAML, actors_mut, gate, hash_of, str_field};
+use crate::checks::{GYAML, actors_mut, hash_of, str_field, take_out};
 use crate::known::{Name, actor};
 
 pub mod shuffle;
-
-/// The Bool every quiet enemy waits on. Nothing sets it.
-pub const FLAG: &str = "ZootrQuietEnemies";
 
 /// How every enemy's actor name starts.
 pub const ENEMY: &str = "Enemy_";
@@ -66,9 +62,7 @@ pub fn hide(root: &mut Byml, kept: &HashSet<u64>) -> Result<Vec<u64>> {
         if kept.contains(&hash) || !str_field(a, GYAML).is_some_and(quiet) {
             continue;
         }
-        // Whatever it showed on before, it never shows now.
-        a.as_mut_map()?.remove("Presence");
-        gate(a, FLAG, false)?;
+        take_out(a)?;
         changed.push(hash);
     }
     Ok(changed)
@@ -77,7 +71,7 @@ pub fn hide(root: &mut Byml, kept: &HashSet<u64>) -> Result<Vec<u64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{actors, load_banc};
+    use crate::checks::{NEVER, actors, gate, load_banc};
     use crate::known::{field, map};
 
     fn room(gyamls: &[&str]) -> Byml {
@@ -114,8 +108,8 @@ mod tests {
                 p[field::IS_NEGATION.get()].as_bool().unwrap(),
             ))
         };
-        assert_eq!(gate(0), Some((FLAG.into(), false)));
-        assert_eq!(gate(4), Some((FLAG.into(), false)));
+        assert_eq!(gate(0), Some((NEVER.into(), false)));
+        assert_eq!(gate(4), Some((NEVER.into(), false)));
         assert!([1, 2, 3, 5].into_iter().all(|i| gate(i).is_none()));
     }
 

@@ -11,7 +11,7 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, EventKind, Flowchart, Romfs};
 
-use crate::checks::{GYAML, actors_mut, gate, str_field};
+use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
@@ -70,9 +70,6 @@ fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
     Ok(sell.context("no SellMask")?.main)
 }
 
-/// The flag the shop's keeper and goods wait on once masks are shuffled.
-/// Nothing sets it.
-const SHUT: &str = "ZootrMaskShopShut";
 /// Every mask on the shop's shelf starts so. A "Sold Out" board stands
 /// behind each one, in the game's own map.
 const ON_THE_SHELF: &str = "Shop_Mask_";
@@ -90,9 +87,7 @@ pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
             name == actor::NPC_HYLIA_023_SHOP_CHILD.get() || name.starts_with(ON_THE_SHELF)
         });
         if shop {
-            // Whatever it stood on before, it never stands now.
-            placed.as_mut_map()?.remove("Presence");
-            gate(placed, SHUT, false)?;
+            take_out(placed)?;
             went = true;
         }
     }
@@ -172,7 +167,7 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::checks::{actors, banc_files, load_banc};
+    use crate::checks::{NEVER, actors, banc_files, load_banc};
     use crate::known::map;
     use crate::world::presence_of;
 
@@ -201,14 +196,14 @@ mod tests {
         let mut files = banc_files(&romfs).unwrap().into_iter();
         let file = files.find(|rel| rel.contains(&map)).unwrap();
         let market = load_banc(&romfs, &file).unwrap();
-        // How many in the market wait on the shop's flag.
+        // How many in the market are taken out.
         let waiting = |on: &[&str]| {
             let mut root = market.root.clone();
             let mut new_game = NewGame::default();
             new_game.on.extend(on.iter().map(|s| s.to_string()));
             let went = shut(&mut root, &new_game).unwrap();
             let shut = (actors(&root).unwrap().iter())
-                .filter(|a| presence_of(a).is_some_and(|p| p.flag == SHUT && !p.negated))
+                .filter(|a| presence_of(a).is_some_and(|p| p.flag == NEVER && !p.negated))
                 .count();
             assert_eq!(went, shut > 0);
             shut

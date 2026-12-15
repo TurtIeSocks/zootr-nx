@@ -8,8 +8,8 @@
 //! behind the wall opens only on the chain demo, and the demo needs the switch
 //! Link hooks, which he can't reach through the wall (issue #560).
 //!
-//! So in a randomizer the wall goes, gated on a Bool nothing sets, the way a quiet enemy is
-//! (`crate::enemies`). The shutter stays shut until Link hooks the switch, and
+//! So in a randomizer the wall goes, the way a quiet enemy does
+//! (`checks::take_out`). The shutter stays shut until Link hooks the switch, and
 //! the switch takes his control only while he wears the Iron Boots, so the
 //! entrance keeps exactly the need its logic rule names. The quest is left
 //! alone: fifteen other edges read it, from the King Zora talk to the Ice
@@ -21,10 +21,8 @@
 use anyhow::Result;
 use ounce_formats::Byml;
 
-use crate::checks::{actors_mut, gate, hash_of};
+use crate::checks::{actors_mut, hash_of, take_out};
 
-/// The Bool the wall waits on. Nothing sets it.
-const FLAG: &str = "ZootrWaterTempleWall";
 /// The wall over the mouth, in the adult lake.
 const WALL: u64 = 2935529029587700987;
 
@@ -39,9 +37,7 @@ pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
         if hash_of(actor) != Some(WALL) {
             continue;
         }
-        // Whatever it stood on before, it never stands now.
-        actor.as_mut_map()?.remove("Presence");
-        gate(actor, FLAG, false)?;
+        take_out(actor)?;
         return Ok(true);
     }
     Ok(false)
@@ -52,7 +48,7 @@ mod tests {
     use ounce_formats::Romfs;
 
     use super::*;
-    use crate::checks::{actors, banc_files, load_banc};
+    use crate::checks::{NEVER, actors, banc_files, load_banc};
     use crate::game::dev_dump;
     use crate::known::{Name, flag, map};
     use crate::world::presence_of;
@@ -89,7 +85,7 @@ mod tests {
         assert!(!open(&mut root, false).unwrap());
         assert_eq!(wall(&root), game, "a Vanilla+ game's wall moved");
         assert!(open(&mut root, true).unwrap());
-        assert_eq!(wall(&root), Some(FLAG.into()));
+        assert_eq!(wall(&root), Some(NEVER.into()));
     }
 
     #[test]

@@ -463,6 +463,18 @@ pub(crate) fn gate(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
     Ok(())
 }
 
+/// The Bool each placement [`take_out`] takes out waits on. Every seed adds
+/// it to GameData and nothing sets it: a placement waiting on a flag the
+/// game doesn't know stands (live, 2026-12-15).
+pub(crate) const NEVER: &str = "ZootrNever";
+
+/// Takes `actor` out of its map, whatever it stood on before. It stays
+/// placed, since logic graphs, groups and links name it by hash.
+pub(crate) fn take_out(actor: &mut Byml) -> Result<()> {
+    actor.as_mut_map()?.remove("Presence");
+    gate(actor, NEVER, false)
+}
+
 /// Gate each placement in `gone` on its flag, so it's gone once the flag
 /// is set. Returns the hashes changed in this document.
 pub fn gone_once(root: &mut Byml, gone: &[(u64, String)]) -> Result<Vec<u64>> {
