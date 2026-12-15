@@ -71,6 +71,20 @@ test("a room's badge counts its checks left, and its checks aren't on its host",
   expect(screen.getByRole("button", { name: /^Field Chest,/ })).toBeTruthy();
 });
 
+test("a room's badge leaves out an excluded check, as an area's badge does", async () => {
+  seed();
+  const rows = useChecks.getState().rows;
+  useChecks.setPath(
+    "rows",
+    rows.map((r) =>
+      r.spot.hash === "5" ? { ...r, spot: { ...r.spot, excluded: true } } : r,
+    ),
+  );
+  render(<MapTab />);
+  await openField();
+  expect(badge().textContent).toBe("1");
+});
+
 test("a room's badge wears a padlock while its map is out of reach", async () => {
   seed();
   render(<MapTab />);

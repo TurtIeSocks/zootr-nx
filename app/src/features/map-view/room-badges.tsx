@@ -1,7 +1,7 @@
 import type { Area, MapState, Row } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
-import { isDone } from "@/lib/checks/rows";
+import { isCounted, isDone } from "@/lib/checks/rows";
 import {
   type Box,
   inside,
@@ -29,7 +29,8 @@ interface RoomBadgesProps {
 
 /** A badge at the way into each room plan of an area's map (a grotto's
  * mouth, a room's door past the picture's edge): its count of checks
- * left, and a click opens its plan. */
+ * left, counted as an area's badge counts them (no gossip stone, no
+ * excluded check), and a click opens its plan. */
 export function RoomBadges({
   state,
   level,
@@ -53,7 +54,9 @@ export function RoomBadges({
           x={x}
           z={z}
           r={r * 1.2}
-          text={String(rows.filter((row) => !isDone(row)).length)}
+          text={String(
+            rows.filter((row) => isCounted(row) && !isDone(row)).length,
+          )}
           label={room.label}
           onOpen={() => onLevel(levelFor(state, room, level.age, area))}
         />
