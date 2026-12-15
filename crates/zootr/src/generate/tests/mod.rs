@@ -612,7 +612,8 @@ fn gift_flows_are_written_when_they_give_something() {
         &Run::silent(),
     )
     .unwrap();
-    assert!(!written(&dir.join("b"), &saria) && written(&dir.join("b"), &zelda));
+    // Nothing moved and Learning Songs plays, so both scenes are the game's.
+    assert!(!written(&dir.join("b"), &saria) && !written(&dir.join("b"), &zelda));
 }
 
 #[test]
