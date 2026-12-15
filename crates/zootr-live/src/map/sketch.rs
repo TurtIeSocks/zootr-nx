@@ -114,7 +114,7 @@ impl Sketch {
             })
             .collect();
         let (frame, size) = framed(plan, &faces, &room.on);
-        let picture = format!("{ROOM}{}", room.id.replace('#', "_"));
+        let picture = room_picture(&room.id);
         let area = Area {
             name: room.id.clone(),
             label,
@@ -274,6 +274,16 @@ fn sketches(romfs: &Romfs, game: &Path) -> Result<Arc<Vec<Sketch>>> {
     Ok(out)
 }
 
+/// Room `id`'s picture name: a plain one, letters, digits and `_`, as the
+/// app serves: a `#` would end a URL's path, and the app refuses a `-`.
+pub fn room_picture(id: &str) -> String {
+    let plain = id.chars().map(|c| match c.is_ascii_alphanumeric() {
+        true => c,
+        false => '_',
+    });
+    format!("{ROOM}{}", plain.collect::<String>())
+}
+
 /// Each room plan, named from the logic its checks stand in.
 fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
     let areas = art::areas(romfs, game)?;
@@ -424,6 +434,20 @@ fn stamp(sketches: &[Sketch]) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_room_s_picture_has_a_plain_name_a_url_keeps() {
+        for id in ["FakeHill_Child#c", "FakeHill_Adult#past-12", "FakeTown#past-1"] {
+            let name = room_picture(id);
+            // The app serves only these (`Baked::read`), and a `#` would
+            // end the URL's path.
+            assert!(
+                name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'),
+                "{name}"
+            );
+        }
+        assert_eq!(room_picture("FakeTown#past-1"), "Room_FakeTown_past_1");
+    }
 
     #[test]
     fn a_ring_paints_the_pixels_inside_it() {
