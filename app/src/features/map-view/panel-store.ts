@@ -28,6 +28,9 @@ export interface PanelState {
   popOut: boolean;
   /** Follow's mode to start in. */
   mode: Mode;
+  /** The Dev map's: draws the bench seed at the slider's step, every check
+   * and what each holds, whatever the filter says. */
+  bench: boolean;
   /** What's drawn has been worked out once: until then, nothing draws, so
    * nothing starts from a level or rows it's about to lose. */
   synced: boolean;
@@ -123,6 +126,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
       list: false,
       popOut: false,
       mode: "off",
+      bench: false,
       synced: false,
       filter: "map.filter",
       state: EMPTY,

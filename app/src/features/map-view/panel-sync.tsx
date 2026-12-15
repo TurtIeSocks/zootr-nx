@@ -22,6 +22,7 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
 
   const store = usePanelStore();
   const bare = usePanel((s) => s.bare);
+  const bench = usePanel((s) => s.bench);
   const list = usePanel((s) => s.list);
   const mode = usePanel((s) => s.mode);
   const filterPath = usePanel((s) => s.filter);
@@ -62,8 +63,8 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     );
   }, [aged, hiddenKinds, list, query, view]);
   const rows = useMemo(
-    () => (view.on ? layered : layered.filter(keeps(filter))),
-    [layered, filter, view.on],
+    () => (view.on || bench ? layered : layered.filter(keeps(filter))),
+    [layered, filter, view.on, bench],
   );
 
   useLayoutEffect(() => {
