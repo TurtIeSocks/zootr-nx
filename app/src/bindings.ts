@@ -333,6 +333,11 @@ export const commands = {
 	 *  check, then each check that opened one before it, each once.
 	 */
 	benchOpened: (hash: string) => typedError<OpenedBy[], string>(__TAURI_INVOKE("bench_opened", { hash })),
+	/**
+	 *  What opened each check the playthrough collects in round `round`: one
+	 *  step of the slider, and no chain back to the start.
+	 */
+	benchOpenedRound: (round: number) => typedError<OpenedBy[], string>(__TAURI_INVOKE("bench_opened_round", { round })),
 	/**  Every check a plando can pin, and where each stands on the map. */
 	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */

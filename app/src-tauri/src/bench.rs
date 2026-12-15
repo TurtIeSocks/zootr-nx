@@ -206,6 +206,26 @@ pub(crate) fn bench_opened(app: AppHandle, hash: String) -> Res<Vec<OpenedBy>> {
     Ok(chain(&held.bench.opened, hash))
 }
 
+/// `o` as the dev map reads it.
+fn opened_by(o: &Opened) -> OpenedBy {
+    let arrow = |(opener, need): &(Opener, Need)| {
+        let from = match opener {
+            Opener::Check(h) => BenchOpener::Check(h.to_string()),
+            Opener::Event(name) => BenchOpener::Event(name.clone()),
+            Opener::Start => BenchOpener::Start,
+        };
+        let need = match need {
+            Need::All => BenchNeed::All,
+            Need::Any => BenchNeed::Any,
+        };
+        (from, need)
+    };
+    OpenedBy {
+        check: o.check.to_string(),
+        by: o.by.iter().map(arrow).collect(),
+    }
+}
+
 /// `hash` and every check that opened it, back to the start, by `opened`.
 fn chain(opened: &[Opened], hash: u64) -> Vec<OpenedBy> {
     let by: HashMap<u64, &Opened> = opened.iter().map(|o| (o.check, o)).collect();
@@ -220,24 +240,29 @@ fn chain(opened: &[Opened], hash: u64) -> Vec<OpenedBy> {
                 todo.push_back(*h);
             }
         }
-        let arrow = |(opener, need): &(Opener, Need)| {
-            let from = match opener {
-                Opener::Check(h) => BenchOpener::Check(h.to_string()),
-                Opener::Event(name) => BenchOpener::Event(name.clone()),
-                Opener::Start => BenchOpener::Start,
-            };
-            let need = match need {
-                Need::All => BenchNeed::All,
-                Need::Any => BenchNeed::Any,
-            };
-            (from, need)
-        };
-        out.push(OpenedBy {
-            check: check.to_string(),
-            by: o.by.iter().map(arrow).collect(),
-        });
+        out.push(opened_by(o));
     }
     out
+}
+
+/// What opened each check `spots` has in `round`, and no check before it.
+fn of_round(spots: &[generate::Spot], opened: &[Opened], round: u16) -> Vec<OpenedBy> {
+    let hashes: HashSet<u64> = (spots.iter())
+        .filter(|s| s.round == Some(round))
+        .map(|s| s.hash)
+        .collect();
+    let in_round = opened.iter().filter(|o| hashes.contains(&o.check));
+    in_round.map(opened_by).collect()
+}
+
+/// What opened each check the playthrough collects in round `round`: one
+/// step of the slider, and no chain back to the start.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn bench_opened_round(app: AppHandle, round: u16) -> Res<Vec<OpenedBy>> {
+    let held = app.state::<Benches>().held();
+    let held = held.ok_or("Shuffle a bench seed first")?;
+    Ok(of_round(&held.bench.spots, &held.bench.opened, round))
 }
 
 #[cfg(test)]
@@ -298,5 +323,41 @@ mod tests {
         let checks: Vec<String> = chain(&all, 4).into_iter().map(|o| o.check).collect();
         assert_eq!(checks, ["4", "2", "3", "1"]);
         assert!(chain(&all, 9).is_empty(), "not a check the bench reached");
+    }
+
+    #[test]
+    fn a_round_has_what_opened_its_checks_and_nothing_further_back() {
+        let spot = |hash, round| generate::Spot {
+            hash,
+            round,
+            ..Default::default()
+        };
+        let spots = [
+            spot(1, Some(1)),
+            spot(2, Some(2)),
+            spot(3, Some(2)),
+            spot(4, None),
+        ];
+        let all = [
+            opened(1, &[(Opener::Start, Need::All)]),
+            opened(2, &[(Opener::Check(1), Need::All)]),
+            opened(
+                3,
+                &[
+                    (Opener::Check(1), Need::Any),
+                    (Opener::Event("Fake Gate".into()), Need::Any),
+                ],
+            ),
+            opened(4, &[(Opener::Check(2), Need::All)]),
+        ];
+        let rows: Vec<(String, usize)> = of_round(&spots, &all, 2)
+            .into_iter()
+            .map(|o| (o.check, o.by.len()))
+            .collect();
+        assert_eq!(rows, [("2".to_string(), 1), ("3".to_string(), 2)]);
+        assert!(
+            of_round(&spots, &all, 3).is_empty(),
+            "a round with no checks"
+        );
     }
 }
