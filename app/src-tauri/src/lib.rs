@@ -27,6 +27,7 @@ mod app_log;
 mod archipelago;
 mod audio;
 mod baked;
+mod bench;
 mod checks;
 mod colors;
 mod dev_panel;
@@ -441,6 +442,10 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             items_icons,
             items::items_pop_out,
             map::map_state,
+            bench::bench_shuffle,
+            bench::bench_hold,
+            bench::bench_install,
+            bench::bench_opened,
             map::plando_pins,
             map::map_here,
             map::checks_nearby,
@@ -614,6 +619,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Icons::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());
+            app.manage(bench::Benches::default());
             app.manage(map_dev::DevLogics::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());

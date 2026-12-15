@@ -55,7 +55,7 @@ pub(crate) struct DevLogic {
 }
 
 /// Logic that loaded.
-struct Loaded {
+pub(crate) struct Loaded {
     book: Book,
     marks: BTreeMap<u64, Mark>,
     rules: BTreeMap<String, Rule>,
@@ -163,7 +163,19 @@ fn named(message: &str, known: impl Fn(&str) -> bool) -> (Option<String>, Option
     (None, None)
 }
 
+impl Loaded {
+    pub(crate) fn book(&self) -> &Book {
+        &self.book
+    }
+}
+
 impl DevLogics {
+    /// The logic as the checkout's files have it now, else built in: what
+    /// a bench seed deals with.
+    pub(crate) fn book(&self) -> anyhow::Result<Arc<Loaded>> {
+        Ok(self.refresh()?.0)
+    }
+
     /// The logic, read again from disk if its files changed, the last
     /// good kept when they don't load.
     fn refresh(&self) -> anyhow::Result<(Arc<Loaded>, DevLogic)> {

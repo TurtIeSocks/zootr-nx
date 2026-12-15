@@ -1,0 +1,242 @@
+//! The bench seed: one shuffled in memory with the draft settings and
+//! never installed, for the dev map. One is held at a time, its version
+//! bumped on each shuffle.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+use anyhow::{Context, anyhow};
+use serde::Serialize;
+use specta::Type;
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager};
+use zootr::config::Config;
+use zootr::generate::{self, Bench};
+use zootr::history::Summary;
+use zootr::logic::opened::{Need, Opened, Opener};
+use zootr::progress;
+use zootr::settings::Settings;
+
+use crate::map_dev::DevLogics;
+use crate::{Res, blocking, romfs};
+
+/// A bench seed and what it was shuffled with.
+pub(crate) struct Benched {
+    pub(crate) version: u32,
+    pub(crate) bench: Bench,
+    settings: Settings,
+    extras: generate::Extras,
+    millis: u32,
+}
+
+impl Benched {
+    fn info(&self) -> BenchInfo {
+        BenchInfo {
+            version: self.version,
+            seed: self.bench.seed.to_string(),
+            rounds: self.bench.rounds,
+            millis: self.millis,
+        }
+    }
+}
+
+/// The bench seed held, if one was shuffled, and whether it's held still.
+#[derive(Default)]
+pub(crate) struct Benches(Mutex<Kept>);
+
+#[derive(Default)]
+struct Kept {
+    version: u32,
+    hold: bool,
+    held: Option<Arc<Benched>>,
+}
+
+impl Benches {
+    /// The bench seed, once one was shuffled.
+    pub(crate) fn held(&self) -> Option<Arc<Benched>> {
+        self.0.lock().unwrap().held.clone()
+    }
+
+    /// Shuffle seed `seed`, or a new one, with the draft settings and the
+    /// logic on disk ([`DevLogics`]). While held, the seed held stays.
+    fn shuffle(&self, app: &AppHandle, seed: Option<u64>) -> anyhow::Result<Arc<Benched>> {
+        {
+            let kept = self.0.lock().unwrap();
+            if kept.hold
+                && let Some(held) = &kept.held
+            {
+                return Ok(held.clone());
+            }
+        }
+        let config = Config::load()?;
+        let romfs = romfs(&config)?;
+        let (settings, extras) = (config.draft.settings.clone(), config.extras());
+        let seed = seed.unwrap_or_else(generate::time_seed);
+        let logic = app.state::<DevLogics>().book()?;
+        let began = Instant::now();
+        let bench = generate::bench(&romfs, seed, &settings, &extras, logic.book())?;
+        let millis = u32::try_from(began.elapsed().as_millis()).unwrap_or(u32::MAX);
+        let mut kept = self.0.lock().unwrap();
+        kept.version += 1;
+        let benched = Arc::new(Benched {
+            version: kept.version,
+            bench,
+            settings,
+            extras,
+            millis,
+        });
+        kept.held = Some(benched.clone());
+        Ok(benched)
+    }
+}
+
+/// A bench seed, as the dev map keys on it.
+#[derive(Serialize, Type)]
+pub(crate) struct BenchInfo {
+    /// Bumped on each shuffle.
+    version: u32,
+    seed: String,
+    /// How many rounds its playthrough numbers.
+    rounds: u16,
+    /// How long the shuffle took.
+    millis: u32,
+}
+
+/// Shuffles a bench seed with the draft settings: seed `seed`, or a new
+/// one with none. While held, gives the seed held.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn bench_shuffle(app: AppHandle, seed: Option<String>) -> Res<BenchInfo> {
+    blocking(move || {
+        let seed = (seed.as_deref().map(str::trim))
+            .map(|s| s.parse().map_err(|_| anyhow!("A seed is a whole number")))
+            .transpose()?;
+        Ok(app.state::<Benches>().shuffle(&app, seed)?.info())
+    })
+    .await
+}
+
+/// Holds the bench seed, so a shuffle keeps it, or lets it go.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn bench_hold(app: AppHandle, on: bool) {
+    app.state::<Benches>().0.lock().unwrap().hold = on;
+}
+
+/// Generates and installs the bench seed, its seed and settings, as
+/// Generate does: the same placements.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn bench_install(
+    app: AppHandle,
+    steps: Channel<progress::StepEvent>,
+) -> Res<Summary> {
+    blocking(move || {
+        let held = app.state::<Benches>().held();
+        let held = held.context("Shuffle a bench seed first")?;
+        let seed = held.bench.seed;
+        let extras = held.extras.clone().styled(Config::load()?.drafts(), seed)?;
+        crate::seeds::record(&app, steps, seed, held.settings.clone(), extras, true)
+    })
+    .await
+}
+
+/// What opened a check on the bench seed.
+#[derive(Clone, Serialize, Type)]
+pub(crate) enum BenchOpener {
+    /// The check whose item did, by hash.
+    Check(String),
+    /// An item or flag Link gets outside the shuffle.
+    Event(String),
+    Start,
+}
+
+/// How a check needs what opened it: `All` where it can't do without it,
+/// `Any` for one of several alternatives.
+#[derive(Clone, Copy, Serialize, Type)]
+pub(crate) enum BenchNeed {
+    All,
+    Any,
+}
+
+/// One check of a chain and what opened it.
+#[derive(Serialize, Type)]
+pub(crate) struct OpenedBy {
+    check: String,
+    by: Vec<(BenchOpener, BenchNeed)>,
+}
+
+/// The chain back to the start from check `hash` on the bench seed: the
+/// check, then each check that opened one before it, each once.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn bench_opened(app: AppHandle, hash: String) -> Res<Vec<OpenedBy>> {
+    let hash: u64 = hash.parse().map_err(|_| format!("{hash} isn't a check"))?;
+    let held = app.state::<Benches>().held();
+    let held = held.ok_or("Shuffle a bench seed first")?;
+    Ok(chain(&held.bench.opened, hash))
+}
+
+/// `hash` and every check that opened it, back to the start, by `opened`.
+fn chain(opened: &[Opened], hash: u64) -> Vec<OpenedBy> {
+    let by: HashMap<u64, &Opened> = opened.iter().map(|o| (o.check, o)).collect();
+    let (mut todo, mut seen) = (VecDeque::from([hash]), HashSet::from([hash]));
+    let mut out = Vec::new();
+    while let Some(check) = todo.pop_front() {
+        let Some(o) = by.get(&check) else { continue };
+        for (opener, _) in &o.by {
+            if let Opener::Check(h) = opener
+                && seen.insert(*h)
+            {
+                todo.push_back(*h);
+            }
+        }
+        let arrow = |(opener, need): &(Opener, Need)| {
+            let from = match opener {
+                Opener::Check(h) => BenchOpener::Check(h.to_string()),
+                Opener::Event(name) => BenchOpener::Event(name.clone()),
+                Opener::Start => BenchOpener::Start,
+            };
+            let need = match need {
+                Need::All => BenchNeed::All,
+                Need::Any => BenchNeed::Any,
+            };
+            (from, need)
+        };
+        out.push(OpenedBy {
+            check: check.to_string(),
+            by: o.by.iter().map(arrow).collect(),
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn opened(check: u64, by: &[(Opener, Need)]) -> Opened {
+        Opened {
+            check,
+            by: by.to_vec(),
+        }
+    }
+
+    #[test]
+    fn a_chain_runs_back_to_the_start_each_check_once() {
+        let all = [
+            opened(1, &[(Opener::Start, Need::All)]),
+            opened(2, &[(Opener::Check(1), Need::All)]),
+            opened(3, &[(Opener::Check(1), Need::Any)]),
+            opened(
+                4,
+                &[(Opener::Check(2), Need::Any), (Opener::Check(3), Need::Any)],
+            ),
+            opened(5, &[(Opener::Event("Fake Gate".into()), Need::All)]),
+        ];
+        let checks: Vec<String> = chain(&all, 4).into_iter().map(|o| o.check).collect();
+        assert_eq!(checks, ["4", "2", "3", "1"]);
+        assert!(chain(&all, 9).is_empty(), "not a check the bench reached");
+    }
+}
