@@ -29,9 +29,9 @@ why = "confirmed: over the river of sand from the fortress's bank: the Longshot 
 [[link]]
 from = "c"
 to = 1
-needs = "adult and lens"
+needs = "setting:trick-reverse-mirage-desert and adult and lens"
 via = "walk"
-why = "confirmed: from the Colossus's end back into the desert, following the Phantom Guide the Lens shows; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
+why = "confirmed: from the Colossus's end back into the desert, following the Phantom Guide the Lens shows, with Reverse Mirage Desert on; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
 
 [[link]]
 from = "c"
