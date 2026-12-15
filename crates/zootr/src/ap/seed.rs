@@ -64,7 +64,8 @@ pub(super) struct Seed {
     pub dealt: Dealt,
     pub start: Have,
     pub world: World,
-    /// The items of the deal's pool a trap may take (`ice_traps::junk`).
+    /// The items of the deal's pool, before and after its trade, a trap
+    /// may take (`ice_traps::junk`).
     pub trappable: BTreeSet<String>,
 }
 
@@ -297,7 +298,9 @@ impl Seed {
         let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;
         let start = fill::start(new_game);
         let needed = world.items();
-        let pool = dealt.pool.iter().map(String::as_str);
+        // Before the trade too: the export labels the untraded pool, and a
+        // kind the added items took whole is still junk a trap may take.
+        let pool = (dealt.before.iter()).chain(&dealt.pool).map(String::as_str);
         let trappable = ice_traps::junk(romfs, pool, &needed)?;
         let trappable = trappable.into_iter().map(str::to_owned).collect();
         Ok(Self {
