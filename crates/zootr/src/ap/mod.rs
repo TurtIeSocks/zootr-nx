@@ -195,6 +195,7 @@ pub const OPTIONS: &[&str] = &[
     crate::settings::OCARINA_TIME,
     crate::settings::MIDO,
     crate::settings::BIGGORON,
+    crate::settings::MASK_SHOP,
     "trick-no-lens",
     "trick-no-goron-tunic",
     "trick-no-zora-tunic",

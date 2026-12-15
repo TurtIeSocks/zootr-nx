@@ -541,6 +541,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Biggoron Hint",
             "Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game",
         ),
+        requires(
+            NPC_GIFTS,
+            toggle(
+                MASK_SHOP,
+                place::HINTS,
+                "Mask Shop Hint",
+                "The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game",
+            ),
+        ),
     ]
 }
 

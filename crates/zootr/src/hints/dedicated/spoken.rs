@@ -40,9 +40,13 @@ pub(crate) fn spoken(
             let file = (sarc.get_data(&path)).with_context(|| format!("{rel} has no {path}"))?;
             Msbt::parse(file)?
         };
-        for hint in hints.iter().filter(|h| h.spec.file == file) {
-            let line = reads(hint, (&pouch, &areas), labels, text::is_english(rel));
-            let at = label(hint.spec.file, hint.line.at);
+        let ours: Vec<&Dedicated> = hints.iter().filter(|h| h.spec.file == file).collect();
+        for hints in ours.chunk_by(|a, b| a.line.at == b.line.at) {
+            let line = (hints.iter())
+                .map(|h| reads(h, (&pouch, &areas), labels, text::is_english(rel)))
+                .collect::<Vec<_>>()
+                .join("\n\n");
+            let at = label(file, hints[0].line.at);
             let (mut parts, rest) = kept(&msbt, &at, &line)?;
             parts.extend(paged(&msbt, &rest));
             msbt.set(&at, &parts)?;
@@ -198,6 +202,7 @@ mod tests {
     use super::super::{DIARY, SPECS};
     use super::*;
     use crate::game::dev_dump;
+    use crate::generate::Spot;
     use crate::known::{actor, item};
     use std::collections::BTreeSet;
 
@@ -539,6 +544,7 @@ mod tests {
             .chain(diary().0)
             .chain(reveal())
             .chain(swords())
+            .chain(theater())
             .collect::<Vec<_>>();
         let mut on = token_settings();
         for id in [
@@ -549,6 +555,7 @@ mod tests {
             crate::settings::OCARINA_TIME,
             crate::settings::MIDO,
             crate::settings::BIGGORON,
+            crate::settings::MASK_SHOP,
         ] {
             on.insert(id.to_owned());
         }
@@ -570,7 +577,8 @@ mod tests {
             // Wrapping and the page breaks split the frame's lines, so it's
             // read with the breaks taken back out.
             assert_ne!(now, before, "{}", hint.spec.id);
-            assert_eq!(flat(&now), flat(&want), "{}: {now}", hint.spec.id);
+            // A shared line holds each of its answers.
+            assert!(flat(&now).contains(&flat(&want)), "{}: {now}", hint.spec.id);
         }
         // A line no hint takes keeps what the game wrote.
         let kept = (actor::NPC_SKULL_DAD, "Talk_00");
@@ -634,6 +642,37 @@ mod tests {
         );
     }
 
+    /// The mask shop's sign holds both theater rewards, a page each, in every
+    /// language, and one page when the seed shuffles only one.
+    #[test]
+    fn the_mask_shop_sign_gives_each_theater_reward_a_page() {
+        let Some(romfs) = dev_dump() else { return };
+        let on = BTreeSet::from([crate::settings::MASK_SHOP.to_owned()]);
+        let file = spec(crate::settings::MASK_SHOP).file;
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let pages = |spots: &[Spot]| {
+                let answered = dedicated(spots, &on);
+                let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+                let sarc = Sarc::new(&after).unwrap();
+                let msbt = Msbt::parse(sarc.get_data(&message(file)).unwrap()).unwrap();
+                let page = msbt.tag(PAGE.0, PAGE.1);
+                let parts = msbt.get("HrlCity_001").unwrap().unwrap();
+                (parts.split(|p| *p == page))
+                    .map(|p| format!("{p:?}"))
+                    .collect::<Vec<_>>()
+            };
+            let both = pages(&theater());
+            assert_eq!(both.len(), 2, "{rel} {both:?}");
+            assert_ne!(both[0], both[1], "{rel}");
+            if text::is_english(&rel) {
+                assert!(both[0].contains("Skull Mask"), "{both:?}");
+                assert!(both[1].contains("Mask of Truth"), "{both:?}");
+            }
+            assert_eq!(pages(&theater()[1..]).len(), 1, "{rel}");
+        }
+    }
+
     #[test]
     fn no_dedicated_hint_leaves_the_page_as_the_game_wrote_it() {
         let Some(romfs) = dev_dump() else { return };
@@ -659,12 +698,17 @@ mod tests {
             .join("\n")
     }
 
-    /// No two dedicated hints take the same line.
+    /// No two dedicated hints take the same line. One hint's own lines may
+    /// share it, a page each, and then they stand together.
     #[test]
     fn no_two_dedicated_hints_take_the_same_line() {
         let taken: Vec<(&Name, String)> = SPECS
             .iter()
-            .flat_map(|s| s.lines.iter().map(|l| (s.file, label(s.file, l.at))))
+            .flat_map(|s| {
+                s.lines
+                    .chunk_by(|a, b| a.at == b.at)
+                    .map(|l| (s.file, label(s.file, l[0].at)))
+            })
             .collect();
         for (file, name) in &taken {
             let twice = taken

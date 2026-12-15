@@ -3,7 +3,7 @@
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
 use super::{At, DIARY, Line, Names, Spec};
-use crate::known::{actor, item, scene};
+use crate::known::{actor, flow, item, scene};
 
 /// Every dedicated hint, each beside its own setting.
 ///
@@ -174,5 +174,23 @@ pub const SPECS: &[Spec] = &[
             home: Some("Biggoron"),
             frame: "The {item} you ordered isn't heeere...\nIt waits {where}.",
         }],
+    },
+    Spec {
+        id: crate::settings::MASK_SHOP,
+        file: flow::SIGNBOARD_WOOD,
+        lines: &[
+            Line {
+                at: At::Label("HrlCity_001"),
+                names: Names::What("Deku Theater: Skull Mask"),
+                home: None,
+                frame: "Deku Theater prize for the Skull Mask:\n{item}.",
+            },
+            Line {
+                at: At::Label("HrlCity_001"),
+                names: Names::What("Deku Theater: Mask of Truth"),
+                home: None,
+                frame: "Deku Theater prize for the Mask of Truth:\n{item}.",
+            },
+        ],
     },
 ];
