@@ -385,16 +385,40 @@ pub fn room_floors(romfs: &Romfs, game: &Path) -> Result<Vec<RoomFloor>> {
 }
 
 /// Writes each plan's floor pictures into `dir`, named as a dungeon's
-/// floor pictures are (`InsideGanonCastle_1F_Plan`).
+/// floor pictures are (`InsideGanonCastle_1F_Plan`). Once per drawing: a
+/// marker named for what the plans draw keeps it, so a plan drawn anew (a
+/// room plan's faces picked otherwise) draws again without a new bake of
+/// the game's pictures.
 pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
-    for s in sketches(romfs, game)?.iter() {
+    let sketches = sketches(romfs, game)?;
+    let drawn = dir.join(format!("plans.{:016x}", stamp(&sketches)));
+    if drawn.exists() {
+        return Ok(());
+    }
+    for s in sketches.iter() {
         for storey in 0..s.storeys() {
             let name = format!("{}_{}{PLAN}", s.area.pictures[0], Sketch::label(storey));
             let png = crate::sprites::png(&s.picture(name.clone(), storey))?;
             std::fs::write(dir.join(format!("{name}.png")), png)?;
         }
     }
+    std::fs::write(drawn, "")?;
     Ok(())
+}
+
+/// What `sketches` draw, as a number: their pictures, frames, faces and
+/// storeys.
+fn stamp(sketches: &[Sketch]) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    for s in sketches {
+        s.area.pictures.hash(&mut hasher);
+        s.frame.map(f32::to_bits).hash(&mut hasher);
+        s.size.hash(&mut hasher);
+        s.faces.hash(&mut hasher);
+        s.storey.hash(&mut hasher);
+    }
+    hasher.finish()
 }
 
 #[cfg(test)]
