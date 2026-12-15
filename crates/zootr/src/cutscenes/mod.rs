@@ -22,6 +22,8 @@ use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::{arrivals, checks, cut, fountain, gifts};
 
+/// Ganon's Castle's area in [`AREAS`].
+const GANON_AREA: &str = "ganon";
 /// Setting id, label, and the name prefixes after `Dm_`. `SY` (system
 /// events) and `Title` (title screen demos) aren't areas.
 // Text: the command line reads these before a dump is open.
@@ -61,7 +63,7 @@ pub const AREAS: [(&str, &str, &[&str]); 27] = [
     ("shadow-temple", "Shadow Temple", &["ShadowTemple"]),
     ("spirit-temple", "Spirit Temple", &["SpiritTemple"]),
     (
-        "ganon",
+        GANON_AREA,
         "Ganon's Castle",
         &["GanonCastle", "InsideGanonCastle", "FinalBattle"],
     ),
@@ -280,6 +282,12 @@ impl Skips {
     /// Whether Learning Songs is skipped.
     pub(crate) fn songs(&self) -> bool {
         self.areas.contains(IMPA_AREA)
+    }
+
+    /// Whether Ganon's Castle's scenes are skipped, Ganondorf's entrance
+    /// among them.
+    pub(crate) fn ganon(&self) -> bool {
+        self.areas.contains(GANON_AREA)
     }
 
     /// Every skip on.

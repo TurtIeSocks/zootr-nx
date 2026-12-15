@@ -8,7 +8,7 @@
 //! behind the wall opens only on the chain demo, and the demo needs the switch
 //! Link hooks, which he can't reach through the wall (issue #560).
 //!
-//! So the wall goes, gated on a Bool nothing sets, the way a quiet enemy is
+//! So in a randomizer the wall goes, gated on a Bool nothing sets, the way a quiet enemy is
 //! (`crate::enemies`). The shutter stays shut until Link hooks the switch, and
 //! the switch takes his control only while he wears the Iron Boots, so the
 //! entrance keeps exactly the need its logic rule names. The quest is left
@@ -28,9 +28,13 @@ const FLAG: &str = "ZootrWaterTempleWall";
 /// The wall over the mouth, in the adult lake.
 const WALL: u64 = 2935529029587700987;
 
-/// Take the wall out of `root`, a map's placements. Returns whether this map
-/// held it.
-pub fn open(root: &mut Byml) -> Result<bool> {
+/// Take the wall out of `root`, a map's placements, in a randomizer. A
+/// Vanilla+ Link meets the sage's step before he holds what the mouth
+/// needs. Returns whether it went.
+pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
+    if !randomized {
+        return Ok(false);
+    }
     for actor in actors_mut(root)? {
         if hash_of(actor) != Some(WALL) {
             continue;
@@ -81,7 +85,10 @@ mod tests {
             Some(format!("!{}", flag::SAGE_OF_WATER_IS_AFTER_STEP03_EXP)),
             "{rel}"
         );
-        assert!(open(&mut root).unwrap());
+        let game = wall(&root);
+        assert!(!open(&mut root, false).unwrap());
+        assert_eq!(wall(&root), game, "a Vanilla+ game's wall moved");
+        assert!(open(&mut root, true).unwrap());
         assert_eq!(wall(&root), Some(FLAG.into()));
     }
 
@@ -90,6 +97,6 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let rel = lake(&romfs, map::HYRULE_FIELD_CHILD);
         let mut root = load_banc(&romfs, &rel).unwrap().root;
-        assert!(!open(&mut root).unwrap(), "{rel}");
+        assert!(!open(&mut root, true).unwrap(), "{rel}");
     }
 }

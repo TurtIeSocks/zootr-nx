@@ -4,7 +4,7 @@
 //! guard graphs never read the card or the saved step, so a card from a
 //! chest, or a save edited to match, leaves them on watch.
 //!
-//! Every seed checks at each map change: once Link holds the card while the
+//! A seed where the two can come apart ([`super::apart`]) checks at each map change: once Link holds the card while the
 //! quest is still at its first step, the quest moves on, as freeing the
 //! carpenters would. That covers every way of getting it, a shop, a scrub,
 //! a gift granted in its own flow, a start item or the dev panel. A seed
@@ -14,7 +14,7 @@
 //! The head carpenter's intro moves the quest to its first step. Met only
 //! after the guards stood down (Link came in from the Colossus side, or a
 //! seed started him past the valley), it put them back on watch, so in
-//! every seed it moves the quest only while it isn't past that step.
+//! those seeds it moves the quest only while it isn't past that step.
 
 use std::collections::HashMap;
 
