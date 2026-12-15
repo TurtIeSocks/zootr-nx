@@ -277,6 +277,11 @@ impl Skips {
         *self == Self::default()
     }
 
+    /// Whether Learning Songs is skipped.
+    pub(crate) fn songs(&self) -> bool {
+        self.areas.contains(IMPA_AREA)
+    }
+
     /// Every skip on.
     #[cfg(test)]
     pub(crate) fn every() -> Skips {

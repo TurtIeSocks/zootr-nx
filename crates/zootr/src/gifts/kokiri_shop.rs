@@ -2,14 +2,14 @@
 //! him without one on, from the Deku Tree's Step02 until the Kokiri
 //! Emerald or Zelda, and again each time after (`present_DekuSheld`).
 //!
-//! Every seed gives it exactly once instead, at any time (#909): every
-//! talk asks the gift's own Bool first, the first gift gives the dealt
+//! With NPC Gifts on he gives it exactly once instead, at any time (#909):
+//! every talk asks the gift's own Bool first, the first gift gives the dealt
 //! item and sets it, and the repeat gift is never reached.
 
 use super::*;
 
 pub(super) const FLOW: &Name = actor::NPC_KOKIRI_001_SHOP_CHILD;
-/// The Bool set once the shopkeeper's gift is given, in every save.
+/// The Bool set once the shopkeeper's gift is given.
 pub(super) const GIVEN: &str = "Randomizer_KokiriShopGift";
 /// The gift's grant, in both the first and the repeat gift.
 pub(super) const CALL: [Call; 1] = [get(flow::GET_IN_EVENT_MASK)];
@@ -148,7 +148,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&[NPC_GIFTS.to_string()].into()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -212,7 +212,7 @@ mod tests {
     }
 
     #[test]
-    fn an_unshuffled_shopkeeper_still_gives_once() {
+    fn a_shuffled_shopkeeper_dealt_his_shield_gives_once() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -222,9 +222,9 @@ mod tests {
     }
 
     #[test]
-    fn the_shopkeepers_bool_is_in_every_save() {
+    fn the_shopkeepers_bool_comes_with_npc_gifts() {
         let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
         assert!(flags(&on(&[NPC_GIFTS])).contains(&GIVEN.to_string()));
-        assert!(flags(&on(&[])).contains(&GIVEN.to_string()));
+        assert!(!flags(&on(&[])).contains(&GIVEN.to_string()));
     }
 }

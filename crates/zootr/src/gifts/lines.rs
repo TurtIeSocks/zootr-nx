@@ -413,7 +413,7 @@ mod tests {
                 progressive,
                 ..Default::default()
             },
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -479,7 +479,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -541,7 +541,7 @@ mod tests {
                 progressive,
                 ..Default::default()
             },
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

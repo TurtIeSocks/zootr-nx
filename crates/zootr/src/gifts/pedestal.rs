@@ -4,8 +4,9 @@
 //! gives it once. An adult start waits for that swap too, as a child start
 //! does: he starts with the Master Sword only through the start inventory.
 //!
-//! On every seed, the swap back to child equips the Kokiri Sword only
-//! while Link holds it (#643).
+//! Where the Kokiri Sword can be elsewhere or the Master Sword moves, the
+//! swap back to child equips the Kokiri Sword only while Link holds it
+//! (#643).
 
 use super::*;
 use crate::flows::Model;
@@ -173,17 +174,21 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
 }
 
 /// The equipment swap's own pouch question, as a model.
-fn held(romfs: &Romfs) -> Result<Model> {
+pub(super) fn held(romfs: &Romfs) -> Result<Model> {
     let f = flows::timeline(romfs, GEAR)?;
     let at = flows::switch(&f, IN_POUCH).with_context(|| format!("{GEAR} asks no pouch"))?;
     flows::model(&f, IN_POUCH, at)
 }
 
-/// The edits to every pull: the Kokiri Sword's on every seed, the Master
-/// Sword's with its shuffle.
+/// The edits to every pull: the Kokiri Sword's with the chests shuffled,
+/// since his own is in one, and both swords' with the Master Sword's
+/// shuffle.
 pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    let held = held(romfs)?;
     let master = on.contains(MASTER_SWORD);
+    if !master && !on.contains(CHESTS) {
+        return Ok(());
+    }
+    let held = held(romfs)?;
     flows::edit(romfs, rewrites, GEAR, |f| {
         swordless(f, &held, KOKIRI)?;
         if master {
@@ -225,7 +230,7 @@ mod tests {
             &mut rewrites,
             &drops,
             Default::default(),
-            &on(ids),
+            crate::gifts::Rules::usual(&on(ids)),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -291,20 +296,22 @@ mod tests {
         // The wake-up scene asks before handing him the sword.
         let wake = flows::render(&written(&on, WAKE));
         assert!(wake.lines().any(asks));
-        let off = given(&[DOOR_OPEN], None).unwrap();
+        let off = given(&[DOOR_OPEN, CHESTS], None).unwrap();
         let gear = flows::render(&written(&off, GEAR));
         assert!(!gear.lines().any(asks));
         assert!(!has(&off, WAKE, IN_POUCH.1.get()));
     }
 
     // #643: a swordless child came back from adult swinging a Kokiri Sword
-    // his menu didn't list.
+    // his menu didn't list. With the chests where they are he holds it.
     #[test]
     fn the_child_gets_his_sword_back_only_while_he_holds_it() {
-        let Some(vanilla) = given(&[], None) else {
+        let Some(shuffled) = given(&[CHESTS], None) else {
             return;
         };
-        let gear = flows::render(&written(&vanilla, GEAR));
+        let vanilla = given(&[], None).unwrap();
+        assert!(!vanilla.contains_key(&flows::rel(GEAR)));
+        let gear = flows::render(&written(&shuffled, GEAR));
         let asks = |l: &str| l.contains(IN_POUCH.1.get()) && l.contains(KOKIRI.get());
         assert!(gear.lines().any(asks));
     }

@@ -235,7 +235,7 @@ fn deals(
         rewrites,
         drops,
         Lines::of(new_game),
-        &new_game.on,
+        gifts::Rules::of(new_game),
         new_game.asking(new_game.prices.merchants),
     )?;
     reads.twins.write_moved(romfs, rewrites)?;

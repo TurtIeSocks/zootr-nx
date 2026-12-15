@@ -17,6 +17,8 @@ pub struct NewGame {
     /// Leave every check's item where it is: the CLI's `--vanilla`, and
     /// seeds from when Shuffle items was a setting.
     pub vanilla: bool,
+    /// A randomizer, not a Vanilla+ game ([`super::randomized`]).
+    pub randomized: bool,
     /// Leave each chest's item where it is, and shuffle the other checks.
     pub keep_chests: bool,
     /// Leave Saria's and Zelda's ocarinas where they are: NPC Gifts off.
@@ -330,6 +332,7 @@ impl NewGame {
             ice_traps: chosen(settings, ICE_TRAPS),
             ice_trap_names: chosen(settings, ICE_TRAP_NAMES),
             vanilla: false,
+            randomized: super::randomized(settings),
             keep_chests: !on(CHESTS),
             keep_gifts: !on(NPC_GIFTS),
             start,
@@ -582,6 +585,7 @@ mod tests {
                 chest_size: ChestSize::Vanilla,
                 chest_looks: false,
                 vanilla: false,
+                randomized: false,
                 keep_chests: true,
                 maps: MapsCompasses::Vanilla,
                 boss_keys: BossKeys::Vanilla,

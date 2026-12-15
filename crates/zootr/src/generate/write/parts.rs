@@ -269,7 +269,9 @@ impl<'a> Parts<'a> {
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
-        sheik_crater::write(romfs, builder)?;
+        if new_game.on.contains(crate::settings::SONGS) {
+            sheik_crater::write(romfs, builder)?;
+        }
         jabu_mouth::write(
             romfs,
             builder,

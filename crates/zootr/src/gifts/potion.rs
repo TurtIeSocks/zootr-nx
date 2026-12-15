@@ -1,8 +1,8 @@
 //! The potion shop's bottle tutorial gives a bottle, lets a bug out, and
 //! ends once Link catches the bug in that bottle. Until then the shopkeeper
 //! only talks about the bug. A seed that deals the check another item may
-//! leave Link no bottle to catch it with, so the tutorial ends with the gift,
-//! on every seed: with the vanilla bottle Link skips the chase too. The
+//! leave Link no bottle to catch it with, so there the tutorial ends with the
+//! gift. With the vanilla bottle it plays as the game has it. The
 //! catch also puts the bottled bug on the shelf, a shop slot of its own, so
 //! the gift does that too.
 //!
@@ -62,7 +62,7 @@ const SCOOP: &Name = field::TALK_103;
 /// The quest step the chase runs on.
 const PLAYING: &str = "Playing";
 
-/// End the tutorial with its gift, on every seed: the keeper hands it over
+/// End the tutorial with its gift: the keeper hands it over
 /// without a word about a bug, the bottled bug goes on the shelf, and the
 /// quest's last step runs after its `Playing` one.
 pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
@@ -341,7 +341,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -352,12 +352,27 @@ mod tests {
         (flow, ran)
     }
 
-    /// The gift's vanilla item, and something else a seed can deal it.
-    fn dealt_as() -> [&'static Name; 2] {
-        [
-            GIFTS.iter().find(|g| g.flow == FLOW).unwrap().item,
-            item::DEKU_NUT,
-        ]
+    /// Something a seed can deal the gift in place of its bottle.
+    const DEALT: &Name = item::DEKU_NUT;
+
+    #[test]
+    fn the_bottles_own_tutorial_is_the_games() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let flows = crate::events::Flows::shared(&romfs).unwrap();
+        let mut rewrites = flows::Rewrites::default();
+        give_all(
+            &romfs,
+            &flows,
+            &mut rewrites,
+            &HashMap::new(),
+            crate::progressive::Lines::default(),
+            crate::gifts::Rules::usual(&Default::default()),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
+        assert!(!rewrites.contains_key(&flows::rel(FLOW)));
     }
 
     #[test]
@@ -365,15 +380,12 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for gift in dealt_as() {
-            let (flow, ran) = talk(&romfs, gift);
-            let said: Vec<&str> = ran.iter().filter_map(|&e| line(&flow, e)).collect();
-            assert_eq!(
-                said,
-                [format!("EventFlowMsg/{FLOW}:{}", HANDED.get()).as_str()],
-                "{gift}"
-            );
-        }
+        let (flow, ran) = talk(&romfs, DEALT);
+        let said: Vec<&str> = ran.iter().filter_map(|&e| line(&flow, e)).collect();
+        assert_eq!(
+            said,
+            [format!("EventFlowMsg/{FLOW}:{}", HANDED.get()).as_str()]
+        );
     }
 
     #[test]
@@ -381,20 +393,18 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for gift in dealt_as() {
-            let (flow, ran) = talk(&romfs, gift);
-            let steps: Vec<&str> = ran.iter().filter_map(|&e| step(&flow, e)).collect();
-            assert_eq!(steps, ["Playing", "Complete"], "{gift}");
-            // The shelf shows before the quest ends, and its setter goes on
-            // to ending the quest: never to emptying a bottle, which is now
-            // the gift's own.
-            let shelf = setter(&flow, &ran, ON_SHELF);
-            let EventKind::Action { next, .. } = &flow.events[shelf as usize].kind else {
-                unreachable!("a setter is an action");
-            };
-            assert_eq!(*next, Some(setter(&flow, &ran, CLEARED)), "{gift}");
-            assert!(ran.contains(&setter(&flow, &ran, STARTED)), "{gift}");
-        }
+        let (flow, ran) = talk(&romfs, DEALT);
+        let steps: Vec<&str> = ran.iter().filter_map(|&e| step(&flow, e)).collect();
+        assert_eq!(steps, ["Playing", "Complete"]);
+        // The shelf shows before the quest ends, and its setter goes on
+        // to ending the quest: never to emptying a bottle, which is now
+        // the gift's own.
+        let shelf = setter(&flow, &ran, ON_SHELF);
+        let EventKind::Action { next, .. } = &flow.events[shelf as usize].kind else {
+            unreachable!("a setter is an action");
+        };
+        assert_eq!(*next, Some(setter(&flow, &ran, CLEARED)));
+        assert!(ran.contains(&setter(&flow, &ran, STARTED)));
     }
 
     #[test]
@@ -402,18 +412,16 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for gift in dealt_as() {
-            let (flow, ran) = talk(&romfs, gift);
-            let gives: Vec<u16> = ran
-                .iter()
-                .copied()
-                .filter(|&e| {
-                    matches!(&flow.events[e as usize].kind, EventKind::SubFlow { params, .. }
-                        if param(params, flag::ACTOR_NAME) == Some(gift.get()))
-                })
-                .collect();
-            assert_eq!(gives.len(), 1, "{gift}");
-        }
+        let (flow, ran) = talk(&romfs, DEALT);
+        let gives: Vec<u16> = ran
+            .iter()
+            .copied()
+            .filter(|&e| {
+                matches!(&flow.events[e as usize].kind, EventKind::SubFlow { params, .. }
+                    if param(params, flag::ACTOR_NAME) == Some(DEALT.get()))
+            })
+            .collect();
+        assert_eq!(gives.len(), 1);
     }
 
     /// The Banc file the bottle stands in.

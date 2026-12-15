@@ -447,7 +447,6 @@ mod tests {
                 MEDIGORON_SOLD.to_string(),
                 CARPET_SOLD.to_string(),
                 super::super::granny::SOLD.to_string(),
-                super::super::kokiri_shop::GIVEN.to_string(),
                 bonooru
             ]
         );

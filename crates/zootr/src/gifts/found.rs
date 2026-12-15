@@ -48,33 +48,31 @@ impl Gift {
     /// Granny's flow holds her trade too.
     fn own(&self) -> Option<&'static str> {
         (OWN.iter())
-            .find(|(flow, setting, _)| {
-                *flow == self.flow && setting.is_none_or(|s| self.setting == Some(s))
-            })
+            .find(|(flow, setting, _)| *flow == self.flow && self.setting == Some(*setting))
             .map(|(.., own)| *own)
     }
 }
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
-/// gift's flow, the setting that adds it (none: every seed), the Bool.
-const OWN: [(&Name, Option<&str>, &str); 7] = [
-    (MEDIGORON, Some(MERCHANTS), MEDIGORON_SOLD),
-    (CARPET_MERCHANT, Some(MERCHANTS), CARPET_SOLD),
-    (BEAN_SELLER, Some(BEANS_SHUFFLED), BEAN_SELLER_SOLD),
-    (granny::GRANNY, Some(MERCHANTS), granny::SOLD),
-    (flow::SAGE_OF_WATER, Some(NPC_GIFTS), zora::GIVEN),
+/// gift's flow, the setting that adds it, the Bool.
+const OWN: [(&Name, &str, &str); 7] = [
+    (MEDIGORON, MERCHANTS, MEDIGORON_SOLD),
+    (CARPET_MERCHANT, MERCHANTS, CARPET_SOLD),
+    (BEAN_SELLER, BEANS_SHUFFLED, BEAN_SELLER_SOLD),
+    (granny::GRANNY, MERCHANTS, granny::SOLD),
+    (flow::SAGE_OF_WATER, NPC_GIFTS, zora::GIVEN),
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
-        Some(TRADE_CHAIN),
+        TRADE_CHAIN,
         crate::trade_chain::TALON_GAVE,
     ),
-    (kokiri_shop::FLOW, None, kokiri_shop::GIVEN),
+    (kokiri_shop::FLOW, NPC_GIFTS, kokiri_shop::GIVEN),
 ];
 
 /// The Bools the gifts' edits set, which a new game adds to its save data.
 pub fn flags(on: &BTreeSet<String>) -> Vec<String> {
     let own = (OWN.iter())
-        .filter(|(_, setting, _)| setting.is_none_or(|s| on.contains(s)))
+        .filter(|(_, setting, _)| on.contains(*setting))
         .map(|(.., flag)| (*flag).into());
     let added = GIFTS.iter().filter(|g| g.dealt(on)).filter_map(Gift::added);
     own.chain(added).chain(pedestal::flag(on)).collect()
@@ -143,7 +141,7 @@ mod tests {
                     progressive,
                     ..Default::default()
                 },
-                &on,
+                crate::gifts::Rules::usual(&on),
                 crate::prices::Asking::vanilla(),
             )
             .unwrap();
@@ -160,7 +158,7 @@ mod tests {
             &mut rewrites,
             &HashMap::new(),
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
