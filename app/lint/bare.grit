@@ -5,6 +5,7 @@
     `useAp`,
     `useAppLog`,
     `useAttention`,
+    `useBench`,
     `useChecks`,
     `useConfig`,
     `useDev`,

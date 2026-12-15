@@ -1,0 +1,188 @@
+import { create } from "zustand";
+import { dotPath } from "zustand-dot";
+import { commands } from "@/bindings";
+import { call, message } from "@/lib/api";
+import { load as loadChecks } from "@/stores/checks";
+import { useConfig } from "@/stores/config";
+import { load as loadMap } from "@/stores/map";
+import { once } from "@/stores/once";
+import { installed, run, stepping, useSeeds } from "@/stores/seeds";
+
+/** The Dev map's bench seed, as the backend holds it, and where the view
+ * of it stands. The pins themselves are the map's and the checks' stores',
+ * which load the bench while the Dev map shows. */
+interface Bench {
+  /** The bench seed is on the map: shuffled, and the map and the checks
+   * loaded for it. */
+  ready: boolean;
+  /** The sphere the slider is at: 0 is the start. */
+  step: number;
+  /** The slider steps through the hero's checks alone. */
+  hero: boolean;
+  /** Frozen: a settings change marks it stale instead of reshuffling. */
+  hold: boolean;
+  /** The settings changed under a held bench. */
+  stale: boolean;
+  /** The seed number the bench holds, as the backend said it, so a change
+   * shows what the settings did and not what the dice did. */
+  seed: string | null;
+  /** Bumped by the backend on each shuffle, 0 before the first. */
+  version: number;
+  /** How many rounds its playthrough numbers. */
+  rounds: number;
+  /** How long the last shuffle took. */
+  millis: number;
+  /** The version of the logic on disk the bench follows, once read. */
+  logic: number | null;
+  /** A shuffle is running. */
+  shuffling: boolean;
+  /** Why the last shuffle failed. */
+  error?: string;
+}
+
+/** The bench store. Start it with {@link init}. */
+export const useBench = create<Bench>()(
+  dotPath(
+    (): Bench => ({
+      ready: false,
+      step: 0,
+      hero: false,
+      hold: false,
+      stale: false,
+      seed: null,
+      version: 0,
+      rounds: 0,
+      millis: 0,
+      logic: null,
+      shuffling: false,
+    }),
+  ),
+);
+
+/** How long a settings change waits for another before the bench follows. */
+const PAUSE_MS = 300;
+
+/** The draft settings the last shuffle began with, to tell on coming back
+ * whether they changed while the Dev map was away. */
+let shuffledWith: unknown;
+
+/** The shuffles and the install, one after another: a second shuffle
+ * finishing before the first would leave the older bench held. */
+let queue: Promise<unknown> = Promise.resolve();
+const serial = <T>(task: () => Promise<T>): Promise<T> => {
+  const next = queue.then(task, task);
+  queue = next.catch(() => {});
+  return next;
+};
+
+const settings = () => useConfig.getState().config.settings;
+
+/** Shuffles seed `seed`, or a new one, with the draft settings, then loads
+ * the map and the checks for it. The backend keeps a held seed through a
+ * shuffle, so a lock lifts for this one and goes back on. */
+async function shuffle(seed: string | null) {
+  const { hold, step } = useBench.getState();
+  useBench.setState({ shuffling: true });
+  try {
+    shuffledWith = settings();
+    if (hold) await commands.benchHold(false);
+    const info = await call(commands.benchShuffle(seed)).finally(async () => {
+      if (hold) await commands.benchHold(true);
+    });
+    useBench.setState({
+      seed: info.seed,
+      version: info.version,
+      rounds: info.rounds,
+      millis: info.millis,
+      stale: false,
+      step: Math.min(step, info.rounds),
+      error: undefined,
+    });
+    await Promise.all([loadChecks(), loadMap()]);
+  } catch (e) {
+    useBench.setState({ error: message(e) });
+  } finally {
+    useBench.setState({ shuffling: false });
+  }
+}
+
+/** Rolls a new seed. */
+export const roll = () => serial(() => shuffle(null));
+
+/** Shuffles the seed held again, with the settings and logic as they are. */
+export const redo = () => serial(() => shuffle(useBench.getState().seed));
+
+/** The pending follow, set by a change and run once it has stood still. */
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** The settings or the logic changed: the bench shuffles the seed held
+ * again once the change has stood still, or while held says it's stale. */
+function follow() {
+  clearTimeout(timer);
+  if (useBench.getState().hold) {
+    useBench.setState({ stale: true });
+    return;
+  }
+  timer = setTimeout(() => void redo(), PAUSE_MS);
+}
+
+/** Notes the version of the logic on disk. A change from the one before
+ * follows like a settings change does; the first read is the one the
+ * bench was shuffled with. */
+export function followLogic(version: number) {
+  const { logic } = useBench.getState();
+  useBench.setState({ logic: version });
+  if (logic !== null && logic !== version) follow();
+}
+
+/** Holds the bench, or lets it go: letting go takes any change that came
+ * meanwhile. */
+export async function lock(on: boolean) {
+  useBench.setState({ hold: on });
+  await commands.benchHold(on);
+  if (!on && useBench.getState().stale) await redo();
+}
+
+/** Moves the slider to step `step`. */
+export const setStep = (step: number) => useBench.setState({ step });
+
+/** Steps through every round, or through the hero's checks alone. */
+export const setHero = (hero: boolean) => useBench.setState({ hero, step: 0 });
+
+/** Generates and installs the bench seed with its settings, as Generate
+ * does, with the logic built into the app. */
+export const install = () =>
+  serial(() =>
+    run(() =>
+      stepping(
+        async (steps) => {
+          const made = await call(commands.benchInstall(steps));
+          useSeeds.setPath("modNotes", made.custom_files);
+        },
+        { total: installed() },
+      ),
+    ),
+  );
+
+/** Shuffles a first bench seed, or takes what changed while the Dev map was
+ * away, and follows the settings while it shows. */
+const started = once(async () => {
+  const { hold, version } = useBench.getState();
+  await commands.benchHold(hold);
+  const changed = version > 0 && settings() !== shuffledWith;
+  if (version === 0) await roll();
+  else if (changed && !hold) await redo();
+  else {
+    if (changed) useBench.setState({ stale: true });
+    await Promise.all([loadChecks(), loadMap()]);
+  }
+  useBench.setState({ ready: true });
+  const unsubscribe = useConfig.subscribePath("config.settings", follow);
+  return () => {
+    unsubscribe();
+    clearTimeout(timer);
+    useBench.setState({ ready: false });
+  };
+});
+
+export const { init, stop } = started;
