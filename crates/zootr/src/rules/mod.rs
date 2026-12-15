@@ -36,7 +36,7 @@ pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
 pub use lang::{Have, Need, texts};
-pub use words::{Term, Words, water_word};
+pub use words::{Words, water_word};
 pub use zootr_logic::files::{ALWAYS, NEVER};
 pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
@@ -72,6 +72,8 @@ struct Origins {
 /// Every rule file, parsed and checked.
 pub struct Book {
     abilities: BTreeMap<String, Expr>,
+    /// The ability words a player reads as they are ([`Words`]).
+    roots: BTreeSet<String>,
     checks: BTreeMap<u64, CheckEntry>,
     pub exits: Vec<ExitRule>,
     pub alternatives: Vec<PlaceRule>,

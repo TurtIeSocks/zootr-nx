@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 
-use super::super::{ALWAYS, Book, files, kinds, rooms, vocab};
+use super::super::files::{self, Ability};
+use super::super::{ALWAYS, Book, kinds, rooms, vocab};
 
 /// A field's values, each with its hover, in order.
 #[derive(Default)]
@@ -72,10 +73,10 @@ pub(super) fn needs() -> Values {
         let Some((_, text)) = built.find(|(p, _)| *p == file) else {
             continue;
         };
-        let abilities: BTreeMap<String, String> =
+        let abilities: BTreeMap<String, Ability> =
             toml::from_str(text).expect("the ability words read");
-        for (word, rule) in abilities {
-            out.push(word, rule);
+        for (word, ability) in abilities {
+            out.push(word, ability.needs);
         }
     }
     for (word, name) in vocab::ITEMS {

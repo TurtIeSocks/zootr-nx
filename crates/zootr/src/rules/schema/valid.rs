@@ -134,6 +134,23 @@ fn a_wrong_key_or_value_is_refused() {
 }
 
 #[test]
+fn an_ability_is_a_rule_or_a_table_marking_it_a_root() {
+    let abilities = validator("crates/zootr-logic/schema/abilities.json");
+    let wrong = |entry: Value| errors(&abilities, &json!({ "fake-word": entry }));
+    let rule = "jump or hover-boots";
+    for right in [json!(rule), json!({ "needs": rule, "root": true })] {
+        assert_eq!(wrong(right), Vec::<String>::new());
+    }
+    for bad in [
+        json!({ "root": true }),
+        json!({ "needs": rule, "rot": true }),
+        json!({ "needs": rule, "root": "yes" }),
+    ] {
+        assert!(!wrong(bad.clone()).is_empty(), "{bad}");
+    }
+}
+
+#[test]
 fn a_glob_matches_as_taplo_does() {
     assert!(glob("a/**/checks.toml", "a/checks.toml"));
     assert!(glob("a/**/checks.toml", "a/b/c/checks.toml"));

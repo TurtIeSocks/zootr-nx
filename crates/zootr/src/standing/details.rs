@@ -341,7 +341,7 @@ mod tests {
         let map = s.details(DC_MAP);
         assert_eq!(
             words(&map),
-            ["Enter Dodongo's Cavern", "smash or goron-bracelet"],
+            ["Enter Dodongo's Cavern", "explosives or Goron Bracelet"],
             "{map:?}"
         );
         let reach = &map.steps[0];
@@ -357,7 +357,11 @@ mod tests {
         let side = s.details(DC_LOBBY_SIDE);
         assert_eq!(
             words(&side),
-            ["Enter Dodongo's Cavern", "smash or goron-bracelet", "smash"],
+            [
+                "Enter Dodongo's Cavern",
+                "explosives or Goron Bracelet",
+                "explosives or Megaton Hammer"
+            ],
             "{side:?}"
         );
         for d in [&map, &side] {
@@ -398,7 +402,7 @@ mod tests {
         assert!(
             gs.steps
                 .iter()
-                .any(|s| !s.met && s.words.contains("goron-bracelet")),
+                .any(|s| !s.met && s.words.contains("Goron Bracelet")),
             "{gs:?}"
         );
     }
@@ -428,7 +432,7 @@ mod tests {
         s.update(&start, &[], &BTreeSet::new());
         let gs = s.details(DMT_BEAN_GS);
         assert!(
-            (gs.steps.iter()).any(|s| !s.met && s.words.contains("goron-bracelet")),
+            (gs.steps.iter()).any(|s| !s.met && s.words.contains("Goron Bracelet")),
             "bombs open the boulder: {gs:?}"
         );
         start.push(held(crate::known::item::GAUNTLET_GORON));
@@ -697,7 +701,7 @@ mod tests {
     }
 
     /// A bean's ride reads as what planting it takes, never as its soil's
-    /// word: the Colossus sand fall Skulltula's way up says `magic-beans`.
+    /// word: the Colossus sand fall Skulltula's way up says `Magic Beans`.
     #[test]
     fn a_bean_reads_as_planting_it() {
         let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
@@ -713,7 +717,7 @@ mod tests {
         }
         let gs = s.details(COLOSSUS_SANDFALL_GS);
         let words: Vec<&str> = gs.steps.iter().map(|st| st.words.as_str()).collect();
-        assert!(words.iter().any(|w| w.contains("magic-beans")), "{words:?}");
+        assert!(words.iter().any(|w| w.contains("Magic Beans")), "{words:?}");
     }
 
     /// A flag the check waits on reads as steps of its own: the way to
