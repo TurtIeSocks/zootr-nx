@@ -110,6 +110,10 @@ pub struct Area {
     pub world: Option<[f32; 2]>,
     /// Drawn from its navmesh: the game has no map art for it.
     pub plan: bool,
+    /// Whether it has floors with pictures, so the map draws it a floor at
+    /// a time ([`drawn_floors`]). One picture for both ages doesn't make a
+    /// dungeon: Outside Ganon's Castle has one and no floors.
+    pub dungeon: bool,
 }
 
 /// Every pause map picture is this size (a floor's gradient is half,
@@ -144,6 +148,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
                 label: names.area(&name),
                 frame: frame.map(|c| c.frame(PICTURE.0, PICTURE.1)),
                 plan: false,
+                dungeon: false,
                 name,
                 maps,
                 pictures,
@@ -230,6 +235,21 @@ pub struct Floor {
     /// The game's label: `B2`, `1F`.
     pub label: String,
     pub layers: Vec<String>,
+}
+
+/// The floors with pictures among `names` of each area showing one picture
+/// for both ages, by that picture, marking each area that has any a
+/// dungeon.
+pub fn drawn_floors(areas: &mut [Area], names: &[String]) -> BTreeMap<String, Vec<Floor>> {
+    let mut out = BTreeMap::new();
+    for a in areas.iter_mut().filter(|a| a.pictures[0] == a.pictures[1]) {
+        let drawn = floors(&a.pictures[0], names.iter().map(String::as_str));
+        a.dungeon = !drawn.is_empty();
+        if a.dungeon {
+            out.insert(a.pictures[0].clone(), drawn);
+        }
+    }
+    out
 }
 
 /// The floors `dungeon` has pictures for in `names`, lowest first. Each
@@ -370,6 +390,38 @@ pub fn names(dir: &Path) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An area showing one picture for both ages is a dungeon only where
+    /// that picture has floors.
+    #[test]
+    fn a_dungeon_is_an_area_with_floors() {
+        let area = |name: &str, pictures: [&str; 2]| Area {
+            name: name.into(),
+            label: name.into(),
+            maps: [Some(name.into()), Some(name.into())],
+            pictures: pictures.map(str::to_owned),
+            frame: None,
+            world: None,
+            plan: false,
+            dungeon: false,
+        };
+        let mut areas = [
+            area("FakeKeep", ["FakeKeep", "FakeKeep"]),
+            area("FakeYard", ["FakeYard_Adult_00", "FakeYard_Adult_00"]),
+            area("FakeField", ["FakeField_Child_00", "FakeField_Adult_00"]),
+        ];
+        let names = [
+            "FakeKeep_1F_Main",
+            "FakeYard_Adult_00",
+            "FakeField_Child_00",
+        ]
+        .map(str::to_owned);
+        let floors = drawn_floors(&mut areas, &names);
+        let dungeons: Vec<bool> = areas.iter().map(|a| a.dungeon).collect();
+        assert_eq!(dungeons, [true, false, false]);
+        assert_eq!(floors.keys().collect::<Vec<_>>(), ["FakeKeep"]);
+        assert_eq!(floors["FakeKeep"][0].label, "1F");
+    }
 
     #[test]
     fn floor_labels_round_trip_and_order_lowest_first() {

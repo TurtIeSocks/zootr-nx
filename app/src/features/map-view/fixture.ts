@@ -9,6 +9,7 @@ export const field = (patch: Partial<Area> = {}): Area => ({
   frame: [0, 0, 100, 72],
   world: [0.5, 0.5],
   plan: false,
+  dungeon: false,
   ...patch,
 });
 
@@ -21,6 +22,7 @@ export const keep = (): Area => ({
   frame: [0, 0, 50, 36],
   world: [0.2, 0.2],
   plan: false,
+  dungeon: true,
 });
 
 export const pin = (

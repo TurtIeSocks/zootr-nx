@@ -7,6 +7,7 @@ import {
   exitsOn,
   levelFor,
   offMap,
+  picturesOf,
   pinsOn,
   rowsOn,
   WORLD,
@@ -42,6 +43,26 @@ test("a grotto check shows where its grotto's mouth is, not where it lies", () =
   expect(pinsOn(s, level).map((p) => p.hash)).toEqual(["5"]);
   const rows = [row("5", "Fake Field", "Fake Race Chest")];
   expect(offMap(s, rows)).toEqual([]);
+});
+
+test("an area with one picture for both ages and no floors isn't a dungeon", () => {
+  const yard = field({
+    name: "FakeYard",
+    maps: ["FakeYard", "FakeYard"],
+    pictures: ["FakeYard_Adult_00", "FakeYard_Adult_00"],
+    dungeon: false,
+  });
+  const s = state({
+    areas: [yard, keep()],
+    pins: [pin("8", "FakeYard", 10, 10)],
+  });
+  expect(levelFor(s, yard, 1)).toEqual({
+    area: "FakeYard",
+    age: 1,
+    floor: null,
+  });
+  expect(picturesOf(s, levelFor(s, yard, 1))).toEqual(["FakeYard_Adult_00"]);
+  expect(pinsOn(s, levelFor(s, yard, 1)).map((p) => p.hash)).toEqual(["8"]);
 });
 
 test("an area opens at the age asked where it has that map", () => {

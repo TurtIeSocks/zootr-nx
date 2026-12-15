@@ -693,6 +693,12 @@ export type Area = {
 	world: [(number | null), (number | null)] | null,
 	/**  Drawn from its navmesh: the game has no map art for it. */
 	plan: boolean,
+	/**
+	 *  Whether it has floors with pictures, so the map draws it a floor at
+	 *  a time ([`drawn_floors`]). One picture for both ages doesn't make a
+	 *  dungeon: Outside Ganon's Castle has one and no floors.
+	 */
+	dungeon: boolean,
 };
 
 /**

@@ -53,7 +53,7 @@ fn shows(drawn: &Drawn, area: &Area, age: usize, pin: &Pin) -> bool {
     if area.maps[age].as_deref() != Some(pin.map.as_str()) {
         return false;
     }
-    if area.pictures[0] == area.pictures[1] {
+    if area.dungeon {
         return (drawn.floors.get(&area.pictures[0]))
             .is_some_and(|f| f.iter().any(|f| Some(&f.label) == pin.floor.as_ref()));
     }
@@ -80,7 +80,7 @@ fn hidden(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> O
         return None;
     }
     let why: Vec<String> = (listing.iter())
-        .map(|a| match (a.pictures[0] == a.pictures[1], a.frame) {
+        .map(|a| match (a.dungeon, a.frame) {
             (true, _) => match floors.get(&a.pictures[0]) {
                 None => format!("{}: no floor pictures", a.name),
                 Some(drawn) => format!(
@@ -142,14 +142,7 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
     let mut areas = art::areas(romfs, game)?;
     areas.extend(sketch::areas(romfs, game)?);
     let names = art::names(&with_plans::baked(romfs, game)?)?;
-    let floors: BTreeMap<String, Vec<Floor>> = (areas.iter())
-        .filter(|a| a.pictures[0] == a.pictures[1])
-        .map(|a| {
-            let drawn = art::floors(&a.pictures[0], names.iter().map(String::as_str));
-            (a.pictures[0].clone(), drawn)
-        })
-        .filter(|(_, f)| !f.is_empty())
-        .collect();
+    let floors = art::drawn_floors(&mut areas, &names);
     let mouths: HashMap<String, [f32; 3]> = (crate::map::grottos::grottos()?.pins.iter())
         .map(|g| (g.id.clone(), g.at))
         .collect();
@@ -228,6 +221,7 @@ mod tests {
             frame,
             world: None,
             plan: false,
+            dungeon: false,
         }
     }
 
@@ -240,11 +234,21 @@ mod tests {
                 ["FakeMeadow_Child_00", "FakeMeadow_Adult_00"],
                 Some([0.0, 0.0, 100.0, 100.0]),
             ),
+            Area {
+                dungeon: true,
+                ..area(
+                    "FakeCave",
+                    ["FakeCave", "FakeCave"],
+                    ["FakeCave", "FakeCave"],
+                    None,
+                )
+            },
+            // One picture for both ages and no floors: drawn in its frame.
             area(
-                "FakeCave",
-                ["FakeCave", "FakeCave"],
-                ["FakeCave", "FakeCave"],
-                None,
+                "FakeYard",
+                ["FakeYard", "FakeYard"],
+                ["FakeYard_Adult_00", "FakeYard_Adult_00"],
+                Some([0.0, 0.0, 100.0, 100.0]),
             ),
         ];
         let floors = BTreeMap::from([(
@@ -267,6 +271,7 @@ mod tests {
             pin(5, "FakeShed", [0.0; 3], None),
             twin,
             dug,
+            pin(10, "FakeYard", [50.0, 0.0, 50.0], None),
         ];
         let drawn = Drawn {
             floors: &floors,
@@ -296,5 +301,6 @@ mod tests {
         assert_eq!(why(7), None, "on pin 6, which shows");
         assert_eq!(why(8), Some(Why::NoPose));
         assert_eq!(why(9), None, "a grotto's pin shows at its mouth");
+        assert_eq!(why(10), None, "an area with no floors isn't a dungeon");
     }
 }

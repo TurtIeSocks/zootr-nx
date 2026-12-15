@@ -23,8 +23,9 @@ export const WORLD: Level = { area: null, age: 0, floor: null };
 /** The world map picture's size, which its spots are fractions of. */
 export const WORLD_SIZE = [4608, 3360] as const;
 
-/** A dungeon shows the same map for both ages, and has floors. */
-export const isDungeon = (a: Area) => a.pictures[0] === a.pictures[1];
+/** A dungeon has floors, each its own picture, and shows the same map for
+ * both ages. One picture for both ages alone doesn't make one. */
+export const isDungeon = (a: Area) => a.dungeon;
 
 /** `[left, top, width, depth]`: a picture's ground, in m, or the world
  * picture's pixels. */

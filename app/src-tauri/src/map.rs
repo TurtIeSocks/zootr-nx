@@ -200,16 +200,7 @@ impl Dump {
         let names = art::names(&app.state::<Pictures>().folder()?)?;
         let mut areas = art::areas(&romfs, game)?;
         areas.extend(sketch::areas(&romfs, game)?);
-        let floors = (areas.iter())
-            .filter(|a| a.pictures[0] == a.pictures[1])
-            .map(|a| {
-                (
-                    a.pictures[0].clone(),
-                    art::floors(&a.pictures[0], names.iter().map(String::as_str)),
-                )
-            })
-            .filter(|(_, f)| !f.is_empty())
-            .collect();
+        let floors = art::drawn_floors(&mut areas, &names);
         let heights = with_plans::floors(&romfs, game)?;
         let regions = Regions::all(&romfs)?;
         let links = zootr::map::links::links(&romfs, &heights, &regions)?;
