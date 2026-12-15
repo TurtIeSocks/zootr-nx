@@ -88,11 +88,20 @@ pub struct FrontDoor {
 /// where its giver does. A check in a [`LEFT_OUT`] map pins at each way
 /// in. A dungeon check takes its floor from its name, else from its height
 /// on the `floors` the caller already read. A check in a grotto names it.
+/// A check in a room past its picture's edge pins where derive's walk
+/// from it came onto the picture ([`super::past`]).
 pub fn pins_on(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
     spots: &[Spot],
 ) -> Result<Vec<Pin>> {
+    let mut pins = posed(romfs, floors, spots)?;
+    super::past::moved(&mut pins, super::past::past()?);
+    Ok(pins)
+}
+
+/// [`pins_on`], each check where it stands: none walked onto its picture.
+pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) -> Result<Vec<Pin>> {
     let mut stand_ins = super::givers::givers(romfs)?;
     let silver = crate::silver::spots(romfs)?;
     for &(_, rupee, copy) in &silver {

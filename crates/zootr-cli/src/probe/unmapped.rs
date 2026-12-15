@@ -230,43 +230,17 @@ mod tests {
     use super::*;
     use crate::known::map;
 
-    /// The checks still off the map: each stands in a room past its area
-    /// picture's edge, which no way out the map reads (its links, its
-    /// dungeons' doors) leads into, so there's no door to draw it at yet.
-    const PAST_THE_PICTURE: [&str; 10] = [
-        "DMT Great Fairy Reward",
-        "HC Courtyard Crate 1",
-        "HC Courtyard Crate 2",
-        "HC Song from Impa",
-        "HC Zeldas Letter",
-        "Market Gift from Rauru",
-        "Market Sheik at Temple",
-        "Market ToT Master Sword",
-        "Market Treasure Chest Game Reward",
-        "ZF Great Fairy Reward",
-    ];
-
-    /// Every check any settings deal shows on some level of the map, but
-    /// those past the picture's edge.
+    /// Every check any settings deal shows on some level of the map.
     #[test]
     fn every_check_is_on_the_map() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let dumped = Dumped::read(&romfs, Path::new(crate::game::DEV_DUMP)).unwrap();
-        let off = dumped.off();
-        let named = |n: &str| PAST_THE_PICTURE.contains(&n);
-        let more: Vec<String> = (off.iter())
-            .filter(|(c, _)| !named(c.name()))
+        let off: Vec<String> = (dumped.off().iter())
             .map(|(c, why)| format!("{} ({}: {})", c.name(), why.reason(), why.detail()))
             .collect();
-        let back: Vec<&str> = (PAST_THE_PICTURE.iter().copied())
-            .filter(|n| !off.iter().any(|(c, _)| c.name() == *n))
-            .collect();
-        assert!(
-            more.is_empty() && back.is_empty(),
-            "off the map: {more:#?}\nback on it, so out of the list: {back:?}"
-        );
+        assert!(off.is_empty(), "off the map: {off:#?}");
     }
 
     /// Outside Ganon's Castle draws as an area, not a dungeon, with its

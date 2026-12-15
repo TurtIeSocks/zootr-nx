@@ -7,5 +7,6 @@ pub mod givers;
 pub mod grottos;
 pub mod links;
 pub mod nearby;
+pub mod past;
 pub mod pins;
 pub mod regions;
