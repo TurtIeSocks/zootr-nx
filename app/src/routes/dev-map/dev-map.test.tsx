@@ -15,6 +15,8 @@ const benchShuffle = vi.hoisted(() => vi.fn());
 const benchHold = vi.hoisted(() => vi.fn());
 const benchInstall = vi.hoisted(() => vi.fn());
 const checksState = vi.hoisted(() => vi.fn());
+const benchOpened = vi.hoisted(() => vi.fn());
+const benchOpenedRound = vi.hoisted(() => vi.fn());
 const mapState = vi.hoisted(() => vi.fn());
 const logic = vi.hoisted(() => ({ version: 1 }));
 
@@ -30,6 +32,8 @@ vi.mock("@/bindings", () => ({
     benchInstall,
     mapState,
     checksState,
+    benchOpened,
+    benchOpenedRound,
     devLogic: () =>
       Promise.resolve({
         status: "ok",
@@ -131,6 +135,9 @@ afterEach(() => {
     seed: null,
     version: 0,
     logic: null,
+    everything: false,
+    chain: [],
+    round: [],
   });
 });
 
@@ -258,4 +265,141 @@ test("the world map's area badges count what's left at the step", async () => {
   expect(left()).toBe("3");
   fireEvent.click(screen.getByRole("button", { name: "Next sphere" }));
   expect(left()).toBe("2");
+});
+
+/** The Hookshot in Kakariko opens the Longshot in the keep, which opens a
+ * check back in the field: a chain that crosses maps and comes back. */
+const hookshot = row("1", "Kakariko Village", "Dampe's race", {
+  status: "in_logic",
+});
+const longshot = row("2", "Water Temple", "Boss chest", {
+  status: "in_logic",
+});
+const reward = row("3", "Kakariko Village", "Reward", { status: "in_logic" });
+const chained = [hookshot, longshot, reward].map((r, i) => ({
+  ...r,
+  spot: {
+    ...r.spot,
+    round: i + 1,
+    item_name: ["Hookshot", "Longshot", "Fake Prize"][i],
+  },
+}));
+
+const opens = (check: string, by: string | "Start") => ({
+  check,
+  by: [[by === "Start" ? "Start" : { Check: by }, "All"]],
+});
+const chains: Record<string, unknown[]> = {
+  "1": [opens("1", "Start")],
+  "2": [opens("2", "1"), opens("1", "Start")],
+  "3": [opens("3", "2"), opens("2", "1"), opens("1", "Start")],
+};
+
+/** The tab with the three checks, the middle one in the keep, on the field. */
+async function openChained() {
+  mapState.mockImplementation((_: SeedSource) =>
+    ok(
+      state({
+        id: null,
+        pins: [
+          markAt("1", "FakeField_Child", 10, 10),
+          markAt("2", "FakeKeep", 5, 5, "1F"),
+          markAt("3", "FakeField_Child", 60, 30),
+        ],
+      }),
+    ),
+  );
+  checksState.mockImplementation((_: SeedSource) =>
+    ok({
+      id: null,
+      rows: chained,
+      doors: [],
+      start: [],
+      stones: [],
+      elsewhere: [],
+      unreached: [[], []],
+    }),
+  );
+  benchShuffle.mockImplementation((seed: string | null) =>
+    ok({ version: 1, seed: seed ?? "777", rounds: 3, millis: 1 }),
+  );
+  benchOpened.mockImplementation((hash: string) => ok(chains[hash] ?? []));
+  benchOpenedRound.mockImplementation((round: number) =>
+    ok(round === 1 ? [] : [chains[String(round)]?.[0]]),
+  );
+  await open();
+}
+
+const arrows = () => document.querySelectorAll("[data-arrow]").length;
+const badge = (name: string) =>
+  screen.queryByRole("button", { name: `Chain goes on in ${name}` });
+
+test("a Longshot check shows its Hookshot parent across maps, in the keep and back", async () => {
+  await openChained();
+  expect(arrows()).toBe(0);
+  fireEvent.click(pin("Reward, unknown"));
+  // In the field: the Longshot's check is in the keep, so both arrows that
+  // reach it stop at the edge, at one badge naming the keep.
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Chain goes on in Fake Keep 1F",
+    }),
+  );
+  await screen.findByRole("img", { name: "Map of Fake Keep" });
+  // The chain is kept: in the keep, the Longshot check's two arrows go back
+  // to the field.
+  expect(arrows()).toBe(2);
+  expect(badge("Fake Field")).toBeTruthy();
+  expect(badge("Fake Keep 1F")).toBeNull();
+  fireEvent.click(badge("Fake Field") as HTMLElement);
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  expect(badge("Fake Keep 1F")).toBeTruthy();
+});
+
+test("on the world map, the chain's arrows join the areas", async () => {
+  await openChained();
+  fireEvent.click(pin("Reward, unknown"));
+  await screen.findByRole("button", { name: "Chain goes on in Fake Keep 1F" });
+  fireEvent.click(screen.getByRole("button", { name: /^Back to/ }));
+  await screen.findByRole("img", { name: "World map" });
+  // The field to the keep and the keep to the field, each once.
+  await waitFor(() => expect(arrows()).toBe(2));
+});
+
+test("the picked check's card lists the chain as text, the first check to this one", async () => {
+  await openChained();
+  fireEvent.click(pin("Reward, unknown"));
+  expect(
+    await screen.findByText(
+      "Hookshot (Kakariko Village, Dampe's race) → Longshot (Water Temple, Boss chest) → this",
+    ),
+  ).toBeTruthy();
+});
+
+test("Everything draws what opened the round the slider lights next, a step at a time", async () => {
+  await openChained();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }));
+  await waitFor(() => expect(benchOpenedRound).toHaveBeenLastCalledWith(1));
+  // Round 1 opens from the start: no arrow, and no chain is picked.
+  expect(arrows()).toBe(0);
+  expect(benchOpened).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Next sphere" }));
+  await waitFor(() => expect(benchOpenedRound).toHaveBeenLastCalledWith(2));
+  // Round 2's Longshot check is in the keep: the Hookshot's arrow leaves.
+  expect(
+    await screen.findByRole("button", {
+      name: "Chain goes on in Fake Keep 1F",
+    }),
+  ).toBeTruthy();
+  expect(arrows()).toBe(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Next sphere" }));
+  await waitFor(() => expect(benchOpenedRound).toHaveBeenLastCalledWith(3));
+  // Round 3's check opens from the keep: one arrow still, the step's own.
+  await waitFor(() => expect(arrows()).toBe(1));
+  expect(benchOpenedRound).toHaveBeenCalledTimes(3);
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "Everything" }));
+  await waitFor(() => expect(arrows()).toBe(0));
 });

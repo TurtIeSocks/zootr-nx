@@ -3,7 +3,7 @@ import { PlayButton } from "@/routes/dev-map/play-button";
 import { SphereSlider } from "@/routes/dev-map/sphere-slider";
 import { StepButton } from "@/routes/dev-map/step-button";
 import { useLastStep } from "@/routes/dev-map/use-last-step";
-import { setHero, useBench } from "@/stores/bench";
+import { setEverything, setHero, useBench } from "@/stores/bench";
 
 /** The slider under the map, with its step and play buttons, and the switch
  * to walk the hero's checks alone. */
@@ -16,6 +16,7 @@ export function SphereBar() {
       <SphereSlider />
       <StepLabel />
       <HeroOnly />
+      <Everything />
     </div>
   );
 }
@@ -39,4 +40,18 @@ function HeroOnly() {
   const hero = useBench((s) => s.hero);
 
   return <CheckboxField label="Hero only" checked={hero} onChange={setHero} />;
+}
+
+/** Draws every arrow of the round the slider lights next, not the picked
+ * check's chain. It subscribes to the switch. */
+function Everything() {
+  const everything = useBench((s) => s.everything);
+
+  return (
+    <CheckboxField
+      label="Everything"
+      checked={everything}
+      onChange={setEverything}
+    />
+  );
 }

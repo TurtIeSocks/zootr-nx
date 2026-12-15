@@ -5,6 +5,7 @@ import {
   arrowsOf,
   chainText,
   edgePoint,
+  groupEdges,
   joinAreas,
   levelLabel,
   reachOn,
@@ -108,11 +109,25 @@ test("on the world map, arrows join the areas, each pair and need once", () => {
   ]);
 });
 
+test("edges that go on in one level are grouped, in the order they come", () => {
+  const s = state();
+  const { edges } = reachOn(s, levelFor(s, field(), 0), [
+    ...arrowsOf(chain, null),
+    { from: "2", to: "4", glow: "all" },
+  ]);
+  const groups = groupEdges(edges);
+  expect(groups.map((g) => [g.at.area, g.edges.length])).toEqual([
+    ["FakeKeep", 3],
+  ]);
+});
+
 test("an edge is the nearest side of the frame", () => {
   expect(edgePoint([0, 0, 100, 72], [10, 40])).toEqual([0, 40]);
   expect(edgePoint([0, 0, 100, 72], [60, 5])).toEqual([60, 0]);
   expect(edgePoint([0, 0, 100, 72], [95, 30])).toEqual([100, 30]);
   expect(edgePoint([0, 0, 100, 72], [50, 70])).toEqual([50, 72]);
+  expect(edgePoint([0, 0, 100, 72], [10, 40], 3)).toEqual([3, 40]);
+  expect(edgePoint([0, 0, 100, 72], [50, 70], 3)).toEqual([50, 69]);
 });
 
 test("the chain reads as text from the first check to this one, a line for each opener", () => {

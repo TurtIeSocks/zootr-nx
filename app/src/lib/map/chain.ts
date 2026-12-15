@@ -51,7 +51,21 @@ export const arrowsOf = (opened: OpenedBy[], focus: string | null): Arrow[] =>
 /** The pin that speaks for check `hash`: its own, or the one it shares a
  * spot with. */
 const pinOf = (state: MapState, hash: string): Pin | undefined =>
-  state.pins.find((p) => p.hash === hash || p.also?.includes(hash));
+  pinsByHash(state).get(hash);
+
+/** Each map's pins by the hash of every check they speak for, once made. */
+const indexed = new WeakMap<MapState, Map<string, Pin>>();
+
+function pinsByHash(state: MapState): Map<string, Pin> {
+  const had = indexed.get(state);
+  if (had) return had;
+  const by = new Map<string, Pin>();
+  for (const p of state.pins) {
+    for (const h of [...(p.also ?? []), p.hash]) by.set(h, p);
+  }
+  indexed.set(state, by);
+  return by;
+}
 
 /** An arrow with both ends on the level. */
 export interface Drawn {
@@ -99,6 +113,18 @@ export function reachOn(
   return { drawn, edges };
 }
 
+/** The edges that go on in one level, grouped, in the order they first
+ * come: one badge names it for all of them. */
+export function groupEdges(edges: Edge[]): { at: Level; edges: Edge[] }[] {
+  const groups: { at: Level; edges: Edge[] }[] = [];
+  for (const edge of edges) {
+    const group = groups.find((g) => sameLevel(g.at, edge.at));
+    if (group) group.edges.push(edge);
+    else groups.push({ at: edge.at, edges: [edge] });
+  }
+  return groups;
+}
+
 /** Two areas, one's check opening the other's. */
 export interface Join {
   from: Area;
@@ -137,23 +163,21 @@ export function joinAreas(
   return joins;
 }
 
-/** The point on `frame`'s nearest side to `[x, z]`. */
+/** The point on `frame`'s nearest side to `[x, z]`, `inset` inside it. */
 export function edgePoint(
   [left, top, w, d]: Box,
   [x, z]: readonly [number, number],
+  inset = 0,
 ): [number, number] {
-  const [cx, cz] = [
-    Math.min(Math.max(x, left), left + w),
-    Math.min(Math.max(z, top), top + d),
+  const cx = Math.min(Math.max(x, left), left + w);
+  const cz = Math.min(Math.max(z, top), top + d);
+  const sides: { gap: number; at: [number, number] }[] = [
+    { gap: cx - left, at: [left + inset, cz] },
+    { gap: left + w - cx, at: [left + w - inset, cz] },
+    { gap: cz - top, at: [cx, top + inset] },
+    { gap: top + d - cz, at: [cx, top + d - inset] },
   ];
-  const sides = [
-    { gap: cx - left, at: [left, cz] },
-    { gap: left + w - cx, at: [left + w, cz] },
-    { gap: cz - top, at: [cx, top] },
-    { gap: top + d - cz, at: [cx, top + d] },
-  ] as const;
-  const nearest = sides.reduce((a, b) => (b.gap < a.gap ? b : a));
-  return [nearest.at[0], nearest.at[1]];
+  return sides.reduce((a, b) => (b.gap < a.gap ? b : a)).at;
 }
 
 /** What a level is called on a badge: its area, with its floor in a
