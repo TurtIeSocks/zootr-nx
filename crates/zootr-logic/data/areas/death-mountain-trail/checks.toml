@@ -9,7 +9,8 @@ hash = 10198943489153675532
 name = "DMT Great Fairy Reward" # guess: this fairy gives Dins Fire in the remake
 place = "death-mountain-trail-child"
 era = "child"
-needs = "explosives and zeldas-lullaby"
+# The wall before her is the drawn link into her fountain (`smash`).
+needs = "zeldas-lullaby"
 region = "death-mountain-trail-great-fairy"
 
 # Biggoron's sword, for the Claim Check, at the summit.

@@ -12,7 +12,8 @@ name = "HC Great Fairy Reward"
 place = "hyrule-castle"
 era = "child"
 region = "hyrule-castle-great-fairy"
-needs = "explosives and zeldas-lullaby"
+# The wall before her is the drawn link into her fountain (`smash`).
+needs = "zeldas-lullaby"
 
 # Songs, dealt only with the setting on. Each is where its vanilla source
 # is and needs what it does, since the scene that teaches it starts the
