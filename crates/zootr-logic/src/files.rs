@@ -21,6 +21,47 @@ pub fn always() -> Expr {
     Expr::Word(ALWAYS.into())
 }
 
+/// An ability word in `abilities.toml`: its rule alone, or a table that
+/// marks it a root.
+#[derive(Deserialize, JsonSchema)]
+#[serde(from = "AbilityEntry")]
+pub struct Ability {
+    pub needs: String,
+    /// Whether a player reads the word itself. A word that isn't a root
+    /// reads as the item its rule names, else as its rule.
+    pub root: bool,
+}
+
+/// An [`Ability`] as written.
+#[derive(Deserialize, JsonSchema)]
+#[serde(
+    untagged,
+    expecting = "expected a rule, or `{ needs = \"a rule\", root = true }`"
+)]
+enum AbilityEntry {
+    Rule(String),
+    Table(AbilityTable),
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct AbilityTable {
+    needs: String,
+    /// Whether a player reads the word itself, not what its rule names.
+    #[serde(default)]
+    root: bool,
+}
+
+impl From<AbilityEntry> for Ability {
+    fn from(entry: AbilityEntry) -> Self {
+        let (needs, root) = match entry {
+            AbilityEntry::Rule(needs) => (needs, false),
+            AbilityEntry::Table(t) => (t.needs, t.root),
+        };
+        Self { needs, root }
+    }
+}
+
 /// Any rule file but `abilities.toml`.
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

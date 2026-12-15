@@ -16,7 +16,7 @@ use schemars::generate::{SchemaGenerator, SchemaSettings};
 use serde_json::{Map, Value, json};
 
 use super::Book;
-use super::files::RuleFile;
+use super::files::{Ability, RuleFile};
 use super::halves::HAND_TABLES;
 use super::kinds::KindFile;
 use super::rooms::key_rules::KeyFile;
@@ -316,9 +316,9 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
     let files = "`non-checks.toml`".into();
     out.push(("non-checks", s, "The holders that are no check", files));
 
-    let mut s = root::<std::collections::BTreeMap<String, String>>();
-    let one = json!({ "anyOf": [words, { "type": "string" }] });
-    s["additionalProperties"] = one;
+    let mut s = root::<std::collections::BTreeMap<String, Ability>>();
+    needs(&mut s, &words, &[]);
+    s["definitions"]["Ability"]["anyOf"][0] = json!({ "$ref": "#/definitions/needs" });
     out.push((
         "abilities",
         s,

@@ -12,6 +12,7 @@ use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
 use crate::known::{Name, actor};
 use crate::pickups::{CRATES, GRASS, POTS, ROCKS};
+use crate::rules::files::Ability;
 use crate::rules::{ALWAYS, quote};
 
 /// The derived ability words, by their path under the data root.
@@ -235,7 +236,8 @@ fn ors(rule: &str) -> Vec<String> {
 pub fn abilities() -> &'static BTreeMap<String, String> {
     static ALL: std::sync::LazyLock<BTreeMap<String, String>> = std::sync::LazyLock::new(|| {
         let text = crate::rules::data::built_in(crate::rules::files::ABILITIES);
-        toml::from_str(text).expect("the ability words read")
+        let all: BTreeMap<String, Ability> = toml::from_str(text).expect("the ability words read");
+        all.into_iter().map(|(w, a)| (w, a.needs)).collect()
     });
     &ALL
 }

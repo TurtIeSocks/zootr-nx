@@ -16,7 +16,7 @@ use crate::settings;
 use crate::world::Era;
 
 pub use zootr_logic::files::{
-    ExitRule, PlaceRule, RegionRule, RideRule, RuleFile, SourceRule, always,
+    Ability, ExitRule, PlaceRule, RegionRule, RideRule, RuleFile, SourceRule, always,
 };
 
 pub(crate) const ABILITIES: &str = "player/abilities.toml";
@@ -123,6 +123,7 @@ impl Book {
     pub(super) fn from_parts(files: &[(&str, &str)], room_files: &[(&str, &str)]) -> Result<Self> {
         let mut book = Book {
             abilities: BTreeMap::new(),
+            roots: BTreeSet::new(),
             checks: BTreeMap::new(),
             exits: Vec::new(),
             alternatives: Vec::new(),
@@ -236,15 +237,19 @@ impl Book {
             Ok(expr)
         };
         if name == ABILITIES || name == crate::damage::breaks::FILE {
-            let table: BTreeMap<String, Spanned<String>> = toml::from_str(text)?;
+            let table: BTreeMap<String, Spanned<Ability>> = toml::from_str(text)?;
             for (word, spanned) in table {
-                let (needs, origin) = lines.take(spanned);
+                let (Ability { needs, root }, origin) = lines.take(spanned);
                 ensure!(
                     !self.abilities.contains_key(&word),
                     "{origin}: `{word}` is already an ability word: a name is \
                      derived or written by hand, not both"
                 );
                 self.abilities.insert(word.clone(), need(&needs, &origin)?);
+                // A derived word names what it gets past, so it's a root.
+                if root || name == crate::damage::breaks::FILE {
+                    self.roots.insert(word.clone());
+                }
                 self.origins.abilities.insert(word, origin);
             }
             return Ok(());

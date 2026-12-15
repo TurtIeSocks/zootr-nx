@@ -2,23 +2,27 @@
 # Each one is a rule over item actors, `child` or `adult`, `setting:<id>`,
 # `flag:<name>`, `always` and other abilities.
 #
+# A word is its rule alone, or `{ needs = "...", root = true }`. A root
+# reads to the player as itself (`hover-jump`). Any other word that names
+# an `item:` reads as the item, and one that doesn't reads as its rule.
+#
 # Era limits follow the original game until a playtest says otherwise.
 # An item with a Both Ages toggle reads it beside its age: the toggle opens
 # the item to the other Link, and logic follows.
 
 # Ship's `CanUseSword` for adult. The Giant's Knife breaks, so it's out.
-adult-sword = "master-sword or biggorons-sword"
+adult-sword = { needs = "master-sword or biggorons-sword", root = true }
 
 biggorons-sword = "(adult or setting:both-ages-biggoron-sword) and item:biggorons-sword"
 
-blue-fire = "adult and bottle"
+blue-fire = { needs = "adult and bottle", root = true }
 
 # A Deku Scrub that fights (not a Business Scrub) is beaten in two hits,
 # then a talk. Only a ranged hit, the hammer, Din's Fire, a bomb or its
 # own nut sent back off a shield lifts it out of the ground. Once it runs,
 # any weapon stops it (playtest 2026-11-22, the maintainer). The derived
 # `kill-scrub-deku` counts every melee hit, which can't reach it.
-beat-deku-scrub = "projectile or hammer or fire or bombs or (shield and melee)"
+beat-deku-scrub = { needs = "projectile or hammer or fire or bombs or (shield and melee)", root = true }
 
 bolero-of-fire = "ocarina and item:bolero-of-fire"
 
@@ -45,13 +49,13 @@ courtyard = "setting:met-zelda or item:cucco"
 
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
-crater-gap = "goron-tunic and (hookshot or hover-boots)"
+crater-gap = { needs = "goron-tunic and (hookshot or hover-boots)", root = true }
 
 # Every weapon and magic attack that does damage: blades and sticks,
 # blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
 # What a hit switch takes, and an enemy whose damage table zeroes none of
 # them.
-damage = "melee or smash or projectile or fire"
+damage = { needs = "melee or smash or projectile or fire", root = true }
 
 # The Deku Tree lobby's 3F, up the ivy by the Map chest past its three
 # Skullwalltulas, the highest 8.1 m over the ivy's foot: killed from
@@ -59,7 +63,7 @@ damage = "melee or smash or projectile or fire"
 # Fire's field (5.95 m) falls short of the highest, so this names what
 # reaches, not `kill-skullwalltula-far` (#1421). A fall from 3F breaks
 # the web over the basement, so the basement's drop reads it too.
-deku-tree-3f = "setting:trick-deku-3f-no-range or projectile or longshot or hammer"
+deku-tree-3f = { needs = "setting:trick-deku-3f-no-range or projectile or longshot or hammer", root = true }
 
 deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
@@ -69,31 +73,31 @@ dins-fire = "magic and item:dins-fire"
 dive = "swim or iron-boots"
 
 # Epona, won from Ingo in a race he asks 20 rupees to ride first.
-epona = "eponas-song and wallet"
+epona = { needs = "eponas-song and wallet", root = true }
 
 eponas-song = "ocarina and item:eponas-song"
-explosives = "bombs or bombchus"
+explosives = { needs = "bombs or bombchus", root = true }
 
 # A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
 # Boomerang.
-far-switch = "explosives or projectile"
+far-switch = { needs = "explosives or projectile", root = true }
 
 # A tool that pulls an item to Link from afar.
 fetch = "boomerang or hookshot"
 
-fire = "dins-fire or fire-arrows"
+fire = { needs = "dins-fire or fire-arrows", root = true }
 
 fire-arrows = "magic and bow and item:fire-arrows"
 
 # A Flare Dancer: its fire comes off to the Hookshot, a bomb or a hammer
 # blow, then its core is hit. Ship's CanKillEnemy(RE_FLARE_DANCER).
-flare-dancer = "hammer or hookshot or (explosives and (melee or shoot or boomerang))"
+flare-dancer = { needs = "hammer or hookshot or (explosives and (melee or shoot or boomerang))", root = true }
 
 # Getting to the fortress side, for a source that needs a trip there: over
 # the bridge, or the back way, Requiem to the Colossus, the Wasteland with
 # the Lens, and the Hover Boots over the quicksand into the fortress. A
 # check there stands in the valley's fortress side region instead.
-fortress-side = "valley-crossing or (adult and requiem-of-spirit and lens and hover-boots)"
+fortress-side = { needs = "valley-crossing or (adult and requiem-of-spirit and lens and hover-boots)", root = true }
 
 gold-gauntlets = "adult and item:golden-gauntlets"
 
@@ -104,7 +108,7 @@ hookshot = "(adult or setting:both-ages-hookshot) and item:hookshot"
 hover-boots = "(adult or setting:both-ages-hover-boots) and item:hover-boots"
 
 # A small gap that can be jumped or hovered
-hover-jump = "jump or hover-boots"
+hover-jump = { needs = "jump or hover-boots", root = true }
 
 # Either age holds it up: child Link sends a scrub's nut back off it in
 # the remake (playtest 2026-12-09, the maintainer).
@@ -133,63 +137,63 @@ kakariko-gate-open = "setting:kakariko-gate or item:zeldas-letter"
 # attack.
 # Anubis falls to fire alone (played by the maintainer, 2026-12-06): its
 # damage table also passes a lit Deku Stick, so derive writes it no word.
-kill-anubis = "fire"
+kill-anubis = { needs = "fire", root = true }
 
 # Barinade: the Boomerang cuts its tentacles and stuns it, a blade hits.
-kill-barinade = "boomerang and melee"
+kill-barinade = { needs = "boomerang and melee", root = true }
 
 # Big Octo: the Boomerang stops it, a blade hits the weak spot on its back.
-kill-big-octo = "boomerang and melee"
+kill-big-octo = { needs = "boomerang and melee", root = true }
 
 # Bongo Bongo: arrows or the Hookshot stun its hands and its eye, seen
 # with the Lens, then a sword (playtest 2026-12-09, the maintainer).
-kill-bongo-bongo = "(bow or hookshot) and lens and adult-sword"
+kill-bongo-bongo = { needs = "(bow or hookshot) and lens and adult-sword", root = true }
 
 # Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
 # Sword, and the Master Sword ends it.
-kill-ganon = "light-arrows and master-sword and (hammer or biggorons-sword)"
+kill-ganon = { needs = "light-arrows and master-sword and (hammer or biggorons-sword)", root = true }
 
 # Ganondorf: the Master Sword bats his energy back, a Light Arrow drops
 # him, the sword hits.
-kill-ganondorf = "magic and bow and item:light-arrows and master-sword"
+kill-ganondorf = { needs = "light-arrows and master-sword", root = true }
 
 # Queen Gohma: the Slingshot, the Bow or a Deku Nut stuns her, a blade or
 # a stick hits. The Boomerang does nothing to her.
-kill-gohma = "melee and (nuts or shoot)"
+kill-gohma = { needs = "melee and (nuts or shoot)", root = true }
 
 # King Dodongo: a bomb, or a carried bomb flower, swallowed as he inhales,
 # then a blade or the hammer.
-kill-king-dodongo = "(bombs or goron-bracelet) and (melee or hammer)"
+kill-king-dodongo = { needs = "(bombs or goron-bracelet) and (melee or hammer)", root = true }
 
 # Koume and Kotake: each is hurt only by the other's beam, turned back with
 # the Mirror Shield. Their tables also take a bottle, which stays out until
 # play shows it works (the maintainer, 2026-12-06).
-kill-koume-kotake = "mirror-shield"
+kill-koume-kotake = { needs = "mirror-shield", root = true }
 
 # Meg: an arrow finds the real one among her copies, a sword follows.
-kill-meg = "bow and adult-sword"
+kill-meg = { needs = "bow and adult-sword", root = true }
 
 # Morpha: the Longshot pulls its nucleus out of the water, a sword or the
 # Hammer hits (playtest 2026-12-09, the maintainer).
-kill-morpha = "longshot and (adult-sword or hammer)"
+kill-morpha = { needs = "longshot and (adult-sword or hammer)", root = true }
 
 # Nabooru's Iron Knuckle: a sword between its swings, or explosives.
-kill-nabooru = "adult-sword or explosives"
+kill-nabooru = { needs = "adult-sword or explosives", root = true }
 
 # Phantom Ganon: arrows at the real rider, then a sword bats his energy
 # back and hits him.
-kill-phantom-ganon = "bow and adult-sword"
+kill-phantom-ganon = { needs = "bow and adult-sword", root = true }
 
 # Twinrova: the Mirror Shield stores three blasts and fires them back, a
 # sword hits.
-kill-twinrova = "mirror-shield and adult-sword"
+kill-twinrova = { needs = "mirror-shield and adult-sword", root = true }
 
 # Volvagia: the Megaton Hammer on its head as it surfaces.
-kill-volvagia = "hammer"
+kill-volvagia = { needs = "hammer", root = true }
 
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
 # gives the slingshot seed 0, and a bomb's blast falls short of them.
-knock-down = "bow or fetch"
+knock-down = { needs = "bow or fetch", root = true }
 
 kokiri-sword = "(child or setting:both-ages-kokiri-sword) and item:kokiri-sword"
 
@@ -205,7 +209,7 @@ lift = "item:power-bracelet or setting:shuffle-lift=off"
 # A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
 # only makes its emblem glow (playtest 2026-11-30, eight hits on two
 # switches, neither flag set), as in both references.
-light = "mirror-shield"
+light = { needs = "mirror-shield", root = true }
 
 light-arrows = "magic and bow and item:light-arrows"
 
@@ -225,7 +229,7 @@ mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
 # Kakariko guard has seen the letter, and each mask after the first waits
 # on the last one paid for. The Mask of Truth comes after every mask is
 # sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
-mask-shop = "setting:shuffle-masks=off and kakariko-gate-open and wallet"
+mask-shop = { needs = "setting:shuffle-masks=off and kakariko-gate-open and wallet", root = true }
 
 # The Master Sword. With Master Sword shuffle off, the pedestal gives it
 # to every adult (a vanilla source at the Temple of Time).
@@ -233,7 +237,7 @@ master-sword = "(adult or setting:both-ages-master-sword) and item:master-sword"
 
 # A weapon that hurts a boss up close. Ship's boss rules want a blade or a
 # stick, not any damage.
-melee = "adult-sword or kokiri-sword or sticks"
+melee = { needs = "adult-sword or kokiri-sword or sticks", root = true }
 
 minuet-of-forest = "ocarina and item:minuet-of-forest"
 mirror-shield = "(adult or setting:both-ages-mirror-shield) and item:mirror-shield"
@@ -250,7 +254,7 @@ ocarina = "item:fairy-ocarina"
 # member, or an arrow or the Hookshot stuns a guard before she sees him.
 # Sneaking past with nothing isn't logic: a failed sneak without the
 # Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
-pass-gerudo-guards = "item:gerudo-card or bow or hookshot"
+pass-gerudo-guards = { needs = "item:gerudo-card or bow or hookshot", root = true }
 
 prelude-of-light = "ocarina and item:prelude-of-light"
 
@@ -259,7 +263,7 @@ projectile = "shoot or boomerang or hookshot"
 
 # A block, grave or statue Link pushes or pulls: the same grip, as Ship
 # has it.
-push = "lift"
+push = { needs = "lift", root = true }
 requiem-of-spirit = "ocarina and item:requiem-of-spirit"
 
 sarias-song = "ocarina and item:sarias-song"
@@ -303,7 +307,7 @@ sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-ba
 # Deku Shield, either age's Hylian Shield (playtest 2026-12-09, the
 # maintainer), an adult's Mirror Shield. The Bottle's swing lands too,
 # but nobody can stand close enough to hit one with it.
-stun-scrub = "kill-scrub-business or nuts or shield"
+stun-scrub = { needs = "kill-scrub-business or nuts or shield", root = true }
 
 suns-song = "ocarina and item:suns-song"
 
@@ -316,7 +320,7 @@ swim = "item:bronze-scale or setting:shuffle-swim=off"
 # list, with the Light Arrows for each barrier, four trials' silver
 # rupees and the castle's one small key, for the Light Trial's door), or
 # Ganon's Trials is Done.
-trials-cleared = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)"
+trials-cleared = { needs = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)", root = true }
 
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A
@@ -324,7 +328,7 @@ trials-cleared = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and
 # split there. Once the carpenters are freed the span is mended and adult
 # Link walks over. Otherwise he jumps the gap on Epona or pulls himself
 # across with the Longshot.
-valley-crossing = "adult and (setting:gerudo-fortress=freed or longshot or epona)"
+valley-crossing = { needs = "adult and (setting:gerudo-fortress=freed or longshot or epona)", root = true }
 
 # Link holds rupees: the Kokiri Wallet or any wallet above it. A new game
 # holds it while it isn't shuffled, which `item:kokiri-wallet` knows; the

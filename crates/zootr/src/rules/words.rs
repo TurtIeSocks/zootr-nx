@@ -1,20 +1,16 @@
-//! A check's rule in its rule file's own words, for people: each word
-//! labelled and marked met or not. The Checks tab's detail strip reads it.
+//! A check's rule in words, for people: the check panel's and the Spoiler
+//! Log's. An ability word that's a root (`root = true`) reads as itself,
+//! one that names an item as the item, any other as its rule.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use anyhow::Result;
-use serde::Serialize;
 
 use super::rooms::{BEAN, WATER, place_of};
-use super::{Book, Ctx, Expr, Have, Need, flag_hash, vocab};
+use super::{Book, Ctx, Expr, Need, flag_hash, item, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
-
-/// Words that only shorten the rule files. The app reads each as its rule,
-/// so a card names the items: `smash` reads `Explosives or Megaton Hammer`.
-const SHORTHAND: [&str; 6] = ["dive", "fetch", "projectile", "shield", "shoot", "smash"];
 
 /// Item groups the panel's items name as one: each ability word, settled
 /// at an age, reads as its name wherever all its items stand together.
@@ -35,19 +31,6 @@ const GROUPS: [(&str, &str); 6] = [
 enum Say {
     Label,
     Word,
-}
-
-/// One part of a rule as a player reads it.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Term {
-    /// Its words, labelled. A compiled rule's fallback names item ids.
-    pub text: String,
-    pub met: bool,
-    /// The item actors it comes down to.
-    pub items: Vec<String>,
-    /// An ability word's own rule, in words.
-    pub more: Option<String>,
 }
 
 /// Ability words' settled rules, each with how it reads ([`Words::forms`]).
@@ -121,85 +104,6 @@ impl Words {
         &self.book
     }
 
-    /// The check's rule as its `and` parts, or None when the book has no
-    /// rule for it. Each room flag reads as its own rule. Parts always met
-    /// at every one of `eras` drop out, and `or` branches none opens.
-    pub fn needs(&self, hash: u64, have: &Have, eras: &[Era]) -> Option<Vec<Term>> {
-        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
-        let parts = match self.prune(&expr, eras) {
-            None => vec![],
-            Some(Expr::All(parts)) => parts,
-            Some(part) => vec![part],
-        };
-        Some(parts.iter().map(|p| self.term(p, have, eras)).collect())
-    }
-
-    /// What the check's rule lacks for `have` at any of `eras`: ability
-    /// words and room flags opened into their rules, an `or` kept whole.
-    /// None when the book has no rule.
-    pub fn missing(&self, hash: u64, have: &Have, eras: &[Era]) -> Option<Vec<Term>> {
-        let expr = self.open(&self.book.check(hash)?.needs, &mut vec![]);
-        let mut out = Vec::new();
-        self.lacking(&expr, have, eras, &mut out);
-        Some(out)
-    }
-
-    fn lacking(&self, expr: &Expr, have: &Have, eras: &[Era], out: &mut Vec<Term>) {
-        if self.met(expr, have, eras) {
-            return;
-        }
-        match expr {
-            Expr::All(parts) => parts.iter().for_each(|p| self.lacking(p, have, eras, out)),
-            Expr::Word(word) if let Some(inner) = self.book.abilities.get(word) => {
-                self.lacking(inner, have, eras, out)
-            }
-            Expr::Any(parts) => {
-                let open: Vec<Expr> = (parts.iter())
-                    .filter(|p| self.ever(p, eras))
-                    .cloned()
-                    .collect();
-                match open.as_slice() {
-                    [one] => self.lacking(one, have, eras, out),
-                    _ => self.push(out, Expr::Any(open), have, eras),
-                }
-            }
-            word => self.push(out, word.clone(), have, eras),
-        }
-    }
-
-    fn push(&self, out: &mut Vec<Term>, expr: Expr, have: &Have, eras: &[Era]) {
-        let term = self.term(&expr, have, eras);
-        if !out.iter().any(|t| t.text == term.text) {
-            out.push(term);
-        }
-    }
-
-    fn term(&self, expr: &Expr, have: &Have, eras: &[Era]) -> Term {
-        let needs: Vec<Need> = eras.iter().map(|e| self.need(expr, *e)).collect();
-        let mut items = BTreeSet::new();
-        needs.iter().for_each(|n| n.items(&mut items));
-        let more = match expr {
-            Expr::Word(word) => (self.book.abilities.get(word)).map(|inner| {
-                self.prune(&self.open(inner, &mut vec![]), eras)
-                    .map_or(String::new(), |e| self.text(&e))
-            }),
-            _ => None,
-        };
-        Term {
-            text: self
-                .prune(expr, eras)
-                .map_or(String::new(), |e| self.text(&e)),
-            met: self.met(expr, have, eras),
-            items: items.into_iter().map(str::to_owned).collect(),
-            more,
-        }
-    }
-
-    /// Whether `have` meets `expr` at any of `eras`.
-    fn met(&self, expr: &Expr, have: &Have, eras: &[Era]) -> bool {
-        (eras.iter()).any(|e| self.need(expr, *e).met(have, *e))
-    }
-
     /// Whether anything could ever meet `expr` at any of `eras`.
     fn ever(&self, expr: &Expr, eras: &[Era]) -> bool {
         (eras.iter()).any(|e| self.need(expr, *e).ever(*e))
@@ -214,44 +118,39 @@ impl Words {
         Some((hash, self.flags.get(&hash)?))
     }
 
-    /// `expr` with each room flag it names opened into the rule that sets
-    /// it, so a player reads the items. A flag inside its own rule stays a
-    /// word, `open` holding the flags being opened.
-    fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
-        self.opened(expr, open, true)
+    /// The rule a word reads as in its place: an ability's that's neither a
+    /// root nor names an item itself, where its reading ends.
+    fn opens(&self, word: &str) -> Option<&Expr> {
+        let rule = self.book.abilities.get(word)?;
+        (!self.book.roots.contains(word) && !names_item(rule)).then_some(rule)
     }
 
-    /// [`Words::open`], opening the shorthand words too when `shorthand`.
-    fn opened(&self, expr: &Expr, open: &mut Vec<u32>, shorthand: bool) -> Expr {
+    /// `expr` with each word that [`Words::opens`] opened, and each room
+    /// flag it names opened into the rule that sets it, so a player reads
+    /// the items. A flag inside its own rule stays a word, `open` holding
+    /// the flags being opened.
+    fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
         match expr {
-            Expr::Word(w) if shorthand && SHORTHAND.contains(&w.as_str()) => {
-                self.opened(&self.book.abilities[w], open, shorthand)
-            }
+            Expr::Word(w) if let Some(rule) = self.opens(w) => self.open(rule, open),
             Expr::Word(w) => match self.flag(w) {
                 Some((hash, (_, rule))) if !open.contains(&hash) => {
                     open.push(hash);
-                    let rule = self.opened(rule, open, shorthand);
+                    let rule = self.open(rule, open);
                     open.pop();
                     rule
                 }
                 _ => expr.clone(),
             },
-            Expr::All(parts) => Expr::All(self.open_all(parts, open, true, shorthand)),
-            Expr::Any(parts) => Expr::Any(self.open_all(parts, open, false, shorthand)),
+            Expr::All(parts) => Expr::All(self.open_all(parts, open, true)),
+            Expr::Any(parts) => Expr::Any(self.open_all(parts, open, false)),
         }
     }
 
     /// `parts` opened, a group that opens into its own kind merged in.
-    fn open_all(
-        &self,
-        parts: &[Expr],
-        open: &mut Vec<u32>,
-        all: bool,
-        shorthand: bool,
-    ) -> Vec<Expr> {
+    fn open_all(&self, parts: &[Expr], open: &mut Vec<u32>, all: bool) -> Vec<Expr> {
         let mut out = vec![];
         for p in parts {
-            match (self.opened(p, open, shorthand), all) {
+            match (self.open(p, open), all) {
                 (Expr::All(inner), true) | (Expr::Any(inner), false) => out.extend(inner),
                 (one, _) => out.push(one),
             }
@@ -295,7 +194,7 @@ impl Words {
             .collect();
         for (need, era) in &settled {
             need.items(&mut items);
-            let text = self.read(need, self.forms(*era, Say::Label), Say::Label);
+            let text = self.read(need, self.forms(*era, Say::Label));
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -311,7 +210,7 @@ impl Words {
     /// Each ability word's rule settled at `era` and its label, the
     /// widest first so a word folds before the words inside it. A word
     /// naming another that settles the same gives way to it: a child's
-    /// `smash` is just `explosives`. A shorthand word is never a form, but
+    /// `smash` is just `explosives`. A word that opens is never a form, but
     /// still takes a word that only names it: `kill-tricky-door` reads as
     /// `smash`'s items.
     fn forms(&self, era: Era, say: Say) -> &[(Need, String)] {
@@ -333,7 +232,7 @@ impl Words {
                 .any(|d| settled.iter().any(|(o, m)| *o == d && m == n))
         };
         let mut forms: Vec<(Need, String)> = (settled.iter())
-            .filter(|(w, n)| !SHORTHAND.contains(&w.as_str()) && !inner(w, n))
+            .filter(|(w, n)| self.opens(w).is_none() && !inner(w, n))
             .map(|(w, n)| (n.clone(), self.say(w, say)))
             .collect();
         forms.sort_by_key(|(n, _)| std::cmp::Reverse(width(n)));
@@ -342,7 +241,7 @@ impl Words {
 
     /// `need` as text, each part matching a form read as its word, and
     /// whether it's a group a bigger one brackets.
-    fn read(&self, need: &Need, forms: &[(Need, String)], say: Say) -> (String, bool) {
+    fn read(&self, need: &Need, forms: &[(Need, String)]) -> (String, bool) {
         if let Some((_, label)) = forms.iter().find(|(f, _)| f == need) {
             return (label.clone(), false);
         }
@@ -350,7 +249,7 @@ impl Words {
             Need::All(parts) => (parts.clone(), true),
             Need::Any(parts) => (parts.clone(), false),
             Need::Items { count: 1, .. } => (vec![need.clone()], false),
-            Need::Items { .. } => return self.items_named(need, say),
+            Need::Items { .. } => return self.items_named(need),
             Need::Flag(f) => return (self.label(&format!("flag:{f}")), false),
             leaf => return (leaf.to_string(), false),
         };
@@ -359,11 +258,11 @@ impl Words {
             .map(|(_, label)| (label.clone(), false))
             .collect();
         if words.is_empty() && rest.len() == 1 && rest[0] == *need {
-            return self.items_named(need, say);
+            return self.items_named(need);
         }
         let parts = words
             .into_iter()
-            .chain(rest.iter().map(|p| self.read(p, forms, say)));
+            .chain(rest.iter().map(|p| self.read(p, forms)));
         join(parts.collect(), if all { " and " } else { " or " })
     }
 
@@ -443,13 +342,13 @@ impl Words {
         }
     }
 
-    /// A path step's or a check's rule as the check panel says it: in its
+    /// A path step's or a check's rule as the check panel says it: from its
     /// rule file's own words when it has them (`words`), else `need` read
     /// back, each room flag read as the rule that sets it and the parts
     /// always met at every one of `eras` dropped. None when nothing's left.
     pub fn said(&self, words: Option<&Expr>, need: &Need, eras: &[Era]) -> Option<String> {
         if let Some(expr) = words {
-            let expr = self.opened(expr, &mut vec![], false);
+            let expr = self.open(expr, &mut vec![]);
             return (self.prune(&expr, eras))
                 .and_then(|e| e.simplified())
                 .map(|e| self.spelled(&e));
@@ -460,7 +359,7 @@ impl Words {
             if matches!(need, Need::Always | Need::Never) {
                 continue;
             }
-            let text = self.read(&need, self.forms(era, Say::Word), Say::Word);
+            let text = self.read(&need, self.forms(era, Say::Word));
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -523,12 +422,12 @@ impl Words {
                 {
                     return group(&rest, " or ");
                 }
-                match self.items_named(need, Say::Label) {
+                match self.items_named(need) {
                     (text, true) => (text, Some(" or ")),
                     (text, false) => (text, None),
                 }
             }
-            Need::Items { .. } => match self.items_named(need, Say::Label) {
+            Need::Items { .. } => match self.items_named(need) {
                 (text, true) => (text, Some(" or ")),
                 (text, false) => (text, None),
             },
@@ -539,9 +438,9 @@ impl Words {
         }
     }
 
-    /// An `Items` need by its actors' names, or their words as the rule
-    /// files write them, and whether it's a group: `2 × Small Key`.
-    fn items_named(&self, need: &Need, say: Say) -> (String, bool) {
+    /// An `Items` need by its actors' names, and whether it's a group:
+    /// `2 × Small Key`.
+    fn items_named(&self, need: &Need) -> (String, bool) {
         let Need::Items { actors, count } = need else {
             return (need.to_string(), false);
         };
@@ -555,11 +454,7 @@ impl Words {
                 }
                 lines.push(line.label);
             }
-            let word = (say == Say::Word)
-                .then(|| vocab::ITEMS.iter().find(|(_, n)| n.get() == a.as_str()))
-                .flatten()
-                .map(|(w, _)| (*w).to_owned());
-            let name = word.unwrap_or_else(|| self.label(a));
+            let name = self.label(a);
             if !names.contains(&name) {
                 names.push(name);
             }
@@ -582,7 +477,7 @@ impl Words {
         }
     }
 
-    /// `expr` in its rule file's own words, brackets where a group nests.
+    /// `expr` as the check panel says it, brackets where a group nests.
     fn spelled(&self, expr: &Expr) -> String {
         let join = |parts: &[Expr], op: &str| {
             (parts.iter())
@@ -601,16 +496,16 @@ impl Words {
     }
 
     /// A word for the player ([`Words::label`]), or as the rule files
-    /// write it, an item's without its `item:` and a room flag by name.
+    /// write it: there an item, a word that reads as one and a room flag
+    /// still read by name.
     fn say(&self, word: &str, say: Say) -> String {
+        let root = self.book.roots.contains(word);
+        let named = (self.book.abilities.contains_key(word) && !root)
+            || item::names(word)
+            || word.starts_with("flag:");
         match say {
-            Say::Label => self.label(word),
-            Say::Word if word.starts_with("flag:") => self.label(word),
-            // An actor a rule names by its id reads by its name.
-            Say::Word => match word.strip_prefix("item:").unwrap_or(word) {
-                bare if bare.contains('_') => self.label(word),
-                bare => bare.to_owned(),
-            },
+            Say::Word if !named => word.to_owned(),
+            _ => self.label(word),
         }
     }
 
@@ -659,27 +554,9 @@ impl Words {
         }
     }
 
-    /// `expr` with each word labelled, brackets where a group nests.
-    fn text(&self, expr: &Expr) -> String {
-        let join = |parts: &[Expr], op: &str| {
-            (parts.iter())
-                .map(|p| match p {
-                    Expr::Word(w) => self.label(w),
-                    _ => format!("({})", self.text(p)),
-                })
-                .collect::<Vec<_>>()
-                .join(op)
-        };
-        match expr {
-            Expr::Word(w) => self.label(w),
-            Expr::All(parts) => join(parts, " and "),
-            Expr::Any(parts) => join(parts, " or "),
-        }
-    }
-
     /// A word as a player says it: an item by its game name, an ability
-    /// by its item's when its rule names one item, a room flag by its
-    /// name, anything else title-cased.
+    /// that's no root by its item's when its rule names one item, a room
+    /// flag by its name, anything else title-cased.
     fn label(&self, word: &str) -> String {
         if let Some(label) = self.labels.get(word) {
             return label.clone();
@@ -687,7 +564,8 @@ impl Words {
         if let Some((_, (name, _))) = self.flag(word) {
             return name.clone();
         }
-        if let Some(inner) = self.book.abilities.get(word)
+        if !self.book.roots.contains(word)
+            && let Some(inner) = self.book.abilities.get(word)
             && let [one] = (direct(inner).into_iter())
                 .filter_map(|w| self.labels.get(w))
                 .collect::<Vec<_>>()
@@ -841,6 +719,14 @@ fn join(parts: Vec<(String, bool)>, op: &str) -> (String, bool) {
     }
 }
 
+/// Whether `expr` names an item, at any depth.
+fn names_item(expr: &Expr) -> bool {
+    match expr {
+        Expr::Word(w) => item::names(w),
+        Expr::All(v) | Expr::Any(v) => v.iter().any(names_item),
+    }
+}
+
 /// The words `expr` names itself, not inside a nested group.
 fn direct(expr: &Expr) -> Vec<&String> {
     match expr {
@@ -891,11 +777,86 @@ fn kept(needs: &[Vec<Need>], eras: &[Era]) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::files::ABILITIES;
     use super::*;
 
     fn items(actors: &[&str]) -> Need {
         let actors = actors.iter().map(|a| (*a).to_owned()).collect();
         Need::Items { actors, count: 1 }
+    }
+
+    /// The words of `files`, each an ability file's path and text, with
+    /// three items named.
+    fn words(files: &[(&str, &str)]) -> Words {
+        let named = [
+            ("item:rocs-feather", "Roc's Feather"),
+            ("item:hover-boots", "Hover Boots"),
+            ("item:bow", "Bow"),
+        ];
+        let labels = named.map(|(w, name)| (vocab::id(w).unwrap(), name.to_owned()));
+        Words {
+            book: Book::from_files(files).unwrap(),
+            ctx: Ctx::for_checks(),
+            labels: labels.into(),
+            flags: HashMap::new(),
+            forms: Default::default(),
+        }
+    }
+
+    /// `rule` as the Needs line and the Spoiler Log read it.
+    fn reads(words: &Words, rule: &str) -> (String, String) {
+        let expr = super::super::parse(rule).unwrap();
+        let need = words.book.need(&expr, &words.ctx).unwrap();
+        let said = words.said(Some(&expr), &need, &[Era::Adult]).unwrap();
+        (said, words.texts(&[(&need, Era::Adult)]).0)
+    }
+
+    fn both(needs: &str, spoiler: &str) -> (String, String) {
+        (needs.to_owned(), spoiler.to_owned())
+    }
+
+    const ITEMS: &str = "jump = \"item:rocs-feather\"
+hover-boots = \"adult and item:hover-boots\"
+bow = \"adult and item:bow\"
+";
+
+    #[test]
+    fn a_root_reads_as_its_word() {
+        needs_names!();
+        let root = "hover-jump = { needs = \"jump or hover-boots\", root = true }\n\
+                    far = { needs = \"item:bow or hover-jump\", root = true }";
+        let w = words(&[(ABILITIES, &format!("{ITEMS}{root}"))]);
+        assert_eq!(reads(&w, "hover-jump"), both("hover-jump", "Hover Jump"));
+        let far = reads(&w, "far");
+        assert_eq!(far, both("far", "Far"), "never as the one item it names");
+    }
+
+    #[test]
+    fn a_word_naming_an_item_reads_as_the_item() {
+        needs_names!();
+        let w = words(&[(ABILITIES, ITEMS)]);
+        let boots = reads(&w, "hover-boots");
+        assert_eq!(boots, both("Hover Boots", "Hover Boots"));
+    }
+
+    #[test]
+    fn any_other_word_opens_until_a_root_or_an_item() {
+        needs_names!();
+        let open = "hover-jump = \"jump or hover-boots\"\nfar = \"hover-jump\"";
+        let w = words(&[(ABILITIES, &format!("{ITEMS}{open}"))]);
+        let items = "Roc's Feather or Hover Boots";
+        assert_eq!(reads(&w, "hover-jump"), both(items, items));
+        assert_eq!(reads(&w, "far"), both(items, items), "through two words");
+        let (said, _) = reads(&w, "bow and far");
+        assert_eq!(said, format!("Bow and ({items})"));
+    }
+
+    #[test]
+    fn a_derived_word_is_a_root() {
+        needs_names!();
+        let derived = "break-fake = \"jump or hover-boots\"";
+        let w = words(&[(ABILITIES, ITEMS), (crate::damage::breaks::FILE, derived)]);
+        assert_eq!(reads(&w, "break-fake"), both("break-fake", "Break Fake"));
     }
 
     #[test]
