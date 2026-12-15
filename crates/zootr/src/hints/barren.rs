@@ -226,7 +226,7 @@ pub fn stone_areas(romfs: &Romfs, names: &[String]) -> Result<Vec<Option<String>
         .iter()
         .map(|name| {
             let pin = pins.iter().find(|p| p.name == *name)?;
-            let at = stands(pin.grotto.as_deref(), pin.at);
+            let at = stands(pin.room.as_deref(), pin.at);
             Some(area_at(&regions, &pin.map, at, &pin.area))
         })
         .collect())
@@ -241,7 +241,7 @@ pub fn areas(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     let mut out: HashMap<u64, String> = HashMap::new();
     for pin in crate::map::pins::pins_on(romfs, &HashMap::new(), spots)? {
         let folder = folders.get(&pin.hash).copied().unwrap_or_default();
-        let at = stands(pin.grotto.as_deref(), pin.at);
+        let at = stands(pin.room.as_deref(), pin.at);
         let area = area_at(&regions, &pin.map, at, folder);
         for hash in std::iter::once(pin.hash).chain(pin.also) {
             out.entry(hash).or_insert_with(|| area.clone());
@@ -253,15 +253,22 @@ pub fn areas(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     Ok(out)
 }
 
-/// Where something stands for the area it's in: a grotto's checks and
-/// stones lie under the surface, so they count at its mouth, as the map
-/// draws them.
-fn stands(grotto: Option<&str>, at: [f32; 3]) -> [f32; 3] {
-    let mouth = grotto.and_then(|id| {
+/// Where something stands for the area it's in: a room plan's checks and
+/// stones count at its badge, as the map draws it: a grotto's under the
+/// surface at its mouth, a room's past its picture's edge where the walk
+/// out of it comes onto the picture.
+fn stands(room: Option<&str>, at: [f32; 3]) -> [f32; 3] {
+    use crate::map::past;
+    let door = room.and_then(|id| {
         let grottos = crate::map::grottos::grottos().ok()?;
-        (grottos.pins.iter().find(|g| g.id == id)).map(|g| g.at)
+        let mouth = (grottos.pins.iter().find(|g| g.id == id)).map(|g| g.at);
+        mouth.or_else(|| {
+            (past::past().ok()?.iter())
+                .find(|p| past::room_id(&p.map, p.room) == id)
+                .map(|p| p.at)
+        })
     });
-    mouth.unwrap_or(at)
+    door.unwrap_or(at)
 }
 
 /// The area at `at` on `map`, or `folder` for a map with no area volume.

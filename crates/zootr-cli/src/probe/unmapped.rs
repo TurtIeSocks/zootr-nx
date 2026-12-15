@@ -42,27 +42,31 @@ impl Why {
 }
 
 /// What the map knows beside its areas: each dungeon's drawn floors by
-/// picture, and each grotto's mouth by id.
+/// picture.
 struct Drawn<'a> {
     floors: &'a BTreeMap<String, Vec<Floor>>,
-    mouths: &'a HashMap<String, [f32; 3]>,
 }
 
-/// The app's `shows`: whether `pin` draws on `area` at `age`, where it
-/// draws (`drawnAt`: a grotto's pin at its mouth).
+/// The app's `shows`: whether `pin` draws on `area` at `age`. A pin in a
+/// room plan draws on that plan alone, and a room plan draws only its own.
 fn shows(drawn: &Drawn, area: &Area, age: usize, pin: &Pin) -> bool {
     if area.maps[age].as_deref() != Some(pin.map.as_str()) {
+        return false;
+    }
+    let room = area.host.as_ref().map(|_| &area.name);
+    if pin.room.as_ref() != room {
         return false;
     }
     if area.dungeon {
         return (drawn.floors.get(&area.pictures[0]))
             .is_some_and(|f| f.iter().any(|f| Some(&f.label) == pin.floor.as_ref()));
     }
-    let mouth = (pin.grotto.as_ref()).and_then(|id| drawn.mouths.get(id));
-    let at = mouth.unwrap_or(&pin.at);
-    area.frame.is_some_and(|[left, top, w, d]| {
-        (left..=left + w).contains(&at[0]) && (top..=top + d).contains(&at[2])
-    })
+    area.frame.is_some_and(|frame| inside(frame, pin.at))
+}
+
+/// Whether `at` lies in `frame`, seen from above.
+fn inside([left, top, w, d]: [f32; 4], at: [f32; 3]) -> bool {
+    (left..=left + w).contains(&at[0]) && (top..=top + d).contains(&at[2])
 }
 
 /// Whether any area shows `pin` at either age, as `offMap` asks.
@@ -74,14 +78,19 @@ fn shown(drawn: &Drawn, areas: &[Area], pin: &Pin) -> bool {
 /// Why `shows` hides `pin` on every area listing its map, or `None` where
 /// no area lists it.
 fn hidden(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> Option<String> {
+    // Another room's plan on the map is no reason.
     let listing: Vec<&Area> = (areas.iter())
         .filter(|a| a.maps.contains(&Some(pin.map.clone())))
+        .filter(|a| a.host.is_none() || pin.room.as_ref() == Some(&a.name))
         .collect();
     if listing.is_empty() {
         return None;
     }
     let why: Vec<String> = (listing.iter())
         .map(|a| match (a.dungeon, a.frame) {
+            _ if a.host.is_none() && pin.room.is_some() => {
+                format!("{}: in room {}", a.name, pin.room.as_deref().unwrap_or(""))
+            }
             (true, _) => match floors.get(&a.pictures[0]) {
                 None => format!("{}: no floor pictures", a.name),
                 Some(drawn) => format!(
@@ -132,14 +141,13 @@ fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why
 }
 
 /// What the app's map reads from a dump: its areas, each dungeon's drawn
-/// floors, each grotto's mouth, and the Plando page's checks (every check
-/// any settings deal) pinned again here to keep `LEFT_OUT`'s.
+/// floors, and the Plando page's checks (every check any settings deal)
+/// pinned again here to keep `LEFT_OUT`'s.
 struct Dumped {
     spots: Vec<Spot>,
     pins: Vec<Pin>,
     areas: Vec<Area>,
     floors: BTreeMap<String, Vec<Floor>>,
-    mouths: HashMap<String, [f32; 3]>,
 }
 
 impl Dumped {
@@ -152,15 +160,11 @@ impl Dumped {
         areas.extend(sketch::areas(romfs, game)?);
         let names = art::names(&with_plans::baked(romfs, game)?)?;
         let floors = art::drawn_floors(&mut areas, &names);
-        let mouths = (crate::map::grottos::grottos()?.pins.iter())
-            .map(|g| (g.id.clone(), g.at))
-            .collect();
         Ok(Dumped {
             spots,
             pins,
             areas,
             floors,
-            mouths,
         })
     }
 
@@ -168,7 +172,6 @@ impl Dumped {
     fn off(&self) -> Vec<(&Spot, Why)> {
         let drawn = Drawn {
             floors: &self.floors,
-            mouths: &self.mouths,
         };
         (self.spots.iter())
             .filter_map(|c| Some((c, why_off(&drawn, &self.areas, &self.pins, c.hash)?)))
@@ -243,6 +246,52 @@ mod tests {
         assert!(off.is_empty(), "off the map: {off:#?}");
     }
 
+    /// Every check in a room plan draws on that plan, inside its frame,
+    /// and every room plan's badge stands inside its host's frame, on a
+    /// map the host draws (room plans spec).
+    #[test]
+    fn every_room_plan_holds_its_checks_and_shows_its_badge() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dumped = Dumped::read(&romfs, Path::new(crate::game::DEV_DUMP)).unwrap();
+        let drawn = Drawn {
+            floors: &dumped.floors,
+        };
+        let named = |a: &str| dumped.areas.iter().find(|x| x.name == a);
+        let mut wrong = Vec::new();
+        for p in (dumped.pins.iter()).filter(|p| p.room.is_some()) {
+            let room = p.room.as_deref().unwrap_or_default();
+            let on = named(room).is_some_and(|a| {
+                a.frame.is_some_and(|f| inside(f, p.at))
+                    && (0..2).any(|age| shows(&drawn, a, age, p))
+            });
+            if !on {
+                let frame = named(room).and_then(|a| a.frame);
+                wrong.push(format!(
+                    "{} {} at {:?} not on {room} {frame:?}",
+                    p.map, p.hash, p.at
+                ));
+            }
+        }
+        let rooms: Vec<&Area> = dumped.areas.iter().filter(|a| a.host.is_some()).collect();
+        for a in &rooms {
+            let host = a.host.as_deref().and_then(named);
+            let door = a.door.unwrap_or_default();
+            let shown = host.is_some_and(|h| {
+                h.host.is_none()
+                    && h.frame.is_some_and(|f| inside(f, door))
+                    && (0..2).any(|age| a.maps[age].is_some() && h.maps[age] == a.maps[age])
+            });
+            if !shown || !a.dungeon {
+                wrong.push(format!("{}: badge {shown}, floors {}", a.name, a.dungeon));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+        // Every grotto, and the five rooms past their pictures in each map.
+        assert!(rooms.len() > 70, "only {} room plans", rooms.len());
+    }
+
     /// Outside Ganon's Castle draws as an area, not a dungeon, with its
     /// door into the trials on its picture, and the trials' map behind it.
     #[test]
@@ -279,7 +328,7 @@ mod tests {
             map: map.into(),
             at,
             floor: floor.map(str::to_owned),
-            grotto: None,
+            room: None,
         }
     }
 
@@ -293,6 +342,8 @@ mod tests {
             world: None,
             plan: false,
             dungeon: false,
+            host: None,
+            door: None,
         }
     }
 
@@ -321,19 +372,37 @@ mod tests {
                 ["FakeYard_Adult_00", "FakeYard_Adult_00"],
                 Some([0.0, 0.0, 100.0, 100.0]),
             ),
+            // A grotto's room plan, under the meadow's picture.
+            Area {
+                maps: [Some("FakeMeadow_Child".into()), None],
+                dungeon: true,
+                host: Some("FakeMeadow".into()),
+                door: Some([40.0, 0.0, 60.0]),
+                ..area(
+                    "FakeMeadow_Child#a",
+                    ["FakeMeadow_Child", "FakeMeadow_Child"],
+                    ["Room_FakeMeadow_Child_a", "Room_FakeMeadow_Child_a"],
+                    Some([30.0, 130.0, 40.0, 40.0]),
+                )
+            },
         ];
-        let floors = BTreeMap::from([(
-            "FakeCave".to_owned(),
+        let one = || {
             vec![Floor {
                 label: "1F".into(),
                 layers: vec![],
-            }],
-        )]);
+            }]
+        };
+        let floors = BTreeMap::from([
+            ("FakeCave".to_owned(), one()),
+            ("Room_FakeMeadow_Child_a".to_owned(), one()),
+        ]);
         let mut twin = pin(6, "FakeCave", [0.0; 3], Some("1F"));
         twin.also.push(7);
-        let mut dug = pin(9, "FakeMeadow_Child", [50.0, -20.0, 150.0], None);
-        dug.grotto = Some("FakeMeadow_Child#a".into());
-        let mouths = HashMap::from([("FakeMeadow_Child#a".to_owned(), [40.0, 0.0, 60.0])]);
+        // A grotto's check, on its room plan where it stands.
+        let mut dug = pin(9, "FakeMeadow_Child", [50.0, -20.0, 150.0], Some("1F"));
+        dug.room = Some("FakeMeadow_Child#a".into());
+        // A check in the meadow's map under the grotto's plan's frame.
+        let under = pin(11, "FakeMeadow_Child", [50.0, -20.0, 140.0], None);
         let pins = [
             pin(1, "FakeMeadow_Adult", [50.0, 0.0, 50.0], None),
             pin(2, "FakeMeadow_Child", [150.0, 0.0, 50.0], None),
@@ -343,11 +412,9 @@ mod tests {
             twin,
             dug,
             pin(10, "FakeYard", [50.0, 0.0, 50.0], None),
+            under,
         ];
-        let drawn = Drawn {
-            floors: &floors,
-            mouths: &mouths,
-        };
+        let drawn = Drawn { floors: &floors };
         let why = |h| why_off(&drawn, &areas, &pins, h);
         assert_eq!(why(1), None);
         assert_eq!(why(6), None);
@@ -371,7 +438,14 @@ mod tests {
         );
         assert_eq!(why(7), None, "on pin 6, which shows");
         assert_eq!(why(8), Some(Why::NoPose));
-        assert_eq!(why(9), None, "a grotto's pin shows at its mouth");
+        assert_eq!(why(9), None, "a grotto's pin shows on its plan");
+        assert_eq!(
+            why(11),
+            Some(Why::Hidden(vec![
+                "FakeMeadow_Child at 50,140: FakeMeadow: outside its frame".into()
+            ])),
+            "a room plan shows its own pins alone"
+        );
         assert_eq!(why(10), None, "an area with no floors isn't a dungeon");
     }
 }
