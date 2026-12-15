@@ -164,7 +164,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                         map: map.to_owned(),
                         at,
                         floor,
-                        room: grottos.check(map, spot.hash),
+                        room: (grottos.check(map, spot.hash)).or_else(|| grottos.under(map, at)),
                     });
                 }
             }

@@ -10,11 +10,22 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::rules::Book;
-use crate::rules::rooms::{Check, Grotto, Key, Part};
+use crate::rules::rooms::{Check, Grotto, Key, Part, UNDER};
 
 /// How near two maps' mouths stand to be one grotto's, in m: an area's
 /// alternative map draws on its base map's picture.
 const SAME_MOUTH: f32 = 1.0;
+/// How near a spot on a grotto's floor a check derive puts in no grotto
+/// stands to be in that grotto anyway, in m: a cow, which derive writes
+/// no entry for, stands in its grotto's back, and the Deku Theater's masks
+/// 20 m from where Link lands. Sheik's spot in Kakariko stands 23 m off a
+/// grotto floor at its height, and is in no grotto.
+const STRAY: f32 = 21.0;
+/// How far over or under a spot on a grotto's floor such a check stands,
+/// in m: the tektite grotto's crates lie on its pond's floor, 7 m under
+/// where Link lands. The Gerudo hideout's jail stands 12 m and more over
+/// the floor of the hole under it.
+const STRAY_HEIGHT: f32 = 10.0;
 
 /// A grotto, at its mouth.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -139,6 +150,23 @@ impl Grottos {
         self.checks.get(&(map.to_owned(), hash)).cloned()
     }
 
+    /// The grotto a check standing at `at` in `map` stands in, though
+    /// derive puts it in none: the one whose floor it stands nearest,
+    /// within [`STRAY`] of a spot on it and [`STRAY_HEIGHT`] of its
+    /// height, and more than [`UNDER`] under its mouth.
+    pub fn under(&self, map: &str, at: [f32; 3]) -> Option<String> {
+        let near = |g: &GrottoPin| {
+            (g.on.iter())
+                .filter(|o| (o[1] - at[1]).abs() <= STRAY_HEIGHT)
+                .map(|&o| dist(o, at))
+                .fold(f32::MAX, f32::min)
+        };
+        (self.pins.iter())
+            .filter(|g| g.map == map && at[1] < g.at[1] - UNDER && near(g) <= STRAY)
+            .min_by(|a, b| near(a).total_cmp(&near(b)))
+            .map(|g| g.id.clone())
+    }
+
     /// The grotto holding the gossip stone `name` in `map`.
     pub fn stone(&self, map: &str, name: &str) -> Option<String> {
         let key = (map.to_owned(), crate::known::hash(name));
@@ -168,7 +196,6 @@ mod tests {
 
     /// The word naming a grotto's checks.
     const GROTTO: &str = "Grotto";
-    use crate::rules::rooms::UNDER;
 
     /// Mouths with no grotto under them, for a cause outside the grotto
     /// code: the child's meadow has no floor in a room under this mouth,
@@ -285,6 +312,20 @@ mod tests {
             None,
             "keyed by the drawn map"
         );
+        // A check derive puts in no grotto is in the one whose floor it
+        // stands on, under its mouth, and in none on the surface.
+        let under = |at| g.under("FakeVillage_Adult", at);
+        assert_eq!(
+            under([39.0, 80.0, 5.0]).as_deref(),
+            Some("FakeVillage_Adult#d")
+        );
+        assert_eq!(
+            under([3.0, 81.0, 4.0]).as_deref(),
+            Some("FakeVillage_Adult#h")
+        );
+        assert_eq!(under([39.0, 99.0, 5.0]), None);
+        assert_eq!(under([39.0, 60.0, 5.0]), None, "far under its floor");
+        assert_eq!(under([200.0, 80.0, 5.0]), None);
     }
 
     /// The check named `name`'s hash.
