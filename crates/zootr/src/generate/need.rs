@@ -2,9 +2,32 @@
 
 use std::collections::BTreeSet;
 
+use anyhow::Result;
+use ounce_formats::{Romfs, par_map};
+
+use super::Spot;
 use crate::logic::World;
-use crate::rules::{self, Need};
+use crate::rules::{self, Book, Ctx, Need};
+use crate::settings::NewGame;
 use crate::world::Era;
+
+/// Each of `spots` given its rule, as [`need`] finds it, and whether only
+/// the child reaches it: what the check cards read.
+pub(super) fn worded(
+    romfs: &Romfs,
+    world: &World,
+    new_game: &NewGame,
+    spots: &mut [Spot],
+) -> Result<()> {
+    let words = rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
+    // Each spot's rule is found and worded alone, so on every core.
+    let needs = par_map(spots, |s| need(world, &words, s.hash));
+    for (s, need) in spots.iter_mut().zip(needs) {
+        (s.need, s.need_items, s.need_words) = need;
+        s.child = world.only_child(s.hash);
+    }
+    Ok(())
+}
 
 /// A check's rule in the rule files' words, the items it names, and the
 /// rule as the check panel says it.

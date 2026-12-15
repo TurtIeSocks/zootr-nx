@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Romfs, par_join, par_map};
+use ounce_formats::{Romfs, par_join};
 
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
@@ -83,13 +83,7 @@ fn shuffle_from(
     };
     let (mut unprovable, mut excluded) = (Vec::new(), Vec::new());
     if let Some((world, filled)) = filled {
-        let words = crate::rules::Words::new(romfs, Book::load()?, Ctx::new(new_game))?;
-        // Each spot's rule is found and worded alone, so on every core.
-        let needs = par_map(&spots, |s| super::need::need(world, &words, s.hash));
-        for (s, need) in spots.iter_mut().zip(needs) {
-            (s.need, s.need_items, s.need_words) = need;
-            s.child = world.only_child(s.hash);
-        }
+        super::need::worded(romfs, world, new_game, &mut spots)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
         let names = filled.unprovable.iter().filter_map(|c| spot(&c.hash));
         unprovable = names
