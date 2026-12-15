@@ -12,6 +12,10 @@ arrivals = ["mountain-trail-crater-side"]
 to = "death-mountain-trail"
 needs = "always"
 
+[[region.link]]
+to = "death-mountain-trail-great-fairy"
+needs = "smash"
+
 [[region]]
 name = "death-mountain-trail"
 map = "death-mountain-trail"
@@ -19,6 +23,29 @@ map = "death-mountain-trail"
 [[region.link]]
 to = "death-mountain-trail-summit"
 needs = "smash"
+
+[[region.link]]
+to = "death-mountain-trail-cow-grotto"
+needs = "smash"
+
+# The Great Fairy's fountain, past the summit's cracked wall, and the cow
+# grotto, under a boulder on the upper trail. The drawn rooms stand for
+# both (drawn rooms spec).
+[[region]]
+name = "death-mountain-trail-great-fairy"
+map = "death-mountain-trail"
+
+[[region.link]]
+to = "death-mountain-trail-summit"
+needs = "always"
+
+[[region]]
+name = "death-mountain-trail-cow-grotto"
+map = "death-mountain-trail"
+
+[[region.link]]
+to = "death-mountain-trail"
+needs = "always"
 
 [[exit]]
 from = "kakariko-village-child"

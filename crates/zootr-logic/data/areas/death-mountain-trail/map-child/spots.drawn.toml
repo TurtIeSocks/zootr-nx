@@ -1,0 +1,160 @@
+# Drawn by hand from the maintainer's drawing of the trail (drawn rooms
+# spec): a part per room she drew. Edit it here; spots.toml overrides it.
+room = 2
+
+[[part]]
+key = "b"
+at = "3.3645833,120.55469,-19.9375"
+why = "room 2 on the maintainer's drawing: the switchback, the cavern's fork, the Song of Storms ledge and the way to Goron City"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "c"
+at = "-44.9633,109.34237,-16.722086"
+why = "room 3 on the maintainer's drawing: before Dodongo's Cavern, past the boulder only a bomb flower blows up"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "d"
+at = "3.5703125,187.48958,-117.09375"
+why = "room 4 on the maintainer's drawing: the upper trail past the boulders, up to the climbing wall"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "e"
+at = "9.032812,207.85156,-127.685936"
+why = "room 5 on the maintainer's drawing: the summit, where the crater's way in lands"
+region = "death-mountain-trail-summit"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "f"
+at = "-18.589193,210.19402,-146.38672"
+why = "room 6 on the maintainer's drawing: the Great Fairy's fountain, past the summit's cracked wall"
+region = "death-mountain-trail-great-fairy"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "g"
+at = "-31.026041,120.34896,46.64323"
+why = "room 7 on the maintainer's drawing: the chest behind the cracked wall at the switchback's foot"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "h"
+at = "-54.374348,101.32031,25.81901"
+why = "room 8 and 9 on the maintainer's drawing: the Gold Skulltula behind the cracked wall near Kakariko"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "i"
+at = "4.53125,58.627605,-38.679688"
+why = "room - on the maintainer's drawing: the Song of Storms grotto's Baby Dodongos"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "j"
+at = "-15.709375,63.782814,-5.44375"
+why = "room - on the maintainer's drawing: the cow grotto"
+region = "death-mountain-trail-cow-grotto"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[part]]
+key = "k"
+at = "-40.591145,122.22656,-26.075521"
+why = "room - on the maintainer's drawing: the heart piece's ledge over Dodongo's Cavern"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+]
+
+[[grotto]]
+mouth = "-1.64938,120.172,-26.11832"
+parts = ["i"]
+checks = [991975198297951915, 5008999164523690598, 6307624256587354938, 9972535766636368278, 12472730518306029279, 17286901874670360605]
+stones = []
+
+[[grotto]]
+mouth = "-13.4,140.2,-6.8"
+parts = ["j"]
+checks = [4790064441201624663]
+stones = [7315823948000242987]
+
+[[exit]]
+hash = 0xbda32dcb
+name = "Death Mountain Crater Child Crater Mountain Trail Side"
+part = "e"
+
+[[arrival]]
+hash = 0x11720211
+name = "Death Mountain Trail Child Mountain Trail Crater Side"
+part = "e"
+
+[[arrival]]
+hash = 0x9171398c
+name = "Death Mountain Trail Child Entrance Pos"
+part = "e"
+
+[[exit]]
+hash = 0x9e10acbf
+name = "Goron City Child Goron City Mountain Trail Side"
+part = "b"
+
+[[arrival]]
+hash = 0x9171398c
+name = "Death Mountain Trail Child Entrance Pos"
+part = "b"
+
+[[arrival]]
+hash = 0xb0cd4191
+name = "Death Mountain Trail Child Mountain Trail Goron City Side"
+part = "b"
+
+[[arrival]]
+hash = 0xd96b364e
+name = "Death Mountain Trail Child Dodongo Cavern Front"
+part = "b"
+
+[[exit]]
+hash = 0x481a3fc4
+name = "Kakariko Village Child Kakariko Mountain Trail Side"
+
+[[arrival]]
+hash = 0x9171398c
+name = "Death Mountain Trail Child Entrance Pos"
+
+[[arrival]]
+hash = 0xdf7e7ffe
+name = "Death Mountain Trail Child Mountain Trail Kakariko Side"
+
+[[exit]]
+hash = 0xc729d937
+name = "Dodongo Cavern Dodongo Cavern Mountain Trail Side"
+part = "c"
+
+[[arrival]]
+hash = 0x9171398c
+name = "Death Mountain Trail Child Entrance Pos"
+part = "c"
+
+[[arrival]]
+hash = 0xf8453239
+name = "Death Mountain Trail Child Mountain Trail Dodongo Cavern Side"
+part = "c"

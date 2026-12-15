@@ -1,0 +1,162 @@
+# Drawn by hand from the maintainer's drawing of the trail (drawn rooms
+# spec): a part per room she drew. Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 399653387701256048
+needs = "smash"
+why = "Boulder 3, below the gap: explosives or the hammer"
+part = "b"
+
+[[check]]
+hash = 2851507096200394201
+needs = "break-rock"
+why = "a rock by Dodongo's Cavern"
+part = "b"
+
+[[check]]
+hash = 3302088556978088009
+needs = "break-rock"
+why = "a rock above the signposts"
+part = "b"
+
+[[check]]
+hash = 6087670250388905572
+needs = "break-rock"
+why = "a rock above the signposts"
+part = "b"
+
+[[check]]
+hash = 11074416093858939225
+needs = "break-rock"
+why = "a rock above the signposts"
+part = "b"
+
+[[check]]
+hash = 11138816988756551783
+needs = "break-rock"
+why = "a rock above the signposts"
+part = "b"
+
+[[check]]
+hash = 11840734680907699074
+needs = "break-rock"
+why = "a rock by the signposts"
+part = "b"
+
+[[check]]
+hash = 13787606981173272160
+needs = "break-rock"
+why = "a rock among the boulders, below the gap"
+part = "b"
+
+[[check]]
+hash = 14939062091580693841
+needs = "break-rock"
+why = "a rock by Dodongo's Cavern"
+part = "b"
+
+[[check]]
+hash = 14984065111564053892
+needs = "smash"
+why = "Boulder 1, below the gap: explosives or the hammer"
+part = "b"
+
+[[check]]
+hash = 18346525865052973000
+needs = "break-rock"
+why = "a rock by the signposts"
+part = "b"
+
+[[check]]
+hash = 17425319789138387506
+needs = "kill-gold-skulltula"
+why = "the Skulltula bugs from a bottle pop out of the bean soil"
+part = "c"
+
+[[check]]
+hash = 3405298614843554622
+needs = "smash"
+why = "Boulder 4, past the gap: explosives or the hammer"
+part = "d"
+
+[[check]]
+hash = 8580335210618464267
+needs = "smash"
+why = "the boulder over the cow grotto: explosives or the hammer"
+part = "d"
+
+[[check]]
+hash = 13595148908038154752
+needs = "break-rock"
+why = "a rock on the summit"
+part = "e"
+
+[[check]]
+hash = 18073597818631342065
+needs = "break-rock"
+why = "a rock on the summit"
+part = "e"
+
+[[check]]
+hash = 9809508929088891725
+needs = "always"
+why = "the chest behind the cracked wall"
+part = "g"
+
+[[check]]
+hash = 351345377871782696
+needs = "kill-gold-skulltula"
+why = "behind the cracked wall: Link kills the Skulltula and climbs the wall to its token, 3.6 m up"
+part = "h"
+evidence = [
+    "guide (gold-skulltulas.md:273-277): bomb the odd-looking wall (an adult can also break it with the Megaton Hammer), kill the Skulltula behind it, then climb the wall to grab the token; either age, bombs",
+    "both references: Archipelago and Ship ask can_blast_or_smash and nothing more",
+]
+
+[[check]]
+hash = 991975198297951915
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 5008999164523690598
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 6307624256587354938
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 9972535766636368278
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 12472730518306029279
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 17286901874670360605
+needs = "always"
+why = "a rupee among the grotto's Baby Dodongos"
+part = "i"
+
+[[check]]
+hash = 4790064441201624663
+needs = "break-grass"
+why = "grass in the cow grotto"
+part = "j"
+
+[[check]]
+hash = 715147239509454487
+needs = "always"
+why = "on the ledge over the cavern's door"
+part = "k"

@@ -1,14 +1,41 @@
-# The trail's backbone, as the hand rules and both references have it,
-# until a playtest. Derive's navmesh breaks the trail into terraces 1 to
-# 3 m apart and leaves the climbing wall to the summit out.
+# Each room's name, as the maintainer numbered them on her drawing.
 
-# The summit, where the crater's way in lands and Biggoron stands.
-[[part]]
-key = "b"
-at = "6.283854,208.38542,-138.28386"
-why = "the summit, above the climbing wall"
-region = "death-mountain-trail-summit"
-evidence = [
-    "hand rules: the summit was its own region, where the crater's way in lands and Biggoron stands, past a boulder that explosives or the hammer break",
-    "game data: the crater's way in (Start Pos Mountain Trail Crater Side, -0.1, 206.4, -154.5) and the crater's exit stand on this floor, 19.8 m over the falling-rocks path",
-]
+[[part-name]]
+part = "a"
+name = "Room 1: the trail up from Kakariko's gate"
+
+[[part-name]]
+part = "b"
+name = "Room 2 and 3: the switchback, Dodongo's Cavern, the Song of Storms ledge and the way to Goron City"
+
+[[part-name]]
+part = "d"
+name = "Room 4: the upper trail past the boulders, up to the climbing wall"
+
+[[part-name]]
+part = "e"
+name = "Room 5: the summit, where the crater's way in lands"
+
+[[part-name]]
+part = "f"
+name = "Room 6: the Great Fairy's fountain, past the summit's cracked wall"
+
+[[part-name]]
+part = "g"
+name = "Room 7: the chest behind the cracked wall at the switchback's foot"
+
+[[part-name]]
+part = "h"
+name = "Room 8 and 9: the Gold Skulltula behind the cracked wall near Kakariko"
+
+[[part-name]]
+part = "i"
+name = "The Song of Storms grotto's Baby Dodongos"
+
+[[part-name]]
+part = "j"
+name = "The cow grotto"
+
+[[part-name]]
+part = "k"
+name = "The heart piece's ledge over Dodongo's Cavern"

@@ -1,0 +1,15 @@
+# Drawn by hand from the maintainer's drawing of the trail (drawn rooms
+# spec): a part per room she drew. Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x74f0a711
+name = "Gimmick Magic Bean Soil Death Mountain Trail"
+needs = "bottle"
+why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
+part = "c"
+
+[[bean]]
+soil = 18350441421271687772
+needs = "magic-beans"
+why = "the child plants a bean in soil 18350441421271687772: its plant carries the adult"
+part = "c"

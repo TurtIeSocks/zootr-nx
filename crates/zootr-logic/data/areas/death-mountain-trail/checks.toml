@@ -10,6 +10,7 @@ name = "DMT Great Fairy Reward" # guess: this fairy gives Dins Fire in the remak
 place = "death-mountain-trail-child"
 era = "child"
 needs = "explosives and zeldas-lullaby"
+region = "death-mountain-trail-great-fairy"
 
 # Biggoron's sword, for the Claim Check, at the summit.
 [[check]]
@@ -42,12 +43,14 @@ region = "death-mountain-trail-summit"
 # Song. A cow's hash is its lowest child-file placement hash, else its
 # lowest, as `cows/mod.rs` picks it. Its placements say where it is.
 
-# In the grotto on the trail, behind a rock a blast or a hammer breaks.
+# In the grotto on the upper trail, behind a rock a blast or a hammer
+# breaks: the way in is its room's.
 [[check]]
 hash = 6253945510651149508
 name = "DMT Cow Grotto Cow"
-needs = "eponas-song and smash"
+needs = "eponas-song"
 setting = "cows"
+region = "death-mountain-trail-cow-grotto"
 
 [[check]]
 hash = 17425319789138387506
@@ -67,6 +70,11 @@ name = "DMT GS Near Kak"
 [[check]]
 hash = 17669199296215821346
 name = "DMT GS Above Dodongos Cavern"
+
+# The Skulltula in the red rocks on the falling-rocks path.
+[[check]]
+hash = 832677387023638406
+name = "DMT GS Falling Rocks Path"
 
 # The heart piece above Dodongo's Cavern and the chest on the trail
 [[check]]
