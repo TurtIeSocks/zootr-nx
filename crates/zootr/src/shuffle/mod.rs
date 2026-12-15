@@ -885,7 +885,11 @@ mod tests {
     #[test]
     fn a_deal_with_no_junk_for_the_magic_meter_is_refused() {
         needs_names!();
-        let (none, magic) = (Fixed::new(), NewGame::default());
+        let magic = NewGame {
+            shuffle_magic_meter: true,
+            ..Default::default()
+        };
+        let none = Fixed::new();
         let bare = [chest(1, "Item_A"), chest(2, "Item_B")];
         let err = deal(&bare, &none, &magic).err().unwrap();
         assert!(err.to_string().contains("for Magic Meter:"), "{err}");

@@ -501,11 +501,12 @@ mod tests {
     fn each_setting_adds_its_items() {
         needs_names!();
         let meter = crate::magic::meter::NAME;
-        assert_eq!(added(&NewGame::default()), [meter]);
-        let game = NewGame {
-            shuffle_magic_meter: false,
+        let shuffled = NewGame {
+            shuffle_magic_meter: true,
             ..Default::default()
         };
+        assert_eq!(added(&shuffled), [meter]);
+        let game = NewGame::default();
         assert!(added(&game).is_empty());
         // Progressive items keep the meter in the pool, so the line climbs.
         let climbing = NewGame {
@@ -523,7 +524,7 @@ mod tests {
             shuffle_nut_bag: true,
             shuffle_stick_bag: true,
             bombchus: Bombchus::Bag,
-            ..Default::default()
+            ..shuffled
         };
         let mut want = vec![item::NUT_BAG_SMALL.get(), item::STICK_BAG_SMALL.get()];
         want.extend(bombchu_bags::BAGS);
