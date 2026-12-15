@@ -56,7 +56,7 @@ impl Gain<'_> {
 /// hold them and `start` held from the beginning. Round 0's open from the
 /// start. A later round's need each item new at the end of the round
 /// before whose loss loses them, or, where no single loss does, any of
-/// those items that opens them alone.
+/// those items that opens them alone, or any of them where none does.
 pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Play) -> Vec<Opened> {
     let mentioned = world.items();
     let gains: Vec<Vec<Gain>> = (play.rounds.iter())
@@ -151,10 +151,19 @@ pub fn opened(world: &World, start: &Have, items: &HashMap<u64, &str>, play: &Pl
                 0 => vec![(Opener::Start, Need::All)],
                 _ => match needed(r, check) {
                     needed if !needed.is_empty() => needed,
-                    _ => (gains[r - 1].iter())
-                        .filter(|g| !misses[&(r, g.key())].contains(&check))
-                        .map(|g| (g.opener.clone(), Need::Any))
-                        .collect(),
+                    _ => {
+                        let any = |g: &&Gain| !misses[&(r, g.key())].contains(&check);
+                        let alone: Vec<&Gain> = gains[r - 1].iter().filter(any).collect();
+                        // None opens it alone (it asks two of them, each
+                        // with an alternative): any of the round's gains.
+                        let by = match alone.is_empty() {
+                            true => gains[r - 1].iter().collect(),
+                            false => alone,
+                        };
+                        (by.into_iter())
+                            .map(|g| (g.opener.clone(), Need::Any))
+                            .collect()
+                    }
                 },
             };
             out.push(Opened { check, by });
@@ -184,8 +193,9 @@ mod tests {
     const GATE: &str = "#0f0f0f0f";
 
     /// A child field and a yard behind a gate. The field's checks 1 to 3
-    /// are open, 4 wants the hook, 5 the hook or the boots, 7 both, and 8
-    /// the longshot. Check 6 is in the yard, which the gate's flag opens.
+    /// are open, 4 wants the hook, 5 the hook or the boots, 7 both, 8 the
+    /// longshot, and 9 two of the rupee, the hook and the boots. Check 6
+    /// is in the yard, which the gate's flag opens.
     fn field() -> World {
         let items = |names: &[&str], count| rules::Need::Items {
             actors: names.iter().map(|n| n.to_string()).collect(),
@@ -215,6 +225,7 @@ mod tests {
                 at(6, 1, rules::Need::Always),
                 at(7, 0, items(&["FakeHook", "FakeBoots"], 2)),
                 at(8, 0, items(&["FakeLongshot"], 1)),
+                at(9, 0, items(&["FakeRupee", "FakeHook", "FakeBoots"], 2)),
             ],
             sources: vec![Source {
                 name: "Fake Gate".into(),
@@ -259,7 +270,7 @@ mod tests {
         assert_eq!(by[&6], [(gate, Need::All)], "an event opens it");
         assert_eq!(by[&7], [(hook, Need::All), (boots, Need::All)]);
         assert_eq!(by[&8], [(Opener::Check(4), Need::All)], "a round later");
-        assert_eq!(by.len(), 8);
+        assert_eq!(by.len(), 9);
     }
 
     /// Check 5 takes the hook or the boots. The gate opens in the same
@@ -269,5 +280,24 @@ mod tests {
         let by = field_opened();
         let any = [Opener::Check(2), Opener::Check(3)].map(|o| (o, Need::Any));
         assert_eq!(by[&5], any);
+    }
+
+    /// Check 9 takes two of three items from one round: no loss loses it,
+    /// and none opens it alone, so any of the round's gains did.
+    #[test]
+    fn a_check_no_gain_opens_alone_takes_any_of_them() {
+        let by = field_opened();
+        let names = |os: &mut dyn Iterator<Item = &Opener>| {
+            let mut v: Vec<String> = os.map(|o| format!("{o:?}")).collect();
+            v.sort();
+            v
+        };
+        let gate = Opener::Event("Fake Gate".into());
+        let all = [Opener::Check(1), Opener::Check(2), Opener::Check(3), gate];
+        assert_eq!(
+            names(&mut by[&9].iter().map(|(o, _)| o)),
+            names(&mut all.iter())
+        );
+        assert!(by[&9].iter().all(|(_, need)| *need == Need::Any));
     }
 }
