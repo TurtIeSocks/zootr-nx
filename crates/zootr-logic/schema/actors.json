@@ -3792,7 +3792,7 @@
       }
     }
   },
-  "description": "`areas/**/actors.toml` and `actors.derived.toml`",
+  "description": "`areas/**/actors.toml`, `actors.derived.toml` and `actors.drawn.toml`",
   "properties": {
     "knowledge": {
       "items": {

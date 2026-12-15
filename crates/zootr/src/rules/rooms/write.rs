@@ -304,7 +304,7 @@ pub(super) fn link_over(
                     format!("{leaf} has no link to {to}{to_part} by {}", via.word())
                 })?;
             ensure!(
-                derived.origin.path.ends_with(super::tree::DERIVED),
+                super::tree::is_baseline(&derived.origin.path),
                 "that link has an entry of yours at {}",
                 derived.origin
             );

@@ -56,7 +56,7 @@ pub fn set_link(dir: &Path, at: &LinkAt, needs: &str) -> Result<PathBuf> {
                 at.leaf, at.to, at.to_part
             )
         })?;
-    if link.origin.path.ends_with(tree::DERIVED) {
+    if tree::is_baseline(&link.origin.path) {
         let (path, _) = link_over(
             dir,
             at.leaf,

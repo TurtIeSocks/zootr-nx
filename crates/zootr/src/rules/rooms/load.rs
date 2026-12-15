@@ -152,9 +152,10 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
         let derived = tree.derived(&leaf.path);
         ensure!(
             derived.iter().any(|(_, _, kind)| *kind == "spots"),
-            "{}: no spots{}, which derive writes for every room",
+            "{}: no baseline spots ({}, or {} in a drawn place), which every room has",
             leaf.path,
-            tree::DERIVED
+            tree::DERIVED,
+            tree::DRAWN
         );
         let (_, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
         file.name = tree::room_name(&leaf.path, Some(&leaf.node));
@@ -801,6 +802,46 @@ pub(in crate::rules) mod tests {
             .map(|(p, t)| (p, t.replace("room = 4\n", "")))
             .collect();
         assert!(load(&pairs(&unnumbered)).is_err());
+    }
+
+    /// A drawn place's baseline is its `.drawn.toml` files, laid under
+    /// yours as derive's are (drawn rooms spec). A derived file is refused
+    /// there, as a drawn one is in a place that isn't drawn.
+    #[test]
+    fn a_drawn_place_reads_its_drawn_files_as_its_baseline() {
+        needs_names!();
+        let place = |drawn: bool| {
+            let maps = [("map-child", "haunted-wasteland-child")];
+            let (path, text) = area_place("haunted-wasteland", true, &maps);
+            (
+                path,
+                text.replace(
+                    "derived = true\n",
+                    &format!("derived = true\ndrawn = {drawn}\n"),
+                ),
+            )
+        };
+        let leaf = "areas/haunted-wasteland/map-child";
+        let drawn: Vec<(String, String)> = (split(leaf, true, BASE).into_iter())
+            .map(|(p, t)| (p.replace(tree::DERIVED, tree::DRAWN), t))
+            .collect();
+        let files = [vec![place(true)], drawn.clone()].concat();
+        let (rooms, places) = load(&pairs(&files)).unwrap();
+        assert!(places[0].drawn && !places[0].derives());
+        let room = &rooms[0];
+        assert!(room.live, "a drawn place's rooms drive logic");
+        assert!(
+            room.file.check[0]
+                .origin
+                .path
+                .ends_with("checks.drawn.toml")
+        );
+        let refused =
+            |files: Vec<(String, String)>| format!("{:#}", load(&pairs(&files)).unwrap_err());
+        let derived = [vec![place(true)], split(leaf, true, BASE)].concat();
+        assert!(refused(derived).contains("end .drawn.toml"));
+        let undrawn = [vec![place(false)], drawn].concat();
+        assert!(refused(undrawn).contains("end .derived.toml"));
     }
 
     /// A check both of an area's age maps place stands in each map's room,

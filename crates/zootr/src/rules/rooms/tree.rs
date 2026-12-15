@@ -5,7 +5,9 @@
 //! variant under it (`map-adult/map-burned/`), or the place's own folder
 //! for a map with no age. Every folder holds the standard files:
 //! `<kind>.derived.toml`, derive's, at the leaves alone, and `<kind>.toml`,
-//! yours, at any depth.
+//! yours, at any depth. A drawn place's leaves hold `<kind>.drawn.toml`
+//! in place of derive's, written from the maintainer's drawing (drawn
+//! rooms spec).
 
 use std::collections::BTreeMap;
 
@@ -24,6 +26,21 @@ pub const AREAS: &str = "areas/";
 pub const PLACE: &str = "place.toml";
 /// The end of a derived file's name, after its kind.
 pub const DERIVED: &str = ".derived.toml";
+/// The end of a drawn file's name, after its kind.
+pub const DRAWN: &str = ".drawn.toml";
+
+/// The kind of a leaf's baseline file by its name or path, derive's or
+/// drawn: `checks` of `checks.derived.toml` and of `checks.drawn.toml`.
+pub fn baseline(name: &str) -> Option<&str> {
+    let name = name.rsplit_once('/').map_or(name, |(_, n)| n);
+    name.strip_suffix(DERIVED)
+        .or_else(|| name.strip_suffix(DRAWN))
+}
+
+/// Whether the file at `path` is a leaf's baseline, not yours.
+pub fn is_baseline(path: &str) -> bool {
+    baseline(path).is_some()
+}
 
 /// Each kind of file, with the tables it holds.
 pub const KINDS: [(&str, &[&str]); 5] = [
@@ -102,6 +119,8 @@ pub fn room_folder(room: u32, slug: Option<&str>) -> String {
 pub(in crate::rules) struct RawPlace {
     name: String,
     derived: bool,
+    #[serde(default)]
+    drawn: bool,
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
@@ -136,6 +155,9 @@ pub struct Place {
     /// checked, and only your entries count. A place with no leaves, one
     /// derive hasn't mapped yet, has none.
     pub derived: bool,
+    /// Whether its baseline is drawn by hand, `<kind>.drawn.toml`, which
+    /// derive leaves alone, in place of derive's.
+    pub drawn: bool,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
     /// Each map's leaf, its folder under the place's (empty for the
@@ -153,6 +175,11 @@ impl Place {
     /// Its folder under the data root: `areas/dodongos-cavern`.
     pub fn path(&self) -> String {
         format!("{AREAS}{}", self.folder)
+    }
+
+    /// Whether derive writes its rooms: derived, and not drawn.
+    pub fn derives(&self) -> bool {
+        self.derived && !self.drawn
     }
 
     /// Whether `node` is its dungeon's map or one of its maps.
@@ -190,6 +217,10 @@ impl Place {
         ensure!(
             rooms.is_some() || !raw.maps.is_empty() || !raw.derived,
             "{origin}: a place with no `rooms` or `[maps]` has nothing derived"
+        );
+        ensure!(
+            raw.derived || !raw.drawn,
+            "{origin}: a drawn place's rooms drive logic: it's `derived = true` too"
         );
         if let Some(water) = &raw.water {
             ensure!(
@@ -230,6 +261,7 @@ impl Place {
             folder: folder.to_owned(),
             name: raw.name,
             derived: raw.derived,
+            drawn: raw.drawn,
             rooms,
             maps,
             water: raw.water,
@@ -283,7 +315,7 @@ struct Standard {
 
 fn standard(path: &str) -> Result<Standard> {
     let (dir, name) = path.rsplit_once('/').context("a file with no folder")?;
-    let (stem, derived) = match name.strip_suffix(DERIVED) {
+    let (stem, derived) = match baseline(name) {
         Some(stem) => (stem, true),
         None => (name.strip_suffix(".toml").unwrap_or(name), false),
     };
@@ -402,6 +434,11 @@ impl<'t> Tree<'t> {
             if let Some((path, ..)) = files.iter().find(|f| f.3) {
                 ensure!(leaf, "{path}: derive writes only at a leaf");
             }
+            let drawn = (places.iter()).any(|p| p.folder == place && p.drawn);
+            let suffix = if drawn { DRAWN } else { DERIVED };
+            if let Some((path, ..)) = files.iter().find(|f| f.3 && !f.0.ends_with(suffix)) {
+                bail!("{path}: its place's room files end {suffix} (`drawn = {drawn}`)");
+            }
         }
         for (folder, [derived, yours]) in keys {
             let place = (places.iter_mut()).find(|p| p.folder == folder && p.rooms.is_some());
@@ -421,7 +458,7 @@ impl<'t> Tree<'t> {
         })
     }
 
-    /// The derived files of the leaf at `path`.
+    /// The baseline files of the leaf at `path`, derived or drawn.
     pub fn derived(&self, path: &str) -> Vec<File<'t>> {
         self.at(path, true)
     }

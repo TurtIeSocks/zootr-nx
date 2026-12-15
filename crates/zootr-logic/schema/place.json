@@ -3950,6 +3950,10 @@
     "derived": {
       "type": "boolean"
     },
+    "drawn": {
+      "default": false,
+      "type": "boolean"
+    },
     "keys": {
       "anyOf": [
         {

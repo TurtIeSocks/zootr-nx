@@ -336,9 +336,10 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
         .collect())
 }
 
-/// What files of a standard kind hold its schema: yours and derive's.
+/// What files of a standard kind hold its schema: yours, derive's and
+/// the drawn ones.
 fn standard_files(kind: &str) -> String {
-    format!("`areas/**/{kind}.toml` and `{kind}.derived.toml`")
+    format!("`areas/**/{kind}.toml`, `{kind}.derived.toml` and `{kind}.drawn.toml`")
 }
 
 /// A schema's text as committed.

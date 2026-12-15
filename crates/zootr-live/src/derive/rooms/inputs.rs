@@ -98,9 +98,13 @@ impl Scope {
 
     /// Whether its room files are written, to drive logic: a dungeon's
     /// are, and an overworld area's once its place in `places` is derived.
-    /// Until then an area's derive is a report.
+    /// Until then an area's derive is a report, as a drawn place's always
+    /// is: its rooms are the maintainer's drawing (drawn rooms spec).
     pub fn written(&self, places: &[Place]) -> bool {
-        !self.is_area() || self.place(places).is_some_and(|p| p.derived)
+        match self.place(places) {
+            Some(p) => !p.drawn && (p.derived || !self.is_area()),
+            None => !self.is_area(),
+        }
     }
 
     /// Its place in `places`: a dungeon's by its map, an area's by its
@@ -272,7 +276,7 @@ mod tests {
     fn derived_areas() -> Vec<String> {
         let book = crate::rules::Book::load().unwrap();
         (book.places.iter())
-            .filter(|p| p.derived && p.rooms.is_none())
+            .filter(|p| p.derives() && p.rooms.is_none())
             .map(|p| areas::area(&p.maps[0].1))
             .collect()
     }

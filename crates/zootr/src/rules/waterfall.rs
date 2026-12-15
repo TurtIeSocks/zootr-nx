@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::rooms::tree::{AREAS, DERIVED};
+use super::rooms::tree::{AREAS, is_baseline};
 use super::rooms::{Room, part_of};
 use super::{Book, Origin};
 use crate::impossible::Mark;
@@ -139,7 +139,7 @@ pub struct Waterfall {
 
 /// Whether `o` is in a file of yours, not derive's.
 fn yours(o: &Origin) -> bool {
-    !o.path.ends_with(DERIVED)
+    !is_baseline(&o.path)
 }
 
 /// Each check's rule's source, by hash, for the checks any rule or mark
@@ -381,7 +381,7 @@ mod tests {
         let fall = waterfall(&book, &BTreeMap::new(), hash);
         assert_eq!(fall.rule, Rule::Yours);
         let copy = (fall.copies.iter()).find(|c| c.leaf == room.leaf).unwrap();
-        assert!(copy.check.yours && !copy.check.at.path.ends_with(DERIVED));
+        assert!(copy.check.yours && !is_baseline(&copy.check.at.path));
         let replaced = copy.replaced.as_ref().unwrap();
         assert!(!replaced.yours);
         assert!(

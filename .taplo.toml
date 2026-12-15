@@ -6,6 +6,7 @@
 include = [
     "crates/zootr-logic/data/areas/**/checks.toml",
     "crates/zootr-logic/data/areas/**/checks.derived.toml",
+    "crates/zootr-logic/data/areas/**/checks.drawn.toml",
 ]
 schema.path = "crates/zootr-logic/schema/checks.json"
 
@@ -13,6 +14,7 @@ schema.path = "crates/zootr-logic/schema/checks.json"
 include = [
     "crates/zootr-logic/data/areas/**/links.toml",
     "crates/zootr-logic/data/areas/**/links.derived.toml",
+    "crates/zootr-logic/data/areas/**/links.drawn.toml",
 ]
 schema.path = "crates/zootr-logic/schema/links.json"
 
@@ -20,6 +22,7 @@ schema.path = "crates/zootr-logic/schema/links.json"
 include = [
     "crates/zootr-logic/data/areas/**/flags.toml",
     "crates/zootr-logic/data/areas/**/flags.derived.toml",
+    "crates/zootr-logic/data/areas/**/flags.drawn.toml",
 ]
 schema.path = "crates/zootr-logic/schema/flags.json"
 
@@ -27,6 +30,7 @@ schema.path = "crates/zootr-logic/schema/flags.json"
 include = [
     "crates/zootr-logic/data/areas/**/spots.toml",
     "crates/zootr-logic/data/areas/**/spots.derived.toml",
+    "crates/zootr-logic/data/areas/**/spots.drawn.toml",
 ]
 schema.path = "crates/zootr-logic/schema/spots.json"
 
@@ -34,6 +38,7 @@ schema.path = "crates/zootr-logic/schema/spots.json"
 include = [
     "crates/zootr-logic/data/areas/**/actors.toml",
     "crates/zootr-logic/data/areas/**/actors.derived.toml",
+    "crates/zootr-logic/data/areas/**/actors.drawn.toml",
 ]
 schema.path = "crates/zootr-logic/schema/actors.json"
 
