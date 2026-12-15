@@ -174,7 +174,9 @@ fn opening(
         crate::magic::quiet(romfs, &mut rewrites)?;
     }
     flags.extend(gifts::egg::hatched(&new_game.on));
-    trade_chain::cut_timers(romfs, &mut rewrites)?;
+    if trade_chain::untimed(&new_game.on) {
+        trade_chain::cut_timers(romfs, &mut rewrites)?;
+    }
     crate::masks::write(romfs, new_game, &mut rewrites)?;
     // Rauru's gift, the Light Medallion or what was dealt there, comes in
     // the opening with the door open: `gifts::give_all`.
@@ -235,7 +237,7 @@ fn deals(
         rewrites,
         drops,
         Lines::of(new_game),
-        &new_game.on,
+        gifts::Rules::of(new_game),
         new_game.asking(new_game.prices.merchants),
     )?;
     reads.twins.write_moved(romfs, rewrites)?;

@@ -759,6 +759,7 @@
     ],
     "beggar": "toggle",
     "biggoron-hint": "toggle",
+    "biggoron-no-clock": "toggle",
     "bombchus": [
       "bomb-bag",
       "free",

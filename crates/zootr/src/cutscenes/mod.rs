@@ -4,9 +4,11 @@
 //! start it either. See `docs/research/cutscenes.md`.
 
 mod catalogue;
+mod clock;
 mod named;
 
 pub use catalogue::{Catalogue, Cutscene, Tier};
+use clock::*;
 use named::*;
 
 use std::collections::BTreeSet;
@@ -275,6 +277,11 @@ impl Skips {
         *self == Self::default()
     }
 
+    /// Whether Learning Songs is skipped.
+    pub(crate) fn songs(&self) -> bool {
+        self.areas.contains(IMPA_AREA)
+    }
+
     /// Every skip on.
     #[cfg(test)]
     pub(crate) fn every() -> Skips {
@@ -407,7 +414,8 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
                         (field::TIME_HOUR.to_string(), Value::Int(vec![hour])),
                         (field::TIME_MIN.to_string(), Value::Int(vec![min])),
                     ];
-                    arrivals::replace(f, &c.name, WORLD, &params)
+                    arrivals::replace(f, &c.name, WORLD, &params)?;
+                    clock_first(f)
                 } else {
                     cut::swap(f, &c.name, &[])?;
                     if c.name == IMPA_SCENE {
@@ -674,6 +682,20 @@ mod tests {
             field::TIME_HOUR,
             field::TIME_MIN
         )));
+        // The clock starts the frame before, or the time is lost.
+        let castle = Flowchart::parse(&out[&flows::rel(flow::GOTO_HYRULE_CASTLE)]);
+        let castle = castle.unwrap().unwrap();
+        for at in flows::running(&castle, WORLD) {
+            let before = castle.links_to(at);
+            let waits = flows::running(&castle, WAIT);
+            assert!(
+                !before.is_empty()
+                    && before
+                        .iter()
+                        .all(|l| matches!(l, Link::Next(e) if waits.contains(e))),
+                "#{at}: {before:?}"
+            );
+        }
         assert!(hyrule.contains(&format!(
             r#"{}="{PLAYED}.{}" Index=-1 Value=true"#,
             field::GAME_DATA_NAME,

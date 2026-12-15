@@ -8,6 +8,7 @@ mod found;
 mod granny;
 mod kokiri_shop;
 mod later;
+mod lessons;
 pub(crate) mod levels;
 mod lines;
 mod lookup;
@@ -19,6 +20,7 @@ mod rewards;
 mod rewrite;
 mod rock_circle;
 mod rolling;
+mod rules;
 mod sales;
 mod table;
 mod weeding;
@@ -35,6 +37,8 @@ pub use later::scene_marks;
 pub use lines::lines;
 pub use lookup::*;
 pub use pocket::{pinned, pocket};
+pub use rules::Rules;
+pub(crate) use rules::biggoron_ready;
 pub use table::GIFTS;
 
 pub use call::Call;
@@ -321,34 +325,40 @@ const FORETOLD: [(&Name, &Name, &[Call]); 1] = [(
 const TAUGHT: [(&Name, &Name); 1] = [(scene::MELODY_GET_SUN_03, scene::MELODY_GET_SUN)];
 
 /// Flows a dealt gift would leave stuck, each with the edit that frees it.
-const UNSTUCK: [(&Name, Edit); 2] = [
+/// The potion shop's bottle tutorial ends with its gift, so Link never
+/// chases the bug with no bottle and its keeper never goes back to talking
+/// about it (#911).
+const UNSTUCK: [(&Name, Edit); 3] = [
     (egg::FLOW, egg::unhatched),
     (
         actor::NPC_HYLIA_048_BOTTLE_SHOP,
         sales::rewards_into_a_full_wallet,
     ),
+    (potion::FLOW, potion::ends_with_the_gift),
 ];
 
-/// Flows freed so whatever their gift: the potion shop's bottle tutorial
-/// ends with its gift, vanilla bottle or not, so Link never chases the bug
-/// (the maintainer, 2026-11-28) and its keeper never goes back to talking
-/// about it (#911).
-const FREED: [(&Name, Edit); 1] = [(potion::FLOW, potion::ends_with_the_gift)];
-
-/// Write each gift whose item changed, and Zelda's always, so her lesson
-/// never plays without an ocarina. Biggoron never makes Link wait, sword
-/// moved or not. The weeding and rock circle Kokiri pay until they're paid.
-/// Every Great Fairy opens in any order.
+/// Write each gift whose item changed, and what the settings ask of the
+/// rest (`rules`). With nothing on and nothing moved it writes nothing.
+///
+/// A song's scene is cut to its grant with Learning Songs skipped.
+/// Otherwise it plays, without the lesson where its song moved
+/// ([`lessons`]). With NPC Gifts on, the Kokiri shopkeeper gives once, and
+/// the weeding and rock circle Kokiri pay until they're paid. In a
+/// randomizer every Great Fairy opens in any order, since Din's Fire may
+/// be anywhere.
 pub fn give_all(
     romfs: &Romfs,
     flows: &Flows,
     rewrites: &mut Rewrites,
     drops: &HashMap<u64, Drop>,
     lines: crate::progressive::Lines,
-    on: &BTreeSet<String>,
+    rules: Rules,
     merchants: Asking,
 ) -> Result<()> {
-    kokiri_shop::once(romfs, rewrites)?;
+    let on = rules.on;
+    if on.contains(NPC_GIFTS) {
+        kokiri_shop::once(romfs, rewrites)?;
+    }
     let mut marks = found::Marks::default();
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
@@ -359,7 +369,11 @@ pub fn give_all(
     for gift in &GIFTS {
         let item = item_at(drops, gift.hash(), gift.item);
         let pocket = gift.pocket(on);
-        let leveled = levels::needs(gift, item, lines);
+        // A Vanilla+ game's own ammo prize is the game's to give: only a
+        // randomizer's Link can win it with nothing to fire it.
+        let own_ammo =
+            item == gift.item && !rules.randomized && crate::ammo::need(item, lines).is_some();
+        let leveled = levels::needs(gift, item, lines) && !own_ammo;
         let item = match pocket && leveled {
             true => pocket::level(romfs, rewrites, item, lines)?,
             false => item,
@@ -371,7 +385,7 @@ pub fn give_all(
             })?;
         }
         let stuck = UNSTUCK.iter().filter(|_| item != gift.item);
-        for (_, free) in stuck.chain(&FREED).filter(|u| u.0 == gift.flow) {
+        for (_, free) in stuck.filter(|u| u.0 == gift.flow) {
             flows::edit(romfs, rewrites, gift.flow, free)?;
         }
         let placement = if pocket {
@@ -382,7 +396,7 @@ pub fn give_all(
             Placement::Scene
         };
         let given = item != gift.item
-            || matches!(gift.how, How::Cut { .. })
+            || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
             || (matches!(gift.how, How::Reward { .. }) && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
@@ -395,6 +409,7 @@ pub fn give_all(
                 item,
                 mine,
                 placement,
+                rules,
                 merchants.clone(),
             )
             .with_context(|| format!("{} giving {item}", gift.giver))?,
@@ -438,9 +453,15 @@ pub fn give_all(
                 rename_calls(f, call, gift.item, item)
             })?;
         }
-        for (_, lesson) in TAUGHT.iter().filter(|t| t.0 == gift.flow) {
+        let taught = TAUGHT
+            .iter()
+            .filter(|t| t.0 == gift.flow && rules.skip_lessons);
+        for (_, lesson) in taught {
             flows::edit(romfs, rewrites, lesson, empty)?;
         }
+    }
+    if !rules.skip_lessons {
+        lessons::settle(romfs, rewrites, drops, rules.randomized)?;
     }
     lines::retalk(romfs, rewrites, drops)?;
     let talks = lines::leveled(drops, lines);
@@ -459,26 +480,18 @@ pub fn give_all(
             .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
         }
     }
-    pedestal::swords(romfs, rewrites, on)?;
-    flows::edit(romfs, rewrites, BIGGORON, waited)?;
-    let paid = |flow: &Name| {
-        (GIFTS.iter().find(|g| g.flow == flow))
-            .and_then(Gift::found)
-            .with_context(|| format!("{flow} pays no Bool"))
-    };
-    let weeding = paid(WEEDING)?;
-    flows::edit(romfs, rewrites, WEEDING, |f| {
-        weeding::offered_until_paid(f, &weeding)
-    })?;
-    let circle = paid(rock_circle::FLOW)?;
-    flows::edit(romfs, rewrites, rock_circle::FLOW, |f| {
-        rock_circle::paid_once_cleared(f, &circle)
-    })?;
+    pedestal::swords(romfs, rewrites, rules)?;
+    if on.contains(NPC_GIFTS) {
+        rules::paid_late(romfs, rewrites)?;
+    }
     // The windmill man teaches only while Link holds the Song of Storms, so a
     // seed that put that song at another check leaves his check ungiven. With
     // the songs shuffled he asks his own scene's played flag instead.
     windmill::teach(romfs, rewrites, on)?;
-    flows::edit(romfs, rewrites, FOUNTAIN, ungated)
+    match rules.randomized {
+        true => flows::edit(romfs, rewrites, FOUNTAIN, ungated),
+        false => Ok(()),
+    }
 }
 
 /// Where a gift's grant is made this seed.
@@ -503,6 +516,7 @@ fn give(
     item: &str,
     taken: &BTreeSet<u16>,
     placement: Placement,
+    rules: Rules,
     merchants: Asking,
 ) -> Result<Vec<u16>> {
     let kept = gift.found();
@@ -512,10 +526,18 @@ fn give(
     if placement == Placement::Scene {
         flows::edit(romfs, rewrites, gift.flow, |flow| match gift.how {
             How::InPlace => in_place(flow, item),
-            How::Cut { then } => cut(flow, flows, gift.item, item, then).map(|(b, given)| {
-                back = b;
-                took = vec![given];
-            }),
+            How::Cut { then } if rules.skip_lessons => {
+                cut(flow, flows, gift.item, item, then).map(|(b, given)| {
+                    back = b;
+                    took = vec![given];
+                })
+            }
+            // The scene plays, and its own grant hands the item over: Zelda's
+            // with a window of its own, beside her song's grant.
+            How::Cut { then: Some(_) } => in_place(flow, item),
+            How::Cut { then: None } => {
+                rename_untaken(flow, &[POUCH_GRANT], gift.item, item, taken).map(|t| took = t)
+            }
             How::Calls { call, .. } => {
                 rename_untaken(flow, call, gift.item, item, taken).map(|t| took = t)
             }
@@ -845,7 +867,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -877,7 +899,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &Default::default(),
+            crate::gifts::Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

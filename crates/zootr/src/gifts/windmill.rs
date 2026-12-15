@@ -105,7 +105,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &on,
+            crate::gifts::Rules::usual(&on),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

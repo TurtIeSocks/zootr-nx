@@ -697,6 +697,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Talon's game ends at the first super cucco found",
         ),
         toggle(
+            BIGGORON_NO_CLOCK,
+            place::TIME_SAVERS,
+            "Biggoron Keeps No Clock",
+            "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
+        ),
+        toggle(
             BUNNY_HOOD,
             place::GAMEPLAY,
             "Bunny Hood Speed",

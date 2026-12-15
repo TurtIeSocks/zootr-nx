@@ -11,8 +11,8 @@ use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
-    ANJU_ONE_CUCCO, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, TALON_ONE_CUCCO,
+    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG,
+    FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, TALON_ONE_CUCCO,
 };
 
 mod anju;
@@ -41,7 +41,7 @@ const EQUAL: u32 = 1;
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each time saver's flow edit.
-const EDITS: [(&str, Edit); 7] = [
+const EDITS: [(&str, Edit); 8] = [
     (DAMPE_FIRST_DIG, dampe::flow),
     (ANJU_ONE_CUCCO, anju::flow),
     (ONE_BIG_POE, poe::flow),
@@ -49,6 +49,7 @@ const EDITS: [(&str, Edit); 7] = [
     (MEMORY_GAME_ONE_ROUND, memory::flow),
     (FISHING_ANY_SIZE, fishing::flow),
     (TALON_ONE_CUCCO, talon::flow),
+    (BIGGORON_NO_CLOCK, crate::gifts::biggoron_ready),
 ];
 
 /// Rewrite the flows of each time saver `on` holds.
@@ -185,7 +186,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            &on,
+            crate::gifts::Rules::usual(&on),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

@@ -418,7 +418,8 @@ pub(super) fn settled(
 
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> {
     // Read before the roll: a random age is a randomizer's, child or adult.
-    let clock = match settings::randomized(settings) {
+    let randomized = settings::randomized(settings);
+    let clock = match randomized {
         true => crate::presets::clock(),
         false => Vec::new(),
     };
@@ -431,6 +432,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
             .map(|ap| ap.rolls.prices.clone().into())
             .unwrap_or_default(),
         spawn: extras.spawn.clone(),
+        randomized,
         // An AP seed's doors are its world's.
         door_pins: match &extras.ap {
             Some(ap) => ap.rolls.doors.clone(),

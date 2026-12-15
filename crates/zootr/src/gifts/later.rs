@@ -28,7 +28,16 @@ pub(super) fn silence_calls(flow: &mut Flowchart, call: &[Call], item: &str) -> 
         flow.name,
         said(call)
     );
-    let nothing = (0u16..).zip(&flow.events).find(|(_, e)| match &e.kind {
+    let nothing = nothing(flow)?;
+    for i in silenced {
+        flow.events[i as usize].kind = nothing.clone();
+    }
+    Ok(())
+}
+
+/// The flow's own [`NOTHING`], to stand in for another event.
+pub(super) fn nothing(flow: &Flowchart) -> Result<EventKind> {
+    let nothing = flow.events.iter().find(|e| match &e.kind {
         EventKind::Action {
             actor,
             action,
@@ -42,11 +51,7 @@ pub(super) fn silence_calls(flow: &mut Flowchart, call: &[Call], item: &str) -> 
     });
     let nothing =
         nothing.with_context(|| format!("{} has no {} to stand in", flow.name, NOTHING.1))?;
-    let nothing = nothing.1.kind.clone();
-    for i in silenced {
-        flow.events[i as usize].kind = nothing.clone();
-    }
-    Ok(())
+    Ok(nothing.kind.clone())
 }
 
 /// The events in `flow` where the cutscene `scene` plays: its transitions,
@@ -170,6 +175,7 @@ mod tests {
             item::MEDAL_FIRE,
             &BTreeSet::new(),
             Placement::Scene,
+            Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -247,6 +253,7 @@ mod tests {
             item::BOTTLE,
             &BTreeSet::new(),
             Placement::Scene,
+            Rules::usual(&Default::default()),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

@@ -451,6 +451,7 @@ Minigame rewards on the first try.
 | One Big Poe for Both | The first Big Poe sold gives both rewards |
 | Sure Win at the Treasure Chest Game | Every room's chests both hold the key |
 | One Super Cucco | Talon's game ends at the first super cucco found |
+| Biggoron Keeps No Clock | His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil |
 
 #### Gameplay
 

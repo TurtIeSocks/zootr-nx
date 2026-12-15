@@ -4,7 +4,7 @@
 //! gives it once. An adult start waits for that swap too, as a child start
 //! does: he starts with the Master Sword only through the start inventory.
 //!
-//! On every seed, the swap back to child equips the Kokiri Sword only
+//! In a randomizer, the swap back to child equips the Kokiri Sword only
 //! while Link holds it (#643).
 
 use super::*;
@@ -173,17 +173,21 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
 }
 
 /// The equipment swap's own pouch question, as a model.
-fn held(romfs: &Romfs) -> Result<Model> {
+pub(super) fn held(romfs: &Romfs) -> Result<Model> {
     let f = flows::timeline(romfs, GEAR)?;
     let at = flows::switch(&f, IN_POUCH).with_context(|| format!("{GEAR} asks no pouch"))?;
     flows::model(&f, IN_POUCH, at)
 }
 
-/// The edits to every pull: the Kokiri Sword's on every seed, the Master
-/// Sword's with its shuffle.
-pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
+/// The edits to every pull in a randomizer: the Kokiri Sword's, since an
+/// open forest or a moved sword can send Link through time without it, and
+/// the Master Sword's with its shuffle. A Vanilla+ Link always holds both.
+pub(super) fn swords(romfs: &Romfs, rewrites: &mut Rewrites, rules: Rules) -> Result<()> {
+    if !rules.randomized {
+        return Ok(());
+    }
+    let master = rules.on.contains(MASTER_SWORD);
     let held = held(romfs)?;
-    let master = on.contains(MASTER_SWORD);
     flows::edit(romfs, rewrites, GEAR, |f| {
         swordless(f, &held, KOKIRI)?;
         if master {
@@ -213,6 +217,10 @@ mod tests {
 
     /// The seed's flows, the pedestal dealt `dealt`.
     fn given(ids: &[&str], dealt: Option<&Name>) -> Option<Rewrites> {
+        ruled(Rules::usual(&on(ids)), dealt)
+    }
+
+    fn ruled(rules: Rules, dealt: Option<&Name>) -> Option<Rewrites> {
         let romfs = crate::game::dev_dump()?;
         let all = Flows::shared(&romfs).unwrap();
         let drops = (dealt.into_iter())
@@ -225,7 +233,7 @@ mod tests {
             &mut rewrites,
             &drops,
             Default::default(),
-            &on(ids),
+            rules,
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -298,13 +306,20 @@ mod tests {
     }
 
     // #643: a swordless child came back from adult swinging a Kokiri Sword
-    // his menu didn't list.
+    // his menu didn't list. A Vanilla+ child always holds it.
     #[test]
     fn the_child_gets_his_sword_back_only_while_he_holds_it() {
-        let Some(vanilla) = given(&[], None) else {
+        let Some(randomizer) = given(&[], None) else {
             return;
         };
-        let gear = flows::render(&written(&vanilla, GEAR));
+        let none = on(&[]);
+        let vanilla = Rules {
+            randomized: false,
+            ..Rules::usual(&none)
+        };
+        let vanilla = ruled(vanilla, None).unwrap();
+        assert!(!vanilla.contains_key(&flows::rel(GEAR)));
+        let gear = flows::render(&written(&randomizer, GEAR));
         let asks = |l: &str| l.contains(IN_POUCH.1.get()) && l.contains(KOKIRI.get());
         assert!(gear.lines().any(asks));
     }

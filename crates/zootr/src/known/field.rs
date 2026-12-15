@@ -234,6 +234,7 @@ pub const EVENT_REQUEST_TRIGGER: &Name = &n!(0x69df977059589f5c);
 pub const EVENT_SETTING: &Name = &n!(0x84089763dd66a775);
 pub const EVENT_SETTING_COMPONENT_LIST: &Name = &n!(0xd89e0ad047008d78);
 pub const EVENT_START_PARAMETERS: &Name = &n!(0xd3791589e1149d69);
+pub const EVENT_SYSTEM_ACTOR: &Name = &n!(0xd74e8a65c2a67a47);
 pub const EVENT_TRIGGER_SET_HAVE_TALKED: &Name = &n!(0xb227ff38fb7d80d2);
 pub const EXECUTE_DROP_BOUND: &Name = &n!(0x5dc3ca7e81d5cefb);
 pub const EXECUTE_EVENT_SET_QUERY_VALUE: &Name = &n!(0x513eb40ec7fd6c0d);

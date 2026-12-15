@@ -52,6 +52,7 @@ pub(crate) const FISHING_ANY_SIZE: &str = "fishing-any-size";
 pub(crate) const ONE_BIG_POE: &str = "one-big-poe";
 pub(crate) const CHEST_GAME_SURE_WIN: &str = "chest-game-sure-win";
 pub(crate) const TALON_ONE_CUCCO: &str = "talon-one-cucco";
+pub(crate) const BIGGORON_NO_CLOCK: &str = "biggoron-no-clock";
 pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.

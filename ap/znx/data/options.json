@@ -955,6 +955,13 @@
     "label": "One Super Cucco"
   },
   {
+    "default": false,
+    "description": "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
+    "id": "biggoron-no-clock",
+    "kind": "toggle",
+    "label": "Biggoron Keeps No Clock"
+  },
+  {
     "default": "off",
     "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",
