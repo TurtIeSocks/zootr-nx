@@ -3,8 +3,8 @@
 
 [[part]]
 part = "phantom-ganon-room"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "1"
@@ -18,7 +18,7 @@ why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "2b"
-needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:5"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
@@ -83,12 +83,12 @@ why = "the door from 0 to 1, the door from 5 to 5b first, then out of reach"
 
 [[part]]
 part = "12"
-needs = "(keys:forest-temple:1 and song-of-time) or (keys:forest-temple:3 and shoot) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time) or (keys:forest-temple:3 and shoot) or keys:forest-temple:5"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "12b"
-needs = "(keys:forest-temple:1 and song-of-time) or (keys:forest-temple:3 and shoot) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time) or (keys:forest-temple:3 and shoot) or keys:forest-temple:5"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
@@ -98,22 +98,22 @@ why = "the door from 0 to 1, the door from 5 to 5b first, then out of reach"
 
 [[part]]
 part = "14"
-needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2) or (keys:forest-temple:3 and shoot and iron-boots) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2) or keys:forest-temple:5"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "14c"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "14d"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "15"
-needs = "(keys:forest-temple:1 and song-of-time and jump) or (keys:forest-temple:1 and song-of-time and swim) or (keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:3 and shoot and jump) or (keys:forest-temple:3 and shoot and swim) or (keys:forest-temple:3 and shoot and iron-boots) or keys:forest-temple:4"
+needs = "(keys:forest-temple:1 and song-of-time and jump) or (keys:forest-temple:1 and song-of-time and swim) or (keys:forest-temple:1 and song-of-time and iron-boots) or (keys:forest-temple:3 and shoot and jump) or (keys:forest-temple:3 and shoot and swim) or (keys:forest-temple:3 and shoot and iron-boots) or keys:forest-temple:5"
 why = "no order spends a key before it's out of reach"
 
 [[part]]
@@ -158,25 +158,25 @@ why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the d
 
 [[part]]
 part = "24"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "25"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "26"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "27"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
 
 [[part]]
 part = "29"
-needs = "keys:forest-temple:4"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10 first, then out of reach"
+needs = "keys:forest-temple:5"
+why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
