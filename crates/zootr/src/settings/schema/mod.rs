@@ -68,7 +68,7 @@ fn logic_defs() -> Vec<SettingDef> {
                 STARTING_AGE,
                 place::LOGIC,
                 "Starting Age",
-                "How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest whichever it rolls",
+                "How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest only when it rolls adult",
                 StartingAge::label,
             ),
             StartingAge::forces,

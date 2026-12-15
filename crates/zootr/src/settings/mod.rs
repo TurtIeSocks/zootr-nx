@@ -367,8 +367,8 @@ pub(crate) fn with_picks(schema: &[SettingDef], settings: &Settings) -> Settings
 }
 
 /// `settings` with a random starting age rolled from `seed`, and whether
-/// it was. What Random forces stays forced whichever age it rolls, as the
-/// app showed it.
+/// it was. The rolled age forces what it would picked by hand: an adult
+/// roll opens the door and the forest, a child roll nothing.
 pub fn roll_age(settings: &Settings, seed: u64) -> (Settings, bool) {
     let age = chosen::<StartingAge>(settings, STARTING_AGE);
     if age != StartingAge::Random {

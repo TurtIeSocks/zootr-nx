@@ -377,19 +377,26 @@ class TestFortressKeysMixedIsRolled(ZnxTestBase):
 
 
 class TestStartingAgeRandom(ZnxTestBase):
-    """The world rolls Random to Child or Adult, the slot's settings carry
-    the roll, and what Random forces stays forced either way."""
+    """The world rolls Random to Child or Adult, and the slot's settings
+    carry the roll. Random forces nothing itself: an adult roll opens the
+    door and the forest, as Adult does, and a child roll leaves them."""
 
     options = {"starting_age": "roll"}
 
     def test_rolled_with_its_forces(self) -> None:
         values = self.world.setting_values
         self.assertIn(values["starting-age"], ("child", "adult"))
-        random = next(o for e in OPTIONS if e["id"] == "starting-age" for o in e["options"] if o["id"] == "random")
-        self.assertTrue(random["forces"])
-        for word in random["forces"]:
+        options = next(e["options"] for e in OPTIONS if e["id"] == "starting-age")
+        random = next(o for o in options if o["id"] == "random")
+        self.assertFalse(random.get("forces"))
+        adult = next(o for o in options if o["id"] == "adult")
+        self.assertTrue(adult["forces"])
+        for word in adult["forces"]:
             setting, _, value = word.partition("=")
-            self.assertEqual(values[setting], value or True, word)
+            if values["starting-age"] == "adult":
+                self.assertEqual(values[setting], value or True, word)
+            else:
+                self.assertFalse(values.get(setting), word)
 
 
 class TestMixedKeysRollEachDungeon(ZnxTestBase):

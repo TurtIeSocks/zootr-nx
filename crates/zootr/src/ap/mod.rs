@@ -402,8 +402,8 @@ const SHOWN: &[(&str, &str)] = &[("enemies", "none")];
 /// builds no seed for a rolled option: no rule or row ever reads it.
 pub const ROLLED: &[(&str, &str, &[&str])] = &[
     ("fortress-keys", "mixed", &["rings", "singles"]),
-    // What Random forces (the door and the forest) stays forced whichever
-    // age it rolls, as `settings::roll_age` does.
+    // An adult roll opens the door and the forest, a child roll nothing,
+    // as `settings::roll_age` does.
     ("starting-age", "random", &["child", "adult"]),
 ];
 
