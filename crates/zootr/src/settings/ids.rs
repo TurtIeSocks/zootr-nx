@@ -38,6 +38,9 @@ pub(crate) const TRICK_NO_ZORA_TUNIC: &str = "trick-no-zora-tunic";
 /// Pro's 3F Deku Without Range, which the Deku Tree lobby's way up to its
 /// 3F reads.
 pub(crate) const TRICK_DEKU_3F_NO_RANGE: &str = "trick-deku-3f-no-range";
+/// Pro's Reverse Mirage Desert, which the Haunted Wasteland's way back
+/// from the Desert Colossus reads.
+pub(crate) const TRICK_REVERSE_MIRAGE_DESERT: &str = "trick-reverse-mirage-desert";
 pub(super) const QUIET_NAVI: &str = "quiet-navi";
 pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const HOOKSHOT_SELECT: &str = "hookshot-select";

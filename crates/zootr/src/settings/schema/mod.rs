@@ -762,6 +762,12 @@ fn trick_defs() -> Vec<SettingDef> {
             "3F Deku Without Range",
             "Logic expects Link up the ivy by the Deku Tree's Map chest to its 3F past the Skullwalltulas on it, without killing them first. Off, it asks for something that kills them from the ivy's foot: the Slingshot, Bow, Boomerang, Hookshot, Longshot or Megaton Hammer",
         ),
+        toggle(
+            TRICK_REVERSE_MIRAGE_DESERT,
+            place::TRICKS,
+            "Reverse Mirage Desert",
+            "Logic expects an adult Link back across the Mirage Desert from the Desert Colossus, following the guide the Lens of Truth shows, so its checks open from either end. Off, logic reaches them only from the Gerudo Fortress's side",
+        ),
     ]
 }
 
