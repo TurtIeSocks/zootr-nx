@@ -61,6 +61,7 @@ pub fn bench(
         }
     };
     let events = walked(world, &have, filled, &mut spots);
+    super::need::worded(romfs, world, new_game, &mut spots)?;
     let rounds = (spots.iter().filter_map(|s| s.round))
         .chain(events.iter().map(|e| e.round))
         .max()
@@ -126,6 +127,15 @@ mod tests {
         let report = super::super::generate(&romfs, &dir, 7, &settings, &extras, &Run::silent());
         let report = report.unwrap();
         assert_eq!(placed(&bench.spots), placed(&report.spots));
+        // Each check's card reads its rule: the bench words it as a seed does.
+        let worded = |spots: &[Spot]| {
+            spots
+                .iter()
+                .map(|s| (s.hash, s.need_words.clone()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(worded(&bench.spots), worded(&report.spots));
+        assert!(bench.spots.iter().all(|s| !s.need_words.is_empty()));
         assert_eq!(bench.events, report.events);
         assert!(bench.rounds > 1 && bench.spots.iter().any(|s| s.hero));
         assert_eq!(bench.opened.len(), bench.reached.len());
