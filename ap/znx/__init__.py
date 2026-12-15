@@ -262,8 +262,8 @@ class ZnxWorld(World):
         values = {}
         for entry in OPTIONS:
             values.update(setting_values(entry, getattr(self.options, attr(entry["id"]))))
-        # What a rolled pick forces stays forced whichever option it rolls:
-        # Random opens the door and the forest, child or adult.
+        # What a pick forces, before the roll and after: an adult roll opens
+        # the door and the forest, a child roll nothing.
         self.setting_values = forced(rolled(forced(values), self.random))
         self.prices = prices.roll(self.setting_values, self.random)
         self.words = {**self.setting_values, **prices.words(self.prices)}

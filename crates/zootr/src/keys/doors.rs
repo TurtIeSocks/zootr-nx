@@ -65,19 +65,20 @@ pub fn open_flag(gd: &GameData, door: u64) -> Result<u32> {
 }
 
 /// The doors a new game under `keys` opens: the Fire Temple's loop door
-/// with its keys in their chests.
-pub fn opened(gd: &GameData, keys: DungeonKeys) -> Result<Vec<String>> {
-    match keys {
-        DungeonKeys::Vanilla => Ok(vec![format!("#{:08x}=true", open_flag(gd, FIRE_LOOP)?)]),
-        _ => Ok(Vec::new()),
+/// with its keys in their chests and `chests` shuffled. Behind the entry
+/// hall's Hammer statue, it takes a key the loop doesn't give back, which
+/// strands the rest only when the Megaton Hammer can come from outside.
+pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<String>> {
+    match keys == DungeonKeys::Vanilla && chests {
+        true => Ok(vec![format!("#{:08x}=true", open_flag(gd, FIRE_LOOP)?)]),
+        false => Ok(Vec::new()),
     }
 }
 
-/// The keys dungeon `n` counts as spent before Link finds one, under
-/// `keys`: the Fire Temple's on the door a new game opens ([`opened`]).
-pub fn spent(n: usize, keys: DungeonKeys) -> u32 {
-    let fire = DUNGEONS[n - 1].name == flag::FIRE_TEMPLE;
-    u32::from(fire && keys == DungeonKeys::Vanilla)
+/// The keys dungeon `n` counts as spent before Link finds one where a new
+/// game opens its door ([`opened`]): the Fire Temple's one.
+pub fn spent(n: usize) -> u32 {
+    u32::from(DUNGEONS[n - 1].name == flag::FIRE_TEMPLE)
 }
 
 #[cfg(test)]
@@ -120,8 +121,9 @@ mod tests {
         assert_eq!(word(5), "lock:5");
     }
 
-    /// With keys in their chests a new game opens the Fire Temple's loop
-    /// door by the flag the game sets as it opens, and in no other mode.
+    /// With keys in their chests and chests shuffled a new game opens the
+    /// Fire Temple's loop door by the flag the game sets as it opens, and
+    /// in no other case.
     #[test]
     fn vanilla_keys_open_the_fire_loop_door() {
         needs_names!();
@@ -131,14 +133,15 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let flag = open_flag(&gd, FIRE_LOOP).unwrap();
         let edit = format!("#{flag:08x}=true");
-        assert_eq!(opened(&gd, DungeonKeys::Vanilla).unwrap(), [edit]);
+        assert_eq!(opened(&gd, DungeonKeys::Vanilla, true).unwrap(), [edit]);
+        assert!(opened(&gd, DungeonKeys::Vanilla, false).unwrap().is_empty());
         for keys in [
             DungeonKeys::Start,
             DungeonKeys::Rings,
             DungeonKeys::Singles,
             DungeonKeys::Mixed,
         ] {
-            assert!(opened(&gd, keys).unwrap().is_empty(), "{keys:?}");
+            assert!(opened(&gd, keys, true).unwrap().is_empty(), "{keys:?}");
         }
     }
 

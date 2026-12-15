@@ -39,7 +39,7 @@ fn same_seed_and_settings_give_the_same_mod() {
 }
 
 #[test]
-fn every_seed_can_call_navi_without_the_deku_tree() {
+fn a_seed_with_the_forest_open_can_call_navi_without_the_deku_tree() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
@@ -48,7 +48,7 @@ fn every_seed_can_call_navi_without_the_deku_tree() {
         &romfs,
         &dir,
         1,
-        &Settings::new(),
+        &Settings::from([(crate::presets::OPEN_FOREST.into(), true.into())]),
         &Extras::default(),
         &Run::silent(),
     )

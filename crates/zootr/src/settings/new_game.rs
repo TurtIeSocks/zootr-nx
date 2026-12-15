@@ -285,8 +285,16 @@ impl NewGame {
         crate::bottles::check_start(start.bottles(), on(presets::KING_ZORA_MOVED))?;
         // With nothing to plant from, Plant Beans does nothing.
         let plant_beans = on(PLANT_BEANS) && (beans == Beans::Shuffled || start.holds(MAGIC_BEANS));
+        // Link may start, or reach the Deku Tree, some other way than the
+        // game's: an adult (Random not rolled yet counts), a moved start or
+        // a moved door.
+        let elsewhere = chosen::<StartingAge>(settings, STARTING_AGE) != StartingAge::Child
+            || dungeon_entrances != DungeonEntrances::Off
+            || on(OVERWORLD_ENTRANCES)
+            || on(SPAWNS);
         let defaults = [
-            presets::softlocks(),
+            presets::softlocks(on(CHESTS) || elsewhere),
+            presets::navi(on(presets::OPEN_FOREST) || elsewhere),
             keys::defaults(
                 keys,
                 boss_keys,
@@ -507,11 +515,10 @@ mod tests {
         assert!(new_game.defaults.contains(&nuts), "{:?}", new_game.defaults);
     }
 
-    /// The softlock fixes, then `edits`: what a new game takes with every
-    /// preset off.
+    /// `edits`: what a new game takes with every setting off.
     fn with_defaults(edits: &[&str]) -> Vec<String> {
         let edits: Vec<String> = edits.iter().map(|&e| e.into()).collect();
-        presets::expand(&[], &[presets::softlocks(), edits].concat()).unwrap()
+        presets::expand(&[], &edits).unwrap()
     }
 
     /// `with_defaults`, with `keys` and then `edits` after the presets.
@@ -522,16 +529,46 @@ mod tests {
         out
     }
 
-    /// The Deku Tree's slingshot room starts solved, its plank down, so
-    /// Link without a slingshot or bow isn't trapped there.
+    /// The Deku Tree's slingshot room starts solved, its plank down, only
+    /// where Link may come without the Slingshot its chest holds.
     #[test]
-    fn every_new_game_starts_the_slingshot_room_solved() {
-        let game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+    fn the_slingshot_room_starts_solved_only_when_its_slingshot_can_move() {
         let solved = format!(
             "{}=true",
             crate::known::flag::INSIDE_THE_DEKU_TREE_ROOM_C_CLEARED
         );
-        assert!(game.defaults.contains(&solved), "{:?}", game.defaults);
+        let solves = |settings: Settings| {
+            let game = NewGame::from_settings(&settings, &[]).unwrap();
+            game.defaults.contains(&solved)
+        };
+        assert!(!solves(Settings::new()));
+        assert!(solves(Settings::from([(CHESTS.into(), true.into())])));
+        assert!(solves(Settings::from([(SPAWNS.into(), true.into())])));
+        assert!(solves(Settings::from([(
+            STARTING_AGE.into(),
+            "adult".into()
+        )])));
+    }
+
+    /// Navi's guide flag, which the D-pad HUD and calling Navi wait on, is
+    /// the game's to set in the Deku Tree, unless Link may never go there.
+    #[test]
+    fn navi_comes_early_only_when_link_may_skip_the_deku_tree() {
+        let navi = crate::starting::navi_guide();
+        let early = |settings: Settings| {
+            let game = NewGame::from_settings(&settings, &[]).unwrap();
+            game.defaults.contains(&navi)
+        };
+        assert!(!early(Settings::new()));
+        assert!(early(Settings::from([(
+            presets::OPEN_FOREST.into(),
+            true.into()
+        )])));
+        assert!(early(Settings::from([(SPAWNS.into(), true.into())])));
+        assert!(early(Settings::from([(
+            "no-tutorials".into(),
+            true.into()
+        )])));
     }
 
     #[test]
@@ -839,15 +876,16 @@ mod tests {
         };
         let ages: BTreeSet<_> = (0..64).map(age).collect();
         assert_eq!(ages, [Era::Child, Era::Adult].into());
-        // Whichever it rolls, the door and the forest open, as the app
-        // showed before the roll.
+        // An adult roll opens the door and the forest, and a child roll
+        // leaves both as the game has them.
         let opened = [DOOR_OPEN, presets::OPEN_FOREST];
         for seed in 0..16 {
             let (settings, _) = super::super::roll_age(&random, seed);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-            assert!(new_game.open_door, "seed {seed}");
+            let adult = new_game.age == Era::Adult;
+            assert_eq!(new_game.open_door, adult, "seed {seed}");
             assert!(
-                opened.iter().all(|id| new_game.on.contains(*id)),
+                opened.iter().all(|id| new_game.on.contains(*id) == adult),
                 "seed {seed}"
             );
         }

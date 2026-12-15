@@ -1,13 +1,14 @@
 # Settled by playtest.
 
 # The plank back over the gap drops only to the eye switch, a slingshot or
-# bow shot. Every new game starts the room solved, plank down
-# (presets::softlocks), so the way out is a walk.
+# bow shot. With chests kept the room's own chest holds the Slingshot. A
+# seed that can move it (chests shuffled, or Link coming in another way)
+# starts the room solved, plank down (presets::softlocks).
 [[link]]
 to = 1
-needs = "always"
+needs = "slingshot or bow or setting:chests"
 via = "walk"
-why = "the plank is down from the start: every new game sets the room cleared"
+why = "the eye switch drops the plank, and a seed with chests shuffled starts the room cleared"
 evidence = [
     "playtest 2026-11-24, the maintainer: without a slingshot or bow, Link can't leave",
     "the room's graph boots the plank and the falling ladder down when its cleared flag, #77279a83, is set",
