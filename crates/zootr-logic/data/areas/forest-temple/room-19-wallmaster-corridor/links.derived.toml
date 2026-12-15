@@ -15,7 +15,7 @@ guess = true
 
 [[link]]
 to = "14d"
-needs = "bow or dins-fire"
+needs = "flag:#c1ee1b39"
 via = "drop"
-why = "confirmed: a square opening in the landing's floor drops Link 17 m into the Falling Ceiling Room's pool; he reaches the landing once the frozen eye is melted and the corridor twisted, which takes the Bow or Din's Fire"
+why = "confirmed: a square opening in the landing's floor drops Link 17 m into the Falling Ceiling Room's pool; he reaches the landing once the frozen eye is melted and the corridor twisted, which is done from the frozen eye room behind the fifth key's door (room 23's flag)"
 guess = true
