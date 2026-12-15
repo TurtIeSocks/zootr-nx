@@ -1,9 +1,5 @@
 import { createContext, use } from "react";
-import type { Need } from "@/lib/spoiler/rows";
-
-/** How a card relates to the picked one: it gives something the pick
- * needs, or one option of several, or the pick opens it up. */
-export type Glow = Need | "unlocked";
+import type { Glow } from "@/lib/spoiler/glow";
 
 /** How each card relates to the picked one, by key. */
 export const GlowContext = createContext<Map<string, Glow>>(new Map());
