@@ -1,6 +1,13 @@
 import type { Glow } from "@/lib/spoiler/glow";
-import { GLOW_INK } from "@/lib/spoiler/glow";
-import { cn } from "@/lib/utils";
+
+/** The map's own colours, off the gold and green of its pictures: cyan
+ * for what's needed, magenta for one option, white for what a pick
+ * unlocks. The spoiler's cards keep their gold. */
+const ARROW_INK: Record<Glow, string> = {
+  all: "text-cyan-400",
+  any: "text-fuchsia-400",
+  unlocked: "text-white",
+};
 
 /** Props for {@link ArrowLine}. */
 interface ArrowLineProps {
@@ -11,8 +18,8 @@ interface ArrowLineProps {
   r: number;
 }
 
-/** An arrow from one mark to another, in the spoiler's colours: solid gold
- * for what's needed, dashed for one option, blue for what a pick unlocks. */
+/** An arrow from one mark to another, solid for what's needed and dashed
+ * for one option, on a dark edge so it reads on any picture. */
 export function ArrowLine({ from, to, glow, r }: ArrowLineProps) {
   const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
   const len = Math.hypot(dx, dz);
@@ -27,25 +34,28 @@ export function ArrowLine({ from, to, glow, r }: ArrowLineProps) {
   const [baseX, baseZ] = [tipX - ux * head, tipZ - uz * head];
   const wing = head * 0.55;
 
+  const line = (width: number) => (
+    <line
+      x1={from[0] + ux * gap}
+      y1={from[1] + uz * gap}
+      x2={baseX}
+      y2={baseZ}
+      strokeWidth={width}
+      strokeDasharray={glow === "any" ? `${r * 0.6} ${r * 0.4}` : undefined}
+    />
+  );
+  const points = `${tipX},${tipZ} ${baseX - uz * wing},${baseZ + ux * wing} ${baseX + uz * wing},${baseZ - ux * wing}`;
+
   return (
-    <g
-      data-arrow={glow}
-      className={cn("pointer-events-none", GLOW_INK[glow])}
-      stroke="currentColor"
-    >
-      <line
-        x1={from[0] + ux * gap}
-        y1={from[1] + uz * gap}
-        x2={baseX}
-        y2={baseZ}
-        strokeWidth={r * 0.2}
-        strokeDasharray={glow === "any" ? `${r * 0.6} ${r * 0.4}` : undefined}
-      />
-      <polygon
-        points={`${tipX},${tipZ} ${baseX - uz * wing},${baseZ + ux * wing} ${baseX + uz * wing},${baseZ - ux * wing}`}
-        fill="currentColor"
-        strokeWidth={r * 0.05}
-      />
+    <g data-arrow={glow} className="pointer-events-none">
+      <g stroke="black" strokeOpacity={0.7} strokeLinejoin="round">
+        {line(r * 0.4)}
+        <polygon points={points} fill="black" strokeWidth={r * 0.2} />
+      </g>
+      <g className={ARROW_INK[glow]} stroke="currentColor">
+        {line(r * 0.2)}
+        <polygon points={points} fill="currentColor" strokeWidth={r * 0.05} />
+      </g>
     </g>
   );
 }
