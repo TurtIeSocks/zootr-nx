@@ -1181,11 +1181,11 @@
   },
   {
     "default": false,
-    "description": "The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
-    "id": "magic-with-first-item",
+    "description": "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
+    "id": "shuffle-magic-meter",
     "joint": 1,
     "kind": "toggle",
-    "label": "Magic Comes with the First Magic Item"
+    "label": "Shuffle the Magic Meter"
   },
   {
     "default": "glitchless",

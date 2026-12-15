@@ -151,8 +151,8 @@ class TestAddedItemsTakeTheCheapestRupees(ZnxTestBase):
         for row in held:
             if row.get("added"):
                 added[row["item"]] += row["count"]
-        # The masks and bags, past the Magic Meter, which Magic with First
-        # Item off adds.
+        # The masks and bags, past the Magic Meter, which Shuffle the Magic
+        # Meter adds.
         always = sum(row["count"] for row in held if row.get("added") and row["item"] == "Magic Meter")
         self.assertEqual(added.total(), always + 8 + 3)
         pool = world.pool()

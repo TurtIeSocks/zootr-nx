@@ -503,7 +503,7 @@ mod tests {
         let meter = crate::magic::meter::NAME;
         assert_eq!(added(&NewGame::default()), [meter]);
         let game = NewGame {
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             ..Default::default()
         };
         assert!(added(&game).is_empty());
@@ -598,7 +598,7 @@ mod tests {
     fn each_added_bag_gets_its_missing_lines_and_keeps_the_rest() {
         needs_names!();
         let game = NewGame {
-            magic_with_first_item: true,
+            shuffle_magic_meter: false,
             ..Default::default()
         };
         let every = [

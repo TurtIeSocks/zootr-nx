@@ -322,7 +322,7 @@ impl<'a> Parts<'a> {
             crate::beans::write(romfs, builder, tables)?;
         }
         // Before the stand-ins, so one copying a magic item copies it apart.
-        crate::magic::write(romfs, builder, tables, !new_game.magic_with_first_item)?;
+        crate::magic::write(romfs, builder, tables, new_game.shuffle_magic_meter)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
         // Before the stand-ins, which copy a song's model as it's shown.
         let shown = new_game.foreign.iter().map(|f| f.shows.as_str());

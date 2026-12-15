@@ -126,7 +126,7 @@
         "when": {
           "any": [
             {
-              "setting": "magic-with-first-item=off"
+              "setting": "shuffle-magic-meter"
             },
             {
               "setting": "progressive-items"
@@ -3482,31 +3482,9 @@
               },
               {
                 "setting": "shuffle-swim"
-              }
-            ]
-          }
-        },
-        {
-          "count": -6,
-          "when": {
-            "all": [
-              {
-                "setting": "shuffle-nut-bag"
               },
               {
-                "setting": "shuffle-stick-bag"
-              },
-              {
-                "setting": "shuffle-kokiri-wallet"
-              },
-              {
-                "setting": "shuffle-lift"
-              },
-              {
-                "setting": "shuffle-swim"
-              },
-              {
-                "setting": "magic-with-first-item"
+                "setting": "shuffle-magic-meter"
               }
             ]
           }
@@ -3542,31 +3520,9 @@
               },
               {
                 "setting": "shuffle-swim"
-              }
-            ]
-          }
-        },
-        {
-          "count": 6,
-          "when": {
-            "all": [
-              {
-                "setting": "shuffle-nut-bag"
               },
               {
-                "setting": "shuffle-stick-bag"
-              },
-              {
-                "setting": "shuffle-kokiri-wallet"
-              },
-              {
-                "setting": "shuffle-lift"
-              },
-              {
-                "setting": "shuffle-swim"
-              },
-              {
-                "setting": "magic-with-first-item"
+                "setting": "shuffle-magic-meter"
               }
             ]
           }
@@ -6112,26 +6068,32 @@
       "added": true,
       "adds": [
         {
-          "count": -1,
+          "count": 1,
           "when": {
-            "setting": "magic-with-first-item"
+            "setting": "shuffle-magic-meter"
           }
         },
         {
           "count": 1,
+          "when": {
+            "setting": "progressive-items"
+          }
+        },
+        {
+          "count": -1,
           "when": {
             "all": [
               {
                 "setting": "progressive-items"
               },
               {
-                "setting": "magic-with-first-item"
+                "setting": "shuffle-magic-meter"
               }
             ]
           }
         }
       ],
-      "count": 1,
+      "count": 0,
       "item": "Magic Meter"
     },
     {

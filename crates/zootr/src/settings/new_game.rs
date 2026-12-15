@@ -133,7 +133,7 @@ pub struct NewGame {
     pub shuffle_jump: bool,
     /// Any magic item turns the meter on, as in the game. Off, only the
     /// meter items do, and a Magic Meter is in the pool.
-    pub magic_with_first_item: bool,
+    pub shuffle_magic_meter: bool,
     /// Navi never talks on her own.
     pub quiet_navi: bool,
     /// Which enemy stands at each enemy placement.
@@ -375,7 +375,7 @@ impl NewGame {
             shuffle_lift: on(SHUFFLE_LIFT),
             shuffle_swim: on(SHUFFLE_SWIM),
             shuffle_jump: on(SHUFFLE_JUMP),
-            magic_with_first_item: on(MAGIC_WITH_FIRST_ITEM),
+            shuffle_magic_meter: on(SHUFFLE_MAGIC_METER),
             quiet_navi: on(QUIET_NAVI),
             enemies: chosen(settings, ENEMIES),
             enemy_odds: chosen(settings, ENEMY_ODDS),
@@ -597,7 +597,7 @@ mod tests {
                 shuffle_lift: false,
                 shuffle_swim: false,
                 shuffle_jump: false,
-                magic_with_first_item: false,
+                shuffle_magic_meter: false,
                 quiet_navi: false,
                 enemies: Enemies::Vanilla,
                 enemy_odds: EnemyOdds::Weighted,

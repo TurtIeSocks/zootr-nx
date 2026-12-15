@@ -250,10 +250,9 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{MAGIC_WITH_FIRST_ITEM, MET_ZELDA, NPC_GIFTS, SONGS, Settings};
+    use crate::settings::{MET_ZELDA, NPC_GIFTS, SONGS, Settings};
     let dir = scratch::dir("met-zelda");
-    // Magic with the first item adds nothing to a pool with no junk.
-    let on = [MET_ZELDA, NPC_GIFTS, SONGS, MAGIC_WITH_FIRST_ITEM];
+    let on = [MET_ZELDA, NPC_GIFTS, SONGS];
     let settings = Settings::from(on.map(|id| (id.into(), true.into())));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();

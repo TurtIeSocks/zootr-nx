@@ -167,7 +167,7 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     // Magic apart rewrites the get window's meter check, so a plain seed
     // here keeps the game's meter.
     let plain = NewGame {
-        magic_with_first_item: true,
+        shuffle_magic_meter: false,
         ..Default::default()
     };
     let (rewrites, _) = flows_alone(&romfs, &all, &plain, &HashMap::new()).unwrap();

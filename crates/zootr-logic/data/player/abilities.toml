@@ -210,7 +210,7 @@ light = "mirror-shield"
 light-arrows = "magic and bow and item:light-arrows"
 
 longshot = "(adult or setting:both-ages-longshot) and item:longshot"
-magic = "item:magic-meter or item:double-magic or (setting:magic-with-first-item and magic-item)"
+magic = "item:magic-meter or item:double-magic or (setting:shuffle-magic-meter=off and magic-item)"
 magic-beans = "item:magic-bean"
 
 # Any item whose pouch row turns the meter on in the game. With the setting
