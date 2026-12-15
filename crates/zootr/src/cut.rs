@@ -357,6 +357,27 @@ pub(crate) fn plan(
     Ok(Plan { copies })
 }
 
+/// What cutting scene `name` copies into its caller, `items` being the
+/// grants `gifts` hands over in its place, or why it can't be cut.
+pub(crate) fn copies(
+    all: &Flows,
+    name: &str,
+    items: &[&str],
+) -> std::result::Result<Vec<Copy>, String> {
+    match all.resolve(name).as_slice() {
+        [] => Ok(Vec::new()),
+        // A scene running another's flow runs it from the main entry point.
+        [(flow, entry)] => plan(
+            &all.charts[*flow],
+            entry.or((*flow != name).then_some(ENTRY)),
+            all,
+            items,
+        )
+        .map(|p| p.copies),
+        _ => Err("names an entry point in several flows".into()),
+    }
+}
+
 /// Whether `name` has a skip of its own, which the cut leaves alone.
 fn owned(name: &str) -> bool {
     cutscenes::owned(name)
@@ -389,19 +410,9 @@ pub fn judge(all: &Flows, c: &Cutscene) -> Verdict {
         return kept("hands over more than one check");
     }
     let items: Vec<&str> = gifts.iter().flat_map(|g| g.items()).collect();
-    let copies = match all.resolve(&c.name).as_slice() {
-        [] => Vec::new(),
-        // A scene running another's flow runs it from the main entry point.
-        [(flow, entry)] => match plan(
-            &all.charts[*flow],
-            entry.or((*flow != c.name).then_some(ENTRY)),
-            all,
-            &items,
-        ) {
-            Ok(p) => p.copies,
-            Err(why) => return Verdict::Kept(why),
-        },
-        _ => return kept("names an entry point in several flows"),
+    let copies = match copies(all, &c.name, &items) {
+        Ok(copies) => copies,
+        Err(why) => return Verdict::Kept(why),
     };
     // A copied call runs under its caller's event, which binds only its own
     // flow and the ones its `SubFlowList` names. The Ice Cavern chest's event

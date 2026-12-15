@@ -41,3 +41,8 @@ needs = "jump or swim"
 why = "as the green rupee: it stands on the stream's rocks 4 m from it (-20.0, 110.4, -22.5 by -21.5, 109.8, -18.6), past the same gap and deep water"
 guess = true
 evidence = ["game data: both rupees sit on the stream's raised rocks; the green rupee's playtests (2026-12-07) never reached past the first stone without a jump or a swim"]
+
+[[check]]
+hash = 16757992849254467386
+needs = "always"
+why = "a roll off the ledge reaches it without a jump"

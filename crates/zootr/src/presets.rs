@@ -232,6 +232,9 @@ pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) ->
 
 /// The preset that opens the forest.
 pub const OPEN_FOREST: &str = "open-forest";
+/// The step of the quest to meet the Great Deku Tree once Mido lets Link
+/// by ([`flow::MEET_DEKU_TREE`]).
+pub const MIDO_LET_BY: &str = "Step03";
 /// The presets that open the Kakariko gate and the Zora's River waterfall.
 pub const KAKARIKO_GATE: &str = "kakariko-gate";
 pub const OPEN_WATERFALL: &str = "open-waterfall";
@@ -278,7 +281,10 @@ pub const PRESETS: [Preset; 10] = [
         what: "Mido and the forest exit stop blocking Link, as child or adult",
         place: place::AREA_ACCESS,
         give: &[],
-        progress: &[],
+        // Where Mido's own release leaves the meeting's quest: past it the
+        // forest is laid out for Link let by, and the spot in front of the
+        // Great Deku Tree starts the meeting.
+        progress: &[(flow::MEET_DEKU_TREE, MIDO_LET_BY)],
         fields: Vec::new,
         edits: || {
             all(
@@ -363,7 +369,14 @@ pub const PRESETS: [Preset; 10] = [
         label: "Adult Deku Tree",
         what: "The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out",
         place: place::AREA_ACCESS,
-        edits: Vec::new,
+        // The mouth child Link's meeting opens, open for an adult who never
+        // had it.
+        edits: || {
+            all(
+                [field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH],
+                "true",
+            )
+        },
         give: &[],
         progress: &[],
         fields: deku_tree_clear,

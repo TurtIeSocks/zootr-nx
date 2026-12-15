@@ -452,7 +452,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
         bridge(romfs, &mut out)?;
     }
     if skips.great_deku {
-        flags.extend(great_deku_flags());
+        great_deku(romfs, all, &mut out)?;
     }
     if picked.iter().any(|c| c.name == SWORD) {
         flags.extend(sword_flags());
@@ -612,14 +612,15 @@ mod tests {
             &format!("{}=true", flag::NPC_LAKE_HRL_0010_JUST_BEFORE_TALK),
             &played_set(scene::KOKIRI_0045),
             &format!("{}=true", scene::KOKIRI_0050_AFTER_NEAR_END),
-            &format!(
-                "{}=true",
-                field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH
-            ),
-            &crate::steps::at(flow::GET_STONE_OF_FOREST, field::GO_INSIDE),
         ] {
             assert!(flags.contains(&f.to_owned()), "{f} in {flags:?}");
         }
+        // The Great Deku Tree's meeting is cut where it plays, not set here.
+        let meeting = [
+            played_set(scene::KOKIRI_0075),
+            crate::steps::at(flow::MEET_DEKU_TREE, "Complete"),
+        ];
+        assert!(!meeting.iter().any(|f| flags.contains(f)), "{flags:?}");
     }
 
     #[test]

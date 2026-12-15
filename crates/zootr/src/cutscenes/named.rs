@@ -8,6 +8,7 @@ use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
 use crate::arrivals;
 use crate::entrances::Table;
+use crate::events::Flows;
 use crate::flows::{self, Rewrites};
 use crate::gifts;
 use crate::known::{Name, actor, field, flag, flow, map, scene};
@@ -81,22 +82,55 @@ pub(super) fn owl_yes() -> [(&'static Name, String); 2] {
     ]
 }
 /// Meeting the Great Deku Tree: his talk, then his mouth opening, which
-/// moves the forest quest on. An event spot in front of him starts both,
-/// until its own played flag is set. These are what the meeting leaves.
+/// moves the forest quest on. An event spot in front of him starts both
+/// through `GREAT_DEKU_FLOW`, once Mido has let Link by.
 pub(super) const GREAT_DEKU: [&Name; 2] = [scene::KOKIRI_0070, scene::KOKIRI_0075];
-pub(super) fn great_deku_flags() -> [String; 6] {
-    [
-        played_set(field::KOKIRI_FOREST_MEET_DEKU_TREE_MEET_DEKU_TREE_01),
-        played_set(scene::KOKIRI_0070),
-        played_set(scene::KOKIRI_0075),
-        format!(
-            "{}=true",
-            field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH
-        ),
-        crate::steps::at(flow::MEET_DEKU_TREE, "Complete"),
-        crate::steps::at(flow::GET_STONE_OF_FOREST, field::GO_INSIDE),
-    ]
+const GREAT_DEKU_FLOW: &Name = flow::MEET_DEKU_TREE;
+/// What the spot does around the scenes, each with how often: it stops
+/// Link, fades out, puts his sword away and stops the music, then fades
+/// out again between the two, all for scenes that no longer play. The
+/// scenes fade back in as they end, so `wrapper` finds no fade-in to pair
+/// these fades with and leaves them.
+const GREAT_DEKU_WRAPPER: [(&Name, &Name, usize); 4] = [
+    (actor::PLAYER_EVENT, flow::EVENT_PLAYER_SLOW_WALK_STOP, 1),
+    (field::UI_SYSTEM_ACTOR, flow::EVENT_EVENT_FADE_OUT, 2),
+    (actor::PLAYER_EVENT, flow::EVENT_PLAYER_UNEQUIP, 1),
+    (
+        field::SOUND_SYSTEM_ACTOR,
+        flow::EVENT_TRIGGER_STOP_IN_GAME_BGM,
+        1,
+    ),
+];
+
+/// The meeting is cut where the spot plays it: each scene becomes its
+/// played flag, then what it leaves (the open mouth and both quests'
+/// steps), and its wrapper goes. Until Link walks up, the quest stays
+/// where Mido moves it, so Mido still asks for the sword and shield.
+pub(super) fn great_deku(romfs: &Romfs, all: &Flows, out: &mut Rewrites) -> Result<()> {
+    let copies = (GREAT_DEKU.iter())
+        .map(|s| crate::cut::copies(all, s, &[]).map_err(|why| anyhow::anyhow!("{s} {why}")))
+        .collect::<Result<Vec<_>>>()?;
+    flows::edit(romfs, out, GREAT_DEKU_FLOW, |f| {
+        for (scene, copies) in GREAT_DEKU.iter().zip(&copies) {
+            crate::cut::swap(f, scene, copies)?;
+        }
+        for (actor, action, times) in GREAT_DEKU_WRAPPER {
+            let at: Vec<u16> = (flows::events(f, (actor, action)).into_iter())
+                .map(|e| e.0)
+                .collect();
+            ensure!(
+                at.len() == times,
+                "{GREAT_DEKU_FLOW} runs {action} {} times, not {times}",
+                at.len()
+            );
+            for e in at {
+                crate::prune::remove(f, e)?;
+            }
+        }
+        Ok(())
+    })
 }
+
 /// Saria's farewell, cut whole (Saria's gift spec, 2026-12-12): crossing
 /// the bridge either way gives the gift in a get window, and Link walks on.
 /// The entry keeps its event start, then sets the wave's and the gift's
@@ -816,5 +850,124 @@ mod tests {
             ]
         );
         assert!(crate::cutscenes::fields(&Skips::default()).is_empty());
+    }
+
+    /// The meeting's spot, as a seed with the Great Deku Tree skip writes
+    /// it once every skip's wrapper is gone.
+    fn meeting(romfs: &Romfs, great_deku: bool) -> String {
+        let all = Flows::shared(romfs).unwrap();
+        let skips = Skips {
+            great_deku,
+            ..Default::default()
+        };
+        let (mut out, _) = skip(romfs, &all, &skips).unwrap();
+        crate::wrapper::pass(romfs, &all, &mut out).unwrap();
+        match out.get(&flows::rel(GREAT_DEKU_FLOW)) {
+            Some(data) => flows::render(&Flowchart::parse(data).unwrap().unwrap()),
+            None => flows::render(&flows::load(romfs, GREAT_DEKU_FLOW).unwrap().unwrap()),
+        }
+    }
+
+    /// The events reachable from the spot's entry, rendered.
+    fn reached(rendered: &str) -> Vec<&str> {
+        let lines: Vec<&str> = rendered.lines().collect();
+        let mut todo = vec![lines.iter().find(|l| l.starts_with("entry ")).unwrap()];
+        let mut out = Vec::new();
+        while let Some(l) = todo.pop() {
+            for to in l
+                .split('#')
+                .skip(1)
+                .filter_map(|t| t.split(|c: char| !c.is_ascii_digit()).next())
+            {
+                let at = format!("#{to} ");
+                if let Some(e) = lines.iter().find(|l| l.starts_with(&at))
+                    && !out.contains(e)
+                {
+                    out.push(e);
+                    todo.push(e);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_great_deku_tree_meeting_is_cut_where_its_spot_plays_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let cut = meeting(&romfs, true);
+        let ran = reached(&cut).join("\n");
+        for gone in [
+            TRANSITION.get(),
+            flow::EVENT_EVENT_FADE_OUT.get(),
+            flow::EVENT_PLAYER_SLOW_WALK_STOP.get(),
+            flow::EVENT_PLAYER_UNEQUIP.get(),
+            flow::EVENT_TRIGGER_STOP_IN_GAME_BGM.get(),
+        ] {
+            assert!(!ran.contains(gone), "{gone} still runs:\n{ran}");
+        }
+        for set in [
+            played_flag(scene::KOKIRI_0070),
+            played_flag(scene::KOKIRI_0075),
+            field::KOKIRI_FOREST_MEET_DEKU_TREE_OPEN_DEKU_TREE_MOUTH.to_string(),
+        ] {
+            assert!(ran.contains(&format!("\"{set}\"")), "{set} unset:\n{ran}");
+        }
+        for (quest, step) in [
+            (flow::MEET_DEKU_TREE, "Complete"),
+            (flow::GET_STONE_OF_FOREST, field::GO_INSIDE.get()),
+        ] {
+            let moved = ran
+                .lines()
+                .any(|l| l.contains(&format!("\"{quest}\"")) && l.contains(&format!("\"{step}\"")));
+            assert!(moved, "{quest} not moved to {step}:\n{ran}");
+        }
+        // With the skip off the spot plays the meeting as vanilla.
+        let vanilla = meeting(&romfs, false);
+        assert!(vanilla.contains(scene::KOKIRI_0075.get()));
+        assert_eq!(
+            vanilla,
+            flows::render(&flows::load(&romfs, GREAT_DEKU_FLOW).unwrap().unwrap())
+        );
+    }
+
+    /// No new game starts with the meeting's quest past Mido's release
+    /// while he still blocks: past it he talks as if he had let Link by,
+    /// and never ends his blocking.
+    #[test]
+    fn no_new_game_has_mido_blocking_past_his_release() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        use crate::presets::{ADULT_DEKU_TREE, MIDO_LET_BY, OPEN_FOREST};
+        let all = Flows::shared(&romfs).unwrap();
+        let quest = crate::steps::saved(flow::MEET_DEKU_TREE);
+        let past = [MIDO_LET_BY, "Complete"].map(|s| format!("{quest}={s}"));
+        let let_by = format!(
+            "{}=false",
+            flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_CHILD_BLOCKER
+        );
+        for great_deku in [false, true] {
+            let skips = Skips {
+                great_deku,
+                ..Default::default()
+            };
+            let (_, flags) = skip(&romfs, &all, &skips).unwrap();
+            for presets in [
+                vec![],
+                vec![OPEN_FOREST],
+                vec![ADULT_DEKU_TREE],
+                vec![OPEN_FOREST, ADULT_DEKU_TREE],
+            ] {
+                let presets: Vec<String> = presets.into_iter().map(String::from).collect();
+                let mut edits = flags.clone();
+                edits.extend(crate::presets::expand(&presets, &[]).unwrap());
+                let progress = crate::presets::progress(&presets).unwrap();
+                edits.extend(progress.iter().map(|(c, s)| crate::steps::at(c, s)));
+                let moved = edits.iter().any(|e| past.contains(e));
+                assert!(!moved || edits.contains(&let_by), "{skips:?} {presets:?}");
+            }
+        }
     }
 }

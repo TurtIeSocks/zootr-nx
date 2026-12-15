@@ -26,7 +26,7 @@ hash = 17867878524448700795
 name = "KF Weeding Yard Reward"
 place = "kokiri-forest-child"
 era = "child"
-needs = "always"
+needs = "break-grass"
 quest-gate-ok = "the seed keeps his talk on the weeding until he pays (gifts/weeding.rs)"
 setting = "npc-gifts"
 
