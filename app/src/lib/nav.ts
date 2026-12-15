@@ -3,6 +3,7 @@ import {
   Backpack,
   Clock,
   FileText,
+  FlaskConical,
   Gamepad2,
   LayoutGrid,
   Lightbulb,
@@ -34,10 +35,12 @@ export type Tab =
   | "Items"
   | "Timeline"
   | "Live"
-  | "Spoiler";
+  | "Spoiler"
+  | "DevMap";
 
 /** A tab's name where it isn't its id. */
 const TAB_LABELS: Partial<Record<Tab, string>> = {
+  DevMap: "Dev map",
   Save: "Save Editor",
   Spoiler: "Spoiler Log",
 };
@@ -59,7 +62,14 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Timeline", Clock],
   ["Live", Activity],
   ["Spoiler", ScrollText],
+  ["DevMap", FlaskConical],
 ];
+
+/** The tabs only Developer Tools show. */
+const DEV_TABS: ReadonlySet<Tab | "Settings"> = new Set(["DevMap"]);
+
+/** Whether `tab` waits for Developer Tools. */
+export const isDevTab = (tab: Tab | "Settings") => DEV_TABS.has(tab);
 
 /** Each tab's icon. */
 export const TAB_ICONS: Record<Tab, LucideIcon> = Object.fromEntries([
@@ -116,10 +126,19 @@ export type Mode =
 /** One sidebar item: a tab (the Playthroughs page is Play outside a run),
  * an own pane, every schema group, or a hairline between two runs of items. */
 export type Entry =
-  | { tab: Tab; label?: string; icon?: LucideIcon }
+  | { tab: Tab; label?: string; icon?: LucideIcon; dev?: true }
   | { section: Section }
   | "groups"
   | "hairline";
+
+/** Whether the sidebar and Find list `entry`: a tab for Developer Tools
+ * only waits for them. */
+export const shows = (entry: Entry, devTools: boolean) =>
+  devTools || typeof entry !== "object" || !("tab" in entry) || !entry.dev;
+
+/** A run's view as a sidebar entry. */
+const runTab = ([tab]: [Tab, LucideIcon]): Entry =>
+  isDevTab(tab) ? { tab, dev: true } : { tab };
 
 /** A titled run of sidebar items. A global one is marked with a globe. */
 export interface Block {
@@ -160,7 +179,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
   // Generated, not played: its seed's tracker from a new file, and its
   // settings still open to change before Generate again.
   ready: [
-    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
+    { title: "Tracker", entries: RUN_TABS.map(runTab) },
     { title: "Settings", entries: RANDOMIZER },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
@@ -174,7 +193,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
   ],
   started: [
     { entries: [SAVE] },
-    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
+    { title: "Tracker", entries: RUN_TABS.map(runTab) },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],

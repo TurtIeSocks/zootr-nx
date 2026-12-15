@@ -23,6 +23,7 @@ import {
   ownPane,
   type Section,
   SIDEBAR,
+  shows,
   TAB_ICONS,
   tabLabel,
 } from "@/lib/nav";
@@ -121,19 +122,20 @@ const trailOf = (b: Block) =>
 
 /** Every page the sidebar shows in `mode`, in its order: inside a run, Play,
  * then the tabs, the own panes and the schema's groups. */
-export function pages(groups: string[], _devTools: boolean, mode: Mode): Hit[] {
+export function pages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
   const inRun = mode !== "outside";
   const play = inRun
     ? [page("Play", { tab: "Play" }, [], "Play", TAB_ICONS.Play)]
     : [];
-  return [...play, ...blockPages(groups, mode)];
+  return [...play, ...blockPages(groups, devTools, mode)];
 }
 
 /** The pages of `mode`'s blocks. */
-function blockPages(groups: string[], mode: Mode): Hit[] {
+function blockPages(groups: string[], devTools: boolean, mode: Mode): Hit[] {
   return SIDEBAR[mode].flatMap((block) => {
     const trail = trailOf(block);
     return block.entries.flatMap((entry): Hit[] => {
+      if (!shows(entry, devTools)) return [];
       if (entry === "hairline") return [];
       if (entry === "groups")
         return groups.map((g) =>

@@ -104,3 +104,12 @@ test("outside a run only Play and Settings pages show", () => {
     landing(route({ tab: "Settings", section: "Shuffles" }), undefined, true),
   ).toBeNull();
 });
+
+test("a Dev map left open with Developer Tools off lands on Play", () => {
+  const open = route({ tab: "DevMap", run: "fake-run" });
+  expect(landing(open, started, true, true)).toBeNull();
+  expect(landing(open, started, true, false)).toEqual({
+    tab: "Play",
+    run: "fake-run",
+  });
+});

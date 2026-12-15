@@ -118,6 +118,8 @@ test("pages are those of the sidebar for the run's state", () => {
     "Logs",
   ]);
   expect(titles("outside", true)).not.toContain("Test Setup");
+  expect(titles("started")).not.toContain("Dev map");
+  expect(titles("started", true)).toContain("Dev map");
   expect(titles("unstarted")).toEqual(
     expect.arrayContaining(["Play", "Shuffles", "Plando", "Colors", "Logs"]),
   );

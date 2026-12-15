@@ -31,6 +31,7 @@ export const TREE = {
   timeline: { label: "Timeline", kind: "tab" },
   checks: { label: "Checks", kind: "tab" },
   "map-tab": { label: "Map", kind: "tab" },
+  "dev-map": { label: "Dev map", kind: "tab" },
   items: { label: "Items", kind: "tab" },
   live: { label: "Live", kind: "tab" },
   spoiler: { label: "Spoiler Log", kind: "tab" },

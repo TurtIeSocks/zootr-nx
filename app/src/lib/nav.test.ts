@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { crumbs, ownPane, SIDEBAR } from "@/lib/nav";
+import { crumbs, type Entry, ownPane, SIDEBAR, shows } from "@/lib/nav";
 
 test("a page in a run starts with Playthroughs and the run's name", () => {
   expect(crumbs("Map", "x", "Ganon's Gauntlet")).toEqual([
@@ -41,4 +41,23 @@ test("the pages that are gone have no place in the sidebar or Play", () => {
     ),
   );
   expect(sections).not.toContain("test");
+});
+
+test("the Dev map is a tab only while Developer Tools are on", () => {
+  const dev: Entry = { tab: "DevMap", dev: true };
+  expect(shows(dev, false)).toBe(false);
+  expect(shows(dev, true)).toBe(true);
+  expect(shows({ tab: "Map" }, false)).toBe(true);
+  expect(shows({ section: "logs" }, false)).toBe(true);
+  expect(shows("groups", false)).toBe(true);
+  expect(crumbs("DevMap", "x", "Ganon's Gauntlet")).toEqual([
+    "Playthroughs",
+    "Ganon's Gauntlet",
+    "Dev map",
+  ]);
+  // Every run view lists it, marked as one the sidebar may hide.
+  for (const mode of ["ready", "started"] as const) {
+    const entries = SIDEBAR[mode].flatMap((b) => b.entries);
+    expect(entries).toContainEqual(dev);
+  }
 });
