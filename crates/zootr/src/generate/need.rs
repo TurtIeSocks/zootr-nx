@@ -53,7 +53,7 @@ pub(super) fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Tex
         let settled: Vec<Need> = needs.iter().map(|(n, era, _)| n.in_era(*era)).collect();
         let (text, items) = rules::texts(&settled.iter().collect::<Vec<_>>());
         let said: Vec<(&Need, Era)> = needs.iter().map(|&(n, era, _)| (n, era)).collect();
-        (text, items, words.texts(&said).0)
+        (text, items, words.texts_for(hash, &said).0)
     };
     let levels = (world.locations.iter().filter(|l| l.hash == hash))
         .find_map(|l| words.water(&world.places[l.place].0))

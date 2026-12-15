@@ -190,6 +190,18 @@ impl Words {
     /// one that can never pass dropped. Returns the text and every item it
     /// comes down to.
     pub fn texts(&self, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
+        self.texts_naming(needs, &[])
+    }
+
+    /// [`Self::texts`] for the check `hash`: where two words settle to the
+    /// same rule (`kill-gold-skulltula` and `kill-baby-dodongo`), the one
+    /// its own rule names is the one read.
+    pub fn texts_for(&self, hash: u64, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
+        let named = (self.book.check(hash)).map_or(vec![], |c| named(&c.needs));
+        self.texts_naming(needs, &named)
+    }
+
+    fn texts_naming(&self, needs: &[(&Need, Era)], named: &[&String]) -> (String, Vec<String>) {
         let mut items = BTreeSet::new();
         let mut texts: Vec<(String, bool)> = Vec::new();
         let settled: Vec<(Need, Era)> = (needs.iter())
@@ -198,7 +210,11 @@ impl Words {
             .collect();
         for (need, era) in &settled {
             need.items(&mut items);
-            let text = self.read(need, self.forms(*era, Say::Label));
+            let forms = self.forms(*era, Say::Label);
+            let text = match named.is_empty() {
+                true => self.read(need, forms),
+                false => self.read(need, &self.preferring(forms, named)),
+            };
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -219,6 +235,24 @@ impl Words {
     /// `smash`'s items.
     fn forms(&self, era: Era, say: Say) -> &[(Need, String)] {
         self.forms[era as usize][say as usize].get_or_init(|| self.settle_forms(era, say))
+    }
+
+    /// `forms` with each of `named`'s labels ahead of any other form that
+    /// settles the same, so it's the one read.
+    fn preferring(&self, forms: &[(Need, String)], named: &[&String]) -> Forms {
+        let labels: Vec<String> = named.iter().map(|w| self.say(w, Say::Label)).collect();
+        let mut forms = forms.to_vec();
+        for i in 0..forms.len() {
+            if !labels.contains(&forms[i].1) {
+                continue;
+            }
+            if let Some(j) =
+                (0..i).find(|&j| forms[j].0 == forms[i].0 && !labels.contains(&forms[j].1))
+            {
+                forms.swap(i, j);
+            }
+        }
+        forms
     }
 
     /// [`Self::forms`], worked out.
@@ -650,6 +684,14 @@ fn names_item(expr: &Expr) -> bool {
     }
 }
 
+/// Every word `expr` names, nested groups too.
+fn named(expr: &Expr) -> Vec<&String> {
+    match expr {
+        Expr::Word(w) => vec![w],
+        Expr::All(v) | Expr::Any(v) => v.iter().flat_map(named).collect(),
+    }
+}
+
 /// The words `expr` names itself, not inside a nested group.
 fn direct(expr: &Expr) -> Vec<&String> {
     match expr {
@@ -772,6 +814,24 @@ bow = \"adult and item:bow\"
         assert_eq!(reads(&w, "far"), both(items, items), "through two words");
         let (said, _) = reads(&w, "bow and far");
         assert_eq!(said, format!("Bow and ({items})"));
+    }
+
+    /// Two words that settle the same read as the one a check's own rule
+    /// names: the castle garden's Gold Skulltula asks to kill a Gold
+    /// Skulltula, never a Baby Dodongo.
+    #[test]
+    fn a_check_reads_the_word_its_rule_names() {
+        needs_names!();
+        let same = "kill-fake-a = { needs = \"jump or hover-boots\", root = true }\n\
+                    kill-fake-b = { needs = \"jump or hover-boots\", root = true }";
+        let check = "[[check]]\nhash = 7\nname = \"x\"\nneeds = \"kill-fake-b\"\n";
+        let w = words(&[(ABILITIES, &format!("{ITEMS}{same}")), ("A.toml", check)]);
+        let expr = super::super::parse("kill-fake-b").unwrap();
+        let need = w.book.need(&expr, &w.ctx).unwrap();
+        let (any, _) = w.texts(&[(&need, Era::Adult)]);
+        assert_eq!(any, "Kill Fake A", "with no check, the first word");
+        let (own, _) = w.texts_for(7, &[(&need, Era::Adult)]);
+        assert_eq!(own, "Kill Fake B");
     }
 
     #[test]
