@@ -1,5 +1,5 @@
 {
-  "compat": 5,
+  "compat": 6,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -870,6 +870,7 @@
       "overworld",
       "anywhere"
     ],
+    "mask-shop-hint": "toggle",
     "master-sword-shuffle": "toggle",
     "memory-game-one-round": "toggle",
     "menus": "toggle",
