@@ -241,3 +241,23 @@ export function exitsOn(state: MapState, level: Level): Exit[] {
     return link.map === map && to && here ? [{ link, to }] : [];
   });
 }
+
+/** The level that draws `pin`, at `age` where both ages do: its area's, on
+ * its floor in a dungeon. None where no area's picture holds it. */
+export function levelOfPin(
+  state: MapState,
+  pin: Placed,
+  age: 0 | 1,
+): Level | null {
+  for (const at of [age, age === 0 ? 1 : 0] as const) {
+    for (const area of state.areas) {
+      if (!shows(state, area, at, pin)) continue;
+      return {
+        area: area.name,
+        age: at,
+        floor: isDungeon(area) ? pin.floor : null,
+      };
+    }
+  }
+  return null;
+}

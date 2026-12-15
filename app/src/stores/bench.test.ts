@@ -8,6 +8,8 @@ const benchHold = vi.hoisted(() => vi.fn());
 const benchInstall = vi.hoisted(() => vi.fn());
 const mapState = vi.hoisted(() => vi.fn());
 const checksState = vi.hoisted(() => vi.fn());
+const benchOpened = vi.hoisted(() => vi.fn());
+const benchOpenedRound = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/api/core", () => ({ Channel: class {} }));
 vi.mock("@/bindings", () => ({
@@ -18,6 +20,8 @@ vi.mock("@/bindings", () => ({
     benchInstall,
     mapState,
     checksState,
+    benchOpened,
+    benchOpenedRound,
     status: async () => ({ status: "ok", data: { game: true, targets: [] } }),
     history: async () => ({ status: "ok", data: {} }),
   },
@@ -30,9 +34,12 @@ import {
   lock,
   redo,
   roll,
+  setEverything,
+  setStep,
   stop,
   useBench,
 } from "@/stores/bench";
+import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 
 const ok = <T>(data: T) => Promise.resolve({ status: "ok" as const, data });
@@ -53,6 +60,12 @@ beforeEach(() => {
   benchHold.mockImplementation(() => Promise.resolve());
   mapState.mockImplementation((_: SeedSource) => ok({}));
   checksState.mockImplementation((_: SeedSource) => ok({ rows: [] }));
+  benchOpened.mockImplementation((hash: string) =>
+    ok([{ check: hash, by: ["Start", "All"] }]),
+  );
+  benchOpenedRound.mockImplementation((round: number) =>
+    ok([{ check: `round ${round}`, by: [] }]),
+  );
   useRoute.setState({ ...ROUTE, tab: "DevMap", run: "fake-run" });
 });
 
@@ -71,7 +84,11 @@ afterEach(() => {
     seed: null,
     version: 0,
     logic: null,
+    everything: false,
+    chain: [],
+    round: [],
   });
+  useChecks.setState({ loaded: false, id: null, rows: [], picked: null });
 });
 
 const change = (n: number) => useConfig.setPath("config.settings", { fake: n });
@@ -163,4 +180,71 @@ test("a reshuffle with fewer rounds keeps the step in range", async () => {
   );
   await redo();
   expect(useBench.getState().step).toBe(5);
+});
+
+/** A bench row in `round`, for the slider to step over. */
+const inRound = (hash: string, round: number) => ({
+  spot: { hash, round, hero: false },
+  status: "in_logic",
+});
+
+/** What the checks' load answers with, over `rows`. */
+const loaded = (...rows: ReturnType<typeof inRound>[]) =>
+  ok({
+    id: null,
+    rows,
+    doors: [],
+    start: [],
+    stones: [],
+    elsewhere: [],
+    unreached: [[], []],
+  });
+
+test("a picked check's chain is asked once the seed is drawn, again for a new pick or seed", async () => {
+  checksState.mockImplementation(() =>
+    loaded(inRound("7", 1), inRound("8", 2)),
+  );
+  await init();
+  expect(benchOpened).not.toHaveBeenCalled();
+  useChecks.setPath("picked", "7");
+  await settle();
+  expect(benchOpened).toHaveBeenCalledExactlyOnceWith("7");
+  expect(useBench.getState().chain).toEqual([
+    { check: "7", by: ["Start", "All"] },
+  ]);
+  useChecks.setPath("picked", "8");
+  await settle();
+  expect(benchOpened).toHaveBeenLastCalledWith("8");
+  await roll();
+  await settle();
+  expect(benchOpened).toHaveBeenCalledTimes(3);
+  expect(benchOpened).toHaveBeenLastCalledWith("8");
+  // A pick that isn't a check on the seed (a stone, a room) has no chain.
+  useChecks.setPath("picked", "stone:Fake");
+  await settle();
+  expect(benchOpened).toHaveBeenCalledTimes(3);
+  expect(useBench.getState().chain).toEqual([]);
+});
+
+test("Everything asks for the round the slider lights next, and only while it's on", async () => {
+  checksState.mockImplementation(() =>
+    loaded(inRound("7", 1), inRound("8", 2)),
+  );
+  await init();
+  await settle();
+  expect(benchOpenedRound).not.toHaveBeenCalled();
+  setEverything(true);
+  await settle();
+  expect(benchOpenedRound).toHaveBeenCalledExactlyOnceWith(1);
+  expect(useBench.getState().round).toEqual([{ check: "round 1", by: [] }]);
+  setStep(1);
+  await settle();
+  expect(benchOpenedRound).toHaveBeenLastCalledWith(2);
+  setStep(2);
+  await settle();
+  expect(useBench.getState().round).toEqual([{ check: "round 3", by: [] }]);
+  setEverything(false);
+  await settle();
+  expect(useBench.getState().round).toEqual([]);
+  expect(benchOpenedRound).toHaveBeenCalledTimes(3);
 });

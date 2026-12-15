@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { dotPath } from "zustand-dot";
-import { commands } from "@/bindings";
+import { commands, type OpenedBy } from "@/bindings";
 import { call, message } from "@/lib/api";
-import { load as loadChecks } from "@/stores/checks";
+import { reach } from "@/lib/map/steps";
+import { load as loadChecks, useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { load as loadMap } from "@/stores/map";
 import { once } from "@/stores/once";
@@ -19,6 +20,15 @@ interface Bench {
   step: number;
   /** The slider steps through the hero's checks alone. */
   hero: boolean;
+  /** The arrows are every one that opened the round the slider lights
+   * next, and not the picked check's chain. */
+  everything: boolean;
+  /** What opened the picked check, back to the start: the chain the arrows
+   * and the card draw. Empty where the pick is no check on the seed. */
+  chain: OpenedBy[];
+  /** What opened each check of the round the slider lights next, asked
+   * only while `everything` is on. */
+  round: OpenedBy[];
   /** Frozen: a settings change marks it stale instead of reshuffling. */
   hold: boolean;
   /** The settings changed under a held bench. */
@@ -47,6 +57,9 @@ export const useBench = create<Bench>()(
       ready: false,
       step: 0,
       hero: false,
+      everything: false,
+      chain: [],
+      round: [],
       hold: false,
       stale: false,
       seed: null,
@@ -149,6 +162,58 @@ export const setStep = (step: number) => useBench.setState({ step });
 /** Steps through every round, or through the hero's checks alone. */
 export const setHero = (hero: boolean) => useBench.setState({ hero, step: 0 });
 
+/** Draws the arrows of every check the next round opens, or the picked
+ * check's chain alone. */
+export const setEverything = (everything: boolean) =>
+  useBench.setState({ everything });
+
+/** What the last ask for the picked check's chain, and for the round's
+ * arrows, was about, so a change to anything else doesn't ask again. */
+let chainOf: string | undefined;
+let roundOf: string | undefined;
+
+/** The answers that came in order: one that comes in after a later ask
+ * began is dropped. */
+let chains = 0;
+let rounds = 0;
+
+/** Reads the chain of the picked check when it, or the seed, changed. A
+ * pick that isn't a check on the seed (a stone, a room) has none. */
+async function readChain() {
+  const { rows, picked } = useChecks.getState();
+  const hash = rows.find((r) => r.spot.hash === picked)?.spot.hash;
+  const key = `${useBench.getState().version} ${hash}`;
+  if (key === chainOf) return;
+  chainOf = key;
+  const asked = ++chains;
+  try {
+    const chain = hash ? await call(commands.benchOpened(hash)) : [];
+    if (asked === chains) useBench.setState({ chain });
+  } catch (e) {
+    if (asked === chains) useBench.setState({ chain: [], error: message(e) });
+  }
+}
+
+/** Reads what opened the round the slider lights next, while Everything is
+ * on, when the round, or the seed, changed. */
+async function readRound() {
+  const { everything, step, hero, version } = useBench.getState();
+  const next = everything
+    ? reach(useChecks.getState().rows, step, hero).next
+    : null;
+  const key = `${version} ${next}`;
+  if (key === roundOf) return;
+  roundOf = key;
+  const asked = ++rounds;
+  try {
+    const round =
+      next === null ? [] : await call(commands.benchOpenedRound(next));
+    if (asked === rounds) useBench.setState({ round });
+  } catch (e) {
+    if (asked === rounds) useBench.setState({ round: [], error: message(e) });
+  }
+}
+
 /** Generates and installs the bench seed with its settings, as Generate
  * does, with the logic built into the app. */
 export const install = () =>
@@ -177,11 +242,23 @@ const started = once(async () => {
     await Promise.all([loadChecks(), loadMap()]);
   }
   useBench.setState({ ready: true });
-  const unsubscribe = useConfig.subscribePath("config.settings", follow);
+  const unsubscribes = [
+    useConfig.subscribePath("config.settings", follow),
+    useChecks.subscribePath("picked", readChain),
+    useChecks.subscribePath("rows", () => {
+      void readChain();
+      void readRound();
+    }),
+    useBench.subscribe(() => void readRound()),
+  ];
+  void readChain();
+  void readRound();
   return () => {
-    unsubscribe();
+    for (const unsubscribe of unsubscribes) unsubscribe();
     clearTimeout(timer);
-    useBench.setState({ ready: false });
+    chainOf = undefined;
+    roundOf = undefined;
+    useBench.setState({ ready: false, chain: [], round: [] });
   };
 });
 
