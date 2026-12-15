@@ -31,6 +31,19 @@ test("a check outside every frame, or with no pin, is listed off the map", () =>
   expect(offMap(state(), rows).map((r) => r.spot.hash)).toEqual(["3", "9"]);
 });
 
+test("a grotto check shows where its grotto's mouth is, not where it lies", () => {
+  const id = "FakeField_Child#c";
+  // Its own spot lies past the frame's edge, its mouth inside it.
+  const s = state({
+    pins: [pin("5", "FakeField_Child", 150, 90, null, id)],
+    grottos: [{ id, map: "FakeField_Child", at: [40, 0, 40] }],
+  });
+  const level = { area: "FakeField", age: 0, floor: null } as const;
+  expect(pinsOn(s, level).map((p) => p.hash)).toEqual(["5"]);
+  const rows = [row("5", "Fake Field", "Fake Race Chest")];
+  expect(offMap(s, rows)).toEqual([]);
+});
+
 test("an area opens at the age asked where it has that map", () => {
   const s = state();
   expect(levelFor(s, field(), 1)).toEqual({

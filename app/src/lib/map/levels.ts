@@ -67,8 +67,26 @@ export function picturesOf(state: MapState, level: Level): string[] {
   return floors.find((f) => f.label === level.floor)?.layers ?? [];
 }
 
-/** Whether `pin` shows on `area` at `age`: in its map, and in its frame or
- * on one of its drawn floors. */
+/** Each grotto's mouth by its id, once for each map state. */
+const mouths = new WeakMap<MapState, Map<string, readonly [number, number]>>();
+
+/** Where `p` draws on its map: one in a grotto at its grotto's mouth, any
+ * other where it stands. */
+export function drawnAt(
+  state: MapState,
+  p: { at: (number | null)[]; grotto: string | null },
+): readonly [number, number] {
+  if (!p.grotto) return xz(p);
+  let by = mouths.get(state);
+  if (!by) {
+    by = new Map(state.grottos.map((g) => [g.id, xz(g)]));
+    mouths.set(state, by);
+  }
+  return by.get(p.grotto) ?? xz(p);
+}
+
+/** Whether `pin` shows on `area` at `age`: in its map, and where it draws
+ * in its frame, or on one of its drawn floors. */
 function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   if (area.maps[age] !== pin.map) return false;
   if (isDungeon(area))
@@ -76,11 +94,11 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
       (f) => f.label === pin.floor,
     );
   const frame = area.frame as Box | null;
-  return frame !== null && inside(frame, ...xz(pin));
+  return frame !== null && inside(frame, ...drawnAt(state, pin));
 }
 
 /** Anything placed on a map: a check's pin or a stone's. */
-type Placed = Pick<Pin, "map" | "at" | "floor">;
+type Placed = Pick<Pin, "map" | "at" | "floor" | "grotto">;
 
 /** The stones `level` draws. */
 export function stonesOn(state: MapState, level: Level): StonePin[] {

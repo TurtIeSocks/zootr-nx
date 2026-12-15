@@ -23,9 +23,6 @@ enum Why {
     Hidden(Vec<String>),
     /// It rides on another pin's `also`, which `offMap` doesn't read.
     Also(u64),
-    /// Its pin lies in a grotto whose mouth `shows` would draw, but
-    /// `shows` reads the pin's own spot.
-    Grotto(String),
 }
 
 impl Why {
@@ -35,7 +32,6 @@ impl Why {
             Why::NoPicture(_) => "no-picture",
             Why::Hidden(_) => "hidden",
             Why::Also(_) => "also",
-            Why::Grotto(_) => "grotto",
         }
     }
 
@@ -44,29 +40,38 @@ impl Why {
             Why::NoPose => String::new(),
             Why::NoPicture(maps) | Why::Hidden(maps) => maps.join("; "),
             Why::Also(hash) => format!("on pin {hash}"),
-            Why::Grotto(id) => format!("mouth of {id} shows"),
         }
     }
 }
 
-/// The app's `shows`: whether `pin` draws on `area` at `age`.
-fn shows(floors: &BTreeMap<String, Vec<Floor>>, area: &Area, age: usize, pin: &Pin) -> bool {
+/// What the map knows beside its areas: each dungeon's drawn floors by
+/// picture, and each grotto's mouth by id.
+struct Drawn<'a> {
+    floors: &'a BTreeMap<String, Vec<Floor>>,
+    mouths: &'a HashMap<String, [f32; 3]>,
+}
+
+/// The app's `shows`: whether `pin` draws on `area` at `age`, where it
+/// draws (`drawnAt`: a grotto's pin at its mouth).
+fn shows(drawn: &Drawn, area: &Area, age: usize, pin: &Pin) -> bool {
     if area.maps[age].as_deref() != Some(pin.map.as_str()) {
         return false;
     }
     if area.pictures[0] == area.pictures[1] {
-        return (floors.get(&area.pictures[0]))
+        return (drawn.floors.get(&area.pictures[0]))
             .is_some_and(|f| f.iter().any(|f| Some(&f.label) == pin.floor.as_ref()));
     }
+    let mouth = (pin.grotto.as_ref()).and_then(|id| drawn.mouths.get(id));
+    let at = mouth.unwrap_or(&pin.at);
     area.frame.is_some_and(|[left, top, w, d]| {
-        (left..=left + w).contains(&pin.at[0]) && (top..=top + d).contains(&pin.at[2])
+        (left..=left + w).contains(&at[0]) && (top..=top + d).contains(&at[2])
     })
 }
 
 /// Whether any area shows `pin` at either age, as `offMap` asks.
-fn shown(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> bool {
+fn shown(drawn: &Drawn, areas: &[Area], pin: &Pin) -> bool {
     !LEFT_OUT.contains(&pin.map.as_str())
-        && (areas.iter()).any(|a| (0..2).any(|age| shows(floors, a, age, pin)))
+        && (areas.iter()).any(|a| (0..2).any(|age| shows(drawn, a, age, pin)))
 }
 
 /// Why `shows` hides `pin` on every area listing its map, or `None` where
@@ -102,30 +107,13 @@ fn hidden(floors: &BTreeMap<String, Vec<Floor>>, areas: &[Area], pin: &Pin) -> O
 }
 
 /// Why check `hash` shows on no level of the map, or `None` where it shows.
-/// `mouths` are the grottos' mouths, by id.
-fn why_off(
-    floors: &BTreeMap<String, Vec<Floor>>,
-    areas: &[Area],
-    mouths: &HashMap<String, [f32; 3]>,
-    pins: &[Pin],
-    hash: u64,
-) -> Option<Why> {
+fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why> {
     let own: Vec<&Pin> = pins.iter().filter(|p| p.hash == hash).collect();
-    if own.iter().any(|p| shown(floors, areas, p)) {
+    if own.iter().any(|p| shown(drawn, areas, p)) {
         return None;
     }
     if let Some(p) = (pins.iter()).find(|p| p.also.contains(&hash)) {
         return Some(Why::Also(p.hash));
-    }
-    let at_mouth = |p: &Pin| {
-        let at = *mouths.get(p.grotto.as_ref()?)?;
-        let moved = Pin { at, ..p.clone() };
-        shown(floors, areas, &moved)
-            .then(|| p.grotto.clone())
-            .flatten()
-    };
-    if let Some(id) = own.iter().find_map(|p| at_mouth(p)) {
-        return Some(Why::Grotto(id));
     }
     if own.is_empty() {
         return Some(Why::NoPose);
@@ -135,7 +123,7 @@ fn why_off(
     for p in own {
         match LEFT_OUT.contains(&p.map.as_str()) {
             true => blank.push(format!("{}: left out", p.map)),
-            false => match hidden(floors, areas, p) {
+            false => match hidden(drawn.floors, areas, p) {
                 Some(why) => hid.push(why),
                 None => blank.push(format!("{}: no area lists it", p.map)),
             },
@@ -177,10 +165,14 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
             placed.entry(hash).or_default().push(map.clone());
         }
     }
+    let drawn = Drawn {
+        floors: &floors,
+        mouths: &mouths,
+    };
     println!("name\tarea\tkind\thash\treason\tdetail");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &spots {
-        let Some(why) = why_off(&floors, &areas, &mouths, &pins, c.hash) else {
+        let Some(why) = why_off(&drawn, &areas, &pins, c.hash) else {
             continue;
         };
         let reason = why.reason();
@@ -281,7 +273,11 @@ mod tests {
             twin,
             dug,
         ];
-        let why = |h| why_off(&floors, &areas, &mouths, &pins, h);
+        let drawn = Drawn {
+            floors: &floors,
+            mouths: &mouths,
+        };
+        let why = |h| why_off(&drawn, &areas, &pins, h);
         assert_eq!(why(1), None);
         assert_eq!(why(6), None);
         assert_eq!(
@@ -304,6 +300,6 @@ mod tests {
         );
         assert_eq!(why(7), Some(Why::Also(6)));
         assert_eq!(why(8), Some(Why::NoPose));
-        assert_eq!(why(9), Some(Why::Grotto("FakeMeadow_Child#a".into())));
+        assert_eq!(why(9), None, "a grotto's pin shows at its mouth");
     }
 }
