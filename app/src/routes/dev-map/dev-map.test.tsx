@@ -145,7 +145,7 @@ afterEach(() => {
 async function open() {
   render(<DevMap />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
 }
 
@@ -259,7 +259,7 @@ test("the world map's area badges count what's left at the step", async () => {
   render(<DevMap />);
   await screen.findByRole("img", { name: "World map" });
   const left = () =>
-    screen.getByRole("button", { name: "Fake Field" }).textContent;
+    screen.getByRole("button", { name: /^Fake Field:/ }).textContent;
   expect(left()).toBe("4");
   fireEvent.click(screen.getByRole("button", { name: "Next sphere" }));
   expect(left()).toBe("3");

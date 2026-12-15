@@ -1,8 +1,17 @@
-import type { Area, DoorRow, MapState, Row } from "@/bindings";
+import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
+import { RoomBadges } from "@/features/map-view/room-badges";
 import { isDone } from "@/lib/checks/rows";
-import { type Box, inside, type Level, levelFor, xz } from "@/lib/map/levels";
+import {
+  type Box,
+  counted,
+  inside,
+  type Level,
+  levelFor,
+  unread,
+  xz,
+} from "@/lib/map/levels";
 
 /** Props for {@link DoorBadges}. */
 interface DoorBadgesProps {
@@ -15,13 +24,16 @@ interface DoorBadgesProps {
   doors: DoorRow[];
   /** Every row by hash, for the counts. */
   allByHash: Map<string, Row>;
+  /** The seed's gossip stones: those not yet read count as hints. */
+  stones: Stone[];
   /** A pin's radius, which a badge's is a multiple of. */
   r: number;
   onLevel: (level: Level) => void;
 }
 
 /** A badge on each door of an area's map, once seen: a dungeon's, its count
- * of checks left. */
+ * of checks left and hints not yet read. Its room plans' badges draw with
+ * them. */
 export function DoorBadges({
   state,
   level,
@@ -29,10 +41,11 @@ export function DoorBadges({
   frame,
   doors,
   allByHash,
+  stones,
   r,
   onLevel,
 }: DoorBadgesProps) {
-  return state.doors
+  const dungeons = state.doors
     .filter((d) => d.map === area.maps[level.age] && inside(frame, ...xz(d)))
     .map((d) => {
       const row = doors.find((r) => r.id === d.id);
@@ -45,6 +58,13 @@ export function DoorBadges({
             allByHash,
           )
         : [];
+      const hints = dungeon
+        ? unread(
+            stones,
+            state.stones.filter((p) => p.map === dungeon.dungeon),
+          ).length
+        : 0;
+      const checks = shown.filter((r) => !isDone(r)).length;
       const [x, z] = xz(d);
       return (
         <LockedBadge
@@ -52,11 +72,16 @@ export function DoorBadges({
           map={dungeon?.dungeon}
           age={level.age}
           rows={shown}
+          hints={hints}
           x={x}
           z={z}
           r={r * 1.4}
-          text={dungeon ? String(shown.filter((r) => !isDone(r)).length) : "?"}
-          label={dungeon ? dungeon.label : `${d.label} door, not yet seen`}
+          text={dungeon ? String(checks + hints) : "?"}
+          label={
+            dungeon
+              ? counted(dungeon.label, checks, hints)
+              : `${d.label} door, not yet seen`
+          }
           onOpen={
             target
               ? () => onLevel(levelFor(state, target, level.age, area))
@@ -65,4 +90,20 @@ export function DoorBadges({
         />
       );
     });
+
+  return (
+    <>
+      {dungeons}
+      <RoomBadges
+        state={state}
+        level={level}
+        area={area}
+        frame={frame}
+        allByHash={allByHash}
+        stones={stones}
+        r={r}
+        onLevel={onLevel}
+      />
+    </>
+  );
 }

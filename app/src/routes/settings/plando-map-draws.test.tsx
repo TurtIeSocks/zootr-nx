@@ -93,7 +93,7 @@ async function open() {
     </RequestProvider>,
   );
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   // The counter sees a draw at all.
   expect(frame.draws).toBeGreaterThan(0);

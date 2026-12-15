@@ -34,7 +34,7 @@ const MINI: &str = "Mini_";
 const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written. A new name
 /// each time the bake writes more, so an older folder bakes again.
-const DONE: &str = "done.5";
+const DONE: &str = "done.6";
 
 /// A pause map's top-down camera: what it looks at on the ground and how
 /// much of the world its picture spans top to bottom, in m.
@@ -114,6 +114,12 @@ pub struct Area {
     /// a time ([`drawn_floors`]). One picture for both ages doesn't make a
     /// dungeon: Outside Ganon's Castle has one and no floors.
     pub dungeon: bool,
+    /// A room plan's host (room plans spec): the area whose picture shows
+    /// its badge, which it hides and shows with.
+    pub host: Option<String>,
+    /// A room plan's way in: where its badge stands on its map, x, y (up),
+    /// z in m.
+    pub door: Option<[f32; 3]>,
 }
 
 /// Every pause map picture is this size (a floor's gradient is half,
@@ -149,6 +155,8 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
                 frame: frame.map(|c| c.frame(PICTURE.0, PICTURE.1)),
                 plan: false,
                 dungeon: false,
+                host: None,
+                door: None,
                 name,
                 maps,
                 pictures,
@@ -404,6 +412,8 @@ mod tests {
             world: None,
             plan: false,
             dungeon: false,
+            host: None,
+            door: None,
         };
         let mut areas = [
             area("FakeKeep", ["FakeKeep", "FakeKeep"]),

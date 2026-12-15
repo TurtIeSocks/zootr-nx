@@ -45,10 +45,13 @@ pub struct Pin {
     pub map: String,
     /// x, y (up), z in m: for a check in a [`LEFT_OUT`] map, its way in.
     pub at: [f32; 3],
-    /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
+    /// Its dungeon floor's label (`B1`, `2F`), in a map with floors, or its
+    /// room plan's floor.
     pub floor: Option<String>,
-    /// The grotto it's in, by its id: its pin draws at the grotto's mouth.
-    pub grotto: Option<String>,
+    /// The room plan it draws on, by its area's name: a grotto's, or a
+    /// room's past its picture's edge. It draws there alone, where it
+    /// stands, and its map's picture shows the room's badge instead.
+    pub room: Option<String>,
 }
 
 /// A gossip stone where it stands.
@@ -62,10 +65,11 @@ pub struct StonePin {
     pub area: String,
     /// x, y (up), z in m.
     pub at: [f32; 3],
-    /// Its dungeon floor's label, in a map with floors.
+    /// Its dungeon floor's label, in a map with floors, or its room
+    /// plan's floor.
     pub floor: Option<String>,
-    /// The grotto it's in, by its id: it draws at the grotto's mouth.
-    pub grotto: Option<String>,
+    /// The room plan it draws on, by its area's name: a grotto's.
+    pub room: Option<String>,
 }
 
 /// A dungeon's front door, where it stands.
@@ -87,20 +91,27 @@ pub struct FrontDoor {
 /// in for another placement: a silver rupee's where its rupee does, a gift
 /// where its giver does. A check in a [`LEFT_OUT`] map pins at each way
 /// in. A dungeon check takes its floor from its name, else from its height
-/// on the `floors` the caller already read. A check in a grotto names it.
-/// A check in a room past its picture's edge pins where derive's walk
-/// from it came onto the picture ([`super::past`]).
+/// on the `floors` the caller already read. A check in a room plan names
+/// it, and takes its floor from the room's floors in `floors`, by the
+/// room's name: a grotto's check, and one in a room past its picture's
+/// edge ([`super::past`]).
 pub fn pins_on(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
     spots: &[Spot],
 ) -> Result<Vec<Pin>> {
     let mut pins = posed(romfs, floors, spots)?;
-    super::past::moved(&mut pins, super::past::past()?);
+    super::past::roomed(&mut pins, super::past::past()?);
+    for p in &mut pins {
+        if let Some(room) = &p.room {
+            p.floor = floors.get(room).map(|f| f.of(p.hash, p.at[1]));
+        }
+    }
     Ok(pins)
 }
 
-/// [`pins_on`], each check where it stands: none walked onto its picture.
+/// [`pins_on`], each check where it stands: the grottos' in their rooms,
+/// none in a room past its picture's edge.
 pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) -> Result<Vec<Pin>> {
     let mut stand_ins = super::givers::givers(romfs)?;
     let silver = crate::silver::spots(romfs)?;
@@ -153,7 +164,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                         map: map.to_owned(),
                         at,
                         floor,
-                        grotto: grottos.check(map, spot.hash),
+                        room: (grottos.check(map, spot.hash)).or_else(|| grottos.under(map, at)),
                     });
                 }
             }
@@ -235,7 +246,8 @@ fn stacked(a: [f32; 3], b: [f32; 3]) -> bool {
 
 /// Every named gossip stone, once in each map placing it: most stand in a
 /// child and an adult map. A stone with no name reads no line of its own,
-/// so it's left out. A stone in a grotto names it.
+/// so it's left out. A stone in a grotto names it, on the grotto's floors in
+/// `floors`.
 pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<StonePin>> {
     let grottos = super::grottos::grottos()?;
     let files = crate::checks::banc_files(romfs)?;
@@ -252,13 +264,15 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
                 if (out.iter()).any(|s| s.name == *name && s.map == map) {
                     continue;
                 }
+                let room = grottos.stone(map, name);
+                let on = room.as_deref().unwrap_or(map);
                 out.push(StonePin {
                     name: name.clone(),
                     map: map.to_owned(),
                     area: area.to_owned(),
                     at,
-                    floor: floors.get(map).map(|f| f.at(at[1])),
-                    grotto: grottos.stone(map, name),
+                    floor: floors.get(on).map(|f| f.at(at[1])),
+                    room,
                 });
             }
         }

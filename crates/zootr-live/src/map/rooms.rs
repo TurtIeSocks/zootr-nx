@@ -3,13 +3,13 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{NavMesh, Romfs};
 
 use crate::checks::flat;
 use crate::nav::disjoint::DisjointSet;
-use crate::nav::graph::{Cross, Graph, Via, step_up};
-use crate::nav::{kinds, navmesh_file};
+use crate::nav::graph::{Arc, Cross, Graph, Via, step_up};
+use crate::nav::kinds;
 use crate::warp::{self, Placement};
 
 /// What marks a locked door, and how far from its door it sits.
@@ -23,11 +23,10 @@ pub struct Rooms {
 }
 
 impl Rooms {
+    /// `map`'s, its tiles stitched for a tiled map (Hyrule Field's).
     pub fn load(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        let bytes =
-            navmesh_file(romfs, game, map)?.with_context(|| format!("{map} has no navmesh"))?;
         Ok(Self {
-            mesh: NavMesh::parse(&bytes)?,
+            mesh: crate::nav::load(romfs, game, map)?,
             placed: warp::placements_in(romfs, map)?,
         })
     }
@@ -57,18 +56,39 @@ pub(crate) fn locked_doors(placed: &[Placement]) -> BTreeSet<u64> {
 /// named by one face of each.
 pub(crate) fn split(graph: &Graph, locked: &BTreeSet<u64>) -> Vec<usize> {
     let mut sets = DisjointSet::new(graph.centers.len());
-    for (from, arcs) in graph.arcs.iter().enumerate() {
-        for arc in arcs {
-            if let Cross::Link {
-                via: Via::Door(Some(h)),
-                ..
-            } = arc.cross
-                && locked.contains(&h)
-            {
-                continue;
-            }
-            sets.union(from, arc.to);
-        }
+    for (from, to) in joins(graph, locked) {
+        sets.union(from, to);
     }
     sets.roots()
+}
+
+/// Each crossing of `graph` but through a locked door, from face to face.
+pub(crate) fn joins<'a>(
+    graph: &'a Graph,
+    locked: &'a BTreeSet<u64>,
+) -> impl Iterator<Item = (usize, usize)> + 'a {
+    let open = move |arc: &&Arc| match arc.cross {
+        Cross::Link {
+            via: Via::Door(Some(h)),
+            ..
+        } => !locked.contains(&h),
+        _ => true,
+    };
+    (graph.arcs.iter().enumerate())
+        .flat_map(move |(from, arcs)| arcs.iter().filter(open).map(move |a| (from, a.to)))
+}
+
+/// Each face's neighbours by any crossing but a locked door, either way:
+/// what joins its room ([`split`]).
+pub(crate) fn joined(graph: &Graph, locked: &BTreeSet<u64>) -> Vec<Vec<usize>> {
+    let mut out = vec![Vec::new(); graph.centers.len()];
+    for (from, to) in joins(graph, locked) {
+        out[from].push(to);
+        out[to].push(from);
+    }
+    for joins in &mut out {
+        joins.sort_unstable();
+        joins.dedup();
+    }
+    out
 }

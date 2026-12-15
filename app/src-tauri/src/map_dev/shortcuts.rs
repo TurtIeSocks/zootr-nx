@@ -79,6 +79,8 @@ mod tests {
             world: None,
             plan: false,
             dungeon: false,
+            host: None,
+            door: None,
         }
     }
 

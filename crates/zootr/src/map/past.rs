@@ -1,9 +1,12 @@
 //! Checks in rooms past their area picture's edge (the Temple of Time, the
-//! Great Fairies' fountains, the castle's courtyard): each pins where the
-//! navmesh walk from it toward the picture's middle first comes a pin's
-//! radius inside the picture. `zootr logic derive --map-pins` walks them in
-//! `zootr-live`, which holds the navmesh, and writes [`FILE`]; the map
-//! reads it built in.
+//! Great Fairies' fountains, the castle's courtyard): each draws on its
+//! room's plan (room plans spec), and the room's badge stands on the
+//! picture where the navmesh walk from the check toward the picture's
+//! middle first comes a pin's radius inside it. A Great Fairy's fountain
+//! inside its picture is one too, its badge at the fountain's door.
+//! `zootr logic derive
+//! --map-pins` walks them in `zootr-live`, which holds the navmesh, and
+//! writes [`FILE`]; the map reads it built in.
 
 use std::sync::OnceLock;
 
@@ -36,10 +39,19 @@ pub struct Past {
     /// in m. The file writes the map as the rule files' place word.
     #[serde(with = "place")]
     pub map: String,
+    /// Its room's number among its map's: checks whose rooms share floor
+    /// share one ([`room_id`]).
+    pub room: u32,
     pub from: [f32; 3],
-    /// Where its pin draws: the walk's first point a pin's radius inside
-    /// the picture.
+    /// Where its room's badge draws: the walk's first point a pin's radius
+    /// inside the picture.
     pub at: [f32; 3],
+}
+
+/// The name of `map`'s room `n` past its picture's edge: its room plan's
+/// area, which its pins name.
+pub fn room_id(map: &str, n: u32) -> String {
+    format!("{map}#past-{n}")
 }
 
 /// A map as the rule files' place word (`market-child`), so the file
@@ -76,9 +88,10 @@ pub fn past() -> Result<&'static [Past]> {
     Ok(PAST.get_or_init(|| read.pin))
 }
 
-/// Each of `pins` that `past` walked from where it stands, moved to where
-/// the walk put it. A pin whose check has moved since keeps its spot.
-pub fn moved(pins: &mut [Pin], past: &[Past]) {
+/// Each of `pins` that `past` walked from where it stands, put in its
+/// room's plan, where it stands. A pin whose check has moved since is in
+/// no room.
+pub fn roomed(pins: &mut [Pin], past: &[Past]) {
     for pin in pins {
         let walked = (past.iter()).find(|p| {
             p.hash == pin.hash
@@ -86,7 +99,7 @@ pub fn moved(pins: &mut [Pin], past: &[Past]) {
                 && (0..3).all(|i| (p.from[i] - pin.at[i]).abs() < SAME_POSE)
         });
         if let Some(p) = walked {
-            pin.at = p.at;
+            pin.room = Some(room_id(&p.map, p.room));
         }
     }
 }
@@ -102,16 +115,17 @@ mod tests {
             map: map.into(),
             at,
             floor: None,
-            grotto: None,
+            room: None,
         }
     }
 
     #[test]
-    fn a_walked_check_pins_where_its_walk_came_onto_the_picture() {
+    fn a_walked_check_draws_on_its_room_s_plan_where_it_stands() {
         let past = [Past {
             name: "FakeFountain Reward".into(),
             hash: 1,
             map: "FakeFountain_Adult".into(),
+            room: 2,
             from: [60.0, 0.0, 100.0],
             at: [20.0, 0.0, 50.0],
         }];
@@ -120,16 +134,14 @@ mod tests {
             pin(1, "FakeFountain_Child", [60.0, 0.0, 100.0]),
             pin(2, "FakeFountain_Adult", [60.0, 0.0, 100.0]),
         ];
-        moved(&mut pins, &past);
-        let at: Vec<[f32; 3]> = pins.iter().map(|p| p.at).collect();
-        assert_eq!(
-            at,
-            [[20.0, 0.0, 50.0], [60.0, 0.0, 100.0], [60.0, 0.0, 100.0]]
-        );
-        // A check moved since its walk keeps where it stands.
+        roomed(&mut pins, &past);
+        let rooms: Vec<Option<&str>> = pins.iter().map(|p| p.room.as_deref()).collect();
+        assert_eq!(rooms, [Some("FakeFountain_Adult#past-2"), None, None]);
+        assert!(pins.iter().all(|p| p.at == [60.0, 0.0, 100.0]));
+        // A check moved since its walk is in no room.
         let mut since = [pin(1, "FakeFountain_Adult", [61.0, 0.0, 100.0])];
-        moved(&mut since, &past);
-        assert_eq!(since[0].at, [61.0, 0.0, 100.0]);
+        roomed(&mut since, &past);
+        assert_eq!(since[0].room, None);
     }
 
     #[test]

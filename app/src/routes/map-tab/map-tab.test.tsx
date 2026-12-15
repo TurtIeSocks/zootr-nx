@@ -133,7 +133,7 @@ async function open() {
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
 }
 
@@ -189,7 +189,7 @@ test("a pin draws its check's kind, and the layers list says what each icon is",
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   const icon = (name: string) =>
     screen.getByRole("button", { name }).querySelector("svg");
@@ -234,7 +234,7 @@ test("a layer turned off takes its kind's pins and its list rows with it", async
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
@@ -255,7 +255,7 @@ test("a hidden kind comes off its area's badge", async () => {
   });
   render(<MapTab />);
   const badge = () =>
-    screen.getByRole("button", { name: "Fake Field" }).textContent;
+    screen.getByRole("button", { name: /^Fake Field:/ }).textContent;
   expect(await badge()).toBe("2");
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
@@ -270,12 +270,12 @@ test("an area the layers empty keeps its badge at 0, and it still opens", async 
   });
   render(<MapTab />);
   const badge = () =>
-    screen.getByRole("button", { name: "Fake Field" }).textContent;
+    screen.getByRole("button", { name: /^Fake Field:/ }).textContent;
   expect(await badge()).toBe("2");
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
   await waitFor(() => expect(badge()).toBe("0"));
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
 });
 
@@ -288,12 +288,12 @@ test("an area logic says Link can't get into wears a padlock, its count kept", a
   });
   render(<MapTab />);
   const badge = await screen.findByRole("button", {
-    name: "Fake Field, out of reach",
+    name: "Fake Field: 2 checks, 0 hints, out of reach",
   });
   expect(badge.textContent).toBe("2");
   expect(badge.querySelector("[data-locked]")).toBeTruthy();
   act(() => useChecks.setState({ unreached: [[], []] }));
-  const open = await screen.findByRole("button", { name: "Fake Field" });
+  const open = await screen.findByRole("button", { name: /^Fake Field:/ });
   expect(open.querySelector("[data-locked]")).toBeNull();
 });
 
@@ -307,7 +307,7 @@ test("a layer stays off in dev mode", async () => {
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
@@ -331,11 +331,11 @@ test("the search takes the pins and the area's badge with it, as a layer does", 
   });
   render(<MapTab />);
   const badge = () =>
-    screen.getByRole("button", { name: "Fake Field" }).textContent;
+    screen.getByRole("button", { name: /^Fake Field:/ }).textContent;
   expect(await badge()).toBe("2");
   search("far");
   await waitFor(() => expect(badge()).toBe("1"));
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull();
   expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
@@ -352,7 +352,7 @@ test("in dev mode a tag searches its field, and out of it it's a word", async ()
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   search("kind:pot");
   await waitFor(() =>
@@ -606,7 +606,7 @@ test("a back gesture goes back to the world map", async () => {
   await open();
   fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
   fireEvent.mouseUp(window, { button: 3 });
   await screen.findByRole("img", { name: "World map" });
@@ -640,10 +640,10 @@ test("Auto shows Link's age with Follow off, until an age is picked", async () =
   expect(pressed("Auto")).toBe("true");
   // An adult Link: the child-only field leaves the world map.
   await waitFor(() =>
-    expect(screen.queryByRole("button", { name: "Fake Field" })).toBeNull(),
+    expect(screen.queryByRole("button", { name: /^Fake Field:/ })).toBeNull(),
   );
   fireEvent.click(ages.getByRole("button", { name: "Child" }));
-  await screen.findByRole("button", { name: "Fake Field" });
+  await screen.findByRole("button", { name: /^Fake Field:/ });
   expect(useUi.getPath("mapAuto")).toBe(false);
   expect(pressed("Child")).toBe("true");
 });
@@ -654,8 +654,10 @@ test("a place on the world map names itself in a tooltip", async () => {
     screen.getByRole("button", { name: "Back to the world map" }),
   );
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.focus(screen.getByRole("button", { name: "Fake Field" }));
-  expect((await screen.findByRole("tooltip")).textContent).toBe("Fake Field");
+  fireEvent.focus(screen.getByRole("button", { name: /^Fake Field:/ }));
+  expect((await screen.findByRole("tooltip")).textContent).toBe(
+    "Fake Field: 2 checks, 0 hints",
+  );
 });
 
 test("the clock sits centred on the map's bottom edge", async () => {

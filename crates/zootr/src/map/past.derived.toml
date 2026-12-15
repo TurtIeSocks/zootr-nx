@@ -4,6 +4,7 @@
 name = "DMT Great Fairy Reward"
 hash = "10198943489153675532"
 map = "death-mountain-trail-adult"
+room = 1
 from = [-34.00073, 211.22101, -189.1605]
 at = [-28.045218, 210.78075, -172.85454]
 
@@ -11,6 +12,7 @@ at = [-28.045218, 210.78075, -172.85454]
 name = "DMT Great Fairy Reward"
 hash = "10198943489153675532"
 map = "death-mountain-trail-child"
+room = 1
 from = [-34.00073, 211.22101, -189.1605]
 at = [-27.777845, 210.85431, -172.85454]
 
@@ -18,6 +20,7 @@ at = [-27.777845, 210.85431, -172.85454]
 name = "HC Zeldas Letter"
 hash = "4575241808838949671"
 map = "hyrule-castle"
+room = 1
 from = [5.1111, 127.828316, -256.53094]
 at = [-14.233768, 130.58397, -164.92]
 
@@ -25,6 +28,7 @@ at = [-14.233768, 130.58397, -164.92]
 name = "HC Song from Impa"
 hash = "9485640170203711850"
 map = "hyrule-castle"
+room = 1
 from = [5.1347265, 126.84214, -233.41177]
 at = [-14.233768, 130.58397, -164.92]
 
@@ -32,6 +36,7 @@ at = [-14.233768, 130.58397, -164.92]
 name = "HC Courtyard Crate 2"
 hash = "5507607260679107783"
 map = "hyrule-castle"
+room = 1
 from = [-29.948618, 130.6491, -206.39566]
 at = [-14.233768, 130.58397, -164.92]
 
@@ -39,6 +44,7 @@ at = [-14.233768, 130.58397, -164.92]
 name = "HC Courtyard Crate 1"
 hash = "5862372604076992768"
 map = "hyrule-castle"
+room = 1
 from = [-30.99906, 130.6491, -206.39566]
 at = [-14.233768, 130.58397, -164.92]
 
@@ -46,6 +52,7 @@ at = [-14.233768, 130.58397, -164.92]
 name = "Market Gift from Rauru"
 hash = "15795527451931683735"
 map = "market-adult"
+room = 1
 from = [137.63625, 106.58602, -34.0]
 at = [105.05454, 103.97074, -35.559322]
 
@@ -53,6 +60,7 @@ at = [105.05454, 103.97074, -35.559322]
 name = "Market Sheik at Temple"
 hash = "15019753598795808613"
 map = "market-adult"
+room = 1
 from = [139.23036, 114.29126, -33.26346]
 at = [105.05454, 103.97074, -35.559322]
 
@@ -60,6 +68,7 @@ at = [105.05454, 103.97074, -35.559322]
 name = "Market Treasure Chest Game Reward"
 hash = "16881481538337649070"
 map = "market-child"
+room = 1
 from = [-131.57797, 97.8905, 12.671161]
 at = [-105.05454, 97.381, 12.147875]
 
@@ -67,6 +76,7 @@ at = [-105.05454, 97.381, 12.147875]
 name = "Market Gift from Rauru"
 hash = "15795527451931683735"
 map = "market-child"
+room = 2
 from = [137.6312, 106.58349, -34.0]
 at = [105.05454, 103.94569, -32.721]
 
@@ -74,6 +84,7 @@ at = [105.05454, 103.94569, -32.721]
 name = "Market ToT Master Sword"
 hash = "6465850391777915933"
 map = "market-child"
+room = 2
 from = [146.24837, 111.05692, -25.690836]
 at = [105.05454, 103.94569, -32.721]
 
@@ -81,6 +92,7 @@ at = [105.05454, 103.94569, -32.721]
 name = "ZF Great Fairy Reward"
 hash = "3291474312194526326"
 map = "zora-fountain-adult"
+room = 1
 from = [62.499596, 104.257744, 99.1812]
 at = [60.712894, 103.17801, 55.42727]
 
@@ -88,5 +100,54 @@ at = [60.712894, 103.17801, 55.42727]
 name = "ZF Great Fairy Reward"
 hash = "3291474312194526326"
 map = "zora-fountain-child"
+room = 1
 from = [62.500008, 104.255, 99.18402]
 at = [61.239388, 103.20913, 55.42727]
+
+[[pin]]
+name = "DMC Great Fairy Reward"
+hash = "7533377855264181032"
+map = "death-mountain-crater-adult"
+room = 1
+from = [-76.57324, 122.212, 46.608044]
+at = [-37.243484, 121.112, 25.950102]
+
+[[pin]]
+name = "DMC Great Fairy Reward"
+hash = "7533377855264181032"
+map = "death-mountain-crater-child"
+room = 1
+from = [-76.57324, 122.212, 46.608044]
+at = [-37.243484, 121.112, 25.950102]
+
+[[pin]]
+name = "Colossus Great Fairy Reward"
+hash = "7117313034680832833"
+map = "desert-colossus-adult"
+room = 1
+from = [-49.059414, 101.5, -77.925]
+at = [-49.059425, 100.4, -33.5]
+
+[[pin]]
+name = "Colossus Great Fairy Reward"
+hash = "7117313034680832833"
+map = "desert-colossus-child"
+room = 1
+from = [-49.059414, 101.5, -77.925]
+at = [-49.059425, 100.4, -33.5]
+
+[[pin]]
+name = "OGC Great Fairy Reward"
+hash = "10465703333688921274"
+map = "ganons-castle"
+room = 1
+from = [139.18675, 85.16295, 312.49384]
+at = [95.2639, 84.06295, 319.1544]
+
+[[pin]]
+name = "HC Great Fairy Reward"
+hash = "8102167512715863528"
+map = "hyrule-castle"
+room = 2
+from = [118.47885, 108.8278, -76.83571]
+at = [75.5676, 107.7278, -65.33767]

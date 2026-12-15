@@ -699,6 +699,16 @@ export type Area = {
 	 *  dungeon: Outside Ganon's Castle has one and no floors.
 	 */
 	dungeon: boolean,
+	/**
+	 *  A room plan's host (room plans spec): the area whose picture shows
+	 *  its badge, which it hides and shows with.
+	 */
+	host: string | null,
+	/**
+	 *  A room plan's way in: where its badge stands on its map, x, y (up),
+	 *  z in m.
+	 */
+	door: [(number | null), (number | null), (number | null)] | null,
 };
 
 /**
@@ -1476,16 +1486,6 @@ export type Got =
 /**  Another player's item. */
 { kind: "elsewhere" };
 
-/**  A grotto, at its mouth. */
-export type GrottoPin = {
-	/**  `map#part`: the map drawing it and the part Link lands in. */
-	id: string,
-	/**  The map drawing it. */
-	map: string,
-	/**  Its mouth: x, y (up), z in m. */
-	at: [(number | null), (number | null), (number | null)],
-};
-
 export type Group = "link" | "gear" | "effects" | "hud";
 
 /**  An item Link starts with. */
@@ -1522,6 +1522,11 @@ export type Here = {
 	 *  holds the ranch and the lake).
 	 */
 	area: string | null,
+	/**
+	 *  The room plan whose floor he stands on: a grotto's, or a room's
+	 *  past its picture's edge.
+	 */
+	room: string | null,
 };
 
 /**  Whether an actor's model is hidden, and by whom. */
@@ -1795,8 +1800,6 @@ export type MapState = {
 	/**  Each dungeon's floors that have pictures, by its picture name. */
 	floors: { [key in string]: Floor[] },
 	doors: FrontDoor[],
-	/**  Each grotto at its mouth, where its checks and stones draw. */
-	grottos: GrottoPin[],
 	/**  The ways from each map into another. */
 	links: Link[],
 	pins: Pin[],
@@ -2040,10 +2043,17 @@ export type Pin = {
 	map: string,
 	/**  x, y (up), z in m: for a check in a [`LEFT_OUT`] map, its way in. */
 	at: [(number | null), (number | null), (number | null)],
-	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
+	/**
+	 *  Its dungeon floor's label (`B1`, `2F`), in a map with floors, or its
+	 *  room plan's floor.
+	 */
 	floor: string | null,
-	/**  The grotto it's in, by its id: its pin draws at the grotto's mouth. */
-	grotto: string | null,
+	/**
+	 *  The room plan it draws on, by its area's name: a grotto's, or a
+	 *  room's past its picture's edge. It draws there alone, where it
+	 *  stands, and its map's picture shows the room's badge instead.
+	 */
+	room: string | null,
 };
 
 /**  The check's place: a dungeon or an area. */
@@ -2932,10 +2942,13 @@ export type StonePin = {
 	area: string,
 	/**  x, y (up), z in m. */
 	at: [(number | null), (number | null), (number | null)],
-	/**  Its dungeon floor's label, in a map with floors. */
+	/**
+	 *  Its dungeon floor's label, in a map with floors, or its room
+	 *  plan's floor.
+	 */
 	floor: string | null,
-	/**  The grotto it's in, by its id: it draws at the grotto's mouth. */
-	grotto: string | null,
+	/**  The room plan it draws on, by its area's name: a grotto's. */
+	room: string | null,
 };
 
 /**  What a read stone says. */

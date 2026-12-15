@@ -1,5 +1,6 @@
-//! Grottos on an area's map (grotto pins spec): the checks and gossip
-//! stones derive puts in each draw at its mouth, not over the surface
+//! Grottos on an area's map: each is a room plan of its own (room plans
+//! spec), its badge at its mouth on the area's picture, and the checks and
+//! gossip stones derive puts in it draw on its plan, not over the surface
 //! they lie under.
 
 use std::collections::HashMap;
@@ -9,11 +10,22 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::rules::Book;
-use crate::rules::rooms::Grotto;
+use crate::rules::rooms::{Check, Grotto, Key, Part, UNDER};
 
 /// How near two maps' mouths stand to be one grotto's, in m: an area's
 /// alternative map draws on its base map's picture.
 const SAME_MOUTH: f32 = 1.0;
+/// How near a spot on a grotto's floor a check derive puts in no grotto
+/// stands to be in that grotto anyway, in m: a cow, which derive writes
+/// no entry for, stands in its grotto's back, and the Deku Theater's masks
+/// 20 m from where Link lands. Sheik's spot in Kakariko stands 23 m off a
+/// grotto floor at its height, and is in no grotto.
+const STRAY: f32 = 21.0;
+/// How far over or under a spot on a grotto's floor such a check stands,
+/// in m: the tektite grotto's crates lie on its pond's floor, 7 m under
+/// where Link lands. The Gerudo hideout's jail stands 12 m and more over
+/// the floor of the hole under it.
+const STRAY_HEIGHT: f32 = 10.0;
 
 /// A grotto, at its mouth.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -25,6 +37,17 @@ pub struct GrottoPin {
     pub map: String,
     /// Its mouth: x, y (up), z in m.
     pub at: [f32; 3],
+    /// Spots on its floor: the part Link lands in, then each part one of
+    /// its checks stands in. Its room plan draws the floor they stand on.
+    pub on: Vec<[f32; 3]>,
+}
+
+/// A map's file's grottos, with the parts and checks they name.
+struct Held<'a> {
+    node: &'a str,
+    grottos: &'a [Grotto],
+    parts: &'a [Part],
+    checks: &'a [Check],
 }
 
 /// Every grotto, and which holds each check and stone in each map drawing
@@ -39,37 +62,62 @@ pub struct Grottos {
 impl Grottos {
     /// The grottos `book`'s area maps hold.
     pub fn of(book: &Book) -> Self {
-        Self::of_maps(
-            book.rooms
-                .iter()
-                .map(|r| (r.node.as_str(), r.file.grotto.as_slice())),
-        )
+        Self::of_maps(book.rooms.iter().map(|r| Held {
+            node: r.node.as_str(),
+            grottos: r.file.grotto.as_slice(),
+            parts: r.file.part.as_slice(),
+            checks: r.file.check.as_slice(),
+        }))
     }
 
-    /// The grottos of each map, by the map's name. A grotto is named by
-    /// the map drawing it and the part Link lands in, in the base map's
-    /// file where an alternative map draws on the same picture.
-    fn of_maps<'a>(maps: impl Iterator<Item = (&'a str, &'a [Grotto])>) -> Self {
-        let mut maps: Vec<(&str, &[Grotto])> = maps.collect();
+    /// The grottos of each map. A grotto is named by the map drawing it
+    /// and the part Link lands in, in the base map's file where an
+    /// alternative map draws on the same picture.
+    fn of_maps<'a>(maps: impl Iterator<Item = Held<'a>>) -> Self {
+        let mut maps: Vec<Held> = maps.collect();
         // The base map's grottos first, so its parts name them.
-        maps.sort_by_key(|&(node, _)| super::art::drawn(node) != node);
+        maps.sort_by_key(|m| super::art::drawn(m.node) != m.node);
         let mut out = Grottos::default();
-        for (node, grottos) in maps {
+        for Held {
+            node,
+            grottos,
+            parts,
+            checks,
+        } in maps
+        {
             let map = super::art::drawn(node);
             for g in grottos {
                 let Some(land) = g.parts.first() else {
                     continue;
                 };
                 let mouth = g.mouth.0;
-                let same = |p: &&GrottoPin| p.map == map && dist(p.at, mouth) <= SAME_MOUTH;
-                let id = match out.pins.iter().find(same) {
-                    Some(p) => p.id.clone(),
+                // Not every part it links: a grave's can reach another
+                // grave's floor beside it.
+                let held = (checks.iter())
+                    .filter(|c| g.checks.contains(&c.hash))
+                    .filter_map(|c| c.part);
+                let mut keys: Vec<Key> = Vec::new();
+                for k in std::iter::once(*land).chain(held) {
+                    if !keys.contains(&k) {
+                        keys.push(k);
+                    }
+                }
+                let on = (keys.into_iter())
+                    .filter_map(|k| parts.iter().find(|p| p.key == k))
+                    .map(|p| p.at.0);
+                let same = |p: &&mut GrottoPin| p.map == map && dist(p.at, mouth) <= SAME_MOUTH;
+                let id = match out.pins.iter_mut().find(same) {
+                    Some(p) => {
+                        p.on.extend(on);
+                        p.id.clone()
+                    }
                     None => {
                         let id = format!("{map}#{land}");
                         out.pins.push(GrottoPin {
                             id: id.clone(),
                             map: map.to_owned(),
                             at: mouth,
+                            on: on.collect(),
                         });
                         id
                     }
@@ -87,9 +135,36 @@ impl Grottos {
         out
     }
 
+    /// The checks grotto `id` holds.
+    pub fn checks_in(&self, id: &str) -> Vec<u64> {
+        let mut out: Vec<u64> = (self.checks.iter())
+            .filter(|(_, held)| *held == id)
+            .map(|((_, hash), _)| *hash)
+            .collect();
+        out.sort_unstable();
+        out
+    }
+
     /// The grotto holding check `hash` in `map`, the map drawing it.
     pub fn check(&self, map: &str, hash: u64) -> Option<String> {
         self.checks.get(&(map.to_owned(), hash)).cloned()
+    }
+
+    /// The grotto a check standing at `at` in `map` stands in, though
+    /// derive puts it in none: the one whose floor it stands nearest,
+    /// within [`STRAY`] of a spot on it and [`STRAY_HEIGHT`] of its
+    /// height, and more than [`UNDER`] under its mouth.
+    pub fn under(&self, map: &str, at: [f32; 3]) -> Option<String> {
+        let near = |g: &GrottoPin| {
+            (g.on.iter())
+                .filter(|o| (o[1] - at[1]).abs() <= STRAY_HEIGHT)
+                .map(|&o| dist(o, at))
+                .fold(f32::MAX, f32::min)
+        };
+        (self.pins.iter())
+            .filter(|g| g.map == map && at[1] < g.at[1] - UNDER && near(g) <= STRAY)
+            .min_by(|a, b| near(a).total_cmp(&near(b)))
+            .map(|g| g.id.clone())
     }
 
     /// The grotto holding the gossip stone `name` in `map`.
@@ -121,7 +196,6 @@ mod tests {
 
     /// The word naming a grotto's checks.
     const GROTTO: &str = "Grotto";
-    use crate::rules::rooms::UNDER;
 
     /// Mouths with no grotto under them, for a cause outside the grotto
     /// code: the child's meadow has no floor in a room under this mouth,
@@ -156,6 +230,17 @@ mod tests {
         }
     }
 
+    fn part(key: u16, at: [f32; 3]) -> Part {
+        Part {
+            key: crate::rules::rooms::Key(key),
+            at: crate::rules::rooms::Point(at),
+            why: String::new(),
+            region: None,
+            evidence: Vec::new(),
+            origin: Default::default(),
+        }
+    }
+
     /// Kakariko's adult maps: the alternative draws on the base map's
     /// picture, and its grotto at the same mouth, landing in another part,
     /// is the base map's grotto, named by the map drawing it and the base
@@ -163,13 +248,36 @@ mod tests {
     #[test]
     fn a_grotto_is_named_by_the_map_drawing_it() {
         let base = [grotto([1.0, 100.0, 2.0], 7, &[5])];
-        let alt = [
+        let mut alt = [
             grotto([1.2, 100.0, 2.0], 11, &[5, 6]),
             grotto([40.0, 100.0, 2.0], 3, &[]),
         ];
+        let base_parts = [part(7, [1.0, 80.0, 3.0])];
+        let alt_parts = [
+            part(11, [2.0, 80.0, 4.0]),
+            part(3, [40.0, 80.0, 3.0]),
+            part(12, [9.0, 80.0, 4.0]),
+            part(13, [30.0, 80.0, 4.0]),
+        ];
+        // Check 6 stands in part 12 (`m`), which the grotto links, as it
+        // does part 13, which holds none of its checks.
+        alt[0].parts.extend([Key(12), Key(13)]);
+        let alt_checks: Vec<Check> =
+            vec![toml::from_str("hash = 6\nneeds = \"\"\nwhy = \"\"\npart = \"m\"").unwrap()];
+        let held = |node, grottos, parts, checks| Held {
+            node,
+            grottos,
+            parts,
+            checks,
+        };
         let maps = [
-            ("FakeVillage_Adult_Alternative", &alt[..]),
-            ("FakeVillage_Adult", &base[..]),
+            held(
+                "FakeVillage_Adult_Alternative",
+                &alt[..],
+                &alt_parts[..],
+                &alt_checks[..],
+            ),
+            held("FakeVillage_Adult", &base[..], &base_parts[..], &[]),
         ];
         let g = Grottos::of_maps(maps.into_iter());
         let ids: Vec<(&str, &str)> = g
@@ -184,6 +292,13 @@ mod tests {
                 ("FakeVillage_Adult#d", "FakeVillage_Adult")
             ]
         );
+        // The merged grotto's floor is both files' landing parts', and the
+        // part its check stands in.
+        assert_eq!(
+            g.pins[0].on,
+            [[1.0, 80.0, 3.0], [2.0, 80.0, 4.0], [9.0, 80.0, 4.0]]
+        );
+        assert_eq!(g.checks_in("FakeVillage_Adult#h"), [5, 6]);
         assert_eq!(
             g.check("FakeVillage_Adult", 6).as_deref(),
             Some("FakeVillage_Adult#h")
@@ -197,6 +312,20 @@ mod tests {
             None,
             "keyed by the drawn map"
         );
+        // A check derive puts in no grotto is in the one whose floor it
+        // stands on, under its mouth, and in none on the surface.
+        let under = |at| g.under("FakeVillage_Adult", at);
+        assert_eq!(
+            under([39.0, 80.0, 5.0]).as_deref(),
+            Some("FakeVillage_Adult#d")
+        );
+        assert_eq!(
+            under([3.0, 81.0, 4.0]).as_deref(),
+            Some("FakeVillage_Adult#h")
+        );
+        assert_eq!(under([39.0, 99.0, 5.0]), None);
+        assert_eq!(under([39.0, 60.0, 5.0]), None, "far under its floor");
+        assert_eq!(under([200.0, 80.0, 5.0]), None);
     }
 
     /// The check named `name`'s hash.
@@ -318,7 +447,7 @@ mod tests {
                 continue;
             };
             let words: Vec<&str> = name.split_whitespace().collect();
-            let grotto = (p.grotto.as_ref()).and_then(|id| g.pins.iter().find(|q| q.id == *id));
+            let grotto = (p.room.as_ref()).and_then(|id| g.pins.iter().find(|q| q.id == *id));
             if let Some(q) = grotto
                 && p.at[1] >= q.at[1] - UNDER
             {

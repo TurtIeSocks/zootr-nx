@@ -7,7 +7,6 @@ import { CheckPins } from "@/features/map-view/check-pins";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FollowedLink } from "@/features/map-view/followed-link";
-import { placeOf } from "@/features/map-view/grottos";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
@@ -115,9 +114,6 @@ export function MapSvg({
     () => new Map(rows.map((r) => [r.spot.hash, r])),
     [rows],
   );
-  // Only the pins drawn push each other aside. A grotto's checks and
-  // stones stand at its mouth, so they ring it.
-  const place = useMemo(() => placeOf(state), [state]);
   // Kept, because every one of these is work over the whole level and the
   // map redraws on a poll: `fanOut` sorts and compares every pin against
   // every other, which is 7 ms at a thousand pins and 18 ms at two thousand.
@@ -166,6 +162,7 @@ export function MapSvg({
           level={level}
           hidden={hidden}
           allByHash={allByHash}
+          stones={stones}
           r={r}
           onLevel={onLevel}
         />
@@ -179,6 +176,7 @@ export function MapSvg({
           frame={frame}
           doors={doors}
           allByHash={allByHash}
+          stones={stones}
           r={r}
           onLevel={onLevel}
         />
@@ -194,7 +192,7 @@ export function MapSvg({
       <SpreadScope
         shown={shown}
         said={said}
-        place={place}
+        place={xz}
         r={r}
         area={area}
         level={level}
@@ -222,7 +220,7 @@ export function MapSvg({
           state={state}
           level={level}
           frame={frame}
-          place={place}
+          place={xz}
           r={r}
           onLevel={onLevel}
         />

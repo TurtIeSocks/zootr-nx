@@ -1,11 +1,15 @@
 //! `zootr logic derive --map-pins`: each check standing past its area
-//! picture's edge, walked over the navmesh toward the picture's middle and
-//! pinned where the walk first comes a pin's radius inside the picture
-//! ([`past`]). The walk aims at the floor it reaches nearest the middle, in
-//! any part: the Great Fairies' fountains and the castle's courtyard join
-//! no floor of their map's main part.
+//! picture's edge, walked over the navmesh toward the picture's middle,
+//! its room's badge where the walk first comes a pin's radius inside the
+//! picture ([`past`]), and its room numbered: checks whose rooms share
+//! floor past the picture share one. The walk aims at the floor it reaches nearest the
+//! middle, in any part: the Great Fairies' fountains and the castle's
+//! courtyard join no floor of their map's main part.
+//!
+//! A Great Fairy's fountain inside its picture is a room too: each check
+//! in it, its badge at the fountain's door ([`fountains::door`]).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::{Result, bail};
@@ -14,7 +18,7 @@ use ounce_formats::Romfs;
 use super::art::{self, Area};
 use super::past::{PIN_RADII, Past, PastFile};
 use super::pins::{self, LEFT_OUT, Pin};
-use super::{sketch, with_plans};
+use super::{fountains, room_plans, rooms, sketch, with_plans};
 use crate::nav::Level;
 use crate::nav::graph::Arc;
 use crate::nav::route::plan;
@@ -46,6 +50,7 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
         let r = frame[2] / PIN_RADII;
         let level = Level::of(romfs, game, map)?;
         let graph = level.graph();
+        let walked = out.len();
         for p in pins {
             let name = named(p.hash).unwrap_or_default();
             let Some(start) = graph.nearest_floor(p.at, ONTO_MESH, |_| true) else {
@@ -78,17 +83,102 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
                 name: name.to_owned(),
                 hash: p.hash,
                 map: map.to_owned(),
+                room: 0,
                 from: p.at,
                 at,
             });
         }
+        // Rooms by the graph the walk takes: a crawl or a climb the room
+        // plan's navmesh doesn't know can join two floors.
+        let joins = rooms::joined(&graph, &rooms::locked_doors(&level.placed));
+        let outside = |f: usize| !room_plans::inside(frame, graph.centers[f]);
+        numbered(&mut out[walked..], |p| {
+            let start = graph.nearest_floor(p.from, ONTO_MESH, |_| true);
+            room_plans::spread(&joins, start.map(|s| s.face), outside)
+        });
     }
+    out.extend(fountains(romfs, game, &areas, &pins, &out, named)?);
     anyhow::ensure!(
         unwalked.is_empty(),
         "no walk onto the picture:\n{}",
         unwalked.join("\n")
     );
     Ok(out)
+}
+
+/// What a Great Fairy's fountain's checks' names hold: the maps derive
+/// reads for fountains inside their pictures.
+const GREAT_FAIRY: &str = "Great Fairy";
+
+/// Each of `pins` in a Great Fairy's fountain inside its picture, its
+/// badge at the fountain's door, numbered after the rooms `past` already
+/// numbers on its map. A fountain is found by its Great Fairy's check,
+/// and holds every check on its floor ([`fountains::holds`]).
+fn fountains<'a>(
+    romfs: &Romfs,
+    game: &Path,
+    areas: &[Area],
+    pins: &[Pin],
+    past: &[Past],
+    named: impl Fn(u64) -> Option<&'a str>,
+) -> Result<Vec<Past>> {
+    let inside_one = |p: &Pin| {
+        p.room.is_none()
+            && !LEFT_OUT.contains(&p.map.as_str())
+            && framing(areas, &p.map).any(|(_, f)| inside(f, 0.0, p.at))
+    };
+    let fairy = |p: &Pin| named(p.hash).is_some_and(|n| n.contains(GREAT_FAIRY));
+    let fairies: Vec<&Pin> = pins.iter().filter(|p| inside_one(p) && fairy(p)).collect();
+    let maps: BTreeSet<&str> = fairies.iter().map(|p| p.map.as_str()).collect();
+    let mut out = Vec::new();
+    for map in maps {
+        let level = Level::of(romfs, game, map)?;
+        let placed = || (level.placed.iter()).map(|p| (p.name.as_str(), p.pose.at));
+        let mut n = (past.iter())
+            .filter(|p| p.map == map)
+            .map(|p| p.room)
+            .max()
+            .unwrap_or(0);
+        for f in fairies.iter().filter(|p| p.map == map) {
+            let pieces = fountains::pieces(placed(), f.at);
+            let Some(door) = fountains::door(&pieces, f.at) else {
+                continue;
+            };
+            n += 1;
+            let held = (pins.iter())
+                .filter(|p| p.map == map && inside_one(p))
+                .filter(|p| fountains::holds(&pieces, f.at, door, p.at));
+            out.extend(held.map(|p| Past {
+                name: named(p.hash).unwrap_or_default().to_owned(),
+                hash: p.hash,
+                map: map.to_owned(),
+                room: n,
+                from: p.at,
+                at: door,
+            }));
+        }
+    }
+    Ok(out)
+}
+
+/// Numbers the rooms of `past`, one map's, from 1: two whose `faces`
+/// share one are in one room.
+fn numbered(past: &mut [Past], faces: impl Fn(&Past) -> Vec<usize>) {
+    let mut rooms: Vec<BTreeSet<usize>> = Vec::new();
+    for p in past {
+        let these: BTreeSet<usize> = faces(p).into_iter().collect();
+        let i = match rooms.iter().position(|r| !r.is_disjoint(&these)) {
+            Some(i) => {
+                rooms[i].extend(these);
+                i
+            }
+            None => {
+                rooms.push(these);
+                rooms.len() - 1
+            }
+        };
+        p.room = i as u32 + 1;
+    }
 }
 
 /// [`walked`]'s pins as the file the map reads.
@@ -100,17 +190,19 @@ pub fn file(past: Vec<Past>) -> Result<String> {
     ))
 }
 
-/// The areas that draw `map` in a frame, as a picture rather than floors.
+/// The areas that draw `map` in a frame, as a picture rather than floors,
+/// and not as a room plan.
 fn framing<'a>(areas: &'a [Area], map: &str) -> impl Iterator<Item = (&'a Area, [f32; 4])> {
     (areas.iter())
-        .filter(move |a| !a.dungeon && a.maps.iter().any(|m| m.as_deref() == Some(map)))
+        .filter(|a| !a.dungeon && a.host.is_none())
+        .filter(move |a| a.maps.iter().any(|m| m.as_deref() == Some(map)))
         .filter_map(|a| Some((a, a.frame?)))
 }
 
 /// Whether `pin` stands in a map an area draws in a frame, outside every
-/// such frame, and not in a grotto (which draws at its mouth).
+/// such frame, and not in a grotto (which has its own room plan).
 fn past_the_edge(areas: &[Area], pin: &Pin) -> bool {
-    pin.grotto.is_none()
+    pin.room.is_none()
         && !LEFT_OUT.contains(&pin.map.as_str())
         && framing(areas, &pin.map).next().is_some()
         && framing(areas, &pin.map).all(|(_, f)| !inside(f, 0.0, pin.at))
@@ -215,6 +307,29 @@ mod tests {
         );
     }
 
+    #[test]
+    fn checks_sharing_floor_share_a_room() {
+        let past = |hash: u64| Past {
+            name: "FakeTemple Gift".into(),
+            hash,
+            map: "FakeTown_Child".into(),
+            room: 0,
+            from: [0.0; 3],
+            at: [0.0; 3],
+        };
+        let mut all = [past(1), past(2), past(3), past(4)];
+        // 1 and 3 stand on one floor, 4 joins it through 3's, 2 is apart.
+        let floors = |p: &Past| match p.hash {
+            1 => vec![10, 11],
+            2 => vec![20],
+            3 => vec![11, 12],
+            _ => vec![12, 13],
+        };
+        numbered(&mut all, floors);
+        let rooms: Vec<u32> = all.iter().map(|p| p.room).collect();
+        assert_eq!(rooms, [1, 2, 1, 1]);
+    }
+
     fn area(name: &str, map: &str, frame: Option<[f32; 4]>, dungeon: bool) -> Area {
         Area {
             name: name.into(),
@@ -225,6 +340,8 @@ mod tests {
             world: None,
             plan: false,
             dungeon,
+            host: None,
+            door: None,
         }
     }
 
@@ -238,14 +355,25 @@ mod tests {
                 false,
             ),
             area("FakeCave", "FakeCave", None, true),
+            // A room plan's frame holds the room past the picture, which
+            // still walks onto the picture.
+            Area {
+                host: Some("FakeFountain".into()),
+                ..area(
+                    "FakeFountain#past-1",
+                    "FakeFountain",
+                    Some([120.0, 0.0, 60.0, 100.0]),
+                    false,
+                )
+            },
         ];
-        let pin = |map: &str, at: [f32; 3], grotto: Option<&str>| Pin {
+        let pin = |map: &str, at: [f32; 3], room: Option<&str>| Pin {
             hash: 1,
             also: Vec::new(),
             map: map.into(),
             at,
             floor: None,
-            grotto: grotto.map(str::to_owned),
+            room: room.map(str::to_owned),
         };
         let past = |p: Pin| past_the_edge(&areas, &p);
         assert!(past(pin("FakeFountain", [150.0, 0.0, 50.0], None)));

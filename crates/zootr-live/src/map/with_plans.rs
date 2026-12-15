@@ -23,7 +23,10 @@ pub fn pins(romfs: &Romfs, game: &Path, spots: &[Spot]) -> Result<Vec<Pin>> {
     pins::pins_on(romfs, &floors(romfs, game)?, spots)
 }
 
-/// [`art::baked`], the plans' pictures among them.
+/// [`art::baked`], the plans' pictures among them, drawn again whenever
+/// what they draw changes.
 pub fn baked(romfs: &Romfs, game: &Path) -> Result<PathBuf> {
-    art::baked(romfs, game, |dir| sketch::bake(romfs, game, dir))
+    let dir = art::baked(romfs, game, |dir| sketch::bake(romfs, game, dir))?;
+    sketch::bake(romfs, game, &dir)?;
+    Ok(dir)
 }

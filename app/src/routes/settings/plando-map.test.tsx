@@ -8,15 +8,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PlandoOptions } from "@/bindings";
-import { pin, state } from "@/features/map-view/fixture";
+import { pin, room, roomed } from "@/features/map-view/fixture";
 import { type FullConfig, full } from "@/lib/config";
 import { RequestProvider } from "@/lib/request-provider";
 import { row } from "@/routes/checks/fixture";
 import { PlandoMap } from "@/routes/settings/plando-map";
 import { useConfig } from "@/stores/config";
 import { toggleDef } from "@/test/fixtures";
-
-const GROTTO = vi.hoisted(() => "FakeField_Child#h");
 
 const setConfig = vi.fn((_c: FullConfig) =>
   Promise.resolve({ status: "ok", data: [] }),
@@ -27,11 +25,7 @@ vi.mock("@/bindings", () => ({
     mapState: () =>
       Promise.resolve({
         status: "ok",
-        data: state({
-          id: null,
-          pins: [],
-          grottos: [{ id: GROTTO, map: "FakeField_Child", at: [80, 0, 60] }],
-        }),
+        data: { ...roomed(), id: null, pins: [] },
       }),
     plandoPins: () =>
       Promise.resolve({
@@ -40,9 +34,9 @@ vi.mock("@/bindings", () => ({
           spots: ["1", "2", "3"].map((h) => row(h, "Fake Field", "Chest").spot),
           pins: [
             pin("1", "FakeField_Child", 10, 10),
-            // Far and Gift are in a grotto whose mouth is elsewhere.
-            pin("2", "FakeField_Child", 50, 50, null, GROTTO),
-            pin("3", "FakeField_Child", 30, 30, null, GROTTO),
+            pin("2", "FakeField_Child", 50, 50),
+            // Gift is in a grotto, drawn on its room plan.
+            pin("3", "FakeField_Child", 155, 95, "1F", room().name),
           ],
         },
       }),
@@ -110,8 +104,15 @@ async function open() {
     </RequestProvider>,
   );
   await screen.findByRole("img", { name: "World map" });
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   await screen.findByRole("img", { name: "Map of Fake Field" });
+}
+
+/** The map on Fake Field's grotto, opened by its badge. */
+async function openRoom() {
+  await open();
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field grotto/ }));
+  await screen.findByRole("img", { name: "Map of Fake Field grotto" });
 }
 
 const pinOf = (name: string) =>
@@ -122,24 +123,14 @@ test("pins draw the draft, and a check off the map is counted", async () => {
   await open();
   expect(pinOf("Near").getAttribute("aria-label")).toContain("Hookshot");
   expect(pinOf("Far")).toBeTruthy();
-  expect(pinOf("Gift")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Gift,/ })).toBeNull();
   expect(screen.getByText(/1 check aren't on the map/)).toBeTruthy();
 });
 
-test("a grotto's checks fan round its mouth", async () => {
-  await open();
-  const discs = ["Far", "Gift"].map((n) => pinOf(n).querySelector("circle"));
-  const [a, b] = discs.map(
-    (c) =>
-      [Number(c?.getAttribute("cx")), Number(c?.getAttribute("cy"))] as const,
-  ) as [readonly [number, number], readonly [number, number]];
-  for (const [x, z] of [a, b]) {
-    const off = Math.hypot(x - 80, z - 60);
-    expect(off).toBeGreaterThan(0);
-    expect(off).toBeLessThan(15);
-  }
-  const r = Number(discs[0]?.getAttribute("r"));
-  expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(2 * r - 1e-6);
+test("a grotto's checks draw on its room plan, opened by its badge", async () => {
+  await openRoom();
+  expect(pinOf("Gift")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull();
 });
 
 test("a free check's card pins the item picked", async () => {
@@ -168,7 +159,7 @@ test("a pinned check's card shows its item and unpins it", async () => {
 });
 
 test("a check the settings don't deal offers its setting", async () => {
-  await open();
+  await openRoom();
   fireEvent.click(pinOf("Gift"));
   const card = await screen.findByRole("dialog", { name: "Plando check" });
   fireEvent.click(
@@ -252,7 +243,7 @@ test("a picked check's card goes with its pin when the level changes, and comes 
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: "Plando check" })).toBeNull(),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Fake Field" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
   expect(
     await screen.findByRole("dialog", { name: "Plando check" }),
   ).toBeTruthy();
