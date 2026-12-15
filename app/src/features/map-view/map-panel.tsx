@@ -162,7 +162,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
       onHoverStone={hoverStone}
       onMove={onMove}
       hidden={hidden}
-      art={bench}
+      art={bench || undefined}
       place="panel"
       keep={bare ? "minimap" : "map"}
       clock
