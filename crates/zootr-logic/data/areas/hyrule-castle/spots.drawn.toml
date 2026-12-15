@@ -1,0 +1,75 @@
+# Drawn by hand from the maintainer's drawing of the castle grounds
+# (drawn rooms spec): a part per room she drew. Edit it here;
+# spots.toml overrides it.
+room = 1
+
+[[part]]
+key = "b"
+at = "33.523438,112.10677,-22.372396"
+why = "room 2 on the maintainer's drawing: the river's east bank, low under the bridge"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[part]]
+key = "c"
+at = "63.667316,107.85026,-59.53255"
+why = "room 3 on the maintainer's drawing: the bridge and its gate, and the garden past it"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[part]]
+key = "d"
+at = "36.803387,117.30078,-106.001305"
+why = "room 4 on the maintainer's drawing: the moat's pools and the east strip up to Talon's crates"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[part]]
+key = "e"
+at = "12.9713545,133.0625,-123.5599"
+why = "room 5 on the maintainer's drawing: the castle courtyard, past the drain and the steel doors"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[part]]
+key = "f"
+at = "131.82344,106.92969,-70.129684"
+why = "room 6 on the maintainer's drawing: the Great Fairy's fountain, past the garden's cracked boulder"
+region = "hyrule-castle-great-fairy"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[part]]
+key = "g"
+at = "41.21452,96.80469,-105.18359"
+why = "The Song of Storms grotto under the moat's tree"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[grotto]]
+mouth = "35.850994,117.3131,-106.245"
+parts = ["g"]
+checks = [4993011432510724566, 6050451915923533728, 9162653017526462607]
+stones = [12697542494545401463]
+
+[[exit]]
+hash = 0xc19f3e2a
+name = "Hyrule Field Adult Market Front Of Hyrule Castle"
+
+[[exit]]
+hash = 0xc79e292b
+name = "Market Child Market Front Of Hyrule Castle"
+
+[[arrival]]
+hash = 0x6ac8e7f6
+name = "Hyrule Castle Hyrule Castle Entrance"
+
+[[arrival]]
+hash = 0xc86625ab
+name = "Hyrule Castle Entrance Pos"

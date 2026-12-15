@@ -1,0 +1,156 @@
+# Drawn by hand from the maintainer's drawing of the castle grounds
+# (drawn rooms spec): a part per room she drew. Edit it here;
+# links.toml overrides it.
+
+[[link]]
+to = "c"
+needs = "always"
+via = "walk"
+why = "room 1 to room 3: over the bridge and through its gate"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map: room 3 takes in the bridge (its red outline) and the garden",
+    "game data: derive's drop from the path onto the bridge (part n, 20.4, 110.4, -62.6) and its walk on into the garden",
+]
+
+[[link]]
+from = "c"
+to = "a"
+needs = "always"
+via = "walk"
+why = "back over the bridge to the path"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[link]]
+from = "c"
+to = "b"
+needs = "always"
+via = "drop"
+why = "room 3 down to room 2, off the bridge's east side"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[link]]
+from = "b"
+to = "c"
+needs = "always"
+via = "climb"
+why = "room 2 to room 3: the vines on the bridge's tower"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "playtest 2026-12-14, the maintainer: shot 02, room 2 under the bridge, vines on the bridge's tower",
+    "game data: FldObj AirWall ClimbPlayer 17453165178103978412 at 28.5, 113.9, -45.5 and 15670917268778742072 at 34.6, 113.9, -48.2",
+]
+
+[[link]]
+to = "b"
+needs = "swim"
+via = "swim"
+why = "room 1 to room 2: across the river"
+guess = true
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map: rooms 1 and 2 face each other across the river",
+    "game data: derive's swim into the river (part c, 56.7, 98.2, -63.8)",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "back across the river"
+guess = true
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[link]]
+from = "c"
+to = "d"
+needs = "always"
+via = "climb"
+why = "room 3 to room 4: the vines on the garden's west wall"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "playtest 2026-12-14, the maintainer: shot 04, the west side of the garden, vines on the garden wall up to room 4",
+    "game data: FldObj AirWall ClimbPlayer 13498203450448290264 at -18.9, 114.0, -88.5 and 13601952925443288480 at -25.5, 114.0, -88.5, Land HrlCastle ProceduralIvy D 17099715170254215271 at -23.1, 115.1, -77.2",
+]
+
+[[link]]
+from = "d"
+to = "c"
+needs = "always"
+via = "drop"
+why = "room 4 down to the garden"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[link]]
+from = "d"
+to = "e"
+needs = "courtyard and hover-jump"
+via = "jump"
+why = "room 4 to room 5: across the moat to Talon's crates (a swim, a jump or the Hover Boots), then from the crates into the drain (a jump or the Hover Boots, no way round it), and up through it to the terrace before the steel doors; it keeps the courtyard word (Met Zelda or the cucco) the hand link asked before"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "playtest 2026-12-14, the maintainer: past the moat towards Talon and his crates, swimming is the intended way (shots 15, 16), a jump or the Hover Boots the other way; from Talon's crates into the castle (the drain's hole), a jump or the Hover Boots, no way round it",
+    "game data: Talon sleeps at 31.3, 117.0, -140.8, beside his crates (Obj LonLonRanch MovableBox A 01 11300427473732780976 and 16605064529628782428 at 31.6, 117.0, -145.1 and -146.6) and the drain's crawl holes (22.0 and 19.1, 119.0, -140.6)",
+    "the hand link it replaces (Talon's ledge to the terrace) asked courtyard, a guess",
+]
+
+[[link]]
+from = "e"
+to = "c"
+needs = "always"
+via = "drop"
+why = "room 5 back to the garden: the drop from the edge of Zelda's garden"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "game data: derive's drop from Zelda's garden's edge (part j, 19.0, 125.5, -248.4) to the castle grounds",
+]
+
+[[link]]
+from = "c"
+to = "f"
+needs = "smash"
+via = "walk"
+why = "room 3 to room 6: the cracked boulder at the garden's east end breaks to explosives or the hammer"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "playtest 2026-12-14, the maintainer: shot 03, the east end of the garden, the cracked boulder, the fountain's way in",
+    "game data: WallCrack 11346065304694434564 at 67.5, 107.5, -63.2",
+]
+
+[[link]]
+from = "f"
+to = "c"
+needs = "always"
+via = "walk"
+why = "back out of the fountain"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]
+
+[[link]]
+from = "d"
+to = "g"
+needs = "song-of-storms"
+via = "drop"
+why = "the Song of Storms opens the grotto under the tree in the moat's east strip"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map: the grotto's hole on room 4's east strip",
+    "game data: Land Kokiri HidingHoleCover A 01 at 35.9, -106.2, the grotto's mouth at 35.85, 117.31, -106.25",
+]
+
+[[link]]
+from = "g"
+to = "d"
+needs = "always"
+via = "climb"
+why = "out of the grotto"
+evidence = [
+    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+]

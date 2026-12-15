@@ -1,0 +1,74 @@
+# Drawn by hand from the maintainer's drawing of the castle grounds
+# (drawn rooms spec): a part per room she drew. Edit it here;
+# checks.toml overrides it.
+
+[[check]]
+hash = 2504273934093629549
+needs = "kill-gold-skulltula"
+why = "in the garden's tree: the child rolls into it, and it pops out and drops to the floor"
+part = "c"
+
+[[check]]
+hash = 3850073398103270554
+needs = "always"
+why = "on the bridge, by the gate"
+part = "c"
+
+[[check]]
+hash = 10059814395578920693
+needs = "always"
+why = "on the bridge, by the gate"
+part = "c"
+
+[[check]]
+hash = 5507607260679107783
+needs = "always"
+why = "in the courtyard"
+part = "e"
+
+[[check]]
+hash = 5862372604076992768
+needs = "always"
+why = "in the courtyard"
+part = "e"
+
+[[check]]
+hash = 14678650210325974267
+needs = "always"
+why = "on the terrace inside the drain, before the steel doors"
+part = "e"
+
+[[check]]
+hash = 17403667611047276834
+needs = "always"
+why = "on the terrace inside the drain, before the steel doors"
+part = "e"
+
+[[check]]
+hash = 4993011432510724566
+needs = "smash"
+why = "behind one of the grotto's cracked walls, which explosives or the hammer break"
+part = "g"
+evidence = [
+    "game data: WallCrack 6436366916935119749 at 42.8, 96.5, -102.0 between the grotto's floor and the pots (45.3, 96.7, -101.1)",
+]
+
+[[check]]
+hash = 6050451915923533728
+needs = "smash"
+why = "behind one of the grotto's cracked walls, which explosives or the hammer break"
+part = "g"
+evidence = [
+    "game data: WallCrack 6436366916935119749 at 42.8, 96.5, -102.0 between the grotto's floor and the pots (43.8, 96.7, -99.4)",
+]
+
+[[check]]
+hash = 9162653017526462607
+needs = "smash and kill-gold-skulltula-far"
+why = "the Skulltula is behind a cracked wall in the grotto: Link breaks it, then reaches the token"
+part = "g"
+evidence = [
+    "game data: WallCrack 10716860147301402845 at 37.6, 96.6, -114.7 before the Skulltula (39.0, 101.1, -116.1)",
+    "research/guides/raw/game8/hyrule-castle.md:34: enter it, and bomb the wall on your left to get the Gold Skulltula",
+    "both references: (can_blast_or_smash or a child trick) and (Boomerang or Hookshot)",
+]
