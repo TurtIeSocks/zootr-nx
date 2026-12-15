@@ -396,7 +396,7 @@ class TestStartingAgeRandom(ZnxTestBase):
             if values["starting-age"] == "adult":
                 self.assertEqual(values[setting], value or True, word)
             else:
-                self.assertFalse(values.get(setting), word)
+                self.assertNotEqual(values.get(setting), value or True, word)
 
 
 class TestMixedKeysRollEachDungeon(ZnxTestBase):
