@@ -1450,6 +1450,15 @@ export type GameOptions = {
 	quests: { [key in string]: string[] },
 };
 
+/**  The start inventory words a setting's value gives by its own path. */
+export type Given = {
+	/**  A toggle's `on` or `off`, else an option's id. */
+	value: string,
+	words: string[],
+	/**  The toggle that shuffles them instead: on, the value gives nothing. */
+	unless: string | null,
+};
+
 /**
  *  What a cell draws when the game's art is off. Tiers share one, as the
  *  swords and the three wallets do.
@@ -2590,11 +2599,10 @@ export type SettingDef = {
 	/**  Its section is a checklist: see [`Place::list`]. */
 	list: boolean,
 	/**
-	 *  Start inventory words a value gives outside the start inventory, as
-	 *  `(value, words)`: a toggle's `on`, else an option's id. The grid
-	 *  shows them locked: see [`GIVES`].
+	 *  What its values give outside the start inventory. The grid shows
+	 *  them locked: see [`GIVES`].
 	 */
-	gives: ([string, string[]])[],
+	gives: Given[],
 	/**  Whether the Archipelago world offers it: the app marks the rest. */
 	archipelago: Archipelago,
 	/**

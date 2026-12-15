@@ -947,21 +947,19 @@ mod tests {
     }
 
     #[test]
-    fn gerudo_fortress_freed_pins_the_card_and_deals_no_second() {
+    fn gerudo_fortress_freed_deals_the_card_with_no_check_of_its_own() {
         needs_names!();
-        let checks = with_gifts();
-        let none = Fixed::new();
-        let card = gifts::GIFTS
-            .iter()
-            .find(|g| g.item == item::TOKEN_GERUDO)
-            .unwrap();
+        let on = [crate::settings::FORTRESS_FREED, crate::settings::NPC_GIFTS].map(str::to_owned);
         let freed = NewGame {
-            on: [crate::settings::FORTRESS_FREED.to_owned()].into(),
+            on: on.into(),
             ..game(false, &[])
         };
+        let mut checks = with_gifts();
+        checks.retain(|c| gifts::of(c).is_none_or(|g| g.dealt(&freed.on)));
+        let none = Fixed::new();
         for seed in 0..20 {
             let p = shuffle(&checks, seed, &none, &freed).unwrap();
-            assert_eq!(holding(&p, card.hash()), item::TOKEN_GERUDO.get());
+            assert!(p.iter().all(|p| p.check.item != item::TOKEN_GERUDO.get()));
             let cards = p.iter().filter(|p| p.item == item::TOKEN_GERUDO.get());
             assert_eq!(cards.count(), 1, "seed {seed}");
         }

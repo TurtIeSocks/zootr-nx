@@ -14,9 +14,11 @@
 //! Freed also starts with the clear event's results, and with the head
 //! carpenter's intro played: it asks Link to free the four.
 
+use std::collections::BTreeSet;
+
 use anyhow::{Context, Result};
 
-use super::{CELLS, CLEARED, Cell, jailed};
+use super::{CELLS, CLEARED, Cell, card_in_hand, jailed};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow};
 use crate::presets::all;
@@ -49,13 +51,14 @@ pub fn edits(gd: &GameData, mode: GerudoFortress) -> Result<Vec<String>> {
     Ok(edits)
 }
 
-/// The quest steps a new game under `mode` moves, as `(challenge, step)`:
-/// with every cell freed, the step the clear event moves it to. A step
-/// moved by the opening, not a save edit, stands the guards down with it.
-pub fn progress(mode: GerudoFortress) -> Vec<(String, String)> {
-    match CELLS.iter().any(|c| jailed(mode, c)) {
-        true => Vec::new(),
-        false => vec![(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())],
+/// The quest steps a new game with `on` moves, as `(challenge, step)`: with
+/// the card in hand, the step the clear event moves it to. A step moved by
+/// the opening, not a save edit, stands the guards down with it. With the
+/// card in the pool they watch until Link finds it ([`super::guards`]).
+pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
+    match card_in_hand(on) {
+        true => vec![(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())],
+        false => Vec::new(),
     }
 }
 
@@ -109,6 +112,7 @@ fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, NPC_GIFTS};
 
     fn load() -> Option<GameData> {
         dev_dump().map(|romfs| GameData::load(&romfs).unwrap())
@@ -118,8 +122,6 @@ mod tests {
     fn normal_starts_with_nothing_freed() {
         let Some(gd) = load() else { return };
         assert!(edits(&gd, GerudoFortress::Normal).unwrap().is_empty());
-        assert!(progress(GerudoFortress::Normal).is_empty());
-        assert!(progress(GerudoFortress::Fast).is_empty());
     }
 
     #[test]
@@ -137,7 +139,7 @@ mod tests {
     }
 
     #[test]
-    fn freed_frees_every_cell_and_clears_the_quest() {
+    fn freed_frees_every_cell_and_plays_the_clear_event() {
         let Some(gd) = load() else { return };
         let edits = edits(&gd, GerudoFortress::Freed).unwrap();
         for cell in &CELLS {
@@ -150,10 +152,16 @@ mod tests {
         assert!(edits.contains(&format!("{LEFT}=0")));
         assert!(edits.contains(&format!("{}=true", super::super::valley::played())));
         assert!(introduced().iter().all(|e| edits.contains(e)));
-        assert_eq!(
-            progress(GerudoFortress::Freed),
-            [(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())]
-        );
+    }
+
+    #[test]
+    fn the_guards_stand_down_from_the_start_only_with_the_card_in_hand() {
+        needs_names!();
+        let moved = |on: &[&str]| progress(&on.iter().map(|&i| i.to_owned()).collect());
+        assert!(moved(&[]).is_empty() && moved(&[FORTRESS_FAST]).is_empty());
+        let cleared = [(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())];
+        assert_eq!(moved(&[FORTRESS_FREED]), cleared);
+        assert!(moved(&[FORTRESS_FREED, NPC_GIFTS]).is_empty());
     }
 
     /// Each door Bool is its own, found by its shutter, and they're the

@@ -348,8 +348,8 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// Exposed options that change the checks or the pool together, beyond
 /// what each changes alone, so the export builds each group's
 /// combinations whole: NPC Gifts with Met Zelda (Zelda's Letter ✅ stays
-/// put, no Weird Egg), with Gerudo Fortress (Freed keeps the membership
-/// card's check, and leaves Fortress Keys nothing to deal), with Cows and
+/// put, no Weird Egg), with Gerudo Fortress (Freed has no check
+/// for the membership card, and leaves Fortress Keys nothing to deal), with Cows and
 /// Merchants (the gifts' bottles and Granny's fill the pouch's five, so
 /// the cows' milk deals as rupees) and with King Zora Moved (either
 /// makes Ruto's Letter ✅ a check). And Progressive Items with the

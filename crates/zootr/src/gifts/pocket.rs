@@ -2,10 +2,11 @@
 //! play. Link's Pocket: with the Door of Time open, Rauru's scene never
 //! plays, so the opening gives his check, as Ship does. Met Zelda gives
 //! Zelda's letter, Impa's and Malon's checks the same way, and Gerudo
-//! Fortress Freed the membership card's.
+//! Fortress Freed the membership card's while it isn't shuffled.
 
 use super::*;
-use crate::settings::{FORTRESS_FREED, MET_ZELDA};
+use crate::carpenters;
+use crate::settings::MET_ZELDA;
 use later::models;
 
 /// The checks a new game with `on` gives in its opening.
@@ -24,10 +25,7 @@ pub fn pinned(on: &BTreeSet<String>) -> Vec<(u64, &'static str)> {
         let gift = GIFTS.iter().find(|g| g.flow == flow)?;
         on.contains(setting).then(|| (gift.hash(), gift.item.get()))
     };
-    [(ZELDA, MET_ZELDA), (CARD, FORTRESS_FREED)]
-        .into_iter()
-        .filter_map(|(flow, setting)| pin(flow, setting))
-        .collect()
+    pin(ZELDA, MET_ZELDA).into_iter().collect()
 }
 
 /// The scenes of Zelda's letter, Impa's lullaby, Malon's Weird Egg and the
@@ -48,7 +46,7 @@ impl Gift {
             f if f == RAURU => on.contains(DOOR_OPEN),
             f if f == ZELDA || f == IMPA => met,
             f if f == MALON => met && self.dealt(on),
-            f if f == CARD => on.contains(FORTRESS_FREED),
+            f if f == CARD => carpenters::card_in_hand(on),
             _ => false,
         }
     }
@@ -134,12 +132,14 @@ mod tests {
     }
 
     #[test]
-    fn gerudo_fortress_freed_pockets_and_pins_the_card() {
-        let freed = on(&[FORTRESS_FREED, NPC_GIFTS]);
-        assert_eq!(pocket(&freed), [hash_of(CARD)].into());
-        let card = item::TOKEN_GERUDO.get();
-        assert_eq!(pinned(&freed), [(hash_of(CARD), card)]);
-        assert!(pinned(&on(&[crate::settings::FORTRESS_FAST])).is_empty());
+    fn gerudo_fortress_freed_pockets_the_card_unless_the_gifts_are_shuffled() {
+        let card = GIFTS.iter().find(|g| g.flow == CARD).unwrap();
+        let freed = on(&[FORTRESS_FREED]);
+        assert_eq!(pocket(&freed), [card.hash()].into());
+        let shuffled = on(&[FORTRESS_FREED, NPC_GIFTS]);
+        assert!(pocket(&shuffled).is_empty() && !card.dealt(&shuffled));
+        let fast = on(&[crate::settings::FORTRESS_FAST, NPC_GIFTS]);
+        assert!(pocket(&fast).is_empty() && card.dealt(&fast));
     }
 
     #[test]

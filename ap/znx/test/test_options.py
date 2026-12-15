@@ -30,9 +30,10 @@ for entry in OPTIONS:
 
 # The options that change the checks or the pool together (`ap::JOINT`,
 # which the export writes as each option's `joint` group): Met Zelda keeps
-# Zelda's Letter ✅ out with NPC Gifts, Freed the membership card's, Cows
-# lose their milk to the bottle cap, and Progressive Items names a line's
-# levels by what the starter bag and Magic Meter options keep.
+# Zelda's Letter ✅ out with NPC Gifts, Freed has no check for the
+# membership card, Cows lose their milk to the bottle cap, and Progressive
+# Items names a line's levels by what the starter bag and Magic Meter
+# options keep.
 JOINT = {}
 for entry in OPTIONS:
     if "joint" in entry:

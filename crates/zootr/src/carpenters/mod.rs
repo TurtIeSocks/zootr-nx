@@ -15,13 +15,15 @@
 //! - [`keys`]: the thieves' keys as checks, and as copies.
 //! - [`logic`]: what each cell's checks need.
 
+use std::collections::BTreeSet;
+
 use anyhow::Result;
 use ounce_formats::{ModBuilder, Romfs};
 
 use crate::checks::Drop;
 use crate::flows::Rewrites;
 use crate::known::{Name, actor, flag, flow};
-use crate::settings::{GerudoFortress, NewGame};
+use crate::settings::{FORTRESS_FREED, GerudoFortress, NPC_GIFTS, NewGame};
 
 pub mod guards;
 pub(crate) mod keys;
@@ -173,6 +175,19 @@ pub fn cell_of_key(key: &str) -> Option<&'static Cell> {
 /// and the valley are the game's own.
 pub fn apart(new_game: &NewGame) -> bool {
     new_game.randomized || new_game.start.owned().contains(&CARD.get())
+}
+
+/// Whether a new game with `on` starts with the card in hand: every cell
+/// freed leaves nobody to earn it from. With the gifts shuffled it's in the
+/// pool instead ([`pooled`]), as in Ship.
+pub fn card_in_hand(on: &BTreeSet<String>) -> bool {
+    on.contains(FORTRESS_FREED) && !on.contains(NPC_GIFTS)
+}
+
+/// The card, when `on` shuffles it with no clear event to check: an item of
+/// the pool with no check of its own.
+pub fn pooled(on: &BTreeSet<String>) -> Option<&'static str> {
+    (on.contains(FORTRESS_FREED) && on.contains(NPC_GIFTS)).then(|| CARD.get())
 }
 
 /// The flow edits a seed makes once they're [`apart`]: the card stands the guards down, the

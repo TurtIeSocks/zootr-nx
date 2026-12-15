@@ -413,7 +413,7 @@ impl NewGame {
             .concat(),
             progress: [
                 presets::progress(&picked)?,
-                crate::carpenters::start::progress(gerudo_fortress),
+                crate::carpenters::start::progress(&toggles_on(settings)),
             ]
             .concat(),
             spawn: None,
@@ -932,10 +932,14 @@ mod tests {
     #[test]
     fn the_gerudo_fortress_choice_moves_the_quest_only_when_freed() {
         needs_names!();
-        let game = |carpenters: &str| {
-            let settings = Settings::from([(GERUDO_FORTRESS.into(), carpenters.into())]);
+        let with = |carpenters: &str, gifts: bool| {
+            let settings = Settings::from([
+                (GERUDO_FORTRESS.into(), carpenters.into()),
+                (NPC_GIFTS.into(), gifts.into()),
+            ]);
             NewGame::from_settings(&settings, &[]).unwrap()
         };
+        let game = |carpenters: &str| with(carpenters, false);
         let normal = game("normal");
         assert_eq!(normal.gerudo_fortress, GerudoFortress::Normal);
         assert!(normal.progress.is_empty() && normal.give == unshuffled_abilities());
@@ -945,8 +949,10 @@ mod tests {
         let freed = game("freed");
         assert_eq!(
             freed.progress,
-            crate::carpenters::start::progress(GerudoFortress::Freed)
+            crate::carpenters::start::progress(&freed.on)
         );
+        assert!(!freed.progress.is_empty());
+        assert!(with("freed", true).progress.is_empty());
         assert!(freed.on.contains(FORTRESS_FREED) && !freed.on.contains(FORTRESS_FAST));
     }
 

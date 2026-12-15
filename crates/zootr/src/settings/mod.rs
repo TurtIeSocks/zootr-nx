@@ -125,10 +125,9 @@ pub struct SettingDef {
     pub section_about: &'static str,
     /// Its section is a checklist: see [`Place::list`].
     pub list: bool,
-    /// Start inventory words a value gives outside the start inventory, as
-    /// `(value, words)`: a toggle's `on`, else an option's id. The grid
-    /// shows them locked: see [`GIVES`].
-    pub gives: Vec<(String, Vec<&'static str>)>,
+    /// What its values give outside the start inventory. The grid shows
+    /// them locked: see [`GIVES`].
+    pub gives: Vec<Given>,
     /// Whether the Archipelago world offers it: the app marks the rest.
     pub archipelago: Archipelago,
     /// Unfinished: the app shows it only with developer tools on, marked
@@ -237,6 +236,17 @@ pub(crate) fn pick_of<T: ValueEnum + Default>(
         .and_then(Value::as_str)
         .and_then(|v| T::from_str(v, false).ok())
         .unwrap_or_default()
+}
+
+/// The start inventory words a setting's value gives by its own path.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Given {
+    /// A toggle's `on` or `off`, else an option's id.
+    pub value: String,
+    pub words: Vec<&'static str>,
+    /// The toggle that shuffles them instead: on, the value gives nothing.
+    pub unless: Option<&'static str>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -512,12 +522,12 @@ fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef) -> bool {
 }
 
 /// The items a setting's value starts Link with by its own path, not the
-/// start inventory, as rule word ([`value_word`], or a toggle's id) and
-/// start words: Met Zelda's letter, and Gerudo Fortress
-/// Freed's membership card.
-const GIVES: [(&str, &[&str]); 2] = [
-    (MET_ZELDA, &["zeldas-letter"]),
-    (FORTRESS_FREED, &["gerudo-card"]),
+/// start inventory, as rule word ([`value_word`], or a toggle's id), start
+/// words, and the toggle that shuffles them instead: Met Zelda's letter, and
+/// Gerudo Fortress Freed's membership card while NPC Gifts is off.
+const GIVES: [(&str, &[&str], Option<&str>); 2] = [
+    (MET_ZELDA, &["zeldas-letter"], None),
+    (FORTRESS_FREED, &["gerudo-card"], Some(NPC_GIFTS)),
 ];
 
 /// The abilities a seed can shuffle, each with its item's start word and
@@ -543,7 +553,7 @@ pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
 }
 
 /// `def`'s [`SettingDef::gives`], from [`GIVES`] and [`ABILITIES`].
-fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
+fn gives(def: &SettingDef) -> Vec<Given> {
     let values: Vec<String> = match &def.kind {
         Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
         Kind::Choice { options, .. } => options.iter().map(|o| o.id.clone()).collect(),
@@ -553,15 +563,19 @@ fn gives(def: &SettingDef) -> Vec<(String, Vec<&'static str>)> {
         Kind::Toggle { .. } if value == words::ON => def.id.clone(),
         _ => value_word(&def.id, value),
     };
-    let off = |(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![*w]);
-    let all: Vec<(String, Vec<&str>)> = (GIVES.iter())
-        .map(|(w, words)| (w.to_string(), words.to_vec()))
+    let off = |&(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![w], None);
+    let all: Vec<_> = (GIVES.iter())
+        .map(|&(w, words, unless)| (w.to_owned(), words.to_vec(), unless))
         .chain(ABILITIES.iter().map(off))
         .collect();
     (values.into_iter())
-        .filter_map(|v| {
-            let (_, words) = all.iter().find(|(w, _)| *w == word(&v))?;
-            Some((v, words.clone()))
+        .filter_map(|value| {
+            let (_, words, unless) = all.iter().find(|(w, ..)| *w == word(&value))?;
+            Some(Given {
+                value,
+                words: words.clone(),
+                unless: *unless,
+            })
         })
         .collect()
 }
@@ -615,15 +629,22 @@ mod tests {
     #[test]
     fn settings_give_their_items_locked() {
         let gives = |id: &str| schema().into_iter().find(|d| d.id == id).unwrap().gives;
-        let met = vec![("on".to_owned(), vec!["zeldas-letter"])];
+        let given = |value: &str, word, unless| {
+            vec![Given {
+                value: value.to_owned(),
+                words: vec![word],
+                unless,
+            }]
+        };
+        let met = given("on", "zeldas-letter", None);
         assert_eq!(gives(MET_ZELDA), met);
-        let freed = vec![("freed".to_owned(), vec!["gerudo-card"])];
+        let freed = given("freed", "gerudo-card", Some(NPC_GIFTS));
         assert_eq!(gives(GERUDO_FORTRESS), freed);
-        let lift = vec![("off".to_owned(), vec!["power-bracelet"])];
+        let lift = given("off", "power-bracelet", None);
         assert_eq!(gives(SHUFFLE_LIFT), lift);
-        let given: usize = schema().iter().map(|d| d.gives.len()).sum();
-        assert_eq!(given, GIVES.len() + ABILITIES.len());
-        let words = GIVES.iter().flat_map(|(_, w)| w.iter());
+        let total: usize = schema().iter().map(|d| d.gives.len()).sum();
+        assert_eq!(total, GIVES.len() + ABILITIES.len());
+        let words = GIVES.iter().flat_map(|(_, w, _)| w.iter());
         for w in words.chain(ABILITIES.iter().map(|(_, w, _)| w)) {
             assert!(starting::parse(w).is_ok(), "{w}");
         }

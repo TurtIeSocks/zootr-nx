@@ -66,7 +66,8 @@ use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
     BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
-    HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
+    FORTRESS_FREED, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS,
+    TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -228,10 +229,12 @@ impl Gift {
     }
 
     /// Whether a new game with `on` deals it: its setting is on, and it's
-    /// not the 100-token reward with that one turned off.
+    /// not the 100-token reward with that one turned off, nor the membership
+    /// card's with no carpenter left to free for it.
     pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
         self.setting.is_none_or(|s| on.contains(s))
             && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
+            && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
     }
 
     /// Whether it's the House of Skulltula's reward for all 100 tokens.

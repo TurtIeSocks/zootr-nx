@@ -420,6 +420,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
+        .chain(crate::carpenters::pooled(&new_game.on))
         .collect()
 }
 
