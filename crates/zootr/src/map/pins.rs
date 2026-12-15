@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Romfs};
@@ -18,8 +19,9 @@ use crate::standins::float;
 const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
-/// Maps with no drawing, whose pins the map drops so their checks list off
-/// it: the Dream World's rest room, its chests all on one spot.
+/// Maps with no drawing: the Dream World's rest room, its chests all on one
+/// spot. Their checks pin at each way in instead ([`ways_in`]), and where
+/// none is found the map drops their pins, so they list off it.
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
 
 /// A check where it sits.
@@ -38,9 +40,10 @@ pub struct Pin {
     )]
     #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
     pub also: Vec<u64>,
-    /// The map placing it, by Banc param name.
+    /// The map placing it, by Banc param name: for a check in a
+    /// [`LEFT_OUT`] map, the map of a way in.
     pub map: String,
-    /// x, y (up), z in m.
+    /// x, y (up), z in m: for a check in a [`LEFT_OUT`] map, its way in.
     pub at: [f32; 3],
     /// Its dungeon floor's label (`B1`, `2F`), in a map with floors.
     pub floor: Option<String>,
@@ -82,9 +85,9 @@ pub struct FrontDoor {
 /// Each spot with a placement, pinned once in each map placing it (a
 /// child and an adult map share a hash). A check no map file places stands
 /// in for another placement: a silver rupee's where its rupee does, a gift
-/// where its giver does. A dungeon check takes its floor from its name,
-/// else from its height on the `floors` the caller already read. A check
-/// in a grotto names it.
+/// where its giver does. A check in a [`LEFT_OUT`] map pins at each way
+/// in. A dungeon check takes its floor from its name, else from its height
+/// on the `floors` the caller already read. A check in a grotto names it.
 pub fn pins_on(
     romfs: &Romfs,
     floors: &HashMap<String, Floors>,
@@ -101,6 +104,7 @@ pub fn pins_on(
         .iter()
         .for_each(|s| by_area.entry(&s.area).or_default().push(s));
     let grottos = super::grottos::grottos()?;
+    let ways = ways_in(romfs)?;
     let mut out = Vec::new();
     for (area, spots) in by_area {
         let maps = crate::warp::poses_in(romfs, area)?;
@@ -113,32 +117,104 @@ pub fn pins_on(
                 Some((m, pose))
             }) {
                 let map = super::art::drawn(map);
-                if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
-                    continue;
+                let placed = match ways.get(map) {
+                    Some(ways) => ways.iter().map(|(m, at)| (m.as_str(), *at)).collect(),
+                    None => vec![(map, pose.at)],
+                };
+                for (map, at) in placed {
+                    if (out.iter()).any(|p: &Pin| p.hash == spot.hash && p.map == map) {
+                        continue;
+                    }
+                    // Two puzzles can stand their rupees on the same spots (the
+                    // Boulder Room's two doors): one pin speaks for both checks.
+                    if silver.contains(&spot.hash)
+                        && let Some(twin) = (out.iter_mut()).find(|p: &&mut Pin| {
+                            silver.contains(&p.hash) && p.map == map && stacked(p.at, at)
+                        })
+                    {
+                        twin.also.push(spot.hash);
+                        continue;
+                    }
+                    let floor = (floors.get(map)).map(|f| {
+                        named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, at[1]))
+                    });
+                    out.push(Pin {
+                        hash: spot.hash,
+                        also: Vec::new(),
+                        map: map.to_owned(),
+                        at,
+                        floor,
+                        grotto: grottos.check(map, spot.hash),
+                    });
                 }
-                // Two puzzles can stand their rupees on the same spots (the
-                // Boulder Room's two doors): one pin speaks for both checks.
-                if silver.contains(&spot.hash)
-                    && let Some(twin) = (out.iter_mut()).find(|p: &&mut Pin| {
-                        silver.contains(&p.hash) && p.map == map && stacked(p.at, pose.at)
-                    })
-                {
-                    twin.also.push(spot.hash);
-                    continue;
-                }
-                let floor = (floors.get(map)).map(|f| {
-                    named_floor(&spot.custom).unwrap_or_else(|| f.of(spot.hash, pose.at[1]))
-                });
-                out.push(Pin {
-                    hash: spot.hash,
-                    also: Vec::new(),
-                    map: map.to_owned(),
-                    at: pose.at,
-                    floor,
-                    grotto: grottos.check(map, spot.hash),
-                });
             }
         }
+    }
+    Ok(out)
+}
+
+/// A ride the rule files take into a [`LEFT_OUT`] map: the map it leaves
+/// from and the arrival point it leaves beside, spelled as rule files
+/// spell them, and the map it leads to.
+struct WayIn {
+    from: String,
+    leaves: String,
+    to: String,
+}
+
+/// The rides into [`LEFT_OUT`] maps that leave from an arrival point, read
+/// once: the Dream World's beds.
+fn rides_in() -> Result<&'static [WayIn]> {
+    static RIDES: OnceLock<Vec<WayIn>> = OnceLock::new();
+    if let Some(r) = RIDES.get() {
+        return Ok(r);
+    }
+    let book = crate::rules::Book::load()?;
+    let read = (book.rides.iter())
+        .filter(|r| LEFT_OUT.contains(&super::art::drawn(&r.to)))
+        .filter_map(|r| {
+            Some(WayIn {
+                from: r.from.clone(),
+                leaves: r.leaves.clone()?,
+                to: super::art::drawn(&r.to).to_owned(),
+            })
+        })
+        .collect();
+    Ok(RIDES.get_or_init(|| read))
+}
+
+/// Each way into each [`LEFT_OUT`] map, by that map: the map it leaves
+/// from, drawn, and where.
+pub type WaysIn = HashMap<String, Vec<(String, [f32; 3])>>;
+
+/// Each way into a [`LEFT_OUT`] map. A bed into the Dream World stands
+/// beside the spot Link wakes on, which its ride leaves from.
+pub fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
+    let rides = rides_in()?;
+    let mut placed = HashMap::new();
+    for r in rides {
+        if !placed.contains_key(&r.from) {
+            placed.insert(r.from.clone(), crate::warp::placements_in(romfs, &r.from)?);
+        }
+    }
+    ways_from(rides, &placed)
+}
+
+/// Each of `rides` at its arrival point among the start positions `placed`
+/// in its map, by the map it leads to.
+fn ways_from(
+    rides: &[WayIn],
+    placed: &HashMap<String, Vec<crate::warp::Placement>>,
+) -> Result<WaysIn> {
+    let mut out = WaysIn::new();
+    for r in rides {
+        let spelled = crate::logic::regions::spelled;
+        let start = (placed.get(&r.from).into_iter().flatten())
+            .filter(|p| *actor::START_POS == p.name)
+            .find(|p| p.label.as_deref().map(spelled).as_deref() == Some(r.leaves.as_str()))
+            .with_context(|| format!("{} has no arrival {}", r.from, r.leaves))?;
+        let way = (super::art::drawn(&r.from).to_owned(), start.pose.at);
+        out.entry(r.to.clone()).or_default().push(way);
     }
     Ok(out)
 }
@@ -347,6 +423,54 @@ pub fn doors(links: &[super::links::Link]) -> Vec<FrontDoor> {
 mod tests {
     use super::*;
 
+    /// A left-out map's way in is each ride into it, at the start position
+    /// it leaves beside, in the map drawing the one it leaves from.
+    #[test]
+    fn a_left_out_map_is_entered_where_its_rides_leave() {
+        needs_names!();
+        let placed = |name: &str, label: &str, at: [f32; 3]| crate::warp::Placement {
+            name: name.to_owned(),
+            hash: None,
+            label: Some(label.to_owned()),
+            pose: crate::warp::Pose {
+                at,
+                rotate: [0.0; 3],
+                scale: [1.0; 3],
+            },
+            presence: None,
+        };
+        let start = actor::START_POS.get();
+        let placed = HashMap::from([
+            (
+                "FakeTown_Child".to_owned(),
+                vec![
+                    placed("FakeBed", "WakeFromFakeDream", [9.0, 0.0, 9.0]),
+                    placed(start, "WakeFromFakeDream", [1.0, 0.0, 2.0]),
+                ],
+            ),
+            (
+                "FakeFarm_Adult_Alternative".to_owned(),
+                vec![placed(start, "WakeFromFakeDream", [3.0, 0.0, 4.0])],
+            ),
+        ]);
+        let ride = |from: &str| WayIn {
+            from: from.to_owned(),
+            leaves: "wake-from-fake-dream".into(),
+            to: LEFT_OUT[0].into(),
+        };
+        let rides = [ride("FakeTown_Child"), ride("FakeFarm_Adult_Alternative")];
+        let ways = ways_from(&rides, &placed).unwrap();
+        assert_eq!(
+            ways[LEFT_OUT[0]],
+            [
+                ("FakeTown_Child".to_owned(), [1.0, 0.0, 2.0]),
+                ("FakeFarm_Adult".to_owned(), [3.0, 0.0, 4.0]),
+            ]
+        );
+        let nowhere = ways_from(&[ride("FakeShed_Child")], &placed);
+        assert!(nowhere.is_err(), "a ride from no arrival is an error");
+    }
+
     #[test]
     fn a_name_gives_its_floor_and_height_gives_the_rest() {
         assert_eq!(
@@ -495,6 +619,47 @@ mod tests {
         let shared: Vec<&Pin> = pins.iter().filter(|p| !p.also.is_empty()).collect();
         assert_eq!(shared.len(), crate::silver::PER_PUZZLE);
         assert!(shared.iter().all(|p| p.also.len() == 1));
+    }
+
+    /// The Dream World's chests pin at each bed that takes Link there, at
+    /// either age: the Market house's, and the ranch house's in the
+    /// field's map.
+    #[test]
+    fn the_dream_world_s_chests_pin_at_each_bed() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        needs_names!();
+        use crate::known::map;
+        let game = Path::new(crate::game::DEV_DUMP);
+        let chest = (crate::check_names::all().iter())
+            .find(|(_, n)| **n == "Dream World Boss Rush Chest 1")
+            .map(|(h, _)| *h)
+            .unwrap();
+        let spot = Spot {
+            hash: chest,
+            area: map::DREAM_WORLD.to_string(),
+            ..Spot::default()
+        };
+        let pins = pins_on(&romfs, &dungeon_floors(&romfs, game).unwrap(), &[spot]).unwrap();
+        let maps: BTreeSet<&str> = pins.iter().map(|p| p.map.as_str()).collect();
+        assert!(!maps.iter().any(|m| LEFT_OUT.contains(m)), "{maps:?}");
+        for m in [
+            map::MARKET_CHILD,
+            map::HYRULE_FIELD_CHILD,
+            map::HYRULE_FIELD_ADULT,
+            map::GORON_CITY_CHILD,
+            map::KAKARIKO_VILLAGE_ADULT,
+            map::GERUDO_VALLEY_ADULT,
+        ] {
+            assert!(maps.contains(m.get()), "no bed in {m}: {maps:?}");
+        }
+        assert_eq!(maps.len(), pins.len(), "one bed a map");
+        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        for p in pins.iter().filter(|p| p.map.starts_with("HyruleField")) {
+            let at = regions.get(&p.map).and_then(|r| r.at(p.at));
+            assert_eq!(at, Some("LonLonRanch"), "{p:?}");
+        }
     }
 
     #[test]

@@ -2033,9 +2033,12 @@ export type Pin = {
 	 *  Boulder Room's two puzzles put their rupees on one set of spots.
 	 */
 	also?: string[],
-	/**  The map placing it, by Banc param name. */
+	/**
+	 *  The map placing it, by Banc param name: for a check in a
+	 *  [`LEFT_OUT`] map, the map of a way in.
+	 */
 	map: string,
-	/**  x, y (up), z in m. */
+	/**  x, y (up), z in m: for a check in a [`LEFT_OUT`] map, its way in. */
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
 	floor: string | null,
