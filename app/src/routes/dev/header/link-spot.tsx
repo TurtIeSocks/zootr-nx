@@ -1,7 +1,7 @@
 import { Navigation } from "lucide-react";
 import { commands, type Info } from "@/bindings";
 import { Tip } from "@/components/tip";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
@@ -18,6 +18,8 @@ const POINT: Info = {
   choices: [],
   default: null,
 };
+
+const POSITIONS = [0, 1, 2];
 
 /** A float as the header shows it, or `?` where the game gave none. */
 const shown = (f: number | null | undefined) =>
@@ -51,7 +53,13 @@ export function LinkSpot() {
     <Popover onOpenChange={(open) => open && fill()}>
       <Tip tip="Warp to a point">
         <PopoverTrigger asChild>
-          <SpotButton />
+          <Button
+            size="sm"
+            variant="secondary"
+            className="type-mono tabular-nums"
+          >
+            <LinkPosition />
+          </Button>
         </PopoverTrigger>
       </Tip>
       <PopoverContent className="w-72" align="start">
@@ -62,19 +70,10 @@ export function LinkSpot() {
 }
 
 /** The point Link stands at. Takes the trigger's props. */
-function SpotButton(props: ButtonProps) {
+function LinkPosition() {
   const at = useDev((s) => s.here?.at);
 
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      className="type-mono tabular-nums"
-      {...props}
-    >
-      {[0, 1, 2].map((i) => shown(at?.[i])).join(" ")}
-    </Button>
-  );
+  return POSITIONS.map((i) => shown(at?.[i])).join(" ");
 }
 
 /** Warps to the point typed, if it is one. */

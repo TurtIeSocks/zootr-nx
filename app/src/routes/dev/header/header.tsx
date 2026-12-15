@@ -26,7 +26,7 @@ export function Header() {
         </TipButton>
         <ModeButton />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <AgePicker />
         <TimePicker />
         <LinkSpot />

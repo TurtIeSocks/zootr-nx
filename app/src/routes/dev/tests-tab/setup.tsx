@@ -151,24 +151,22 @@ function GoalLine({ goal, setup }: { goal: Goal; setup: string }) {
 function GoalMark({ goal, setup }: { goal: Goal; setup: string }) {
   const held = useDev((s) => !!s.tests.holds[setup]?.includes(goal.name));
 
-  const early = goal.met && held;
-  const Mark = goal.error ? CircleAlert : goal.met ? Check : Circle;
+  const className = "mt-px size-3.5 shrink-0";
 
-  return (
-    <Mark
-      aria-hidden
-      className={cn(
-        "mt-px size-3.5 shrink-0",
-        goal.error
-          ? "text-danger-ink"
-          : goal.met
-            ? early
-              ? "text-gold"
-              : "text-primary-ink"
-            : "text-ink-faint",
-      )}
-    />
-  );
+  if (goal.error)
+    return (
+      <CircleAlert aria-hidden className={cn(className, "text-danger-ink")} />
+    );
+
+  if (goal.met)
+    return (
+      <Check
+        aria-hidden
+        className={cn(className, held ? "text-gold" : "text-primary-ink")}
+      />
+    );
+
+  return <Circle aria-hidden className={cn(className, "text-ink-faint")} />;
 }
 
 /** Says a goal held before Apply. Subscribes to whether the setup held the

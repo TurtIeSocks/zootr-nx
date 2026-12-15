@@ -11,6 +11,9 @@ import { type DevTab, useUi } from "@/stores/ui";
 /** The most results each group shows. */
 const PER_GROUP = 4;
 
+/** The footer's extra key, one list so the footer skips a keystroke. */
+const KEYS = [{ keys: ["⇥"], label: "open in its tab" }];
+
 /** A result: what it shows, what Enter does, and what Tab does. */
 interface Hit {
   tab: Exclude<DevTab, "actors">;
@@ -20,9 +23,6 @@ interface Hit {
   run: () => void;
 }
 
-/** The footer's extra key, one list so the footer skips a keystroke. */
-const KEYS = [{ keys: ["⇥"], label: "open in its tab" }];
-
 /** The groups, in order, with their headings. */
 const GROUPS: { id: Hit["tab"]; title: string }[] = [
   { id: "warp", title: "Warp" },
@@ -30,6 +30,62 @@ const GROUPS: { id: Hit["tab"]; title: string }[] = [
   { id: "values", title: "Values" },
   { id: "tests", title: "Tests" },
 ];
+
+/** Find anything: one search over places, items, names and setups. Enter
+ * runs the highlighted result, Tab opens it in its tab, Esc closes. */
+export function Palette() {
+  const open = useDev((s) => s.palette);
+
+  if (!open) return null;
+
+  return <PaletteDialog />;
+}
+
+function PaletteDialog() {
+  const can = useCanSend();
+
+  const [query, setQuery] = useState("");
+
+  const hits = useHits(query);
+
+  const items = hits.map((hit, i) => ({
+    ...hit,
+    id: `${hit.tab}/${i}`,
+    group: hit.tab,
+    icon: icon(hit.tab),
+    title: hit.label,
+    muted: hit.sends && !can,
+  }));
+
+  return (
+    <SharedPalette
+      where="dev"
+      label="Find anything"
+      placeholder="Place, item, value or test"
+      hint="Type to find a place, item, GameData name or test setup"
+      query={query}
+      onQuery={setQuery}
+      groups={GROUPS}
+      items={items}
+      className="absolute inset-0 p-3"
+      keys={KEYS}
+      onClose={close}
+      onRun={(hit) => {
+        if (hit.muted) return;
+        hit.run();
+        close();
+      }}
+      onKey={(key, hit) => {
+        if (key !== "Tab") return false;
+        if (hit) {
+          openWith(hit.tab, query);
+          close();
+        }
+        return true;
+      }}
+    />
+  );
+}
 
 const icon = (tab: DevTab): LucideIcon =>
   TABS.find((t) => t.id === tab)?.icon ?? Search;
@@ -93,60 +149,4 @@ function openWith(tab: Hit["tab"], query: string) {
   openTab(tab);
 }
 
-/** Find anything: one search over places, items, names and setups. Enter
- * runs the highlighted result, Tab opens it in its tab, Esc closes. */
-export function Palette() {
-  const open = useDev((s) => s.palette);
-
-  if (!open) return null;
-
-  return <PaletteDialog />;
-}
-
 const close = () => useDev.setPath("palette", false);
-
-function PaletteDialog() {
-  const can = useCanSend();
-
-  const [query, setQuery] = useState("");
-
-  const hits = useHits(query);
-
-  const items = hits.map((hit, i) => ({
-    ...hit,
-    id: `${hit.tab}/${i}`,
-    group: hit.tab,
-    icon: icon(hit.tab),
-    title: hit.label,
-    muted: hit.sends && !can,
-  }));
-
-  return (
-    <SharedPalette
-      where="dev"
-      label="Find anything"
-      placeholder="Place, item, value or test"
-      hint="Type to find a place, item, GameData name or test setup"
-      query={query}
-      onQuery={setQuery}
-      groups={GROUPS}
-      items={items}
-      className="absolute inset-0 p-3"
-      keys={KEYS}
-      onClose={close}
-      onRun={(hit) => {
-        if (hit.muted) return;
-        hit.run();
-        close();
-      }}
-      onKey={(key, hit) => {
-        if (key !== "Tab") return false;
-        if (hit) {
-          openWith(hit.tab, query);
-          close();
-        }
-        return true;
-      }}
-    />
-  );
-}
