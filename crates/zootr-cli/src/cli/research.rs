@@ -486,6 +486,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         }
         LogicCommand::Derive {
             kinds,
+            map_pins,
             areas,
             dungeons,
             all,
@@ -493,7 +494,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
             dir,
         } => {
             let scopes = derive_rooms::Scope::asked(romfs, &areas, dungeons, all)?;
-            derive(romfs, game, kinds, &scopes, at_once, &dir)?;
+            derive(romfs, game, kinds, map_pins, &scopes, at_once, &dir)?;
         }
         LogicCommand::SetExit {
             from,
@@ -608,20 +609,22 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
     Ok(())
 }
 
-/// `zootr logic derive`: the object kinds, the room files of `scopes`, or
-/// both. The scopes derive in one run, `at_once` of its overworld areas at
-/// a time, and each prints its own lines whole, in `scopes`' order.
+/// `zootr logic derive`: the object kinds, the map's walked pins, the room
+/// files of `scopes`, or any of them. The scopes derive in one run,
+/// `at_once` of its overworld areas at a time, and each prints its own
+/// lines whole, in `scopes`' order.
 fn derive(
     romfs: &Romfs,
     game: &Path,
     kinds: bool,
+    map_pins: bool,
     scopes: &[derive_rooms::Scope],
     at_once: usize,
     dir: &Path,
 ) -> Result<()> {
     anyhow::ensure!(
-        kinds || !scopes.is_empty(),
-        "name a dungeon or an area, `--dungeons`, `--all` or `--kinds`"
+        kinds || map_pins || !scopes.is_empty(),
+        "name a dungeon or an area, `--dungeons`, `--all`, `--kinds` or `--map-pins`"
     );
     if kinds {
         let (count, guesses) = crate::derive::kinds(romfs, dir)?;
@@ -629,6 +632,18 @@ fn derive(
             "{count} kinds, {guesses} guesses: {}",
             dir.join(crate::rules::kinds::DIR).display()
         );
+    }
+    if map_pins {
+        let past = crate::map::walked::walked(romfs, game)?;
+        for p in &past {
+            println!(
+                "{} in {}: {:.1},{:.1},{:.1} walked to {:.1},{:.1},{:.1}",
+                p.name, p.map, p.from[0], p.from[1], p.from[2], p.at[0], p.at[1], p.at[2]
+            );
+        }
+        let n = past.len();
+        std::fs::write(crate::map::past::FILE, crate::map::walked::file(past)?)?;
+        println!("{n} pins walked: {}", crate::map::past::FILE);
     }
     if scopes.is_empty() {
         return Ok(());

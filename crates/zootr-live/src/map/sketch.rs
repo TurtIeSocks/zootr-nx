@@ -184,6 +184,7 @@ pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
             frame: Some(s.frame),
             world: None,
             plan: true,
+            dungeon: false,
         })
         .collect())
 }

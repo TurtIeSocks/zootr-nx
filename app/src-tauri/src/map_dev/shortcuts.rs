@@ -78,6 +78,7 @@ mod tests {
             frame: None,
             world: None,
             plan: false,
+            dungeon: false,
         }
     }
 

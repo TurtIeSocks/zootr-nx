@@ -9,4 +9,5 @@ pub mod outlines;
 pub mod plan;
 pub mod rooms;
 pub mod sketch;
+pub mod walked;
 pub mod with_plans;

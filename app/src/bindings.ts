@@ -693,6 +693,12 @@ export type Area = {
 	world: [(number | null), (number | null)] | null,
 	/**  Drawn from its navmesh: the game has no map art for it. */
 	plan: boolean,
+	/**
+	 *  Whether it has floors with pictures, so the map draws it a floor at
+	 *  a time ([`drawn_floors`]). One picture for both ages doesn't make a
+	 *  dungeon: Outside Ganon's Castle has one and no floors.
+	 */
+	dungeon: boolean,
 };
 
 /**
@@ -2027,9 +2033,12 @@ export type Pin = {
 	 *  Boulder Room's two puzzles put their rupees on one set of spots.
 	 */
 	also?: string[],
-	/**  The map placing it, by Banc param name. */
+	/**
+	 *  The map placing it, by Banc param name: for a check in a
+	 *  [`LEFT_OUT`] map, the map of a way in.
+	 */
 	map: string,
-	/**  x, y (up), z in m. */
+	/**  x, y (up), z in m: for a check in a [`LEFT_OUT`] map, its way in. */
 	at: [(number | null), (number | null), (number | null)],
 	/**  Its dungeon floor's label (`B1`, `2F`), in a map with floors. */
 	floor: string | null,

@@ -1,0 +1,92 @@
+# Written by `zootr logic derive --map-pins`: never edited by hand.
+
+[[pin]]
+name = "DMT Great Fairy Reward"
+hash = "10198943489153675532"
+map = "death-mountain-trail-adult"
+from = [-34.00073, 211.22101, -189.1605]
+at = [-28.045218, 210.78075, -172.85454]
+
+[[pin]]
+name = "DMT Great Fairy Reward"
+hash = "10198943489153675532"
+map = "death-mountain-trail-child"
+from = [-34.00073, 211.22101, -189.1605]
+at = [-27.777845, 210.85431, -172.85454]
+
+[[pin]]
+name = "HC Zeldas Letter"
+hash = "4575241808838949671"
+map = "hyrule-castle"
+from = [5.1111, 127.828316, -256.53094]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
+name = "HC Song from Impa"
+hash = "9485640170203711850"
+map = "hyrule-castle"
+from = [5.1347265, 126.84214, -233.41177]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
+name = "HC Courtyard Crate 2"
+hash = "5507607260679107783"
+map = "hyrule-castle"
+from = [-29.948618, 130.6491, -206.39566]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
+name = "HC Courtyard Crate 1"
+hash = "5862372604076992768"
+map = "hyrule-castle"
+from = [-30.99906, 130.6491, -206.39566]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
+name = "Market Gift from Rauru"
+hash = "15795527451931683735"
+map = "market-adult"
+from = [137.63625, 106.58602, -34.0]
+at = [105.05454, 103.97074, -35.559322]
+
+[[pin]]
+name = "Market Sheik at Temple"
+hash = "15019753598795808613"
+map = "market-adult"
+from = [139.23036, 114.29126, -33.26346]
+at = [105.05454, 103.97074, -35.559322]
+
+[[pin]]
+name = "Market Treasure Chest Game Reward"
+hash = "16881481538337649070"
+map = "market-child"
+from = [-131.57797, 97.8905, 12.671161]
+at = [-105.05454, 97.381, 12.147875]
+
+[[pin]]
+name = "Market Gift from Rauru"
+hash = "15795527451931683735"
+map = "market-child"
+from = [137.6312, 106.58349, -34.0]
+at = [105.05454, 103.94569, -32.721]
+
+[[pin]]
+name = "Market ToT Master Sword"
+hash = "6465850391777915933"
+map = "market-child"
+from = [146.24837, 111.05692, -25.690836]
+at = [105.05454, 103.94569, -32.721]
+
+[[pin]]
+name = "ZF Great Fairy Reward"
+hash = "3291474312194526326"
+map = "zora-fountain-adult"
+from = [62.499596, 104.257744, 99.1812]
+at = [60.712894, 103.17801, 55.42727]
+
+[[pin]]
+name = "ZF Great Fairy Reward"
+hash = "3291474312194526326"
+map = "zora-fountain-child"
+from = [62.500008, 104.255, 99.18402]
+at = [61.239388, 103.20913, 55.42727]

@@ -30,7 +30,7 @@ vi.mock("@/bindings", () => ({
         data: state({
           id: null,
           pins: [],
-          grottos: [{ id: GROTTO, map: "FakeField_Child", at: [80, 0, 80] }],
+          grottos: [{ id: GROTTO, map: "FakeField_Child", at: [80, 0, 60] }],
         }),
       }),
     plandoPins: () =>
@@ -134,7 +134,7 @@ test("a grotto's checks fan round its mouth", async () => {
       [Number(c?.getAttribute("cx")), Number(c?.getAttribute("cy"))] as const,
   ) as [readonly [number, number], readonly [number, number]];
   for (const [x, z] of [a, b]) {
-    const off = Math.hypot(x - 80, z - 80);
+    const off = Math.hypot(x - 80, z - 60);
     expect(off).toBeGreaterThan(0);
     expect(off).toBeLessThan(15);
   }

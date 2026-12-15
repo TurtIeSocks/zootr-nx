@@ -186,6 +186,10 @@ pub(super) enum LogicCommand {
         /// The object kinds: what each needs and does, by group in `actors/`.
         #[arg(long)]
         kinds: bool,
+        /// The map's pins for checks past their picture's edge, each walked
+        /// onto it (`crates/zootr/src/map/past.derived.toml`).
+        #[arg(long)]
+        map_pins: bool,
         /// The dungeons, by id (`deku-tree`), and overworld areas, by
         /// folder (`kokiri-forest`), whose room files to derive, all in one
         /// run. An area's are printed and not written until it's live.

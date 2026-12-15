@@ -44,6 +44,7 @@ mod silver;
 mod spawn_pool;
 mod strikes;
 mod text;
+mod unmapped;
 mod uvs;
 mod warp_spots;
 mod water;

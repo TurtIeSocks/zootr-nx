@@ -23,8 +23,9 @@ export const WORLD: Level = { area: null, age: 0, floor: null };
 /** The world map picture's size, which its spots are fractions of. */
 export const WORLD_SIZE = [4608, 3360] as const;
 
-/** A dungeon shows the same map for both ages, and has floors. */
-export const isDungeon = (a: Area) => a.pictures[0] === a.pictures[1];
+/** A dungeon has floors, each its own picture, and shows the same map for
+ * both ages. One picture for both ages alone doesn't make one. */
+export const isDungeon = (a: Area) => a.dungeon;
 
 /** `[left, top, width, depth]`: a picture's ground, in m, or the world
  * picture's pixels. */
@@ -67,8 +68,26 @@ export function picturesOf(state: MapState, level: Level): string[] {
   return floors.find((f) => f.label === level.floor)?.layers ?? [];
 }
 
-/** Whether `pin` shows on `area` at `age`: in its map, and in its frame or
- * on one of its drawn floors. */
+/** Each grotto's mouth by its id, once for each map state. */
+const mouths = new WeakMap<MapState, Map<string, readonly [number, number]>>();
+
+/** Where `p` draws on its map: one in a grotto at its grotto's mouth, any
+ * other where it stands. */
+export function drawnAt(
+  state: MapState,
+  p: { at: (number | null)[]; grotto: string | null },
+): readonly [number, number] {
+  if (!p.grotto) return xz(p);
+  let by = mouths.get(state);
+  if (!by) {
+    by = new Map(state.grottos.map((g) => [g.id, xz(g)]));
+    mouths.set(state, by);
+  }
+  return by.get(p.grotto) ?? xz(p);
+}
+
+/** Whether `pin` shows on `area` at `age`: in its map, and where it draws
+ * in its frame, or on one of its drawn floors. */
 function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   if (area.maps[age] !== pin.map) return false;
   if (isDungeon(area))
@@ -76,11 +95,14 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
       (f) => f.label === pin.floor,
     );
   const frame = area.frame as Box | null;
-  return frame !== null && inside(frame, ...xz(pin));
+  return frame !== null && inside(frame, ...drawnAt(state, pin));
 }
 
+/** The checks `p` speaks for: its own, and those stacked on its spot. */
+const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
+
 /** Anything placed on a map: a check's pin or a stone's. */
-type Placed = Pick<Pin, "map" | "at" | "floor">;
+type Placed = Pick<Pin, "map" | "at" | "floor" | "grotto">;
 
 /** The stones `level` draws. */
 export function stonesOn(state: MapState, level: Level): StonePin[] {
@@ -129,7 +151,7 @@ export function rowsOn(
     areas
       .filter((a) => !hidden.has(a.name))
       .flatMap((a) => pinsAt(state, a, level.age))
-      .map((p) => p.hash),
+      .flatMap(hashesOf),
   );
   return rows.filter((r) => shown.has(r.spot.hash));
 }
@@ -144,7 +166,7 @@ export function offMap(state: MapState, rows: Row[]): Row[] {
           ([0, 1] as const).some((age) => shows(state, a, age, p)),
         ),
       )
-      .map((p) => p.hash),
+      .flatMap(hashesOf),
   );
   return rows.filter((r) => !shown.has(r.spot.hash));
 }

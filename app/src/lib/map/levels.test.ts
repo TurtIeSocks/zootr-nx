@@ -7,6 +7,7 @@ import {
   exitsOn,
   levelFor,
   offMap,
+  picturesOf,
   pinsOn,
   rowsOn,
   WORLD,
@@ -29,6 +30,39 @@ test("an area shows the pins in its frame, a dungeon those on its floor", () => 
 test("a check outside every frame, or with no pin, is listed off the map", () => {
   const rows = ["1", "3", "9"].map((h) => row(h, "Fake Field", `Check ${h}`));
   expect(offMap(state(), rows).map((r) => r.spot.hash)).toEqual(["3", "9"]);
+});
+
+test("a grotto check shows where its grotto's mouth is, not where it lies", () => {
+  const id = "FakeField_Child#c";
+  // Its own spot lies past the frame's edge, its mouth inside it.
+  const s = state({
+    pins: [pin("5", "FakeField_Child", 150, 90, null, id)],
+    grottos: [{ id, map: "FakeField_Child", at: [40, 0, 40] }],
+  });
+  const level = { area: "FakeField", age: 0, floor: null } as const;
+  expect(pinsOn(s, level).map((p) => p.hash)).toEqual(["5"]);
+  const rows = [row("5", "Fake Field", "Fake Race Chest")];
+  expect(offMap(s, rows)).toEqual([]);
+});
+
+test("an area with one picture for both ages and no floors isn't a dungeon", () => {
+  const yard = field({
+    name: "FakeYard",
+    maps: ["FakeYard", "FakeYard"],
+    pictures: ["FakeYard_Adult_00", "FakeYard_Adult_00"],
+    dungeon: false,
+  });
+  const s = state({
+    areas: [yard, keep()],
+    pins: [pin("8", "FakeYard", 10, 10)],
+  });
+  expect(levelFor(s, yard, 1)).toEqual({
+    area: "FakeYard",
+    age: 1,
+    floor: null,
+  });
+  expect(picturesOf(s, levelFor(s, yard, 1))).toEqual(["FakeYard_Adult_00"]);
+  expect(pinsOn(s, levelFor(s, yard, 1)).map((p) => p.hash)).toEqual(["8"]);
 });
 
 test("an area opens at the age asked where it has that map", () => {
@@ -187,6 +221,19 @@ test("a level counts each check once, at its age, as its world badge does", () =
   expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4", "5"]);
   expect(hashes(WORLD)).toEqual(["1", "4", "5"]);
   expect(hashes(WORLD, new Set(["FakeKeep"]))).toEqual(["1"]);
+});
+
+test("a check stacked on another's pin is on the map and counts where it draws", () => {
+  // The other puzzle's rupee stands on the same spot: one pin for both.
+  const twin = { ...pin("4", "FakeKeep", 5, 5, "B1"), also: ["6"] };
+  const s = state({ pins: [twin] });
+  const rows = ["4", "6"].map((h) => row(h, "Fake Keep", h));
+  expect(offMap(s, rows)).toEqual([]);
+  const keepB1 = { area: "FakeKeep", age: 0, floor: "B1" } as const;
+  expect(rowsOn(s, keepB1, rows, new Set()).map((r) => r.spot.hash)).toEqual([
+    "4",
+    "6",
+  ]);
 });
 
 test("an area's map offers its ways into other overworld areas, at its age", () => {
