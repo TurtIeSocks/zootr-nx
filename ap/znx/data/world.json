@@ -174,7 +174,7 @@
         {
           "place": "water-temple-room-02-water-low-adult",
           "rule": {
-            "ref": 879
+            "ref": 878
           }
         }
       ],
@@ -193,7 +193,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -675,7 +675,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 925
+            "ref": 924
           }
         }
       ],
@@ -712,7 +712,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -742,7 +742,7 @@
         {
           "place": "death-mountain-trail-room-02h-child",
           "rule": {
-            "ref": 925
+            "ref": 924
           }
         }
       ],
@@ -813,7 +813,7 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -927,7 +927,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -1057,7 +1057,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -1651,7 +1651,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -1705,7 +1705,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -2147,7 +2147,7 @@
         {
           "place": "goron-city-room-01u-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -2554,7 +2554,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -2649,7 +2649,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 902
+            "ref": 901
           }
         }
       ],
@@ -2688,7 +2688,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -3111,7 +3111,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -3194,7 +3194,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -3408,7 +3408,7 @@
         {
           "place": "fire-temple-room-21-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -3531,7 +3531,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -3557,7 +3557,7 @@
                 ]
               },
               {
-                "ref": 899
+                "ref": 898
               }
             ]
           }
@@ -3701,7 +3701,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -3725,10 +3725,10 @@
           "rule": {
             "any": [
               {
-                "ref": 545
+                "ref": 543
               },
               {
-                "ref": 545
+                "ref": 543
               }
             ]
           }
@@ -4439,7 +4439,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -4569,7 +4569,7 @@
         {
           "place": "hyrule-field-child",
           "rule": {
-            "ref": 925
+            "ref": 924
           }
         }
       ],
@@ -4765,7 +4765,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -5225,10 +5225,10 @@
           "rule": {
             "any": [
               {
-                "ref": 914
+                "ref": 913
               },
               {
-                "ref": 914
+                "ref": 913
               }
             ]
           }
@@ -5862,7 +5862,7 @@
         {
           "place": "water-temple-room-02-water-low-adult",
           "rule": {
-            "ref": 879
+            "ref": 878
           }
         }
       ],
@@ -5984,7 +5984,7 @@
         {
           "place": "goron-city-room-01k-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -6147,7 +6147,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 899
+            "ref": 898
           }
         }
       ],
@@ -6356,7 +6356,7 @@
         {
           "place": "goron-city-room-01s-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -6431,7 +6431,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 902
+            "ref": 901
           }
         }
       ],
@@ -7137,7 +7137,7 @@
         {
           "place": "death-mountain-trail-room-01d-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -7522,7 +7522,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -7746,7 +7746,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -7765,7 +7765,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -7910,7 +7910,7 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -8400,7 +8400,7 @@
                 ]
               },
               {
-                "ref": 899
+                "ref": 898
               }
             ]
           }
@@ -9918,7 +9918,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -10310,7 +10310,7 @@
                 "ref": 595
               },
               {
-                "ref": 762
+                "ref": 764
               }
             ]
           }
@@ -10721,7 +10721,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -10980,7 +10980,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -11780,7 +11780,7 @@
         {
           "place": "water-temple-room-02-water-low-adult",
           "rule": {
-            "ref": 879
+            "ref": 878
           }
         }
       ],
@@ -13108,7 +13108,7 @@
         {
           "place": "goron-city-room-01-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -13830,7 +13830,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -13941,7 +13941,7 @@
         {
           "place": "zora-river-room-01d-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -14170,7 +14170,7 @@
         {
           "place": "fire-temple-room-19-adult",
           "rule": {
-            "ref": 899
+            "ref": 898
           }
         }
       ],
@@ -14228,7 +14228,7 @@
                 "ref": 91
               },
               {
-                "ref": 744
+                "ref": 743
               }
             ]
           }
@@ -14644,7 +14644,7 @@
         {
           "place": "goron-city-room-01p-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -15329,7 +15329,7 @@
         {
           "place": "fire-temple-room-21-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -15740,7 +15740,7 @@
         {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
-            "ref": 831
+            "ref": 829
           }
         }
       ],
@@ -16052,7 +16052,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 416
+            "ref": 415
           }
         }
       ],
@@ -17540,7 +17540,7 @@
         {
           "place": "hyrule-field-room-02br-child",
           "rule": {
-            "ref": 925
+            "ref": 924
           }
         }
       ],
@@ -17558,7 +17558,7 @@
         {
           "place": "death-mountain-crater-room-01c-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -17808,7 +17808,7 @@
                 ]
               },
               {
-                "ref": 903
+                "ref": 902
               }
             ]
           }
@@ -18535,7 +18535,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -18878,10 +18878,10 @@
           "rule": {
             "any": [
               {
-                "ref": 832
+                "ref": 833
               },
               {
-                "ref": 832
+                "ref": 833
               }
             ]
           }
@@ -18956,7 +18956,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -19415,7 +19415,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -19907,7 +19907,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -20241,7 +20241,7 @@
                 ]
               },
               {
-                "ref": 900
+                "ref": 899
               }
             ]
           }
@@ -20262,7 +20262,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 416
+            "ref": 415
           }
         }
       ],
@@ -20477,7 +20477,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -20908,7 +20908,7 @@
         {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
-            "ref": 889
+            "ref": 888
           }
         }
       ],
@@ -21772,7 +21772,7 @@
                     "ref": 499
                   },
                   {
-                    "ref": 510
+                    "ref": 509
                   }
                 ]
               },
@@ -21787,7 +21787,7 @@
                         "ref": 499
                       },
                       {
-                        "ref": 509
+                        "ref": 508
                       }
                     ]
                   }
@@ -21814,7 +21814,7 @@
         {
           "place": "death-mountain-crater-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -22285,7 +22285,7 @@
                 ]
               },
               {
-                "ref": 902
+                "ref": 901
               }
             ]
           }
@@ -22847,7 +22847,7 @@
                 "ref": 33
               },
               {
-                "ref": 903
+                "ref": 902
               }
             ]
           }
@@ -23086,7 +23086,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -23175,7 +23175,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -23421,7 +23421,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -24301,7 +24301,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -25260,7 +25260,7 @@
         {
           "place": "fire-temple-room-16-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -25542,7 +25542,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -25661,7 +25661,7 @@
         {
           "place": "bottom-of-the-well-room-01l-child",
           "rule": {
-            "ref": 831
+            "ref": 829
           }
         }
       ],
@@ -25983,7 +25983,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 899
+            "ref": 898
           }
         }
       ],
@@ -26130,7 +26130,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -26510,7 +26510,7 @@
         {
           "place": "inside-ganons-castle-room-11-adult",
           "rule": {
-            "ref": 415
+            "ref": 414
           }
         }
       ],
@@ -26717,7 +26717,7 @@
                 "ref": 852
               },
               {
-                "ref": 417
+                "ref": 416
               }
             ]
           }
@@ -26746,7 +26746,7 @@
                 ]
               },
               {
-                "ref": 900
+                "ref": 899
               }
             ]
           }
@@ -26767,7 +26767,7 @@
         {
           "place": "death-mountain-crater-room-01h-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         }
       ],
@@ -27068,7 +27068,7 @@
                 "ref": 571
               },
               {
-                "ref": 900
+                "ref": 899
               }
             ]
           }
@@ -27124,7 +27124,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 902
+            "ref": 901
           }
         }
       ],
@@ -27368,7 +27368,7 @@
                 ]
               },
               {
-                "ref": 902
+                "ref": 901
               }
             ]
           }
@@ -27561,7 +27561,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -27706,7 +27706,7 @@
         {
           "place": "hyrule-field-room-01ch-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -28173,7 +28173,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -28407,7 +28407,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -28957,7 +28957,7 @@
         {
           "place": "fire-temple-room-01-adult",
           "rule": {
-            "ref": 899
+            "ref": 898
           }
         }
       ],
@@ -29031,7 +29031,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -29140,7 +29140,7 @@
                         "ref": 861
                       },
                       {
-                        "ref": 419
+                        "ref": 418
                       },
                       {
                         "ref": 290
@@ -29791,7 +29791,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -30564,7 +30564,7 @@
         {
           "place": "goron-city-room-01bl-adult",
           "rule": {
-            "ref": 282
+            "ref": 281
           }
         },
         {
@@ -30618,7 +30618,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -30827,7 +30827,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -30888,7 +30888,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -30906,7 +30906,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -31040,7 +31040,7 @@
               {
                 "any": [
                   {
-                    "ref": 743
+                    "ref": 744
                   },
                   {
                     "all": [
@@ -31080,7 +31080,7 @@
                 ]
               },
               {
-                "ref": 903
+                "ref": 902
               }
             ]
           }
@@ -31558,7 +31558,7 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -31858,7 +31858,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -31918,7 +31918,7 @@
         {
           "place": "zora-river-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -32902,7 +32902,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -33254,7 +33254,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -33476,7 +33476,7 @@
         {
           "place": "ice-cavern-room-05-adult",
           "rule": {
-            "ref": 416
+            "ref": 415
           }
         }
       ],
@@ -33712,7 +33712,7 @@
         {
           "place": "hyrule-field-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -34291,7 +34291,7 @@
         {
           "place": "inside-ganons-castle-room-14-adult",
           "rule": {
-            "ref": 788
+            "ref": 787
           }
         }
       ],
@@ -34331,7 +34331,7 @@
         {
           "place": "water-temple-room-02-water-low-adult",
           "rule": {
-            "ref": 879
+            "ref": 878
           }
         }
       ],
@@ -34625,7 +34625,7 @@
         {
           "place": "goron-city-room-01u-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -35152,7 +35152,7 @@
                 ]
               },
               {
-                "ref": 900
+                "ref": 899
               }
             ]
           }
@@ -35351,7 +35351,7 @@
         {
           "place": "market-room-02i-child",
           "rule": {
-            "ref": 663
+            "ref": 667
           }
         }
       ],
@@ -35461,7 +35461,7 @@
         {
           "place": "goron-city-room-01bq-adult",
           "rule": {
-            "ref": 833
+            "ref": 832
           }
         },
         {
@@ -35640,7 +35640,7 @@
         {
           "place": "fire-temple-room-08-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -35954,7 +35954,7 @@
         {
           "place": "hyrule-field-room-01ch-adult",
           "rule": {
-            "ref": 744
+            "ref": 743
           }
         }
       ],
@@ -36463,7 +36463,7 @@
         {
           "place": "fire-temple-room-06-adult",
           "rule": {
-            "ref": 901
+            "ref": 900
           }
         }
       ],
@@ -36753,7 +36753,7 @@
           "rule": {
             "all": [
               {
-                "ref": 798
+                "ref": 799
               },
               {
                 "any": [
@@ -36778,7 +36778,7 @@
               {
                 "any": [
                   {
-                    "ref": 732
+                    "ref": 731
                   },
                   {
                     "ref": 507
@@ -36838,7 +36838,7 @@
         {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
-            "ref": 763
+            "ref": 762
           }
         }
       ],
@@ -37138,7 +37138,7 @@
         {
           "place": "bottom-of-the-well-room-03-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         }
       ],
@@ -37157,7 +37157,7 @@
         {
           "place": "inside-ganons-castle-room-11-adult",
           "rule": {
-            "ref": 415
+            "ref": 414
           }
         }
       ],
@@ -37344,7 +37344,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 902
+            "ref": 901
           }
         }
       ],
@@ -37772,7 +37772,7 @@
         {
           "place": "fire-temple-room-10-adult",
           "rule": {
-            "ref": 902
+            "ref": 901
           }
         }
       ],
@@ -42766,7 +42766,7 @@
         {
           "place": "dodongos-cavern-room-08-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         },
         {
@@ -43278,7 +43278,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 878
+            "ref": 879
           }
         }
       ],
@@ -43400,7 +43400,7 @@
         {
           "place": "spirit-temple-room-21-adult",
           "rule": {
-            "ref": 924
+            "ref": 925
           }
         }
       ],
@@ -43445,7 +43445,7 @@
         {
           "place": "spirit-temple-room-21-adult",
           "rule": {
-            "ref": 924
+            "ref": 925
           }
         }
       ],
@@ -43484,7 +43484,7 @@
         {
           "place": "spirit-temple-room-03-child",
           "rule": {
-            "ref": 743
+            "ref": 744
           }
         }
       ],
@@ -44582,7 +44582,7 @@
           "rule": {
             "any": [
               {
-                "ref": 542
+                "ref": 544
               },
               {
                 "all": [
@@ -44833,7 +44833,7 @@
         {
           "place": "inside-ganons-castle-room-17-adult",
           "rule": {
-            "ref": 419
+            "ref": 418
           }
         }
       ],
@@ -45004,7 +45004,7 @@
                 "ref": 290
               },
               {
-                "ref": 762
+                "ref": 764
               }
             ]
           }
@@ -45064,7 +45064,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 878
+            "ref": 879
           }
         }
       ],
@@ -45086,7 +45086,7 @@
         {
           "place": "jabu-jabu-room-12-child",
           "rule": {
-            "ref": 878
+            "ref": 879
           }
         }
       ],
@@ -45244,7 +45244,7 @@
         {
           "place": "hyrule-field-room-02cl-child",
           "rule": {
-            "ref": 743
+            "ref": 744
           }
         }
       ],
@@ -46904,7 +46904,7 @@
           "rule": {
             "any": [
               {
-                "ref": 743
+                "ref": 744
               },
               {
                 "ref": 239
@@ -46923,7 +46923,7 @@
         {
           "place": "spirit-temple-room-04-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         }
       ],
@@ -46940,7 +46940,7 @@
         {
           "place": "spirit-temple-room-06-adult",
           "rule": {
-            "ref": 732
+            "ref": 731
           }
         }
       ],
@@ -46951,13 +46951,13 @@
         {
           "place": "spirit-temple-room-06-child",
           "rule": {
-            "ref": 419
+            "ref": 418
           }
         },
         {
           "place": "spirit-temple-room-06-adult",
           "rule": {
-            "ref": 419
+            "ref": 418
           }
         }
       ],
@@ -46968,7 +46968,7 @@
         {
           "place": "spirit-temple-room-07-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         },
         {
@@ -47095,7 +47095,7 @@
                 "ref": 413
               },
               {
-                "ref": 419
+                "ref": 418
               }
             ]
           }
@@ -47108,7 +47108,7 @@
                 "ref": 423
               },
               {
-                "ref": 419
+                "ref": 418
               }
             ]
           }
@@ -47222,7 +47222,7 @@
         {
           "place": "spirit-temple-room-21-adult",
           "rule": {
-            "ref": 924
+            "ref": 925
           }
         }
       ],
@@ -47311,7 +47311,7 @@
                 "ref": 413
               },
               {
-                "ref": 743
+                "ref": 744
               }
             ]
           }
@@ -47413,7 +47413,7 @@
         {
           "place": "zora-domain-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         }
       ],
@@ -47827,7 +47827,7 @@
                 "ref": 521
               },
               {
-                "ref": 417
+                "ref": 416
               }
             ]
           }
@@ -48323,7 +48323,7 @@
         {
           "place": "bottom-of-the-well-room-03-child",
           "rule": {
-            "ref": 762
+            "ref": 764
           }
         }
       ],
@@ -48665,7 +48665,7 @@
         {
           "place": "fire-temple-room-05-adult",
           "rule": {
-            "ref": 900
+            "ref": 899
           }
         }
       ],
@@ -49017,7 +49017,7 @@
         {
           "place": "market-room-02i-child",
           "rule": {
-            "ref": 663
+            "ref": 667
           }
         }
       ],
@@ -49474,7 +49474,7 @@
             ]
           },
           {
-            "ref": 678
+            "ref": 679
           }
         ]
       },
@@ -49910,7 +49910,7 @@
     {
       "from": "death-mountain-crater-child",
       "rule": {
-        "ref": 830
+        "ref": 831
       },
       "to": "death-mountain-crater-room-02aa-child"
     },
@@ -49948,7 +49948,7 @@
     {
       "from": "death-mountain-crater-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "death-mountain-crater-room-02s-child"
     },
@@ -50616,7 +50616,7 @@
     {
       "from": "death-mountain-crater-room-02aa-child",
       "rule": {
-        "ref": 830
+        "ref": 831
       },
       "to": "death-mountain-crater-child"
     },
@@ -50849,7 +50849,7 @@
     {
       "from": "death-mountain-crater-room-02s-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "death-mountain-crater-child"
     },
@@ -51408,7 +51408,7 @@
           {
             "any": [
               {
-                "ref": 743
+                "ref": 744
               },
               {
                 "ref": 653
@@ -51607,7 +51607,7 @@
     {
       "from": "deku-tree-room-04-child",
       "rule": {
-        "ref": 798
+        "ref": 799
       },
       "to": "deku-tree-room-05-child"
     },
@@ -51865,7 +51865,7 @@
     {
       "from": "deku-tree-room-09-child",
       "rule": {
-        "ref": 743
+        "ref": 744
       },
       "to": "deku-tree-room-04-child"
     },
@@ -52080,7 +52080,7 @@
     {
       "from": "desert-colossus-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "desert-colossus-room-02am-child"
     },
@@ -52582,7 +52582,7 @@
     {
       "from": "desert-colossus-room-02am-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "desert-colossus-child"
     },
@@ -52987,14 +52987,14 @@
     {
       "from": "dodongos-cavern-room-02-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "dodongos-cavern-room-01-child"
     },
     {
       "from": "dodongos-cavern-room-02-child",
       "rule": {
-        "ref": 784
+        "ref": 783
       },
       "to": "dodongos-cavern-room-03-child"
     },
@@ -53038,7 +53038,7 @@
     {
       "from": "dodongos-cavern-room-03-child",
       "rule": {
-        "ref": 784
+        "ref": 783
       },
       "to": "dodongos-cavern-room-02-child"
     },
@@ -53770,7 +53770,7 @@
     {
       "from": "dodongos-cavern-room-14-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "dodongos-cavern-room-13-child"
     },
@@ -54696,7 +54696,7 @@
       "rule": {
         "all": [
           {
-            "ref": 732
+            "ref": 731
           },
           {
             "ref": 18
@@ -58247,7 +58247,7 @@
     {
       "from": "gerudo-valley-room-01-adult",
       "rule": {
-        "ref": 888
+        "ref": 889
       },
       "to": "gerudo-valley-room-01ah-adult"
     },
@@ -58431,7 +58431,7 @@
     {
       "from": "gerudo-valley-room-01ah-adult",
       "rule": {
-        "ref": 888
+        "ref": 889
       },
       "to": "gerudo-valley-room-01-adult"
     },
@@ -59188,7 +59188,7 @@
     {
       "from": "goron-city-room-01ae-adult",
       "rule": {
-        "ref": 666
+        "ref": 665
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59523,7 +59523,7 @@
     {
       "from": "goron-city-room-01aw-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59614,7 +59614,7 @@
     {
       "from": "goron-city-room-01bb-adult",
       "rule": {
-        "ref": 667
+        "ref": 666
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59779,7 +59779,7 @@
     {
       "from": "goron-city-room-01bj-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59803,7 +59803,7 @@
     {
       "from": "goron-city-room-01bl-adult",
       "rule": {
-        "ref": 664
+        "ref": 663
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -59913,7 +59913,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 666
+        "ref": 665
       },
       "to": "goron-city-room-01ae-adult"
     },
@@ -59948,7 +59948,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01aw-adult"
     },
@@ -59973,7 +59973,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 667
+        "ref": 666
       },
       "to": "goron-city-room-01bb-adult"
     },
@@ -59998,14 +59998,14 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01bj-adult"
     },
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 664
+        "ref": 663
       },
       "to": "goron-city-room-01bl-adult"
     },
@@ -60087,14 +60087,14 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 666
+        "ref": 665
       },
       "to": "goron-city-room-01k-adult"
     },
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 664
+        "ref": 663
       },
       "to": "goron-city-room-01m-adult"
     },
@@ -60119,7 +60119,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01p-adult"
     },
@@ -60133,7 +60133,7 @@
     {
       "from": "goron-city-room-01bq-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01v-adult"
     },
@@ -60356,7 +60356,7 @@
     {
       "from": "goron-city-room-01k-adult",
       "rule": {
-        "ref": 666
+        "ref": 665
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -60393,7 +60393,7 @@
     {
       "from": "goron-city-room-01m-adult",
       "rule": {
-        "ref": 664
+        "ref": 663
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -60479,7 +60479,7 @@
     {
       "from": "goron-city-room-01p-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -60640,7 +60640,7 @@
     {
       "from": "goron-city-room-01v-adult",
       "rule": {
-        "ref": 665
+        "ref": 664
       },
       "to": "goron-city-room-01bq-adult"
     },
@@ -61094,7 +61094,7 @@
     {
       "from": "goron-city-room-02ak-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02c-child"
     },
@@ -61194,7 +61194,7 @@
     {
       "from": "goron-city-room-02aq-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02d-child"
     },
@@ -61456,7 +61456,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02ak-child"
     },
@@ -61530,7 +61530,7 @@
     {
       "from": "goron-city-room-02c-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02m-child"
     },
@@ -61575,7 +61575,7 @@
     {
       "from": "goron-city-room-02d-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02aq-child"
     },
@@ -61706,7 +61706,7 @@
     {
       "from": "goron-city-room-02m-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "goron-city-room-02c-child"
     },
@@ -63244,7 +63244,7 @@
     {
       "from": "hyrule-castle-room-01d-child",
       "rule": {
-        "ref": 418
+        "ref": 417
       },
       "to": "hyrule-castle-room-01e-child"
     },
@@ -63619,7 +63619,7 @@
     {
       "from": "hyrule-field-adult",
       "rule": {
-        "ref": 679
+        "ref": 678
       },
       "to": "hyrule-field-room-01cs-adult"
     },
@@ -64023,14 +64023,14 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 799
+        "ref": 798
       },
       "to": "hyrule-field-room-02cr-child"
     },
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 898
+        "ref": 903
       },
       "to": "hyrule-field-room-02cs-child"
     },
@@ -64072,7 +64072,7 @@
     {
       "from": "hyrule-field-child",
       "rule": {
-        "ref": 898
+        "ref": 903
       },
       "to": "hyrule-field-room-02db-child"
     },
@@ -64735,7 +64735,7 @@
     {
       "from": "hyrule-field-room-01cs-adult",
       "rule": {
-        "ref": 679
+        "ref": 678
       },
       "to": "hyrule-field-adult"
     },
@@ -65670,7 +65670,7 @@
     {
       "from": "hyrule-field-room-02cr-child",
       "rule": {
-        "ref": 799
+        "ref": 798
       },
       "to": "hyrule-field-child"
     },
@@ -65682,7 +65682,7 @@
     {
       "from": "hyrule-field-room-02cs-child",
       "rule": {
-        "ref": 898
+        "ref": 903
       },
       "to": "hyrule-field-child"
     },
@@ -65856,7 +65856,7 @@
     {
       "from": "hyrule-field-room-02db-child",
       "rule": {
-        "ref": 898
+        "ref": 903
       },
       "to": "hyrule-field-child"
     },
@@ -66270,7 +66270,7 @@
     {
       "from": "ice-cavern-room-08-adult",
       "rule": {
-        "ref": 679
+        "ref": 678
       },
       "to": "ice-cavern-room-09-adult"
     },
@@ -69353,7 +69353,7 @@
     {
       "from": "lost-woods-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "lost-woods-room-02o-child"
     },
@@ -69468,7 +69468,7 @@
     {
       "from": "lost-woods-room-02l-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "lost-woods-child"
     },
@@ -74975,7 +74975,7 @@
     {
       "from": "zora-river-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "zora-river-room-02ad-child"
     },
@@ -75460,7 +75460,7 @@
     {
       "from": "zora-river-room-02ad-child",
       "rule": {
-        "ref": 764
+        "ref": 763
       },
       "to": "zora-river-child"
     },
@@ -75524,7 +75524,7 @@
     {
       "from": "zora-river-room-02ag-child",
       "rule": {
-        "ref": 829
+        "ref": 830
       },
       "to": "zora-river-room-02f-child"
     },
@@ -75591,7 +75591,7 @@
     {
       "from": "zora-river-room-02am-child",
       "rule": {
-        "ref": 829
+        "ref": 830
       },
       "to": "zora-river-room-02f-child"
     },
@@ -75715,7 +75715,7 @@
     {
       "from": "zora-river-room-02f-child",
       "rule": {
-        "ref": 829
+        "ref": 830
       },
       "to": "zora-river-room-02ag-child"
     },
@@ -75736,7 +75736,7 @@
     {
       "from": "zora-river-room-02f-child",
       "rule": {
-        "ref": 829
+        "ref": 830
       },
       "to": "zora-river-room-02am-child"
     },
@@ -81437,9 +81437,19 @@
       ]
     },
     {
+      "any": [
+        {
+          "ref": 33
+        },
+        {
+          "ref": 33
+        }
+      ]
+    },
+    {
       "all": [
         {
-          "setting": "magic-with-first-item"
+          "setting": "shuffle-magic-meter=off"
         },
         {
           "count": 1,
@@ -81453,16 +81463,6 @@
             "Light Arrows",
             "Nayru's Love"
           ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 33
-        },
-        {
-          "ref": 33
         }
       ]
     },
@@ -83222,26 +83222,6 @@
     {
       "any": [
         {
-          "count": 1,
-          "items": [
-            "Double Magic",
-            "Magic Meter"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Double Magic"
-          ]
-        },
-        {
-          "ref": 281
-        }
-      ]
-    },
-    {
-      "any": [
-        {
           "setting": "silver-rupees=vanilla"
         },
         {
@@ -83300,6 +83280,26 @@
         },
         {
           "ref": 303
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Double Magic",
+            "Magic Meter"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Double Magic"
+          ]
+        },
+        {
+          "ref": 282
         }
       ]
     },
@@ -84406,7 +84406,7 @@
           "setting": "met-zelda"
         },
         {
-          "ref": 418
+          "ref": 417
         }
       ]
     },
@@ -84433,25 +84433,12 @@
     {
       "all": [
         {
-          "ref": 414
+          "ref": 419
         },
         {
           "count": 1,
           "items": [
             "Din's Fire"
-          ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 414
-        },
-        {
-          "count": 1,
-          "items": [
-            "Lens of Truth"
           ]
         }
       ]
@@ -84485,6 +84472,19 @@
         },
         {
           "ref": 193
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 419
+        },
+        {
+          "count": 1,
+          "items": [
+            "Lens of Truth"
+          ]
         }
       ]
     },
@@ -84613,7 +84613,7 @@
           ]
         },
         {
-          "ref": 419
+          "ref": 418
         }
       ]
     },
@@ -84943,27 +84943,7 @@
           "setting": "trick-no-lens"
         },
         {
-          "ref": 508
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 414
-        },
-        {
-          "count": 1,
-          "items": [
-            "Big Quiver",
-            "Fairy Bow"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Fire Arrows"
-          ]
+          "ref": 510
         }
       ]
     },
@@ -84986,7 +84966,37 @@
     {
       "all": [
         {
-          "ref": 414
+          "ref": 88
+        },
+        {
+          "ref": 394
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 419
+        },
+        {
+          "count": 1,
+          "items": [
+            "Big Quiver",
+            "Fairy Bow"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Fire Arrows"
+          ]
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 419
         },
         {
           "count": 1,
@@ -85000,16 +85010,6 @@
           "items": [
             "Light Arrows"
           ]
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 88
-        },
-        {
-          "ref": 394
         }
       ]
     },
@@ -85523,7 +85523,7 @@
           ]
         },
         {
-          "ref": 416
+          "ref": 415
         }
       ]
     },
@@ -85543,7 +85543,7 @@
     {
       "all": [
         {
-          "ref": 414
+          "ref": 419
         },
         {
           "ref": 28
@@ -86621,92 +86621,92 @@
       ]
     },
     {
+      "any": [
+        {
+          "ref": 571
+        },
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Megaton Hammer"
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 571
+        },
+        {
+          "count": 1,
+          "items": [
+            "Megaton Hammer"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Megaton Hammer"
+          ]
+        },
+        {
+          "ref": 571
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "count": 1,
+          "items": [
+            "Megaton Hammer"
+          ]
+        },
+        {
+          "count": 1,
+          "items": [
+            "Golden Gauntlets",
+            "Silver Gauntlets"
+          ]
+        },
+        {
+          "ref": 571
+        }
+      ]
+    },
+    {
       "all": [
         {
           "ref": 541
         },
         {
           "ref": 170
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 571
-        },
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Megaton Hammer"
-          ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 571
-        },
-        {
-          "count": 1,
-          "items": [
-            "Megaton Hammer"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Megaton Hammer"
-          ]
-        },
-        {
-          "ref": 571
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "count": 1,
-          "items": [
-            "Megaton Hammer"
-          ]
-        },
-        {
-          "count": 1,
-          "items": [
-            "Golden Gauntlets",
-            "Silver Gauntlets"
-          ]
-        },
-        {
-          "ref": 571
         }
       ]
     },
@@ -86746,7 +86746,7 @@
     {
       "any": [
         {
-          "ref": 542
+          "ref": 544
         },
         {
           "count": 1,
@@ -86833,22 +86833,22 @@
       ]
     },
     {
-      "all": [
-        {
-          "ref": 232
-        },
-        {
-          "ref": 541
-        }
-      ]
-    },
-    {
       "any": [
         {
           "ref": 290
         },
         {
           "ref": 505
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 232
+        },
+        {
+          "ref": 541
         }
       ]
     },
@@ -87418,16 +87418,6 @@
       ]
     },
     {
-      "all": [
-        {
-          "ref": 657
-        },
-        {
-          "ref": 222
-        }
-      ]
-    },
-    {
       "any": [
         {
           "ref": 521
@@ -87440,7 +87430,17 @@
     {
       "all": [
         {
-          "ref": 509
+          "ref": 657
+        },
+        {
+          "ref": 222
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 508
         },
         {
           "ref": 499
@@ -87540,7 +87540,7 @@
           "ref": 538
         },
         {
-          "ref": 510
+          "ref": 509
         }
       ]
     },
@@ -87550,7 +87550,7 @@
           "ref": 507
         },
         {
-          "ref": 542
+          "ref": 544
         }
       ]
     },
@@ -87561,16 +87561,6 @@
         },
         {
           "ref": 537
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 507
-        },
-        {
-          "ref": 587
         }
       ]
     },
@@ -87604,6 +87594,16 @@
           "items": [
             "Longshot"
           ]
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 507
+        },
+        {
+          "ref": 587
         }
       ]
     },
@@ -87769,7 +87769,7 @@
     {
       "all": [
         {
-          "ref": 743
+          "ref": 744
         },
         {
           "count": 1,
@@ -87790,16 +87790,6 @@
       ]
     },
     {
-      "any": [
-        {
-          "ref": 143
-        },
-        {
-          "ref": 743
-        }
-      ]
-    },
-    {
       "all": [
         {
           "ref": 595
@@ -87816,6 +87806,16 @@
         },
         {
           "ref": 595
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 143
+        },
+        {
+          "ref": 744
         }
       ]
     },
@@ -87868,7 +87868,7 @@
           "ref": 541
         },
         {
-          "ref": 678
+          "ref": 679
         }
       ]
     },
@@ -87953,10 +87953,10 @@
           ]
         },
         {
-          "ref": 419
+          "ref": 418
         },
         {
-          "ref": 731
+          "ref": 732
         }
       ]
     },
@@ -87966,7 +87966,7 @@
           "ref": 83
         },
         {
-          "ref": 762
+          "ref": 764
         }
       ]
     },
@@ -88075,6 +88075,19 @@
           "ref": 595
         },
         {
+          "ref": 165
+        },
+        {
+          "ref": 677
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 595
+        },
+        {
           "ref": 239
         },
         {
@@ -88091,23 +88104,10 @@
     {
       "any": [
         {
-          "ref": 595
-        },
-        {
-          "ref": 165
-        },
-        {
-          "ref": 677
-        }
-      ]
-    },
-    {
-      "any": [
-        {
           "ref": 521
         },
         {
-          "ref": 743
+          "ref": 744
         }
       ]
     },
@@ -88118,16 +88118,6 @@
         },
         {
           "ref": 778
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 571
-        },
-        {
-          "ref": 741
         }
       ]
     },
@@ -88147,6 +88137,16 @@
         },
         {
           "ref": 582
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 571
+        },
+        {
+          "ref": 741
         }
       ]
     },
@@ -88185,7 +88185,7 @@
           "ref": 11
         },
         {
-          "ref": 419
+          "ref": 418
         },
         {
           "ref": 745
@@ -88266,20 +88266,7 @@
           "ref": 760
         },
         {
-          "ref": 543
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 521
-        },
-        {
-          "ref": 743
-        },
-        {
-          "ref": 143
+          "ref": 542
         }
       ]
     },
@@ -88290,6 +88277,19 @@
         },
         {
           "ref": 789
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 521
+        },
+        {
+          "ref": 744
+        },
+        {
+          "ref": 143
         }
       ]
     },
@@ -88654,7 +88654,7 @@
     {
       "all": [
         {
-          "ref": 788
+          "ref": 787
         },
         {
           "ref": 497
@@ -88773,26 +88773,6 @@
       ]
     },
     {
-      "any": [
-        {
-          "ref": 789
-        },
-        {
-          "ref": 595
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 595
-        },
-        {
-          "ref": 789
-        }
-      ]
-    },
-    {
       "all": [
         {
           "ref": 315
@@ -88803,12 +88783,22 @@
       ]
     },
     {
-      "all": [
+      "any": [
         {
-          "ref": 571
+          "ref": 789
         },
         {
-          "ref": 795
+          "ref": 595
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 595
+        },
+        {
+          "ref": 789
         }
       ]
     },
@@ -88819,6 +88809,16 @@
         },
         {
           "ref": 753
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 571
+        },
+        {
+          "ref": 795
         }
       ]
     },
@@ -88904,7 +88904,7 @@
           "ref": 16
         },
         {
-          "ref": 743
+          "ref": 744
         },
         {
           "count": 1,
@@ -88947,7 +88947,7 @@
     {
       "all": [
         {
-          "ref": 510
+          "ref": 509
         },
         {
           "ref": 499
@@ -88989,10 +88989,10 @@
     {
       "any": [
         {
-          "ref": 763
+          "ref": 762
         },
         {
-          "ref": 763
+          "ref": 762
         }
       ]
     },
@@ -89002,7 +89002,7 @@
           "ref": 541
         },
         {
-          "ref": 788
+          "ref": 787
         },
         {
           "ref": 497
@@ -89486,20 +89486,20 @@
     {
       "all": [
         {
-          "ref": 821
+          "ref": 573
         },
         {
-          "ref": 714
+          "ref": 835
         }
       ]
     },
     {
       "all": [
         {
-          "ref": 573
+          "ref": 821
         },
         {
-          "ref": 835
+          "ref": 714
         }
       ]
     },
@@ -89558,7 +89558,7 @@
           "ref": 852
         },
         {
-          "ref": 417
+          "ref": 416
         }
       ]
     },
@@ -89596,22 +89596,22 @@
       ]
     },
     {
-      "any": [
-        {
-          "ref": 778
-        },
-        {
-          "ref": 790
-        }
-      ]
-    },
-    {
       "all": [
         {
           "ref": 500
         },
         {
           "ref": 856
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 778
+        },
+        {
+          "ref": 790
         }
       ]
     },
@@ -89701,16 +89701,6 @@
         },
         {
           "ref": 860
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 789
-        },
-        {
-          "ref": 799
         }
       ]
     },
@@ -89815,6 +89805,16 @@
           "ref": 789
         },
         {
+          "ref": 798
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 789
+        },
+        {
           "ref": 800
         }
       ]
@@ -89848,7 +89848,7 @@
           ]
         },
         {
-          "ref": 903
+          "ref": 902
         }
       ]
     },
@@ -89861,7 +89861,7 @@
           ]
         },
         {
-          "ref": 901
+          "ref": 900
         }
       ]
     },
@@ -89891,7 +89891,7 @@
           "ref": 266
         },
         {
-          "ref": 900
+          "ref": 899
         }
       ]
     },
@@ -89902,6 +89902,19 @@
         },
         {
           "ref": 805
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "ref": 608
+        },
+        {
+          "ref": 861
+        },
+        {
+          "ref": 412
         }
       ]
     },
@@ -89918,19 +89931,6 @@
         },
         {
           "ref": 583
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 608
-        },
-        {
-          "ref": 861
-        },
-        {
-          "ref": 412
         }
       ]
     },
@@ -89999,13 +89999,13 @@
     {
       "all": [
         {
-          "ref": 743
+          "ref": 744
         },
         {
-          "ref": 743
+          "ref": 744
         },
         {
-          "ref": 743
+          "ref": 744
         },
         {
           "ref": 671
@@ -90038,7 +90038,7 @@
     {
       "all": [
         {
-          "ref": 787
+          "ref": 788
         },
         {
           "ref": 858
@@ -90048,7 +90048,17 @@
     {
       "any": [
         {
-          "ref": 913
+          "ref": 825
+        },
+        {
+          "ref": 825
+        }
+      ]
+    },
+    {
+      "any": [
+        {
+          "ref": 914
         },
         {
           "ref": 521
@@ -90058,16 +90068,6 @@
           "items": [
             "Mirror Shield"
           ]
-        }
-      ]
-    },
-    {
-      "any": [
-        {
-          "ref": 825
-        },
-        {
-          "ref": 825
         }
       ]
     },
@@ -90171,7 +90171,7 @@
     {
       "all": [
         {
-          "ref": 902
+          "ref": 901
         },
         {
           "ref": 777
@@ -90370,7 +90370,7 @@
     {
       "all": [
         {
-          "ref": 788
+          "ref": 787
         },
         {
           "ref": 704
@@ -90449,7 +90449,7 @@
           ]
         },
         {
-          "ref": 419
+          "ref": 418
         },
         {
           "count": 1,
@@ -90458,7 +90458,7 @@
           ]
         },
         {
-          "ref": 544
+          "ref": 545
         }
       ]
     },
@@ -90478,7 +90478,7 @@
           "ref": 933
         },
         {
-          "ref": 903
+          "ref": 902
         }
       ]
     },
@@ -90520,7 +90520,7 @@
           "ref": 825
         },
         {
-          "ref": 783
+          "ref": 784
         },
         {
           "ref": 825
@@ -90539,7 +90539,7 @@
           "ref": 947
         },
         {
-          "ref": 544
+          "ref": 545
         },
         {
           "count": 1,
@@ -90630,10 +90630,10 @@
           "ref": 860
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
           "ref": 805
@@ -90662,10 +90662,10 @@
           "ref": 689
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
           "ref": 805
@@ -90723,10 +90723,10 @@
           "ref": 805
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
-          "ref": 913
+          "ref": 914
         },
         {
           "ref": 805
