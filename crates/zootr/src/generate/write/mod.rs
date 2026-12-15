@@ -157,7 +157,9 @@ fn opening(
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
     flags.extend(goron_door::flags(all));
     goron_door::talk(romfs, &mut rewrites)?;
-    crate::ganon_refill::write(romfs, &mut rewrites)?;
+    if skips.ganon() {
+        crate::ganon_refill::write(romfs, &mut rewrites)?;
+    }
     if new_game.quiet_navi {
         navi::quiet(romfs, &mut rewrites)?;
     }
@@ -657,6 +659,10 @@ mod tests {
         let name = crate::known::flow::DEFEAT_GANON;
         let f = crate::flows::parse(name, &rewrites[&crate::flows::rel(name)]).unwrap();
         assert!(every_case_refills(&vanilla(&romfs), &f));
+        // With his entrance played, the skipped case is the game's own.
+        let (played, _) = flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
+        let f = crate::flows::parse(name, &played[&crate::flows::rel(name)]).unwrap();
+        assert!(!every_case_refills(&vanilla(&romfs), &f));
     }
 
     #[test]

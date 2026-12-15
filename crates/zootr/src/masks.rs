@@ -1,8 +1,9 @@
-//! Masks Link keeps, as Ship of Harkinian's randomizer has them: the
-//! Happy Mask Shop lends a mask without taking back the one Link holds,
-//! and a buyer pays for a mask without taking it. The pouch and the
-//! Equipment page's mask slot already hold all eight. With
-//! `shuffle-masks` the eight join the pool and the keeper lends none.
+//! Masks of Link's own, as Ship of Harkinian's randomizer has them: with
+//! `shuffle-masks` the eight join the pool, the keeper of the Happy Mask
+//! Shop lends none, and a buyer pays for a mask without taking it. The
+//! pouch and the Equipment page's mask slot already hold all eight. A mask
+//! Link starts with is his too: the shop lends one without taking it back.
+//! With neither, the shop lends and takes back as the game does.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Romfs};
@@ -32,14 +33,23 @@ pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
 
 /// What the mask shop and the buyers run, for `new_game`.
 pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
-    keep(romfs, rewrites)?;
-    if new_game.on.contains(SHUFFLE_MASKS) {
+    let shuffled = new_game.on.contains(SHUFFLE_MASKS);
+    if shuffled || starts_with_one(new_game) {
+        keep(romfs, rewrites)?;
+    }
+    if shuffled {
         close_shop(romfs, rewrites)?;
     }
     Ok(())
 }
 
-/// What a borrow and a sale run, every seed.
+/// Whether Link starts with a mask, which logic counts as held for good.
+fn starts_with_one(new_game: &NewGame) -> bool {
+    let owned = new_game.start.owned();
+    ALL.iter().any(|m| owned.contains(&m.get()))
+}
+
+/// A borrow and a sale that leave Link's masks with him.
 fn keep(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, flow::DISPLAY_SHOP, |shop| {
         skip_action(shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK)?;
@@ -163,18 +173,22 @@ mod tests {
     /// The shop, the buyers' common flow and the keeper, as a seed with
     /// `on` writes them.
     fn written(on: &[&str]) -> Option<[Flowchart; 3]> {
-        let romfs = crate::game::dev_dump()?;
         let mut new_game = NewGame::default();
         new_game.on.extend(on.iter().map(|s| s.to_string()));
+        read(&new_game)
+    }
+
+    fn read(new_game: &NewGame) -> Option<[Flowchart; 3]> {
+        let romfs = crate::game::dev_dump()?;
         let mut rewrites = Rewrites::default();
-        write(&romfs, &new_game, &mut rewrites).unwrap();
+        write(&romfs, new_game, &mut rewrites).unwrap();
         let read = |name| flows::current(&romfs, &rewrites, name).unwrap();
         let keeper = read(actor::NPC_HYLIA_023_SHOP_CHILD);
         Some([read(flow::DISPLAY_SHOP), read(flow::NPC_COMMON), keeper])
     }
 
     fn kept() -> Option<(Flowchart, Flowchart)> {
-        let [shop, common, _] = written(&[])?;
+        let [shop, common, _] = written(&[SHUFFLE_MASKS])?;
         Some((shop, common))
     }
 
@@ -192,6 +206,25 @@ mod tests {
         };
         assert!(opens_shop(&open));
         assert!(!opens_shop(&closed));
+    }
+
+    #[test]
+    fn the_shop_is_the_games_own_until_a_mask_is_links() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut rewrites = Rewrites::default();
+        write(&romfs, &NewGame::default(), &mut rewrites).unwrap();
+        assert!(rewrites.is_empty());
+
+        // A starting mask stays his while the shop lends the rest.
+        let new_game = NewGame {
+            start: crate::starting::Start::of(&["skull-mask"]),
+            ..NewGame::default()
+        };
+        let [shop, _, keeper] = read(&new_game).unwrap();
+        assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+        assert!(opens_shop(&keeper));
     }
 
     #[test]

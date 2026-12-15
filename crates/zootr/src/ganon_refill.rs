@@ -3,8 +3,8 @@
 //! skipped" switch after the scene sends a skip straight to the fight
 //! (#709). A cutscene skip steps over the scene, and the switch then reads
 //! whichever scene was skipped last, so Link fought him on what he came in
-//! with. Every seed copies the refill into the skipped case, so he starts
-//! the fight full however the scene went.
+//! with. A seed that skips Ganon's Castle's scenes copies the refill into
+//! the skipped case, so he starts the fight full.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs};
