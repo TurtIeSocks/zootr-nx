@@ -423,6 +423,12 @@ pub(super) fn settled(
 }
 
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> {
+    // Read before the roll: a random age is a randomizer's, child or adult.
+    let clock = match settings::randomized(settings) {
+        true => crate::presets::clock(),
+        false => Vec::new(),
+    };
+    let defaults = [clock, extras.defaults.clone()].concat();
     let (settings, random_age) = settings::roll_age(settings, seed);
     let mut new_game = NewGame {
         seed,
@@ -443,7 +449,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         overlays: extras.overlays.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
-        ..NewGame::from_settings(&settings, &extras.defaults)?
+        ..NewGame::from_settings(&settings, &defaults)?
     };
     new_game.fields.extend(extras.fields.iter().cloned());
     new_game.give.extend(extras.give.iter().cloned());
@@ -697,6 +703,46 @@ mod tests {
         };
         let game = new_game(&settings, &extras, 0).unwrap();
         assert_eq!(game.spawn.as_deref(), Some("FakeMap_Child/FakeSpot"));
+    }
+
+    /// The clock waits for the field and for Impa, as in the game, until a
+    /// setting makes the seed a randomizer.
+    #[test]
+    fn the_clock_runs_from_the_start_only_in_a_randomizer() {
+        let runs = |settings: &Settings, seed: u64| {
+            let game = new_game(settings, &Extras::default(), seed).unwrap();
+            let held: Vec<bool> = (crate::presets::clock().iter())
+                .map(|edit| game.defaults.contains(edit))
+                .collect();
+            assert_eq!(held[0], held[1], "both gates or neither");
+            held[0]
+        };
+        let of = |id: &str, value: serde_json::Value| Settings::from([(id.into(), value)]);
+        let favorite = |id: &str| settings::favorites::find(id, &[]).unwrap();
+        assert!(!runs(&Settings::new(), 0));
+        assert!(!runs(&favorite("vanilla-plus"), 0));
+        assert!(runs(&favorite("randomizer"), 0));
+        assert!(runs(&of("open-forest", true.into()), 0));
+        assert!(runs(&of(settings::CHESTS, true.into()), 0));
+        assert!(!runs(&of(settings::CHESTS, false.into()), 0));
+        assert!(!runs(&of("both-ages-bow", true.into()), 0));
+        // Greyed out, a setting changes nothing, and neither does one that
+        // needs it.
+        let mut shops = of("shop-prices", "fixed".into());
+        shops.insert("shop-price-fixed".into(), 5.into());
+        assert!(!runs(&shops, 0));
+        shops.insert(settings::SHOPS.into(), true.into());
+        assert!(runs(&shops, 0));
+        let mut plant = of(settings::PLANT_BEANS, true.into());
+        assert!(!runs(&plant, 0));
+        plant.insert(
+            crate::starting::SETTING.into(),
+            serde_json::json!({ "magic-beans": 1 }),
+        );
+        assert!(runs(&plant, 0));
+        // Whichever age it rolls.
+        let random = of(settings::STARTING_AGE, "random".into());
+        assert!((0..8).all(|seed| runs(&random, seed)));
     }
 
     /// Seeds whose first ten layouts logic couldn't beat.

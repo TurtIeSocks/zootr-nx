@@ -87,6 +87,21 @@ pub(crate) fn navi(early: bool) -> Vec<String> {
         .collect()
 }
 
+/// The world clock running from the start, as a randomizer's does
+/// ([`crate::settings::randomized`]). Two gates, both read by hash rather
+/// than named in the data. The field's first arrival starts the clock; the
+/// game's own update (`main+0x3cdf70`) then holds the day at 15:00 until
+/// Impa's field escort has played.
+pub(crate) fn clock() -> Vec<String> {
+    all(
+        [
+            flag::HYRULE_FIELD_ARRIVE_ENTRANCE,
+            flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020,
+        ],
+        "true",
+    )
+}
+
 /// The guide pop-ups a menu page opens the first time it fills, all off.
 fn page_guides() -> Vec<String> {
     let pages = [
@@ -284,10 +299,7 @@ fn deku_tree_clear() -> Vec<String> {
         .collect()
 }
 
-/// Clock Runs: the preset that starts the world clock.
-pub const CLOCK: &str = "clock";
-
-pub const PRESETS: [Preset; 10] = [
+pub const PRESETS: [Preset; 9] = [
     Preset {
         name: OPEN_FOREST,
         label: "Open Forest",
@@ -411,29 +423,6 @@ pub const PRESETS: [Preset; 10] = [
                 "true",
             ));
             edits
-        },
-        give: &[],
-        progress: &[],
-        fields: Vec::new,
-    },
-    Preset {
-        name: CLOCK,
-        label: "Clock Runs",
-        what: "Time passes from the start, as it does once Link first walks into Hyrule Field. Off, the clock waits for the field, even in a seed that starts past it",
-        place: place::COMFORT,
-        // Two gates, both read by hash rather than named in the data. The
-        // field's first arrival starts the clock; the game's own update
-        // (`main+0x3cdf70`) then holds the day at 15:00 until Impa's field
-        // escort has played, so without the second the clock runs for a
-        // while and parks at 15:00. See `docs/research/world-clock.md`.
-        edits: || {
-            all(
-                [
-                    flag::HYRULE_FIELD_ARRIVE_ENTRANCE,
-                    flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020,
-                ],
-                "true",
-            )
         },
         give: &[],
         progress: &[],
@@ -636,18 +625,6 @@ mod tests {
         assert_eq!(holding(&on, heart), Some("No Pickup Texts"));
         assert_eq!(holding(&BTreeSet::new(), heart), None);
         assert_eq!(holding(&on, "Item_FakeSword"), None);
-    }
-
-    #[test]
-    fn the_clock_preset_marks_the_field_reached_and_lifts_the_day_cap() {
-        let edits = expand(&["clock".into()], &[]).unwrap();
-        assert_eq!(
-            edits,
-            [
-                format!("{}=true", flag::HYRULE_FIELD_ARRIVE_ENTRANCE),
-                format!("{}=true", flag::HAVE_PLAYED_EVENT_DM_HRL_FIELD_0020),
-            ]
-        );
     }
 
     #[test]

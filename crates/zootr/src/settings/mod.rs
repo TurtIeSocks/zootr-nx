@@ -470,18 +470,45 @@ fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
     }
 }
 
-/// Settings the CLI takes but the app leaves out. Clock Runs waits for
-/// logic behind it: nothing in the rules reads what it edits, so the app
-/// can't say what turning it on does to a seed. It stays on in the
-/// Randomizer favorite and the Archipelago world meanwhile.
-const HIDDEN: [&str; 1] = [presets::CLOCK];
+/// Whether `settings` make a randomizer, not a Vanilla+ game: any setting
+/// of the Logic & Access or Shuffles panels off its default, the Both Ages
+/// items aside, and one the app greys out ([`waits`]). What every
+/// randomizer wants hangs on it instead of a setting of its own: the world
+/// clock ([`presets::clock`]).
+pub(crate) fn randomized(settings: &Settings) -> bool {
+    let schema = schema();
+    let settings = &with_picks(&schema, settings);
+    (schema.iter())
+        .filter(|d| [group::LOGIC, group::SHUFFLES].contains(&d.group))
+        .filter(|d| d.section != place::BOTH_AGES.section)
+        .filter(|d| (settings.get(&d.id)).is_some_and(|v| *v != d.kind.default_value()))
+        .any(|d| !waits(&schema, settings, d))
+}
 
-/// The settings the app shows.
-pub fn shown() -> Vec<SettingDef> {
-    schema()
-        .into_iter()
-        .filter(|d| !HIDDEN.contains(&d.id.as_str()))
-        .collect()
+/// Whether `def` does nothing yet, none of what it requires being so: the
+/// app greys it out by the same rule (`unmet`, `app/src/lib/settings.ts`).
+/// A setting that itself waits meets nothing, so a price waits on its mode
+/// and on the seller that mode needs.
+fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef) -> bool {
+    let met = |r: &Requires| {
+        let Some(needed) = schema.iter().find(|d| d.id == r.id) else {
+            return true;
+        };
+        if waits(schema, settings, needed) {
+            return false;
+        }
+        let default = needed.kind.default_value();
+        let pick = settings.get(r.id).unwrap_or(&default).as_str();
+        match (r.holds, r.not, r.is) {
+            (Some(word), ..) => {
+                starting::Start::from_settings(settings).is_ok_and(|s| s.holds(word))
+            }
+            (_, Some(not), _) => pick != Some(not),
+            (.., Some(is)) => pick == Some(is),
+            _ => is_on(schema, settings, r.id),
+        }
+    };
+    !def.requires.is_empty() && !def.requires.iter().any(met)
 }
 
 /// The items a setting's value starts Link with by its own path, not the

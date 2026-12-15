@@ -161,7 +161,6 @@ scrub-price-weight-giant = 1
 scrub-prices-affordable = true
 enemies = "none"
 menus = true
-clock = true
 no-tutorials = true
 no-pickup-texts = true
 hints = "always"

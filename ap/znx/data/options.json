@@ -1491,13 +1491,6 @@
   },
   {
     "default": false,
-    "description": "Time passes from the start, as it does once Link first walks into Hyrule Field. Off, the clock waits for the field, even in a seed that starts past it",
-    "id": "clock",
-    "kind": "toggle",
-    "label": "Clock Runs"
-  },
-  {
-    "default": false,
     "description": "Every guide screen counts as already shown, so none pops up the first time, such as the Echo Gem's in the House of Skulltula. The Great Fairy's guide still shows",
     "id": "no-tutorials",
     "kind": "toggle",
