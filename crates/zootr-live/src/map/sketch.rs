@@ -293,28 +293,43 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
     let none = HashMap::new();
     let checks = pins::posed(romfs, &none, &pins::every_check(romfs)?)?;
     let stones = pins::stones(romfs, &none)?;
-    let held: Vec<(&str, [f32; 3])> = (checks.iter())
-        .filter_map(|p| Some((p.room.as_deref()?, p.at)))
-        .chain(
-            stones
-                .iter()
-                .filter_map(|s| Some((s.room.as_deref()?, s.at))),
-        )
+    let held: Vec<room_plans::Held> = (checks.iter())
+        .filter_map(|p| {
+            let room = p.room.as_deref()?;
+            Some(room_plans::Held {
+                room,
+                at: p.at,
+                check: Some(p.hash),
+            })
+        })
+        .chain(stones.iter().filter_map(|s| {
+            let room = s.room.as_deref()?;
+            Some(room_plans::Held {
+                room,
+                at: s.at,
+                check: None,
+            })
+        }))
         .collect();
     let book = crate::rules::Book::load()?;
     let region = |hash: u64| book.check(hash).and_then(|c| c.region.clone());
+    let rooms = room_plans::rooms(&areas, &regions, &held)?;
+    let mut named: Vec<room_plans::Named> = (rooms.iter())
+        .filter_map(|room| {
+            let host = room_plans::host(&areas, &regions, &room.map, room.door)?;
+            let label = room_plans::label(room, host, crate::check_names::of, region);
+            Some(room_plans::Named { room, host, label })
+        })
+        .collect();
+    room_plans::distinct(&mut named);
     let mut plans: HashMap<String, Arc<Plan>> = HashMap::new();
     let mut out = Vec::new();
-    for room in room_plans::rooms(&areas, &regions, &held)? {
-        let Some(host) = room_plans::host(&areas, &regions, &room.map, room.door) else {
-            continue;
-        };
+    for room_plans::Named { room, host, label } in named {
         if !plans.contains_key(&room.map) {
             let read = Arc::new(plan(romfs, game, &room.map)?);
             plans.insert(room.map.clone(), read);
         }
-        let label = room_plans::label(&room, host, region);
-        out.extend(Sketch::room(&plans[&room.map], &room, host, label));
+        out.extend(Sketch::room(&plans[&room.map], room, host, label));
     }
     Ok(out)
 }
@@ -437,7 +452,11 @@ mod tests {
 
     #[test]
     fn a_room_s_picture_has_a_plain_name_a_url_keeps() {
-        for id in ["FakeHill_Child#c", "FakeHill_Adult#past-12", "FakeTown#past-1"] {
+        for id in [
+            "FakeHill_Child#c",
+            "FakeHill_Adult#past-12",
+            "FakeTown#past-1",
+        ] {
             let name = room_picture(id);
             // The app serves only these (`Baked::read`), and a `#` would
             // end the URL's path.
