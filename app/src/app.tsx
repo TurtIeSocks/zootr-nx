@@ -10,6 +10,7 @@ import { timeCommands } from "@/lib/timing";
 import { useTrail } from "@/lib/trail";
 import { cn } from "@/lib/utils";
 import { Checks } from "@/routes/checks";
+import { DevMap } from "@/routes/dev-map";
 import { Items } from "@/routes/items";
 import { Live } from "@/routes/live";
 import { MapTab } from "@/routes/map-tab";
@@ -42,6 +43,7 @@ const VIEWS: Record<Tab | "Settings", () => React.JSX.Element> = {
   Timeline,
   Live,
   Spoiler,
+  DevMap,
   Settings: SettingsRoute,
 };
 
@@ -53,6 +55,7 @@ const FILLS: (Tab | "Settings")[] = [
   "Timeline",
   "Live",
   "Spoiler",
+  "DevMap",
 ];
 
 /** Whether the view showing fills the window, as a Settings pane may. */

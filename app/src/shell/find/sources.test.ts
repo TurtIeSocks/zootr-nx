@@ -118,6 +118,13 @@ test("pages are those of the sidebar for the run's state", () => {
     "Logs",
   ]);
   expect(titles("outside", true)).not.toContain("Test Setup");
+  expect(titles("outside")).not.toContain("Dev map");
+  expect(titles("outside", true)).toContain("Dev map");
+  expect(titles("started", true)).not.toContain("Dev map");
+  expect(
+    pages(["Shuffles"], true, "outside").find((h) => h.title === "Dev map")
+      ?.trail,
+  ).toEqual(["Developer"]);
   expect(titles("unstarted")).toEqual(
     expect.arrayContaining(["Play", "Shuffles", "Plando", "Colors", "Logs"]),
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { crumbs, ownPane, SIDEBAR } from "@/lib/nav";
+import { crumbs, type Entry, ownPane, SIDEBAR, shows } from "@/lib/nav";
 
 test("a page in a run starts with Playthroughs and the run's name", () => {
   expect(crumbs("Map", "x", "Ganon's Gauntlet")).toEqual([
@@ -41,4 +41,27 @@ test("the pages that are gone have no place in the sidebar or Play", () => {
     ),
   );
   expect(sections).not.toContain("test");
+});
+
+test("the Dev map is a tab only while Developer Tools are on", () => {
+  const dev: Entry = { tab: "DevMap", dev: true };
+  expect(shows(dev, false)).toBe(false);
+  expect(shows(dev, true)).toBe(true);
+  expect(shows({ tab: "Map" }, false)).toBe(true);
+  expect(shows({ section: "logs" }, false)).toBe(true);
+  expect(shows("groups", false)).toBe(true);
+  // It follows the Defaults, so whatever run is open leaves no mark on it.
+  expect(crumbs("DevMap", "x")).toEqual(["Developer", "Dev map"]);
+  expect(crumbs("DevMap", "x", "Ganon's Gauntlet")).toEqual([
+    "Developer",
+    "Dev map",
+  ]);
+  // Outside a run it sits in its own block after the Defaults, before App;
+  // a run's tracker doesn't list it.
+  const titles = SIDEBAR.outside.map((b) => b.title);
+  expect(titles.indexOf("Developer")).toBe(titles.indexOf("Defaults") + 1);
+  expect(titles.indexOf("App")).toBe(titles.indexOf("Developer") + 1);
+  expect(SIDEBAR.outside.flatMap((b) => b.entries)).toContainEqual(dev);
+  for (const mode of ["unstarted", "ready", "ap-unstarted", "started"] as const)
+    expect(SIDEBAR[mode].flatMap((b) => b.entries)).not.toContainEqual(dev);
 });

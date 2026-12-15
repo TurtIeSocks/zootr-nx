@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { Mode } from "@/lib/nav";
 import { landing, modeOf } from "@/shell/mode";
+import { useDevTools } from "@/stores/config";
 import { type Route, useRoute } from "@/stores/route";
 import { rowIn, useRuns } from "@/stores/runs";
 
@@ -13,8 +14,10 @@ export function useLanding(): Route {
   const section = useRoute((s) => s.section);
   const run = useRoute((s) => s.run);
 
+  const devTools = useDevTools();
+
   const landed = (s: { rows: Parameters<typeof rowIn>[0]; loaded: boolean }) =>
-    landing({ tab, section, run }, rowIn(s.rows, run), s.loaded);
+    landing({ tab, section, run }, rowIn(s.rows, run), s.loaded, devTools);
 
   const toTab = useRuns((s) => landed(s)?.tab);
   const toRun = useRuns((s) => landed(s)?.run);

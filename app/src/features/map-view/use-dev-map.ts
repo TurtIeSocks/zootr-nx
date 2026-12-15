@@ -8,6 +8,7 @@ import {
 } from "@/bindings";
 import { useDevLogic } from "@/features/map-view/dev-logic";
 import { drawMap, withError } from "@/features/map-view/dev-view";
+import { useStepped } from "@/features/map-view/use-stepped";
 import { call } from "@/lib/api";
 import { useMapDev } from "@/lib/map/dev-mode";
 import { useRequestState } from "@/lib/request";
@@ -27,14 +28,16 @@ const loadParts = (version: number | null): Promise<MapPart[] | null> =>
 const loadShortcuts = (on: boolean): Promise<MapShortcut[] | null> =>
   on ? call(commands.devShortcuts()) : Promise.resolve(null);
 
-/** The map, rows and doors to draw: the seed's, or in dev mode every
+/** The map, rows and doors to draw: the seed's (the bench's at its step
+ * on the Dev map), or in dev mode every
  * pinnable check's, the seed's doors seen through, with the logic their
  * pins and cards show. Until every check is in, or if it can't be read,
  * dev mode draws the seed's and says why, as it does a warp that failed
  * or logic it couldn't read. */
 export function useDevMap(state: MapState) {
-  const rows = useChecks((s) => s.rows);
   const doors = useChecks((s) => s.doors);
+
+  const rows = useStepped();
 
   const on = useMapDev();
 

@@ -64,10 +64,12 @@ const STATUS_LABELS: Record<
 };
 
 /** The status's name: "Available", "Needs 2", "Done", or none for
- * unknown. A Needs counts items and events not done yet together. */
+ * unknown. A Needs counts items and events not done yet together. One that
+ * lists none is a check the bench's playthrough never reaches. */
 export function statusLabel(status: CheckStatus) {
   if (typeof status === "string") return STATUS_LABELS[status];
-  return `Needs ${status.needs.items.length}`;
+  const { length } = status.needs.items;
+  return length === 0 ? "Never reached" : `Needs ${length}`;
 }
 
 /** In logic now: Link can get it with what he holds. */

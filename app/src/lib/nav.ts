@@ -3,6 +3,7 @@ import {
   Backpack,
   Clock,
   FileText,
+  FlaskConical,
   Gamepad2,
   LayoutGrid,
   Lightbulb,
@@ -34,10 +35,12 @@ export type Tab =
   | "Items"
   | "Timeline"
   | "Live"
-  | "Spoiler";
+  | "Spoiler"
+  | "DevMap";
 
 /** A tab's name where it isn't its id. */
 const TAB_LABELS: Partial<Record<Tab, string>> = {
+  DevMap: "Dev map",
   Save: "Save Editor",
   Spoiler: "Spoiler Log",
 };
@@ -61,10 +64,22 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Spoiler", ScrollText],
 ];
 
+/** The tabs only Developer Tools show, in the sidebar's Developer block. */
+const DEV_TAB_LIST: [Tab, LucideIcon][] = [["DevMap", FlaskConical]];
+
+/** The tabs only Developer Tools show. */
+const DEV_TABS: ReadonlySet<Tab | "Settings"> = new Set(
+  DEV_TAB_LIST.map(([tab]) => tab),
+);
+
+/** Whether `tab` waits for Developer Tools. */
+export const isDevTab = (tab: Tab | "Settings") => DEV_TABS.has(tab);
+
 /** Each tab's icon. */
 export const TAB_ICONS: Record<Tab, LucideIcon> = Object.fromEntries([
   ...TOP_TABS,
   ...RUN_TABS,
+  ...DEV_TAB_LIST,
 ]) as Record<Tab, LucideIcon>;
 
 /** A schema group name, or one of the app's own panes. */
@@ -116,10 +131,15 @@ export type Mode =
 /** One sidebar item: a tab (the Playthroughs page is Play outside a run),
  * an own pane, every schema group, or a hairline between two runs of items. */
 export type Entry =
-  | { tab: Tab; label?: string; icon?: LucideIcon }
+  | { tab: Tab; label?: string; icon?: LucideIcon; dev?: true }
   | { section: Section }
   | "groups"
   | "hairline";
+
+/** Whether the sidebar and Find list `entry`: a tab for Developer Tools
+ * only waits for them. */
+export const shows = (entry: Entry, devTools: boolean) =>
+  devTools || typeof entry !== "object" || !("tab" in entry) || !entry.dev;
 
 /** A titled run of sidebar items. A global one is marked with a globe. */
 export interface Block {
@@ -149,6 +169,10 @@ export const SIDEBAR: Record<Mode, Block[]> = {
       title: "Defaults",
       global: true,
       entries: [...RANDOMIZER, "hairline", ...COSMETICS],
+    },
+    {
+      title: "Developer",
+      entries: DEV_TAB_LIST.map(([tab]) => ({ tab, dev: true as const })),
     },
     { title: "App", entries: own("settings", "targets", "logs") },
   ],
@@ -188,12 +212,14 @@ export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
 
 /** Where a page sits, for the topbar: the run's name inside one, else
  * Defaults for the draft's pages and App for the app's own. Outside a run,
- * Play is the Playthroughs page. */
+ * Play is the Playthroughs page. A tab for Developer Tools has no run: it
+ * follows the Defaults. */
 export function crumbs(
   tab: Tab | "Settings",
   section: Section,
   run: string | null = null,
 ): string[] {
+  if (isDevTab(tab)) return ["Developer", tabLabel(tab as Tab)];
   const page =
     tab === "Settings"
       ? (ownPane(section)?.[1] ?? section)

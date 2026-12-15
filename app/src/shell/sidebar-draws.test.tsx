@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Sidebar } from "@/shell/sidebar";
 import { useChecks } from "@/stores/checks";
+import { useConfig } from "@/stores/config";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
@@ -37,6 +38,7 @@ afterEach(() => {
   useRoute.setState(ROUTE);
   useRuns.setState({ rows: [], loaded: false });
   useChecks.setState({ id: null, done: 0, total: 0 });
+  useConfig.setPath("config.dev_tools", false);
 });
 
 test("opening a run changes the nav, not the sidebar's frame", () => {
@@ -60,4 +62,27 @@ test("the checks count changing draws the count, not the sidebar's frame", () =>
   act(() => useChecks.setState({ done: 2 }));
   expect(screen.getByText("2/10")).toBeTruthy();
   expect(drawn.frame - before).toBe(0);
+});
+
+test("the Dev map shows outside a run, only while Developer Tools are on", () => {
+  render(<Sidebar />);
+  expect(screen.queryByText("Dev map")).toBeNull();
+  expect(screen.queryByText("Developer")).toBeNull();
+  expect(screen.getByText("Defaults")).toBeTruthy();
+  act(() => useConfig.setPath("config.dev_tools", true));
+  expect(screen.getByText("Developer")).toBeTruthy();
+  expect(screen.getByText("Dev map")).toBeTruthy();
+  act(() => useConfig.setPath("config.dev_tools", false));
+  expect(screen.queryByText("Dev map")).toBeNull();
+  expect(screen.queryByText("Developer")).toBeNull();
+});
+
+test("a run's tracker never lists the Dev map", () => {
+  const mine = runRow({ id: "mine", name: "Mine" }, { state: "started" });
+  useRuns.setState({ rows: [mine], loaded: true });
+  useRoute.setState({ ...ROUTE, tab: "Play", run: "mine" });
+  useConfig.setPath("config.dev_tools", true);
+  render(<Sidebar />);
+  expect(screen.getByText("Spoiler Log")).toBeTruthy();
+  expect(screen.queryByText("Dev map")).toBeNull();
 });

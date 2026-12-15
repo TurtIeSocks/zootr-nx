@@ -17,6 +17,7 @@ pattern store() {
     "useAp",
     "useAppLog",
     "useAttention",
+    "useBench",
     "useChecks",
     "useConfig",
     "useDev",

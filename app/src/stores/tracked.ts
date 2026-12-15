@@ -8,8 +8,14 @@ import { useSeeds } from "@/stores/seeds";
  * which the backend takes as the run playing, else the run played last. */
 export const trackedRun = () => useRoute.getState().run;
 
-/** {@link trackedRun} as the backend's seed source. */
+/** Whether the Dev map shows, which loads the bench seed in place of the
+ * open run's. */
+const benching = () => useRoute.getState().tab === "DevMap";
+
+/** {@link trackedRun} as the backend's seed source: the bench seed while
+ * the Dev map shows. */
 export function trackedSource(): SeedSource {
+  if (benching()) return "Bench";
   const run = trackedRun();
   return run === null ? "Installed" : { Run: run };
 }
@@ -42,14 +48,20 @@ export function usePlayingNow(): boolean {
 }
 
 /** What the tracker views load for, as one string: the run, its seed, and
- * whether it plays. Outside a run, the run playing. */
+ * whether it plays, or the bench. Outside a run, the run playing. */
 function key(): string {
   const run = trackedRun();
   const row = useRuns.getState().rows.find((r) => r.run.id === run);
   const playing = useSeeds
     .getState()
     .status.targets.find((t) => t.running && t.run)?.run;
-  return JSON.stringify([run, row?.run.seed ?? null, playingNow(run), playing]);
+  return JSON.stringify([
+    run,
+    row?.run.seed ?? null,
+    playingNow(run),
+    playing,
+    benching(),
+  ]);
 }
 
 /** Calls `load` each time the run the tracker views load for changes, its

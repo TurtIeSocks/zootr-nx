@@ -10,9 +10,10 @@ interface CardInfoProps {
 }
 
 /** What a check's card says: that the seed didn't deal it, or all it
- * knows. It subscribes to dev mode and to whether the seed dealt the check. */
+ * knows, as dev mode and the bench's map tell all. It subscribes to those
+ * and to whether the seed dealt the check. */
 export function CardInfo({ row, onClose }: CardInfoProps) {
-  const dev = usePanel((s) => s.dev.on);
+  const dev = usePanel((s) => s.dev.on || s.bench);
   const undealt = usePanel(
     (s) => !!row.spot.hash && s.dev.undealt.has(row.spot.hash),
   );

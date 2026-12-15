@@ -40,6 +40,9 @@ interface MapPanelProps {
   /** The minimap: the map with only its level, floor and zoom controls,
    * following Link at his age (back to him whenever he moves). */
   bare?: boolean;
+  /** The Dev map's bench seed, at the slider's step, with what each check
+   * holds. */
+  bench?: boolean;
 }
 
 /** The map with every control over it, as the Map tab and the pop out
@@ -54,16 +57,17 @@ export function MapPanel({
   popOut = false,
   list = false,
   bare = false,
+  bench = false,
 }: MapPanelProps) {
   const box = useRef<HTMLDivElement>(null);
 
   const [store] = useState(() =>
-    createPanel({ state, filter, mode, popOut, list, bare }),
+    createPanel({ state, filter, mode, popOut, list, bare, bench }),
   );
 
   useLayoutEffect(() => {
-    store.setState({ filter, mode, popOut, list, bare });
-  }, [store, filter, mode, popOut, list, bare]);
+    store.setState({ filter, mode, popOut, list, bare, bench });
+  }, [store, filter, mode, popOut, list, bare, bench]);
 
   return (
     <PanelContext value={store}>
@@ -129,6 +133,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
   const level = usePanel((s) => s.level);
   const hidden = usePanel((s) => s.hidden);
   const bare = usePanel((s) => s.bare);
+  const bench = usePanel((s) => s.bench);
 
   const { hoverRow, hoverStone } = store.getState();
 
@@ -157,6 +162,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
       onHoverStone={hoverStone}
       onMove={onMove}
       hidden={hidden}
+      art={bench || undefined}
       place="panel"
       keep={bare ? "minimap" : "map"}
       clock

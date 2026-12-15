@@ -1,6 +1,7 @@
 import type { RunRow } from "@/bindings";
 import {
   GLOBAL_ONLY,
+  isDevTab,
   type Mode,
   ownPane,
   type Section,
@@ -31,11 +32,13 @@ export const lists = (mode: Mode, section: Section) =>
  * run is gone (Playthroughs); a Settings page of the app's own, not a
  * run's (out of the run); a Randomizer page a started run refuses (Play);
  * a run's tab outside any run (Playthroughs). `loaded` says the runs have
- * been read, so one not in them is gone rather than not here yet. */
+ * been read, so one not in them is gone rather than not here yet. A tab
+ * only Developer Tools show lands on Play once they're off. */
 export function landing(
   route: Route,
   row: RunRow | undefined,
   loaded: boolean,
+  devTools = true,
 ): Pick<Route, "tab" | "run"> | null {
   const { tab, section, run } = route;
   if (run !== null && !row) return loaded ? { tab: "Play", run: null } : null;
@@ -44,6 +47,8 @@ export function landing(
     if (!lists(modeOf(run, row), section)) return { tab: "Play", run };
     return null;
   }
-  if (run === null && tab !== "Play") return { tab: "Play", run: null };
+  if (!devTools && isDevTab(tab)) return { tab: "Play", run };
+  if (run === null && tab !== "Play" && !isDevTab(tab))
+    return { tab: "Play", run: null };
   return null;
 }
