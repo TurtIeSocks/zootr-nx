@@ -22,6 +22,30 @@ test("stop after a failed start undoes nothing and throws nothing", async () => 
   await expect(started).rejects.toThrow("no listener");
 });
 
+test("a restart before a stopped start finishes waits for its undo", async () => {
+  const said: string[] = [];
+  let finish: () => void = () => {};
+  const start = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise((done) => {
+        finish = () => done(() => said.push("first undone"));
+      }),
+    )
+    .mockImplementationOnce(async () => {
+      said.push("second started");
+      return () => {};
+    });
+  const { init, stop } = once(start);
+  const first = init();
+  stop();
+  const second = init();
+  finish();
+  await first;
+  await second;
+  expect(said).toEqual(["first undone", "second started"]);
+});
+
 test("a start that fails after a stop and a restart leaves the restart running", async () => {
   const undo = vi.fn();
   let fail: (e: Error) => void = () => {};
@@ -36,9 +60,10 @@ test("a start that fails after a stop and a restart leaves the restart running",
   const { init, stop } = once(start);
   const first = init();
   stop();
-  await init();
+  const second = init();
   fail(new Error("late failure"));
   await expect(first).rejects.toThrow("late failure");
+  await second;
   await init();
   expect(start).toHaveBeenCalledTimes(2);
   stop();

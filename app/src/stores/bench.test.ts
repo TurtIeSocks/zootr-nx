@@ -161,6 +161,29 @@ test("coming back to the tab takes the settings changed while it was away", asyn
   expect(benchShuffle).toHaveBeenLastCalledWith("424242");
 });
 
+test("a visit left and come back to while it loads ends ready, with one shuffle", async () => {
+  // The first visit's map comes in last, as a slow load does.
+  let draw: () => void = () => {};
+  mapState.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        draw = () => done({ status: "ok", data: {} });
+      }),
+  );
+  const first = init();
+  await settle();
+  // Left and come back to at once: React's dev mode mounts each page twice.
+  stop();
+  const again = init();
+  await settle();
+  draw();
+  await first;
+  await again;
+  await settle();
+  expect(useBench.getState().ready).toBe(true);
+  expect(benchShuffle).toHaveBeenCalledTimes(1);
+});
+
 test("logic changing on disk reshuffles the same way, the first read does not", async () => {
   await init();
   followLogic(1);

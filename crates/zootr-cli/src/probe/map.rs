@@ -304,6 +304,14 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
         let stones = pins::stones(romfs, &heights)?;
         lap("stones", json(&stones));
     }
+    // The Dev map's bench seed, shuffled as the app shuffles it.
+    let config = crate::config::Config::load()?;
+    let book = crate::rules::Book::load()?;
+    lap("bench logic", None);
+    let bench = crate::generate::bench(romfs, 1, &config.draft.settings, &config.extras(), &book)?;
+    lap("bench shuffle", None);
+    let seed = pins::pins_on(romfs, &heights, &bench.spots)?;
+    lap("bench pins", json(&seed));
     println!(
         "{:>7.0} ms\ttotal",
         started.elapsed().as_secs_f64() * 1000.0
