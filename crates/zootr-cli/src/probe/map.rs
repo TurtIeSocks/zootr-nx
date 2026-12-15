@@ -59,6 +59,10 @@ pub enum Probe {
     /// how big its JSON is: the pictures' bake, the dump's areas, floors,
     /// regions and links, every plando pin, and the installed seed's pins.
     MapLoad,
+    /// Every check the map lists under "Not on the map", with every
+    /// shuffle on, as TSV: its name, area, kind, hash, and why no level
+    /// shows it. A count per reason goes to stderr.
+    Unmapped,
 }
 
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
@@ -70,6 +74,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::MapFit { area, out } => fit(romfs, game, area.as_deref(), out.as_deref()),
         Probe::MapStacks { near } => stacks(romfs, game, near),
         Probe::MapLoad => load(romfs, game),
+        Probe::Unmapped => super::unmapped::unmapped(romfs, game),
     }
 }
 
