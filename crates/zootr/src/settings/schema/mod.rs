@@ -369,7 +369,7 @@ fn pool_defs() -> Vec<SettingDef> {
             SHUFFLE_MASKS,
             place::ITEM_POOL,
             "Shuffle Masks",
-            "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game",
+            "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
         ),
         toggle(
             SHUFFLE_MAGIC_METER,

@@ -137,6 +137,7 @@ mod return_start;
 pub mod rng;
 pub mod rsdb;
 pub mod rules;
+mod running_man;
 pub mod save_editor;
 pub mod savefile;
 mod scrub_drops;

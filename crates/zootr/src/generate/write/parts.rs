@@ -107,7 +107,8 @@ impl<'a> Parts<'a> {
     /// The Bools the seed adds to GameData.
     fn bools(&self, slots: &[shops::Slot], shelves: &shops::Shelves) -> Vec<String> {
         let new_game = self.new_game;
-        let mut bools = cows::flags(&self.reads.cows);
+        let mut bools = vec![checks::NEVER.to_string()];
+        bools.extend(cows::flags(&self.reads.cows));
         bools.extend(fish::flags(&self.reads.fish));
         bools.extend(picked::flags(&self.picked));
         if new_game.shop_slots.is_some() {
@@ -117,9 +118,6 @@ impl<'a> Parts<'a> {
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
         bools.extend(crate::dream::flags(self.drops));
-        if new_game.enemies == crate::settings::Enemies::None {
-            bools.push(enemies::FLAG.into());
-        }
         if new_game.fortress_keys.moved() {
             bools.extend(carpenters::keys::flags());
         }
@@ -277,6 +275,7 @@ impl<'a> Parts<'a> {
         }
         if new_game.randomized {
             sheik_crater::write(romfs, builder)?;
+            crate::running_man::write(romfs, builder)?;
         }
         jabu_mouth::write(
             romfs,
