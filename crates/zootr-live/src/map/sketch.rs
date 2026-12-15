@@ -1,16 +1,22 @@
 //! Floor plans for the maps holding checks that the game draws no pause
 //! map for: each storey of the map's navmesh drawn as a picture, so the
-//! tracker shows it as it shows a dungeon's floors.
+//! tracker shows it as it shows a dungeon's floors. And room plans (room
+//! plans spec): each room of an area's map that its picture doesn't show
+//! ([`super::room_plans`]), drawn the same way from its own faces.
 
-use std::collections::HashMap;
-use std::path::Path;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use anyhow::Result;
 use ounce_formats::{Romfs, Texture};
+use serde::{Deserialize, Serialize};
 
-use super::art::{Area, PLAN, label};
-use super::pins::Floors;
-use super::plan::{Plan, plan};
+use super::art::{self, Area, PLAN, label};
+use super::pins::{self, Floors};
+use super::plan::{Plan, plan, storeys};
+use super::regions::Regions;
+use super::room_plans::{self, Room};
 
 /// The maps with checks and a navmesh but no map art. A dump test holds
 /// that every map with a check is drawn by a picture or listed here.
@@ -34,40 +40,99 @@ const BELOW: [u8; 4] = [128, 128, 128, 56];
 /// ground under the map (the desert under the training ground), in m.
 const UNDER: f32 = 5.0;
 
-/// One map's plan, framed to the picture it draws.
+/// What a room plan's pictures' names start with, before its room's name.
+const ROOM: &str = "Room_";
+
+/// How far from a room's floor Link may stand and be on it, in m: rooms
+/// lie 10 m or more from any other floor over them.
+const ON_FLOOR: f32 = 2.0;
+
+/// One picture's plan: a map's, or one room of it, framed to the picture
+/// it draws, with the area that shows it.
 struct Sketch {
-    plan: Plan,
-    /// The faces it draws: all but the ground under the map.
+    plan: Arc<Plan>,
+    area: Area,
+    /// The faces it draws: all but the ground under the map, or the room's.
     faces: Vec<usize>,
+    /// Each of `faces`' storey, and each storey's mean height, lowest first.
+    storey: Vec<usize>,
+    heights: Vec<f32>,
     frame: [f32; 4],
     size: (usize, usize),
 }
 
 impl Sketch {
+    /// A map's plan, drawn whole.
     fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        let plan = plan(romfs, game, map)?;
+        let plan = Arc::new(plan(romfs, game, map)?);
+        let names = crate::names::Names::load(romfs, std::iter::empty())?;
         let faces = drawn(&plan);
-        let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
-        let corners = faces.iter().flat_map(|&f| &plan.faces[f].ring);
-        for v in corners.map(|&i| plan.vertices[i]) {
-            for (i, c) in [v[0], v[2]].into_iter().enumerate() {
-                lo[i] = lo[i].min(c);
-                hi[i] = hi[i].max(c);
-            }
-        }
-        let extent = [hi[0] - lo[0], hi[1] - lo[1]];
-        let pad = extent[0].max(extent[1]) * MARGIN;
-        let (w, d) = (extent[0] + 2.0 * pad, extent[1] + 2.0 * pad);
-        // The picture keeps the frame's own shape, so nothing stretches.
-        let size = match w >= d {
-            true => (LONG, ((LONG as f32) * d / w).round() as usize),
-            false => (((LONG as f32) * w / d).round() as usize, LONG),
+        let storey = faces.iter().map(|&f| plan.faces[f].floor).collect();
+        let heights = plan.floors.iter().map(|f| f.height).collect();
+        let (frame, size) = framed(&plan, &faces, &[]);
+        let area = Area {
+            name: map.to_owned(),
+            label: names.area(map),
+            maps: [Some(map.to_owned()), Some(map.to_owned())],
+            pictures: [map.to_owned(), map.to_owned()],
+            frame: Some(frame),
+            world: None,
+            plan: true,
+            dungeon: false,
+            host: None,
+            door: None,
         };
-        let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let frame = [centre[0] - w / 2.0, centre[1] - d / 2.0, w, d];
         Ok(Sketch {
             plan,
+            area,
             faces,
+            storey,
+            heights,
+            frame,
+            size,
+        })
+    }
+
+    /// `room`'s plan on its map's `plan`, its storeys by its navmesh rooms'
+    /// heights as a dungeon's are by its rooms', shown from `host`. None for
+    /// a room with no floor found.
+    fn room(plan: &Arc<Plan>, room: &Room, host: &Area, label: String) -> Option<Self> {
+        let faces = room_plans::faces(plan, room);
+        if faces.is_empty() {
+            return None;
+        }
+        let rooms = |f: usize| plan.faces[f].room as u32;
+        let levels = storeys(
+            &(faces.iter())
+                .map(|&f| (rooms(f), plan.centers[f][1]))
+                .collect::<Vec<_>>(),
+        );
+        let storey = (faces.iter())
+            .map(|&f| {
+                let on = |l: &super::plan::Floor| l.rooms.contains(&rooms(f));
+                levels.iter().position(on).unwrap_or(0)
+            })
+            .collect();
+        let (frame, size) = framed(plan, &faces, &room.on);
+        let picture = format!("{ROOM}{}", room.id.replace('#', "_"));
+        let area = Area {
+            name: room.id.clone(),
+            label,
+            maps: (host.maps.clone()).map(|m| m.filter(|m| *m == room.map)),
+            pictures: [picture.clone(), picture],
+            frame: Some(frame),
+            world: None,
+            plan: true,
+            dungeon: false,
+            host: Some(host.name.clone()),
+            door: Some(room.door),
+        };
+        Some(Sketch {
+            plan: plan.clone(),
+            area,
+            faces,
+            storey,
+            heights: levels.iter().map(|l| l.height).collect(),
             frame,
             size,
         })
@@ -84,8 +149,10 @@ impl Sketch {
             ]
         };
         for pass in [false, true] {
-            let faces = self.faces.iter().map(|&f| &self.plan.faces[f]);
-            for face in faces.filter(|f| (f.floor == storey) == pass) {
+            let faces = (self.faces.iter().zip(&self.storey))
+                .filter(|&(_, &s)| (s == storey) == pass)
+                .map(|(&f, _)| &self.plan.faces[f]);
+            for face in faces {
                 let ring: Vec<[f32; 2]> = (face.ring.iter())
                     .map(|&i| px(self.plan.vertices[i]))
                     .collect();
@@ -109,13 +176,37 @@ impl Sketch {
     /// How many storeys it draws: a map with no dungeon rooms (a boss's
     /// stage) is one.
     fn storeys(&self) -> usize {
-        self.plan.floors.len().max(1)
+        self.heights.len().max(1)
     }
 
     /// Storey `i`'s floor label: the lowest is 1F.
     fn label(storey: usize) -> String {
         label(storey as i32 + 1)
     }
+}
+
+/// The frame round `faces` of `plan` and the spots `on` them (a pot on a
+/// wall stands past the floor), with [`MARGIN`] round them, and the
+/// picture's size, which keeps the frame's shape.
+fn framed(plan: &Plan, faces: &[usize], on: &[[f32; 3]]) -> ([f32; 4], (usize, usize)) {
+    let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
+    let corners = faces.iter().flat_map(|&f| &plan.faces[f].ring);
+    for v in corners.map(|&i| plan.vertices[i]).chain(on.iter().copied()) {
+        for (i, c) in [v[0], v[2]].into_iter().enumerate() {
+            lo[i] = lo[i].min(c);
+            hi[i] = hi[i].max(c);
+        }
+    }
+    let extent = [hi[0] - lo[0], hi[1] - lo[1]];
+    let pad = extent[0].max(extent[1]) * MARGIN;
+    let (w, d) = (extent[0] + 2.0 * pad, extent[1] + 2.0 * pad);
+    // The picture keeps the frame's own shape, so nothing stretches.
+    let size = match w >= d {
+        true => (LONG, ((LONG as f32) * d / w).round() as usize),
+        false => (((LONG as f32) * w / d).round() as usize, LONG),
+    };
+    let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    ([centre[0] - w / 2.0, centre[1] - d / 2.0, w, d], size)
 }
 
 /// The faces of `plan` that are the map: all but the navmesh rooms with
@@ -132,8 +223,7 @@ fn drawn(plan: &Plan) -> Vec<usize> {
         let had = tops.entry(f.room).or_insert(f32::MIN);
         *had = had.max(top);
     }
-    let used: std::collections::HashSet<usize> =
-        plan.placed.iter().filter_map(|p| p.room).collect();
+    let used: HashSet<usize> = plan.placed.iter().filter_map(|p| p.room).collect();
     let under = |room: usize| !used.contains(&room) && tops[&room] < lowest - UNDER;
     (0..plan.faces.len())
         .filter(|&f| !under(plan.faces[f].room))
@@ -165,50 +255,131 @@ fn fill(rgba: &mut [u8], width: usize, height: usize, ring: &[[f32; 2]], colour:
     }
 }
 
-fn sketches(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
-    MAPS.iter()
+/// Every plan: the [`MAPS`]', then the room plans', drawn once per dump.
+fn sketches(romfs: &Romfs, game: &Path) -> Result<Arc<Vec<Sketch>>> {
+    type Held = Mutex<Option<(PathBuf, Arc<Vec<Sketch>>)>>;
+    static HELD: Held = Mutex::new(None);
+    let mut held = HELD.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((had, sketches)) = held.as_ref()
+        && had == game
+    {
+        return Ok(sketches.clone());
+    }
+    let mut out = (MAPS.iter())
         .map(|map| Sketch::of(romfs, game, map))
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    out.extend(rooms(romfs, game)?);
+    let out = Arc::new(out);
+    *held = Some((game.to_owned(), out.clone()));
+    Ok(out)
 }
 
-/// An area per plan, drawn as a dungeon is: one picture per floor.
+/// Each room plan, named from the logic its checks stand in.
+fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
+    let areas = art::areas(romfs, game)?;
+    let regions = Regions::all(romfs)?;
+    // Where every check and stone stands: a grotto's floor is wherever
+    // they stand in it as well as where Link lands.
+    let none = HashMap::new();
+    let checks = pins::posed(romfs, &none, &pins::every_check(romfs)?)?;
+    let stones = pins::stones(romfs, &none)?;
+    let held: Vec<(&str, [f32; 3])> = (checks.iter())
+        .filter_map(|p| Some((p.room.as_deref()?, p.at)))
+        .chain(
+            stones
+                .iter()
+                .filter_map(|s| Some((s.room.as_deref()?, s.at))),
+        )
+        .collect();
+    let book = crate::rules::Book::load()?;
+    let region = |hash: u64| book.check(hash).and_then(|c| c.region.clone());
+    let mut plans: HashMap<String, Arc<Plan>> = HashMap::new();
+    let mut out = Vec::new();
+    for room in room_plans::rooms(&areas, &regions, &held)? {
+        let Some(host) = room_plans::host(&areas, &regions, &room.map, room.door) else {
+            continue;
+        };
+        if !plans.contains_key(&room.map) {
+            let read = Arc::new(plan(romfs, game, &room.map)?);
+            plans.insert(room.map.clone(), read);
+        }
+        let label = room_plans::label(&room, host, region);
+        out.extend(Sketch::room(&plans[&room.map], &room, host, label));
+    }
+    Ok(out)
+}
+
+/// An area per plan, drawn as a dungeon is: one picture per floor. A room
+/// plan's names its host.
 pub fn areas(romfs: &Romfs, game: &Path) -> Result<Vec<Area>> {
-    let names = crate::names::Names::load(romfs, std::iter::empty())?;
     Ok(sketches(romfs, game)?
-        .into_iter()
-        .map(|s| Area {
-            name: s.plan.map.clone(),
-            label: names.area(&s.plan.map),
-            maps: [Some(s.plan.map.clone()), Some(s.plan.map.clone())],
-            pictures: [s.plan.map.clone(), s.plan.map.clone()],
-            frame: Some(s.frame),
-            world: None,
-            plan: true,
-            dungeon: false,
-        })
+        .iter()
+        .map(|s| s.area.clone())
         .collect())
 }
 
-/// Each plan's floors: by height for Link, halfway between storeys, and
-/// by placement for the checks the plan puts on a storey.
+/// Each plan's floors, by its area's name (a room plan's by its room's):
+/// by height for Link, halfway between storeys, and by placement for the
+/// checks a map's plan puts on a storey.
 pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
     Ok(sketches(romfs, game)?
-        .into_iter()
+        .iter()
         .map(|s| {
-            let heights: Vec<f32> = s.plan.floors.iter().map(|f| f.height).collect();
             let grounds = (0..s.storeys())
                 .map(|i| {
                     let ground = match i {
                         0 => f32::MIN,
-                        _ => (heights[i - 1] + heights[i]) / 2.0,
+                        _ => (s.heights[i - 1] + s.heights[i]) / 2.0,
                     };
                     (i as i32 + 1, ground)
                 })
                 .collect();
-            let placed = (s.plan.placed.iter())
-                .filter_map(|p| Some((p.hash.as_ref()?.parse().ok()?, p.floor as i32 + 1)))
-                .collect();
-            (s.plan.map.clone(), Floors::planned(grounds, placed))
+            let placed = match s.area.host {
+                Some(_) => HashMap::new(),
+                None => (s.plan.placed.iter())
+                    .filter_map(|p| Some((p.hash.as_ref()?.parse().ok()?, p.floor as i32 + 1)))
+                    .collect(),
+            };
+            (s.area.name.clone(), Floors::planned(grounds, placed))
+        })
+        .collect())
+}
+
+/// A room plan's floor, for Follow: each face's corners.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RoomFloor {
+    /// Its room plan's area.
+    pub id: String,
+    /// The map holding it, drawn.
+    pub map: String,
+    pub faces: Vec<Vec<[f32; 3]>>,
+}
+
+impl RoomFloor {
+    /// Whether Link at `at` stands on it.
+    pub fn holds(&self, at: [f32; 3]) -> bool {
+        self.faces.iter().any(|ring| {
+            let height = ring.iter().map(|v| v[1]).sum::<f32>() / ring.len() as f32;
+            (height - at[1]).abs() <= ON_FLOOR && room_plans::holds(ring, at)
+        })
+    }
+}
+
+/// Each room plan's floor.
+pub fn room_floors(romfs: &Romfs, game: &Path) -> Result<Vec<RoomFloor>> {
+    Ok(sketches(romfs, game)?
+        .iter()
+        .filter(|s| s.area.host.is_some())
+        .map(|s| RoomFloor {
+            id: s.area.name.clone(),
+            map: s.plan.map.clone(),
+            faces: (s.faces.iter())
+                .map(|&f| {
+                    (s.plan.faces[f].ring.iter())
+                        .map(|&v| s.plan.vertices[v])
+                        .collect()
+                })
+                .collect(),
         })
         .collect())
 }
@@ -216,9 +387,9 @@ pub fn floors(romfs: &Romfs, game: &Path) -> Result<HashMap<String, Floors>> {
 /// Writes each plan's floor pictures into `dir`, named as a dungeon's
 /// floor pictures are (`InsideGanonCastle_1F_Plan`).
 pub(super) fn bake(romfs: &Romfs, game: &Path, dir: &Path) -> Result<()> {
-    for s in sketches(romfs, game)? {
+    for s in sketches(romfs, game)?.iter() {
         for storey in 0..s.storeys() {
-            let name = format!("{}_{}{PLAN}", s.plan.map, Sketch::label(storey));
+            let name = format!("{}_{}{PLAN}", s.area.pictures[0], Sketch::label(storey));
             let png = crate::sprites::png(&s.picture(name.clone(), storey))?;
             std::fs::write(dir.join(format!("{name}.png")), png)?;
         }
@@ -269,13 +440,13 @@ mod tests {
             return;
         };
         let game = Path::new(crate::game::DEV_DUMP);
-        for s in sketches(&romfs, game).unwrap() {
+        for s in sketches(&romfs, game).unwrap().iter() {
             let [_, _, w, d] = s.frame;
             let (pw, ph) = s.size;
             assert!(
                 (w / d - pw as f32 / ph as f32).abs() < 0.01,
                 "{}",
-                s.plan.map
+                s.area.name
             );
             assert_eq!(pw.max(ph), LONG);
         }

@@ -7,6 +7,7 @@ pub use zootr::map::*;
 pub mod landmarks;
 pub mod outlines;
 pub mod plan;
+pub mod room_plans;
 pub mod rooms;
 pub mod sketch;
 pub mod walked;

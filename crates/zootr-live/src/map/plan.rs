@@ -24,6 +24,12 @@ pub struct Plan {
     pub locks: Vec<Lock>,
     /// `None` outside a dungeon with small keys.
     pub keys: Option<RoomKeys>,
+    /// Each face's middle, and the faces any crossing but a locked door
+    /// joins it to, either way: what a room plan picks its faces by.
+    #[serde(skip)]
+    pub centers: Vec<[f32; 3]>,
+    #[serde(skip)]
+    pub joins: Vec<Vec<usize>>,
 }
 
 /// A storey: the dungeon rooms on it, lowest first, and its mean height.
@@ -74,7 +80,7 @@ pub struct Lock {
 pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
     let level = Rooms::load(romfs, game, map)?;
     let (mesh, placed) = (&level.mesh, &level.placed);
-    let (graph, _, roots) = level.split();
+    let (graph, locked, roots) = level.split();
     let room = |at: [f32; 3]| graph.locate(at).map(|s| roots[s.face]);
     let named = warp::rooms_in(romfs, map)?;
     let marks: Vec<(usize, [f32; 3], u32)> = placed
@@ -148,6 +154,8 @@ pub fn plan(romfs: &Romfs, game: &Path, map: &str) -> Result<Plan> {
         placed: spots,
         locks,
         keys,
+        centers: graph.centers.clone(),
+        joins: super::rooms::joined(&graph, &locked),
     })
 }
 
@@ -161,7 +169,7 @@ const LEAST: usize = 20;
 
 /// The storeys of each face's `(room, height)`: rooms by mean height,
 /// split where two neighbours differ by more than [`STOREY`].
-fn storeys(faces: &[(u32, f32)]) -> Vec<Floor> {
+pub(super) fn storeys(faces: &[(u32, f32)]) -> Vec<Floor> {
     let mut by_room: BTreeMap<u32, (f32, usize)> = BTreeMap::new();
     for &(r, y) in faces {
         let e = by_room.entry(r).or_default();
