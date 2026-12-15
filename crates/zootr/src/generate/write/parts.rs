@@ -277,6 +277,7 @@ impl<'a> Parts<'a> {
         }
         if new_game.randomized {
             sheik_crater::write(romfs, builder)?;
+            crate::running_man::write(romfs, builder)?;
         }
         jabu_mouth::write(
             romfs,

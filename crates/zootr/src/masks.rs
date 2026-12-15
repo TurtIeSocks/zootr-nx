@@ -2,14 +2,16 @@
 //! randomizer the Happy Mask Shop lends a mask without taking back the one
 //! Link holds, and a buyer pays for a mask without taking it. The pouch and
 //! the Equipment page's mask slot already hold all eight. With
-//! `shuffle-masks` the eight join the pool and the keeper lends none.
+//! `shuffle-masks` the eight join the pool, and the shop has no masks and no
+//! keeper.
 //!
 //! A Vanilla+ game's shop lends and takes back as the game does, unless
 //! Link starts with a mask: that one is his for good.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{Byml, EventKind, Flowchart, Romfs};
 
+use crate::checks::{GYAML, actors_mut, gate, str_field};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
@@ -33,14 +35,10 @@ pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
     ALL.iter().filter(|_| on).map(|m| m.get()).collect()
 }
 
-/// What the mask shop and the buyers run, for `new_game`.
+/// What a borrow and a sale run, for `new_game`.
 pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
-    let shuffled = new_game.on.contains(SHUFFLE_MASKS);
     if new_game.randomized || starts_with_one(new_game) {
         keep(romfs, rewrites)?;
-    }
-    if shuffled {
-        close_shop(romfs, rewrites)?;
     }
     Ok(())
 }
@@ -72,18 +70,33 @@ fn sell_start(common: &Flowchart) -> Result<Option<u16>> {
     Ok(sell.context("no SellMask")?.main)
 }
 
-/// The keeper talks but never opens the shelf: each call into the shop
-/// goes on to the goodbye that follows it, as Ship's missing keeper lends
-/// nothing.
-fn close_shop(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    flows::edit(romfs, rewrites, actor::NPC_HYLIA_023_SHOP_CHILD, |keeper| {
-        let calls = shop_calls(keeper);
-        ensure!(!calls.is_empty(), "the keeper never opens the shop");
-        for e in calls {
-            flows::step_over(keeper, e)?;
+/// The flag the shop's keeper and goods wait on once masks are shuffled.
+/// Nothing sets it.
+const SHUT: &str = "ZootrMaskShopShut";
+/// Every mask on the shop's shelf starts so. A "Sold Out" board stands
+/// behind each one, in the game's own map.
+const ON_THE_SHELF: &str = "Shop_Mask_";
+
+/// Takes the masks off the shelf in `root`, a map's placements, and their
+/// keeper from behind it, with masks shuffled: the shop reads sold out, as
+/// Ship's reads with its keeper gone. Returns whether any went.
+pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
+    if !new_game.on.contains(SHUFFLE_MASKS) {
+        return Ok(false);
+    }
+    let mut went = false;
+    for placed in actors_mut(root)? {
+        let shop = str_field(placed, GYAML).is_some_and(|name| {
+            name == actor::NPC_HYLIA_023_SHOP_CHILD.get() || name.starts_with(ON_THE_SHELF)
+        });
+        if shop {
+            // Whatever it stood on before, it never stands now.
+            placed.as_mut_map()?.remove("Presence");
+            gate(placed, SHUT, false)?;
+            went = true;
         }
-        Ok(())
-    })
+    }
+    Ok(went)
 }
 
 /// The events of `flow` that `pick` picks.
@@ -91,18 +104,6 @@ fn events_where(flow: &Flowchart, pick: impl Fn(&EventKind) -> bool) -> Vec<u16>
     (0..flow.events.len() as u16)
         .filter(|&e| pick(&flow.events[e as usize].kind))
         .collect()
-}
-
-/// The keeper's events that open the shop's shelf.
-fn shop_calls(keeper: &Flowchart) -> Vec<u16> {
-    events_where(keeper, |kind| match kind {
-        EventKind::SubFlow {
-            flowchart,
-            entry_point,
-            ..
-        } => flowchart == flow::DISPLAY_SHOP && entry_point == flow::ROOT_HAPPY_MASK_SHOP,
-        _ => false,
-    })
 }
 
 /// Whether event `e` runs `action`.
@@ -171,46 +172,49 @@ fn skip_exchange(shop: &mut Flowchart) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::checks::{actors, banc_files, load_banc};
+    use crate::known::map;
+    use crate::world::presence_of;
 
-    /// The shop, the buyers' common flow and the keeper, as a seed with
-    /// `on` writes them.
-    fn written(on: &[&str]) -> Option<[Flowchart; 3]> {
-        let mut new_game = NewGame {
-            randomized: !on.is_empty(),
-            ..NewGame::default()
-        };
-        new_game.on.extend(on.iter().map(|s| s.to_string()));
-        read(&new_game)
-    }
-
-    fn read(new_game: &NewGame) -> Option<[Flowchart; 3]> {
+    /// The shop and the buyers' common flow, as `new_game` writes them.
+    fn read(new_game: &NewGame) -> Option<(Flowchart, Flowchart)> {
         let romfs = crate::game::dev_dump()?;
         let mut rewrites = Rewrites::default();
         write(&romfs, new_game, &mut rewrites).unwrap();
         let read = |name| flows::current(&romfs, &rewrites, name).unwrap();
-        let keeper = read(actor::NPC_HYLIA_023_SHOP_CHILD);
-        Some([read(flow::DISPLAY_SHOP), read(flow::NPC_COMMON), keeper])
+        Some((read(flow::DISPLAY_SHOP), read(flow::NPC_COMMON)))
     }
 
     fn kept() -> Option<(Flowchart, Flowchart)> {
-        let [shop, common, _] = written(&[SHUFFLE_MASKS])?;
-        Some((shop, common))
-    }
-
-    fn opens_shop(keeper: &Flowchart) -> bool {
-        shop_calls(keeper)
-            .iter()
-            .any(|&e| !keeper.links_to(e).is_empty())
+        read(&NewGame {
+            randomized: true,
+            ..NewGame::default()
+        })
     }
 
     #[test]
-    fn the_keeper_lends_only_with_masks_unshuffled() {
-        let (Some([_, _, open]), Some([_, _, closed])) = (written(&[]), written(&[SHUFFLE_MASKS]))
-        else {
+    fn the_shop_is_empty_only_with_masks_shuffled() {
+        let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        assert!(opens_shop(&open));
-        assert!(!opens_shop(&closed));
+        let map = format!("{}_Static.", map::MARKET_CHILD);
+        let mut files = banc_files(&romfs).unwrap().into_iter();
+        let file = files.find(|rel| rel.contains(&map)).unwrap();
+        let market = load_banc(&romfs, &file).unwrap();
+        // How many in the market wait on the shop's flag.
+        let waiting = |on: &[&str]| {
+            let mut root = market.root.clone();
+            let mut new_game = NewGame::default();
+            new_game.on.extend(on.iter().map(|s| s.to_string()));
+            let went = shut(&mut root, &new_game).unwrap();
+            let shut = (actors(&root).unwrap().iter())
+                .filter(|a| presence_of(a).is_some_and(|p| p.flag == SHUT && !p.negated))
+                .count();
+            assert_eq!(went, shut > 0);
+            shut
+        };
+        assert_eq!(waiting(&[]), 0);
+        assert_eq!(waiting(&[SHUFFLE_MASKS]), ALL.len() + 1);
     }
 
     #[test]
@@ -226,18 +230,16 @@ mod tests {
             randomized: true,
             ..NewGame::default()
         };
-        let [shop, _, keeper] = read(&randomizer).unwrap();
+        let (shop, _) = read(&randomizer).unwrap();
         assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
-        assert!(opens_shop(&keeper));
 
         // A starting mask stays his while the shop lends the rest.
         let new_game = NewGame {
             start: crate::starting::Start::of(&["skull-mask"]),
             ..NewGame::default()
         };
-        let [shop, _, keeper] = read(&new_game).unwrap();
+        let (shop, _) = read(&new_game).unwrap();
         assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
-        assert!(opens_shop(&keeper));
     }
 
     #[test]

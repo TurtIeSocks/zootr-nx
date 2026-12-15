@@ -172,6 +172,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
         let mouth = water_temple::open(root, new_game.randomized)?;
+        let masks_gone = crate::masks::shut(root, new_game)?;
         // Before the door rewrite, which moves this door's block when it's shuffled.
         let plain = goron_door::place(root)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
@@ -216,6 +217,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || looked
             || doors
             || mouth
+            || masks_gone
             || plain
             || silvered
             || escape

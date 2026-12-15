@@ -512,6 +512,7 @@ pub const NEXT_EVENT_NAME: &Name = &n!(0x5e7dca686d5ee233);
 pub const NEXT_POSITION: &Name = &n!(0x699a7a889bd14bfb);
 pub const NEXT_START_POS: &Name = &n!(0x423575562d23157e);
 pub const NEXT_START_POS_NAME: &Name = &n!(0xc64babd8b47a167d);
+pub const NPC_HYLIA_RUNNING_MAN_CHILD_784C: &Name = &n!(0x546ed1bc6472f404);
 pub const NEXT_START_ROT: &Name = &n!(0x54a6be5637e71069);
 pub const NOT_PLAY_LIP_SYNC_ANIM: &Name = &n!(0x57141a93691b23af);
 pub const OBJ_RUPEE: &Name = &n!(0x0c214fecf6e58d60);

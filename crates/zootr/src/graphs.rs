@@ -5,7 +5,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::{File, Graph, Node, Patch, Value};
 
-use crate::known::Name;
+use crate::known::{Name, field};
 
 /// Node `i` on one line: index, kind, class, values, where each linked
 /// input comes from, and its outputs.
@@ -90,17 +90,32 @@ pub(crate) fn relink(patch: &mut Patch, from: (usize, &str), to: (usize, &str)) 
 /// door bearing the arrival point's name, so a door a flag leaves unmade
 /// hangs the arrival on a black screen.
 pub(crate) fn entrance_sets_made(module: &[u8], sets: &[(&Name, bool)]) -> Result<Vec<u8>> {
-    use crate::known::field;
+    let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE;
+    let inputs = [field::PREFAB_ALL_CREATE, field::PREFAB_ALL_DELETE];
+    nodes_made(module, class, inputs, sets)
+}
+
+/// `module` with the character `npc` (by instance name) standing always,
+/// whatever its group had linked to them.
+pub(crate) fn npc_made(module: &[u8], npc: &Name) -> Result<Vec<u8>> {
+    let inputs = [field::LOGIC_CREATE, field::LOGIC_DELETE];
+    nodes_made(module, field::ACTOR_LOGIC_NPC, inputs, &[(npc, true)])
+}
+
+/// `module` with each node of `class` in `nodes` (by instance name) made
+/// always or never, and never deleted, through its `create` and `delete`
+/// inputs.
+fn nodes_made(
+    module: &[u8],
+    class: &Name,
+    [create, delete]: [&Name; 2],
+    nodes: &[(&Name, bool)],
+) -> Result<Vec<u8>> {
     let g = Graph::parse(module)?;
     let mut f = File::parse(module)?;
-    let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE;
-    for &(set, made) in sets {
-        let at = node(&g, (class, field::INSTANCE_NAME), set)?;
-        let wants = [
-            (field::PREFAB_ALL_CREATE, made),
-            (field::PREFAB_ALL_DELETE, false),
-        ];
-        for (input, value) in wants {
+    for &(name, made) in nodes {
+        let at = node(&g, (class, field::INSTANCE_NAME), name)?;
+        for (input, value) in [(create, made), (delete, false)] {
             let (name, value) = (input.get(), Value::Bool(value));
             let linked =
                 (g.nodes[at].inputs.iter()).any(|i| i.name == name && !i.sources.is_empty());
