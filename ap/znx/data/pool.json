@@ -5999,6 +5999,26 @@
         {
           "count": 1,
           "when": {
+            "all": [
+              {
+                "setting": "gerudo-fortress=freed"
+              },
+              {
+                "setting": "npc-gifts"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gerudo Membership Card"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "shuffle-magic-meter"
           }
         },
