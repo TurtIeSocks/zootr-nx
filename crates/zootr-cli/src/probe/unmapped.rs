@@ -287,7 +287,10 @@ mod tests {
             let plain = (a.pictures.iter())
                 .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
             if !plain {
-                wrong.push(format!("{}: picture {:?} isn't a plain name", a.name, a.pictures));
+                wrong.push(format!(
+                    "{}: picture {:?} isn't a plain name",
+                    a.name, a.pictures
+                ));
             }
             if !shown || !a.dungeon {
                 wrong.push(format!("{}: badge {shown}, floors {}", a.name, a.dungeon));
