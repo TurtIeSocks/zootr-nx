@@ -53,8 +53,9 @@ const EXIT: usize = 1;
 const GO: usize = 2;
 const HORSE: usize = 3;
 
-/// The trigger's width and depth, the pad's.
-const WIDE: f32 = 2.0;
+/// The trigger's width and depth: the middle of the light alone, so Link can
+/// walk up beside the pad without leaving (the maintainer, 2026-12-15).
+const WIDE: f32 = 0.5;
 /// How far under the floor the trigger's centre sits, as the well's front
 /// exit's sits a metre under its anchors.
 const UNDER: f32 = 1.0;
