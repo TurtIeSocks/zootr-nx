@@ -1,11 +1,11 @@
-//! Biggoron's trade chain. Every seed cuts its three countdowns (the
-//! mushroom, the frog and the eye drops): the trade slot makes holding
-//! several trade items normal, and a countdown punishes that. With
+//! Biggoron's trade chain. Biggoron Keeps No Clock cuts its three
+//! countdowns (the mushroom, the frog and the eye drops), and so does
+//! `trade-chain`, where one run out would take a check's item. With
 //! `trade-chain` on, each trade is a gift (`gifts::GIFTS`), and [`deal`]
 //! and [`by_pouch`] make the chain work in any order. See
 //! `docs/superpowers/specs/2026-11-17-trade-checks-design.md`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::Patch;
@@ -18,6 +18,7 @@ use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::known::{Name, actor, field, flag, flow, item, map};
+use crate::settings::{BIGGORON_NO_CLOCK, TRADE_CHAIN};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
 const CHAIN: &Name = flow::SUB_EVENT_GET_SWORD_BIG_GORON;
@@ -31,6 +32,13 @@ const TIMERS: [&Name; 3] = [
 /// not the timer. Warping, sleeping and changing age read it, and when
 /// it's true Navi warns and the trade item is taken.
 const COUNTING: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_STEP;
+
+/// Whether a new game with `on` runs no countdown.
+pub fn untimed(on: &BTreeSet<String>) -> bool {
+    [BIGGORON_NO_CLOCK, TRADE_CHAIN]
+        .iter()
+        .any(|s| on.contains(*s))
+}
 
 /// Each countdown entry runs only the short wait after its timer setting,
 /// then ends: no setting, no timer on screen, no start.

@@ -161,7 +161,9 @@ impl<'a> Parts<'a> {
         edits: &[String],
     ) -> Result<Vec<String>> {
         let new_game = self.new_game;
-        trade_chain::never_counting(root)?;
+        if trade_chain::untimed(&new_game.on) {
+            trade_chain::never_counting(root)?;
+        }
         if new_game.on.contains(TRADE_CHAIN) {
             trade_chain::by_pouch(root)?;
         }

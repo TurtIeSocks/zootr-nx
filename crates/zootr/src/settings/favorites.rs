@@ -6,11 +6,11 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_ONE_CUCCO, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus, CHEST_GAME_SURE_WIN,
-    CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY, FAST_FISHING,
-    FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, SCRUBS,
-    SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO,
-    choice_id,
+    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus,
+    CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
+    FAST_FISHING, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI,
+    SCRUBS, SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings,
+    TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -78,16 +78,8 @@ pub fn randomizer() -> Settings {
         "menus",
         "no-tutorials",
         "no-pickup-texts",
-        FAST_FISHING,
-        FISHING_ANY_SIZE,
-        DAMPE_FIRST_DIG,
-        ANJU_ONE_CUCCO,
-        BOWLING_ALL_PRIZES,
-        MEMORY_GAME_ONE_ROUND,
-        ONE_BIG_POE,
-        CHEST_GAME_SURE_WIN,
-        TALON_ONE_CUCCO,
     ]);
+    settings.extend(on(&TIME_SAVERS));
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
         (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
@@ -109,16 +101,32 @@ pub fn randomizer_and(over: Settings) -> Settings {
     settings
 }
 
-/// Nothing shuffled, with the comfort enhancements on.
+/// Every time saver, on in both built-in favorites.
+const TIME_SAVERS: [&str; 10] = [
+    FAST_FISHING,
+    FISHING_ANY_SIZE,
+    DAMPE_FIRST_DIG,
+    ANJU_ONE_CUCCO,
+    BOWLING_ALL_PRIZES,
+    MEMORY_GAME_ONE_ROUND,
+    ONE_BIG_POE,
+    CHEST_GAME_SURE_WIN,
+    TALON_ONE_CUCCO,
+    BIGGORON_NO_CLOCK,
+];
+
+/// Nothing shuffled, with the comfort enhancements and time savers on.
 fn vanilla_plus() -> Settings {
-    on(&[
+    let mut settings = on(&[
         SKIP_ALL,
         BUNNY_HOOD,
         QUIET_NAVI,
         "menus",
         "no-tutorials",
         "no-pickup-texts",
-    ])
+    ]);
+    settings.extend(on(&TIME_SAVERS));
+    settings
 }
 
 /// `ids`, each on.
@@ -276,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn the_time_savers_are_on_in_the_randomizer_favorite_alone() {
+    fn the_time_savers_are_on_in_both_favorites() {
         let savers = (schema().into_iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
             .map(|d| d.id);
@@ -284,7 +292,7 @@ mod tests {
         assert!(savers.len() > 1, "{savers:?}");
         for id in &savers {
             assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
-            assert_eq!(vanilla_plus().get(id), None, "{id}");
+            assert_eq!(vanilla_plus().get(id), Some(&true.into()), "{id}");
         }
     }
 
