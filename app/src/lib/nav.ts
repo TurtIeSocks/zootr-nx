@@ -62,11 +62,15 @@ export const RUN_TABS: [Tab, LucideIcon][] = [
   ["Timeline", Clock],
   ["Live", Activity],
   ["Spoiler", ScrollText],
-  ["DevMap", FlaskConical],
 ];
 
+/** The tabs only Developer Tools show, in the sidebar's Developer block. */
+const DEV_TAB_LIST: [Tab, LucideIcon][] = [["DevMap", FlaskConical]];
+
 /** The tabs only Developer Tools show. */
-const DEV_TABS: ReadonlySet<Tab | "Settings"> = new Set(["DevMap"]);
+const DEV_TABS: ReadonlySet<Tab | "Settings"> = new Set(
+  DEV_TAB_LIST.map(([tab]) => tab),
+);
 
 /** Whether `tab` waits for Developer Tools. */
 export const isDevTab = (tab: Tab | "Settings") => DEV_TABS.has(tab);
@@ -75,6 +79,7 @@ export const isDevTab = (tab: Tab | "Settings") => DEV_TABS.has(tab);
 export const TAB_ICONS: Record<Tab, LucideIcon> = Object.fromEntries([
   ...TOP_TABS,
   ...RUN_TABS,
+  ...DEV_TAB_LIST,
 ]) as Record<Tab, LucideIcon>;
 
 /** A schema group name, or one of the app's own panes. */
@@ -136,10 +141,6 @@ export type Entry =
 export const shows = (entry: Entry, devTools: boolean) =>
   devTools || typeof entry !== "object" || !("tab" in entry) || !entry.dev;
 
-/** A run's view as a sidebar entry. */
-const runTab = ([tab]: [Tab, LucideIcon]): Entry =>
-  isDevTab(tab) ? { tab, dev: true } : { tab };
-
 /** A titled run of sidebar items. A global one is marked with a globe. */
 export interface Block {
   title?: string;
@@ -169,6 +170,10 @@ export const SIDEBAR: Record<Mode, Block[]> = {
       global: true,
       entries: [...RANDOMIZER, "hairline", ...COSMETICS],
     },
+    {
+      title: "Developer",
+      entries: DEV_TAB_LIST.map(([tab]) => ({ tab, dev: true as const })),
+    },
     { title: "App", entries: own("settings", "targets", "logs") },
   ],
   unstarted: [
@@ -179,7 +184,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
   // Generated, not played: its seed's tracker from a new file, and its
   // settings still open to change before Generate again.
   ready: [
-    { title: "Tracker", entries: RUN_TABS.map(runTab) },
+    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
     { title: "Settings", entries: RANDOMIZER },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
@@ -193,7 +198,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
   ],
   started: [
     { entries: [SAVE] },
-    { title: "Tracker", entries: RUN_TABS.map(runTab) },
+    { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
     { title: "Cosmetics", entries: COSMETICS },
     { entries: LOGS },
   ],
@@ -207,12 +212,14 @@ export const GLOBAL_ONLY: ReadonlySet<Section> = new Set([
 
 /** Where a page sits, for the topbar: the run's name inside one, else
  * Defaults for the draft's pages and App for the app's own. Outside a run,
- * Play is the Playthroughs page. */
+ * Play is the Playthroughs page. A tab for Developer Tools has no run: it
+ * follows the Defaults. */
 export function crumbs(
   tab: Tab | "Settings",
   section: Section,
   run: string | null = null,
 ): string[] {
+  if (isDevTab(tab)) return ["Developer", tabLabel(tab as Tab)];
   const page =
     tab === "Settings"
       ? (ownPane(section)?.[1] ?? section)

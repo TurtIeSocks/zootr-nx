@@ -50,14 +50,18 @@ test("the Dev map is a tab only while Developer Tools are on", () => {
   expect(shows({ tab: "Map" }, false)).toBe(true);
   expect(shows({ section: "logs" }, false)).toBe(true);
   expect(shows("groups", false)).toBe(true);
+  // It follows the Defaults, so whatever run is open leaves no mark on it.
+  expect(crumbs("DevMap", "x")).toEqual(["Developer", "Dev map"]);
   expect(crumbs("DevMap", "x", "Ganon's Gauntlet")).toEqual([
-    "Playthroughs",
-    "Ganon's Gauntlet",
+    "Developer",
     "Dev map",
   ]);
-  // Every run view lists it, marked as one the sidebar may hide.
-  for (const mode of ["ready", "started"] as const) {
-    const entries = SIDEBAR[mode].flatMap((b) => b.entries);
-    expect(entries).toContainEqual(dev);
-  }
+  // Outside a run it sits in its own block after the Defaults, before App;
+  // a run's tracker doesn't list it.
+  const titles = SIDEBAR.outside.map((b) => b.title);
+  expect(titles.indexOf("Developer")).toBe(titles.indexOf("Defaults") + 1);
+  expect(titles.indexOf("App")).toBe(titles.indexOf("Developer") + 1);
+  expect(SIDEBAR.outside.flatMap((b) => b.entries)).toContainEqual(dev);
+  for (const mode of ["unstarted", "ready", "ap-unstarted", "started"] as const)
+    expect(SIDEBAR[mode].flatMap((b) => b.entries)).not.toContainEqual(dev);
 });

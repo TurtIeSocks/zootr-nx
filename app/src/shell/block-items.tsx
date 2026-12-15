@@ -7,6 +7,10 @@ import { useDevTools } from "@/stores/config";
 export function BlockItems({ block }: { block: Block }) {
   const devTools = useDevTools();
 
+  const entries = block.entries.filter((e) => shows(e, devTools));
+
+  if (entries.length === 0) return null;
+
   return (
     <div className="mt-4 first:mt-0">
       {block.title && (
@@ -15,14 +19,12 @@ export function BlockItems({ block }: { block: Block }) {
           {block.title}
         </p>
       )}
-      {block.entries
-        .filter((e) => shows(e, devTools))
-        .map((e) => (
-          <EntryItem
-            key={typeof e === "string" ? e : "tab" in e ? e.tab : e.section}
-            entry={e}
-          />
-        ))}
+      {entries.map((e) => (
+        <EntryItem
+          key={typeof e === "string" ? e : "tab" in e ? e.tab : e.section}
+          entry={e}
+        />
+      ))}
     </div>
   );
 }

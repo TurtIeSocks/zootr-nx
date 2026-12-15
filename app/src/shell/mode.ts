@@ -47,7 +47,8 @@ export function landing(
     if (!lists(modeOf(run, row), section)) return { tab: "Play", run };
     return null;
   }
-  if (run === null && tab !== "Play") return { tab: "Play", run: null };
   if (!devTools && isDevTab(tab)) return { tab: "Play", run };
+  if (run === null && tab !== "Play" && !isDevTab(tab))
+    return { tab: "Play", run: null };
   return null;
 }

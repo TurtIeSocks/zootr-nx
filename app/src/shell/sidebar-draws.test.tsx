@@ -64,15 +64,25 @@ test("the checks count changing draws the count, not the sidebar's frame", () =>
   expect(drawn.frame - before).toBe(0);
 });
 
-test("the Dev map shows in a run only while Developer Tools are on", () => {
+test("the Dev map shows outside a run, only while Developer Tools are on", () => {
+  render(<Sidebar />);
+  expect(screen.queryByText("Dev map")).toBeNull();
+  expect(screen.queryByText("Developer")).toBeNull();
+  expect(screen.getByText("Defaults")).toBeTruthy();
+  act(() => useConfig.setPath("config.dev_tools", true));
+  expect(screen.getByText("Developer")).toBeTruthy();
+  expect(screen.getByText("Dev map")).toBeTruthy();
+  act(() => useConfig.setPath("config.dev_tools", false));
+  expect(screen.queryByText("Dev map")).toBeNull();
+  expect(screen.queryByText("Developer")).toBeNull();
+});
+
+test("a run's tracker never lists the Dev map", () => {
   const mine = runRow({ id: "mine", name: "Mine" }, { state: "started" });
   useRuns.setState({ rows: [mine], loaded: true });
   useRoute.setState({ ...ROUTE, tab: "Play", run: "mine" });
+  useConfig.setPath("config.dev_tools", true);
   render(<Sidebar />);
-  expect(screen.queryByText("Dev map")).toBeNull();
   expect(screen.getByText("Spoiler Log")).toBeTruthy();
-  act(() => useConfig.setPath("config.dev_tools", true));
-  expect(screen.getByText("Dev map")).toBeTruthy();
-  act(() => useConfig.setPath("config.dev_tools", false));
   expect(screen.queryByText("Dev map")).toBeNull();
 });
