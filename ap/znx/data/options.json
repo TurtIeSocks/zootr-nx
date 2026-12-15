@@ -1636,6 +1636,13 @@
   },
   {
     "default": false,
+    "description": "The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game",
+    "id": "mask-shop-hint",
+    "kind": "toggle",
+    "label": "Mask Shop Hint"
+  },
+  {
+    "default": false,
     "description": "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
     "id": "trick-no-lens",
     "kind": "toggle",

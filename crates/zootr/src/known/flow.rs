@@ -268,6 +268,7 @@ pub const SUCCESS_: &Name = &n!(0xc09997f2fc8c2b9d);
 /// The get and chest flows, `Dm_` dropped as in `scene.rs`.
 pub const SY_GET: &Name = &n!(0xa27ad0f8bec63ef4);
 pub const SY_TREASUREBOX: &Name = &n!(0x85cd7501a6a3cdee);
+pub const SIGNBOARD_WOOD: &Name = &n!(0x01465fbd2c16dd61);
 pub const SY_TREASUREBOX_SMALL: &Name = &n!(0xff3b32cb74e4e36d);
 pub const TAKEN_REWARD_ACTOR: &Name = &n!(0xe8a27a54ec0a6f8c);
 pub const TAKEN_REWARD_COMMON_EVENT: &Name = &n!(0xe9d178b7c7daf0ee);

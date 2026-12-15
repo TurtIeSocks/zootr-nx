@@ -61,7 +61,8 @@ pub struct Spec {
     /// The message file it takes its lines from, named by its flow or by
     /// the actor or cutscene that speaks them.
     pub file: &'static Name,
-    /// The lines it takes over.
+    /// The lines it takes over. Lines at one label share it, a page each,
+    /// in this order.
     pub lines: &'static [Line],
 }
 
@@ -298,10 +299,7 @@ mod tests {
         let spots = tokens();
         let answered = dedicated(&spots, &token_settings());
         assert_eq!(answered.len(), 6);
-        for spec in SPECS
-            .iter()
-            .filter(|s| matches!(s.lines[0].names, Names::What(_)))
-        {
+        for spec in (SPECS.iter()).filter(|s| token_settings().contains(s.id)) {
             let hint = answered.iter().find(|h| h.spec.id == spec.id).unwrap();
             let giver = match spec.lines[0].names {
                 Names::What(giver) => giver,
@@ -324,6 +322,39 @@ mod tests {
     fn a_token_hint_leaves_its_item_to_the_stones() {
         let answered = dedicated(&tokens(), &token_settings());
         assert!(named(&answered).is_empty());
+    }
+
+    /// The Deku Theater's two rewards, each holding its own item.
+    pub(super) fn theater() -> Vec<Spot> {
+        let held = [
+            ("Deku Theater: Skull Mask", item::HOOKSHOT),
+            ("Deku Theater: Mask of Truth", item::HAMMER),
+        ];
+        (held.iter().zip(500..))
+            .map(|((holder, item), hash)| Spot {
+                hash,
+                area: flag::LOST_WOOD.to_string(),
+                holder: holder.to_string(),
+                item: item.get().to_string(),
+                ..Default::default()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_mask_shop_hint_names_each_theater_reward_in_the_seed() {
+        let spots = theater();
+        let on = BTreeSet::from([crate::settings::MASK_SHOP.to_owned()]);
+        let items = |spots: &[Spot]| {
+            (dedicated(spots, &on).into_iter())
+                .map(|h| h.item)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(items(&spots), [item::HOOKSHOT.get(), item::HAMMER.get()]);
+        // With one reward out of the shuffle, the sign names the other.
+        assert_eq!(items(&spots[1..]), [item::HAMMER.get()]);
+        assert!(items(&[]).is_empty());
+        assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
     }
 
     /// The altar's spec.
