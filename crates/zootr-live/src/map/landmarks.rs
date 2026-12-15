@@ -225,9 +225,11 @@ mod tests {
             assert!(near(sort, needs, x, z), "{what}");
         }
         assert!(marks.iter().any(|m| m.sort == Sort::Water), "the moat");
-        let crack = (marks.iter())
-            .find(|m| m.id == "8898900343028268561")
-            .expect("the grotto's crack");
-        assert!(!crack.links.is_empty(), "links name it");
+        // The drawn links ask `smash` of the fountain's zone and name no
+        // placement, so the crack is a landmark with no link of its own.
+        assert!(
+            marks.iter().any(|m| m.id == "8898900343028268561"),
+            "the grotto's crack"
+        );
     }
 }

@@ -383,7 +383,7 @@ mod tests {
     }
 
     #[test]
-    fn hyrule_castle_outlines_talons_ledge_and_forest_temple_its_doors() {
+    fn hyrule_castle_outlines_its_drawn_zones_and_forest_temple_its_doors() {
         use crate::known::map::{FOREST_TEMPLE, HYRULE_CASTLE};
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -397,10 +397,11 @@ mod tests {
             castle.shapes.len(),
             started.elapsed()
         );
-        let t = (castle.shapes.iter())
-            .find(|s| s.part == "t")
-            .expect("part t");
-        assert!(!t.rings.is_empty() && t.floor.is_none());
+        // Each zone of the maintainer's drawing, a to g, off any floor.
+        let parts: BTreeSet<&str> = castle.shapes.iter().map(|s| s.part.as_str()).collect();
+        assert_eq!(parts, BTreeSet::from(["a", "b", "c", "d", "e", "f", "g"]));
+        let outlined = |s: &RoomShape| !s.rings.is_empty() && s.floor.is_none();
+        assert!(castle.shapes.iter().all(outlined));
         assert!(castle.doors.is_empty());
         let floors = super::super::pins::dungeon_floors(&romfs, game).unwrap();
         let temple = outlines(
