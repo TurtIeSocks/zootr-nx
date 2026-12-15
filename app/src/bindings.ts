@@ -328,6 +328,8 @@ export const commands = {
 	 *  Generate does: the same placements.
 	 */
 	benchInstall: (steps: Channel<StepEvent>) => typedError<Summary, string>(__TAURI_INVOKE("bench_install", { steps })),
+	/**  What a check of the bench seed takes, its way in and its own rule. */
+	benchDetails: (hash: string) => typedError<Details, string>(__TAURI_INVOKE("bench_details", { hash })),
 	/**
 	 *  The chain back to the start from check `hash` on the bench seed: the
 	 *  check, then each check that opened one before it, each once.

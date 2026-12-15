@@ -63,6 +63,10 @@ pub enum Probe {
     /// shuffle on, as TSV: its name, area, kind, hash, and why no level
     /// shows it. A count per reason goes to stderr.
     Unmapped,
+    /// The Dev map's bench seed `seed`, shuffled as the app shuffles it
+    /// with the draft's settings: each check whose name holds `name`, with
+    /// its item, round, rule as the card words it, and what opened it.
+    Bench { seed: u64, name: String },
 }
 
 pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
@@ -75,6 +79,7 @@ pub(super) fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::MapStacks { near } => stacks(romfs, game, near),
         Probe::MapLoad => load(romfs, game),
         Probe::Unmapped => super::unmapped::unmapped(romfs, game),
+        Probe::Bench { seed, name } => bench(romfs, seed, &name),
     }
 }
 
@@ -330,5 +335,65 @@ fn load(romfs: &Romfs, game: &Path) -> Result<()> {
     serde_json::from_slice::<Copies>(&copies)?;
     let ms = at.elapsed().as_secs_f64() * 1000.0;
     println!("{ms:>7.0} ms\tkept copies read\t{} KB", copies.len() / 1024);
+    Ok(())
+}
+
+fn bench(romfs: &Romfs, seed: u64, name: &str) -> Result<()> {
+    let config = crate::config::Config::load()?;
+    let book = crate::rules::Book::load()?;
+    let bench =
+        crate::generate::bench(romfs, seed, &config.draft.settings, &config.extras(), &book)?;
+    let names: std::collections::HashMap<u64, &str> = (bench.spots.iter())
+        .map(|s| (s.hash, s.chest_name.as_str()))
+        .collect();
+    let name = name.to_lowercase();
+    for s in bench
+        .spots
+        .iter()
+        .filter(|s| s.chest_name.to_lowercase().contains(&name))
+    {
+        println!("{}\t{}\t{}", s.hash, s.chest_name, s.item_name);
+        let round = s.round.map_or("-".into(), |r| r.to_string());
+        println!(
+            "  round {round}, reached {}",
+            bench.reached.contains(&s.hash)
+        );
+        println!("  needs: {}", s.need_words);
+        println!("  rule: {}", s.need);
+        let Some(o) = bench.opened.iter().find(|o| o.check == s.hash) else {
+            continue;
+        };
+        for (by, how) in &o.by {
+            let by = match by {
+                crate::logic::opened::Opener::Check(h) => {
+                    let item = bench.spots.iter().find(|s| s.hash == *h);
+                    let item = item.map_or("?", |s| s.item_name.as_str());
+                    format!("{} ({item})", names.get(h).unwrap_or(&"?"))
+                }
+                other => format!("{other:?}"),
+            };
+            println!("  opened by {by} {how:?}");
+        }
+    }
+    // Each card's Needs, as the Dev map's card reads it: the way in, then
+    // the check's own rule.
+    let gd = crate::gamedata::GameData::load(romfs)?;
+    let standing =
+        crate::standing::Standing::dealt(romfs, &book, &bench.new_game, &bench.spots, &gd)?;
+    for s in bench
+        .spots
+        .iter()
+        .filter(|s| s.chest_name.to_lowercase().contains(&name))
+    {
+        println!("{}\t{} card:", s.hash, s.chest_name);
+        for step in standing.details(s.hash).steps {
+            let at = match (&step.from, &step.to) {
+                (Some(f), Some(t)) => format!("{f} > {t}: "),
+                (None, Some(t)) => format!("{t}: "),
+                _ => String::new(),
+            };
+            println!("  {at}{}", step.words);
+        }
+    }
     Ok(())
 }

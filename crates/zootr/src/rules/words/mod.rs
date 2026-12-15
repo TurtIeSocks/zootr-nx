@@ -7,10 +7,14 @@ use std::sync::OnceLock;
 
 use anyhow::Result;
 
-use super::rooms::{BEAN, WATER, place_of};
+use super::rooms::{BEAN, WATER};
 use super::{Book, Ctx, Expr, Need, flag_hash, item, vocab};
 use crate::world::Era;
 use ounce_formats::Romfs;
+
+mod places;
+
+pub use places::water_word;
 
 /// Item groups the panel's items name as one: each ability word, settled
 /// at an age, reads as its name wherever all its items stand together.
@@ -186,6 +190,18 @@ impl Words {
     /// one that can never pass dropped. Returns the text and every item it
     /// comes down to.
     pub fn texts(&self, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
+        self.texts_naming(needs, &[])
+    }
+
+    /// [`Self::texts`] for the check `hash`: where two words settle to the
+    /// same rule (`kill-gold-skulltula` and `kill-baby-dodongo`), the one
+    /// its own rule names is the one read.
+    pub fn texts_for(&self, hash: u64, needs: &[(&Need, Era)]) -> (String, Vec<String>) {
+        let named = (self.book.check(hash)).map_or(vec![], |c| named(&c.needs));
+        self.texts_naming(needs, &named)
+    }
+
+    fn texts_naming(&self, needs: &[(&Need, Era)], named: &[&String]) -> (String, Vec<String>) {
         let mut items = BTreeSet::new();
         let mut texts: Vec<(String, bool)> = Vec::new();
         let settled: Vec<(Need, Era)> = (needs.iter())
@@ -194,7 +210,11 @@ impl Words {
             .collect();
         for (need, era) in &settled {
             need.items(&mut items);
-            let text = self.read(need, self.forms(*era, Say::Label));
+            let forms = self.forms(*era, Say::Label);
+            let text = match named.is_empty() {
+                true => self.read(need, forms),
+                false => self.read(need, &self.preferring(forms, named)),
+            };
             if !texts.contains(&text) {
                 texts.push(text);
             }
@@ -215,6 +235,24 @@ impl Words {
     /// `smash`'s items.
     fn forms(&self, era: Era, say: Say) -> &[(Need, String)] {
         self.forms[era as usize][say as usize].get_or_init(|| self.settle_forms(era, say))
+    }
+
+    /// `forms` with each of `named`'s labels ahead of any other form that
+    /// settles the same, so it's the one read.
+    fn preferring(&self, forms: &[(Need, String)], named: &[&String]) -> Forms {
+        let labels: Vec<String> = named.iter().map(|w| self.say(w, Say::Label)).collect();
+        let mut forms = forms.to_vec();
+        for i in 0..forms.len() {
+            if !labels.contains(&forms[i].1) {
+                continue;
+            }
+            if let Some(j) =
+                (0..i).find(|&j| forms[j].0 == forms[i].0 && !labels.contains(&forms[j].1))
+            {
+                forms.swap(i, j);
+            }
+        }
+        forms
     }
 
     /// [`Self::forms`], worked out.
@@ -264,82 +302,6 @@ impl Words {
             .into_iter()
             .chain(rest.iter().map(|p| self.read(p, forms)));
         join(parts.collect(), if all { " and " } else { " or " })
-    }
-
-    /// The water level the part's copy `node` stands at, and its place's
-    /// levels, in a place with water levels.
-    pub fn water<'n>(&'n self, node: &'n str) -> Option<(&'n str, &'n [String])> {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
-        let water = place_of(&self.book.places, map)?.water.as_ref()?;
-        let level = node.split_once(crate::logic::LEVEL);
-        Some((
-            level.map_or(water.start.as_str(), |(_, l)| l),
-            &water.levels,
-        ))
-    }
-
-    /// A place as the check panel names it: a dungeon room by its own
-    /// name (`Scrub Before Slingshot`), with the water's level in a place
-    /// with water levels (`Map Room (the water at low)`), a hand region by
-    /// its area's and its own (`Goron City, Lower Ledge`), anything else
-    /// by its area's.
-    pub fn place(&self, node: &str) -> String {
-        let (map, part) = node
-            .split_once('#')
-            .map_or((node, None), |(m, p)| (m, Some(p)));
-        let number = part.and_then(|p| p.get(..2)?.parse::<u32>().ok());
-        let room = number.and_then(|n| {
-            (self.book.rooms.iter())
-                .find(|r| r.node == map && r.file.room == n && !r.file.name.is_empty())
-        });
-        if let Some(room) = room {
-            return match self.water(node) {
-                Some((level, _)) => format!("{} ({})", room.file.name, water_word(level)),
-                None => room.file.name.clone(),
-            };
-        }
-        let area = self.area(node);
-        match crate::logic::regions::split(node) {
-            Some((_, region)) => format!("{area}, {}", title(region)),
-            None => area,
-        }
-    }
-
-    /// The area a place stands in, by its `areas/<area>` folder's name:
-    /// `Dodongo's Cavern` for any of its rooms. A place no map lists reads
-    /// by the ledger's id for it, its folder and an age:
-    /// `hyrule-field-adult`.
-    pub fn area(&self, node: &str) -> String {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
-        self.area_of(node)
-            .unwrap_or_else(|| crate::ledger::place_name(map))
-    }
-
-    /// [`Words::area`], None for a place no area holds: a boss's room,
-    /// which stands wherever its door is.
-    pub fn area_of(&self, node: &str) -> Option<String> {
-        let map = node.split_once('#').map_or(node, |(m, _)| m);
-        if let Some(place) = super::rooms::place_of(&self.book.places, map) {
-            return Some(place.name.clone());
-        }
-        let id = crate::ledger::place_name(map);
-        let folder = id.trim_end_matches("-adult").trim_end_matches("-child");
-        (self.book.places.iter())
-            .find(|p| p.folder == folder)
-            .map(|p| p.name.clone())
-    }
-
-    /// Names each event and boss defeat by its word and where this seed's
-    /// world has it happen: `Beat King Dodongo (Dodongo's Cavern)`. `at`
-    /// gives each one's item id and the areas it happens in.
-    pub fn place_events(&mut self, at: impl IntoIterator<Item = (String, Vec<String>)>) {
-        for (item, areas) in at {
-            let Some(word) = vocab::word_of(&item) else {
-                continue;
-            };
-            let label = format!("{} ({})", self.label(&word), areas.join(" or "));
-            self.labels.insert(item, label);
-        }
     }
 
     /// A path step's or a check's rule as the check panel says it: from its
@@ -602,11 +564,6 @@ fn unnamed(actor: &str) -> String {
     }
 }
 
-/// A `water:<level>` word as a player says it: `the water at low`.
-pub fn water_word(level: &str) -> String {
-    format!("the water at {level}")
-}
-
 /// A `keys:<dungeon>:<n>` word as a player says it: `2 Gerudo Training
 /// Ground Small Keys`.
 fn keys_word(word: &str) -> Option<String> {
@@ -724,6 +681,14 @@ fn names_item(expr: &Expr) -> bool {
     match expr {
         Expr::Word(w) => item::names(w),
         Expr::All(v) | Expr::Any(v) => v.iter().any(names_item),
+    }
+}
+
+/// Every word `expr` names, nested groups too.
+fn named(expr: &Expr) -> Vec<&String> {
+    match expr {
+        Expr::Word(w) => vec![w],
+        Expr::All(v) | Expr::Any(v) => v.iter().flat_map(named).collect(),
     }
 }
 
@@ -851,6 +816,24 @@ bow = \"adult and item:bow\"
         assert_eq!(said, format!("Bow and ({items})"));
     }
 
+    /// Two words that settle the same read as the one a check's own rule
+    /// names: the castle garden's Gold Skulltula asks to kill a Gold
+    /// Skulltula, never a Baby Dodongo.
+    #[test]
+    fn a_check_reads_the_word_its_rule_names() {
+        needs_names!();
+        let same = "kill-fake-a = { needs = \"jump or hover-boots\", root = true }\n\
+                    kill-fake-b = { needs = \"jump or hover-boots\", root = true }";
+        let check = "[[check]]\nhash = 7\nname = \"x\"\nneeds = \"kill-fake-b\"\n";
+        let w = words(&[(ABILITIES, &format!("{ITEMS}{same}")), ("A.toml", check)]);
+        let expr = super::super::parse("kill-fake-b").unwrap();
+        let need = w.book.need(&expr, &w.ctx).unwrap();
+        let (any, _) = w.texts(&[(&need, Era::Adult)]);
+        assert_eq!(any, "Kill Fake A", "with no check, the first word");
+        let (own, _) = w.texts_for(7, &[(&need, Era::Adult)]);
+        assert_eq!(own, "Kill Fake B");
+    }
+
     #[test]
     fn a_derived_word_is_a_root() {
         needs_names!();
@@ -928,11 +911,6 @@ bow = \"adult and item:bow\"
             vec![items(&["FakeBow"]), items(&["FakeBow"])],
         ];
         assert_eq!(kept(&only_adult, &eras), [0, 1], "neither covers the other");
-    }
-
-    #[test]
-    fn a_water_word_reads_as_the_water_at_its_level() {
-        assert_eq!(water_word("low"), "the water at low");
     }
 
     #[test]

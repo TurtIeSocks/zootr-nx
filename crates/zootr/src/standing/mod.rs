@@ -113,6 +113,25 @@ impl Standing {
         Self::new(world, words, gd)
     }
 
+    /// The standing of a game dealt in memory, `new_game`, its logic read
+    /// from `book`, Link holding nothing: the Dev map's bench seed, which
+    /// has no save, asks it for each card's way in.
+    pub fn dealt(
+        romfs: &Romfs,
+        book: &crate::rules::Book,
+        new_game: &crate::settings::NewGame,
+        spots: &[Spot],
+        gd: &GameData,
+    ) -> Result<Self> {
+        let checks = crate::checks::dealt(romfs, new_game)?;
+        let ctx = crate::rules::Ctx::new(new_game);
+        let world = World::build(romfs, book, &ctx, &checks)?;
+        let words = Words::new(romfs, crate::rules::Book::load()?, ctx)?;
+        let mut standing = Self::new(world, words, gd)?;
+        standing.update(&[], spots, &BTreeSet::new());
+        Ok(standing)
+    }
+
     fn new(world: World, mut words: Words, gd: &GameData) -> Result<Self> {
         let key = held_key(gd)?;
         words.place_events(event_areas(&world, &words));

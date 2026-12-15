@@ -17,6 +17,7 @@ const benchInstall = vi.hoisted(() => vi.fn());
 const checksState = vi.hoisted(() => vi.fn());
 const benchOpened = vi.hoisted(() => vi.fn());
 const benchOpenedRound = vi.hoisted(() => vi.fn());
+const benchDetails = vi.hoisted(() => vi.fn());
 const mapState = vi.hoisted(() => vi.fn());
 const logic = vi.hoisted(() => ({ version: 1 }));
 
@@ -34,6 +35,7 @@ vi.mock("@/bindings", () => ({
     checksState,
     benchOpened,
     benchOpenedRound,
+    benchDetails,
     devLogic: () =>
       Promise.resolve({
         status: "ok",
@@ -324,6 +326,7 @@ async function openChained() {
     ok({ version: 1, seed: seed ?? "777", rounds: 3, millis: 1 }),
   );
   benchOpened.mockImplementation((hash: string) => ok(chains[hash] ?? []));
+  benchDetails.mockImplementation(() => ok({ steps: [], ages: [] }));
   benchOpenedRound.mockImplementation((round: number) =>
     ok(round === 1 ? [] : [chains[String(round)]?.[0]]),
   );
@@ -374,6 +377,25 @@ test("the picked check's card lists the chain as text, the first check to this o
       "Hookshot (Kakariko Village, Dampe's race) → Longshot (Water Temple, Boss chest) → this",
     ),
   ).toBeTruthy();
+});
+
+test("the picked check's card reads its whole way in from the bench", async () => {
+  await openChained();
+  const step = {
+    from: "Fake Moat",
+    to: "Fake Courtyard",
+    words: "hover-jump",
+    met: false,
+    items: [],
+    reach: false,
+    flag: null,
+  };
+  benchDetails.mockImplementation(() =>
+    ok({ steps: [step], ages: [{ age: "Child", items: ["Roc's Feather"] }] }),
+  );
+  fireEvent.click(pin("Reward, unknown"));
+  expect(await screen.findByText("hover-jump")).toBeTruthy();
+  expect(benchDetails).toHaveBeenCalled();
 });
 
 test("Everything draws what opened the round the slider lights next, a step at a time", async () => {
