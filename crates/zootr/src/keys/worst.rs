@@ -276,7 +276,11 @@ impl Graph {
     /// keys reach it. Every set of locks is tried, smallest first: a
     /// dungeon has at most nine doors.
     pub fn best(&self, words: Words) -> Vec<Option<u32>> {
-        assert!(self.locks <= 16, "{} locks: too many sets to try", self.locks);
+        assert!(
+            self.locks <= 16,
+            "{} locks: too many sets to try",
+            self.locks
+        );
         let mut sets: Vec<Open> = (0..1 << self.locks).collect();
         sets.sort_by_key(|o| o.count_ones());
         let mut best = vec![None; self.nodes];

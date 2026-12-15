@@ -455,7 +455,10 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 for r in rules {
                     let Some(needs) = r.needs else { continue };
                     let why = r.why.map(|w| format!("\n    {w}")).unwrap_or_default();
-                    let best = r.best.map(|b| format!("\n    spent well: {b}")).unwrap_or_default();
+                    let best = r
+                        .best
+                        .map(|b| format!("\n    spent well: {b}"))
+                        .unwrap_or_default();
                     println!("{} {:?}: {needs}{why}{best}", r.part, r.place.1);
                 }
             }
