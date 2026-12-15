@@ -118,7 +118,7 @@ const TIME_SAVERS: [&str; 10] = [
 
 /// What every seed did before each had a setting, on in both built-in
 /// favorites and in settings saved before then ([`super::upgrade`]).
-pub(super) const COMFORTS: [&str; 4] = [KEEP_PROGRESS, KEY_COLORS, MENU_CYCLING, RANDOMIZER_TAB];
+pub(crate) const COMFORTS: [&str; 4] = [KEEP_PROGRESS, KEY_COLORS, MENU_CYCLING, RANDOMIZER_TAB];
 
 /// Nothing shuffled, with the comfort enhancements and time savers on.
 fn vanilla_plus() -> Settings {
