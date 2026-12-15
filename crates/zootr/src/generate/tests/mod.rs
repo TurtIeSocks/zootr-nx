@@ -20,6 +20,7 @@ mod game_data;
 mod seed;
 mod silver;
 mod skips;
+mod vanilla;
 
 /// Every file under `dir`, by its path there, with its bytes.
 fn tree(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
@@ -173,31 +174,6 @@ fn a_moved_card_and_a_started_quest_write_their_flows_with_the_rest() {
     };
     let (rewrites, _) = flows_alone(&romfs, &all, &plain, &HashMap::new()).unwrap();
     assert!(!rewrites.contains_key(&crate::flows::rel(flow::GET_POUCH_CONTENT)));
-}
-
-#[test]
-fn only_a_randomizer_carries_the_fortress_edits_and_the_warp_pads() {
-    let Some(romfs) = crate::game::dev_dump() else {
-        return;
-    };
-    let dir = scratch::dir("vanilla-world");
-    // The bridge's graph, and the pads' actors.
-    let edited = |name: &str, randomized| {
-        let dir = dir.join(name);
-        let new_game = NewGame {
-            vanilla: true,
-            randomized,
-            ..Default::default()
-        };
-        let silent = Run::silent();
-        shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &silent).unwrap();
-        let has = |rel: &str| dir.join("romfs").join(rel).is_file();
-        let bridge = crate::graphs::logic(crate::known::map::GERUDO_VALLEY_ADULT_PREFAB_9E43);
-        let pads = crate::escape::pad_packs().map(|pack| has(&pack));
-        (has(&bridge), pads)
-    };
-    assert_eq!(edited("vanilla", false), (false, [false; 2]));
-    assert_eq!(edited("randomizer", true), (true, [true; 2]));
 }
 
 #[test]

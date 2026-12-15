@@ -1,4 +1,5 @@
-//! Game Over's Try Again keeps Link's progress (#551), in every seed.
+//! Game Over's Try Again keeps Link's progress (#551), with
+//! `keep-progress` on.
 //!
 //! The game's Try Again reloads the map, then wipes the game's state and
 //! loads the newest save into it: everything since the last autosave is
@@ -42,7 +43,7 @@ pub fn caption() -> Copies<'static> {
 }
 
 /// The Try Again graph's path.
-fn path() -> String {
+pub(crate) fn path() -> String {
     format!("Sequence/{}.module.ainb", field::RETRY)
 }
 

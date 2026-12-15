@@ -652,6 +652,30 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Holding both the Hookshot and the Longshot, Link picks which one to fire: A on its pause menu slot, then left or right, or its own entry in Quick Swap. For testing what the Hookshot alone reaches",
         ),
         toggle(
+            KEEP_PROGRESS,
+            place::COMFORT,
+            "Continue Keeps Progress",
+            "After a Game Over, Try Again puts Link back in the area with everything he has found. Off, it loads the last save, and anything since is lost",
+        ),
+        toggle(
+            KEY_COLORS,
+            place::COMFORT,
+            "Keys in Dungeon Colors",
+            "Each dungeon's keys have a color of their own. Shuffled keys always do",
+        ),
+        toggle(
+            MENU_CYCLING,
+            place::COMFORT,
+            "Pick Masks and Trade Items",
+            "Holding several masks or trade items, Link picks which one to use: A on their pause menu slot, then left or right, or Quick Swap. Always on in a randomizer, where he can hold several at once",
+        ),
+        toggle(
+            RANDOMIZER_TAB,
+            place::COMFORT,
+            "Randomizer Tab",
+            "A tab in the − menu that tracks the checks of each area",
+        ),
+        toggle(
             FAST_FISHING,
             place::TIME_SAVERS,
             "Fast Fishing",

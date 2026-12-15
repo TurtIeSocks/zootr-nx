@@ -37,10 +37,15 @@ pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
 
 /// What a borrow and a sale run, for `new_game`.
 pub fn write(romfs: &Romfs, new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
-    if new_game.randomized || starts_with_one(new_game) {
+    if kept(new_game) {
         keep(romfs, rewrites)?;
     }
     Ok(())
+}
+
+/// Whether Link keeps every mask he gets, so he can hold several.
+pub fn kept(new_game: &NewGame) -> bool {
+    new_game.randomized || starts_with_one(new_game)
 }
 
 /// Whether Link starts with a mask, which logic counts as held for good.

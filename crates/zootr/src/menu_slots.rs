@@ -21,6 +21,7 @@ use zootr_hook::ui::{Age, Page};
 
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, field, item};
+use crate::settings::{HOOKSHOT_SELECT, MENU_CYCLING, NewGame};
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -36,8 +37,8 @@ pub struct MenuSlot {
     deal: Option<&'static Name>,
     /// The slot's row in the game's list, before any split.
     cell: u8,
-    /// The setting that turns the slot on, `None` for every seed.
-    setting: Option<&'static str>,
+    /// The setting that turns the slot on.
+    setting: &'static str,
     /// Whether the seed splits the slot's row into one row per item.
     split: bool,
     items: &'static [(&'static Name, u8)],
@@ -54,7 +55,7 @@ const TRADE: MenuSlot = MenuSlot {
     list: field::ITEM_ARRAY,
     deal: Some(field::SWORD_BIG_GORON_CHALLENGE),
     cell: 22,
-    setting: None,
+    setting: MENU_CYCLING,
     split: true,
     items: &[
         (item::CLAIM_CHECK, ADULT),
@@ -82,7 +83,7 @@ const MASKS: MenuSlot = MenuSlot {
     list: field::EQUIPMENT_ARRAY,
     deal: Some(field::MASK),
     cell: 12,
-    setting: None,
+    setting: MENU_CYCLING,
     split: false,
     items: &[
         (actor::ARMOR_CHILD_MASK_TRUTH, BOTH),
@@ -106,7 +107,7 @@ const HOOKSHOT: MenuSlot = MenuSlot {
     list: field::ITEM_ARRAY,
     deal: None,
     cell: 7,
-    setting: Some(crate::settings::HOOKSHOT_SELECT),
+    setting: HOOKSHOT_SELECT,
     split: true,
     items: &[(item::LONGSHOT, ADULT), (item::HOOKSHOT, ADULT)],
     kind: |i| 6 - i as u8,
@@ -137,30 +138,50 @@ impl MenuSlot {
     }
 }
 
-/// The shared slots a seed cycles: every seed's, and those whose setting is
-/// on. Each item's ages are the row's, opened to the child where a Both
-/// Ages toggle on opens it.
+/// The shared slots a seed cycles: those whose setting is on, and the trade
+/// and mask slots wherever Link can hold several ([`several`]), or all but
+/// one would be out of reach. Each item's ages are the row's, opened to the
+/// child where a Both Ages toggle on opens it.
 pub struct Cycled {
     slots: Vec<&'static MenuSlot>,
     opened: Vec<&'static Name>,
 }
 
+/// Whether Link can hold several trade items or masks: any a randomizer
+/// deals, and one he starts with beside the next he gets.
+fn several(new_game: &NewGame) -> bool {
+    let owned = new_game.start.owned();
+    let traded = |(i, _): &(&Name, u8)| owned.contains(&i.get());
+    crate::masks::kept(new_game) || TRADE.items.iter().any(traded)
+}
+
 impl Default for Cycled {
-    /// Every seed's slots, with no toggle on.
+    /// The trade and mask slots, with no toggle on.
     fn default() -> Self {
-        Self::of(&BTreeSet::new())
+        Self::with(true, &BTreeSet::new())
     }
 }
 
 impl Cycled {
-    /// The slots and toggles in `on`, a seed's settings on.
-    pub fn of(on: &BTreeSet<String>) -> Self {
+    /// `new_game`'s slots.
+    pub fn of(new_game: &NewGame) -> Self {
+        Self::with(several(new_game), &new_game.on)
+    }
+
+    /// The slots and toggles in `on`, a seed's settings on, the trade and
+    /// mask slots among them where Link holds `several`.
+    fn with(several: bool, on: &BTreeSet<String>) -> Self {
         Self {
             slots: (ALL.into_iter())
-                .filter(|s| s.setting.is_none_or(|id| on.contains(id)))
+                .filter(|s| on.contains(s.setting) || several && s.setting == MENU_CYCLING)
                 .collect(),
             opened: crate::ageless::toggles::Enabled::of(on).rows(),
         }
+    }
+
+    /// Whether the seed cycles no slot.
+    pub fn is_empty(&self) -> bool {
+        self.slots.is_empty()
     }
 
     /// Every slot, as the fullest table writes them.
@@ -339,6 +360,28 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_seed_cycles_where_link_can_hold_several() {
+        let cycles = |new_game: NewGame| !Cycled::of(&new_game).is_empty();
+        assert!(!cycles(NewGame::default()));
+        assert!(cycles(NewGame {
+            randomized: true,
+            ..Default::default()
+        }));
+        for (word, want) in [
+            ("claim-check", true),
+            ("keaton-mask", true),
+            ("slingshot", false),
+        ] {
+            let start = crate::starting::Start::of(&[word]);
+            let new_game = NewGame {
+                start,
+                ..Default::default()
+            };
+            assert_eq!(cycles(new_game), want, "{word}");
+        }
+    }
+
     /// The table `cycled` writes, beside the game's.
     fn split(cycled: &Cycled) -> Option<(BymlDoc, BymlDoc)> {
         let romfs = crate::game::dev_dump()?;
@@ -411,7 +454,7 @@ mod tests {
 
     #[test]
     fn the_hookshot_slot_is_hookshot_select_s() {
-        let on = |ids: &[&str]| Cycled::of(&ids.iter().map(|s| s.to_string()).collect());
+        let on = |ids: &[&str]| Cycled::with(true, &ids.iter().map(|s| s.to_string()).collect());
         assert_eq!(on(&[]).slots.len(), 2);
         assert_eq!(on(&[crate::settings::HOOKSHOT_SELECT]).slots.len(), 3);
     }
@@ -421,7 +464,7 @@ mod tests {
         let on = |ids: &[&str]| {
             let mut ids: BTreeSet<String> = ids.iter().map(|s| s.to_string()).collect();
             ids.insert(crate::settings::HOOKSHOT_SELECT.into());
-            Cycled::of(&ids).actors()[2]
+            Cycled::with(true, &ids).actors()[2]
                 .iter()
                 .map(|a| a.1)
                 .collect::<Vec<_>>()

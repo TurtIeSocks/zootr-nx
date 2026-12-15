@@ -658,6 +658,9 @@ mod tests {
         };
         let is = |p: Place| (p.group, p.section);
         assert_eq!(at(CHEST_SIZE), is(place::COMFORT));
+        for id in super::favorites::COMFORTS {
+            assert_eq!(at(id), is(place::COMFORT), "{id}");
+        }
         assert_eq!(at(starting::SETTING), is(place::START));
         assert_eq!(at(SHOP_SLOTS), is(place::ECONOMY));
         assert_eq!(at(ICE_TRAPS), is(place::CHECKS));

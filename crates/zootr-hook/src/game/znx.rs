@@ -161,6 +161,9 @@ unsafe extern "C" fn minus_tabs(overlay: usize, animate: u32) -> u32 {
     let Some((main, table)) = table() else {
         return 0;
     };
+    if table.flags & crate::RANDOMIZER_TAB == 0 {
+        return 0;
+    }
     unsafe {
         let o = table.offsets;
         let word = |off| *((overlay + off) as *const u32);
