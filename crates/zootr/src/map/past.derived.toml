@@ -103,3 +103,51 @@ map = "zora-fountain-child"
 room = 1
 from = [62.500008, 104.255, 99.18402]
 at = [61.239388, 103.20913, 55.42727]
+
+[[pin]]
+name = "DMC Great Fairy Reward"
+hash = "7533377855264181032"
+map = "death-mountain-crater-adult"
+room = 1
+from = [-76.57324, 122.212, 46.608044]
+at = [-37.243484, 121.112, 25.950102]
+
+[[pin]]
+name = "DMC Great Fairy Reward"
+hash = "7533377855264181032"
+map = "death-mountain-crater-child"
+room = 1
+from = [-76.57324, 122.212, 46.608044]
+at = [-37.243484, 121.112, 25.950102]
+
+[[pin]]
+name = "Colossus Great Fairy Reward"
+hash = "7117313034680832833"
+map = "desert-colossus-adult"
+room = 1
+from = [-49.059414, 101.5, -77.925]
+at = [-49.059425, 100.4, -33.5]
+
+[[pin]]
+name = "Colossus Great Fairy Reward"
+hash = "7117313034680832833"
+map = "desert-colossus-child"
+room = 1
+from = [-49.059414, 101.5, -77.925]
+at = [-49.059425, 100.4, -33.5]
+
+[[pin]]
+name = "OGC Great Fairy Reward"
+hash = "10465703333688921274"
+map = "ganons-castle"
+room = 1
+from = [139.18675, 85.16295, 312.49384]
+at = [95.2639, 84.06295, 319.1544]
+
+[[pin]]
+name = "HC Great Fairy Reward"
+hash = "8102167512715863528"
+map = "hyrule-castle"
+room = 2
+from = [118.47885, 108.8278, -76.83571]
+at = [75.5676, 107.7278, -65.33767]

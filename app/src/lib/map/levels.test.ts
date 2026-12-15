@@ -1,12 +1,20 @@
 import { expect, test } from "vitest";
-import type { Link } from "@/bindings";
-import { field, keep, pin, roomed, state } from "@/features/map-view/fixture";
+import type { Area, Link } from "@/bindings";
+import {
+  field,
+  keep,
+  pin,
+  room,
+  roomed,
+  state,
+} from "@/features/map-view/fixture";
 import { follow, levelOf, linkOn } from "@/lib/map/follow";
 import {
   atAge,
   exitsOn,
   levelFor,
   offMap,
+  oneEach,
   picturesOf,
   pinsOn,
   rowsOn,
@@ -384,4 +392,30 @@ test("a room plan hides and shows with its host", () => {
   ];
   expect(hidden(["FakeField"])).toEqual(["FakeField", "FakeField_Child#c"]);
   expect(hidden(["FakeField_Child#c"])).toEqual([]);
+});
+
+test("a room both ages hold is found once: the one holding checks, else the age's", () => {
+  const s = roomed();
+  const child = { ...room(), maps: ["FakeField_Child", null] as Area["maps"] };
+  const adult: Area = {
+    ...room(),
+    name: "FakeField_Adult#c",
+    maps: [null, "FakeField_Adult"],
+  };
+  const other: Area = { ...adult, name: "FakeField_Adult#d", label: "Other" };
+  const names = (areas: Area[], age: 0 | 1) =>
+    oneEach(s, areas, age).map((a) => a.name);
+  // The child's holds checks 5 and 6, the adult's none.
+  expect(names([field(), adult, child, other], 1)).toEqual([
+    "FakeField",
+    "FakeField_Child#c",
+    "FakeField_Adult#d",
+  ]);
+  const none = { ...s, pins: [] };
+  expect(oneEach(none, [child, adult], 1).map((a) => a.name)).toEqual([
+    "FakeField_Adult#c",
+  ]);
+  expect(oneEach(none, [adult, child], 0).map((a) => a.name)).toEqual([
+    "FakeField_Child#c",
+  ]);
 });

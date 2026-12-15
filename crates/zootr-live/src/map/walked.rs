@@ -5,6 +5,9 @@
 //! floor past the picture share one. The walk aims at the floor it reaches nearest the
 //! middle, in any part: the Great Fairies' fountains and the castle's
 //! courtyard join no floor of their map's main part.
+//!
+//! A Great Fairy's fountain inside its picture is a room too: each check
+//! in it, its badge at the fountain's door ([`room_plans::fountain_door`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -94,11 +97,67 @@ pub fn walked(romfs: &Romfs, game: &Path) -> Result<Vec<Past>> {
             room_plans::spread(&joins, start.map(|s| s.face), outside)
         });
     }
+    out.extend(fountains(romfs, game, &areas, &pins, &out, named)?);
     anyhow::ensure!(
         unwalked.is_empty(),
         "no walk onto the picture:\n{}",
         unwalked.join("\n")
     );
+    Ok(out)
+}
+
+/// What a Great Fairy's fountain's checks' names hold: the maps derive
+/// reads for fountains inside their pictures.
+const GREAT_FAIRY: &str = "Great Fairy";
+
+/// Each of `pins` in a Great Fairy's fountain inside its picture, its
+/// badge at the fountain's door, numbered after the rooms `past` already
+/// numbers on its map. A fountain is found by its Great Fairy's check,
+/// and holds every check on its floor ([`room_plans::in_fountain`]).
+fn fountains<'a>(
+    romfs: &Romfs,
+    game: &Path,
+    areas: &[Area],
+    pins: &[Pin],
+    past: &[Past],
+    named: impl Fn(u64) -> Option<&'a str>,
+) -> Result<Vec<Past>> {
+    let inside_one = |p: &Pin| {
+        p.room.is_none()
+            && !LEFT_OUT.contains(&p.map.as_str())
+            && framing(areas, &p.map).any(|(_, f)| inside(f, 0.0, p.at))
+    };
+    let fairy = |p: &Pin| named(p.hash).is_some_and(|n| n.contains(GREAT_FAIRY));
+    let fairies: Vec<&Pin> = pins.iter().filter(|p| inside_one(p) && fairy(p)).collect();
+    let maps: BTreeSet<&str> = fairies.iter().map(|p| p.map.as_str()).collect();
+    let mut out = Vec::new();
+    for map in maps {
+        let level = Level::of(romfs, game, map)?;
+        let placed = || (level.placed.iter()).map(|p| (p.name.as_str(), p.pose.at));
+        let mut n = (past.iter())
+            .filter(|p| p.map == map)
+            .map(|p| p.room)
+            .max()
+            .unwrap_or(0);
+        for f in fairies.iter().filter(|p| p.map == map) {
+            let pieces = room_plans::fountain(placed(), f.at);
+            let Some(door) = room_plans::fountain_door(&pieces, f.at) else {
+                continue;
+            };
+            n += 1;
+            let held = (pins.iter())
+                .filter(|p| p.map == map && inside_one(p))
+                .filter(|p| room_plans::in_fountain(&pieces, f.at, door, p.at));
+            out.extend(held.map(|p| Past {
+                name: named(p.hash).unwrap_or_default().to_owned(),
+                hash: p.hash,
+                map: map.to_owned(),
+                room: n,
+                from: p.at,
+                at: door,
+            }));
+        }
+    }
     Ok(out)
 }
 

@@ -2,7 +2,9 @@
 //! Great Fairies' fountains, the castle's courtyard): each draws on its
 //! room's plan (room plans spec), and the room's badge stands on the
 //! picture where the navmesh walk from the check toward the picture's
-//! middle first comes a pin's radius inside it. `zootr logic derive
+//! middle first comes a pin's radius inside it. A Great Fairy's fountain
+//! inside its picture is one too, its badge at the fountain's door.
+//! `zootr logic derive
 //! --map-pins` walks them in `zootr-live`, which holds the navmesh, and
 //! writes [`FILE`]; the map reads it built in.
 

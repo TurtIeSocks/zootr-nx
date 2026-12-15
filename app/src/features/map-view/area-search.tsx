@@ -17,6 +17,7 @@ import {
   isRoom,
   type Level,
   levelFor,
+  oneEach,
 } from "@/lib/map/levels";
 import { hasAll, words } from "@/lib/matching";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,12 @@ export function AreaSearch({ place, state, level, onLevel }: AreaSearchProps) {
   };
   const title = areaOf(state, level)?.label ?? "World map";
 
+  // A room both ages hold is found once.
+  const areas = useMemo(
+    () => oneEach(state, state.areas, level.age),
+    [state, level.age],
+  );
+
   useEffect(() => {
     // Optional: jsdom lacks it.
     document
@@ -71,7 +78,7 @@ export function AreaSearch({ place, state, level, onLevel }: AreaSearchProps) {
         <Search className="size-4 shrink-0 text-ink-muted" />
         <SearchInput
           place={place}
-          state={state}
+          areas={areas}
           id={id}
           input={input}
           name={title}
@@ -82,7 +89,7 @@ export function AreaSearch({ place, state, level, onLevel }: AreaSearchProps) {
       </div>
       <AreaList
         place={place}
-        areas={state.areas}
+        areas={areas}
         id={id}
         at={at}
         setAt={setAt}
@@ -95,7 +102,7 @@ export function AreaSearch({ place, state, level, onLevel }: AreaSearchProps) {
 /** Props for {@link SearchInput}. */
 interface SearchInputProps {
   place: MapPlace;
-  state: MapState;
+  areas: Area[];
   id: string;
   input: React.RefObject<HTMLInputElement | null>;
   /** The level shown, which the input names while it isn't searching. */
@@ -108,7 +115,7 @@ interface SearchInputProps {
 /** The search box. Subscribes to what is typed and whether it has focus. */
 function SearchInput({
   place,
-  state,
+  areas,
   id,
   input,
   name,
@@ -142,7 +149,7 @@ function SearchInput({
         const found =
           e.key === "ArrowDown" || e.key === "Enter"
             ? foundIn(
-                state.areas,
+                areas,
                 useShell.getState().pages?.mapView?.[place]?.query ?? "",
               )
             : [];

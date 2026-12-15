@@ -119,6 +119,23 @@ export function pinsOn(state: MapState, level: Level): Pin[] {
 export const roomsOf = (state: MapState, area: Area, age: 0 | 1): Area[] =>
   state.areas.filter((a) => a.host === area.name && a.maps[age] !== null);
 
+/** `areas`, each room both ages hold (one host, one name) once: the one
+ * holding the most checks, else the one at `age`. */
+export function oneEach(state: MapState, areas: Area[], age: 0 | 1): Area[] {
+  const held = (a: Area) => state.pins.filter((p) => p.room === a.name).length;
+  const key = (a: Area) => `${a.host}\n${a.label}`;
+  const best = new Map<string, Area>();
+  for (const a of areas.filter(isRoom)) {
+    const was = best.get(key(a));
+    const better =
+      !was ||
+      held(a) > held(was) ||
+      (held(a) === held(was) && a.maps[age] !== null && was.maps[age] === null);
+    if (better) best.set(key(a), a);
+  }
+  return areas.filter((a) => !isRoom(a) || best.get(key(a)) === a);
+}
+
 /** The pins `area` shows at `age`, on any floor and in any of its room
  * plans, each check once: a check placed in two of its maps has a pin in
  * each. */

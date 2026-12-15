@@ -1,7 +1,8 @@
 //! Room plans (room plans spec): the rooms inside an area's map that its
 //! picture doesn't show, each drawn as a plan of its own ([`super::sketch`])
-//! with its badge on the area's picture. Every grotto is one, and every
-//! room past the picture's edge that derive walked a check out of
+//! with its badge on the area's picture. Every grotto is one, every room
+//! past the picture's edge that derive walked a check out of, and every
+//! Great Fairy's fountain inside it derive found a check in
 //! ([`super::past`]).
 
 use std::collections::{BTreeMap, HashMap};
@@ -20,6 +21,19 @@ const ONTO_MESH: f32 = 10.0;
 const OVER: f32 = 1.5;
 /// How near two grottos' mouths stand to be one place, either age's, in m.
 const SAME_MOUTH: f32 = 1.0;
+
+/// What a Great Fairy's fountain's pieces' names hold.
+const FOUNTAIN: &str = "GreatFairyFountain";
+/// How near a fountain's piece a check stands to be in the fountain, and
+/// a face's middle to be its floor, seen from above, in m.
+const PIECE_REACH: f32 = 8.0;
+/// How far over or under a check a fountain's piece stands to be its
+/// fountain's, and a face's middle to be its floor, in m: the fountain's
+/// music plays 10 m over it.
+const PIECE_HEIGHT: f32 = 3.0;
+/// How far from a check a fountain's piece stands, at most, to be its
+/// fountain's, seen from above, in m.
+const FOUNTAIN_SIZE: f32 = 60.0;
 
 /// How far apart `a` and `b` stand, seen from above.
 fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -44,23 +58,64 @@ pub struct Room {
 }
 
 /// Which faces a room may take: those wholly under a height (a grotto's,
-/// [`UNDER`] below its mouth), or those whose middle lies outside a frame
-/// (a room past its host's picture).
+/// [`UNDER`] below its mouth), those whose middle lies outside a frame
+/// (a room past its host's picture), or those whose middle lies among the
+/// pieces of the Great Fairy's fountain a check stands in, no farther
+/// from it than its door (a fountain inside its host's picture).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Keep {
     Under(f32),
     Outside([f32; 4]),
+    Fountain { at: [f32; 3], door: [f32; 3] },
 }
 
 impl Keep {
-    fn keeps(self, plan: &Plan, face: usize) -> bool {
+    /// Whether it takes `face`: `pieces` are its fountain's.
+    fn keeps(self, plan: &Plan, pieces: &[[f32; 3]], face: usize) -> bool {
+        let c = plan.centers[face];
         match self {
             Keep::Under(y) => (plan.faces[face].ring.iter())
                 .map(|&v| plan.vertices[v][1])
                 .all(|h| h < y),
-            Keep::Outside(frame) => !inside(frame, plan.centers[face]),
+            Keep::Outside(frame) => !inside(frame, c),
+            Keep::Fountain { at, door } => in_fountain(pieces, at, door, c),
         }
     }
+}
+
+/// Whether `p` lies in the fountain whose `pieces` stand round `at`, its
+/// check, and whose door is `door`: among its pieces, no farther from
+/// `at` than its door, and level with it.
+pub fn in_fountain(pieces: &[[f32; 3]], at: [f32; 3], door: [f32; 3], p: [f32; 3]) -> bool {
+    (p[1] - at[1]).abs() <= PIECE_HEIGHT
+        && flat(p, at) <= flat(door, at)
+        && pieces.iter().any(|&piece| flat(piece, p) <= PIECE_REACH)
+}
+
+/// The pieces of the Great Fairy's fountain `at` stands in, of `placed`
+/// (each name and where it stands): none where it stands in none.
+pub fn fountain<'a>(
+    placed: impl IntoIterator<Item = (&'a str, [f32; 3])>,
+    at: [f32; 3],
+) -> Vec<[f32; 3]> {
+    let pieces: Vec<[f32; 3]> = (placed.into_iter())
+        .filter(|(name, p)| {
+            name.contains(FOUNTAIN)
+                && (p[1] - at[1]).abs() <= PIECE_HEIGHT
+                && flat(*p, at) <= FOUNTAIN_SIZE
+        })
+        .map(|(_, p)| p)
+        .collect();
+    match pieces.iter().any(|&p| flat(p, at) <= PIECE_REACH) {
+        true => pieces,
+        false => Vec::new(),
+    }
+}
+
+/// A fountain's door, of its `pieces`: the one farthest from `at`, at the
+/// end of its way in.
+pub fn fountain_door(pieces: &[[f32; 3]], at: [f32; 3]) -> Option<[f32; 3]> {
+    (pieces.iter().copied()).max_by(|&a, &b| flat(a, at).total_cmp(&flat(b, at)))
 }
 
 /// What stands in a grotto, by the grotto's id: a check, by its hash, or
@@ -117,6 +172,13 @@ pub fn rooms(
         let Some(frame) = host(areas, regions, &p.map, p.at).and_then(|h| h.frame) else {
             continue;
         };
+        let keep = match inside(frame, p.from) {
+            true => Keep::Fountain {
+                at: p.from,
+                door: p.at,
+            },
+            false => Keep::Outside(frame),
+        };
         past.insert(
             id.clone(),
             Room {
@@ -124,7 +186,7 @@ pub fn rooms(
                 map: p.map.clone(),
                 door: p.at,
                 on: vec![p.from],
-                keep: Keep::Outside(frame),
+                keep,
                 checks: vec![p.hash],
             },
         );
@@ -157,7 +219,13 @@ pub fn host<'a>(
 /// the faces under its spots, so a grotto's floor and not the next
 /// grotto's, and the Temple of Time and not the Market's floor it joins.
 pub fn faces(plan: &Plan, room: &Room) -> Vec<usize> {
-    let keep = |f: usize| room.keep.keeps(plan, f);
+    let pieces = match room.keep {
+        Keep::Fountain { at, .. } => {
+            fountain((plan.placed.iter()).map(|s| (s.name.as_str(), s.at)), at)
+        }
+        _ => Vec::new(),
+    };
+    let keep = |f: usize| room.keep.keeps(plan, &pieces, f);
     let under = room.on.iter().filter_map(|&p| face_near(plan, p, keep));
     spread(&plan.joins, under, keep)
 }
@@ -378,7 +446,7 @@ fn words(region: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::plan::Face;
+    use crate::map::plan::{Face, Spot};
 
     /// A plan of square faces, each `[x, y, z]` its corner, joined as
     /// `joins` says.
@@ -461,6 +529,49 @@ mod tests {
         assert_eq!(faces(&plan, &temple), [1, 2]);
         let other = room([-45.0, 0.0, 5.0], Keep::Outside(frame));
         assert_eq!(faces(&plan, &other), [3]);
+    }
+
+    /// A Great Fairy's fountain inside the picture takes the floor among
+    /// its pieces, up to its door: not the ground past its way in, nor
+    /// the ground under it.
+    #[test]
+    fn a_fountain_takes_the_floor_among_its_pieces_up_to_its_door() {
+        let mut plan = plan(
+            &[
+                [0.0, 100.0, 0.0],  // the basin
+                [10.0, 100.0, 0.0], // the way in
+                [20.0, 100.0, 0.0], // its door
+                [30.0, 100.0, 0.0], // the ground past it
+                [0.0, 94.0, 10.0],  // the ground under it
+            ],
+            vec![vec![1, 4], vec![0, 2], vec![1, 3], vec![2], vec![0]],
+        );
+        let piece = |name: &str, at: [f32; 3]| Spot {
+            hash: None,
+            name: name.into(),
+            label: None,
+            at,
+            room: None,
+            dungeon_room: None,
+            floor: 0,
+        };
+        plan.placed = vec![
+            piece("FakeGreatFairyFountainBasin", [5.0, 100.0, 5.0]),
+            piece("FakeGreatFairyFountainBase", [15.0, 100.0, 5.0]),
+            piece("FakeGreatFairyFountainBase", [25.0, 100.0, 5.0]),
+            // Its music, over it.
+            piece("FakeGreatFairyFountainMusic", [60.0, 110.0, 5.0]),
+            piece("FakeRock", [45.0, 100.0, 5.0]),
+        ];
+        let placed = || plan.placed.iter().map(|s| (s.name.as_str(), s.at));
+        let at = [5.0, 101.0, 5.0];
+        let pieces = fountain(placed(), at);
+        assert_eq!(pieces.len(), 3);
+        let door = fountain_door(&pieces, at).unwrap();
+        assert_eq!(door, [25.0, 100.0, 5.0]);
+        assert!(fountain(placed(), [45.0, 100.0, 5.0]).is_empty());
+        let fountain = room(at, Keep::Fountain { at, door });
+        assert_eq!(faces(&plan, &fountain), [0, 1, 2]);
     }
 
     fn hill(label: &str) -> Area {
