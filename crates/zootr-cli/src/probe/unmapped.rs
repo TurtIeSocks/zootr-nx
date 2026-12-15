@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
+use crate::generate::Spot;
 use crate::map::art::{self, Area, Floor};
 use crate::map::pins::{self, LEFT_OUT, Pin};
 
@@ -130,39 +131,66 @@ fn why_off(drawn: &Drawn, areas: &[Area], pins: &[Pin], hash: u64) -> Option<Why
     })
 }
 
+/// What the app's map reads from a dump: its areas, each dungeon's drawn
+/// floors, each grotto's mouth, and the Plando page's checks (every check
+/// any settings deal) pinned again here to keep `LEFT_OUT`'s.
+struct Dumped {
+    spots: Vec<Spot>,
+    pins: Vec<Pin>,
+    areas: Vec<Area>,
+    floors: BTreeMap<String, Vec<Floor>>,
+    mouths: HashMap<String, [f32; 3]>,
+}
+
+impl Dumped {
+    fn read(romfs: &Romfs, game: &Path) -> Result<Self> {
+        use crate::map::{sketch, with_plans};
+        let heights = with_plans::floors(romfs, game)?;
+        let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
+        let pins = pins::pins_on(romfs, &heights, &spots)?;
+        let mut areas = art::areas(romfs, game)?;
+        areas.extend(sketch::areas(romfs, game)?);
+        let names = art::names(&with_plans::baked(romfs, game)?)?;
+        let floors = art::drawn_floors(&mut areas, &names);
+        let mouths = (crate::map::grottos::grottos()?.pins.iter())
+            .map(|g| (g.id.clone(), g.at))
+            .collect();
+        Ok(Dumped {
+            spots,
+            pins,
+            areas,
+            floors,
+            mouths,
+        })
+    }
+
+    /// Each check the map lists under "Not on the map", with why.
+    fn off(&self) -> Vec<(&Spot, Why)> {
+        let drawn = Drawn {
+            floors: &self.floors,
+            mouths: &self.mouths,
+        };
+        (self.spots.iter())
+            .filter_map(|c| Some((c, why_off(&drawn, &self.areas, &self.pins, c.hash)?)))
+            .collect()
+    }
+}
+
 /// Prints every check off the map as TSV: name, area, kind, hash, reason,
-/// detail. The checks are the Plando page's, every check any settings
-/// deal, pinned again here to keep `LEFT_OUT`'s. A check with no pose
-/// names its stand-ins and the maps outside its area placing it or one.
+/// detail. A check with no pose names its stand-ins and the maps outside
+/// its area placing it or one.
 pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
-    use crate::map::{givers, sketch, with_plans};
-    let heights = with_plans::floors(romfs, game)?;
-    let spots = crate::generate::plando::pins(romfs, &heights)?.spots;
-    let pins = pins::pins_on(romfs, &heights, &spots)?;
-    let mut areas = art::areas(romfs, game)?;
-    areas.extend(sketch::areas(romfs, game)?);
-    let names = art::names(&with_plans::baked(romfs, game)?)?;
-    let floors = art::drawn_floors(&mut areas, &names);
-    let mouths: HashMap<String, [f32; 3]> = (crate::map::grottos::grottos()?.pins.iter())
-        .map(|g| (g.id.clone(), g.at))
-        .collect();
-    let stand_ins = givers::givers(romfs)?;
+    let dumped = Dumped::read(romfs, game)?;
+    let stand_ins = crate::map::givers::givers(romfs)?;
     let mut placed: HashMap<u64, Vec<String>> = HashMap::new();
     for (map, list) in crate::warp::placed_by_map(romfs, |_| true)? {
         for hash in list.iter().filter_map(|p| p.hash) {
             placed.entry(hash).or_default().push(map.clone());
         }
     }
-    let drawn = Drawn {
-        floors: &floors,
-        mouths: &mouths,
-    };
     println!("name\tarea\tkind\thash\treason\tdetail");
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    for c in &spots {
-        let Some(why) = why_off(&drawn, &areas, &pins, c.hash) else {
-            continue;
-        };
+    for (c, why) in dumped.off() {
         let reason = why.reason();
         *counts.entry(reason).or_default() += 1;
         let detail = match why {
@@ -190,7 +218,7 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
             c.hash,
         );
     }
-    eprintln!("{} checks", spots.len());
+    eprintln!("{} checks", dumped.spots.len());
     for (reason, n) in counts {
         eprintln!("{n}\t{reason}");
     }
@@ -200,6 +228,75 @@ pub(super) fn unmapped(romfs: &Romfs, game: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::known::map;
+
+    /// The checks still off the map: each stands in a room past its area
+    /// picture's edge, which no way out the map reads (its links, its
+    /// dungeons' doors) leads into, so there's no door to draw it at yet.
+    const PAST_THE_PICTURE: [&str; 10] = [
+        "DMT Great Fairy Reward",
+        "HC Courtyard Crate 1",
+        "HC Courtyard Crate 2",
+        "HC Song from Impa",
+        "HC Zeldas Letter",
+        "Market Gift from Rauru",
+        "Market Sheik at Temple",
+        "Market ToT Master Sword",
+        "Market Treasure Chest Game Reward",
+        "ZF Great Fairy Reward",
+    ];
+
+    /// Every check any settings deal shows on some level of the map, but
+    /// those past the picture's edge.
+    #[test]
+    fn every_check_is_on_the_map() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dumped = Dumped::read(&romfs, Path::new(crate::game::DEV_DUMP)).unwrap();
+        let off = dumped.off();
+        let named = |n: &str| PAST_THE_PICTURE.contains(&n);
+        let more: Vec<String> = (off.iter())
+            .filter(|(c, _)| !named(c.name()))
+            .map(|(c, why)| format!("{} ({}: {})", c.name(), why.reason(), why.detail()))
+            .collect();
+        let back: Vec<&str> = (PAST_THE_PICTURE.iter().copied())
+            .filter(|n| !off.iter().any(|(c, _)| c.name() == *n))
+            .collect();
+        assert!(
+            more.is_empty() && back.is_empty(),
+            "off the map: {more:#?}\nback on it, so out of the list: {back:?}"
+        );
+    }
+
+    /// Outside Ganon's Castle draws as an area, not a dungeon, with its
+    /// door into the trials on its picture, and the trials' map behind it.
+    #[test]
+    fn outside_ganon_s_castle_draws_its_door_into_the_trials() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let dumped = Dumped::read(&romfs, game).unwrap();
+        let ogc = (dumped.areas.iter())
+            .find(|a| a.name == map::GANON_CASTLE.get())
+            .unwrap();
+        assert!(!ogc.dungeon, "{ogc:?}");
+        let trials = (dumped.areas.iter())
+            .find(|a| a.maps[0].as_deref() == Some(map::INSIDE_GANON_CASTLE.get()));
+        assert!(trials.is_some_and(|a| a.dungeon), "{trials:?}");
+        let heights = crate::map::with_plans::floors(&romfs, game).unwrap();
+        let regions = crate::map::regions::Regions::all(&romfs).unwrap();
+        let links = crate::map::links::links(&romfs, &heights, &regions).unwrap();
+        let [left, top, w, d] = ogc.frame.unwrap();
+        let door = (pins::doors(&links).into_iter()).find(|door| {
+            door.dungeon == map::INSIDE_GANON_CASTLE.get()
+                && ogc.maps.contains(&Some(door.map.clone()))
+                && (left..=left + w).contains(&door.at[0])
+                && (top..=top + d).contains(&door.at[2])
+        });
+        assert!(door.is_some(), "no door into the trials on {ogc:?}");
+    }
 
     fn pin(hash: u64, map: &str, at: [f32; 3], floor: Option<&str>) -> Pin {
         Pin {
