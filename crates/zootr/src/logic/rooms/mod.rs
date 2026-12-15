@@ -550,11 +550,13 @@ mod tests {
     ) -> Option<[bool; N]> {
         let romfs = crate::game::dev_dump()?;
         let book = crate::rules::Book::load().unwrap();
-        let new_game = crate::settings::NewGame {
-            on: [format!("{}=on", crate::settings::SHUFFLE_JUMP)].into(),
+        let mut new_game = crate::settings::NewGame {
             shuffle_jump: true,
             ..new_game
         };
+        let jump = crate::settings::SHUFFLE_JUMP;
+        (new_game.on).retain(|id| !id.starts_with(jump));
+        (new_game.on).insert(format!("{jump}=on"));
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -589,13 +591,14 @@ mod tests {
 
     /// The Ice Cavern's ledge lies across the fountain's floes, which only
     /// hops or the Hover Boots reach: with jumping shuffled, its Freezard
-    /// Corridor Pot 2 waits on either (the maintainer, 2026-12-09).
+    /// Corridor Pot 2 waits on either (the maintainer, 2026-12-09). Zelda
+    /// is met from the start: the child's way to her waits on a jump too.
     #[test]
     fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
-        let new_game = crate::settings::NewGame {
-            pots: true,
-            ..Default::default()
-        };
+        use crate::settings::{MET_ZELDA, NewGame, POTS, Settings};
+        let on = [POTS, MET_ZELDA];
+        let settings = Settings::from(on.map(|id| (id.into(), true.into())));
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let feather = crate::rocs_feather::FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
         let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];

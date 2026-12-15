@@ -833,13 +833,16 @@ mod tests {
             gift("Poe collector").met(&letter, Era::Adult),
             "Ruto's letter is a bottle"
         );
-        // Talon sleeps by the courtyard's crates until the cucco wakes him.
+        // Talon sleeps by the courtyard's crates until the cucco wakes him,
+        // and only a jump crosses from his crates into the drain (the
+        // maintainer's play, 2026-12-14).
+        let feather = crate::rocs_feather::FEATHER.get();
         for giver in ["Zelda's letter", "Impa"] {
             assert!(!gift(giver).met(&have(&[]), Era::Child), "{giver}");
-            assert!(
-                gift(giver).met(&have(&[item::ALARM_CUCCO]), Era::Child),
-                "{giver}"
-            );
+            let woken = have(&[item::ALARM_CUCCO]);
+            assert!(!gift(giver).met(&woken, Era::Child), "{giver}");
+            let crossed = have(&[item::ALARM_CUCCO, feather]);
+            assert!(gift(giver).met(&crossed, Era::Child), "{giver}");
         }
     }
 

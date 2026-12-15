@@ -11,6 +11,7 @@ hash = 8102167512715863528
 name = "HC Great Fairy Reward"
 place = "hyrule-castle"
 era = "child"
+region = "hyrule-castle-great-fairy"
 needs = "explosives and zeldas-lullaby"
 
 # Songs, dealt only with the setting on. Each is where its vanilla source
@@ -22,7 +23,7 @@ hash = 9485640170203711850
 name = "HC Song from Impa"
 place = "hyrule-castle"
 era = "child"
-needs = "courtyard"
+needs = "setting:met-zelda or (courtyard and hover-jump)"
 
 # Gifts handed over inside a cutscene, dealt with the NPC gifts. Each is
 # where its vanilla source is and needs what it does.
@@ -31,7 +32,7 @@ hash = 4575241808838949671
 name = "HC Zeldas Letter"
 place = "hyrule-castle"
 era = "child"
-needs = "courtyard"
+needs = "setting:met-zelda or (courtyard and hover-jump)"
 quest-gate-ok = "her courtyard scene moves the castle quest to Step04 before she hands it over"
 
 # Malon at the castle wall, who hands over the cucco with the gifts on.
@@ -53,18 +54,10 @@ hash = 2504273934093629549
 name = "HC GS Tree"
 
 # The Song of Storms grotto under the moat tree: OoTR's has four pots,
-# the remake's two. The Skulltula hangs behind a cracked wall that derive
-# doesn't place between it and the grotto's floor.
+# the remake's two. The Skulltula hangs behind a cracked wall.
 [[check]]
 hash = 9162653017526462607
 name = "HC GS Storms Grotto"
-needs = "smash and kill-gold-skulltula-far"
-why = "the Skulltula is behind a cracked wall in the grotto: Link breaks it, then reaches the token"
-evidence = [
-    "research/guides/raw/thewayfinder/hyrule-castle.md:335: drop in, bomb the cracked wall, and use the Boomerang on the Skulltula behind it",
-    "research/guides/raw/game8/hyrule-castle.md:34: enter it, and bomb the wall on your left to get the Gold Skulltula",
-    "both references: (can_blast_or_smash or a child trick) and (Boomerang or Hookshot)",
-]
 
 [[check]]
 hash = 6050451915923533728
