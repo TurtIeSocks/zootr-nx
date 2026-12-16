@@ -94,6 +94,13 @@ class TestRoomy(ZnxTestBase):
             check.progress_type = LocationProgressType.EXCLUDED
         self.assertFalse(self.world.roomy())
 
+    def test_the_pool_needs_checks_that_take_more_than_filler(self) -> None:
+        self.assertTrue(self.world.fits())
+        kept_in = [item for item in self.multiworld.itempool if not item.excludable]
+        for check in list(self.multiworld.get_locations(self.player))[len(kept_in) - 1 :]:
+            check.progress_type = LocationProgressType.EXCLUDED
+        self.assertFalse(self.world.fits())
+
 
 class TestShuffledWithEveryDoor(TestShuffled):
     options = {
