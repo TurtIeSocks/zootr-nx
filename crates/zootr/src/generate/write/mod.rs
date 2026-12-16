@@ -155,8 +155,10 @@ fn opening(
         ..new_game.skips.clone()
     };
     let (mut rewrites, mut flags) = cutscenes::skip(romfs, all, &skips)?;
-    flags.extend(goron_door::flags(all));
-    goron_door::talk(romfs, &mut rewrites)?;
+    if new_game.randomized {
+        flags.extend(goron_door::flags(all));
+        goron_door::talk(romfs, &mut rewrites)?;
+    }
     if skips.ganon() {
         crate::ganon_refill::write(romfs, &mut rewrites)?;
     }
@@ -196,7 +198,8 @@ fn opening(
     let pouch = crate::inventory::Pouch::load(romfs)?.seeded(new_game);
     let grants = starting::with_gives(new_game.start.grants(&pouch), &new_game.give);
     starting::grant(romfs, &mut rewrites, &grants)?;
-    let progress = [vec![goron_door::progress()], new_game.progress.clone()].concat();
+    let city = new_game.randomized.then(goron_door::progress);
+    let progress = [city.into_iter().collect(), new_game.progress.clone()].concat();
     starting::replay(romfs, &mut rewrites, &progress)?;
     steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
@@ -659,7 +662,7 @@ mod tests {
     }
 
     #[test]
-    fn every_seed_lands_what_goron_citys_trail_door_did() {
+    fn only_a_randomizer_lands_what_goron_citys_trail_door_did() {
         use crate::goron_door::tests::{
             flags_land, opening_stops_darunias_son, talk_skips_the_arrival,
         };
@@ -667,17 +670,22 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let (rewrites, flags) =
-            flows_alone(&romfs, &all, &NewGame::default(), &HashMap::new()).unwrap();
-        let read = |name: &crate::known::Name| {
-            let flow = ounce_formats::Flowchart::parse(&rewrites[&crate::flows::rel(name)]);
-            flow.unwrap().unwrap()
+        let made = |randomized| {
+            let new_game = NewGame {
+                randomized,
+                ..NewGame::default()
+            };
+            flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap()
         };
-        assert!(talk_skips_the_arrival(&read(
-            crate::known::flow::GET_STONE_OF_FIRE
-        )));
-        assert!(opening_stops_darunias_son(&read(starting::OPENING)));
-        assert!(flags_land(&flags), "{flags:?}");
+        for randomized in [false, true] {
+            let (rewrites, flags) = made(randomized);
+            let read = |name| crate::flows::current(&romfs, &rewrites, name).unwrap();
+            let talk = read(crate::known::flow::GET_STONE_OF_FIRE);
+            assert_eq!(talk_skips_the_arrival(&talk), randomized);
+            let opening = read(starting::OPENING);
+            assert_eq!(opening_stops_darunias_son(&opening), randomized);
+            assert_eq!(flags_land(&flags), randomized, "{flags:?}");
+        }
     }
 
     #[test]

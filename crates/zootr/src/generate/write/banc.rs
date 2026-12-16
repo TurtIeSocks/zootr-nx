@@ -174,7 +174,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let mouth = water_temple::open(root, new_game.randomized)?;
         let masks_gone = crate::masks::shut(root, new_game)?;
         // Before the door rewrite, which moves this door's block when it's shuffled.
-        let plain = goron_door::place(root)?;
+        let plain = new_game.randomized && goron_door::place(root)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
         changed.extend(checks::clear_tables(root, &self.tabled)?);
         let (all, posed) = (self.all, &mut self.posed);

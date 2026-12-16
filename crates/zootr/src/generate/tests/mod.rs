@@ -92,6 +92,7 @@ fn grants_land_on_top_of_the_intro_skip() {
             intro: true,
             ..Default::default()
         },
+        randomized: true,
         ..Default::default()
     };
     let rel = crate::flows::rel(starting::OPENING);
@@ -108,7 +109,7 @@ fn grants_land_on_top_of_the_intro_skip() {
     new_game.start = starting::Start::of(&["kokiri-sword", "boomerang"]);
     let both = parse(&flows(&new_game).unwrap().0);
     let save = crate::flows::only(&both, starting::AUTOSAVE).unwrap();
-    // Every opening moves the Sage of Fire quest last, just before the save
+    // A randomizer's opening moves the Sage of Fire quest last, just before the save
     // (`goron_door`): the grants land before that.
     let last = |f: &Flowchart| {
         let [Link::Next(step)] = f.links_to(save)[..] else {
@@ -436,19 +437,29 @@ fn pickups_are_checks_with_their_options_on() {
 }
 
 #[test]
-fn goron_citys_trail_and_crater_doors_are_plain_in_a_built_seed() {
+fn goron_citys_trail_and_crater_doors_are_plain_in_a_randomizer_alone() {
     use crate::goron_door::tests::{door_maps, is_plain};
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    let dir = scratch::dir("goron-door");
-    let new_game = NewGame::default();
-    shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let maps = door_maps(&romfs);
     assert_eq!(maps.len(), 4);
-    for rel in maps {
-        let built = crate::game::read_built(&romfs, &dir, &rel);
-        assert!(is_plain(&BymlDoc::parse(&built).unwrap().root), "{rel}");
+    for randomized in [false, true] {
+        let dir = scratch::dir("goron-door");
+        let new_game = NewGame {
+            randomized,
+            ..Default::default()
+        };
+        shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+        for rel in &maps {
+            // A map nothing changed isn't written.
+            let written = dir.join("romfs").join(rel).exists();
+            let plain = written && {
+                let built = crate::game::read_built(&romfs, &dir, rel);
+                is_plain(&BymlDoc::parse(&built).unwrap().root)
+            };
+            assert_eq!(plain, randomized, "{rel}");
+        }
     }
 }
 

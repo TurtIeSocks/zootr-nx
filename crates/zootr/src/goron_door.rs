@@ -1,6 +1,6 @@
 //! Goron City's doors from Death Mountain Trail and from the crater, made as
-//! plain as the city's other doors in every seed (#638: a black screen
-//! loading the city from the trail). Their leave events and the trail
+//! plain as the city's other doors in every randomizer (#638: a black
+//! screen loading the city from the trail). Their leave events and the trail
 //! door's first-visit scenes go, and what they did lands elsewhere: the
 //! scenes' played flags start set, the trail Goron's talk moves the Stone
 //! of Fire quest past the child's arrival, and the opening moves the Sage

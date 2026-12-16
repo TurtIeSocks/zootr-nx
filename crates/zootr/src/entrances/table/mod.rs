@@ -241,7 +241,7 @@ impl Table {
             let doc = doc?;
             let (node, eras) = node_of(&file);
             for actor in actors(&doc.root)? {
-                // The seed writes Goron City's trail door plain, so its
+                // A randomizer writes Goron City's trail door plain, so its
                 // block lacks the first-visit scene.
                 let plain = crate::goron_door::plain_copy(actor)?;
                 let actor = plain.as_ref().unwrap_or(actor);
