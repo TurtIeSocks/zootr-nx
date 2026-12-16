@@ -344,11 +344,16 @@ export const commands = {
 	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
 	/**
 	 *  Dungeon `dungeon`'s rooms as the game's map draws them, by floor: each
-	 *  floor's room mask traced (derive from rooms spec, step 1).
+	 *  floor's room mask traced.
 	 */
 	mapGameRooms: (dungeon: string) => typedError<{ [key in string]: GameRoom[] }, string>(__TAURI_INVOKE("map_game_rooms", { dungeon })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
+	/**
+	 *  The way the running game draws each dungeon floor it draws several
+	 *  ways, for the map to follow. Fails with no game.
+	 */
+	mapStates: () => typedError<{ [key in string]: { [key in string]: Drawn } }, string>(__TAURI_INVOKE("map_states")),
 	/**
 	 *  How near each check is to Link in the running game, for the Checks
 	 *  page's Nearest. `doors` are the seed's shuffled doors as the page has
@@ -1270,6 +1275,12 @@ export type DrawerCard = {
 	 *  pixels.
 	 */
 	room: number | null,
+};
+
+/**  One way a floor is drawn: a [`super::art::Variant`]'s axes. */
+export type Drawn = {
+	water: number | null,
+	state: number | null,
 };
 
 /**  The dungeon a row of the Dungeons section is for. */

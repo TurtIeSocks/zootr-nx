@@ -22,6 +22,7 @@ vi.mock("@/features/map-view/panel-cards", async (original) => {
 vi.mock("@/bindings", () => ({
   commands: {
     mapPopOut: async () => ({ status: "ok", data: null }),
+    mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
     mapHere: async () => ({ status: "ok", data: null }),
     gameClock: async () => ({ status: "error", error: "no game" }),
     mapUnseen: async () => ({

@@ -8,6 +8,7 @@ import {
 } from "@/features/map-view/panel-store";
 import { useDevMap } from "@/features/map-view/use-dev-map";
 import { shownLevel, useFollowPoll } from "@/features/map-view/use-follow";
+import { useFollowingPoll } from "@/features/map-view/use-following";
 import { useReveal } from "@/features/map-view/use-reveal";
 import { keepsBoth } from "@/lib/checks/rows";
 import { forAge } from "@/lib/map/levels";
@@ -37,6 +38,7 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
   const { hidden, lost } = useReveal(state, view.on);
+  useFollowingPoll();
 
   // The minimap is on at his age whatever the settings say.
   const auto = bare || autoSet;

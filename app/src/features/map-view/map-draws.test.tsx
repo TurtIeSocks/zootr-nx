@@ -27,6 +27,7 @@ vi.mock("@/features/map-view/area-search", () => ({
 vi.mock("@/bindings", () => ({
   commands: {
     mapPopOut: async () => ({ status: "ok", data: null }),
+    mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
     mapHere: async () => ({
       status: "ok",
       data: {
