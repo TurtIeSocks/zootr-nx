@@ -28,6 +28,17 @@ vi.mock("@/bindings", () => ({
           ],
         },
       }),
+    mapGameLinks: () =>
+      Promise.resolve({
+        status: "ok",
+        data: {
+          "1F": [
+            { from: 3, to: 4, via: "door", at: [12, 5] },
+            { from: 3, to: 9, via: "drop", at: [2, 2] },
+          ],
+          B1: [{ from: 9, to: 3, via: "climb", at: [2, 2] }],
+        },
+      }),
   },
 }));
 
@@ -56,4 +67,17 @@ test("the layer draws each room of the floor, named, while its box is on", async
   expect(screen.getByText("4")).toBeTruthy();
   const outline = document.querySelector("[data-game-rooms] path");
   expect(outline?.getAttribute("d")).toBe("M0 0L0 10L10 10L10 0Z");
+});
+
+test("the layer draws the floor's links between its rooms, a way down to another floor by the room's number", async () => {
+  useUi.setState({ mapGameRooms: true });
+  render(
+    <svg role="img" aria-label="map">
+      <GameRooms area={keep()} level={level} r={1} />
+    </svg>,
+  );
+  expect(await screen.findByText("↓ 9")).toBeTruthy();
+  const door = document.querySelector("[data-game-links] [data-via=door]");
+  expect(door?.querySelector("title")?.textContent).toBe("3 to 4: door");
+  expect(document.querySelector("[data-via=climb]")).toBeNull();
 });

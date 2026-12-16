@@ -29,6 +29,8 @@ pub struct RoomLink {
     pub to: u32,
     pub via: Via,
     pub at: [f32; 3],
+    /// The floor it leaves from, by its label.
+    pub floor: String,
     /// The door, climb, crawl or water it goes by, by hash.
     pub by: Option<u64>,
 }
@@ -70,6 +72,7 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
             to,
             via: c.via,
             at: c.leave,
+            floor: rooms.heights.at(c.leave[1]),
             by: c.by,
         };
         if from != to {

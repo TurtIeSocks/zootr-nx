@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 import type { Area } from "@/bindings";
+import { GameLinks } from "@/features/map-view/game-links";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
 import { ringsPath, tint } from "@/features/map-view/rooms-data";
 import { isDungeon, type Level } from "@/lib/map/levels";
@@ -21,21 +22,31 @@ export function GameRooms({ area, level, r }: GameRoomsProps) {
 
   if (!on || !area || !isDungeon(area) || !level.floor) return null;
 
-  return <RoomsDrawn dungeon={area.pictures[0]} floor={level.floor} r={r} />;
+  return (
+    <RoomsDrawn
+      dungeon={area.pictures[0]}
+      map={area.maps[0]}
+      floor={level.floor}
+      r={r}
+    />
+  );
 }
 
 /** Props for {@link RoomsDrawn}. */
 interface RoomsDrawnProps {
   dungeon: string;
+  /** The dungeon's map, by Banc param name, for its links. */
+  map: string | null;
   floor: string;
   r: number;
 }
 
-/** Each room on the floor tinted by its number and outlined, then named
- * at its label point. Memoized: the map redraws on every pan, which
+/** Each room on the floor tinted by its number and outlined, then the
+ * links between them, then each named at its label point. Memoized: the map redraws on every pan, which
  * changes none of this. */
 const RoomsDrawn = memo(function RoomsDrawn({
   dungeon,
+  map,
   floor,
   r,
 }: RoomsDrawnProps) {
@@ -54,6 +65,13 @@ const RoomsDrawn = memo(function RoomsDrawn({
     [rooms, floor],
   );
 
+  const labels = new Map(
+    shapes.map((s) => [
+      s.room,
+      [s.label[0] ?? 0, s.label[1] ?? 0] as [number, number],
+    ]),
+  );
+
   return (
     <g data-game-rooms className="pointer-events-none">
       {shapes.map((s) => (
@@ -68,6 +86,7 @@ const RoomsDrawn = memo(function RoomsDrawn({
           strokeLinejoin="round"
         />
       ))}
+      {map && <GameLinks map={map} floor={floor} labels={labels} r={r} />}
       {shapes.map((s) => (
         <text
           key={s.room}

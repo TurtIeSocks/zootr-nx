@@ -262,6 +262,41 @@ pub(crate) async fn map_game_rooms(
     .await
 }
 
+/// A way between two of a dungeon's rooms, on the floor it leaves from.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct GameLink {
+    from: u32,
+    to: u32,
+    /// How it goes, as a room file writes it: walk, door, drop and so on.
+    via: String,
+    /// Where it leaves, x and z in m.
+    at: [f32; 2],
+}
+
+/// Map `map`'s ways between its rooms as the game's map draws them, by
+/// the floor each leaves from. Read from its nav graph on each call: the
+/// page keeps them.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_game_links(map: String) -> Res<BTreeMap<String, Vec<GameLink>>> {
+    blocking(move || {
+        let config = Config::load()?;
+        let game = icon_dump(&config)?;
+        let found = zootr_live::map::room_links::links(&romfs(&config)?, &game, &map)?;
+        let mut floors: BTreeMap<String, Vec<GameLink>> = BTreeMap::new();
+        for l in found.map(|f| f.links).unwrap_or_default() {
+            floors.entry(l.floor).or_default().push(GameLink {
+                from: l.from,
+                to: l.to,
+                via: l.via.word().to_string(),
+                at: [l.at[0], l.at[2]],
+            });
+        }
+        Ok(floors)
+    })
+    .await
+}
+
 /// Every check a plando can pin, and where each stands on the map.
 #[tauri::command]
 #[specta::specta]

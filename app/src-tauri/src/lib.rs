@@ -450,6 +450,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             bench::bench_opened_round,
             map::plando_pins,
             map::map_game_rooms,
+            map::map_game_links,
             map::map_here,
             map::map_states,
             map::checks_nearby,
