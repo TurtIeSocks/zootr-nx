@@ -54,6 +54,9 @@ pub const SHUFFLED_JUMP: u32 = 4096;
 pub const FULL_WALLETS: u32 = 8192;
 /// The header's flag for a seed with the − menu's Randomizer tab.
 pub const RANDOMIZER_TAB: u32 = 16384;
+/// The header's flag for a seed with Return to Start: the System page's
+/// Warp (N64), and the card that tells a new file about it.
+pub const WARP: u32 = 32768;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

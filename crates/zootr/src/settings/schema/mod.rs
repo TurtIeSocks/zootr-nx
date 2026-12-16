@@ -675,6 +675,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Randomizer Tab",
             "A tab in the − menu that tracks the checks of each area",
         ),
+        always(toggle(
+            RETURN_TO_START,
+            place::COMFORT,
+            "Return to Start",
+            "Warp (N64), on the pause menu's System page, takes Link back to where he starts, or to the entrance of the dungeon he's in. A card tells a new game about it. Always on in a randomizer, where he can get stuck",
+        )),
         toggle(
             FAST_FISHING,
             place::TIME_SAVERS,

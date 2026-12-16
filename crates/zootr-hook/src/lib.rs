@@ -51,6 +51,7 @@ pub mod overlay;
 pub mod rescue;
 mod shared;
 mod spots;
+pub mod start_card;
 pub mod starts;
 
 /// The guide strip's entry Return to Start shows: the guide name table's
@@ -111,7 +112,7 @@ pub use table::{
     ANY_MAGIC, BOMBCHU_BAG, BUNNY_HOOD, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
     HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS, RANDOMIZER_TAB,
     SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table,
-    after_grant, fnv, pick, pick_with,
+    WARP, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

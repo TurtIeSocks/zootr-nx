@@ -6,6 +6,7 @@
 use super::songs::{self, OneTap};
 use super::start::Return;
 use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Page};
+use crate::start_card::Settle;
 
 /// What the UI thread saw of the menu on its last frame.
 #[derive(Clone, Copy, Debug, Default)]
@@ -120,6 +121,8 @@ pub struct Store {
     /// Return to Start's press, and when the System page's update last ran.
     pub start: Return,
     pub system_ms: u64,
+    /// The wait before the card that tells of it.
+    pub card: Settle,
 }
 
 /// What the hook does to the controller this read.

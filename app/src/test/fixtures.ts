@@ -46,6 +46,8 @@ export const toggleDef = (
   section_about: "Fake about",
   list: false,
   gives: [],
+  randomizes: false,
+  always: false,
   archipelago: { ap: "offered" },
   experimental: false,
   ...patch,

@@ -3,7 +3,8 @@
 //! from the table's starts ([`starts`]), then starts [`RETURN_EVENT`] in the
 //! map change flow, which asks first ([`branch`]). Each age's start is the
 //! seed's ([`Spawns`]): Link's house and the Temple of Time unless spawns
-//! shuffle.
+//! shuffle. A seed has it while its setting is on
+//! ([`crate::settings::RETURN_TO_START`]), as every randomizer does.
 
 use std::sync::LazyLock;
 
@@ -129,30 +130,48 @@ pub fn spoiler(spawns: &Spawns) -> Vec<(String, String)> {
 /// Add [`RETURN_EVENT`] to the map change flow: the prompt, then on Yes a
 /// warp-song map change when the hook passes `ZootrWarp`, else the flow's
 /// own map change, both to the start the hook passes as the map change's
-/// arguments. No ends the event.
-pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
+/// arguments. No ends the event. With the warp not `on`, only what the
+/// rescue and the autosave run there, which every seed has.
+pub fn branch(romfs: &Romfs, rewrites: &mut Rewrites, on: bool) -> Result<()> {
     let ocarina = flows::timeline(romfs, OCARINA)?;
     let models = Models::of(&ocarina)?;
-    flows::edit(romfs, rewrites, BANC, |flow| add(flow, &models))
+    flows::edit(romfs, rewrites, BANC, |flow| {
+        let go = land(flow, &models)?;
+        crate::rescue::entries(flow, go, &models)?;
+        crate::autosave::entry(flow)?;
+        if on {
+            ask(flow, &models, go)?;
+            crate::start_card::entry(romfs, flow)?;
+        }
+        Ok(())
+    })
 }
 
-/// [`branch`]'s event row: the map change's own.
-pub fn event(events: &mut rsdb::Events) -> Result<()> {
-    events.copy(&arg(RETURN_EVENT), BANC)?;
+/// [`branch`]'s event rows: the map change's own.
+pub fn event(events: &mut rsdb::Events, on: bool) -> Result<()> {
+    if on {
+        events.copy(&arg(RETURN_EVENT), BANC)?;
+        crate::start_card::event(events)?;
+    }
     crate::rescue::events(events)?;
     crate::autosave::events(events)
 }
 
-/// The prompt's lines, each age's naming `spawns`' start, and the System
-/// page's guide, in every language.
-pub fn captions(spawns: &Spawns) -> [Copies<'static>; 2] {
+/// The prompt's lines, each age's naming `spawns`' start, the System page's
+/// guide and the card's words, in every language. With the warp not `on`,
+/// the rescue's line alone.
+pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
+    if !on {
+        let new = vec![crate::rescue::caption()];
+        return vec![Copies { file: &TEXT, new }];
+    }
     let line = |label: String, source: &str, says: &str| CopyLine {
         label,
         sources: vec![source.into()],
         says: Says::Text(says.into()),
     };
     let choice = |(n, says, source): (i32, &str, &str)| line(format!("{n:04}"), source, says);
-    [
+    vec![
         Copies {
             file: &TEXT,
             new: (PROMPTS.iter().enumerate())
@@ -170,6 +189,7 @@ pub fn captions(spawns: &Spawns) -> [Copies<'static>; 2] {
             file: GUIDE_TEXT,
             new: vec![line(format!("{GUIDE}Warp"), &format!("{GUIDE}Back"), LABEL)],
         },
+        crate::start_card::captions(),
     ]
 }
 
@@ -218,7 +238,8 @@ fn holds(params: &Params, key: &Name, value: Value) -> bool {
     params.iter().any(|(k, v)| k == key.get() && *v == value)
 }
 
-fn add(flow: &mut Flowchart, models: &Models) -> Result<()> {
+/// Add the map change to where the hook says, and return where it starts.
+fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
     let entry = (flow.entry_points.iter())
         .find(|e| e.name == flag::ENTRY_POINT0.get())
         .and_then(|e| e.main)
@@ -240,9 +261,11 @@ fn add(flow: &mut Flowchart, models: &Models) -> Result<()> {
         action,
         params,
     });
-    let go = when(flow, &asks, ARG_WARP, warp, entry)?;
-    crate::rescue::entries(flow, go, models)?;
-    crate::autosave::entry(flow)?;
+    when(flow, &asks, ARG_WARP, warp, entry)
+}
+
+/// Add [`RETURN_EVENT`]: the prompt, then `go` on Yes.
+fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
     // Case 0 is the first choice, Yes. No has no case, so it ends the event.
     let (actor, query) = flow.query(&models.choice.actor, models.choice.name);
     let choice = flow.push(EventKind::Switch {
@@ -283,7 +306,7 @@ mod tests {
     /// The map change flow with the warp's entry.
     fn branched(romfs: &Romfs) -> Flowchart {
         let mut rewrites = Rewrites::new();
-        branch(romfs, &mut rewrites).unwrap();
+        branch(romfs, &mut rewrites, true).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();
@@ -478,7 +501,7 @@ mod tests {
 
     #[test]
     fn each_age_prompt_names_the_seed_start() {
-        let [copies, _] = captions(&rolled());
+        let copies = &captions(&rolled(), true)[0];
         let says = |i: usize| {
             let line = copies.new.iter().find(|l| l.label == PROMPTS[i].0).unwrap();
             match &line.says {
@@ -489,7 +512,7 @@ mod tests {
         assert_eq!(says(0), "Return to Fake Lake?");
         assert_eq!(says(1), "Return to Fake Hill?");
         assert_eq!(says(2), "Return to the entrance of the Deku Tree?");
-        let [vanilla, _] = captions(&Spawns::default());
+        let vanilla = &captions(&Spawns::default(), true)[0];
         let first = vanilla
             .new
             .iter()

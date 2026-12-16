@@ -143,9 +143,6 @@ impl<'a> Parts<'a> {
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
-        if self.new_game.randomized {
-            exps.extend(crate::escape::exps(gd)?);
-        }
         if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
             exps.extend(shops::gate::exps());
         }
@@ -210,6 +207,9 @@ impl<'a> Parts<'a> {
         }
         crate::power_bracelet::game_data(root)?;
         crate::rescue::game_data(root)?;
+        if new_game.returns() {
+            crate::start_card::game_data(root)?;
+        }
         crate::znx_menu::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
@@ -238,7 +238,7 @@ impl<'a> Parts<'a> {
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
-        crate::return_start::event(&mut events)?;
+        crate::return_start::event(&mut events, new_game.returns())?;
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
@@ -284,6 +284,9 @@ impl<'a> Parts<'a> {
             new_game.adult_jabu != crate::settings::AdultJabu::Off,
         )?;
         woods_tunnel::write(romfs, builder)?;
+        if new_game.returns() {
+            crate::start_card::write(romfs, builder)?;
+        }
         if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
             retry::write(romfs, builder)?;
         }
@@ -308,9 +311,6 @@ impl<'a> Parts<'a> {
             ageless::gear::shortcut(tables, &boots)?;
         }
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
-        if new_game.randomized {
-            crate::escape::write(romfs, builder, tables)?;
-        }
         // Last, so a look reads every model the seed makes.
         self.fish.write(romfs, builder, tables)?;
         tables.write(builder)?;

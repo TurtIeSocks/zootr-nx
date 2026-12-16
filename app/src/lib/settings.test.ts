@@ -171,6 +171,37 @@ test("a choice's pick forces toggles on and gives start words", () => {
   expect(startForcers(schema, {})).toEqual([]);
 });
 
+test("one that's always on in a randomizer locks itself on there", () => {
+  const warp = def("warp", { always: true });
+  const extra = def("extra");
+  const sold = def("sold", {
+    randomizes: true,
+    requires: [{ id: "extra", not: null, is: null, holds: null }],
+  });
+  const chests = def("chests", { randomizes: true });
+  const start = choice("age", [
+    opt("child", "Child"),
+    opt("adult", "Adult", { forces: ["chests"] }),
+  ]);
+  const schema = [start, extra, sold, chests, warp];
+  const on = (settings: Settings) => isOn(warp, settings, schema);
+  // Vanilla+: its own value counts.
+  expect(on({})).toBe(false);
+  expect(on({ warp: true })).toBe(true);
+  expect(forcer(warp, { warp: true }, schema)).toBeUndefined();
+  expect(on({ extra: true })).toBe(false);
+  // One waiting on another does nothing, so it doesn't count.
+  expect(on({ sold: true })).toBe(false);
+  expect(on({ sold: true, extra: true })).toBe(true);
+  expect(forcer(warp, { chests: true, warp: false }, schema)).toBe(warp);
+  expect(on({ chests: true, warp: false })).toBe(true);
+  // Nor does one at its default, unless a pick turns it on.
+  expect(on({ chests: false })).toBe(false);
+  expect(on({ age: "adult" })).toBe(true);
+  // A summary leaves it out, as nothing the player picked.
+  expect(summary(schema, { chests: true })).toBe("CHESTS");
+});
+
 test("a choice's pick forces another choice's pick", () => {
   const gated = [opens, gate];
   const shut = { age: "adult", gate: "shut" };

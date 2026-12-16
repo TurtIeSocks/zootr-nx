@@ -58,7 +58,7 @@ deku-tree	room-00-lobby: link to 4 by Climb	looser	geometry
 deku-tree	room-00-lobby: link to 4 by Drop	stricter	geometry
 deku-tree	room-01-scrub-before-slingshot: flag #64edd2f3	match	-
 deku-tree	room-01-scrub-before-slingshot: link to 0 by Hover	looser	geometry
-deku-tree	room-02-slingshot-room: link to 1 by Walk	match	-
+deku-tree	room-02-slingshot-room: link to 1 by Walk	looser	enemies
 deku-tree	room-03-compass-room: check 11368028582977069031	looser	other
 deku-tree	room-03-compass-room: check 13609975487234437568	looser	other
 deku-tree	room-03-compass-room: check 1816878459590690022	looser	other

@@ -205,6 +205,11 @@ impl NewGame {
         crate::prices::Pricing::carried(prices, self.seed, self.carried_prices.clone())
     }
 
+    /// Whether Link can warp back to his start ([`super::RETURN_TO_START`]).
+    pub fn returns(&self) -> bool {
+        self.on.contains(super::RETURN_TO_START)
+    }
+
     /// Whether a seed fills with logic: items shuffle and logic is on.
     /// Otherwise items stay put or scatter at random.
     pub fn fills(&self) -> bool {
@@ -295,7 +300,6 @@ impl NewGame {
             || on(OVERWORLD_ENTRANCES)
             || on(SPAWNS);
         let defaults = [
-            presets::softlocks(on(CHESTS) || elsewhere),
             presets::navi(on(presets::OPEN_FOREST) || elsewhere),
             keys::defaults(
                 keys,
@@ -530,27 +534,6 @@ mod tests {
         out.extend(keys.iter().cloned());
         out.extend(edits.iter().map(|&e| e.to_owned()));
         out
-    }
-
-    /// The Deku Tree's slingshot room starts solved, its plank down, only
-    /// where Link may come without the Slingshot its chest holds.
-    #[test]
-    fn the_slingshot_room_starts_solved_only_when_its_slingshot_can_move() {
-        let solved = format!(
-            "{}=true",
-            crate::known::flag::INSIDE_THE_DEKU_TREE_ROOM_C_CLEARED
-        );
-        let solves = |settings: Settings| {
-            let game = NewGame::from_settings(&settings, &[]).unwrap();
-            game.defaults.contains(&solved)
-        };
-        assert!(!solves(Settings::new()));
-        assert!(solves(Settings::from([(CHESTS.into(), true.into())])));
-        assert!(solves(Settings::from([(SPAWNS.into(), true.into())])));
-        assert!(solves(Settings::from([(
-            STARTING_AGE.into(),
-            "adult".into()
-        )])));
     }
 
     /// Navi's guide flag, which the D-pad HUD and calling Navi wait on, is

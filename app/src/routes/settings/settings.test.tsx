@@ -685,6 +685,16 @@ test("a choice that forces names what it affects, and each name jumps to its row
   expect(row?.classList.contains("animate-flash")).toBe(true);
 });
 
+test("a row that's always on in a randomizer is locked there", () => {
+  const warp = toggle("warp", "Warp", { always: true });
+  const chests = toggle("chests", "Chests", { randomizes: true });
+  show({ defs: [warp, chests], settings: { chests: true } });
+  const row = screen.getByRole("switch", { name: "Warp" });
+  expect(row.getAttribute("aria-checked")).toBe("true");
+  expect(row.hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText("On in every randomizer")).toBeTruthy();
+});
+
 test("a forced row's reason jumps to the setting forcing it", () => {
   show({ defs: [age, door], settings: { age: "adult" } });
   expect(screen.getByText(/On because of/)).toBeTruthy();

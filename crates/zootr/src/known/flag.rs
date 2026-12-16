@@ -133,7 +133,6 @@ pub const INSIDE_JABU_JABU_BELLY_GET_COMPASS: &Name = &n!(0xa2865b4f7cc72ab8);
 pub const INSIDE_JABU_JABU_BELLY_TREASURE_BOX_WITH_RUTO12: &Name = &n!(0x22a20880922e9c4d);
 pub const INSIDE_THE_DEKU_TREE: &Name = &n!(0xcb9ca69e57d15e27);
 pub const INSIDE_THE_DEKU_TREE_ROOM_B_CLEARED: &Name = &n!(0x9039fcf8a329e698);
-pub const INSIDE_THE_DEKU_TREE_ROOM_C_CLEARED: &Name = &n!(0x1620e69dc4e37963);
 pub const IS_AFTER: &Name = &n!(0x7a0db6d66915aef9);
 pub const IS_CHAIN_LOCK_DOOR_OPEN: &Name = &n!(0x50ae2aaa87d49f81);
 pub const IS_CLEAR_MINIGAME_FIND_OUT_CUCCO: &Name = &n!(0xe054f1c03bad1b0f);
