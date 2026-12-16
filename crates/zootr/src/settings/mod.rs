@@ -252,6 +252,8 @@ pub struct Given {
     pub words: Vec<&'static str>,
     /// The toggle that shuffles them instead: on, the value gives nothing.
     pub unless: Option<&'static str>,
+    /// Only a randomizer gives them: see [`randomized`].
+    pub randomizer: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -551,8 +553,10 @@ const GIVES: [(&str, &[&str], Option<&str>); 2] = [
 ];
 
 /// The abilities a seed can shuffle, each with its item's start word and
-/// actor. Off, every new game holds the item, so the inventory panes show
-/// it held, the tiers above it free.
+/// actor. Off, a randomizer's new game holds the item, so the inventory
+/// panes show it held, the tiers above it free. A Vanilla+ game has no such
+/// item, or its menus would show what the game doesn't have: Link lifts,
+/// swims and jumps there by the setting alone.
 pub(crate) const ABILITIES: [(&str, &str, &Name); 3] = [
     (
         SHUFFLE_LIFT,
@@ -564,7 +568,7 @@ pub(crate) const ABILITIES: [(&str, &str, &Name); 3] = [
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
-/// ([`toggles_on`]) leaves unshuffled.
+/// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
 pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
     (ABILITIES.iter())
         .filter(|(id, ..)| on.contains(&value_word(id, words::OFF)))
@@ -583,18 +587,20 @@ fn gives(def: &SettingDef) -> Vec<Given> {
         Kind::Toggle { .. } if value == words::ON => def.id.clone(),
         _ => value_word(&def.id, value),
     };
-    let off = |&(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![w], None);
+    let off =
+        |&(id, w, _): &(&str, &'static str, _)| (value_word(id, words::OFF), vec![w], None, true);
     let all: Vec<_> = (GIVES.iter())
-        .map(|&(w, words, unless)| (w.to_owned(), words.to_vec(), unless))
+        .map(|&(w, words, unless)| (w.to_owned(), words.to_vec(), unless, false))
         .chain(ABILITIES.iter().map(off))
         .collect();
     (values.into_iter())
         .filter_map(|value| {
-            let (_, words, unless) = all.iter().find(|(w, ..)| *w == word(&value))?;
+            let (_, words, unless, randomizer) = all.iter().find(|(w, ..)| *w == word(&value))?;
             Some(Given {
                 value,
                 words: words.clone(),
                 unless: *unless,
+                randomizer: *randomizer,
             })
         })
         .collect()
@@ -649,18 +655,19 @@ mod tests {
     #[test]
     fn settings_give_their_items_locked() {
         let gives = |id: &str| schema().into_iter().find(|d| d.id == id).unwrap().gives;
-        let given = |value: &str, word, unless| {
+        let given = |value: &str, word, unless, randomizer| {
             vec![Given {
                 value: value.to_owned(),
                 words: vec![word],
                 unless,
+                randomizer,
             }]
         };
-        let met = given("on", "zeldas-letter", None);
+        let met = given("on", "zeldas-letter", None, false);
         assert_eq!(gives(MET_ZELDA), met);
-        let freed = given("freed", "gerudo-card", Some(NPC_GIFTS));
+        let freed = given("freed", "gerudo-card", Some(NPC_GIFTS), false);
         assert_eq!(gives(GERUDO_FORTRESS), freed);
-        let lift = given("off", "power-bracelet", None);
+        let lift = given("off", "power-bracelet", None, true);
         assert_eq!(gives(SHUFFLE_LIFT), lift);
         let total: usize = schema().iter().map(|d| d.gives.len()).sum();
         assert_eq!(total, GIVES.len() + ABILITIES.len());

@@ -1469,6 +1469,8 @@ export type Given = {
 	words: string[],
 	/**  The toggle that shuffles them instead: on, the value gives nothing. */
 	unless: string | null,
+	/**  Only a randomizer gives them: see [`randomized`]. */
+	randomizer: boolean,
 };
 
 /**

@@ -411,6 +411,7 @@ impl NewGame {
             give: [
                 presets::gives(&picked)?,
                 (super::unshuffled(&toggles_on(settings)).iter())
+                    .filter(|_| super::randomized(settings))
                     .map(|a| a.to_string())
                     .collect(),
             ]
@@ -467,8 +468,8 @@ fn choice_edits(
 mod tests {
     use super::*;
 
-    /// What a new game with no ability shuffled is handed: each ability's
-    /// item, so Link lifts, swims and jumps as in the vanilla game.
+    /// What a randomizer's new game with no ability shuffled is handed:
+    /// each ability's item.
     fn unshuffled_abilities() -> Vec<String> {
         [
             crate::power_bracelet::BRACELET,
@@ -648,7 +649,7 @@ mod tests {
                 barren_hints: 0,
                 spawn: None,
                 fields: vec![],
-                give: unshuffled_abilities(),
+                give: vec![],
                 progress: vec![],
                 ints: vec![],
                 major: BTreeSet::new(),
@@ -934,7 +935,7 @@ mod tests {
         let game = |carpenters: &str| with(carpenters, false);
         let normal = game("normal");
         assert_eq!(normal.gerudo_fortress, GerudoFortress::Normal);
-        assert!(normal.progress.is_empty() && normal.give == unshuffled_abilities());
+        assert!(normal.progress.is_empty() && normal.give.is_empty());
         let fast = game("fast");
         assert!(fast.progress.is_empty() && fast.give == unshuffled_abilities());
         assert!(fast.on.contains(FORTRESS_FAST));

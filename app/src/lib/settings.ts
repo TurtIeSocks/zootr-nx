@@ -312,20 +312,23 @@ export const startForcers = (schema: SettingDef[], settings: Settings) =>
 
 /** Each setting whose value gives items by its own path, not the start
  * inventory, with its name for the grid's lock ("Met Zelda", "Gerudo
- * Fortress: Freed", "Shuffle Lifting: Off") and the start words it gives. */
-export const startGivers = (schema: SettingDef[], settings: Settings) =>
-  schema.flatMap((def) => {
+ * Fortress: Freed", "Shuffle Lifting: Off") and the start words it gives.
+ * Some only a randomizer gives. */
+export const startGivers = (schema: SettingDef[], settings: Settings) => {
+  const randomizer = randomized(settings, schema);
+  return schema.flatMap((def) => {
     const pick = chosen(def, settings);
     const on = isOn(def, settings, schema);
     const value = def.kind.type === "toggle" ? (on ? "on" : "off") : pick?.id;
     const given = def.gives.find((g) => g.value === value);
     const shuffler = schema.find((d) => d.id === given?.unless);
     const shuffled = shuffler && isOn(shuffler, settings, schema);
-    if (!given || shuffled) return [];
+    if (!given || shuffled || (given.randomizer && !randomizer)) return [];
     const toggled = on ? def.label : `${def.label}: Off`;
     const name = pick ? `${def.label}: ${pick.label}` : toggled;
     return [{ def, name, words: given.words }];
   });
+};
 
 /** `start` holding each of `words` at least once. */
 export function withForced(

@@ -67,7 +67,7 @@ enum Cap {
 /// gives, where each counted item's cap comes from, and the groups whose
 /// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
 /// whether a new game waits for that first ammo, whether it lacks its
-/// Kokiri Wallet, and what else it holds.
+/// Kokiri Wallet, what else it holds, and what the seed lacks.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     bags: HashMap<String, (String, i32)>,
@@ -76,6 +76,7 @@ pub struct Pouch {
     waits: bool,
     no_wallet: bool,
     holds: Vec<&'static Name>,
+    lacks: Vec<&'static Name>,
 }
 
 impl Pouch {
@@ -177,14 +178,20 @@ impl Pouch {
         self.holds.push(actor);
     }
 
+    /// The seed has no `actor`, an ability Link has without it.
+    pub(crate) fn lack(&mut self, actor: &'static Name) {
+        self.lacks.push(actor);
+    }
+
     /// Whether a seed with this pouch has `actor`, an item of our own
     /// only some seeds add: the Bombchu Bags with their bags, our Kokiri
-    /// Wallet with the game's in the pool.
+    /// Wallet with the game's in the pool, an ability's item unless the
+    /// seed lacks it.
     pub fn deals(&self, actor: &str) -> bool {
         match actor {
             a if crate::bombchu_bags::BAGS.contains(&a) => self.bag_cap(a).is_some(),
             crate::starter_bags::WALLET_NAME => self.no_wallet,
-            _ => true,
+            a => !self.lacks.iter().any(|l| l.get() == a),
         }
     }
 
@@ -462,6 +469,16 @@ impl Inventory {
     ) -> Result<Vec<Edit>> {
         let key = |a: &'static Name| self.keys[self.seat(a)];
         let n = slot.tiers.len();
+        let from = |tier: usize| match intent {
+            Intent::Down if pouch.floors(slot.tiers) => match tier {
+                0 | 1 => n,
+                t => t - 1,
+            },
+            Intent::Down => (tier + n) % (n + 1),
+            _ if pouch.floors(slot.tiers) => tier % n + 1,
+            _ => (tier + 1) % (n + 1),
+        };
+        let dealt = |i: usize| pouch.deals(slot.tiers[i].get());
         let next = match intent {
             Intent::Count(c) => {
                 let actor = slot
@@ -470,20 +487,21 @@ impl Inventory {
                 let cap = pouch.cap(actor.get(), save).unwrap_or(i32::MAX);
                 return Ok(vec![Edit::new(key(actor), c.clamp(0, cap).to_string())]);
             }
-            Intent::Up if pouch.floors(slot.tiers) => self.tier(slot) % n + 1,
-            Intent::Down if pouch.floors(slot.tiers) => match self.tier(slot) {
-                0 | 1 => n,
-                t => t - 1,
-            },
-            Intent::Up => (self.tier(slot) + 1) % (n + 1),
-            Intent::Down => (self.tier(slot) + n) % (n + 1),
+            // Past a tier the seed lacks, to none at the last.
+            _ => {
+                let mut next = from(self.tier(slot));
+                while next > 0 && !dealt(next - 1) {
+                    next = from(next);
+                }
+                next
+            }
         };
         let held = |i: usize| match slot.exclusive {
             true => i + 1 == next,
             false => i < next,
         };
         let mut out: Vec<Edit> = (slot.tiers.iter().enumerate())
-            .filter(|&(i, a)| held(i) != (self.value(a) > 0))
+            .filter(|&(i, a)| held(i) != (self.value(a) > 0) && (dealt(i) || !held(i)))
             .map(|(i, a)| Edit::new(key(a), if held(i) { "1" } else { "0" }))
             .collect();
 
