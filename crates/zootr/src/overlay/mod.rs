@@ -915,7 +915,6 @@ mod tests {
         assert_eq!(list(&dir.join("Gone")).unwrap(), None);
     }
 
-    #[cfg(unix)]
     /// The folder the game loads mods from isn't a mod: it holds the
     /// seed's own folder, half built while the seed is written (#1610).
     #[test]
@@ -940,6 +939,7 @@ mod tests {
         std::fs::remove_dir_all(game).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_link_in_the_overlay_is_refused() {
         let dir = scratch::dir("zootr-overlay-link");
