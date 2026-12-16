@@ -7,21 +7,18 @@ why = "in reach from its room"
 
 [[check]]
 hash = 1896019874810434988
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 6783598093601493412
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 7406968007557772004
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 9176923586745152655
@@ -35,21 +32,18 @@ why = "8.0 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 9694617930296799159
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 10093301156052781138
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 11476986716356933396
-needs = "blue-fire"
-why = "Red Ice A 03 3208597967490811039 in front: blue-fire"
-guess = true
+needs = "never"
+why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 6454478348589065391

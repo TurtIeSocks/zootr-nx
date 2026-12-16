@@ -541,6 +541,72 @@ mod tests {
         assert!(gets(&[crate::settings::TRICK_REVERSE_MIRAGE_DESERT]));
     }
 
+    /// Blue Fire Arrows: with every bottle gone, ice arrows thaw King Zora
+    /// and the Ice Cavern's red ice in logic, only with the setting on. The
+    /// frozen Zora shop's ice is blue and nothing melts it, so its shelves
+    /// wait for Morpha whatever Link holds.
+    #[test]
+    fn ice_arrows_open_what_red_ice_holds_and_never_the_frozen_shop() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        const KING_ZORA: u64 = 1482054428421877865;
+        const SHELF: u64 = 7406968007557772004;
+        let game = |arrows: &[&str]| crate::settings::NewGame {
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
+            on: (arrows.iter().chain(&[crate::settings::NPC_GIFTS]))
+                .map(|s| s.to_string())
+                .collect(),
+            ..Default::default()
+        };
+        let checks = checks::dealt(&romfs, &game(&[])).unwrap();
+        let pool = checks.iter().map(crate::keys::held);
+        let book = crate::rules::Book::load().unwrap();
+        let morpha = crate::rules::vocab::id("beat:morpha").unwrap();
+        let held = crate::fill::everything(&crate::fill::start(&game(&[])), pool);
+        // The checks an adult in the frozen domain gets holding everything
+        // but the bottles and Morpha's defeat, unless told he has them.
+        let gets = |arrows: &[&str], bottles: bool, thawed: bool| -> BTreeSet<u64> {
+            let left =
+                |i: &str| (thawed || i != morpha) && (bottles || !crate::bottles::is_bottle(i));
+            let mut have = held.clone();
+            have.items.retain(|i, _| left(i));
+            if thawed {
+                have.add(&morpha);
+            }
+            let ctx = crate::rules::Ctx::new(&game(arrows));
+            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let kept = |s: &Source| left(&s.item);
+            let (frozen, adult) = (map::ZORA_DOMAIN_ADULT.get(), Era::Adult);
+            let from = (world.places.iter()).position(|p| p.0 == frozen && p.1 == adult);
+            let from = [from.unwrap()];
+            let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
+            let mut seen = vec![false; world.places.len()];
+            seen[from[0]] = true;
+            world.grow(&mut seen, &play.have, &|_| true, &[]);
+            let got = (world.locations.iter()).filter(|l| {
+                let era = world.places[l.place].1;
+                era == Era::Adult && seen[l.place] && l.need.met(&play.have, era)
+            });
+            got.map(|l| l.hash).collect()
+        };
+        let arrows = [crate::settings::BLUE_FIRE_ARROWS];
+        let (off, on) = (gets(&[], false, false), gets(&arrows, false, false));
+        let bottle = gets(&[], true, false);
+        assert!(!off.contains(&KING_ZORA), "off is vanilla");
+        assert!(on.contains(&KING_ZORA));
+        let opened: Vec<_> = on.difference(&off).collect();
+        assert!(opened.len() > 1, "the Ice Cavern's too: {opened:?}");
+        assert!(on.is_subset(&bottle), "no more than a bottle opens");
+        for (with, got) in [("arrows", &on), ("a bottle", &bottle)] {
+            assert!(!got.contains(&SHELF), "{with} on the shop's ice");
+        }
+        assert!(
+            gets(&[], false, true).contains(&SHELF),
+            "Morpha's fall opens it"
+        );
+    }
+
     /// The Boss Rush's rest room chests: shut until Zelda is met and Sheik
     /// has taught the Prelude, then each opens with its rush's monument,
     /// the Spiritual Stones' after Barinade and the Five Sages' after the

@@ -1,0 +1,56 @@
+# The shop's shelves. The frozen map has them too, behind ice nothing melts,
+# and logic takes a check from either map: so this one says what brings it.
+
+[[check]]
+hash = 7406968007557772004
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 9694617930296799159
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 6783598093601493412
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 10093301156052781138
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 11476986716356933396
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 1896019874810434988
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
