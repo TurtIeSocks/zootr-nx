@@ -83,13 +83,14 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::favorites::COMFORTS;
+    use crate::settings::{RETURN_TO_START, favorites::COMFORTS};
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
+    /// Return to Start is no option there: every randomizer has it.
     #[test]
     fn the_comfort_toggles_start_on() {
         let options = options();
-        for id in COMFORTS {
+        for id in COMFORTS.into_iter().filter(|id| *id != RETURN_TO_START) {
             let mut rows = options.as_array().unwrap().iter();
             let row = rows.find(|o| o["id"] == id).expect(id);
             assert_eq!(row["default"], true, "{id}");
