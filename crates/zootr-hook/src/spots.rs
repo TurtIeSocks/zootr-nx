@@ -19,25 +19,26 @@ pub const ANYWHERE: u16 = u16::MAX;
 /// have dropped anything. Its mark would go while it stands, and one take
 /// that runs this twice would tick it too. A holder without a twin (a
 /// Gold Skulltula) keeps no key at the break, so `whole` isn't asked.
+/// Gives its index among `spots` with it.
 pub fn nearest(
     spots: impl Iterator<Item = Spot>,
     name: &[u8],
     at: [f32; 3],
     picked: impl Fn(u32) -> bool,
     whole: impl Fn(u64) -> bool,
-) -> Option<Spot> {
+) -> Option<(u32, Spot)> {
     let name = Spot::name_hash(name);
     let standing = |s: &Spot| s.twin != 0 && whole(s.placed);
-    let mut best: Option<(f32, Spot)> = None;
-    for s in spots.filter(|s| s.name == name) {
+    let mut best: Option<(f32, u32, Spot)> = None;
+    for (i, s) in (0..).zip(spots).filter(|(_, s)| s.name == name) {
         let d = s.distance2(at);
-        let nearer = best.is_none_or(|(b, _)| d < b);
+        let nearer = best.is_none_or(|(b, _, _)| d < b);
         let reach = s.reach();
         if nearer && d <= reach * reach && !picked(s.flag) && !standing(&s) {
-            best = Some((d, s));
+            best = Some((d, i, s));
         }
     }
-    best.map(|(_, s)| s)
+    best.map(|(_, i, s)| (i, s))
 }
 
 /// Where the spots' GameData hashes start, [`Spot::WORDS`] to a spot:
@@ -208,7 +209,7 @@ pub(crate) mod tests {
     fn take_whole(name: &str, at: [f32; 3], picked: &[u32], whole: &[u64]) -> Option<u32> {
         let spots = SPOTS.iter().map(|s| Spot::from_words(s.words()));
         let (picked, whole) = (|f| picked.contains(&f), |p| whole.contains(&p));
-        nearest(spots, name.as_bytes(), at, picked, whole).map(|s| s.flag)
+        nearest(spots, name.as_bytes(), at, picked, whole).map(|(_, s)| s.flag)
     }
 
     #[test]
@@ -250,7 +251,7 @@ pub(crate) mod tests {
             picked,
             whole,
         );
-        assert_eq!(ticked, Some(skulltula));
+        assert_eq!(ticked, Some((0, skulltula)));
     }
 
     #[test]
@@ -276,7 +277,7 @@ pub(crate) mod tests {
                 |_| false,
             )
         };
-        assert_eq!(take([30.0, 0.0, 10.0]), Some(flying));
+        assert_eq!(take([30.0, 0.0, 10.0]), Some((0, flying)));
         assert_eq!(take([35.0, 0.0, 10.0]), None);
         // A spot whose drop is its own takes it from anywhere.
         let mut own = flying;
@@ -291,9 +292,9 @@ pub(crate) mod tests {
                 |_| false,
             )
         };
-        assert_eq!(take([-30000.0, 0.0, 30000.0]), Some(own));
+        assert_eq!(take([-30000.0, 0.0, 30000.0]), Some((0, own)));
         // Nearer spots still come first.
-        let spots = [SPOTS[1], flying].into_iter();
+        let spots = [flying, SPOTS[1]].into_iter();
         let ticked = nearest(
             spots,
             b"Obj_FakeGreen",
@@ -301,7 +302,7 @@ pub(crate) mod tests {
             |_| false,
             |_| false,
         );
-        assert_eq!(ticked.map(|s| s.flag), Some(2));
+        assert_eq!(ticked.map(|(i, s)| (i, s.flag)), Some((1, 2)));
     }
 
     #[test]

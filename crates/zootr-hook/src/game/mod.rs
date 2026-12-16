@@ -817,6 +817,9 @@ const WINDOW_TOOK: u32 = 1 << 26;
 
 /// Set the flag of the twinned holder the pickup whose pouch content is
 /// `pouched` dropped from: the nearest unpicked one dropping its name.
+/// During an event (a get window) it waits for the event's end
+/// ([`mark_due`]): a step copy's gate reads the flag, and lazily, so it
+/// would take the pickup away under its own get, which then never ends.
 ///
 /// # Safety
 /// `pouched` is a live pickup's pouch content.
@@ -842,19 +845,54 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         // were asked.
         let whole = |placed| key_entries(gd).and_then(|e| keys::value(e, placed)) == Some(0);
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
-        if let Some(spot) = nearest(spots, name, lies, picked, whole) {
-            dev::set_bool(main, table.offsets, gd, spot.flag, true);
-            if spot.held != 0 {
-                // A keyless holder's twin waits for the next map load,
-                // which clears this.
-                dev::set_bool(main, table.offsets, gd, spot.held, true);
-            }
-            if spot.twin != 0
-                && let Some(entries) = key_entries(gd)
-            {
-                // Breaks the twin as the holder is.
-                keys::follow(entries, spot.placed, spot.twin);
-            }
+        let Some((i, _)) = nearest(spots, name, lies, picked, whole) else {
+            return;
+        };
+        let now = match dev::playing(main, table.offsets) {
+            Some(true) => shared(main).with(|l| l.defer(i)),
+            _ => Some(i),
+        };
+        if let Some(now) = now {
+            mark(main, table, gd, now);
+        }
+    }
+}
+
+/// Mark the spot whose take waited for the event that has now ended.
+///
+/// # Safety
+/// The table's offsets are this build's.
+unsafe fn mark_due(main: usize, table: &Table) {
+    unsafe {
+        if let Some(i) = shared(main).with(List::due)
+            && let Some(gd) = dev::single(main, table.offsets.gamedata)
+        {
+            mark(main, table, gd, i);
+        }
+    }
+}
+
+/// Set spot `i`'s flag, hold back its twin if it's keyless, and break its
+/// twin as it is.
+///
+/// # Safety
+/// `gd` is the GameData manager and the table's offsets are this build's.
+unsafe fn mark(main: usize, table: &Table, gd: usize, i: u32) {
+    unsafe {
+        let Some(spot) = dev::spot(main, table.offsets, gd, i) else {
+            return;
+        };
+        dev::set_bool(main, table.offsets, gd, spot.flag, true);
+        if spot.held != 0 {
+            // A keyless holder's twin waits for the next map load,
+            // which clears this.
+            dev::set_bool(main, table.offsets, gd, spot.held, true);
+        }
+        if spot.twin != 0
+            && let Some(entries) = key_entries(gd)
+        {
+            // Breaks the twin as the holder is.
+            keys::follow(entries, spot.placed, spot.twin);
         }
     }
 }
@@ -892,7 +930,8 @@ const ACTOR_NAME: usize = 0x260;
 
 /// Link is about to update: hold what the dev switches hold, run the app's
 /// request, if there is one, void him out of deep water without a scale,
-/// and between events forget the last credit.
+/// and between events forget the last credit and mark a take that waited
+/// for its event's end.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
@@ -912,9 +951,12 @@ unsafe extern "C" fn link_update(actor: usize) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
-        if dev::playing(main, table.offsets) == Some(false) && shared(main).with(List::idle) {
-            weapon_bags::repair_missing(main, &table);
-            chests::refresh(main, &table);
+        if dev::playing(main, table.offsets) == Some(false) {
+            mark_due(main, &table);
+            if shared(main).with(List::idle) {
+                weapon_bags::repair_missing(main, &table);
+                chests::refresh(main, &table);
+            }
         }
     })
 }
