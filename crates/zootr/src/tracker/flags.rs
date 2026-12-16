@@ -9,6 +9,7 @@ use ounce_formats::murmur3;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::gifts::GIFTS;
+use crate::known::{actor, flag};
 use crate::{cows, goron_pot, keys, picked, scrubs, trap_chests};
 
 /// Struct whose members are named by a chest's placement hash in decimal
@@ -47,8 +48,7 @@ const CHEST_GAME_PRIZE: u64 = 16881481538337649070;
 /// clear flag does: the chest game's prize chest stays unopened to its
 /// flag, and the win's last event sets the game's clear flag.
 fn prize_flag(hash: u64) -> Option<String> {
-    (hash == CHEST_GAME_PRIZE)
-        .then(|| crate::known::flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR.to_string())
+    (hash == CHEST_GAME_PRIZE).then(|| flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR.to_string())
 }
 
 /// What's set once `spot` is checked, given each chest's opened flag
@@ -76,9 +76,18 @@ pub(super) fn at(gd: &GameData, chests: &impl Fn(u64) -> Option<u32>, spot: &Spo
     }
     // A silver rupee spot's copy takes its rupee's key under its own
     // hash in the seed's GameData, which the dump's lacks.
-    let silver = spot.holder == crate::known::actor::OBJ_RUPEE_TOKEN_SILVER.get();
+    let silver = spot.holder == actor::OBJ_RUPEE_TOKEN_SILVER.get();
     let key = (gd.has_key(spot.hash) || silver).then_some(Flag::Key(spot.hash));
     chests(spot.hash).map(Flag::Bool).or(key)
+}
+
+/// What's set once a new game's opening is over, which checks every spot
+/// given at the start: their scenes never play, so their own flags stay
+/// off. The opening has Link talk to Navi right before its grants and its
+/// autosave, so the title screen and a half-made game read false.
+pub(super) fn started() -> Flag {
+    let talked = format!("{}.{}", flag::HAVE_TALKED, actor::NPC_NAVI);
+    Flag::Bool(murmur3(talked.as_bytes()))
 }
 
 /// The keys of a boulder's seats (`pickups::seats`), which check it too.
@@ -98,6 +107,8 @@ pub(super) fn seat_keys<'a>(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{BTreeSet, HashSet};
+
     use super::super::Tracker;
     use super::super::tests::{MIDO, bool_, spot};
     use super::*;
@@ -113,7 +124,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE), spot(1)]).unwrap();
-        let clear = crate::known::flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
+        let clear = flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
         assert_eq!(
             t.flags.get(&CHEST_GAME_PRIZE),
             Some(&Flag::Bool(murmur3(clear.get().as_bytes())))
@@ -177,7 +188,7 @@ mod tests {
         // Kokiri Forest's rock, whose own key resets with its area.
         let hash = 6429280567576879719;
         let rock = Spot {
-            holder: crate::known::actor::OBJ_LIFT_ROCK_A_01.to_string(),
+            holder: actor::OBJ_LIFT_ROCK_A_01.to_string(),
             ..spot(hash)
         };
         let t = Tracker::new(&gd, &[rock]).unwrap();
@@ -204,6 +215,60 @@ mod tests {
         assert_eq!(flips.checked, [7]);
         let flips = t.change(&bool_(second, "true -> false"));
         assert_eq!(flips.unchecked, [7]);
+    }
+
+    #[test]
+    fn checks_given_at_the_start_tick_once_the_opening_ends() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let met = [
+            crate::settings::MET_ZELDA,
+            NPC_GIFTS,
+            crate::settings::SONGS,
+        ];
+        let given = gifts::pocket(&met.map(String::from).into());
+        let kept = MIDO[0].0;
+        let mut spots: Vec<Spot> = (given.iter())
+            .map(|&h| Spot {
+                given: true,
+                ..spot(h)
+            })
+            .collect();
+        spots.push(spot(kept));
+        let mut t = Tracker::new(&gd, &spots).unwrap();
+        assert!(t.load(|_| false).checked.is_empty(), "the title screen");
+        let Flag::Bool(talked) = started() else {
+            unreachable!()
+        };
+        let flips = t.change(&bool_(talked, "false -> true"));
+        assert_eq!(BTreeSet::from_iter(flips.checked), given);
+        assert!(!t.checked().contains(&kept));
+        // Each keeps a flag of its own, which the tab names it by.
+        let own: HashSet<_> = given.iter().map(|&h| t.flag(h).unwrap()).collect();
+        assert_eq!(own.len(), given.len());
+    }
+
+    #[test]
+    fn the_opening_sets_the_started_flag_before_its_autosave() {
+        use crate::flows;
+        use crate::known::field;
+        let Some(romfs) = dev_dump() else { return };
+        let opening = flows::load(&romfs, crate::starting::OPENING);
+        let opening = opening.unwrap().unwrap();
+        let next = |e: u16| match opening.events[e as usize].kind {
+            ounce_formats::EventKind::Action { next, .. } => next.unwrap(),
+            _ => unreachable!(),
+        };
+        let talked = (actor::NPC_NAVI, field::EVENT_TRIGGER_SET_HAVE_TALKED);
+        let talked = flows::only(&opening, talked).unwrap();
+        // The camera's message, then the save.
+        let save = flows::only(&opening, crate::starting::AUTOSAVE).unwrap();
+        assert_eq!(next(next(talked)), save);
+        let gd = GameData::load(&romfs).unwrap();
+        let Flag::Bool(flag) = started() else {
+            unreachable!()
+        };
+        assert_eq!(gd.kind(flag), Some("Bool"));
     }
 
     #[test]

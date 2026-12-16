@@ -36,8 +36,9 @@ pub struct Tracker {
     /// he collects it (`picked::known_flag`). Only the known-able checks: a
     /// breakable's break or a pickup lying in the open's reach.
     known: HashMap<u64, Flag>,
-    /// Each spot's stand-ins' taken Bools, which check it too, set without
-    /// the hook (`pickups::taken`).
+    /// Flags that check a spot beside its own: its stand-ins' taken Bools,
+    /// set without the hook (`pickups::taken`), and for one given at the
+    /// start, the opening's ([`flags::started`]).
     taken: Vec<(u64, Flag)>,
     /// Tracked flags that are set.
     on: HashSet<Flag>,
@@ -193,6 +194,7 @@ impl Tracker {
                 )
             })
             .collect();
+        let given = spots.iter().filter(|s| s.given);
         let taken = (spots.iter())
             .flat_map(|s| {
                 s.taken
@@ -200,6 +202,7 @@ impl Tracker {
                     .map(|t| (s.hash, Flag::Bool(murmur3(t.as_bytes()))))
             })
             .chain(spots.iter().flat_map(|s| flags::seat_keys(gd, s)))
+            .chain(given.map(|s| (s.hash, flags::started())))
             .collect();
         Ok(Self {
             flags,
@@ -252,8 +255,8 @@ impl Tracker {
         self.ticks(hash).next().is_some()
     }
 
-    /// Every flag that ticks spot `hash`: its own, then its stand-ins'
-    /// and seats'.
+    /// Every flag that ticks spot `hash`: its own, then the rest
+    /// ([`Tracker::taken`]).
     pub fn ticks(&self, hash: u64) -> impl Iterator<Item = Flag> + '_ {
         let taken = self.taken.iter().filter(move |&&(s, _)| s == hash);
         self.flag(hash).into_iter().chain(taken.map(|&(_, f)| f))
