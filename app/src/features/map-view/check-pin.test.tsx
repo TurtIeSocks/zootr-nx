@@ -90,6 +90,20 @@ test("a skipped pin turns gold, and still says what logic does", () => {
   expect(skipped?.getAttribute("aria-label")).toBe("Chest, Skipped, Available");
 });
 
+test("a known pin wears a teal ring round its status's colour, until it's got", () => {
+  const known = row("1", "Fake Hall", "Pot", {
+    status: "in_logic",
+    known: true,
+  });
+  const shown = pin(known);
+  expect(shown.querySelector("[data-known]")).toBeTruthy();
+  const mark = shown.querySelector("[data-pin]");
+  expect(mark?.getAttribute("class")).toContain("text-info-ink");
+  expect(mark?.getAttribute("aria-label")).toBe("Pot, Available, known");
+  const got = pin({ ...known, checked: true });
+  expect(got.querySelector("[data-known]")).toBeNull();
+});
+
 test("a done pin draws what Link found there, named in its label", () => {
   useItems.setState({ art: "game" });
   const pinned = found(hookshot);

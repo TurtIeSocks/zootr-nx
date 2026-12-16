@@ -4,6 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { KnownMark } from "@/features/map-view/known-mark";
 import { arc } from "@/features/map-view/pie";
 import { type LookKind, tally } from "@/lib/checks/rows";
 import { lookClass } from "@/lib/checks/status-looks";
@@ -31,7 +32,7 @@ interface BadgeProps {
 
 /** A place holding checks (an area on the world map, a dungeon's door):
  * a pie of its checks by status and its hints not yet read round its
- * count. */
+ * count, with an eye when Link knows any of them. */
 export function Badge({
   rows,
   hints = 0,
@@ -44,6 +45,7 @@ export function Badge({
   locked,
 }: BadgeProps) {
   const counts = tally(rows);
+  const said = counts.known ? `${label}, ${counts.known} known` : label;
   // Slices by status, clockwise from the top.
   const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), hints);
   let from = 0;
@@ -58,7 +60,7 @@ export function Badge({
         <g
           role="button"
           tabIndex={0}
-          aria-label={label}
+          aria-label={said}
           className={onOpen ? "cursor-pointer" : undefined}
           onClick={onOpen}
           onKeyDown={(e) => e.key === "Enter" && onOpen?.()}
@@ -96,6 +98,7 @@ export function Badge({
           >
             {text}
           </text>
+          {!!counts.known && <KnownMark x={x} z={z} r={r} />}
           {locked && (
             // A padlock on a disc of the surface, so it reads over the pie.
             <g data-locked className="text-ink">
@@ -118,7 +121,7 @@ export function Badge({
           )}
         </g>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{said}</TooltipContent>
     </Tooltip>
   );
 }

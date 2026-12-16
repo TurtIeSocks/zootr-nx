@@ -5,8 +5,8 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { TAG_NAMES } from "@/features/map-view/check-query";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { isDone, lookOf, nameOf } from "@/lib/checks/rows";
-import { lookClass } from "@/lib/checks/status-looks";
+import { isDone, isKnown, lookOf, nameOf } from "@/lib/checks/rows";
+import { KNOWN, lookClass } from "@/lib/checks/status-looks";
 import { cn } from "@/lib/utils";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -181,6 +181,12 @@ const Entry = memo(function Entry({ row: r }: { row: Row }) {
         )}
       />
       <span className="truncate">{nameOf(r)}</span>
+      {isKnown(r) && (
+        <KNOWN.icon
+          className={cn("ml-auto size-3.5 shrink-0", KNOWN.className)}
+          aria-label="Known"
+        />
+      )}
       {r.hint && <span className="sr-only">(hinted)</span>}
     </button>
   );

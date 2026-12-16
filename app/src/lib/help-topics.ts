@@ -112,7 +112,7 @@ export const TOPICS = {
     at: { tab: "Checks" },
     body: [
       "They tick as you play, while the game is running.",
-      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done and turns its icon gold, here and on the map, but Have shows only what Link holds: ticked, or got by hand. An eye marks a check whose item Link saw but hasn't got: a pot he broke, or a pickup he came near. Known shows only those, or hides them.",
+      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done and turns its icon gold, here and on the map, but Have shows only what Link holds: ticked, or got by hand. A teal eye marks a check whose item Link saw but hasn't got: a pot he broke, or a pickup he came near. The second filter shows only those, or hides them. Each area counts its checks by how they stand.",
       "Nearest puts the areas nearest Link first while the game runs, each check saying how far: metres in his map, doors beyond it. It sorts again once he moves on, never while the pointer is on the list. Option-click an area's name to fold every area, or use Expand all and Collapse all beside the search. Press / to search.",
     ],
   },
@@ -120,7 +120,7 @@ export const TOPICS = {
     title: "Map",
     at: { tab: "Map" },
     body: [
-      "Each check on the pause map, coloured as on the Checks tab. Its filter is the Checks tab's. Hover a check for its details, and click it to keep them open. The list beside the map holds the checks it shows, and those no map shows yet, with a search. On an area's map, an arrow at each way out names the area it leads to and opens it.",
+      "Each check on the pause map, coloured as on the Checks tab, with a teal ring round those Link knows, and an eye on an area that holds any. Its filters are the Checks tab's. Hover a check for its details, and click it to keep them open. The list beside the map holds the checks it shows, and those no map shows yet, with a search. On an area's map, an arrow at each way out names the area it leads to and opens it.",
       "A door shows ? until you've been through it. Follow marks where Link stands and takes the map with him. Picking a level, dragging or scrolling to zoom leaves the mark on but stops the map moving: click Follow to go back to him, or Following to turn it off. It starts on in the pop out. Search for an area from the top, pick a floor down the left, and an age bottom left: it leaves out checks only the other age can get. Auto shows Link's age in the running game. Settings, top right, pick which checks get pins and how big they are, colour Link's marker and the background behind the maps, and can hide what the game's own map would: a dungeon until Link finds its map, an area until he's been there. The layers button below them lists every kind of check with its icon: turn one off and its checks stop getting pins, leave the list beside the map, and come off an area's count. Leave the map and come back to find it as you left it: with Link while following, else on the level you last had.",
     ],
   },

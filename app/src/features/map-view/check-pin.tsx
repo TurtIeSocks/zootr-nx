@@ -6,12 +6,13 @@ import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { ICON } from "@/features/map-view/pin-icon";
 import { RULE_LOOKS, ruleOf } from "@/features/map-view/rule-looks";
 import {
+  isKnown,
   type LookKind,
   lookOf,
   nameOf,
   standingLabel,
 } from "@/lib/checks/rows";
-import { lookClass } from "@/lib/checks/status-looks";
+import { KNOWN, lookClass } from "@/lib/checks/status-looks";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
@@ -40,8 +41,13 @@ const ICON_COLOURS: Partial<Record<LookKind | "undealt", string>> = {
   skipped: "var(--color-surface)",
 };
 
+/** How a check stands, in words: "Available, known". */
+const saidOf = (r: Row) =>
+  `${standingLabel(r) ?? "unknown"}${isKnown(r) ? ", known" : ""}`;
+
 /** One check: its kind's icon on a disc in its status's colour, or once
- * done what Link found there. In dev mode the disc takes the colour of
+ * done what Link found there. A teal ring says Link knows its item, or a
+ * twin's. In dev mode the disc takes the colour of
  * where its rule comes from, and a check the seed didn't deal is a
  * hollow, dashed disc. Memoized: the map redraws when any pin comes or
  * goes, and only the pins whose own props changed redraw with it. */
@@ -73,7 +79,8 @@ export const CheckPin = memo(function CheckPin({
     s.dev.on && s.dev.logic ? ruleOf(s.dev.logic.rules, hash) : null,
   );
 
-  const said = undealt ? "not dealt" : (standingLabel(row) ?? "unknown");
+  const said = undealt ? "not dealt" : saidOf(row);
+  const known = [row, ...also].some(isKnown);
 
   // An undealt check's dashed ring still shows where its rule comes from.
   const colour = rule
@@ -87,7 +94,7 @@ export const CheckPin = memo(function CheckPin({
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${standingLabel(o) ?? "unknown"}`).join("")}`}
+      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${saidOf(o)}`).join("")}`}
       data-pin={row.spot.hash}
       data-undealt={undealt || undefined}
       data-rule={rule ?? undefined}
@@ -116,6 +123,19 @@ export const CheckPin = memo(function CheckPin({
           r={size + r * 0.3}
           fill="none"
           stroke="var(--color-ap-ink)"
+          strokeWidth={r * 0.3}
+        />
+      )}
+      {known && (
+        // A ring in the eye's teal, outside the hint's when it has both.
+        <circle
+          data-known
+          className={KNOWN.className}
+          cx={x}
+          cy={z}
+          r={size + r * (row.hint ? 0.65 : 0.3)}
+          fill="none"
+          stroke="currentColor"
           strokeWidth={r * 0.3}
         />
       )}
