@@ -31,13 +31,38 @@ vi.mock("@/bindings", () => ({
     mapGameLinks: () =>
       Promise.resolve({
         status: "ok",
-        data: {
-          "1F": [
-            { from: 3, to: 4, via: "door", at: [12, 5] },
-            { from: 3, to: 9, via: "drop", at: [2, 2] },
-          ],
-          B1: [{ from: 9, to: 3, via: "climb", at: [2, 2] }],
-        },
+        data: [
+          {
+            from: 3,
+            to: 4,
+            via: "door",
+            floor: "1F",
+            at: [12, 5],
+            lands: "1F",
+            land: [12, 5],
+            up: false,
+          },
+          {
+            from: 3,
+            to: 9,
+            via: "drop",
+            floor: "1F",
+            at: [2, 2],
+            lands: "B1",
+            land: [2, 2],
+            up: false,
+          },
+          {
+            from: 9,
+            to: 3,
+            via: "climb",
+            floor: "B1",
+            at: [2, 2],
+            lands: "1F",
+            land: [3, 3],
+            up: true,
+          },
+        ],
       }),
   },
 }));
@@ -69,15 +94,14 @@ test("the layer draws each room of the floor, named, while its box is on", async
   expect(outline?.getAttribute("d")).toBe("M0 0L0 10L10 10L10 0Z");
 });
 
-test("the layer draws the floor's links between its rooms, a way down to another floor by the room's number", async () => {
+test("the layer labels each link where it crosses, a pit by the room below", async () => {
   useUi.setState({ mapGameRooms: true });
   render(
     <svg role="img" aria-label="map">
       <GameRooms area={keep()} level={level} r={1} />
     </svg>,
   );
-  expect(await screen.findByText("↓ 9")).toBeTruthy();
-  const door = document.querySelector("[data-game-links] [data-via=door]");
-  expect(door?.querySelector("title")?.textContent).toBe("3 to 4: door");
-  expect(document.querySelector("[data-via=climb]")).toBeNull();
+  expect(await screen.findByText("3→4 door")).toBeTruthy();
+  expect(screen.getByText("↓ 9 drop")).toBeTruthy();
+  expect(screen.getByText("↑ from 9 climb")).toBeTruthy();
 });

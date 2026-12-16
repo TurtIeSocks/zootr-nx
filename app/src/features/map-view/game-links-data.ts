@@ -4,7 +4,7 @@ import { type Loaded, useLoad } from "@/lib/use-load";
 
 /** Each map's read, once a session: the dump doesn't change under it. A
  * failed read is asked again next time. */
-const read = new Map<string, Promise<Record<string, GameLink[]>>>();
+const read = new Map<string, Promise<GameLink[]>>();
 
 function loadGameLinks(map: string) {
   const had = read.get(map);
@@ -15,6 +15,6 @@ function loadGameLinks(map: string) {
   return load;
 }
 
-/** Map `map`'s ways between the game's rooms, by the floor each leaves. */
-export const useGameLinks = (map: string): Loaded<Record<string, GameLink[]>> =>
+/** Map `map`'s ways between the game's rooms. */
+export const useGameLinks = (map: string): Loaded<GameLink[]> =>
   useLoad(loadGameLinks, map, true);

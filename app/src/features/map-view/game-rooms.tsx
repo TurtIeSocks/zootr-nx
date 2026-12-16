@@ -65,13 +65,6 @@ const RoomsDrawn = memo(function RoomsDrawn({
     [rooms, floor],
   );
 
-  const labels = new Map(
-    shapes.map((s) => [
-      s.room,
-      [s.label[0] ?? 0, s.label[1] ?? 0] as [number, number],
-    ]),
-  );
-
   return (
     <g data-game-rooms className="pointer-events-none">
       {shapes.map((s) => (
@@ -86,7 +79,7 @@ const RoomsDrawn = memo(function RoomsDrawn({
           strokeLinejoin="round"
         />
       ))}
-      {map && <GameLinks map={map} floor={floor} labels={labels} r={r} />}
+      {map && <GameLinks map={map} floor={floor} r={r} />}
       {shapes.map((s) => (
         <text
           key={s.room}

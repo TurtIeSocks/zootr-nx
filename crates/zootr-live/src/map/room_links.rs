@@ -21,16 +21,22 @@ use crate::rules::rooms::{Via, folder};
 /// rooms, which the masks leave unpainted.
 pub const WIDEN: f32 = 1.5;
 
-/// One way from a room to another: the first the graph gives for its two
-/// rooms and its kind, where it leaves and what it passes by.
+/// One way from a room to another: of the crossings the graph gives for
+/// its two rooms and its kind, the one nearest their middle, where it
+/// leaves and lands and what it passes by.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomLink {
     pub from: u32,
     pub to: u32,
     pub via: Via,
+    /// Where it leaves: on a walk, the edge between the two rooms.
     pub at: [f32; 3],
     /// The floor it leaves from, by its label.
     pub floor: String,
+    /// Where it lands.
+    pub land: [f32; 3],
+    /// The floor it lands on, by its label.
+    pub lands: String,
     /// The door, climb, crawl or water it goes by, by hash.
     pub by: Option<u64>,
 }
@@ -62,7 +68,7 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     let level = level.with_floors(romfs, &[])?;
     let graph = level.graph().with_doors(&key_doors(&level.placed));
     let room = face_rooms(&graph, |p| rooms.near(p, WIDEN));
-    let mut found: BTreeMap<Key, RoomLink> = BTreeMap::new();
+    let mut found: BTreeMap<Key, Vec<RoomLink>> = BTreeMap::new();
     for c in crossings(&graph) {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
@@ -73,10 +79,12 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
             via: c.via,
             at: c.leave,
             floor: rooms.heights.at(c.leave[1]),
+            land: c.land,
+            lands: rooms.heights.at(c.land[1]),
             by: c.by,
         };
         if from != to {
-            found.entry(link.key()).or_insert(link);
+            found.entry(link.key()).or_default().push(link);
         }
     }
     let placed: Vec<_> = level.placed.iter().collect();
@@ -91,9 +99,20 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
         })
         .collect::<BTreeSet<_>>();
     Ok(Some(Links {
-        links: found.into_values().collect(),
+        links: found.into_values().filter_map(middle).collect(),
         exits: exits.into_iter().collect(),
     }))
+}
+
+/// Of `ways`, the one that leaves nearest their middle: a wide opening
+/// crosses many edges, and its label belongs halfway along it.
+fn middle(ways: Vec<RoomLink>) -> Option<RoomLink> {
+    let n = ways.len() as f32;
+    let mid = ways.iter().fold([0.0; 3], |m, w| {
+        [m[0] + w.at[0] / n, m[1] + w.at[1] / n, m[2] + w.at[2] / n]
+    });
+    let off = |w: &RoomLink| (0..3).map(|i| (w.at[i] - mid[i]).powi(2)).sum::<f32>();
+    ways.into_iter().min_by(|a, b| off(a).total_cmp(&off(b)))
 }
 
 /// Each face's room: the one under its middle, else the nearest a walk
@@ -115,11 +134,12 @@ fn face_rooms(graph: &Graph, room: impl Fn([f32; 3]) -> Option<u32>) -> Vec<Opti
 }
 
 /// One way across a graph: the faces it leaves and lands on, where it
-/// leaves, its kind and what it goes by.
+/// leaves and lands, its kind and what it goes by.
 struct Crossing {
     from: usize,
     to: usize,
     leave: [f32; 3],
+    land: [f32; 3],
     via: Via,
     by: Option<u64>,
 }
@@ -129,17 +149,25 @@ struct Crossing {
 fn crossings(graph: &Graph) -> Vec<Crossing> {
     let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
         arcs.iter().map(move |arc| {
-            let (leave, via, by) = match arc.cross {
-                Cross::Edge(_) => (graph.centers[from], Via::Walk, None),
-                Cross::Link { via, from: at, .. } => {
+            let (leave, land, via, by) = match arc.cross {
+                Cross::Edge([a, b]) => {
+                    let mid = [
+                        (a[0] + b[0]) / 2.0,
+                        (a[1] + b[1]) / 2.0,
+                        (a[2] + b[2]) / 2.0,
+                    ];
+                    (mid, mid, Via::Walk, None)
+                }
+                Cross::Link { via, from: at, to } => {
                     let (via, by) = via_of(via);
-                    (at, via, by)
+                    (at, to, via, by)
                 }
             };
             Crossing {
                 from,
                 to: arc.to,
                 leave,
+                land,
                 via,
                 by,
             }
@@ -150,6 +178,7 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
             from: h.from,
             to: h.to,
             leave: h.leave,
+            land: h.land,
             via,
             by: None,
         }
@@ -216,6 +245,8 @@ mod tests {
             via,
             at: [0.0; 3],
             floor: "1F".into(),
+            land: [0.0; 3],
+            lands: "1F".into(),
             by: None,
         }
     }
