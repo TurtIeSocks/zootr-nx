@@ -277,7 +277,10 @@ impl SettingsVersion {
     /// [`MAGIC_WITH_FIRST_ITEM`] became [`SHUFFLE_MAGIC_METER`], off by
     /// default as the game plays.
     pub const MAGIC_METER: Self = Self(7);
-    pub const CURRENT: Self = Self::MAGIC_METER;
+    /// What every seed did became settings, off by default:
+    /// [`super::favorites::COMFORTS`].
+    pub const COMFORTS: Self = Self(8);
+    pub const CURRENT: Self = Self::COMFORTS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -379,6 +382,11 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     // Merchants opened Granny's shop from the start.
     if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
         settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
+    }
+    if from < SettingsVersion::COMFORTS {
+        for id in super::favorites::COMFORTS {
+            settings.entry(id.into()).or_insert(true.into());
+        }
     }
     // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {

@@ -192,8 +192,8 @@ impl<'a> Parts<'a> {
             gamedata::respawn_on_load(root)?;
         }
         let fortress = new_game.fortress_keys.copies();
-        for (copy, template, _) in
-            &key_tints::made(new_game.key_modes().copies(), BOSS_COPIES, fortress)
+        let copies = key_copies(new_game, self.drops);
+        for (copy, template, _) in &key_tints::made(new_game.key_modes().copies(), copies, fortress)
         {
             let names = [copy.clone()];
             gamedata::join_structs(root, template.get(), &names, &[gamedata::IS_GET])?;
@@ -284,7 +284,9 @@ impl<'a> Parts<'a> {
             new_game.adult_jabu != crate::settings::AdultJabu::Off,
         )?;
         woods_tunnel::write(romfs, builder)?;
-        retry::write(romfs, builder)?;
+        if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
+            retry::write(romfs, builder)?;
+        }
         let pieces = &self.reads.pieces;
         fields.extend(pickups::write(
             romfs, builder, tables, pieces, drops, new_game,
@@ -338,14 +340,10 @@ impl<'a> Parts<'a> {
         let items = drops.values().map(|d| d.item.as_str()).chain(shown);
         medallions::write(romfs, builder, tables, items)?;
         let fortress = new_game.fortress_keys.copies();
-        key_tints::write(
-            romfs,
-            builder,
-            tables,
-            BOSS_COPIES,
-            &new_game.key_modes(),
-            fortress,
-        )?;
+        if key_copies(new_game, drops) {
+            let modes = new_game.key_modes();
+            key_tints::write(romfs, builder, tables, true, &modes, fortress)?;
+        }
         if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;
         }

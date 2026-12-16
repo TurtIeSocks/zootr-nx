@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 use super::{
     ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus,
     CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
-    FAST_FISHING, FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI,
-    SCRUBS, SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings,
-    TALON_ONE_CUCCO, choice_id,
+    FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
+    ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, SCRUBS, SHUFFLE_MAGIC_METER, SKIP_ALL,
+    SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -80,6 +80,7 @@ pub fn randomizer() -> Settings {
         "no-pickup-texts",
     ]);
     settings.extend(on(&TIME_SAVERS));
+    settings.extend(on(&COMFORTS));
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
         (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
@@ -115,6 +116,10 @@ const TIME_SAVERS: [&str; 10] = [
     BIGGORON_NO_CLOCK,
 ];
 
+/// What every seed did before each had a setting, on in both built-in
+/// favorites and in settings saved before then ([`super::upgrade`]).
+pub(crate) const COMFORTS: [&str; 4] = [KEEP_PROGRESS, KEY_COLORS, MENU_CYCLING, RANDOMIZER_TAB];
+
 /// Nothing shuffled, with the comfort enhancements and time savers on.
 fn vanilla_plus() -> Settings {
     let mut settings = on(&[
@@ -126,6 +131,7 @@ fn vanilla_plus() -> Settings {
         "no-pickup-texts",
     ]);
     settings.extend(on(&TIME_SAVERS));
+    settings.extend(on(&COMFORTS));
     settings
 }
 
@@ -293,6 +299,22 @@ mod tests {
         for id in &savers {
             assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
             assert_eq!(vanilla_plus().get(id), Some(&true.into()), "{id}");
+        }
+    }
+
+    #[test]
+    fn what_every_seed_did_is_on_in_both_favorites_and_in_older_settings() {
+        use crate::settings::upgrade::{SettingsVersion, upgrade};
+        let mut older = Settings::from([(KEY_COLORS.into(), false.into())]);
+        upgrade(&mut older, SettingsVersion::MAGIC_METER);
+        let mut current = Settings::new();
+        upgrade(&mut current, SettingsVersion::CURRENT);
+        for id in COMFORTS {
+            assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
+            assert_eq!(vanilla_plus().get(id), Some(&true.into()), "{id}");
+            let kept = id != KEY_COLORS;
+            assert_eq!(older.get(id), Some(&kept.into()), "{id}");
+            assert_eq!(current.get(id), None, "{id}");
         }
     }
 

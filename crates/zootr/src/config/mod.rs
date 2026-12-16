@@ -590,7 +590,7 @@ pub(crate) mod tests {
 
     #[test]
     fn settings_saved_before_vanilla_defaults_keep_the_randomizers() {
-        use crate::settings::favorites::randomizer;
+        use crate::settings::favorites::{COMFORTS, randomizer};
         let json = br#"{"settings": {"chests": false}, "favorites": [
             {"name": "F", "time": 0, "settings": {}}
         ]}"#;
@@ -605,11 +605,12 @@ pub(crate) mod tests {
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
         // Saved before Shuffle the Magic Meter, which its unsaid default
-        // pooled the meter as.
-        let chests = crate::settings::Settings::from([
+        // pooled the meter as, and before the comforts every seed had.
+        let mut chests = crate::settings::Settings::from([
             ("chests".into(), true.into()),
             (crate::settings::SHUFFLE_MAGIC_METER.into(), true.into()),
         ]);
+        chests.extend(COMFORTS.map(|id| (id.into(), true.into())));
         assert_eq!(new.draft.settings, chests);
     }
 

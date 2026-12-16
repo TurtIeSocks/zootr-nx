@@ -1,5 +1,5 @@
 {
-  "compat": 7,
+  "compat": 8,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -849,6 +849,8 @@
     ],
     "jabu-open": "toggle",
     "kakariko-gate": "toggle",
+    "keep-progress": "toggle",
+    "key-colors": "toggle",
     "keys": [
       "vanilla",
       "start",
@@ -873,6 +875,7 @@
     "mask-shop-hint": "toggle",
     "master-sword-shuffle": "toggle",
     "memory-game-one-round": "toggle",
+    "menu-cycling": "toggle",
     "menus": "toggle",
     "merchant-price-fixed": {
       "max": 1000,
@@ -939,6 +942,7 @@
       "six-medallions",
       "open"
     ],
+    "randomizer-tab": "toggle",
     "rocks": "toggle",
     "running-race": "toggle",
     "scrub-price-fixed": {

@@ -27,7 +27,13 @@ const SCREENS: &str = "UIScreen";
 /// The single files the tab reads, besides the subtrees zootr extracts.
 pub const FILES: [&str; 1] = [page::CATEGORIES];
 
-/// The tab's graphs, header and screen, in every seed.
+/// Our page's graph's path.
+#[cfg(test)]
+pub(crate) fn path() -> String {
+    format!("Sequence/{MODULE}.ainb")
+}
+
+/// The tab's graphs, header and screen, with `randomizer-tab` on.
 pub fn write(builder: &mut ModBuilder) -> Result<()> {
     graph::write(builder)?;
     header::write(builder)?;

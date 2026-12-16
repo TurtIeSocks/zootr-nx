@@ -437,6 +437,10 @@ Fewer stops, pop-ups and waits.
 | Chest Looks Match Contents | A chest's metal turns gold when it holds an item the seed needs, or its dungeon's color when it holds a key. A chest holding a Gold Skulltula token is stained dark with a skull, and one holding a heart is tinted rose with a heart. Anything else looks as it always does. Works with every Chest Size |
 | Quiet Navi | Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, and reminders. Hints you ask her for still work |
 | One-Tap Songs | With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview |
+| Continue Keeps Progress | After a Game Over, Try Again puts Link back in the area with everything he has found. Off, it loads the last save, and anything since is lost |
+| Keys in Dungeon Colors | Each dungeon's keys have a color of their own. Shuffled keys always do |
+| Pick Masks and Trade Items | Holding several masks or trade items, Link picks which one to use: A on their pause menu slot, then left or right, or Quick Swap. Always on in a randomizer, where he can hold several at once |
+| Randomizer Tab | A tab in the − menu that tracks the checks of each area |
 
 #### Time Savers
 

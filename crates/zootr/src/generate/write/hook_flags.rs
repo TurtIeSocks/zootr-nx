@@ -4,8 +4,7 @@ use crate::ageless::toggles::Enabled;
 use crate::ice_traps;
 use crate::settings::{Bombchus, NewGame};
 
-/// The settings the hook acts on, as the table's flag bits. Every seed
-/// lets Link pick what the trade slot shows.
+/// The settings the hook acts on, as the table's flag bits.
 pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
     [
         (
@@ -20,7 +19,14 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
         (new_game.shuffle_jump, zootr_hook::SHUFFLED_JUMP),
         (new_game.bunny_hood, zootr_hook::BUNNY_HOOD),
         (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
-        (true, zootr_hook::MENU_CYCLE),
+        (
+            !crate::menu_slots::Cycled::of(new_game).is_empty(),
+            zootr_hook::MENU_CYCLE,
+        ),
+        (
+            new_game.on.contains(crate::settings::RANDOMIZER_TAB),
+            zootr_hook::RANDOMIZER_TAB,
+        ),
         (Enabled::of(&new_game.on).gear(), zootr_hook::CHILD_GEAR),
         (
             new_game.on.contains(crate::settings::ONE_TAP_SONGS),
@@ -52,10 +58,10 @@ mod tests {
                 ..Default::default()
             })
         };
-        assert_eq!(flags(false, false), MENU_CYCLE);
-        assert_eq!(flags(true, false), FREE_BOMBCHUS | MENU_CYCLE);
-        assert_eq!(flags(false, true), BUNNY_HOOD | MENU_CYCLE);
-        assert_eq!(flags(true, true), FREE_BOMBCHUS | BUNNY_HOOD | MENU_CYCLE);
+        assert_eq!(flags(false, false), 0);
+        assert_eq!(flags(true, false), FREE_BOMBCHUS);
+        assert_eq!(flags(false, true), BUNNY_HOOD);
+        assert_eq!(flags(true, true), FREE_BOMBCHUS | BUNNY_HOOD);
         let plain = hook_flags(&NewGame::default());
         for (nuts, sticks, want) in [
             (false, false, 0),
@@ -92,6 +98,21 @@ mod tests {
         let songs = crate::settings::ONE_TAP_SONGS;
         assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
         assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);
+        assert_eq!(with(crate::settings::MENU_CYCLING), plain | MENU_CYCLE);
+        assert_eq!(
+            with(crate::settings::HOOKSHOT_SELECT),
+            plain | MENU_CYCLE,
+            "its own slot alone"
+        );
+        let randomizer = NewGame {
+            randomized: true,
+            ..Default::default()
+        };
+        assert_eq!(hook_flags(&randomizer), plain | MENU_CYCLE);
+        assert_eq!(
+            with(crate::settings::RANDOMIZER_TAB),
+            plain | zootr_hook::RANDOMIZER_TAB
+        );
         let wallets = crate::settings::FULL_WALLETS;
         assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);
         assert_eq!(with(wallets), plain | zootr_hook::FULL_WALLETS);

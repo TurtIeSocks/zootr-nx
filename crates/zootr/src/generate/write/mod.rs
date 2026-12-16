@@ -372,7 +372,16 @@ pub fn write_mod(
         .collect();
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
-    let page = crate::znx_menu::page_text(romfs, &gd, &dealt, &new_game.entrances, hints)?;
+    let page = match new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+        true => Some(crate::znx_menu::page_text(
+            romfs,
+            &gd,
+            &dealt,
+            &new_game.entrances,
+            hints,
+        )?),
+        false => None,
+    };
     write_text(
         romfs,
         &mut builder,
@@ -422,9 +431,11 @@ pub fn write_mod(
         crate::fishing::write_fast(&mut builder)?;
     }
     crate::time_savers::write(romfs, &mut builder, &new_game.on)?;
-    let cycled = crate::menu_slots::Cycled::of(&new_game.on);
+    let cycled = crate::menu_slots::Cycled::of(new_game);
     crate::menu_slots::write(&mut builder, &cycled)?;
-    crate::znx_menu::write(&mut builder)?;
+    if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+        crate::znx_menu::write(&mut builder)?;
+    }
     dig::write(romfs, &mut builder, drops, new_game)?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
@@ -447,7 +458,7 @@ pub fn write_mod(
         progressive: Lines::of(new_game),
         keyed: &keyed,
         flags: hook_flags(new_game),
-        credits: &credits(new_game),
+        credits: &credits(new_game, drops),
         spots: &spots,
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(&new_game.entrances.spawns),
@@ -502,13 +513,14 @@ fn write_text(
     shelves: &shops::Shelves,
     hints: &[Hint],
     spoken: &[Dedicated],
-    page: crate::text::NewFile,
+    page: Option<crate::text::NewFile>,
 ) -> Result<()> {
     let mut lines = gifts::lines(drops, Lines::of(new_game));
     lines.push(scrubs::lines(drops, new_game.scrubs, Lines::of(new_game)));
     lines.extend(scrubs::sold_out(drops, new_game.scrubs));
     let fortress = new_game.fortress_keys.copies();
-    let mut key_lines = key_tints::captions(&new_game.key_modes(), BOSS_COPIES, fortress);
+    let mut key_lines =
+        key_tints::captions(&new_game.key_modes(), key_copies(new_game, drops), fortress);
     if maps_move(new_game).dealt() {
         key_lines.new.extend(map_copies::captions());
     }
@@ -526,19 +538,32 @@ fn write_text(
         notice::senders(&new_game.players),
     ]);
     copies.extend(crate::return_start::captions(&new_game.entrances.spawns));
-    copies.push(crate::retry::caption());
+    if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
+        copies.push(crate::retry::caption());
+    }
     if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
         copies.push(crate::songbook::captions());
     }
-    copies.push(crate::znx_menu::captions());
+    if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+        copies.push(crate::znx_menu::captions());
+    }
     copies.extend(crate::time_savers::captions(&new_game.on));
-    let files = [page];
+    let files: Vec<_> = page.into_iter().collect();
     text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
 }
 
-/// Every seed deals boss key copies. A copy found in a chest that runs a
-/// scene of its own is credited by the hook, which every seed carries.
-const BOSS_COPIES: bool = true;
+/// Whether the seed's keys are each dungeon's own copies: with Keys in
+/// Dungeon Colors, or where `drops` or another world's item is such a copy.
+/// A boss key's found in a chest that runs a scene of its own is credited
+/// by the hook, which every seed carries.
+fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
+    let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
+    let mut items = drops.values().map(|d| d.item.as_str()).chain(shown);
+    new_game.on.contains(crate::settings::KEY_COLORS)
+        || new_game.key_modes().copies()
+        || new_game.fortress_keys.copies()
+        || items.any(|i| key_tints::key_dungeon(i).is_some())
+}
 
 /// The items `drops` give through a chest's own copy of its event.
 fn levels(
@@ -547,14 +572,20 @@ fn levels(
     new_game: &NewGame,
     twins: &chest_twins::Twins,
 ) -> Result<chest_levels::Levels> {
-    chest_levels::Levels::new(romfs, drops, Lines::of(new_game), sets(new_game), twins)
+    chest_levels::Levels::new(
+        romfs,
+        drops,
+        Lines::of(new_game),
+        sets(new_game, drops),
+        twins,
+    )
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
 /// with maps and compasses moving theirs, and its silver rupees'.
-fn sets(new_game: &NewGame) -> Vec<(String, crate::copies::Sets)> {
+fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
-    let mut sets = key_tints::sets(BOSS_COPIES, &new_game.key_modes(), fortress);
+    let mut sets = key_tints::sets(key_copies(new_game, drops), &new_game.key_modes(), fortress);
     if maps_move(new_game).dealt() {
         sets.extend(map_copies::sets());
     }
@@ -564,8 +595,8 @@ fn sets(new_game: &NewGame) -> Vec<(String, crate::copies::Sets)> {
 
 /// [`sets`] as the hook's table names it. Traps need none: the hook
 /// freezes Link for any of them by name.
-fn credits(new_game: &NewGame) -> Vec<(String, zootr_hook::Credit)> {
-    crate::copies::as_credits(sets(new_game))
+fn credits(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, zootr_hook::Credit)> {
+    crate::copies::as_credits(sets(new_game, drops))
 }
 
 #[cfg(test)]

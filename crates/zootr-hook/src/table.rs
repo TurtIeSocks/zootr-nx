@@ -52,6 +52,8 @@ pub const SHUFFLED_JUMP: u32 = 4096;
 /// The header's flag for a seed with Full Wallets: each wallet arrives
 /// full.
 pub const FULL_WALLETS: u32 = 8192;
+/// The header's flag for a seed with the − menu's Randomizer tab.
+pub const RANDOMIZER_TAB: u32 = 16384;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

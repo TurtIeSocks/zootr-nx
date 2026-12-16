@@ -6,7 +6,7 @@ use anyhow::{Result, bail, ensure};
 use ounce_formats::{BymlDoc, ModBuilder, par_map, threads};
 use zootr_hook::Spot;
 
-use super::{BOSS_COPIES, Parts};
+use super::{Parts, key_copies};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
 use crate::{
@@ -43,6 +43,8 @@ pub(super) struct Banc<'p, 'a> {
     /// With the enemies quiet, the ones kept.
     kept: Option<HashSet<u64>>,
     chest_events: HashMap<String, Option<String>>,
+    /// Whether placed keys become their dungeon's copies ([`key_copies`]).
+    key_copies: bool,
     /// Changed maps waiting to be serialized a batch at a time.
     changed_maps: Vec<(String, BymlDoc)>,
     /// The carpenters' bridge actors placed, to check once at the end.
@@ -114,6 +116,7 @@ impl<'p, 'a> Banc<'p, 'a> {
                 _ => None,
             },
             chest_events: HashMap::new(),
+            key_copies: key_copies(parts.new_game, parts.drops),
             changed_maps: Vec::new(),
             valley: 0,
             found: HashSet::new(),
@@ -187,7 +190,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let resize = |size, drop: &str| chest_size::resized(new_game, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
         let twinned_events = parts.reads.twins.name(root)? > 0;
-        let tinted = key_tints::swap(&rel, root, BOSS_COPIES)? > 0;
+        let tinted = self.key_copies && key_tints::swap(&rel, root, true)? > 0;
         // After resizing: a resized chest runs its new size's flow.
         let levels = &parts.reads.levels;
         let levelled = levels.name(romfs, root, &mut self.chest_events)? > 0;
