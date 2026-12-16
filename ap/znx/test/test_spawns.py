@@ -4,6 +4,8 @@ import random
 import unittest
 from unittest.mock import patch
 
+from BaseClasses import LocationProgressType
+
 from .. import VICTORY, spawns
 from ..exported import WORLD
 from . import ZnxTestBase
@@ -81,6 +83,16 @@ class TestADeadEndStartRollsAgain(ZnxTestBase):
         opening = self.world.get_region(WORLD["opening"])
         self.assertEqual([e.connected_region.name for e in opening.exits], [self.world.starts["child"]["place"]])
         self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
+
+
+class TestRoomy(ZnxTestBase):
+    run_default_tests = False
+
+    def test_a_check_that_only_takes_filler_is_no_room(self) -> None:
+        self.assertTrue(self.world.roomy())
+        for check in self.world.starting_checks():
+            check.progress_type = LocationProgressType.EXCLUDED
+        self.assertFalse(self.world.roomy())
 
 
 class TestShuffledWithEveryDoor(TestShuffled):

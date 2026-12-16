@@ -205,6 +205,10 @@ def age(values: dict) -> str:
 # reaches two.
 FREE = 5
 
+# The starting checks the pinned maps and compasses leave to the main fill.
+# A closed forest takes two items to leave, the Kokiri Sword and Deku Shield.
+KEPT = 2
+
 
 class ZnxItem(Item):
     game = GAME
@@ -405,7 +409,8 @@ class ZnxWorld(World):
 
     def pre_fill(self) -> None:
         """Each pinned map and compass copy at a check its pick lets it
-        land at: Own Dungeon a dungeon at a time, the others all at once."""
+        land at: Own Dungeon a dungeon at a time, the others all at once.
+        `KEPT` starting checks, any of them, stay open for the main fill."""
         lands = LANDS.get(self.setting_values.get(MAPS))
         if not lands:
             return
@@ -418,11 +423,13 @@ class ZnxWorld(World):
         groups: dict[str | None, list[Item]] = {}
         for item in self.pre_fill_items:
             groups.setdefault(COPIES[item.name] if own else None, []).append(item)
+        starting = self.starting_checks()
+        kept = self.random.sample(starting, min(KEPT, len(starting)))
         for dungeon, items in groups.items():
             spots = [
                 location
                 for location in self.multiworld.get_unfilled_locations(self.player)
-                if location.address is not None and lands(dungeon, location.dungeon)
+                if location.address is not None and location not in kept and lands(dungeon, location.dungeon)
             ]
             self.random.shuffle(spots)
             fill_restrictive(
@@ -453,10 +460,18 @@ class ZnxWorld(World):
         return state.has(VICTORY, self.player)
 
     def roomy(self) -> bool:
-        """Whether Link reaches at least `FREE` checks with only what he
-        starts with."""
+        """Whether Link has at least `FREE` starting checks."""
+        return len(self.starting_checks()) >= FREE
+
+    def starting_checks(self) -> list[Location]:
+        """The checks Link reaches with only what he starts with, of those
+        that may hold an item the seed needs."""
         reached = self.multiworld.get_reachable_locations(CollectionState(self.multiworld), self.player)
-        return sum(1 for location in reached if location.address is not None) >= FREE
+        return [
+            location
+            for location in reached
+            if location.address is not None and location.progress_type != LocationProgressType.EXCLUDED
+        ]
 
     def beatable_starts(self) -> None:
         """Starts logic can't beat the seed from, as a child's at the

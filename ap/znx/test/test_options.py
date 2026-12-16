@@ -9,7 +9,7 @@ from itertools import product
 
 from BaseClasses import LocationProgressType
 from Options import OptionError
-from .. import COPIES, LANDS, counted, dealt, rolled, traded, trapped
+from .. import COPIES, KEPT, LANDS, counted, dealt, rolled, traded, trapped
 from ..exported import JUNK, OPTIONS, SHARES, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
@@ -471,3 +471,12 @@ class TestMapsCompassesAnyDungeon(MapsCompassesLand, ZnxTestBase):
 class TestMapsCompassesOverworld(MapsCompassesLand, ZnxTestBase):
     pick = "overworld"
     options = {"maps_compasses": "overworld"}
+
+    def test_starting_checks_stay_open(self) -> None:
+        """The main fill needs checks in reach with nothing found, or it
+        runs out of places for the Bomb Bag (#1621)."""
+        for seed in (14305456257769860081, 706989028075349614, 299371934535700398):
+            with self.subTest(seed=seed):
+                self.world_setup(seed)
+                still_open = [check for check in self.world.starting_checks() if not check.item]
+                self.assertGreaterEqual(len(still_open), KEPT)
