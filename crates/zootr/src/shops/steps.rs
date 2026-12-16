@@ -4,12 +4,13 @@
 //! slot gives. The gates are lazy, so a shelf swaps once a purchase's get
 //! window closes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use ounce_formats::Byml;
 
-use super::signs::{BLANK, dst, links, relink, sign};
+use super::boards::{self, Board};
+use super::signs::{BLANK, dst, links, relink, settle, sign};
 use super::{Counts, Slot, dealt, sold};
 use crate::checks::{Drop, hash_of};
 use crate::gamedata::{GameData, Op};
@@ -71,19 +72,24 @@ pub(super) fn stepped<'a>(
 pub struct Shelves<'a> {
     pub sold: Vec<&'a Slot>,
     pub stands: Vec<Stand<'a>>,
-    /// Each step's BoolExps: its own, then one per placement.
+    /// Each board's BoolExp, and each step's: its own, then one per
+    /// placement.
     pub exps: Vec<(String, Vec<Op>)>,
     /// The Bools a sale sets, one per step, and the blank sign's.
     pub bools: Vec<String>,
     /// Each step's placement past a slot's own, by the placement it copies.
     copies: Vec<(u64, u64)>,
-    /// Each step's placement's BoolExp, by its hash, and its sign's.
+    /// Each board's BoolExp by its hash, each step's placement's, and its
+    /// sign's.
     gates: HashMap<u64, String>,
     /// Each step's sign past a slot's own, by the sign it copies.
     sign_copies: Vec<(u64, u64)>,
     /// Each step's placement past a slot's own: the sign it copied, and
     /// its own copy of it.
     relinks: HashMap<u64, (u64, u64)>,
+    /// The "Sold Out" board to stand behind each of a slot's own
+    /// placements, shared by its steps.
+    boards: HashMap<u64, Board>,
 }
 
 impl<'a> Shelves<'a> {
@@ -103,10 +109,20 @@ impl<'a> Shelves<'a> {
             gates: HashMap::new(),
             sign_copies: Vec::new(),
             relinks: HashMap::new(),
+            boards: HashMap::new(),
         };
         let mut blank = false;
         for (slot, item) in dealt(slots, Counts::of(new_game), drops) {
             shelves.sold.push(slot);
+            let slot_sold = by_name(&sold::flag(slot), Op::Bool);
+            for (of, board) in boards::behind(slot, slots) {
+                let hash = boards::hash(of);
+                let name = format!("ZootrShelf.{hash}");
+                let program = within(slot.presence.get(&of), slot_sold.clone(), gd)?;
+                shelves.exps.push((name.clone(), program));
+                shelves.gates.insert(hash, name);
+                shelves.boards.insert(of, board);
+            }
             let Some(steps) = steps(item, crate::progressive::Lines::of(new_game)) else {
                 let (tag, signs) = (
                     sign(tables, item),
@@ -130,7 +146,6 @@ impl<'a> Shelves<'a> {
                 });
                 continue;
             };
-            let slot_sold = by_name(&sold::flag(slot), Op::Bool);
             for (k, (shows, program)) in steps.into_iter().enumerate() {
                 let (step, tag) = (Step::of(slot, k), sign(tables, shows));
                 shelves.exps.push((step.shows.clone(), program));
@@ -189,21 +204,30 @@ impl<'a> Shelves<'a> {
         Ok(shelves)
     }
 
-    /// Copy in each step's placement past a slot's own, link each copy
-    /// from whoever links the slot (its keeper sells it), give it a copy of
-    /// the slot's sign, then gate every step's, and its sign, on its
-    /// BoolExp. Whether `root`, a map's doc, changed.
+    /// Stand a "Sold Out" board behind each slot and copy in each step's
+    /// placement past a slot's own. Link each copy from whoever links the
+    /// slot (its keeper sells it), and give it a copy of the slot's sign.
+    /// Then gate each of them on its BoolExp. Whether `root`, a map's doc,
+    /// changed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
+        let boarded = boards::place(root, &self.boards)?;
         let copied = copy_in(root, &self.copies)?;
         let signed = copy_in(root, &self.sign_copies)?;
         let Some(list) = root.as_mut_map()?.get_mut("Actors") else {
             return Ok(false);
         };
+        let goods: HashSet<u64> = (self.stands.iter())
+            .flat_map(|s| s.placements.iter().copied())
+            .collect();
+        let blank = |h: u64| self.gates.get(&h).is_some_and(|g| g == BLANK);
         let mut linked = false;
         for actor in list.as_mut_array()?.iter_mut() {
             let mut more = Vec::new();
             if let Some(&(from, to)) = hash_of(actor).and_then(|h| self.relinks.get(&h)) {
                 linked |= relink(actor, from, to)?;
+            }
+            if let Some(hash) = hash_of(actor).filter(|h| goods.contains(h)) {
+                linked |= settle(actor, hash, blank)?;
             }
             for link in links(actor) {
                 let dst = dst(link);
@@ -220,7 +244,7 @@ impl<'a> Shelves<'a> {
             }
         }
         let gated = gate(root, &self.gates)?;
-        Ok(copied || signed || linked || gated)
+        Ok(boarded || copied || signed || linked || gated)
     }
 }
 
@@ -361,7 +385,9 @@ mod tests {
         let actors = crate::checks::actors(&root).unwrap();
         let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h)).unwrap();
         for (goods, sign) in [(of, sign), (copy, sign_copy)] {
-            assert_eq!(super::super::signs::sign_of(placed(goods)), Some(sign));
+            // Goods name no sign that never stands.
+            let mut named = super::super::signs::signs_of(placed(goods));
+            assert!(named.all(|s| s != sign), "{goods}");
             let gate = crate::world::presence_of(placed(sign)).unwrap();
             assert_eq!(gate.flag, BLANK, "{goods}");
             assert!(!gate.negated);
@@ -430,6 +456,7 @@ mod tests {
             for k in 1..4 {
                 assert!(!placed.contains(&copy_hash(*of, k)), "{of} step {k}");
             }
+            assert!(!placed.contains(&boards::hash(*of)), "{of}'s board");
         }
     }
 }

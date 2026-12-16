@@ -7,6 +7,7 @@
 //! draws its Dummy in red. Each step of a stepped slot gets a copy of the
 //! sign, gated like the step's goods, as a step may sell another count.
 
+use anyhow::Result;
 use ounce_formats::Byml;
 
 use crate::known::field;
@@ -41,13 +42,27 @@ fn is_sign(link: &Byml) -> bool {
     named(link, SIGN)
 }
 
-/// The sign a goods placement names, if any.
-pub(super) fn sign_of(actor: &Byml) -> Option<u64> {
-    links(actor).iter().find(|l| is_sign(l)).and_then(dst)
+/// The signs a goods placement names: its count's, its "Sold Out" board.
+pub(super) fn signs_of(actor: &Byml) -> impl Iterator<Item = u64> {
+    links(actor).iter().filter(|l| is_sign(l)).filter_map(dst)
+}
+
+/// Drops goods placement `hash`'s links to the signs `away` says never
+/// stand, so all it names can hear it's sold out, and has the rest say
+/// they're its own. Whether `actor` changed.
+pub(super) fn settle(actor: &mut Byml, hash: u64, away: impl Fn(u64) -> bool) -> Result<bool> {
+    let Some(Byml::Array(links)) = actor.as_mut_map()?.get_mut("Links") else {
+        return Ok(false);
+    };
+    links.retain(|l| !(is_sign(l) && dst(l).is_some_and(&away)));
+    for link in links {
+        link.as_mut_map()?.insert("Src".into(), Byml::U64(hash));
+    }
+    Ok(true)
 }
 
 /// Points `actor`'s sign link at `to` where it named `from`.
-pub(super) fn relink(actor: &mut Byml, from: u64, to: u64) -> anyhow::Result<bool> {
+pub(super) fn relink(actor: &mut Byml, from: u64, to: u64) -> Result<bool> {
     let Some(Byml::Array(links)) = actor.as_mut_map()?.get_mut("Links") else {
         return Ok(false);
     };
