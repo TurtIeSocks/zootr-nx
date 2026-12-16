@@ -56,13 +56,13 @@ impl tauri_specta::Event for ChecksEvent {
     const NAME: &'static str = "checks-event";
 }
 
-/// Spots the game marked known in the seed playing: Link revealed their
-/// item out in the world before he collects it.
+/// Every spot known in the seed playing, once one is or no longer is: Link
+/// saw its item out in the world.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct KnownEvent {
     /// The seed's History id.
     seed: u32,
-    /// The spots that became known, as placement hashes.
+    /// The known spots, as placement hashes.
     hashes: Vec<String>,
 }
 
@@ -237,11 +237,10 @@ impl Seed {
         }
         let at = self.tick(flips, live);
         send(app, self.id, flips, None, at);
-        // Spots Link revealed out in the world, before collecting them.
-        if !flips.known.is_empty() {
+        if flips.known {
             let _ = KnownEvent {
                 seed: self.id,
-                hashes: flips.known.iter().map(|h| h.to_string()).collect(),
+                hashes: self.tracker.known().iter().map(u64::to_string).collect(),
             }
             .emit(app);
         }

@@ -139,8 +139,13 @@ test("markKnown marks the named spots and keeps the rest", () => {
   expect(got.map((r) => r.known)).toEqual([false, true, false, true]);
   // Marking an already-known spot again keeps the same row, so it doesn't redraw.
   expect(markKnown(got, ["2"])[1]).toBe(got[1]);
-  // An empty list returns the rows unchanged.
-  expect(markKnown(rows, [])).toBe(rows);
+  // An older save loaded knows fewer.
+  expect(markKnown(got, ["4"]).map((r) => r.known)).toEqual([
+    false,
+    false,
+    false,
+    true,
+  ]);
 });
 
 test("a skipped check looks skipped, whatever logic says, until it's ticked", () => {

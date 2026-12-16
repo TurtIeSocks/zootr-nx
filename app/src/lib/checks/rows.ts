@@ -195,15 +195,16 @@ export const flip = (
     ...(checked && { hint: null }),
   });
 
-/** `rows` with each spot in `hashes` marked known. A row already known
- * stays the same row, so it doesn't redraw. */
-export const markKnown = (rows: Row[], hashes: string[]) => {
-  if (hashes.length === 0) return rows;
+/** `rows` with the spots in `hashes` known and no others: an older save
+ * loaded knows fewer. A row that doesn't change stays the same row, so it
+ * doesn't redraw. */
+export function markKnown(rows: Row[], hashes: string[]) {
   const set = new Set(hashes);
-  return rows.map((r) =>
-    set.has(r.spot.hash) && !r.known ? { ...r, known: true } : r,
-  );
-};
+  return rows.map((r) => {
+    const known = set.has(r.spot.hash);
+    return known === r.known ? r : { ...r, known };
+  });
+}
 
 /** `rows` with the room's hints, the whole list: each row not done takes
  * its hint, or drops one it had. */

@@ -70,10 +70,9 @@ pub struct Flips {
     pub checked: Vec<u64>,
     /// After loading an older save, say.
     pub unchecked: Vec<u64>,
-    /// Spots Link has revealed in the world since the last look: a
-    /// breakable broke or he walked up to a pickup, known but not necessarily
-    /// collected. It never un-marks but with a new seed.
-    pub known: Vec<u64>,
+    /// Whether a spot became known ([`Tracker::known`]), or after loading
+    /// an older save no longer is.
+    pub known: bool,
     /// Whether a door was revealed, or hidden again.
     pub doors: bool,
     /// Already checked by the room or by hand, now by the game too.
@@ -150,9 +149,8 @@ impl Got {
 pub struct Row {
     pub spot: Spot,
     pub checked: bool,
-    /// Whether Link has revealed it in the world — a breakable broke or he
-    /// walked up to it — before collecting it. Only the known-able checks
-    /// carry one, and it speaks only for an unchecked row.
+    /// Whether Link saw its item out in the world, got or not
+    /// ([`Tracker::known`]).
     pub known: bool,
     /// Whether the tracker watches a flag for it, so it ticks once Link
     /// gets it.
@@ -236,6 +234,12 @@ impl Tracker {
             .chain(taken)
             .chain(doors)
             .chain(stones)
+    }
+
+    /// The spots whose item Link saw out in the world, got or not: a
+    /// breakable broke, or he came near a pickup.
+    pub fn known(&self) -> &BTreeSet<u64> {
+        &self.known_on
     }
 
     /// What's set once spot `hash` is checked, if known.
@@ -323,7 +327,7 @@ impl Tracker {
         let flips = Flips {
             checked: now.difference(&self.checked).copied().collect(),
             unchecked: self.checked.difference(&now).copied().collect(),
-            known: known.difference(&self.known_on).copied().collect(),
+            known: known != self.known_on,
             doors: revealed != self.revealed,
             claimed,
             stones: read.difference(&self.read).cloned().collect(),
@@ -808,16 +812,17 @@ mod tests {
         assert_eq!(t.known.get(&1), Some(&known(1)));
         assert!(!t.known.contains_key(&2));
         // The known Bool is watched, so the pot's break reaching it marks
-        // the check known — once.
+        // the check known, once.
         let hash = murmur3(crate::picked::known_flag(1).as_bytes());
         let flips = t.change(&bool_(hash, "false -> true"));
-        assert_eq!(flips.known, vec![1]);
-        let again = t.change(&bool_(hash, "false -> true"));
-        assert!(again.known.is_empty());
+        assert!(flips.known && t.known().iter().eq([&1]));
+        assert!(!t.change(&bool_(hash, "false -> true")).known);
         // The row shows it known, and the chest's never is.
         let (history, report) = one_entry(spots.to_vec());
         let rows = t.rows(history.get(1).unwrap(), &report, None, |_| None);
         let known: Vec<bool> = rows.iter().map(|r| r.known).collect();
         assert_eq!(known, [true, false]);
+        // An older save, from before the break, takes the mark back.
+        assert!(t.load(|_| false).known && t.known().is_empty());
     }
 }

@@ -1666,13 +1666,13 @@ off: string | null } |
 { type: "number"; default: number; min: number; max: number; step: number };
 
 /**
- *  Spots the game marked known in the seed playing: Link revealed their
- *  item out in the world before he collects it.
+ *  Every spot known in the seed playing, once one is or no longer is: Link
+ *  saw its item out in the world.
  */
 export type KnownEvent = {
 	/**  The seed's History id. */
 	seed: number,
-	/**  The spots that became known, as placement hashes. */
+	/**  The known spots, as placement hashes. */
 	hashes: string[],
 };
 
@@ -2402,9 +2402,8 @@ export type Row = {
 	spot: Spot,
 	checked: boolean,
 	/**
-	 *  Whether Link has revealed it in the world — a breakable broke or he
-	 *  walked up to it — before collecting it. Only the known-able checks
-	 *  carry one, and it speaks only for an unchecked row.
+	 *  Whether Link saw its item out in the world, got or not
+	 *  ([`Tracker::known`]).
 	 */
 	known: boolean,
 	/**
