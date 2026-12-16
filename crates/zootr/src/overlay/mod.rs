@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ModBuilder, Msbt, Restbl, Romfs};
+use ounce_formats::{ModBuilder, Msbt, Restbl, Romfs, is_generated};
 use roead::sarc::{Sarc, SarcWriter};
 use serde::Serialize;
 
@@ -55,10 +55,7 @@ pub fn list(dir: &Path) -> Result<Option<Listing>> {
     if !dir.is_dir() {
         return Ok(None);
     }
-    let root = root(dir);
-    let mut files = Vec::new();
-    walk(&root, &root, &mut files)?;
-    files.sort();
+    let files = files(&root(dir))?;
     let code = base(dir).join("exefs").is_dir();
     Ok(Some(Listing { files, code }))
 }
@@ -139,9 +136,7 @@ impl Stack {
         dir: &Path,
         name: &str,
     ) -> Result<()> {
-        let mut files = Vec::new();
-        walk(dir, dir, &mut files)?;
-        files.sort();
+        let files = files(dir)?;
         let restbl = romfs.restbl_rel()?;
         let (tables, files): (Vec<_>, Vec<_>) =
             (files.into_iter()).partition(|rel| romfs.resolve(rel) == restbl);
@@ -433,7 +428,23 @@ fn merged_lines(old: Option<&[u8]>, current: &[u8], ours: &[u8]) -> Result<Lines
     Ok(Lines { data, left, set })
 }
 
+/// The files of the mod read from `root`, sorted. Refuses the folder a
+/// seed is written to.
+fn files(root: &Path) -> Result<Vec<String>> {
+    ensure!(
+        !is_generated(base(root)),
+        "{} is the seed's own folder, not a mod. Take it off the Mods list",
+        name(root)
+    );
+    let mut files = Vec::new();
+    walk(root, root, &mut files)?;
+    files.sort();
+    Ok(files)
+}
+
 /// Every file under `at`, as paths from `root` with `/` between parts.
+/// Refuses a folder that holds mods, as the one the game loads them from
+/// does: the seed is built in there too.
 fn walk(root: &Path, at: &Path, out: &mut Vec<String>) -> Result<()> {
     for entry in std::fs::read_dir(at).with_context(|| format!("reading {}", at.display()))? {
         let path = entry?.path();
@@ -444,6 +455,12 @@ fn walk(root: &Path, at: &Path, out: &mut Vec<String>) -> Result<()> {
             path.display()
         );
         if kind.is_dir() {
+            ensure!(
+                !is_generated(&path) && !path.join("romfs").is_dir(),
+                "{} isn't a mod: it's a folder with mods in it. Take it off the Mods list \
+                 and add the mod folders you want from inside it",
+                name(root)
+            );
             walk(root, &path, out)?;
             continue;
         }
@@ -896,6 +913,30 @@ mod tests {
             assert_eq!(list(&picked).unwrap(), Some(want.clone()));
         }
         assert_eq!(list(&dir.join("Gone")).unwrap(), None);
+    }
+
+    /// The folder the game loads mods from isn't a mod: it holds the
+    /// seed's own folder, half built while the seed is written (#1610).
+    #[test]
+    fn a_folder_of_mods_is_refused() {
+        let game = scratch::dir("overlay-mods");
+        let mods = game.join("mods");
+        let refused = |dir: &Path| format!("{:#}", list(dir).unwrap_err());
+        let part = mods.join(".AP-zootr.part");
+        std::fs::create_dir_all(&part).unwrap();
+        std::fs::write(part.join(".ounce-mod"), b"").unwrap();
+        assert!(refused(&mods).starts_with("mods isn't a mod"));
+        assert!(refused(&game).contains("isn't a mod"));
+        assert!(refused(&part).contains("the seed's own folder"));
+        std::fs::remove_dir_all(&part).unwrap();
+
+        // Someone else's mod in it says the same, and is fine on its own.
+        let theirs = mods.join("theirs");
+        std::fs::create_dir_all(theirs.join("romfs/Tex")).unwrap();
+        std::fs::write(theirs.join("romfs/Tex/Fake.bntx.zs"), b"").unwrap();
+        assert!(refused(&mods).starts_with("mods isn't a mod"));
+        assert_eq!(list(&theirs).unwrap().unwrap().files, ["Tex/Fake.bntx.zs"]);
+        std::fs::remove_dir_all(game).unwrap();
     }
 
     #[cfg(unix)]

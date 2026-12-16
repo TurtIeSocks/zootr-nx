@@ -75,7 +75,7 @@ pub use par::{par_batches, par_few, par_join, par_map, threads};
 pub use rename::{rename, rename_keeping};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
-pub use romfs::{ModBuilder, Romfs, copy_mod, stamped, stamped_among};
+pub use romfs::{ModBuilder, Romfs, copy_mod, is_generated, stamped, stamped_among};
 pub use sarc::{Entry, add_file, copies, copies_where, replace_every, replace_file, table};
 pub use save::{BOOL, Entry as SaveEntry, KEYED, Save, width as save_width};
 pub use shape_mesh::{Material, ShapeMesh};
