@@ -139,6 +139,10 @@ fn decode_bands(
     if kind == Kind::Rgba8 {
         return Ok(linear[..width * height * 4].to_vec());
     }
+    if kind == Kind::Rg8 {
+        let texels = linear[..width * height * 2].chunks(2);
+        return Ok(texels.flat_map(|t| [t[0], t[1], 0, 255]).collect());
+    }
     let (bw, bh, bytes) = kind.block();
     let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
     let bands: Vec<usize> = (0..rows).step_by(band).collect();
@@ -148,7 +152,7 @@ fn decode_bands(
         let blocks = &linear[from * cols * bytes..to * cols * bytes];
         let mut pixels = vec![0u32; width * tall];
         match kind {
-            Kind::Rgba8 => unreachable!("returned above"),
+            Kind::Rgba8 | Kind::Rg8 => unreachable!("returned above"),
             Kind::Bc1 => tex::decode_bc1(blocks, width, tall, &mut pixels),
             Kind::Bc2 => tex::decode_bc2(blocks, width, tall, &mut pixels),
             Kind::Bc3 => tex::decode_bc3(blocks, width, tall, &mut pixels),
@@ -210,6 +214,8 @@ pub fn format(data: &[u8]) -> Result<u32> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Kind {
     Rgba8,
+    /// Two plain bytes a texel, red and green.
+    Rg8,
     Bc1,
     Bc2,
     Bc3,
@@ -240,6 +246,7 @@ impl Kind {
         ];
         Ok(match format >> 8 {
             0x0b => Kind::Rgba8,
+            0x09 => Kind::Rg8,
             0x1a => Kind::Bc1,
             0x1b => Kind::Bc2,
             0x1c => Kind::Bc3,
@@ -258,6 +265,7 @@ impl Kind {
     fn block(self) -> (usize, usize, usize) {
         match self {
             Kind::Rgba8 => (1, 1, 4),
+            Kind::Rg8 => (1, 1, 2),
             Kind::Bc1 | Kind::Bc4 => (4, 4, 8),
             Kind::Bc2 | Kind::Bc3 | Kind::Bc5 | Kind::Bc7 => (4, 4, 16),
             Kind::Astc(w, h) => (w, h, 16),
@@ -671,6 +679,24 @@ mod tests {
         let image = [px(0), px(10), px(90), px(20), px(30), px(90)];
         assert_eq!(halve(&image, 3, 2), [px(15)]);
         assert_eq!(halve(&[px(8), px(4)], 1, 2), [px(6)]);
+    }
+
+    /// A dungeon floor's room mask is R8G8: each texel's two bytes come out
+    /// as red and green, from wherever the GOB layout put them.
+    #[test]
+    fn an_r8g8_texture_decodes_from_its_gobs() {
+        let mut data = rgba8_file();
+        data[0x40 + 0x1c..0x40 + 0x20].copy_from_slice(&0x0901u32.to_le_bytes());
+        let texel = |x: usize, y: usize| [(x * 16 + y) as u8, (255 - x - y) as u8];
+        for (x, y) in (0..16).flat_map(|x| (0..16).map(move |y| (x, y))) {
+            let at = 0x200 + (y / 8) * 512 + gob_offset(x * 2, y % 8);
+            data[at..at + 2].copy_from_slice(&texel(x, y));
+        }
+        let got = levels(&data).unwrap();
+        let want: Vec<u8> = (0..16)
+            .flat_map(|y| (0..16).flat_map(move |x| [texel(x, y)[0], texel(x, y)[1], 0, 255]))
+            .collect();
+        assert_eq!(got[0].rgba, want);
     }
 
     #[test]
