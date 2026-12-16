@@ -29,8 +29,8 @@ const LINK_SHADOW: &str = "MapIconPlayerSh_00";
 const LINK_SHADOW_FILE: &str = "link_shadow";
 /// Minimap pictures: not used.
 const MINI: &str = "Mini_";
-/// A dungeon floor's room mask, which the map doesn't draw (and whose
-/// R8G8 format isn't decoded).
+/// A dungeon floor's room mask, which the map doesn't draw as a picture:
+/// [`super::rooms`] traces its rooms instead.
 const ALPHA: &str = "_Alpha";
 /// What marks a cache folder whose pictures are all written. A new name
 /// each time the bake writes more, so an older folder bakes again.
