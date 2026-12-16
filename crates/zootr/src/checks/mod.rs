@@ -453,11 +453,22 @@ pub fn set_drops(
 /// Gives `actor` a Presence on `flag`, read lazily, so never mid-open.
 /// Negated, it stands only while the flag is unset.
 pub(crate) fn gate(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
+    presence(actor, flag, negated, true)
+}
+
+/// [`gate`], read eagerly: for a placement a logic module's group names
+/// that may be away at load. A lazy gate read false there hangs the load
+/// with Link nearby, and an eager one still swaps live (2026-12-16).
+pub(crate) fn gate_eager(actor: &mut Byml, flag: &str, negated: bool) -> Result<()> {
+    presence(actor, flag, negated, false)
+}
+
+fn presence(actor: &mut Byml, flag: &str, negated: bool, lazy: bool) -> Result<()> {
     let map = actor.as_mut_map()?;
     ensure!(!map.contains_key("Presence"), "{flag}: already gated");
     let mut presence = BymlMap::default();
     presence.insert(field::FLAG_NAME.get().into(), Byml::String(flag.into()));
-    presence.insert(field::IS_CHECK_LAZY.get().into(), Byml::Bool(true));
+    presence.insert(field::IS_CHECK_LAZY.get().into(), Byml::Bool(lazy));
     presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(negated));
     map.insert("Presence".into(), Byml::Map(presence));
     Ok(())
