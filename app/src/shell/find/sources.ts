@@ -13,7 +13,13 @@ import type { PaletteItem } from "@/components/palette/palette.types";
 import { ADVANCED_FIELDS, FIELDS, shown } from "@/features/targets";
 import { APP_FIELDS, MOD_FIELDS } from "@/lib/app-fields";
 import { revealCheck } from "@/lib/checks/reveal-check";
-import { areaOf, areas, type Filter, placeOf } from "@/lib/checks/rows";
+import {
+  areaOf,
+  areas,
+  type Filter,
+  type KnownFilter,
+  placeOf,
+} from "@/lib/checks/rows";
 import { GROUP_HELP, TOPICS, type Topic } from "@/lib/help-topics";
 import { hasAll, words } from "@/lib/matching";
 import {
@@ -236,9 +242,11 @@ export function settings(
 function openCheck(rows: Row[], row: Row) {
   const query = useUi.getPath("checks.query");
   const filter: Filter = useUi.getPath("checks.filter");
-  if (!areas(rows, query, filter).some((a) => a.rows.includes(row))) {
+  const known: KnownFilter = useUi.getPath("checks.known");
+  if (!areas(rows, query, filter, known).some((a) => a.rows.includes(row))) {
     useUi.setPath("checks.query", "");
     useUi.setPath("checks.filter", "all");
+    useUi.setPath("checks.known", "all");
   }
   go({ tab: "Checks" });
   revealCheck(row.spot.hash);

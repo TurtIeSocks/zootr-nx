@@ -15,6 +15,7 @@ import type {
   Details,
   DoorRow,
   DoorsEvent,
+  KnownEvent,
   Mark,
   RoomHintsEvent,
   SeedSource,
@@ -70,6 +71,9 @@ const backend = {
   hintsListener: undefined as
     | ((e: { payload: RoomHintsEvent }) => void)
     | undefined,
+  knownListener: undefined as
+    | ((e: { payload: KnownEvent }) => void)
+    | undefined,
   state: fresh(),
   details: { steps: [], ages: [] } as Details,
   /** Sends a flip of the seed shown, or of the one it names. */
@@ -81,6 +85,9 @@ const backend = {
   },
   hint(event: Seedless<RoomHintsEvent>) {
     act(() => backend.hintsListener?.({ payload: { seed: 7, ...event } }));
+  },
+  known(hashes: string[]) {
+    act(() => backend.knownListener?.({ payload: { seed: 7, hashes } }));
   },
 };
 
@@ -131,6 +138,12 @@ vi.mock("@/bindings", () => ({
     roomHintsEvent: {
       listen: (cb: (e: { payload: RoomHintsEvent }) => void) => {
         backend.hintsListener = cb;
+        return Promise.resolve(() => {});
+      },
+    },
+    knownEvent: {
+      listen: (cb: (e: { payload: KnownEvent }) => void) => {
+        backend.knownListener = cb;
         return Promise.resolve(() => {});
       },
     },
@@ -200,6 +213,49 @@ test("the search is a button by the help until a click or / opens it", async () 
   expect(screen.queryByLabelText("Filter checks")).toBeNull();
   fireEvent.keyDown(document.body, { key: "/" });
   expect(document.activeElement).toBe(screen.getByLabelText("Filter checks"));
+});
+
+test("the known dropdown shows every check, only the known ones, or hides them", async () => {
+  await show();
+  await screen.findByText("Front left");
+  backend.known(["1"]);
+  choose("Known filter", "Only known");
+  expect(screen.getByText("Front left")).toBeTruthy();
+  expect(screen.queryByText("Back left")).toBeNull();
+  choose("Known filter", "Hide known");
+  expect(screen.queryByText("Front left")).toBeNull();
+  expect(screen.getByText("Back left")).toBeTruthy();
+  choose("Known filter", "Show known");
+  expect(screen.getByText("Front left")).toBeTruthy();
+  expect(screen.getByText("Back left")).toBeTruthy();
+});
+
+test("an area's heading counts its checks by how they stand", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic", known: true }),
+    row("2", "Kokiri Forest", "Locked", { status: twoAway }),
+    row("3", "Kokiri Forest", "Shut", { status: oneAway }),
+    row("4", "Kokiri Forest", "Aside", {
+      status: "in_logic",
+      mark: { kind: "Skipped" },
+    }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  for (const said of ["1 available", "2 out of logic", "1 known", "1 skipped"])
+    expect(screen.getByText(said)).toBeTruthy();
+});
+
+test("a check Link knows shows its item and a mark before collecting it", async () => {
+  await show();
+  await screen.findByText("Front left");
+  // Not known yet: its item is hidden.
+  expect(screen.getByText("hidden")).toBeTruthy();
+  backend.known(["1"]);
+  // Known: the item shows, and a mark says it's revealed, not collected.
+  expect(screen.queryByText("hidden")).toBeNull();
+  expect(screen.getByText("Item in Front left")).toBeTruthy();
+  expect(screen.getByLabelText("Known")).toBeTruthy();
 });
 
 test("items stay hidden until checked, and a flip shows them", async () => {
@@ -321,6 +377,7 @@ test("the filter and search are still set after leaving the tab", async () => {
   expect(useUi.getState().checks).toEqual({
     query: "front",
     filter: "remaining",
+    known: "all",
     sort: "area",
     folds: {},
   });
@@ -506,6 +563,22 @@ test("each check reads Available or Needs N, never Unavailable", async () => {
   for (const gone of ["Unavailable", "Never available"])
     expect(screen.queryByLabelText(gone)).toBeNull();
   expect(screen.getByText("1 available")).toBeTruthy();
+});
+
+test("a skipped check's icon says so in its own colour", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
+    row("2", "Kokiri Forest", "Aside", {
+      status: "in_logic",
+      mark: { kind: "Skipped" },
+    }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  const open = screen.getByLabelText("Available").getAttribute("class");
+  const skipped = screen.getByLabelText("Skipped, Available");
+  expect(skipped.getAttribute("class")).toContain("text-gold-ink");
+  expect(open).not.toContain("text-gold-ink");
 });
 
 test("a Needs check's detail counts the items it needs", async () => {

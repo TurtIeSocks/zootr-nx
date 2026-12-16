@@ -574,6 +574,7 @@ export const events = {
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
 	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
+	knownEvent: makeEvent<KnownEvent, KnownEvent>("known-event"),
 	liveEvent: makeEvent<LiveEvent, LiveEvent>("live-event"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
@@ -1664,6 +1665,17 @@ off: string | null } |
  */
 { type: "number"; default: number; min: number; max: number; step: number };
 
+/**
+ *  Every spot known in the seed playing, once one is or no longer is: Link
+ *  saw its item out in the world.
+ */
+export type KnownEvent = {
+	/**  The seed's History id. */
+	seed: number,
+	/**  The known spots, as placement hashes. */
+	hashes: string[],
+};
+
 /**  What a seed is for, in the player's words. Both may be blank. */
 export type Label = {
 	name?: string,
@@ -2390,6 +2402,11 @@ export type Row = {
 	spot: Spot,
 	checked: boolean,
 	/**
+	 *  Whether Link saw its item out in the world, got or not
+	 *  ([`Tracker::known`]).
+	 */
+	known: boolean,
+	/**
 	 *  Whether the tracker watches a flag for it, so it ticks once Link
 	 *  gets it.
 	 */
@@ -2769,6 +2786,11 @@ export type Spot = {
 	/**  What it held in the vanilla game, plus "(big)" for a big chest. */
 	chest_name?: string,
 	item_name?: string,
+	/**
+	 *  The name of the item an ice trap passes for, which is all Link sees
+	 *  until its get. Empty for any other item.
+	 */
+	passes_for?: string,
 	/**
 	 *  Where it is, e.g. "Mido's House Back Left". Empty for gifts and for
 	 *  seeds from before it was kept.

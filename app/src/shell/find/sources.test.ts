@@ -48,6 +48,7 @@ const row = (hash: string, label: string | null = null): Row => ({
     place: `Fake Place ${hash}`,
   },
   checked: false,
+  known: false,
   tracked: false,
   flag: null,
   label,
@@ -274,6 +275,12 @@ test("checks by place and label", () => {
     title: "Fake Place b",
     body: "your label: fake skull",
   });
+});
+
+test("opening a check the known filter hides shows it again", () => {
+  useUi.setPath("checks.known", "only");
+  checks([row("a")])[0]?.run();
+  expect(useUi.getPath("checks.known")).toBe("all");
 });
 
 test("search wants every word in any order, title hits first", () => {

@@ -64,7 +64,7 @@ export function CornerPopover({
       <PopoverContent
         side="left"
         align="start"
-        className="flex w-80 flex-col gap-3"
+        className="flex w-84 flex-col gap-3"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-medium text-sm">{title}</h2>

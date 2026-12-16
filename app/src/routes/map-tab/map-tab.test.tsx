@@ -11,6 +11,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import type { CheckKind } from "@/bindings";
 import { state } from "@/features/map-view/fixture";
 import { MapPanel } from "@/features/map-view/map-panel";
+import { markKnown } from "@/lib/checks/rows";
 import { row } from "@/routes/checks/fixture";
 import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
@@ -103,6 +104,7 @@ afterEach(() => {
   cleanup();
   useMap.setState({ error: undefined });
   useUi.setPath("checks.filter", "all");
+  useUi.setPath("checks.known", "all");
   useUi.setPath("mapDev", false);
   useConfig.setPath("config.dev_tools", false);
   useUi.setPath("mapReveal", "all");
@@ -375,6 +377,21 @@ test("the Map tab's filter is the Checks tab's", async () => {
   );
   useUi.setPath("checks.filter", "all");
   await screen.findByRole("button", { name: /^Far,/ });
+});
+
+test("the map's known filter is the Checks tab's, and narrows its pins", async () => {
+  await open();
+  const { rows } = useChecks.getState();
+  act(() => useChecks.setState({ rows: markKnown(rows, ["1"]) }));
+  settings();
+  choose("Known filter", "Only known");
+  expect(useUi.getState().checks.known).toBe("only");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Far,/ })).toBeNull(),
+  );
+  expect(
+    screen.getByRole("button", { name: "Near, Available, known" }),
+  ).toBeTruthy();
 });
 
 test("a check with no pin is listed off the map, and picks its check", async () => {

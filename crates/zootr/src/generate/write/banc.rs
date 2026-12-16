@@ -159,9 +159,15 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each step's copy its stand-in.
         let shelved = self.shelves.place(root)?;
         let mut changed = checks::set_fields(root, self.fields)?;
-        let copies = &parts.copies;
+        let (map, copies) = (crate::warp::map_of(&rel), &parts.copies);
         self.spots
-            .extend(picked::spots(root, &parts.picked, copies)?);
+            .extend(picked::spots(map, root, &parts.picked, copies)?);
+        self.spots.extend(picked::walkups(
+            map,
+            root,
+            &parts.picked,
+            &parts.reads.pieces,
+        )?);
         changed.extend(checks::gone_once(root, &parts.gone)?);
         let leaves = scrubs::leaves(root, &parts.gone)?;
         changed.extend(checks::gone_once(root, &leaves)?);

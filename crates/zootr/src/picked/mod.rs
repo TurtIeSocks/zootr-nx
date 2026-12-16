@@ -61,7 +61,7 @@ use crate::world::Presence;
 mod spots;
 
 use spots::FLYING_REACH;
-pub use spots::{alone, entries, spots};
+pub use spots::{KNOWN_NEXT, alone, entries, spots, walkups};
 
 /// Pickups lying in place, which stand until picked only when dealt what
 /// might show a step at a time. Their key tracks the rest.
@@ -92,6 +92,14 @@ const KINDS: [&Kind; 8] = [
     &RUTOS_LETTER,
     &SKULLTULAS,
 ];
+
+/// The breakable kinds whose break marks the check known ([`known_flag`]).
+/// With [`LYING`], every known-able check. Ruto's letter and the Gold
+/// Skulltulas are out: the letter is picked up, not broken, and a
+/// Skulltula's key is set by the token taken from it, not by the kill, so
+/// the hook's break poll can't catch the kill. Boulders and heavy rocks
+/// are out too: their item lies in a seat, not in the rock.
+const KNOWN_BREAK: [&Kind; 6] = [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES];
 
 /// A holder of a shuffled item, standing until it's picked.
 pub struct Holder {
@@ -134,6 +142,37 @@ pub fn flag(hash: u64) -> String {
 
 fn placed_flag(hash: u64) -> String {
     format!("Rando_Picked_{hash}")
+}
+
+/// The seed Bool set once Link reveals the check placed as `hash` out in
+/// the world: a breakable's break or a pickup lying in the open's reach,
+/// before he collects it. Unlike [`flag`], nothing clears it but a new
+/// seed: it's an ordinary Bool, so the area reset leaves it, and it follows
+/// `Rando_Picked`'s path to the save.
+pub fn known_flag(hash: u64) -> String {
+    format!("Rando_Known_{}", crate::pickups::variants::canonical(hash))
+}
+
+/// Whether the holder named `holder` is a check Link reveals in the world:
+/// a [`KNOWN_BREAK`]'s break or a [`LYING`]'s reach marks it known. The
+/// tracker reads a check's [`known_flag`] by it, as [`flag_at`] reads its
+/// picked flag.
+pub fn known_at(holder: &str) -> bool {
+    KNOWN_BREAK.iter().any(|k| k.places(holder)) || LYING.iter().any(|k| k.places(holder))
+}
+
+/// The [`known_flag`] of every known-able check among `pieces`, once each:
+/// each [`KNOWN_BREAK`] and each [`LYING`]. A piece that only appears later
+/// (a boss's heart) is among them, and Link coming near its spot marks it
+/// known before it's there.
+pub fn known_flags(pieces: &[ItemCheck]) -> Vec<String> {
+    pieces
+        .iter()
+        .filter(|c| KNOWN_BREAK.iter().any(|k| k.holds(c)) || LYING.iter().any(|k| k.holds(c)))
+        .map(|c| known_flag(c.hash))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
 }
 
 /// The unsaved Bool that keeps the twin of the keyless holder placed as
@@ -717,7 +756,7 @@ mod tests {
             let placed = actors.iter().find(|a| hash_of(a) == Some(twin)).unwrap();
             let presence = presence_of(placed).unwrap();
             assert_eq!((presence.flag, presence.negated), (gate, false));
-            let spots = spots(&doc.root, &holders, &[]).unwrap();
+            let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
             let spot = spots.iter().find(|s| s.placed == hash).unwrap();
             assert_eq!((spot.twin, spot.held), (twin, word));
         }
@@ -825,7 +864,7 @@ mod tests {
         assert_eq!(place(&mut doc.root, &holders).unwrap(), 0);
         let field = format!("{LETTER}.{GYAML}=Obj_FakeStandIn_001");
         checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
         assert_eq!(spots.len(), 1);
         assert_eq!(spots[0].name, Spot::name_hash(b"Obj_FakeStandIn_001"));
     }
@@ -836,5 +875,50 @@ mod tests {
         let mut rewrites = Rewrites::new();
         delete_letter(&romfs, &mut rewrites, &[]).unwrap();
         assert!(rewrites.is_empty());
+    }
+
+    #[test]
+    fn a_known_flag_names_its_check_and_canonical_its_hash() {
+        assert_eq!(known_flag(123), "Rando_Known_123");
+        // A physical variant keeps its main check's flag, as `flag` does.
+        let &(alternate, main) = &crate::pickups::variants::LINKED[0];
+        assert_eq!(known_flag(alternate), known_flag(main));
+        // It's its own Bool, not the picked one.
+        assert_ne!(known_flag(main), flag(main));
+    }
+
+    #[test]
+    fn only_breakables_and_pickups_lying_in_the_open_are_known_able() {
+        // Without the dump the names stay hashes.
+        if dev_dump().is_none() {
+            return;
+        }
+        // A breakable's break and a pickup lying in the open's reach mark a
+        // check known.
+        assert!(known_at(actor::OBJ_POT_A_01.get()));
+        assert!(known_at(actor::OBJ_HEART_PIECE.get()));
+        assert!(known_at(actor::OBJ_RUPEE_GREEN.get()));
+        // Ruto's letter, a Gold Skulltula and a boulder's seat are not.
+        assert!(!known_at(actor::OBJ_BOTTLE_LETTER.get()));
+        assert!(!known_at(actor::ENEMY_SKULLTULA_GOLD.get()));
+        assert!(!known_at(actor::OBJ_BROKEN_ROCK_A_01.get()));
+    }
+
+    #[test]
+    fn every_known_able_check_gets_one_known_bool() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (_, pieces) = pool();
+        let flags = known_flags(&pieces);
+        // Once each by its hash, and every one a `Rando_Known_` Bool.
+        let unique: BTreeSet<_> = flags.iter().cloned().collect();
+        assert_eq!(flags.len(), unique.len());
+        assert!(flags.iter().all(|f| f.starts_with("Rando_Known_")));
+        // A dealt pot is in; the pool's Skulltulas are not.
+        let pot = pieces.iter().find(|c| POTS.holds(c)).unwrap();
+        assert!(flags.contains(&known_flag(pot.hash)));
+        let skulltula = pieces.iter().find(|c| SKULLTULAS.holds(c)).unwrap();
+        assert!(!flags.contains(&known_flag(skulltula.hash)));
     }
 }

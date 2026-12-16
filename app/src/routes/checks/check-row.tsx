@@ -16,7 +16,8 @@ import {
   StatusIcon,
 } from "@/features/check-info";
 import { nearText, useNearby } from "@/lib/checks/nearby";
-import { isDone, nameOf } from "@/lib/checks/rows";
+import { isDone, isKnown, itemSeen, nameOf } from "@/lib/checks/rows";
+import { KNOWN } from "@/lib/checks/status-looks";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { rowId } from "@/lib/reveal";
@@ -68,9 +69,7 @@ const CheckCells = memo(function CheckCells({ row }: RowProps) {
         <GotToggle row={row} />
       </td>
       <NameCell row={row} />
-      <td className={cellClass}>
-        {row.checked ? row.spot.item_name || row.spot.item : unseen(row)}
-      </td>
+      <td className={cellClass}>{itemSeen(row) ?? unseen(row)}</td>
       <td className={cn(cellClass, "text-ink-muted")}>
         {row.mark?.kind === "Skipped" && <Badge shape="square">Skipped</Badge>}
         {row.mark?.kind === "Note" && row.mark.text}
@@ -108,6 +107,7 @@ function NameCell({ row }: RowProps) {
       >
         <span className="inline-flex items-center gap-1.5">
           <NameButton row={row} />
+          <KnownMark row={row} />
           <NearBadge hash={row.spot.hash} />
           <AgeBadge age={row.age} first={row.first} />
           <RoomBadges row={row} />
@@ -132,6 +132,19 @@ function NameButton({ row }: RowProps) {
     >
       {nameOf(row)}
     </button>
+  );
+}
+
+/** Marks a check whose item Link saw but hasn't got. */
+function KnownMark({ row }: RowProps) {
+  if (!isKnown(row)) return null;
+
+  return (
+    <Tip tip="Link saw this item, and hasn't got it yet" focusable>
+      <span className={cn("inline-flex", KNOWN.className)}>
+        <KNOWN.icon className="size-3.5" aria-label="Known" />
+      </span>
+    </Tip>
   );
 }
 

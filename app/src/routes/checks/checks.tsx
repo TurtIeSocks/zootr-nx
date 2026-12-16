@@ -10,7 +10,7 @@ import { OptionSelect } from "@/components/ui/option-select";
 import { Segmented } from "@/components/ui/segmented";
 import { CheckDetail } from "@/features/check-info";
 import { SORTS } from "@/lib/checks/nearby";
-import { FILTERS } from "@/lib/checks/rows";
+import { FILTERS, KNOWN_FILTERS } from "@/lib/checks/rows";
 import { CheckList } from "@/routes/checks/check-list";
 import { EditingText } from "@/routes/checks/editing-text";
 import { FoldAll } from "@/routes/checks/fold-all";
@@ -45,6 +45,7 @@ function Loaded() {
       bar={
         <>
           <FilterPicker />
+          <KnownPicker />
           <SortPicker />
           <Done />
           <span className="ml-auto flex items-center gap-2">
@@ -80,6 +81,21 @@ function FilterPicker() {
       options={FILTERS}
       value={filter}
       onValueChange={setFilter}
+    />
+  );
+}
+
+/** Picks what happens to the checks Link knows, on top of the filter
+ * beside it. */
+function KnownPicker() {
+  const [known, setKnown] = useUi.usePath("checks.known");
+
+  return (
+    <OptionSelect
+      aria-label="Known filter"
+      options={KNOWN_FILTERS}
+      value={known}
+      onValueChange={setKnown}
     />
   );
 }

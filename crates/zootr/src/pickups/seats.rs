@@ -226,7 +226,7 @@ mod tests {
         fields.push(no_drop(hash));
         checks::set_fields(&mut doc.root, &fields).unwrap();
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
-        let spots = picked::spots(&doc.root, &holders, &copies).unwrap();
+        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &copies).unwrap();
         (doc.root, spots, steps)
     }
 

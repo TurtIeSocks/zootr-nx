@@ -9,8 +9,8 @@ import { ArrowColor } from "@/features/map-view/arrow-color";
 import { CornerPopover } from "@/features/map-view/corner-popover";
 import { MapBackground } from "@/features/map-view/map-background";
 import { MapSizes } from "@/features/map-view/map-sizes";
-import { usePanel } from "@/features/map-view/panel-store";
-import { FILTERS } from "@/lib/checks/rows";
+import { KNOWN_PATHS, usePanel } from "@/features/map-view/panel-store";
+import { FILTERS, KNOWN_FILTERS } from "@/lib/checks/rows";
 import { REVEAL_NOTES, REVEALS } from "@/lib/map/reveal";
 import { useUi } from "@/stores/ui";
 
@@ -27,7 +27,10 @@ export function MapSettings() {
       aside={<Help topic="map" />}
     >
       <Setting label="Checks">
-        <FilterOptions />
+        <div className="flex gap-1.5">
+          <FilterOptions />
+          <KnownOptions />
+        </div>
       </Setting>
       <MapSizes />
       <Setting label="Show" note={<RevealNote />}>
@@ -46,9 +49,6 @@ export function MapSettings() {
   );
 }
 
-/** The dropdowns' width, the same for each so they line up. */
-const PICKER = "w-28 shrink-0";
-
 /** Which checks the map pins. It subscribes to that filter, and to dev
  * mode, which shows every check whatever it says. */
 function FilterOptions() {
@@ -59,10 +59,32 @@ function FilterOptions() {
   return (
     <OptionSelect
       aria-label="Checks"
-      className={PICKER}
+      className="w-28 min-w-0 shrink-0"
       options={FILTERS}
       value={filter}
       onValueChange={setFilter}
+      disabled={dev}
+    />
+  );
+}
+
+/** What the map does with the checks Link knows, on top of the filter
+ * beside it. It subscribes to that filter, and to dev mode, which shows
+ * every check whatever it says. */
+function KnownOptions() {
+  const [known, setKnown] = useUi.usePath(
+    KNOWN_PATHS[usePanel((s) => s.filter)],
+  );
+
+  const dev = usePanel((s) => s.dev.on);
+
+  return (
+    <OptionSelect
+      aria-label="Known filter"
+      className="w-32 min-w-0 shrink-0"
+      options={KNOWN_FILTERS}
+      value={known}
+      onValueChange={setKnown}
       disabled={dev}
     />
   );
@@ -78,7 +100,7 @@ function RevealOptions() {
   return (
     <OptionSelect
       aria-label="Show"
-      className={PICKER}
+      className="shrink-0"
       options={REVEALS}
       value={reveal}
       onValueChange={setReveal}

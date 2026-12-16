@@ -5,9 +5,8 @@ import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { TAG_NAMES } from "@/features/map-view/check-query";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { isDone, nameOf } from "@/lib/checks/rows";
-import { statusClass } from "@/lib/checks/status-looks";
-import { statusOf } from "@/lib/map/levels";
+import { isDone, isKnown, lookOf, nameOf } from "@/lib/checks/rows";
+import { KNOWN, lookClass } from "@/lib/checks/status-looks";
 import { cn } from "@/lib/utils";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -176,12 +175,18 @@ const Entry = memo(function Entry({ row: r }: { row: Row }) {
         aria-hidden
         className={cn(
           "size-2 shrink-0 rounded-full bg-current",
-          statusClass(statusOf(r)),
+          lookClass(lookOf(r)),
           // The room hints at it: a ring like its pin's.
           r.hint && "outline-[1.5px] outline-ap-ink outline-offset-1",
         )}
       />
       <span className="truncate">{nameOf(r)}</span>
+      {isKnown(r) && (
+        <KNOWN.icon
+          className={cn("ml-auto size-3.5 shrink-0", KNOWN.className)}
+          aria-label="Known"
+        />
+      )}
       {r.hint && <span className="sr-only">(hinted)</span>}
     </button>
   );

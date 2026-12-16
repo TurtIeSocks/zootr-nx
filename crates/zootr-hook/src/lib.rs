@@ -102,7 +102,7 @@ pub use mailbox::{
     Outcome, RETURN_EVENT, play_event, rotation,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
-pub use spots::{ANYWHERE, REACH, SPOT_KEY, Spot, break_together, nearest};
+pub use spots::{ANYWHERE, KNOWN_NEXT, REACH, SPOT_KEY, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
 #[cfg(not(target_os = "none"))]
 pub use table::SlotSpec;

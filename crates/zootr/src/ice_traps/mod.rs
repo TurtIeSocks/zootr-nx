@@ -74,6 +74,13 @@ pub fn actors(foreign: &[Foreign]) -> impl Iterator<Item = &str> {
         .map(|f| f.actor.as_str())
 }
 
+/// The item `item` passes for, if it's one of the traps in `foreign`.
+pub fn shows<'a>(foreign: &'a [Foreign], item: &str) -> Option<&'a str> {
+    (foreign.iter())
+        .find(|f| f.actor == item && matches!(f.owner, Owner::Trap { .. }))
+        .map(|f| f.shows.as_str())
+}
+
 /// The items among `items` that are junk and logic doesn't name in
 /// `needed`: what the pouch files under [`JUNK`], and what [`swap`] may
 /// trap.
@@ -328,6 +335,8 @@ mod tests {
             (copy.actor.as_str(), copy.shows.as_str()),
             (placed[0], item::HOOKSHOT.get())
         );
+        assert_eq!(shows(&copies, placed[0]), Some(item::HOOKSHOT.get()));
+        assert_eq!(shows(&copies, placed[1]), None);
         assert!(matches!(&copy.owner, Owner::Trap { label, .. } if label.ends_with("_Name")));
         let both = BTreeSet::from([item::HOOKSHOT.get(), item::BOOMERANG.get()]);
         assert_eq!(dealt(&both, 7).0, dealt(&both, 7).0, "the seed picks");

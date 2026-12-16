@@ -12,7 +12,7 @@ import { RoomBadges } from "@/features/check-info/room-badges";
 import { useDetails } from "@/features/check-info/use-details";
 import { where } from "@/features/check-info/where";
 import { checkNote } from "@/lib/checks/report";
-import { kindOf, nameOf, statusLabel } from "@/lib/checks/rows";
+import { itemSeen, kindOf, nameOf, standingLabel } from "@/lib/checks/rows";
 import { tickedAt } from "@/lib/format";
 import { itemOf, type Named, ruleInWords, whereOf } from "@/lib/spoiler/rows";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ export function CheckInfo({
   dev,
   showWhere = false,
 }: CheckInfoProps) {
-  const label = statusLabel(row.checked ? "done" : row.status);
+  const label = standingLabel(row);
 
   return (
     <>
@@ -117,6 +117,8 @@ interface LacksProps {
  * lacks are. */
 function Lacks({ row, details, dev, showWhere }: LacksProps) {
   const { spot } = row;
+  // Link saw it lying there, so there's nothing to spoil.
+  const seen = dev ? null : itemSeen(row);
 
   return (
     <>
@@ -130,8 +132,8 @@ function Lacks({ row, details, dev, showWhere }: LacksProps) {
       )}
       <p className="mt-1 text-ink-muted">
         <span className="text-ink-faint">Holds: </span>
-        <Spoil dev={dev} hash={spot.hash} label="Show what it holds">
-          <span className="font-medium text-ink">{itemOf(spot)}</span>
+        <Spoil dev={dev || !!seen} hash={spot.hash} label="Show what it holds">
+          <span className="font-medium text-ink">{seen ?? itemOf(spot)}</span>
         </Spoil>
       </p>
       {showWhere && <Where row={row} details={details} dev={dev} />}
@@ -208,7 +210,7 @@ interface SpoilProps {
   children: ReactNode;
 }
 
-/** `children` as they are in dev mode, otherwise blurred until clicked. */
+/** `children` as they are when `dev`, otherwise blurred until clicked. */
 function Spoil({ dev, hash, label, children }: SpoilProps) {
   if (dev) return children;
 
