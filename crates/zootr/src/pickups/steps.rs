@@ -249,7 +249,7 @@ mod tests {
         .map(|m| format!("{}.{}={}", m.hash, m.field, m.actor))
         .collect();
         checks::set_fields(&mut doc.root, &fields).unwrap();
-        let spots = picked::spots(&doc.root, &holders, &steps.copies).unwrap();
+        let spots = picked::spots("FakeHill_Child", &doc.root, &holders, &steps.copies).unwrap();
         (steps, doc.root, spots)
     }
 

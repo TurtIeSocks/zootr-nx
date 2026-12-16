@@ -15,6 +15,14 @@ pub fn add_u64s(root: &mut Byml, values: &[(u32, u64)]) -> Result<()> {
     add_unsaved(root, "UInt64", &values, |_| true)
 }
 
+/// [`add_u64s`] for the `Int` table, an Int named each of `names`, 0.
+pub fn add_unsaved_ints(root: &mut Byml, names: &[&str]) -> Result<()> {
+    let values: Vec<_> = (names.iter())
+        .map(|n| (murmur3(n.as_bytes()), Byml::I32(0)))
+        .collect();
+    add_unsaved(root, "Int", &values, |_| true)
+}
+
 /// [`add_u64s`] for the `Bool` table, a Bool named each of `names`,
 /// false, that the game clears on every map load: a copy of an unsaved
 /// Bool of that reset type.

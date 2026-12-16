@@ -24,8 +24,13 @@ pub(super) const FLYING_REACH: u16 = 32;
 /// seat, among `copies` by the placement each copies, ticks its holder's
 /// flag. A boulder itself holds nothing. A twinned holder's step copies
 /// sit side by side ([`side_by_side`]). Run once the fields are written,
-/// so each names the shuffled item.
-pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<Vec<Spot>> {
+/// so each names the shuffled item. `map` is the one `root` places them in.
+pub fn spots(
+    map: &str,
+    root: &Byml,
+    holders: &[Holder],
+    copies: &[(u64, u64)],
+) -> Result<Vec<Spot>> {
     let holder = |placed: u64| {
         let of = copies.iter().find(|(_, copy)| *copy == placed);
         let hash = of.map_or(placed, |(of, _)| *of);
@@ -79,7 +84,10 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
                 }
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
-            walk: matches!(after, After::Taken(_)),
+            map: match after {
+                After::Taken(_) => Spot::map_hash(map.as_bytes()),
+                _ => 0,
+            },
         });
     }
     Ok(side_by_side(out))
@@ -87,11 +95,15 @@ pub fn spots(root: &Byml, holders: &[Holder], copies: &[(u64, u64)]) -> Result<V
 
 /// Each pickup lying in the open among `pieces` that isn't a holder — one
 /// dealt what shows no step at a time, so it never stands until picked and
-/// [`spots`] lists no spot for it — as the hook's walk-up table lists it:
-/// where it lies and its [`known_flag`], marked known by Link walking within
-/// its reach ([`Spot::walk`]), not by breaking. A holder already carries
-/// its own walk-up spot, so it's skipped.
-pub fn walkups(root: &Byml, holders: &[Holder], pieces: &[ItemCheck]) -> Result<Vec<Spot>> {
+/// [`spots`] lists no spot for it — as the hook's table lists it: where it
+/// lies on `map` and its [`known_flag`], which Link coming near sets
+/// ([`Spot::revealed`]).
+pub fn walkups(
+    map: &str,
+    root: &Byml,
+    holders: &[Holder],
+    pieces: &[ItemCheck],
+) -> Result<Vec<Spot>> {
     let stands = |placed: u64| holders.iter().any(|h| h.hash == placed);
     let mut out = Vec::new();
     for actor in checks::actors(root)? {
@@ -118,7 +130,7 @@ pub fn walkups(root: &Byml, holders: &[Holder], pieces: &[ItemCheck]) -> Result<
             far: 0,
             follows: false,
             known: murmur3(known_flag(placed).as_bytes()),
-            walk: true,
+            map: Spot::map_hash(map.as_bytes()),
         });
     }
     Ok(out)
@@ -160,6 +172,9 @@ pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
     }
 }
 
+/// The Int the hook keeps its place among the spots in ([`zootr_hook::look`]).
+pub const KNOWN_NEXT: &str = "Rando_KnownNext";
+
 /// The GameData entries the hook reads `spots` from: [`Spot::WORDS`] each, at
 /// [`Spot::key`].
 pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
@@ -170,6 +185,8 @@ pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::super::tests::{moved, pool};
     use super::super::{holders, place};
     use super::*;
@@ -190,7 +207,7 @@ mod tests {
         );
         place(&mut doc.root, &holders).unwrap();
         checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
         let mine = spots
             .iter()
             .find(|s| s.flag == murmur3(flag(rock.hash).as_bytes()))
@@ -229,7 +246,7 @@ mod tests {
         let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
         let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
         place(&mut doc.root, &holders).unwrap();
-        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
         let far = |hash| spots.iter().find(|s| s.placed == hash).unwrap().far;
         assert_eq!(far(flying.hash), FLYING_REACH);
         let pot = (pieces.iter())
@@ -250,7 +267,7 @@ mod tests {
             far,
             follows: false,
             known: 0,
-            walk: false,
+            map: 0,
         };
         let mut spots = [
             spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
@@ -278,7 +295,7 @@ mod tests {
             far: 0,
             follows: false,
             known: 0,
-            walk: false,
+            map: 0,
         };
         // Holder 1's copies come last in the file. Holder 9 has no twin
         // (a Gold Skulltula), so its two spots stay apart and unmarked.
@@ -317,7 +334,7 @@ mod tests {
             far: flag as u16 * 5,
             follows: flag == 2,
             known: flag * 0x0100_0000,
-            walk: flag == 1,
+            map: flag as u16 * 0x3fff,
         };
         let spots = [spot(1), spot(2)];
         let entries = entries(&spots);
@@ -335,6 +352,22 @@ mod tests {
     }
 
     #[test]
+    fn the_hooks_cursor_is_the_int_the_seed_adds() {
+        assert_eq!(zootr_hook::KNOWN_NEXT, murmur3(KNOWN_NEXT.as_bytes()));
+    }
+
+    #[test]
+    fn no_two_maps_share_a_hash() {
+        let Some(romfs) = dev_dump() else { return };
+        let files = checks::banc_files(&romfs).unwrap();
+        let maps: BTreeSet<&str> = files.iter().map(|f| crate::warp::map_of(f)).collect();
+        let hashes: BTreeSet<u16> = (maps.iter())
+            .map(|m| Spot::map_hash(m.as_bytes()))
+            .collect();
+        assert_eq!(hashes.len(), maps.len());
+    }
+
+    #[test]
     fn a_pickup_lying_in_the_open_lists_where_it_lies_and_its_known_bool() {
         let Some(_) = dev_dump() else { return };
         let (romfs, _) = pool();
@@ -343,7 +376,7 @@ mod tests {
         let pieces = LOOSE_KEYS.checks(&romfs).unwrap();
         let key = &pieces[0];
         let doc = checks::load_banc(&romfs, &key.file).unwrap();
-        let spots = walkups(&doc.root, &[], &pieces).unwrap();
+        let spots = walkups("FakeHill_Child", &doc.root, &[], &pieces).unwrap();
         assert!(!spots.is_empty());
         for s in &spots {
             // It *is* the item, taken by the game: no flag, no drop, no
@@ -352,7 +385,7 @@ mod tests {
                 (s.flag, s.name, s.twin, s.held, s.far, s.follows),
                 (0, 0, 0, 0, 0, false)
             );
-            assert!(s.walk);
+            assert_eq!(s.map, Spot::map_hash(b"FakeHill_Child"));
             assert_eq!(s.known, murmur3(known_flag(s.placed).as_bytes()));
         }
         let mine = spots.iter().find(|s| s.placed == key.hash).unwrap();
@@ -373,6 +406,10 @@ mod tests {
         };
         let drops: HashMap<u64, checks::Drop> = pieces.iter().map(stepped).collect();
         let holders = holders(&pieces, &drops);
-        assert!(walkups(&doc.root, &holders, &pieces).unwrap().is_empty());
+        assert!(
+            walkups("FakeHill_Child", &doc.root, &holders, &pieces)
+                .unwrap()
+                .is_empty()
+        );
     }
 }

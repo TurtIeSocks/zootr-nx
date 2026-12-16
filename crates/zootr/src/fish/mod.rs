@@ -79,7 +79,7 @@ impl Fish {
             far: 0,
             follows: false,
             known: 0,
-            walk: false,
+            map: 0,
         }
     }
 }

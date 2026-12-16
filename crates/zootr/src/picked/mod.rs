@@ -61,7 +61,7 @@ use crate::world::Presence;
 mod spots;
 
 use spots::FLYING_REACH;
-pub use spots::{alone, entries, spots, walkups};
+pub use spots::{KNOWN_NEXT, alone, entries, spots, walkups};
 
 /// Pickups lying in place, which stand until picked only when dealt what
 /// might show a step at a time. Their key tracks the rest.
@@ -161,9 +161,10 @@ pub fn known_at(holder: &str) -> bool {
     KNOWN_BREAK.iter().any(|k| k.places(holder)) || LYING.iter().any(|k| k.places(holder))
 }
 
-/// The [`known_flag`] of every known-able check among `pieces`: each
-/// [`KNOWN_BREAK`]'s break and each [`LYING`]'s reach marks it known, once
-/// each by its hash.
+/// The [`known_flag`] of every known-able check among `pieces`, once each:
+/// each [`KNOWN_BREAK`] and each [`LYING`]. A piece that only appears later
+/// (a boss's heart) is among them, and Link coming near its spot marks it
+/// known before it's there.
 pub fn known_flags(pieces: &[ItemCheck]) -> Vec<String> {
     pieces
         .iter()
@@ -755,7 +756,7 @@ mod tests {
             let placed = actors.iter().find(|a| hash_of(a) == Some(twin)).unwrap();
             let presence = presence_of(placed).unwrap();
             assert_eq!((presence.flag, presence.negated), (gate, false));
-            let spots = spots(&doc.root, &holders, &[]).unwrap();
+            let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
             let spot = spots.iter().find(|s| s.placed == hash).unwrap();
             assert_eq!((spot.twin, spot.held), (twin, word));
         }
@@ -863,7 +864,7 @@ mod tests {
         assert_eq!(place(&mut doc.root, &holders).unwrap(), 0);
         let field = format!("{LETTER}.{GYAML}=Obj_FakeStandIn_001");
         checks::set_fields(&mut doc.root, &[field]).unwrap();
-        let spots = spots(&doc.root, &holders, &[]).unwrap();
+        let spots = spots("FakeHill_Child", &doc.root, &holders, &[]).unwrap();
         assert_eq!(spots.len(), 1);
         assert_eq!(spots[0].name, Spot::name_hash(b"Obj_FakeStandIn_001"));
     }
@@ -886,9 +887,12 @@ mod tests {
         assert_ne!(known_flag(main), flag(main));
     }
 
-    #[ignore = "needs the dump: Name::get returns the hash string without one"]
     #[test]
     fn only_breakables_and_pickups_lying_in_the_open_are_known_able() {
+        // Without the dump the names stay hashes.
+        if dev_dump().is_none() {
+            return;
+        }
         // A breakable's break and a pickup lying in the open's reach mark a
         // check known.
         assert!(known_at(actor::OBJ_POT_A_01.get()));

@@ -74,8 +74,10 @@ pub struct Spot {
     /// The Bool the seed marks known once Link reveals this drop: a
     /// breakable's break or a walk-up's reach (0 for none).
     pub known: u32,
-    /// Marked known by Link walking within its reach, not by breaking.
-    pub walk: bool,
+    /// The map a pickup lying in the open lies in, by
+    /// [`Spot::map_hash`]: Link coming near it there marks it known. 0
+    /// for a holder, which its break marks.
+    pub map: u16,
 }
 
 impl Spot {
@@ -83,7 +85,7 @@ impl Spot {
     pub const WORDS: u32 = 5;
 
     /// The GameData hash of spot `i`'s `word`: 0 its flag, name and
-    /// whether it's walked up to, 1 where it stands and how far it
+    /// map, 1 where it stands and how far it
     /// reaches, 2 its placement, 3 its twin's, 4 its twin's hold and its
     /// known Bool.
     pub fn key(i: u32, word: u32) -> u32 {
@@ -97,13 +99,18 @@ impl Spot {
         fnv(name) as u16
     }
 
+    /// 15 bits of a map's name, never 0.
+    pub fn map_hash(map: &[u8]) -> u16 {
+        ((fnv(map) >> MAP_SHIFT) as u16).max(1)
+    }
+
     /// The spot from its GameData words.
     pub fn from_words([who, at, placed, twin, held]: [u64; Self::WORDS as usize]) -> Self {
         Self {
             flag: who as u32,
             name: (who >> 32) as u16,
             follows: who >> FOLLOWS & 1 != 0,
-            walk: who >> WALK & 1 != 0,
+            map: (who >> MAP) as u16,
             at: unpack(at),
             placed,
             twin,
@@ -113,15 +120,15 @@ impl Spot {
         }
     }
 
-    /// Its GameData words: the flag, name, whether it follows and whether
-    /// it's walked up to, where it stands, its placement, its twin's, then
+    /// Its GameData words: the flag, name, whether it follows and its
+    /// map, where it stands, its placement, its twin's, then
     /// its twin's hold and its known Bool.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
         let who = u64::from(self.flag)
             | u64::from(self.name) << 32
             | u64::from(self.follows) << FOLLOWS
-            | u64::from(self.walk) << WALK;
+            | u64::from(self.map) << MAP;
         let at = pack(self.at) | u64::from(self.far) << 48;
         let held = u64::from(self.held) | u64::from(self.known) << 32;
         [who, at, self.placed, self.twin, held]
@@ -144,19 +151,45 @@ impl Spot {
             .sum()
     }
 
-    /// Whether Link, lying `at`, is within `reach` metres of this spot:
-    /// how the known poll reveals a pickup walking up to it. Only the
-    /// game's poll calls it; the host build keeps it to test.
-    #[cfg_attr(not(target_os = "none"), allow(dead_code))]
-    pub fn within(&self, at: [f32; 3], reach: f32) -> bool {
-        self.distance2(at) <= reach * reach
+    /// Whether Link, `at` in the map hashed `map`, knows what it holds: he
+    /// came within `reach` metres of a pickup lying in the open, or a
+    /// holder is `broken` (by its placement).
+    pub fn revealed(
+        &self,
+        map: u16,
+        at: [f32; 3],
+        reach: f32,
+        broken: impl Fn(u64) -> bool,
+    ) -> bool {
+        match self.map {
+            0 => broken(self.placed),
+            lies => lies == map && self.distance2(at) <= reach * reach,
+        }
     }
 }
 
 /// The bit of a spot's first word that says it [`Spot::follows`].
 const FOLLOWS: u32 = 48;
-/// The bit of a spot's first word that says it [`Spot::walk`].
-const WALK: u32 = 49;
+/// Where a spot's first word keeps its [`Spot::map`], to its top.
+const MAP: u32 = 49;
+/// What a map's name hash drops, to fit there.
+const MAP_SHIFT: u32 = 32 - (64 - MAP);
+
+/// An Int, unsaved: the spot the known poll looks at next
+/// (`zootr::picked::KNOWN_NEXT` names it).
+pub const KNOWN_NEXT: u32 = 0x3583_620d;
+/// How many spots the known poll looks at in one of Link's updates. A full
+/// seed holds about 2,000, so it comes round to each within about half a
+/// second at 60 updates a second.
+const LOOK: u32 = 64;
+
+/// The spots of `count` to look at from `next` on, and where the look after
+/// that starts.
+pub fn look(next: i32, count: u32) -> (core::ops::Range<u32>, i32) {
+    let from = u32::try_from(next).ok().filter(|&n| n < count).unwrap_or(0);
+    let to = from.saturating_add(LOOK).min(count);
+    (from..to, if to == count { 0 } else { to as i32 })
+}
 
 /// Breaks every step copy of a holder once one of them broke: each run
 /// of the `count` spots ([`Spot::follows`]) gets its most broken key,
@@ -224,7 +257,7 @@ pub(crate) mod tests {
             far: 0,
             follows: false,
             known: 0,
-            walk: false,
+            map: 0,
         }
     }
 
@@ -259,7 +292,7 @@ pub(crate) mod tests {
         // with a take, it ticks nothing, and a real holder takes it.
         let mut walk_up = spot(0, "Obj_FakeGreen", [10, 0, 10]);
         walk_up.twin = 0;
-        walk_up.walk = true;
+        walk_up.map = Spot::map_hash(b"FakeHill_Child");
         let ticked = nearest(
             [walk_up, SPOTS[0]]
                 .iter()
@@ -269,7 +302,7 @@ pub(crate) mod tests {
             |_| false,
             |_| false,
         );
-        assert_eq!(ticked.map(|s| s.flag), Some(1));
+        assert_eq!(ticked.map(|(i, s)| (i, s.flag)), Some((1, 1)));
         // Alone, it ticks nothing.
         let alone = nearest(
             [walk_up].into_iter(),
@@ -368,7 +401,7 @@ pub(crate) mod tests {
         far.far = u16::MAX;
         far.follows = true;
         far.known = u32::MAX;
-        far.walk = true;
+        far.map = u16::MAX >> 1;
         assert_eq!(Spot::from_words(far.words()), far);
         assert_eq!(Spot::from_words(far.words()).name, far.name);
         assert_eq!(
@@ -423,16 +456,46 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_walk_up_is_within_its_reach_and_no_further() {
-        // A pickup lying at 10, 0, 10 (whole metres, as the table
-        // writes it), and Link within 8 m of it.
-        let pickup = spot(1, "Obj_FakeGreen", [10, 0, 10]);
-        assert!(pickup.within([14.0, 0.0, 10.0], 8.0));
-        assert!(pickup.within([10.0, 6.0, 10.0], 8.0));
-        // Past the reach, in any direction.
-        assert!(!pickup.within([18.5, 0.0, 10.0], 8.0));
-        assert!(!pickup.within([10.0, 0.0, 18.1], 8.0));
-        // On the reach's edge counts as within.
-        assert!(pickup.within([18.0, 0.0, 10.0], 8.0));
+    fn a_pickup_is_known_within_reach_on_its_own_map_only() {
+        let [here, there] = [&b"FakeHill_Child"[..], b"FakeHill_Adult"].map(Spot::map_hash);
+        let pickup = Spot {
+            map: here,
+            ..spot(0, "", [10, 0, 10])
+        };
+        let near = |map, at| pickup.revealed(map, at, 8.0, |_| true);
+        assert!(near(here, [14.0, 0.0, 10.0]));
+        assert!(near(here, [18.0, 0.0, 10.0]));
+        assert!(!near(here, [18.5, 0.0, 10.0]));
+        assert!(!near(here, [10.0, 9.0, 10.0]));
+        // The same coordinates on another map are another place.
+        assert!(!near(there, [10.0, 0.0, 10.0]));
+    }
+
+    #[test]
+    fn a_holder_is_known_once_broken_however_near_link_stands() {
+        let pot = SPOTS[0];
+        let known = |broken| pot.revealed(1, [10.0, 0.0, 10.0], 8.0, |p| broken && p == pot.placed);
+        assert!(known(true));
+        assert!(!known(false));
+    }
+
+    #[test]
+    fn the_looks_come_round_to_every_spot_once() {
+        for count in [0, 1, LOOK, LOOK + 1, 5 * LOOK + 3] {
+            let (mut next, mut seen) = (0, Vec::new());
+            loop {
+                let (spots, after) = look(next, count);
+                assert!(spots.len() <= LOOK as usize);
+                seen.extend(spots);
+                next = after;
+                if next == 0 {
+                    break;
+                }
+            }
+            assert_eq!(seen, (0..count).collect::<Vec<_>>());
+        }
+        // A cursor out of range starts over.
+        assert_eq!(look(-1, 10), (0..10, 0));
+        assert_eq!(look(10, 10), (0..10, 0));
     }
 }
