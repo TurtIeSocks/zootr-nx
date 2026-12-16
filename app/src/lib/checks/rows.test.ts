@@ -12,6 +12,7 @@ import {
   nameOf,
   rehint,
   standingLabel,
+  tally,
   update,
 } from "@/lib/checks/rows";
 import { row } from "@/routes/checks/fixture";
@@ -134,7 +135,8 @@ test("an excluded check stays listed and ticks, but leaves the area's counts", (
     "3",
     "4",
   ]);
-  expect([forest?.done, forest?.total, forest?.inLogic]).toEqual([2, 3, 0]);
+  expect([forest?.done, forest?.total]).toEqual([2, 3]);
+  expect(forest?.counts.in_logic).toBeUndefined();
 });
 
 test("markKnown marks the named spots and keeps the rest", () => {
@@ -180,6 +182,22 @@ test("a skipped check looks skipped, whatever logic says, until it's ticked", ()
   const ticked = { ...skipped, checked: true };
   expect([lookOf(ticked), standingLabel(ticked)]).toEqual(["done", "Done"]);
   expect(lookOf({ ...skipped, mark: null })).toBe("in_logic");
+});
+
+test("a tally counts each look, and the known ones whatever their look", () => {
+  const all = [
+    row("1", "Fake Hall", "Open", { status: "in_logic", known: true }),
+    row("2", "Fake Hall", "Open too", { status: "in_logic" }),
+    // A skipped one counts as skipped, not as available.
+    row("3", "Fake Hall", "Set aside", {
+      status: "in_logic",
+      mark: { kind: "Skipped" },
+      known: true,
+    }),
+    // Link has it, so it isn't waiting.
+    row("4", "Fake Hall", "Got", { checked: true, known: true }),
+  ];
+  expect(tally(all)).toEqual({ in_logic: 2, skipped: 1, done: 1, known: 2 });
 });
 
 test("the known filter narrows the list and composes with the picker", () => {

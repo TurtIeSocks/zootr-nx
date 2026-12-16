@@ -230,6 +230,22 @@ test("the known dropdown shows every check, only the known ones, or hides them",
   expect(screen.getByText("Back left")).toBeTruthy();
 });
 
+test("an area's heading counts its checks by how they stand", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic", known: true }),
+    row("2", "Kokiri Forest", "Locked", { status: twoAway }),
+    row("3", "Kokiri Forest", "Shut", { status: oneAway }),
+    row("4", "Kokiri Forest", "Aside", {
+      status: "in_logic",
+      mark: { kind: "Skipped" },
+    }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  for (const said of ["1 available", "2 out of logic", "1 known", "1 skipped"])
+    expect(screen.getByText(said)).toBeTruthy();
+});
+
 test("a check Link knows shows its item and a mark before collecting it", async () => {
   await show();
   await screen.findByText("Front left");

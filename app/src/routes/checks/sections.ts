@@ -4,6 +4,7 @@ import { byNearest, useNearby } from "@/lib/checks/nearby";
 import {
   type Area,
   areas,
+  type Counts,
   type Filter,
   type KnownFilter,
 } from "@/lib/checks/rows";
@@ -28,8 +29,8 @@ export interface Section extends Foldable {
   name: string;
   done: number;
   total: number;
-  /** How many are in logic now, for an area. */
-  inLogic?: number;
+  /** How its checks stand now, for an area. */
+  counts?: Counts;
   items: Item[];
 }
 
@@ -126,7 +127,7 @@ const areaSection = (area: Area): Section => ({
   name: area.name,
   done: area.done,
   total: area.total,
-  inLogic: area.inLogic,
+  counts: area.counts,
   items: area.rows.map((row) => ({ kind: "check", row })),
 });
 

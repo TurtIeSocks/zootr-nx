@@ -35,6 +35,7 @@
   --gold-ink: #7a5508;
   --info-soft: #e2edf7;
   --info-ink: #2a6698;
+  --known-ink: #00808a;
   --danger: #b23a2a;
   --on-danger: #ffffff;
   --danger-soft: #f9e4df;
@@ -160,6 +161,7 @@
   --gold-ink: #f0cf78;
   --info-soft: #132636;
   --info-ink: #7ab6e8;
+  --known-ink: #3fd9d9;
   --danger: #ef7a64;
   --on-danger: #1d0a06;
   --danger-soft: #3a1913;
@@ -263,6 +265,7 @@
   --color-gold-ink: var(--gold-ink);
   --color-info-soft: var(--info-soft);
   --color-info-ink: var(--info-ink);
+  --color-known-ink: var(--known-ink);
   --color-danger: var(--danger);
   --color-on-danger: var(--on-danger);
   --color-danger-soft: var(--danger-soft);

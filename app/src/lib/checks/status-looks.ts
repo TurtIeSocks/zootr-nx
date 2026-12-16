@@ -4,6 +4,7 @@ import {
   CircleDashed,
   CircleDot,
   CircleSlash,
+  Eye,
   type LucideIcon,
 } from "lucide-react";
 import type { LookKind } from "@/lib/checks/rows";
@@ -18,6 +19,10 @@ export const LOOKS: Record<LookKind, { icon: LucideIcon; className: string }> =
     skipped: { icon: CircleSlash, className: "text-gold-ink" },
     unknown: { icon: Circle, className: "text-control-border" },
   };
+
+/** The eye's icon and colour, beside a known check's look: a check is known
+ * whatever its look, so it isn't one of them. */
+export const KNOWN = { icon: Eye, className: "text-known-ink" };
 
 /** A look's colour class, for drawing it elsewhere (the map). */
 export const lookClass = (look: LookKind) => LOOKS[look].className;

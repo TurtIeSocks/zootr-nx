@@ -5,9 +5,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { arc } from "@/features/map-view/pie";
-import type { LookKind } from "@/lib/checks/rows";
+import { type LookKind, tally } from "@/lib/checks/rows";
 import { lookClass } from "@/lib/checks/status-looks";
-import { tally } from "@/lib/map/levels";
 
 /** The order a pie's slices go round, from the top. */
 const ORDER: LookKind[] = ["in_logic", "needs", "unknown", "skipped", "done"];

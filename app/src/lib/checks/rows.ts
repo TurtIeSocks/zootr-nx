@@ -14,8 +14,8 @@ export interface Area {
   rows: Row[];
   done: number;
   total: number;
-  /** How many of the whole area are in logic now. */
-  inLogic: number;
+  /** How many of the whole area stand each way now. */
+  counts: Counts;
 }
 
 /** What a check's text dialog edits. */
@@ -147,6 +147,23 @@ export function keepsBoth(filter: Filter, known: KnownFilter) {
   return (r: Row) => keep(r) && knownKeep(r);
 }
 
+/** How many checks wear each look, and how many are known, whatever their
+ * look. One with none is left out. */
+export type Counts = Partial<Record<LookKind | "known", number>>;
+
+/** How `rows` stand. */
+export function tally(rows: Row[]): Counts {
+  const out: Counts = {};
+  const add = (k: keyof Counts) => {
+    out[k] = (out[k] ?? 0) + 1;
+  };
+  for (const r of rows) {
+    add(lookOf(r));
+    if (isKnown(r)) add("known");
+  }
+  return out;
+}
+
 /** Rows by area, both sorted by name. Counts cover the whole area, the
  * search and `filter` only change what's shown. */
 export function areas(
@@ -170,7 +187,7 @@ export function areas(
       name,
       done: all.filter((r) => isCounted(r) && isDone(r)).length,
       total: all.filter(isCounted).length,
-      inLogic: all.filter((r) => isCounted(r) && isInLogic(r)).length,
+      counts: tally(all.filter(isCounted)),
       rows: all
         .filter(keep)
         .filter((r) =>

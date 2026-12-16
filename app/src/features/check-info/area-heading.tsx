@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Meter } from "@/components/meter";
 import type { Fold } from "@/features/check-info/fold";
+import type { Counts } from "@/lib/checks/rows";
+import { KNOWN, lookClass } from "@/lib/checks/status-looks";
 import { cn } from "@/lib/utils";
 
 /** A heading cell's look: the row around it is the list's, which pins it
@@ -10,14 +12,23 @@ const headingClass = "bg-surface px-3 pt-3 pb-2 text-left font-normal";
 /** The look of a heading's name. */
 const nameClass = "font-semibold text-[13.5px]";
 
+/** What a heading counts beside its meter, which has the done ones. A check
+ * logic says nothing of isn't counted. */
+const STANDINGS = [
+  { key: "in_logic", label: "available", className: lookClass("in_logic") },
+  { key: "needs", label: "out of logic", className: lookClass("needs") },
+  { key: "known", label: "known", className: KNOWN.className },
+  { key: "skipped", label: "skipped", className: lookClass("skipped") },
+] as const satisfies { key: keyof Counts; label: string; className: string }[];
+
 /** Props for {@link AreaHeading}. */
 interface AreaHeadingProps {
   name: string;
   fold?: Fold;
   done: number;
   total: number;
-  /** How many are in logic now, shown when any are. */
-  inLogic?: number;
+  /** How its checks stand now, each shown when there are any. */
+  counts?: Counts;
   /** The heading's borders. */
   className?: string;
   /** Shown after the counts. */
@@ -31,7 +42,7 @@ export function AreaHeading({
   fold,
   done,
   total,
-  inLogic,
+  counts,
   className,
   children,
 }: AreaHeadingProps) {
@@ -56,8 +67,16 @@ export function AreaHeading({
         <Meter value={done} max={total}>
           {done}/{total}
         </Meter>
-        {!!inLogic && (
-          <span className="text-info-ink text-xs">{inLogic} available</span>
+        {STANDINGS.map(
+          ({ key, label, className }) =>
+            !!counts?.[key] && (
+              <span
+                key={key}
+                className={cn("whitespace-nowrap text-xs", className)}
+              >
+                {counts[key]} {label}
+              </span>
+            ),
         )}
         {children}
       </div>

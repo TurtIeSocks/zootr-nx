@@ -1,4 +1,3 @@
-import { Eye } from "lucide-react";
 import { memo } from "react";
 import type { Row } from "@/bindings";
 import { cellClass } from "@/components/styles";
@@ -18,6 +17,7 @@ import {
 } from "@/features/check-info";
 import { nearText, useNearby } from "@/lib/checks/nearby";
 import { isDone, isKnown, itemSeen, nameOf } from "@/lib/checks/rows";
+import { KNOWN } from "@/lib/checks/status-looks";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { rowId } from "@/lib/reveal";
@@ -141,8 +141,8 @@ function KnownMark({ row }: RowProps) {
 
   return (
     <Tip tip="Link saw this item, and hasn't got it yet" focusable>
-      <span className="inline-flex text-ink-muted">
-        <Eye className="size-3.5" aria-label="Known" />
+      <span className={cn("inline-flex", KNOWN.className)}>
+        <KNOWN.icon className="size-3.5" aria-label="Known" />
       </span>
     </Tip>
   );

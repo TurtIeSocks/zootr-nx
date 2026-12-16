@@ -21,7 +21,7 @@ export function SectionHeading({ section, first, fold }: SectionHeadingProps) {
       fold={fold}
       done={section.done}
       total={section.total}
-      inLogic={section.inLogic}
+      counts={section.counts}
       className={cn(!first && "border-line-strong border-t")}
     >
       {section.area && <AreaHints area={section.name} />}

@@ -7,7 +7,6 @@ import type {
   Stone,
   StonePin,
 } from "@/bindings";
-import { type LookKind, lookOf } from "@/lib/checks/rows";
 
 /** What the map shows: the world (no area), an area at one age, or a
  * dungeon's floor. */
@@ -259,16 +258,6 @@ export function levelFor(
     return { area: area.name, age: shown, floor };
   }
   return { area: area.name, age: shown, floor: null };
-}
-
-/** How many of `rows` wear each look. */
-export function tally(rows: Row[]): Partial<Record<LookKind, number>> {
-  const out: Partial<Record<LookKind, number>> = {};
-  for (const r of rows) {
-    const look = lookOf(r);
-    out[look] = (out[look] ?? 0) + 1;
-  }
-  return out;
 }
 
 /** How many of `n` `thing`s: "1 check", "2 hints". */
