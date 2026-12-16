@@ -17,7 +17,7 @@ import {
   StatusIcon,
 } from "@/features/check-info";
 import { nearText, useNearby } from "@/lib/checks/nearby";
-import { isDone, nameOf } from "@/lib/checks/rows";
+import { isDone, isKnown, itemSeen, nameOf } from "@/lib/checks/rows";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { rowId } from "@/lib/reveal";
@@ -69,9 +69,7 @@ const CheckCells = memo(function CheckCells({ row }: RowProps) {
         <GotToggle row={row} />
       </td>
       <NameCell row={row} />
-      <td className={cellClass}>
-        {row.checked || row.known ? row.spot.item_name || row.spot.item : unseen(row)}
-      </td>
+      <td className={cellClass}>{itemSeen(row) ?? unseen(row)}</td>
       <td className={cn(cellClass, "text-ink-muted")}>
         {row.mark?.kind === "Skipped" && <Badge shape="square">Skipped</Badge>}
         {row.mark?.kind === "Note" && row.mark.text}
@@ -137,16 +135,14 @@ function NameButton({ row }: RowProps) {
   );
 }
 
-/** Marks a check Link has revealed out in the world but not collected:
- * its item is out, waiting for him. */
+/** Marks a check whose item Link saw but hasn't got. */
 function KnownMark({ row }: RowProps) {
-  if (!row.known || row.checked) return null;
+  if (!isKnown(row)) return null;
 
   return (
-    <Tip tip="Link revealed this item, and hasn't collected it yet" focusable>
+    <Tip tip="Link saw this item, and hasn't got it yet" focusable>
       <span className="inline-flex text-ink-muted">
-        <Eye className="size-3.5" aria-hidden />
-        <span className="sr-only">Known, not collected</span>
+        <Eye className="size-3.5" aria-label="Known" />
       </span>
     </Tip>
   );

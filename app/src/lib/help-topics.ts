@@ -112,7 +112,7 @@ export const TOPICS = {
     at: { tab: "Checks" },
     body: [
       "They tick as you play, while the game is running.",
-      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done and turns its icon gold, here and on the map, but Have shows only what Link holds: ticked, or got by hand.",
+      "Hidden ones show once the game reports them, untracked ones never tick. Skip counts a check as done and turns its icon gold, here and on the map, but Have shows only what Link holds: ticked, or got by hand. An eye marks a check whose item Link saw but hasn't got: a pot he broke, or a pickup he came near. Known shows only those, or hides them.",
       "Nearest puts the areas nearest Link first while the game runs, each check saying how far: metres in his map, doors beyond it. It sorts again once he moves on, never while the pointer is on the list. Option-click an area's name to fold every area, or use Expand all and Collapse all beside the search. Press / to search.",
     ],
   },

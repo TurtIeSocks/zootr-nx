@@ -182,7 +182,9 @@ pub(super) fn spotted(
             .collect(),
         (None, None) => Default::default(),
     };
+    let shown = |item: &str| ice_traps::shows(&new_game.foreign, item);
     spots.iter_mut().for_each(|s| {
+        s.passes_for = shown(&s.item).map_or_else(String::new, |i| names.dealt(i));
         s.excluded = listed.contains(&s.hash);
         s.given = given.contains(&s.hash);
         s.kept = dealt.kept.contains(&s.hash);

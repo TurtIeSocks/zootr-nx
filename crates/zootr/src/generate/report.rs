@@ -29,6 +29,10 @@ pub struct Spot {
     pub chest_name: String,
     #[serde(default)]
     pub item_name: String,
+    /// The name of the item an ice trap passes for, which is all Link sees
+    /// until its get. Empty for any other item.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub passes_for: String,
     /// Where it is, e.g. "Mido's House Back Left". Empty for gifts and for
     /// seeds from before it was kept.
     #[serde(default, skip_serializing_if = "String::is_empty")]

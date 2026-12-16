@@ -238,7 +238,7 @@ test("a check Link knows shows its item and a mark before collecting it", async 
   // Known: the item shows, and a mark says it's revealed, not collected.
   expect(screen.queryByText("hidden")).toBeNull();
   expect(screen.getByText("Item in Front left")).toBeTruthy();
-  expect(screen.getByText("Known, not collected")).toBeTruthy();
+  expect(screen.getByLabelText("Known")).toBeTruthy();
 });
 
 test("items stay hidden until checked, and a flip shows them", async () => {

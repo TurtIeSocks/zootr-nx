@@ -2787,6 +2787,11 @@ export type Spot = {
 	chest_name?: string,
 	item_name?: string,
 	/**
+	 *  The name of the item an ice trap passes for, which is all Link sees
+	 *  until its get. Empty for any other item.
+	 */
+	passes_for?: string,
+	/**
 	 *  Where it is, e.g. "Mido's House Back Left". Empty for gifts and for
 	 *  seeds from before it was kept.
 	 */

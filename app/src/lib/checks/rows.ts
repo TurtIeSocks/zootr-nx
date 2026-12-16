@@ -117,6 +117,17 @@ export type Filter = (typeof FILTERS)[number]["id"];
 export const keeps = (filter: Filter) =>
   FILTERS.find((f) => f.id === filter)?.keep ?? (() => true);
 
+/** Link saw its item out in the world, and hasn't got it yet. */
+export const isKnown = (r: Row) => r.known && !r.checked;
+
+/** The item as far as Link knows: what he got, or what he saw lying
+ * there, where an ice trap still passes for another. None until either. */
+export function itemSeen(r: Row) {
+  const item = r.spot.item_name || r.spot.item;
+  if (r.checked) return item;
+  return r.known ? r.spot.passes_for || item : null;
+}
+
 /** The known filter beside the picker: every check, only the known ones,
  * or the known ones hidden. It composes with the picker's filter. */
 export type KnownFilter = "all" | "only" | "hide";
@@ -124,9 +135,9 @@ export type KnownFilter = "all" | "only" | "hide";
 /** The rows the known filter keeps. */
 const keepsKnown = (known: KnownFilter) =>
   known === "only"
-    ? (r: Row) => r.known
+    ? isKnown
     : known === "hide"
-      ? (r: Row) => !r.known
+      ? (r: Row) => !isKnown(r)
       : () => true;
 
 /** Rows by area, both sorted by name. Counts cover the whole area, the

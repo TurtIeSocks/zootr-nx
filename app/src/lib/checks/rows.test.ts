@@ -1,9 +1,12 @@
 import { expect, test } from "vitest";
 import {
   areas,
+  type Filter,
   flip,
   hintText,
   isDone,
+  itemSeen,
+  type KnownFilter,
   lookOf,
   markKnown,
   nameOf,
@@ -148,6 +151,24 @@ test("markKnown marks the named spots and keeps the rest", () => {
   ]);
 });
 
+test("a known check names its item, and a trap what it passes for until its get", () => {
+  const open = row("1", "Kokiri Forest", "Pot");
+  const trap = {
+    ...open,
+    spot: {
+      ...open.spot,
+      item_name: "Ice Trap (as Hookshot)",
+      passes_for: "Hookshot",
+    },
+  };
+  expect(itemSeen(open)).toBeNull();
+  expect(itemSeen({ ...open, known: true })).toBe("Item in Pot");
+  expect(itemSeen({ ...trap, known: true })).toBe("Hookshot");
+  expect(itemSeen({ ...trap, known: true, checked: true })).toBe(
+    "Ice Trap (as Hookshot)",
+  );
+});
+
 test("a skipped check looks skipped, whatever logic says, until it's ticked", () => {
   const skipped = row("1", "Kokiri Forest", "Pot", {
     mark: { kind: "Skipped" },
@@ -163,20 +184,10 @@ test("a skipped check looks skipped, whatever logic says, until it's ticked", ()
 
 test("the known filter narrows the list and composes with the picker", () => {
   const known = markKnown(rows, ["1", "4"]);
-  // Only the known ones: row 1 and row 4, both in Kokiri Forest.
-  expect(areas(known, "", "all", "only").map((a) => a.name)).toEqual([
-    "Kokiri Forest",
-  ]);
-  // It composes with the picker: row 1 is done, so "remaining" leaves row 4.
-  expect(
-    areas(known, "", "remaining", "only").flatMap((a) =>
-      a.rows.map((r) => r.spot.hash),
-    ),
-  ).toEqual(["4"]);
-  // Hide the known ones: what Link doesn't know yet.
-  expect(
-    areas(known, "", "all", "hide").flatMap((a) =>
-      a.rows.map((r) => r.spot.hash),
-    ),
-  ).toEqual(["2", "3"]);
+  const kept = (filter: Filter, by: KnownFilter) =>
+    areas(known, "", filter, by).flatMap((a) => a.rows.map((r) => r.spot.hash));
+  // Row 1 was known too, but Link has it now, so it's no longer waiting.
+  expect(kept("all", "only")).toEqual(["4"]);
+  expect(kept("have", "only")).toEqual([]);
+  expect(kept("all", "hide").sort()).toEqual(["1", "2", "3"]);
 });
