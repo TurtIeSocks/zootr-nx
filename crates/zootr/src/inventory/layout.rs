@@ -41,9 +41,9 @@ impl Section {
     fn width(self) -> u8 {
         match self {
             Section::Equipment | Section::Stones => 3,
-            Section::Upgrades | Section::Masks | Section::Dungeons => 4,
-            Section::Quest | Section::Trade => 5,
-            Section::Inventory | Section::Songs | Section::Medallions => 6,
+            Section::Masks | Section::Dungeons => 4,
+            Section::Upgrades | Section::Quest => 5,
+            Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
         }
     }
 

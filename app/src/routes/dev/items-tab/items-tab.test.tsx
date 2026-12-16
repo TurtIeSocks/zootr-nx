@@ -1,5 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { TITLES } from "@/lib/items/layout";
 import { devClick, devItems } from "@/test/dev-game";
 import { fakeGame, openTab, renderReady } from "@/test/dev-window";
 
@@ -30,13 +31,14 @@ test("a click writes the game at once and shows the grid it leaves", async () =>
   await vi.waitFor(() => expect(devClick).toHaveBeenLastCalledWith(0, "down"));
 });
 
-test("the grid is one column, the dungeons last, to fit the panel", async () => {
+test("the grid is one column with every section in it once", async () => {
   await renderReady();
   await openTab("Items");
-  const hookshot = (await tile("Hookshot")).closest("section");
-  const key = (await tile("Small Key")).closest("section");
-  expect(hookshot?.parentElement).toBe(key?.parentElement);
-  expect(hookshot?.nextElementSibling).toBe(key);
+  const column = (await tile("Hookshot")).closest("section")?.parentElement;
+  const titles = [...(column?.querySelectorAll("h3") ?? [])].map(
+    (h) => h.textContent,
+  );
+  expect(titles.sort()).toEqual(Object.values(TITLES).sort());
 });
 
 test("the tiles draw the dump's icons once the app has built them", async () => {

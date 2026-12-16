@@ -1,7 +1,23 @@
+import type { Placement } from "@/bindings";
 import { ItemsEditor } from "@/features/items-editor";
 import { clickCell, useGridReads } from "@/routes/dev/items-tab/use-grid";
 import { MapGate } from "@/routes/dev/shared/actors";
 import { useDev } from "@/stores/dev";
+
+const LAYOUT: Placement[] = (
+  [
+    { section: "Upgrades", width: 5 },
+    { section: "Quest", width: 5 },
+    { section: "Inventory", width: 6 },
+    { section: "Equipment", width: 6 },
+    { section: "Songs", width: 6 },
+    { section: "Dungeons", width: 4 },
+    { section: "Masks", width: 4 },
+    { section: "Trade", width: 6 },
+    { section: "Stones", width: 3 },
+    { section: "Medallions", width: 6 },
+  ] satisfies Pick<Placement, "section" | "width">[]
+).map((p) => ({ column: 1, shown: true, ...p }));
 
 /** What Link holds in the game, as the Save page's grid, dungeon items
  * included. A click goes up a tier, a right click or Backspace down, and
@@ -41,5 +57,7 @@ function GridView() {
 
   if (!view) return null;
 
-  return <ItemsEditor place="dev" view={view} onClick={clickCell} stacked />;
+  return (
+    <ItemsEditor place="dev" view={view} onClick={clickCell} layout={LAYOUT} />
+  );
 }
