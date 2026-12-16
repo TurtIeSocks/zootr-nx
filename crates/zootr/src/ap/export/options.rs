@@ -3,7 +3,14 @@
 use serde_json::{Value, json};
 
 use super::super::{JOINT, OPTIONS, SETS, SPLIT, described, offered, option_name, rolls};
+use crate::settings::favorites::COMFORTS;
 use crate::settings::{Kind, SettingDef, schema};
+
+/// A toggle's default in the world: the schema's, vanilla, but the comfort
+/// toggles on, as both favorites have them.
+fn toggled(def: &SettingDef, default: bool) -> bool {
+    default || COMFORTS.contains(&def.id.as_str())
+}
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -15,7 +22,7 @@ pub(super) fn options() -> Value {
         let mut row = match &d.kind {
             Kind::Toggle { default } => json!({
                 "id": d.id, "label": d.label, "description": d.description,
-                "kind": "toggle", "default": default,
+                "kind": "toggle", "default": toggled(d, *default),
             }),
             Kind::Choice { default, .. } => json!({
                 "id": d.id, "label": d.label, "description": described(&d.id, d.description),
@@ -81,6 +88,17 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An Archipelago game has no favorite to turn the comfort toggles on.
+    #[test]
+    fn the_comfort_toggles_start_on() {
+        let options = options();
+        for id in COMFORTS {
+            let mut rows = options.as_array().unwrap().iter();
+            let row = rows.find(|o| o["id"] == id).expect(id);
+            assert_eq!(row["default"], true, "{id}");
+        }
+    }
 
     /// The world reads its joint groups from the options, not a list of
     /// its own: each member says which group it is in.
