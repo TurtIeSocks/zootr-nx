@@ -892,28 +892,28 @@
     "label": "One-Tap Songs"
   },
   {
-    "default": false,
+    "default": true,
     "description": "After a Game Over, Try Again puts Link back in the area with everything he has found. Off, it loads the last save, and anything since is lost",
     "id": "keep-progress",
     "kind": "toggle",
     "label": "Continue Keeps Progress"
   },
   {
-    "default": false,
+    "default": true,
     "description": "Each dungeon's keys have a color of their own. Shuffled keys always do",
     "id": "key-colors",
     "kind": "toggle",
     "label": "Keys in Dungeon Colors"
   },
   {
-    "default": false,
+    "default": true,
     "description": "Holding several masks or trade items, Link picks which one to use: A on their pause menu slot, then left or right, or Quick Swap. Always on in a randomizer, where he can hold several at once",
     "id": "menu-cycling",
     "kind": "toggle",
     "label": "Pick Masks and Trade Items"
   },
   {
-    "default": false,
+    "default": true,
     "description": "A tab in the − menu that tracks the checks of each area",
     "id": "randomizer-tab",
     "kind": "toggle",
