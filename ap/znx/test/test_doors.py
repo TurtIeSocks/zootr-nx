@@ -1,6 +1,7 @@
 """The doors a world rolls itself."""
 
 import unittest
+from unittest.mock import patch
 
 from .. import VICTORY, doors
 from . import ZnxTestBase
@@ -75,6 +76,17 @@ class TestRolled(ZnxTestBase):
     def test_the_whole_pool_beats_the_seed(self) -> None:
         state = self.multiworld.get_all_state()
         self.assertTrue(state.has(VICTORY, self.player))
+
+
+class TestRolledForRoom(ZnxTestBase):
+    run_default_tests = False
+    options = {"shuffle_dungeon_entrances": "on"}
+
+    def test_a_layout_too_short_of_checks_rolls_again(self) -> None:
+        world = type(self.world)
+        with patch.object(world, "fits", side_effect=[False, False, True]) as fits:
+            self.world_setup()
+        self.assertEqual(fits.call_count, 3)
 
 
 class TestRolledWithGanon(TestRolled):

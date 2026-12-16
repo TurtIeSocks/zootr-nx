@@ -414,11 +414,7 @@ class ZnxWorld(World):
         lands = LANDS.get(self.setting_values.get(MAPS))
         if not lands:
             return
-        state = CollectionState(self.multiworld)
-        for item in self.multiworld.itempool:
-            if item.player == self.player:
-                state.collect(item, True)
-        state.sweep_for_advancements(locations=self.get_locations())
+        state = self.whole_pool()
         own = self.setting_values[MAPS] == "own-dungeon"
         groups: dict[str | None, list[Item]] = {}
         for item in self.pre_fill_items:
@@ -463,6 +459,29 @@ class ZnxWorld(World):
         """Whether Link has at least `FREE` starting checks."""
         return len(self.starting_checks()) >= FREE
 
+    def fits(self) -> bool:
+        """Whether the checks the whole pool reaches hold every item AP's
+        fill keeps off the others, pinned maps and compasses with them."""
+        state = self.whole_pool()
+        reached = [
+            location
+            for location in self.get_locations()
+            if location.address is not None
+            and location.progress_type != LocationProgressType.EXCLUDED
+            and location.can_reach(state)
+        ]
+        kept_in = [i for i in self.multiworld.itempool if i.player == self.player and not i.excludable]
+        return len(kept_in) + len(self.get_pre_fill_items()) <= len(reached)
+
+    def whole_pool(self) -> CollectionState:
+        """What Link reaches with every item the main fill deals him."""
+        state = CollectionState(self.multiworld)
+        for item in self.multiworld.itempool:
+            if item.player == self.player:
+                state.collect(item, True)
+        state.sweep_for_advancements(locations=self.get_locations())
+        return state
+
     def starting_checks(self) -> list[Location]:
         """The checks Link reaches with only what he starts with, of those
         that may hold an item the seed needs."""
@@ -480,7 +499,7 @@ class ZnxWorld(World):
         place the world has will do."""
         table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
         for _ in range(spawns.TRIES):
-            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.roomy()):
+            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.roomy() and self.fits()):
                 return
             starts = spawns.roll(table, self.random)
             if all(s["place"] in places for s in starts.values()):
@@ -493,12 +512,8 @@ class ZnxWorld(World):
         filler, as our fill gives it, and such an event goes. Which checks
         that is depends on the options together, like a shop slot priced past every wallet the
         pool holds, so it's read here rather than from the export."""
-        state = CollectionState(self.multiworld)
-        for item in self.multiworld.itempool:
-            if item.player == self.player:
-                state.collect(item, True)
+        state = self.whole_pool()
         ours = list(self.multiworld.get_locations(self.player))
-        state.sweep_for_advancements(locations=ours)
         origin = self.multiworld.get_region(self.origin_region_name, self.player)
         for location in ours:
             if location.can_reach(state):

@@ -138,8 +138,8 @@ class Doors:
 
     def roll(self) -> None:
         """Rolls where the moved doors lead, each with its way back when
-        coupled, until a layout beats the seed and leaves AP's fill room
-        at the start."""
+        coupled, until a layout beats the seed and leaves AP's fill room,
+        at the start and for the whole pool."""
         random, start = self.world.random, {t: set(ds) for t, ds in self.might.items()}
         # A door that found no target goes first next time, before the
         # others take what it needs.
@@ -148,7 +148,7 @@ class Doors:
             self.might, self.led = {t: set(ds) for t, ds in start.items()}, set()
             rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda _: random.random())
             door = self.place(stuck + rest)
-            if door is None and self.world.roomy():
+            if door is None and self.world.roomy() and self.world.fits():
                 return self.close()
             if door is not None and door not in stuck:
                 stuck.append(door)
