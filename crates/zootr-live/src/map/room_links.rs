@@ -21,9 +21,8 @@ use crate::rules::rooms::{Via, folder};
 /// rooms, which the masks leave unpainted.
 pub const WIDEN: f32 = 1.5;
 
-/// One way from a room to another: of the crossings the graph gives for
-/// its two rooms and its kind, the one nearest their middle, where it
-/// leaves and lands and what it passes by.
+/// One way from a room to another, at one place: where it leaves and
+/// lands, and what it passes by ([`places`]).
 #[derive(Clone, Debug, PartialEq)]
 pub struct RoomLink {
     pub from: u32,
@@ -99,20 +98,53 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
         })
         .collect::<BTreeSet<_>>();
     Ok(Some(Links {
-        links: found.into_values().filter_map(middle).collect(),
+        links: found.into_values().flat_map(places).collect(),
         exits: exits.into_iter().collect(),
     }))
 }
 
-/// Of `ways`, the one that leaves nearest their middle: a wide opening
-/// crosses many edges, and its label belongs halfway along it.
-fn middle(ways: Vec<RoomLink>) -> Option<RoomLink> {
-    let n = ways.len() as f32;
-    let mid = ways.iter().fold([0.0; 3], |m, w| {
-        [m[0] + w.at[0] / n, m[1] + w.at[1] / n, m[2] + w.at[2] / n]
-    });
-    let off = |w: &RoomLink| (0..3).map(|i| (w.at[i] - mid[i]).powi(2)).sum::<f32>();
-    ways.into_iter().min_by(|a, b| off(a).total_cmp(&off(b)))
+/// How far apart, in m, two crossings of one kind between the same two
+/// rooms may lie and still be one place: the edges along one opening, or
+/// round one pit's rim.
+const PLACE: f32 = 2.0;
+
+/// `ways`, one rooms and kind's crossings, as one link a place they
+/// cross: crossings chained no further than [`PLACE`] apart. A drop is
+/// placed at its rim's middle, over the pit; any other at its crossing
+/// nearest the middle, on the edge between the rooms.
+fn places(ways: Vec<RoomLink>) -> Vec<RoomLink> {
+    let far = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>();
+    let mut left = ways;
+    let mut out = Vec::new();
+    while let Some(first) = left.pop() {
+        let mut place = vec![first];
+        let mut i = 0;
+        while i < place.len() {
+            let at = place[i].at;
+            let (near, rest): (Vec<_>, Vec<_>) = left
+                .into_iter()
+                .partition(|w| far(w.at, at) <= PLACE * PLACE);
+            place.extend(near);
+            left = rest;
+            i += 1;
+        }
+        let mean = |f: fn(&RoomLink) -> [f32; 3]| {
+            let n = place.len() as f32;
+            (place.iter().map(f)).fold([0.0; 3], |m, p| {
+                [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n]
+            })
+        };
+        let (mid, land) = (mean(|w| w.at), mean(|w| w.land));
+        let drop = place[0].via == Via::Drop;
+        let mut link = (place.into_iter())
+            .min_by(|a, b| far(a.at, mid).total_cmp(&far(b.at, mid)))
+            .expect("a place holds a crossing");
+        if drop {
+            (link.at, link.land) = (mid, land);
+        }
+        out.push(link);
+    }
+    out
 }
 
 /// Each face's room: the one under its middle, else the nearest a walk

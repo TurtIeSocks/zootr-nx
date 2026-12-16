@@ -10,7 +10,7 @@ export interface LinkMark {
   lines: string[];
   /** The way it's coloured by: its first in {@link ORDER}. */
   via: string;
-  /** ↓ or ↑ for a way to or from another floor, else empty. */
+  /** Its way's icon. */
   glyph: string;
 }
 
@@ -20,12 +20,26 @@ const NEAR = 3;
 /** Which way colours a dot holding several, rarest first. */
 const ORDER = ["door", "crawl", "climb", "jump", "swim", "drop", "walk"];
 
+/** Each way's icon on its dot. */
+const ICON: Record<string, string> = {
+  walk: "👣",
+  door: "🚪",
+  drop: "⬇️",
+  fall: "⬇️",
+  climb: "🪜",
+  crawl: "🐛",
+  jump: "🦘",
+  swim: "🏊",
+  dive: "🤿",
+  hookshot: "🪝",
+  longshot: "🪝",
+};
+
 interface Group {
   key: string;
   at: [number, number][];
   ways: GameLink[];
   title: string;
-  glyph: string;
   /** What each way's line adds: the floor it reaches or comes from. */
   floor: (l: GameLink) => string;
 }
@@ -58,30 +72,30 @@ export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
     group.ways.push(l);
   };
   for (const l of links) {
-    const glyph = l.up ? "↑" : "↓";
     if (l.floor === floor && l.lands === floor) {
       const [a, b] = [Math.min(l.from, l.to), Math.max(l.from, l.to)];
       const title = `Rooms ${a} and ${b}`;
-      add(xy(l.at), l, { key: `${a}-${b}`, title, glyph: "", floor: () => "" });
+      add(xy(l.at), l, { key: `${a}-${b}`, title, floor: () => "" });
     } else if (l.floor === floor) {
       const title = `${l.up ? "Up" : "Down"} to room ${l.to}`;
       const floor = (w: GameLink) => `, to ${w.lands}`;
-      add(xy(l.at), l, { key: `off-${l.to}`, title, glyph, floor });
+      add(xy(l.at), l, { key: `off-${l.to}`, title, floor });
     } else if (l.lands === floor) {
       const title = `${l.up ? "Up" : "Down"} from room ${l.from}`;
       const floor = (w: GameLink) => `, from ${w.floor}`;
-      add(xy(l.land), l, { key: `on-${l.from}`, title, glyph, floor });
+      add(xy(l.land), l, { key: `on-${l.from}`, title, floor });
     }
   }
   return groups.map((g) => {
     const at: [number, number] = [mean(g.at, 0), mean(g.at, 1)];
+    const via = ORDER.find((v) => g.ways.some((w) => w.via === v)) ?? "walk";
     return {
       id: `${floor}@${at[0].toFixed(1)},${at[1].toFixed(1)}`,
       at,
       title: g.title,
       lines: g.ways.map((w) => `${w.from} to ${w.to} by ${w.via}${g.floor(w)}`),
-      via: ORDER.find((v) => g.ways.some((w) => w.via === v)) ?? "walk",
-      glyph: g.glyph,
+      via,
+      glyph: ICON[via] ?? "•",
     };
   });
 }

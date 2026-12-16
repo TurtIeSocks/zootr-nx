@@ -30,7 +30,7 @@ test("both ways through one doorway share a dot, coloured by its rarest way", ()
       title: "Rooms 1 and 2",
       lines: ["1 to 2 by walk", "2 to 1 by walk", "1 to 2 by climb"],
       via: "climb",
-      glyph: "",
+      glyph: "🪜",
     },
   ]);
 });
@@ -46,7 +46,7 @@ test("a pit is a dot on its floor naming the room below, and one below where Lin
   expect(above).toMatchObject({
     title: "Down to room 9",
     lines: ["1 to 9 by drop, to B2"],
-    glyph: "↓",
+    glyph: "⬇️",
   });
   const [below] = linkMarks([pit], "B2");
   expect(below).toMatchObject({

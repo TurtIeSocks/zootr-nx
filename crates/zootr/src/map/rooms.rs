@@ -558,6 +558,22 @@ impl Lookup {
         let rings = (1..=(reach / STEP) as usize).map(|i| i as f32 * STEP);
         self.room(p).or_else(|| rings.into_iter().find_map(ring))
     }
+
+    /// How far `p` stands from `room`'s painted floor on its floor, in m,
+    /// to a quarter metre, within `reach`.
+    pub fn off(&self, p: [f32; 3], room: u32, reach: f32) -> Option<f32> {
+        const STEP: f32 = 0.25;
+        const AROUND: usize = 32;
+        let hit = |r: f32| {
+            (0..AROUND).any(|k| {
+                let a = k as f32 * std::f32::consts::TAU / AROUND as f32;
+                self.room([p[0] + r * a.cos(), p[1], p[2] + r * a.sin()]) == Some(room)
+            })
+        };
+        (0..=(reach / STEP) as usize)
+            .map(|i| i as f32 * STEP)
+            .find(|&r| hit(r))
+    }
 }
 
 /// Every dungeon's rooms as the map draws them: each floor's [`masks`]

@@ -15,8 +15,7 @@ interface GameLinksProps {
 
 /** Each way between two of the game's rooms on the floor shown (derive
  * from rooms spec, step 2), a dot where it crosses coloured by its way,
- * its rooms and ways in its card. A pit, or where Link lands from another
- * floor, carries ↓ or ↑. */
+ * with its way's icon (a pit's ⬇️), its rooms and ways in its card. */
 export function GameLinks({ map, floor, r }: GameLinksProps) {
   const links = useGameLinks(map);
 
@@ -44,7 +43,7 @@ interface LinkDotProps {
 function SizedDot({ r, ...dot }: LinkDotProps) {
   const size = useUi((s) => s.mapRoomSize);
 
-  return <LinkDot {...dot} r={r * size * 0.6} />;
+  return <LinkDot {...dot} r={r * size * 0.8} />;
 }
 
 /** One dot at radius `r`. Its card opens on hover, or at once on a
@@ -72,23 +71,20 @@ function LinkDot({ mark, map, r }: LinkDotProps) {
         cx={mark.at[0]}
         cy={mark.at[1]}
         r={r}
-        fill={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
-        stroke="var(--color-surface)"
-        strokeWidth={r * 0.25}
+        fill="var(--color-surface)"
+        fillOpacity={0.9}
+        stroke={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+        strokeWidth={r * 0.3}
       />
-      {mark.glyph && (
-        <text
-          x={mark.at[0]}
-          y={mark.at[1]}
-          fontSize={r * 1.4}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fill="var(--color-surface)"
-          className="font-bold"
-        >
-          {mark.glyph}
-        </text>
-      )}
+      <text
+        x={mark.at[0]}
+        y={mark.at[1]}
+        fontSize={r * 1.1}
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        {mark.glyph}
+      </text>
     </g>
   );
 }

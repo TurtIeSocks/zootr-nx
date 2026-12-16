@@ -28,15 +28,24 @@ fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let Some(found) = links(romfs, game, map)? else {
         return Ok(());
     };
+    let rooms = zootr::map::rooms::Lookup::of(romfs, game, map)?;
+    // How far a link's ends stand off its rooms' painted floor.
+    let off = |p, room| {
+        let d = rooms.as_ref().and_then(|r| r.off(p, room, 20.0));
+        d.map_or("far".to_string(), |d| format!("{d:.1}"))
+    };
     for l in &found.links {
         let by = l.by.map_or(String::new(), |h| format!(" by {h}"));
         let (from, to, via) = (l.from, l.to, l.via.word());
-        println!("link {from:>2} -> {to:>2} {via:<5} at {}{by}", xyz(l.at));
+        let (a, b) = (off(l.at, from), off(l.land, to));
+        println!(
+            "link {from:>2} -> {to:>2} {via:<5} at {} off {a}/{b}{by}",
+            xyz(l.at)
+        );
     }
     for (room, to) in &found.exits {
         println!("exit {room:>2} -> {to}");
     }
-    let rooms = zootr::map::rooms::Lookup::of(romfs, game, map)?;
     let room = |p| rooms.as_ref()?.near(p, crate::map::room_links::WIDEN);
     let settled = settled(&crate::rules::Book::load()?, map, room);
     let score = score(&found.links, &settled);

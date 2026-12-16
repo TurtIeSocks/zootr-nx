@@ -94,7 +94,7 @@ test("the layer draws each room of the floor, named, while its box is on", async
   expect(outline?.getAttribute("d")).toBe("M0 0L0 10L10 10L10 0Z");
 });
 
-test("the layer draws a dot where each link crosses, a pit's carrying ↓", async () => {
+test("the layer draws a dot where each link crosses, a pit's carrying ⬇️", async () => {
   useUi.setState({ mapGameRooms: true });
   render(
     <svg role="img" aria-label="map">
@@ -106,6 +106,6 @@ test("the layer draws a dot where each link crosses, a pit's carrying ↓", asyn
   ).toBeTruthy();
   const pit = screen.getByRole("button", { name: "Down to room 9" });
   expect(pit.getAttribute("data-via")).toBe("drop");
-  expect(pit.textContent).toBe("↓");
+  expect(pit.textContent).toBe("⬇️");
   expect(screen.getByRole("button", { name: "Up from room 9" })).toBeTruthy();
 });

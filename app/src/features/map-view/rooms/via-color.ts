@@ -6,6 +6,7 @@ export const VIA_COLOR: Record<string, string> = {
   drop: "hsl(210 70% 50%)",
   fall: "hsl(210 70% 50%)",
   climb: "hsl(140 55% 38%)",
+  crawl: "hsl(45 80% 42%)",
   jump: "hsl(30 85% 50%)",
   swim: "hsl(185 70% 40%)",
   dive: "hsl(185 70% 40%)",
