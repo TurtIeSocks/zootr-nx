@@ -23,10 +23,11 @@
 //! top of a group loads: the Deku Tree's regrowing shrubs in Gohma's room
 //! against Bottom of the Well's (Mac, 2026-11-22).
 //!
-//! Goron City's Deku Stick pot and the Gerudo Fortress's fourth cell pot
-//! ([`crate::picked::NO_TWIN`]) are left out too: their copies' nodes hung
-//! their maps' loads though they're top level (issue #458). Why they differ
-//! from Bottom of the Well's is still open.
+//! Goron City's Deku Stick pot, the Gerudo Fortress's fourth cell pot and
+//! the pot by Bottom of the Well's camera walls ([`crate::picked::NO_TWIN`])
+//! are left out too: their copies' nodes hung their maps' loads though
+//! they're top level (issue #458). Why they differ from the well's shrubs
+//! is still open.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 

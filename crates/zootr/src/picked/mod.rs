@@ -82,10 +82,19 @@ fn taken(lies: bool, item: &str) -> bool {
 /// Goron City's Deku Stick pot, made by the city's logic module.
 pub const GORON_STICK_POT: u64 = 16954699510563627060;
 
+/// Bottom of the Well's pot by its camera walls, which the walls' logic
+/// module names.
+pub const WELL_WALL_POT: u64 = 6677233868797591943;
+
 /// Holders whose twin hangs their map's load (issue #458): the pot in the
 /// Gerudo Fortress's fourth cell, which the cell's logic module watches,
-/// hung the fortress's load from the Haunted Wasteland. By hash, in order.
-pub const NO_TWIN: [u64; 2] = [crate::carpenters::CELLS[3].pot, GORON_STICK_POT];
+/// hung the fortress's load from the Haunted Wasteland. The well's wall pot
+/// hung a save's load in the basement. By hash, in order.
+pub const NO_TWIN: [u64; 3] = [
+    WELL_WALL_POT,
+    crate::carpenters::CELLS[3].pot,
+    GORON_STICK_POT,
+];
 
 /// The kinds whose holders stand until picked.
 const KINDS: [&Kind; 8] = [
@@ -606,6 +615,14 @@ mod tests {
     #[test]
     fn the_fortress_cell_pot_stands_alone() {
         stands_alone(crate::carpenters::CELLS[3].pot);
+    }
+
+    /// The pot by Bottom of the Well's camera walls stands until picked
+    /// with no twin beside it: a twin, named in the walls' module, hung the
+    /// well's load near the basement's boulders (a black screen).
+    #[test]
+    fn the_wells_camera_wall_pot_stands_alone() {
+        stands_alone(WELL_WALL_POT);
     }
 
     /// The pot `hash` stands until picked, gated on its own take, with no
