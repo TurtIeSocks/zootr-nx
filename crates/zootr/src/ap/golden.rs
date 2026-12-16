@@ -15,21 +15,24 @@ use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
 use crate::rng::Rng;
-use crate::settings::{Settings, schema};
+use crate::settings::{SettingDef, Settings, schema};
 
 /// Shares of the pool each case holds, from none to all of it: the goal
 /// only shows once enough is in hand.
 const SHARES: [usize; 5] = [0, 1, 2, 3, 4];
 const OF: usize = 4;
 
-/// Every AP option's value in `settings`, its default if unset: a set's
+/// Every AP option's value in `settings`, by `default` if unset: a set's
 /// as the children it holds on.
-fn exposed(settings: &Settings) -> Result<serde_json::Map<String, Value>> {
+fn exposed(
+    settings: &Settings,
+    default: fn(&SettingDef) -> Value,
+) -> Result<serde_json::Map<String, Value>> {
     let defs = schema();
     let value = |id: &str| -> Result<Value> {
         let def = defs.iter().find(|d| d.id == id);
-        let default = (def.with_context(|| format!("no setting {id}"))?.kind).default_value();
-        Ok(settings.get(id).cloned().unwrap_or(default))
+        let def = def.with_context(|| format!("no setting {id}"))?;
+        Ok(settings.get(id).cloned().unwrap_or_else(|| default(def)))
     };
     let mut out = serde_json::Map::new();
     for id in OPTIONS {
@@ -47,10 +50,11 @@ fn exposed(settings: &Settings) -> Result<serde_json::Map<String, Value>> {
     Ok(out)
 }
 
-/// Each AP option in `settings` off its default.
+/// Each AP option in `settings` off its default in the world, which reads
+/// one left out as that.
 fn changed(settings: &Settings) -> Result<serde_json::Map<String, Value>> {
-    let defaults = exposed(&Settings::new())?;
-    let mut out = exposed(settings)?;
+    let defaults = exposed(&Settings::new(), super::default_of)?;
+    let mut out = exposed(settings, |d| d.kind.default_value())?;
     out.retain(|id, v| defaults.get(id) != Some(v));
     Ok(out)
 }

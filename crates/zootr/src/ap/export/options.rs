@@ -2,15 +2,10 @@
 
 use serde_json::{Value, json};
 
-use super::super::{JOINT, OPTIONS, SETS, SPLIT, described, offered, option_name, rolls};
-use crate::settings::favorites::COMFORTS;
+use super::super::{
+    JOINT, OPTIONS, SETS, SPLIT, default_of, described, offered, option_name, rolls,
+};
 use crate::settings::{Kind, SettingDef, schema};
-
-/// A toggle's default in the world: the schema's, vanilla, but the comfort
-/// toggles on, as both favorites have them.
-fn toggled(def: &SettingDef, default: bool) -> bool {
-    default || COMFORTS.contains(&def.id.as_str())
-}
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -20,9 +15,9 @@ pub(super) fn options() -> Value {
         .filter_map(|id| defs.iter().find(|d| d.id == *id));
     let rows = rows.map(|d| {
         let mut row = match &d.kind {
-            Kind::Toggle { default } => json!({
+            Kind::Toggle { .. } => json!({
                 "id": d.id, "label": d.label, "description": d.description,
-                "kind": "toggle", "default": toggled(d, *default),
+                "kind": "toggle", "default": default_of(d),
             }),
             Kind::Choice { default, .. } => json!({
                 "id": d.id, "label": d.label, "description": described(&d.id, d.description),
@@ -88,6 +83,7 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::favorites::COMFORTS;
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
     #[test]

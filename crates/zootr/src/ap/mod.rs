@@ -335,6 +335,15 @@ pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
     })
 }
 
+/// `def`'s default in the world: the schema's, which is vanilla, but a
+/// comfort toggle on, as both favorites have it.
+fn default_of(def: &SettingDef) -> serde_json::Value {
+    if crate::settings::favorites::COMFORTS.contains(&def.id.as_str()) {
+        return true.into();
+    }
+    def.kind.default_value()
+}
+
 /// Whether every Archipelago seed holds toggle `def` on: the world's base
 /// pins it on, or leaves it at a default of on.
 fn on_in_ap(def: &SettingDef) -> bool {
