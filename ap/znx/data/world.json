@@ -51505,7 +51505,9 @@
     },
     {
       "from": "deku-tree-room-02-adult",
-      "rule": true,
+      "rule": {
+        "ref": 248
+      },
       "to": "deku-tree-room-01-adult"
     },
     {
@@ -51520,7 +51522,9 @@
     },
     {
       "from": "deku-tree-room-02-child",
-      "rule": true,
+      "rule": {
+        "ref": 240
+      },
       "to": "deku-tree-room-01-child"
     },
     {
