@@ -12,7 +12,7 @@ use anyhow::Result;
 use ounce_formats::{Romfs, Texture};
 use serde::{Deserialize, Serialize};
 
-use super::art::{Area, Floor};
+use super::art::{Area, DungeonFloors, Floor};
 
 /// What a mask texel holds where no room is.
 const NONE: u8 = u8::MAX;
@@ -45,6 +45,12 @@ pub struct GameRoom {
     /// Where its label goes: its texel farthest from its edge.
     pub label: [f32; 2],
 }
+
+/// One step along a room's edge, texel corner to corner.
+type Edge = ([u32; 2], [u32; 2]);
+
+/// Each dungeon's floors' masks, by its picture name, then floor label.
+pub type Masks = BTreeMap<String, BTreeMap<String, Mask>>;
 
 /// Each dungeon's floors' rooms, by its picture name, then floor label.
 pub type Rooms = BTreeMap<String, BTreeMap<String, Vec<GameRoom>>>;
@@ -175,7 +181,7 @@ impl Mask {
 
     /// Each room's edges between its texels and the rest, texel corners
     /// from one to the next, its texels on their left.
-    fn edges(&self) -> BTreeMap<u8, Vec<([u32; 2], [u32; 2])>> {
+    fn edges(&self) -> BTreeMap<u8, Vec<Edge>> {
         let mut out: BTreeMap<u8, Vec<_>> = BTreeMap::new();
         let other = |x: i64, y: i64, room: u8| {
             x < 0
@@ -216,11 +222,11 @@ impl Mask {
             let (x, y) = (i % w, i / w);
             x == 0 || y == 0 || x + 1 == w || y + 1 == h
         };
-        for i in 0..w * h {
+        for (i, far) in far.iter_mut().enumerate() {
             if self.cells[i] == NONE || edge(i) {
-                far[i] = 0;
+                *far = 0;
             } else if self.beside(i).any(|n| self.cells[n] != self.cells[i]) {
-                far[i] = 1;
+                *far = 1;
             }
         }
         for i in 0..w * h {
@@ -253,7 +259,7 @@ impl Mask {
 }
 
 /// `edges` joined end to start into closed rings.
-fn rings(edges: Vec<([u32; 2], [u32; 2])>) -> Vec<Vec<[f32; 2]>> {
+fn rings(edges: Vec<Edge>) -> Vec<Vec<[f32; 2]>> {
     let mut from: HashMap<[u32; 2], Vec<[u32; 2]>> = HashMap::new();
     for (a, b) in edges {
         from.entry(a).or_default().push(b);
@@ -384,11 +390,7 @@ fn pair(dungeon: &str, floor: &Floor) -> ([String; 2], Option<String>) {
 /// Each dungeon's floors' masks, by its picture name, then floor label,
 /// read in one walk of the dump. A floor without a mask or a silhouette
 /// has none.
-pub fn masks(
-    romfs: &Romfs,
-    game: &Path,
-    floors: &BTreeMap<String, Vec<Floor>>,
-) -> Result<BTreeMap<String, BTreeMap<String, Mask>>> {
+pub fn masks(romfs: &Romfs, game: &Path, floors: &DungeonFloors) -> Result<Masks> {
     // Each wanted picture's floor: a mask or a silhouette.
     let mut wanted: HashMap<String, (&str, &str, bool)> = HashMap::new();
     for (dungeon, floors) in floors {
@@ -403,7 +405,7 @@ pub fn masks(
     }
     type Halves = (Option<Texture>, Option<Texture>);
     let mut halves: HashMap<(&str, &str), Halves> = HashMap::new();
-    let mut out: BTreeMap<String, BTreeMap<String, Mask>> = BTreeMap::new();
+    let mut out = Masks::new();
     let keep = |p: &str| p.contains(DUNGEON) && wanted.contains_key(picture_name(p));
     crate::game::each_where(game, keep, |path, data| {
         let name = picture_name(&path);
@@ -430,7 +432,7 @@ pub fn masks(
 
 /// Every dungeon area with its drawn floors (every variant), from the dump's
 /// own picture names: what the map draws, with no bake.
-pub fn drawn(romfs: &Romfs, game: &Path) -> Result<(Vec<Area>, BTreeMap<String, Vec<Floor>>)> {
+pub fn drawn(romfs: &Romfs, game: &Path) -> Result<(Vec<Area>, DungeonFloors)> {
     let names = dungeon_pictures(game)?;
     let mut areas = super::art::areas(romfs, game)?;
     let floors = super::art::drawn_floors(&mut areas, &names);
@@ -495,12 +497,7 @@ pub fn landings(
 
 /// Every dungeon's rooms as the map draws them: each floor's [`masks`]
 /// traced over its dungeon's frame, each room named from logic's.
-pub fn rooms(
-    romfs: &Romfs,
-    game: &Path,
-    areas: &[Area],
-    floors: &BTreeMap<String, Vec<Floor>>,
-) -> Result<Rooms> {
+pub fn rooms(romfs: &Romfs, game: &Path, areas: &[Area], floors: &DungeonFloors) -> Result<Rooms> {
     let names = names()?;
     let mut out = Rooms::new();
     for (dungeon, masks) in masks(romfs, game, floors)? {
@@ -585,7 +582,7 @@ mod tests {
     use crate::known::map;
 
     /// Each dungeon's masks, by its map.
-    fn every_mask() -> Option<(Vec<Area>, BTreeMap<String, BTreeMap<String, Mask>>)> {
+    fn every_mask() -> Option<(Vec<Area>, Masks)> {
         let romfs = crate::game::dev_dump()?;
         let game = Path::new(crate::game::DEV_DUMP);
         let (areas, floors) = drawn(&romfs, game).unwrap();

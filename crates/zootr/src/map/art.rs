@@ -246,7 +246,6 @@ pub struct Floor {
     pub layers: Vec<String>,
     /// Each way the game can draw it, by water level and state, the first
     /// first: one, for a floor the game always draws alike.
-    #[serde(default)]
     pub variants: Vec<Variant>,
 }
 
@@ -264,7 +263,7 @@ pub struct Variant {
 /// The floors with pictures among `names` of each area showing one picture
 /// for both ages, by that picture, marking each area that has any a
 /// dungeon.
-pub fn drawn_floors(areas: &mut [Area], names: &[String]) -> BTreeMap<String, Vec<Floor>> {
+pub fn drawn_floors(areas: &mut [Area], names: &[String]) -> DungeonFloors {
     let mut out = BTreeMap::new();
     for a in areas.iter_mut().filter(|a| a.pictures[0] == a.pictures[1]) {
         let drawn = floors(&a.pictures[0], names.iter().map(String::as_str));
@@ -281,8 +280,7 @@ pub fn drawn_floors(areas: &mut [Area], names: &[String]) -> BTreeMap<String, Ve
 /// takes each kind's picture naming its own axes, else one naming fewer
 /// (a floor's one `_Back` under all its states), else the kind's first.
 pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Vec<Floor> {
-    type Axes = (Option<u32>, Option<u32>);
-    let mut by_floor: BTreeMap<i32, BTreeMap<usize, Vec<(Axes, &str)>>> = BTreeMap::new();
+    let mut by_floor: BTreeMap<i32, ByKind> = BTreeMap::new();
     let prefix = format!("{dungeon}_");
     for name in names {
         let Some(rest) = name.strip_prefix(&prefix) else {
@@ -340,6 +338,15 @@ pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Ve
         })
         .collect()
 }
+
+/// A picture's water level and state, each `None` when it names none.
+type Axes = (Option<u32>, Option<u32>);
+
+/// A floor's pictures by kind, each with its axes.
+type ByKind<'a> = BTreeMap<usize, Vec<(Axes, &'a str)>>;
+
+/// Each dungeon's drawn floors, by its picture name.
+pub type DungeonFloors = BTreeMap<String, Vec<Floor>>;
 
 /// What marks a floor plan picture, beside the game's `_Main` and `_Back`.
 pub const PLAN: &str = "_Plan";
