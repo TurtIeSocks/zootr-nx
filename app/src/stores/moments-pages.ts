@@ -51,6 +51,14 @@ export type PagesMoments = {
   itemsEditor?: Partial<Record<ItemsPlace, { error?: string }>>;
   /** The map view's, by where it is drawn. */
   mapView?: Partial<Record<MapPlace, MapViewMoments>>;
+  /** The way each dungeon floor is drawn, as its pickers chose (map
+   * states, derive from rooms spec): the Water Temple's level by seed and
+   * dungeon, so it holds across floors, and the state by seed, dungeon and
+   * floor. A new seed starts from the first. */
+  mapVariants?: {
+    water?: Record<string, number>;
+    state?: Record<string, number>;
+  };
   /** The Summed up step of a check's card. */
   summedUp?: {
     /** Every set shows, not the cheapest few. */

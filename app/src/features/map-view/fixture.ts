@@ -1,4 +1,11 @@
-import type { Area, MapState, Pin, StonePin } from "@/bindings";
+import type { Area, Floor, MapState, Pin, StonePin } from "@/bindings";
+
+/** A floor for tests, drawn one way. */
+export const floor = (label: string, layers: string[]): Floor => ({
+  label,
+  layers,
+  variants: [{ water: null, state: null, layers }],
+});
 
 /** An area for tests: a child-only field 100 m by 72 m from the origin. */
 export const field = (patch: Partial<Area> = {}): Area => ({
@@ -52,7 +59,7 @@ export const roomed = (): MapState =>
     areas: [field(), room(), keep()],
     floors: {
       ...state().floors,
-      Room_FakeField_Child_c: [{ label: "1F", layers: ["Room_1F"] }],
+      Room_FakeField_Child_c: [floor("1F", ["Room_1F"])],
     },
     pins: [
       pin("1", "FakeField_Child", 10, 10),
@@ -92,8 +99,8 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
   areas: [field(), keep()],
   floors: {
     FakeKeep: [
-      { label: "B1", layers: ["FakeKeep_B1_Main"] },
-      { label: "1F", layers: ["FakeKeep_1F_Main"] },
+      floor("B1", ["FakeKeep_B1_Main"]),
+      floor("1F", ["FakeKeep_1F_Main"]),
     ],
   },
   doors: [],

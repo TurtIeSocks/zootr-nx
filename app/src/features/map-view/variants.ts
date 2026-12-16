@@ -1,0 +1,44 @@
+import type { Floor, MapState, Variant } from "@/bindings";
+import { areaOf, isDungeon, type Level } from "@/lib/map/levels";
+
+/** The dungeon floor `level` shows, with its dungeon's picture name. */
+export function floorOf(
+  state: MapState,
+  level: Level,
+): { dungeon: string; floor: Floor } | null {
+  const area = areaOf(state, level);
+  if (!area || !isDungeon(area)) return null;
+  const dungeon = area.pictures[0];
+  const floor = state.floors[dungeon]?.find((f) => f.label === level.floor);
+  return floor ? { dungeon, floor } : null;
+}
+
+/** Where `dungeon`'s chosen water level is kept: by seed, so a new seed
+ * starts from the first. */
+export const waterKey = (state: MapState, dungeon: string) =>
+  `${state.id ?? "none"}:${dungeon}`;
+
+/** Where a floor's chosen state is kept. */
+export const stateKey = (state: MapState, dungeon: string, floor: string) =>
+  `${waterKey(state, dungeon)}:${floor}`;
+
+/** The variant at water level `water` and state `chosen`, each the first
+ * variant's when none is chosen: else the first at that level, else the
+ * first. */
+export function pickVariant(
+  variants: Variant[],
+  water: number | undefined,
+  chosen: number | undefined,
+): Variant | undefined {
+  const first = variants[0];
+  if (!first) return undefined;
+  const level = water ?? first.water;
+  const at = variants.filter((v) => v.water === level);
+  const state = chosen ?? at[0]?.state ?? first.state;
+  return at.find((v) => v.state === state) ?? at[0] ?? first;
+}
+
+/** One axis's values among `variants`, in their order. */
+export const axisOf = (variants: Variant[], axis: "water" | "state") => [
+  ...new Set(variants.flatMap((v) => (v[axis] === null ? [] : [v[axis]]))),
+];
