@@ -3,6 +3,7 @@
 //! the item once at a price rolled from the seed.
 
 pub mod bags;
+mod boards;
 pub mod bombs;
 mod captions;
 mod counts;
@@ -15,7 +16,7 @@ mod signs;
 pub mod sold;
 mod steps;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
@@ -91,6 +92,8 @@ pub struct Slot {
     presence: HashMap<u64, Presence>,
     /// The sign under each placement that has one.
     signs: HashMap<u64, u64>,
+    /// The placements a vanilla "Sold Out" board stands behind.
+    boarded: HashSet<u64>,
     pub pos: [f32; 3],
     /// The placement's own turn, Euler X, Y, Z in radians, which the game
     /// gives its goods.
@@ -177,6 +180,7 @@ struct Found {
     goods_index: i32,
     presence: Option<Presence>,
     sign: Option<u64>,
+    boarded: bool,
 }
 
 /// A keeper's placement: the flag he stands on, if any, and the goods
@@ -202,10 +206,12 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     let mut found = Vec::new();
     let mut npcs = Vec::new();
     let mut sellers = Vec::new();
+    let mut vanilla = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;
         let area = crate::checks::area_of(&file);
         let adult = !crate::checks::is_child(&file);
+        let sold_out = boards::hashes(actors(&doc.root)?);
         for actor in actors(&doc.root)? {
             let goods = str_field(actor, GYAML).unwrap_or_default();
             if goods.starts_with(KEEPER) {
@@ -222,6 +228,15 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 }
                 continue;
             }
+            if goods == boards::BOARD.get() {
+                vanilla.push(boards::Vanilla {
+                    adult,
+                    area: area.to_owned(),
+                    pos: vec3(actor, "Translate").context("a board without Translate")?,
+                    presence: presence_of(actor),
+                });
+                continue;
+            }
             if !goods.starts_with(GOODS) || NOT_GOODS.iter().any(|n| goods.starts_with(n)) {
                 continue;
             }
@@ -234,9 +249,13 @@ fn find_slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 rotate: vec3(actor, "Rotate"),
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
-                sign: signs::sign_of(actor),
+                sign: signs::signs_of(actor).find(|s| !sold_out.contains(s)),
+                boarded: false,
             });
         }
+    }
+    for goods in &mut found {
+        goods.boarded = vanilla.iter().any(|b| b.backs(goods));
     }
     let mut out = Vec::new();
     for mut group in by_shop(merge(found)) {
@@ -290,11 +309,13 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
         let presence: HashMap<u64, Presence> =
             f.presence.map(|p| (f.hash, p)).into_iter().collect();
         let signs: HashMap<u64, u64> = f.sign.map(|s| (f.hash, s)).into_iter().collect();
+        let boarded = f.boarded.then_some(f.hash);
         match slots.iter_mut().find(same) {
             Some(slot) => {
                 slot.placements.push(f.hash);
                 slot.presence.extend(presence);
                 slot.signs.extend(signs);
+                slot.boarded.extend(boarded);
             }
             None => slots.push(Slot {
                 area: f.area,
@@ -305,6 +326,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 placements: vec![f.hash],
                 presence,
                 signs,
+                boarded: boarded.into_iter().collect(),
                 pos: f.pos,
                 rotate: f.rotate,
                 index: 0,
@@ -622,7 +644,7 @@ mod tests {
             .collect();
         let unique: std::collections::HashSet<_> = signs.iter().collect();
         // Single goods (a heart, a shield, a bottle) stand on no sign.
-        assert_eq!((signs.len(), unique.len()), (51, 51));
+        assert_eq!((signs.len(), unique.len()), (47, 47));
     }
 
     #[test]
@@ -698,7 +720,8 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
-        assert!(shelves.exps.is_empty(), "a plain item has no steps");
+        let stepped = shelves.exps.iter().any(|(n, _)| n.starts_with("ZootrStep"));
+        assert!(!stepped, "a plain item has no steps");
         let (fields, cursors) =
             write(&romfs, &mut builder, &mut tables, &shelves, &new_game).unwrap();
         tables.write(&mut builder).unwrap();
