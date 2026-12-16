@@ -280,7 +280,9 @@ impl SettingsVersion {
     /// What every seed did became settings, off by default:
     /// [`super::favorites::COMFORTS`].
     pub const COMFORTS: Self = Self(8);
-    pub const CURRENT: Self = Self::COMFORTS;
+    /// So did Return to Start, the last of them.
+    pub const RETURN: Self = Self(9);
+    pub const CURRENT: Self = Self::RETURN;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -382,6 +384,9 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     // Merchants opened Granny's shop from the start.
     if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
         settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
+    }
+    if from < SettingsVersion::RETURN {
+        (settings.entry(super::RETURN_TO_START.into())).or_insert(true.into());
     }
     if from < SettingsVersion::COMFORTS {
         for id in super::favorites::COMFORTS {

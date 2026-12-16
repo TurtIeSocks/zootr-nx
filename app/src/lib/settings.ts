@@ -183,8 +183,33 @@ export function setToggles(
   );
 }
 
+/** `settings` with every option a choice's pick forces written in. */
+const withPicks = (settings: Settings, schema: SettingDef[]) =>
+  patched(
+    settings,
+    Object.fromEntries(
+      schema
+        .flatMap((d) => chosen(d, settings)?.forces ?? [])
+        .map((word) => {
+          const [id, option] = word.split("=");
+          return [id, option ?? true];
+        }),
+    ),
+  );
+
+/** Whether `settings` make a randomizer rather than a Vanilla+ game: one
+ * that does so is off its default and doing something. The seed decides by
+ * the same rule (`settings::randomized`). */
+export function randomized(settings: Settings, schema: SettingDef[]): boolean {
+  const picked = withPicks(settings, schema);
+  return schema.some(
+    (d) => d.randomizes && isChanged(d, picked) && !unmet(d, picked, schema),
+  );
+}
+
 /** The setting forcing `def` on, if one is: its parent while that's on,
- * or a choice whose pick forces it, or forces one of its options. */
+ * or a choice whose pick forces it, or forces one of its options. One
+ * that's always on in a randomizer forces itself there. */
 export function forcer(
   def: SettingDef,
   settings: Settings,
@@ -194,7 +219,9 @@ export function forcer(
   if (parent !== undefined && isOn(parent, settings, schema)) return parent;
   const forces = (word: string) =>
     word === def.id || word.startsWith(`${def.id}=`);
-  return schema.find((d) => chosen(d, settings)?.forces.some(forces));
+  const chooser = schema.find((d) => chosen(d, settings)?.forces.some(forces));
+  if (chooser) return chooser;
+  return def.always && randomized(settings, schema) ? def : undefined;
 }
 
 /** The settings a pick of `def` can force, whatever it's picked now: each
@@ -269,7 +296,7 @@ export function tucked(
   });
 }
 
-/** Whether a setting is forced on, by its parent or a choice's pick. */
+/** Whether a setting is forced on: see {@link forcer}. */
 export const forcedOn = (
   def: SettingDef,
   settings: Settings,

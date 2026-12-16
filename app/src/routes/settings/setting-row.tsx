@@ -90,11 +90,16 @@ function SettingRowFrame({ def }: SettingRowProps) {
 }
 
 /** "On because of Parent", or "Pick because of Parent" for a choice, under
- * a locked setting. Subscribes to the pick its parent forces. */
+ * a locked setting. One that locks itself is on in every randomizer.
+ * Subscribes to the pick its parent forces. */
 function PickedLock({ def, parent }: PickedLockProps) {
   const pick = useDraft((s) =>
     pickWord(def, forcedPick(def, s.config.settings, s.schema)),
   );
+
+  if (parent.id === def.id) {
+    return <Hint icon={Link2}>On in every randomizer</Hint>;
+  }
 
   return <LockedBy parent={parent} pick={pick} />;
 }

@@ -32,6 +32,7 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             new_game.on.contains(crate::settings::ONE_TAP_SONGS),
             zootr_hook::ONE_TAP_SONGS,
         ),
+        (new_game.returns(), zootr_hook::WARP),
         (
             new_game.on.contains(crate::settings::FULL_WALLETS),
             zootr_hook::FULL_WALLETS,
@@ -112,6 +113,11 @@ mod tests {
         assert_eq!(
             with(crate::settings::RANDOMIZER_TAB),
             plain | zootr_hook::RANDOMIZER_TAB
+        );
+        assert_eq!(plain & zootr_hook::WARP, 0);
+        assert_eq!(
+            with(crate::settings::RETURN_TO_START),
+            plain | zootr_hook::WARP
         );
         let wallets = crate::settings::FULL_WALLETS;
         assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);

@@ -377,7 +377,6 @@ pub const OBJ_T_BOX_A_03_NO_BAKE: &Name = &n!(0xeb267fe452ad88ed);
 pub const OBJ_T_BOX_A_04: &Name = &n!(0x352f543f8a38f60f);
 pub const OBJ_T_BOX_A_06: &Name = &n!(0x352f563f8a38f975);
 pub const OBJ_T_BOX_A_06_NO_BAKE: &Name = &n!(0xc9d53f70a0c8ffd8);
-pub const OBJ_WARP_POINT_A_01: &Name = &n!(0xcefe1ab1fc69b691);
 pub const OBJ_WELL_GLASS_TRUTH_A_01: &Name = &n!(0x967122327c70a761);
 pub const OCARINA_POINT_MINI_GAME_FROG_TENORS: &Name = &n!(0x9bb91d56e6065334);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);

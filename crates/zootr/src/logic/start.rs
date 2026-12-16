@@ -58,6 +58,9 @@ impl Build<'_> {
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
         let (mut edges, mut returns) = (Vec::new(), Vec::new());
+        if !self.ctx.on.contains(crate::settings::RETURN_TO_START) {
+            return Ok((edges, returns));
+        }
         for start in crate::return_start::starts(&self.ctx.spawns) {
             let Some(to) = start.to else { continue };
             match start.from {
@@ -153,6 +156,7 @@ mod tests {
     use crate::logic::start_of;
     use crate::logic::tests::world;
     use crate::rules::Have;
+    use crate::settings::RETURN_TO_START;
 
     /// Whether `place` stands in `map`: the map itself, or one of its rooms.
     fn in_map(place: &str, map: &str) -> bool {
@@ -164,7 +168,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[]);
+        let world = world(&romfs, &[RETURN_TO_START]);
         let refused = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIELD];
         for (i, (node, era)) in world.places.iter().enumerate() {
             if refused.iter().any(|m| in_map(node, m)) {
@@ -175,6 +179,15 @@ mod tests {
             let seen = world.seen_in(&[i], &|_| true, &Have::default());
             assert!(seen[at], "{node} {era} never gets back to {start:?}");
         }
+    }
+
+    #[test]
+    fn without_the_warp_no_place_goes_back_by_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        assert!(world(&romfs, &[]).starts.returns.is_empty());
+        assert_eq!(world(&romfs, &[RETURN_TO_START]).starts.returns.len(), 2);
     }
 
     /// Every start a spawn can roll lands in a place of its own map, at its
@@ -233,7 +246,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let world = world(&romfs, &[]);
+        let world = world(&romfs, &[RETURN_TO_START]);
         for d in &DUNGEONS {
             let ours = |p: usize| in_map(&world.places[p].0, d.node);
             for (i, (node, era)) in world.places.iter().enumerate() {

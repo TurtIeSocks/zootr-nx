@@ -66,18 +66,6 @@ pub(crate) fn met_zelda() -> Vec<String> {
     ]
 }
 
-/// Rooms a new game starts solved when `moved` (the item that solves them
-/// may be elsewhere), since Link couldn't leave them otherwise: this game
-/// loads a save in place, not at the dungeon's door.
-pub(crate) fn softlocks(moved: bool) -> Vec<String> {
-    if !moved {
-        return Vec::new();
-    }
-    // The Deku Tree's slingshot room: the plank back over its gap drops
-    // only to the eye switch, which takes a slingshot or bow.
-    all([flag::INSIDE_THE_DEKU_TREE_ROOM_C_CLEARED], "true")
-}
-
 /// Navi's guide flag when `early`, Link maybe never seeing the Deku Tree
 /// that shows it: the D-pad HUD and calling Navi wait on it.
 pub(crate) fn navi(early: bool) -> Vec<String> {

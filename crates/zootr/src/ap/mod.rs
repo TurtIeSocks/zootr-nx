@@ -302,6 +302,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (
+        crate::settings::RETURN_TO_START,
+        Never("Every randomizer has it, as a way out wherever Link gets stuck"),
+    ),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
     (
         "start-inventory",
@@ -345,9 +349,11 @@ fn default_of(def: &SettingDef) -> serde_json::Value {
 }
 
 /// Whether every Archipelago seed holds toggle `def` on: the world's base
-/// pins it on, or leaves it at a default of on.
+/// pins it on, leaves it at a default of on, or is a randomizer, which
+/// always has it.
 fn on_in_ap(def: &SettingDef) -> bool {
     match seed::pinned().get(&def.id) {
+        _ if def.always => true,
         Some(value) => value == &serde_json::Value::Bool(true),
         None => matches!(def.kind, Kind::Toggle { default: true }),
     }

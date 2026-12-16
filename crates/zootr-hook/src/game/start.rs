@@ -4,14 +4,15 @@
 //! for [`RETURN_EVENT`] to the start the patch's fixed starts name for his
 //! map, else the table's for his age.
 
-use super::dev::{Arg, CHILD, get_bool, map_change, request_event, single};
+use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
 use super::refill::entry;
 use super::songbook::now;
 use super::{func, shared};
+use crate::start_card::{EVENT, SHOWN};
 use crate::starts::{find, fixed};
 use crate::switches::{STRING64, STRING64_SIZE};
 use crate::ui::start::ASK;
-use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP_GUIDE};
+use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP, WARP_GUIDE};
 
 /// The pause overlay's state, which says which page its guide is for, and
 /// the System page's.
@@ -46,7 +47,9 @@ unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
             *((overlay + OVERLAY_STATE) as *const u32),
             super::znx::shown(overlay),
         ) {
-            (SYSTEM, _) => &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..],
+            (SYSTEM, _) if table.flags & WARP != 0 => {
+                &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..]
+            }
             (_, true) => return super::znx::guides(main, &o, overlay),
             _ => return,
         };
@@ -59,13 +62,18 @@ unsafe extern "C" fn guides_set(_: usize, overlay: usize) {
     })
 }
 
-/// The System page is up this frame.
+/// The System page is up this frame. A seed without the warp says
+/// nothing, so Y there stays the game's.
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
 unsafe extern "C" fn system_update(_page: usize) {
-    super::hooked(|main, _| shared(main).ui.with(|s| s.system_ms = now()));
+    super::hooked(|main, table| {
+        if table.flags & WARP != 0 {
+            shared(main).ui.with(|s| s.system_ms = now());
+        }
+    });
 }
 
 /// On Link's update: once Y has shut the menu, ask for the warp. A busy
@@ -82,6 +90,36 @@ pub(super) unsafe fn serve(main: usize, table: &Table, actor: usize) {
     let outcome = unsafe { ask(main, table, actor) };
     if !matches!(outcome, Some(Outcome::Event | Outcome::Loading)) {
         ui.with(|s| s.start.done());
+    }
+}
+
+/// On Link's update: once he's first been free to move for a while, show
+/// the card that tells a new file about the warp. A busy game is asked
+/// again next update.
+///
+/// # Safety
+/// `actor` is Link.
+pub(super) unsafe fn card(main: usize, table: &Table, actor: usize) {
+    if table.flags & WARP == 0 {
+        return;
+    }
+    let o = table.offsets;
+    unsafe {
+        let Some(gd) = single(main, o.gamedata) else {
+            return;
+        };
+        if get_bool(main, o, gd, SHOWN.1) != Some(false) {
+            return;
+        }
+        let free = idle(main, o).is_ok();
+        if shared(main).ui.with(|s| s.card.step(free, now()))
+            && matches!(
+                request_event(main, o, actor, EVENT, &[], &[]),
+                Outcome::Done
+            )
+        {
+            set_bool(main, o, gd, SHOWN.1, true);
+        }
     }
 }
 

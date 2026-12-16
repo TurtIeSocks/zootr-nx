@@ -128,6 +128,11 @@ pub struct SettingDef {
     /// What its values give outside the start inventory. The grid shows
     /// them locked: see [`GIVES`].
     pub gives: Vec<Given>,
+    /// Changing it makes the game a randomizer, not a Vanilla+ one, unless
+    /// it waits on another: see [`randomized`].
+    pub randomizes: bool,
+    /// On in every randomizer, whatever its own value.
+    pub always: bool,
     /// Whether the Archipelago world offers it: the app marks the rest.
     pub archipelago: Archipelago,
     /// Unfinished: the app shows it only with developer tools on, marked
@@ -448,8 +453,19 @@ fn toggle(
         section_about: place.about,
         list: place.list,
         gives: Vec::new(),
+        randomizes: [group::LOGIC, group::SHUFFLES].contains(&place.group)
+            && place.section != place::BOTH_AGES.section,
+        always: false,
         archipelago: Archipelago::Offered,
         experimental: false,
+    }
+}
+
+/// `def`, on in every randomizer: see [`SettingDef::always`].
+fn always(def: SettingDef) -> SettingDef {
+    SettingDef {
+        always: true,
+        ..def
     }
 }
 
@@ -486,13 +502,17 @@ fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
 /// randomizer wants hangs on it instead of a setting of its own: the world
 /// clock ([`presets::clock`]).
 pub(crate) fn randomized(settings: &Settings) -> bool {
-    let schema = schema();
-    let settings = &with_picks(&schema, settings);
+    randomized_in(&schema(), settings)
+}
+
+/// [`randomized`], by a schema already read. The app locks what's always on
+/// in a randomizer by the same rule (`randomized`, `app/src/lib/settings.ts`).
+fn randomized_in(schema: &[SettingDef], settings: &Settings) -> bool {
+    let settings = &with_picks(schema, settings);
     (schema.iter())
-        .filter(|d| [group::LOGIC, group::SHUFFLES].contains(&d.group))
-        .filter(|d| d.section != place::BOTH_AGES.section)
+        .filter(|d| d.randomizes)
         .filter(|d| (settings.get(&d.id)).is_some_and(|v| *v != d.kind.default_value()))
-        .any(|d| !waits(&schema, settings, d))
+        .any(|d| !waits(schema, settings, d))
 }
 
 /// Whether `def` does nothing yet, none of what it requires being so: the

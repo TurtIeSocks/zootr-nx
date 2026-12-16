@@ -67,7 +67,8 @@ pub(crate) fn toggles() -> BTreeSet<String> {
     words.collect()
 }
 
-/// Whether setting `id` is on: its own value or default, or its parent's.
+/// Whether setting `id` is on: its own value or default, its parent's, or
+/// as every randomizer has it.
 pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
     schema.iter().find(|d| d.id == id).is_some_and(|d| {
         let own = match d.kind {
@@ -78,5 +79,6 @@ pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> boo
         };
         own || d.parent.is_some_and(|p| is_on(schema, settings, p))
             || super::forced(schema, settings).0.contains(&id)
+            || d.always && super::randomized_in(schema, settings)
     })
 }

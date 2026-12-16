@@ -11,6 +11,11 @@ pub const ENTRY: &str = ".text.entry";
 /// The piece that stands for Return to Start's fixed starts, which the
 /// patch writes at `__starts`.
 pub const STARTS: &str = "__starts";
+/// What a room with data and no code starts with, a `ret`. The room's start
+/// is a game function's, and a build that translates the game ahead of time
+/// reads the first word there as code: a constant that looks like a branch
+/// to nowhere fails it.
+const RET: u32 = 0xd65f_03c0;
 
 /// One input section of the hook, or the fixed starts' reservation.
 #[derive(Clone, Debug, PartialEq)]
@@ -88,11 +93,18 @@ fn hex(s: &str) -> u32 {
     u32::from_str_radix(s, 16).unwrap_or_else(|_| panic!("{s} isn't hex"))
 }
 
-/// The bytes `pieces` take from `at`, laid code first.
+/// The bytes `pieces` take from `at`, laid code first, a [`RET`] standing
+/// in for it when there's none.
 fn layout<'a>(at: u32, pieces: impl Iterator<Item = &'a Piece> + Clone) -> u32 {
     let (code, data): (Vec<_>, Vec<_>) = pieces.partition(|p| p.code());
-    let end = (code.into_iter().chain(data))
-        .fold(at, |end, p| end.next_multiple_of(p.align.max(1)) + p.size);
+    let ret = if code.is_empty() && !data.is_empty() {
+        size_of_val(&RET) as u32
+    } else {
+        0
+    };
+    let end = (code.into_iter().chain(data)).fold(at + ret, |end, p| {
+        end.next_multiple_of(p.align.max(1)) + p.size
+    });
     end - at
 }
 
@@ -148,6 +160,9 @@ pub fn script(rooms: &[Space], packed: &[Packed]) -> String {
         writeln!(out, "  .{} {:#x} : {{", room.name, room.at).unwrap();
         if packed.pieces.iter().any(|p| p.name == ENTRY) {
             out += "    __hook_start = .;\n";
+        }
+        if packed.pieces.first().is_some_and(|p| !p.code()) {
+            writeln!(out, "    LONG({RET:#x});").unwrap();
         }
         let mut code = true;
         for p in &packed.pieces {
@@ -230,6 +245,22 @@ mod tests {
         ];
         let packed = pack(&pieces, &ROOMS).unwrap();
         assert_eq!(names(&packed[0]), [".text.a", ".text.b", ".rodata.b"]);
+    }
+
+    #[test]
+    fn a_room_of_data_alone_starts_with_a_return() {
+        let pieces = [piece(".text.a", 0x100, 4), piece(".rodata.x", 0x8, 4)];
+        let packed = pack(&pieces, &ROOMS).unwrap();
+        assert_eq!(names(&packed[1]), [".rodata.x"]);
+        assert_eq!(packed[1].size, 0xc, "the return counts");
+        let far = "  .far 0x2004 : {
+    LONG(0xd65f03c0);
+    __code_end_far = .;
+    *(.rodata.x)
+";
+        let text = script(&ROOMS, &packed);
+        assert!(text.contains(far), "{text}");
+        assert_eq!(text.matches("LONG").count(), 1, "{text}");
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 use super::Name;
 
+pub const ACTION_GUIDE_SET_ARRAY: &Name = &n!(0x147f6856e5547300);
 pub const ACTIVATION_AMIIBO: &Name = &n!(0xce5d9dec8140d416);
 pub const ACTOR: &Name = &n!(0xf865a44470a1eb3a);
 pub const ACTOR_FILE_NAME: &Name = &n!(0x211683efcfd91037);
@@ -552,6 +553,7 @@ pub const OPERATE_COMPARE_INT: &Name = &n!(0xc8527665a92d17cf);
 pub const OPERATE_INVERT_BOOL: &Name = &n!(0xe4a81c15ef07754b);
 pub const OPERATE_OR: &Name = &n!(0x5466bd9a1bddf766);
 pub const OPERATE_OR_FIX_INPUT_TRUE: &Name = &n!(0xce13cc701042e6a3);
+pub const OPERATION_BUTTON: &Name = &n!(0x03a89285f222e066);
 pub const OPERATOR: &Name = &n!(0xc4801f580ac4e73d);
 pub const OPTIMIZE_CHANGE_BANC_UNITS: &Name = &n!(0x78da4c26335fb5ab);
 pub const ORIGINAL_SIZE: &Name = &n!(0x9a7adcdf0ef188fb);
@@ -585,6 +587,7 @@ pub const PLAYER_CHILD_04_ANIMATION: &Name = &n!(0xb29e41eac0d695e7);
 pub const PLAYER_CHILD_CBA_ANIMATION: &Name = &n!(0xb3f018c5718674a7);
 pub const PLAYER_CHILD_BARS: &Name = &n!(0x27a2ca38cf60cef7);
 pub const PLAY_OCARINA_FREE: &Name = &n!(0x8613491154352262);
+pub const PLUS: &Name = &n!(0xcce75a19b57e0095);
 pub const POSE_COMMON: &Name = &n!(0x607bb7f4faa48ed8);
 pub const POSE_SHOP: &Name = &n!(0x8dbad5186b7c126d);
 pub const POST_PROCESSING_ACTOR: &Name = &n!(0x808545e3d7b6f3dd);
@@ -695,6 +698,7 @@ pub const SWORD_ATTACK_B_02: &Name = &n!(0x1e0b96117b6b76a6);
 pub const SWORD_ATTACK_B_03: &Name = &n!(0x1e0b97117b6b7859);
 pub const SWORD_BIG_GORON_CHALLENGE: &Name = &n!(0x6ee042029a8c453e);
 pub const SYSTEM_MINUS: &Name = &n!(0xc99921b6c51e0ca4);
+pub const SYSTEM_PLUS: &Name = &n!(0xdd89f1a1b8d1d68c);
 pub const SYSTEM_TEXT_NPC: &Name = &n!(0x03294c4a3e277d6a);
 pub const S_LINK_REF: &Name = &n!(0x12ed110d010f16b3);
 pub const S_LINK_USER_NAME: &Name = &n!(0xe219de263c9b42be);

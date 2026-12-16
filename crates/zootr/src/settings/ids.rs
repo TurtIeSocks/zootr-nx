@@ -59,6 +59,7 @@ pub(crate) const KEEP_PROGRESS: &str = "keep-progress";
 pub(crate) const KEY_COLORS: &str = "key-colors";
 pub(crate) const MENU_CYCLING: &str = "menu-cycling";
 pub(crate) const RANDOMIZER_TAB: &str = "randomizer-tab";
+pub(crate) const RETURN_TO_START: &str = "return-to-start";
 pub(crate) const BIGGORON_NO_CLOCK: &str = "biggoron-no-clock";
 pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting

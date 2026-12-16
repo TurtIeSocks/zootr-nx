@@ -200,7 +200,7 @@ fn opening(
     starting::replay(romfs, &mut rewrites, &progress)?;
     steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
-    crate::return_start::branch(romfs, &mut rewrites)?;
+    crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;
     if let Some((spawn, adult)) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
@@ -537,7 +537,10 @@ fn write_text(
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
-    copies.extend(crate::return_start::captions(&new_game.entrances.spawns));
+    copies.extend(crate::return_start::captions(
+        &new_game.entrances.spawns,
+        new_game.returns(),
+    ));
     if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
         copies.push(crate::retry::caption());
     }

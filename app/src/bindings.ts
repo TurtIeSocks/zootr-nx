@@ -2615,6 +2615,13 @@ export type SettingDef = {
 	 *  them locked: see [`GIVES`].
 	 */
 	gives: Given[],
+	/**
+	 *  Changing it makes the game a randomizer, not a Vanilla+ one, unless
+	 *  it waits on another: see [`randomized`].
+	 */
+	randomizes: boolean,
+	/**  On in every randomizer, whatever its own value. */
+	always: boolean,
 	/**  Whether the Archipelago world offers it: the app marks the rest. */
 	archipelago: Archipelago,
 	/**
