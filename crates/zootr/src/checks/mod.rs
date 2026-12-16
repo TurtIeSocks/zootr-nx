@@ -340,6 +340,8 @@ pub fn dealt_of(
         (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
             && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
             && crate::gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
+            // A Vanilla+ game's ice-trap chest is the trap, and holds nothing.
+            && (new_game.randomized || c.holder != **TRAP_CHEST)
     });
     if new_game.shop_slots.is_some() {
         let slots = crate::shops::slots(romfs)?;

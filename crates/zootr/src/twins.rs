@@ -277,6 +277,7 @@ mod tests {
         let dir = scratch::dir("zootr-twins");
         let hives = NewGame {
             hives: true,
+            randomized: true,
             ..NewGame::default()
         };
         shuffle(&romfs, &dir, 7, &Fixed::new(), &hives, &Run::silent()).unwrap();

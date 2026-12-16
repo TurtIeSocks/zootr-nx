@@ -17,7 +17,7 @@ use crate::{bottles, cows, gifts, map_copies, presets};
 mod drops;
 mod plando;
 mod scatter;
-pub use drops::drops;
+pub use drops::{drops, moved};
 pub use scatter::scatter;
 
 /// One shuffled chest, for the spoiler log.

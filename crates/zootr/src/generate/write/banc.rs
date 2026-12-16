@@ -186,7 +186,10 @@ impl<'p, 'a> Banc<'p, 'a> {
         changed.extend(checks::set_drops(root, &self.chest_drops, shows_off)?);
         let resize = |size, drop: &str| chest_size::resized(new_game, size, drop);
         let resized = checks::resize_chests(root, resize)? > 0;
-        let twinned_events = parts.reads.twins.name(root)? > 0;
+        // The game's own chests each open by the event they name.
+        let resizes =
+            new_game.randomized || new_game.chest_size != crate::settings::ChestSize::Vanilla;
+        let twinned_events = resizes && parts.reads.twins.name(root)? > 0;
         let tinted = self.key_copies && key_tints::swap(&rel, root, true)? > 0;
         // After resizing: a resized chest runs its new size's flow.
         let levels = &parts.reads.levels;

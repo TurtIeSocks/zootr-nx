@@ -1,4 +1,4 @@
-//! The tunnel between Goron City and the Lost Woods, in every seed: one
+//! The tunnel between Goron City and the Lost Woods, in a randomizer: one
 //! door each way.
 //!
 //! Each side has two doors at the same spot, one made while the rock at
@@ -8,7 +8,7 @@
 //! name, so a shuffled exit landing at a twin whose door the rock's state
 //! left unmade hung on a black screen (live, 2026-12-01).
 //!
-//! The seed makes the `_before` doors always and the `_after` ones never,
+//! A randomizer makes the `_before` doors always and the `_after` ones never,
 //! and the entrance table leaves the `_after` doors out, so nothing leads
 //! to their arrivals. Both of the city's arrivals are behind the rock, and
 //! the Lost Woods' two share one spot, so Link lands where he would have.
