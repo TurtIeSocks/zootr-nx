@@ -33,6 +33,7 @@ vi.mock("@/bindings", async () => {
           data: state({ stones: [stonePin("FakeStone_01", 30, 30)] }),
         }),
       mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
+      mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
       mapHere: () => Promise.resolve({ status: "error", error: "no game" }),
       gameClock: () => Promise.resolve({ status: "error", error: "no game" }),
       mapUnseen: () =>

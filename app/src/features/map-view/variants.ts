@@ -1,5 +1,6 @@
 import type { Floor, MapState, Variant } from "@/bindings";
 import { areaOf, isDungeon, type Level } from "@/lib/map/levels";
+import { useShell } from "@/stores/shell";
 
 /** The dungeon floor `level` shows, with its dungeon's picture name. */
 export function floorOf(
@@ -42,3 +43,23 @@ export function pickVariant(
 export const axisOf = (variants: Variant[], axis: "water" | "state") => [
   ...new Set(variants.flatMap((v) => (v[axis] === null ? [] : [v[axis]]))),
 ];
+
+/** Picks `dungeon`'s `floor` drawn at `water` and `chosen` by hand, which
+ * stops the dungeon following the game until the next seed or its
+ * follow mark. */
+export function pickByHand(
+  state: MapState,
+  dungeon: string,
+  floor: string,
+  water: number | null | undefined,
+  chosen: number | null | undefined,
+) {
+  const at = waterKey(state, dungeon);
+  useShell.setPath(`pages.mapVariants.manual.${at}`, true);
+  if (water != null) useShell.setPath(`pages.mapVariants.water.${at}`, water);
+  if (chosen != null)
+    useShell.setPath(
+      `pages.mapVariants.state.${stateKey(state, dungeon, floor)}`,
+      chosen,
+    );
+}

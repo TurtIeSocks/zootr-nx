@@ -99,6 +99,7 @@ vi.mock("@/bindings", async () => {
           quests: {},
         }),
       mapState: () => Promise.resolve({ status: "ok", data: state() }),
+      mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
       mapHere: () => Promise.resolve({ status: "error", error: "no game" }),
       gameClock: () => Promise.resolve({ status: "error", error: "no game" }),
       mapUnseen: () =>

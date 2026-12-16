@@ -43,6 +43,7 @@ vi.mock("@/bindings", () => ({
       }),
     checksDetails: () =>
       Promise.resolve({ status: "ok", data: { steps: [], ages: [] } }),
+    mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
     mapHere: () => Promise.resolve({ status: "ok", data: null }),
     mapUnseen: () =>
       Promise.resolve({ status: "ok", data: { unmapped: [], unvisited: [] } }),

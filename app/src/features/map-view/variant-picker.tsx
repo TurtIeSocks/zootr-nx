@@ -1,16 +1,11 @@
 import type { MapState } from "@/bindings";
 import { Segmented } from "@/components/ui/segmented";
+import { FollowMark } from "@/features/map-view/follow-mark";
 import { GLASS } from "@/features/map-view/glass";
 import { useVariant } from "@/features/map-view/use-variant";
-import {
-  axisOf,
-  floorOf,
-  stateKey,
-  waterKey,
-} from "@/features/map-view/variants";
+import { axisOf, floorOf, pickByHand } from "@/features/map-view/variants";
 import type { Level } from "@/lib/map/levels";
 import { cn } from "@/lib/utils";
-import { useShell } from "@/stores/shell";
 
 /** Props for {@link VariantPicker}. */
 interface VariantPickerProps {
@@ -20,8 +15,8 @@ interface VariantPickerProps {
 
 /** The ways the game draws the dungeon floor shown, under its floors: the
  * Water Temple's level (L3, the highest, on top) and the floor's state, each
- * by the game's number. Nothing for a floor drawn one way. Only the
- * pictures change. */
+ * by the game's number, under the mark that follows the running game.
+ * Nothing for a floor drawn one way. Only the pictures change. */
 export function VariantPicker({ state, level }: VariantPickerProps) {
   const variant = useVariant(state, level);
 
@@ -37,6 +32,7 @@ export function VariantPicker({ state, level }: VariantPickerProps) {
 
   return (
     <>
+      <FollowMark state={state} level={level} />
       {levels.length > 1 && (
         <Segmented
           vertical
@@ -47,10 +43,7 @@ export function VariantPicker({ state, level }: VariantPickerProps) {
             .map((n) => ({ id: n, label: `L${n}` }))}
           value={variant.water ?? undefined}
           onValueChange={(n) =>
-            useShell.setPath(
-              `pages.mapVariants.water.${waterKey(state, at.dungeon)}`,
-              n,
-            )
+            pickByHand(state, at.dungeon, at.floor.label, n, variant.state)
           }
         />
       )}
@@ -62,10 +55,7 @@ export function VariantPicker({ state, level }: VariantPickerProps) {
           options={states.map((n) => ({ id: n, label: `S${n}` }))}
           value={variant.state ?? undefined}
           onValueChange={(n) =>
-            useShell.setPath(
-              `pages.mapVariants.state.${stateKey(state, at.dungeon, at.floor.label)}`,
-              n,
-            )
+            pickByHand(state, at.dungeon, at.floor.label, variant.water, n)
           }
         />
       )}

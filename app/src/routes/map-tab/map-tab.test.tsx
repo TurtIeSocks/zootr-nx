@@ -51,6 +51,7 @@ vi.mock("@/bindings", () => ({
       drawer.asked.push(hash);
       return Promise.resolve({ status: "ok", data: null });
     },
+    mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
     mapHere: () =>
       Promise.resolve({
         status: "ok",

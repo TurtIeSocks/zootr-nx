@@ -1,8 +1,15 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { MapState, Variant } from "@/bindings";
 import { floor, state } from "@/features/map-view/fixture";
 import { FloorImages } from "@/features/map-view/floor-images";
+import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { VariantPicker } from "@/features/map-view/variant-picker";
 import type { Level } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
@@ -89,4 +96,33 @@ test("a new seed draws each floor its first way again", () => {
   fireEvent.click(screen.getByRole("button", { name: "L3" }));
   rerender(both(stated(8), at("1F")));
   expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv1_State00_Main"]);
+});
+
+test("the game's way draws until a hand pick, and the mark follows again", () => {
+  const panel = createPanel({
+    following: { FakeKeep: { "1F": { water: 3, state: 1 } } },
+  });
+  render(<PanelContext value={panel}>{both(stated(), at("1F"))}</PanelContext>);
+  expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv3_State01_Main"]);
+  const mark = screen.getByRole("button", { name: "Follow the game" });
+  expect(mark.getAttribute("aria-pressed")).toBe("true");
+
+  // A hand pick wins, keeping the game's level, and holds as the game moves.
+  fireEvent.click(screen.getByRole("button", { name: "S0" }));
+  expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv3_State00_Main"]);
+  expect(mark.getAttribute("aria-pressed")).toBe("false");
+  act(() =>
+    panel.setState({
+      following: { FakeKeep: { "1F": { water: 2, state: 1 } } },
+    }),
+  );
+  expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv3_State00_Main"]);
+
+  fireEvent.click(mark);
+  expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv2_State01_Main"]);
+});
+
+test("without a game there is no mark", () => {
+  render(both(stated(), at("1F")));
+  expect(screen.queryByRole("button", { name: "Follow the game" })).toBeNull();
 });
