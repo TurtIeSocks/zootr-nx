@@ -3,6 +3,277 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.36.0] - 2026-12-16
+
+### Added
+
+- Water levels and level markers in the rule files
+- A place per water level for the Water Temple's parts
+- The benchmark compares a need level by level
+- Saria's gift with no scene under the Saria skip
+- Class each chain lock by what it opens on
+- Name each small-key door with a lock word
+- Hand rules name the small-key door they cross
+- Wall each one-room small-key doorway and cut its room
+- Derive each dungeon's small key rules by the worst spend order
+- The spend sim checks each filled seed against the worst spends
+- The spend sim's worst player wastes keys with Link's own items
+- Vanilla keys open the Fire Temple's loop door
+- Write main stored plain, for a Switch 2 loader
+- Roll the logic and shuffle settings at random
+- A Randomize settings button with Undo
+- Randomize settings rolls only what Archipelago offers
+- Floor under deep water takes the Iron Boots
+- An exclusion list in the extras, share code and favorites
+- Excluded checks hold filler only
+- The spoiler lists the excluded checks
+- The Locations pane writes the exclusion list into the draft
+- The tracker dims excluded checks and leaves them out of its totals
+- A check's whole row moves it between the columns
+- Barren hints, on the pause map's areas
+- An area is barren off the Way of the Hero
+- Ghost buttons as base components
+- A tree of the app's nameable folders, and the file rules on for dev
+- Two lint rules for hooks that bundle and memos that never skip
+- A lint holds every import to its layer
+- Seven routes and four features join the lint zone
+- Hookshot Select, the Hookshot slot cycles between the Longshot and the Hookshot
+- Two routes and four features join the lint zone
+- The lint rules cover the whole app
+- A lint rule keeps a component's groups apart
+- A lint rule holds a component's groups in order
+- The lands rule counts local state and a picked child
+- The lands rule counts a local setter's uses
+- The shell store holds each area's moments
+- Rooms outlined, their links, and the edits behind them
+- The map's Rooms layer, its room card and bulk check edits
+- Name a room's parts in a part-name entry of yours
+- Key doors are a layer of their own, each with its keys
+- The benchmark judges a check by its whole need
+- A dungeon's rooms keep the game's floors, and maps list their landmarks
+- A Landmarks layer, and one arrow per pair of parts
+- The dev layers' marks open the map's hover card
+- Read and click the running game's inventory grid
+- A dev header that names the place once
+- Items grid, Quest Step in Values, one list for Warp and Actors
+- A Show menu, a Follow icon, and Link's place in the dev header
+- Open the app make release built
+- Every area keeps its badge, at 0 when nothing's left
+- Back walks the map's own history of panes
+- The checks filter is a dropdown, on the map and the Checks tab
+- The Show filter is a dropdown
+- A size each for checks, hints and dev mode's doors and landmarks
+- The background's key colours and picker share one row
+- A padlock on an area logic says Link can't get into
+- The checks and Show dropdowns sit beside their names
+- The dev mailbox takes an item with the game's own take
+- The dev grid gives and takes as the game does
+- The card the grid gives stands the guards down at once
+- An unshuffled ability is held from the start
+- Every pane floors a line a new game holds
+- Click a dev grid cell from the command line
+- A drawn place reads hand-drawn baseline files
+- Death Mountain Trail's rooms from the maintainer's drawing
+- Hyrule Castle's rooms from the maintainer's drawing
+- Shuffle the Magic Meter, off as the game plays
+- Each part's fewest keys spent well, beside the worst case
+- Name which new items opened each check
+- Bench a seed without writing its mod
+- Shuffle, hold and install a bench seed
+- The map and checks load a seed source
+- A bench store that follows the settings and the logic
+- The map draws the bench seed at its step
+- A Dev map tab shown with Developer Tools
+- Ask what opened the checks of one round
+- The bench store reads a pick's chain and a round's arrows
+- The Dev map draws a pick's chain and a step's arrows
+- The clock runs in every randomizer, with no setting for it
+- A landmark's mark reads its actor, not only its needs
+- The dev map's arrows leave the pictures' gold
+- An ability word says whether a player reads it, with `root`
+- Probe unmapped says why each check is off the map
+- The Dream World's chests pin at each bed that leads there
+- A Vanilla+ game keeps its gifts as the game has them
+- Biggoron Keeps No Clock, and Vanilla+ has the time savers
+- Room plans, each grotto and each room past its picture drawn as its own plan
+- A check in a room pins on its room plan, where it stands
+- Room badges open each grotto's and room's plan, and Follow goes in
+- A room plan takes its place's own name
+- Every count badge counts the hints there not yet read
+- The Dev map's card reads a check's whole way in
+- The mask shop sells out with masks shuffled, and the running man is always there
+- The mask shop's sign names the Deku Theater rewards
+- Add the Reverse Mirage Desert trick
+- The Wasteland opens from the Colossus with Reverse Mirage Desert
+- Four comforts every seed had are toggles, off by default
+- The comfort toggles start on in an Archipelago game
+- Return to Start is a setting, a card tells of it, the escapes go
+- A Vanilla+ game gets the small bags with its first nut or stick
+- A Vanilla+ game starts without the abilities' items
+- Blue Fire Arrows, an ice arrow melts red ice
+- The seen Bools a check's reveal sets, and the tracker's reads
+- The seen poll marks a breakable's check when it breaks
+- Reveal walk-up pickups by Link's reach
+- The app marks and filters the checks Link knows
+- A skipped check has its own icon and colour
+- The known filter is a dropdown, on the map too
+- An area counts its checks by how they stand
+- The checks Link knows wear teal
+- Decode R8G8 textures
+- Keep each dungeon floor's water levels and states
+- The game's dungeon rooms, from each floor's room mask
+- The Rooms (game) layer and a dungeon floor's state picker
+- Label the water levels L1 to L3
+- Read which way the game draws each dungeon floor
+- The map follows the game's way of drawing dungeon floors
+
+### Fixed
+
+- Judge the live bounds at every water level
+- The bypass audit folds water level copies to their part
+- Show a flag's source whose need can hold
+- Say the water levels a check's rule holds at
+- Check the water words of exits, rides and regions at load
+- No fade-in before Saria's gift under the Saria skip
+- Walking out of adult Jabu lands on the ice before his mouth
+- Adult Jabu-Jabu opens once child has opened him
+- Adult Link can't walk through Jabu-Jabu's shut mouth
+- The Jabu-Jabu open preset's first arrival survives door shuffle
+- Join each small-key door's two sides by a door arc
+- Cross a lock that faces along its wall the other way
+- The Fire Temple's False Door route into the upper Flare Dancer is real
+- A block shuts the Shadow Temple's lift down to the boat room
+- The Training Ground maze is a one-way chain to its center
+- The Well's two locked rooms open only by their doors
+- The Fire Temple's lock 5 gates the fire wall maze
+- Push a door's leaves out across its doorway, not along it
+- The bypass audit holds the items the shuffles add
+- Keep the Training Ground's east climb off the hidden ceiling chest
+- A get event that hands to a chat opens its chest's size
+- Turn main green after the derived key counts
+- Typing a new playthrough's name no longer reprices every source
+- The store list test types its matches
+- A click in the Locations list draws only what moved
+- The sidebar's excluded badge imports the draft store
+- Count only the room derive's files beside the keys file
+- Global's draft read no longer goes through an empty run id
+- UseDraft selects inside the subscription for a run too
+- The targets notes and Save's complaint go when the page does
+- A Check that outlives its card writes nothing, and the cards seed from the config
+- Randomize loads the run's draft itself
+- The map's actor list keeps its own name
+- A ghost button's title is its name, not a native tooltip
+- Check for last separately from ok
+- The dev app signs on every start, so a restart can read the game
+- The live log's lines keep their identity across a resize
+- The spoiler's checks search runs once per change
+- The checks list works its sections out once per change
+- The move button counts its slots without building a list
+- The memo rule leaves hooks alone
+- Strict mode asks the updater once
+- A failure after the card closed isn't kept for the next one
+- A running install outlives the places that show it
+- The HUD preview loads the hearts' sheet once
+- The colors preview keeps its textures across tabs
+- The starting inventory loads its arsenal beside its items
+- A setting row skips looking for what it affects on redraws
+- The load order shares only what it shows, not the mods
+- A dev map error no longer rebuilds the dev map
+- Collecting one check redraws only its pin
+- A rebuild's request outlives its build going away
+- A new session leaves the live log's rows alone
+- A Play's ask made after its dialogs are gone shows nowhere
+- A share string is kept under its own key, dots and all
+- A share read that throws shows as failed, and can be retried
+- A card finds its mark when a twin takes its pin over
+- A card moves to its new mark before paint
+- The frame reaches a route's own folder and no deeper
+- Segmented's full stretches again and stays off the DOM
+- An eye dropper pick that throws in onChange is swallowed again
+- Segmented passes its className to the group again
+- Wave 4's merged moves keep their places and their hints
+- Wave 4's moved state keeps its old lifetime and derives once
+- Rooms keep to their own floors, and their areas and links click
+- The spoiler's virtual table keeps its header cells medium weight
+- Landmarks, key doors and gossip stones ride the pin size
+- The dev panel's Items grid fits its card
+- The dev panel's Items grid draws the game's icons
+- Bindings as the generator writes them
+- The age and floor pickers' glass is rounded again
+- Roc's Feather wears nothing of the Stone of Agony's
+- The row test asks contains_key
+- The grid keys our own items by their counts
+- A shuffled Kokiri Wallet is our copy on the grid
+- An item the base starts with and an option takes is held under the base's value
+- An item no check shuffles counts once the save holds it
+- The weeding reward needs its grass cut, the Kokiri Sword chest nothing
+- The Great Deku Tree's meeting is cut where it happens
+- The castle's map tests read its drawn zones
+- The Forest Temple's falling ceiling room waits on the frozen eye
+- The Forest Temple's keys file asks 5 for Phantom Ganon
+- Volvagia's door takes the pillar or the Hover Boots, not a jump
+- An alternative opener opens its check alone
+- A check no gain opens alone takes any of the round's gains
+- Leave the found-items setting to the maps that aren't the bench's
+- A junk kind the trade takes whole stays trappable
+- A random age opens the door and forest only on an adult roll
+- The slingshot room, Navi and the Fire loop door only where needed
+- The bench words each check's rule, as a seed does
+- The map shows a grotto check where its mouth is
+- A silver rupee stacked on another's pin is on the map
+- Outside Ganon's Castle draws as an area, not a dungeon
+- Checks past the picture's edge pin where their walk comes onto it
+- The skipped field arrival leaves 7:30, not 6:00
+- Sheik waits in the crater in any randomizer
+- Every randomizer checks for the Kokiri Sword before equipping it
+- A restarted store waits for the stopped one's undo
+- A room plan whose drawing changes draws again, so no stale floor
+- A room past the edge names its picture plainly, so it loads
+- A check derive puts in no grotto pins in the one it stands in
+- A room's badge counts its checks as an area's badge does
+- Every Great Fairy fountain is a room plan, found once
+- Horizontal scrolling on dev panel
+- A card names the word its check's rule names
+- The castle's and the trail's Great Fairies ask for the wall once
+- A vanilla seed's test expects Zelda's scene left alone
+- Ganondorf's refill, the mask shop and the lake's wall wait for their cause
+- The mask shop, the warp pads and the fortress edits run in randomizers
+- What a seed takes out of a map is gone, the Water Temple's wall too
+- Gerudo Fortress Freed shuffles the card with the gifts
+- Bump the AP contract to 6 for the Mask Shop Hint option
+- Bump the AP contract to 7 for the Reverse Mirage Desert option
+- A warp pad takes Link only in the middle of its light
+- The well's camera wall pot stands alone
+- A take during a get marks its holder once the get ends
+- Golden cases say a comfort toggle is off
+- The Return to Start card's table gets room for its row
+- The frozen Zora shop waits for Morpha
+- Read a twin's gate eagerly, and give the NO_TWIN pots their twins
+- A Vanilla+ game keeps the city's own doors and scenes
+- The game's own chests and doors stay as the game has them
+- Add game/known.rs to the SOURCES list
+- The known poll runs in play, on Link's map, a few spots at a time
+- An older save takes back the marks it doesn't hold
+- The bench's rows say they aren't known
+- Known means seen and not got, and a trap keeps its disguise
+- The known marks' spots drop the case main removed
+- Maps and compasses leave the main fill two starting checks
+- Doors and starts roll again when the pool wouldn't fit
+- Say so when the folder added as a mod is the folder of mods
+- Keep the link test off Windows
+
+### Faster
+
+- Mounting a Play's dialogs writes no store
+- A run's closed dialogs mount when they first open
+- A playthrough row draws when its own run changes
+- A check row's index moving, or a write elsewhere, draws no cells
+- The map's list search, tags and headings skip a check's change
+- A check's change leaves the map's controls undrawn
+- The spoiler's Checks tab draws only the rows in view
+- The actor list draws at once, its distances on demand
+- Slight rendering performance improvement for `link-spot.tsx`
+
 ## [0.35.0] - 2026-12-12
 
 ### Added
