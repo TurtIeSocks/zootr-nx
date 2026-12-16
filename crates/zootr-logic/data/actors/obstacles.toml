@@ -98,3 +98,15 @@ evidence = [
     "game data: six placements, all in the child Market's Treasure Chest Game, one on each of its six doors (x -69.8 to -124.4)",
     "game data: the game's flow (#207) hands over the minigame's own small key, counted in its own key tally, not a dungeon's small key; the room chests stay out of the pool (the maintainer's call)",
 ]
+
+[[kind]]
+hash = 0x2d9391ef
+name = "Red Ice A 03"
+needs = "never"
+sets = "opens"
+why = "the frozen Zora shop's door: blue ice, not red, which nothing melts. It leaves with its map, once Morpha falls"
+evidence = [
+    "game data: its pack has no AI, where the seven red ices that melt share one graph; its one placement is the frozen map's",
+    "playtest 2026-12-16, a slot: a bottle of blue fire poured at it from 1.2 m, and an ice arrow with Blue Fire Arrows on, both left it standing",
+    "guide (Game8, differences between versions): the shop can't be entered as an adult until the Water Temple is cleared",
+]

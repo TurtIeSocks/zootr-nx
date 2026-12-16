@@ -155,6 +155,7 @@ king-zora-moved = true
 adult-jabu-jabu = "always"
 day-skulltulas = true
 breakables-respawn = true
+blue-fire-arrows = true
 scrub-prices = "fixed"
 scrub-price-fixed = 90
 scrub-price-low = 20

@@ -1375,6 +1375,13 @@
     "label": "Breakables Respawn"
   },
   {
+    "default": false,
+    "description": "Ice Arrows act like Blue Fire, making them able to melt red ice. Item placement logic will respect this option, so it might be required to use this to progress",
+    "id": "blue-fire-arrows",
+    "kind": "toggle",
+    "label": "Blue Fire Arrows"
+  },
+  {
     "default": "fixed",
     "description": "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
     "id": "scrub-prices",

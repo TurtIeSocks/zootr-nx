@@ -21,6 +21,7 @@ pub mod arrivals;
 pub mod audio;
 pub mod autosave;
 pub mod beans;
+mod blue_fire_arrows;
 mod blue_warps;
 pub mod bombchu_bags;
 mod bombchus;

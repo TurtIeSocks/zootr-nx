@@ -14,10 +14,9 @@ why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: sm
 
 [[link]]
 to = "i"
-needs = "blue-fire"
+needs = "never"
 via = "walk"
-why = "walk, 2 edges; Red Ice A 03 3208597967490811039: blue-fire"
-guess = true
+why = "walk, 2 edges; Red Ice A 03 3208597967490811039: never"
 
 [[link]]
 from = "d"
@@ -67,7 +66,6 @@ why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
 [[link]]
 from = "i"
 to = 1
-needs = "blue-fire"
+needs = "never"
 via = "walk"
-why = "walk, 2 edges; Red Ice A 03 3208597967490811039: blue-fire"
-guess = true
+why = "walk, 2 edges; Red Ice A 03 3208597967490811039: never"

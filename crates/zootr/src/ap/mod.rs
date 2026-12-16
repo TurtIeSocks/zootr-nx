@@ -172,6 +172,7 @@ pub const OPTIONS: &[&str] = &[
     "adult-jabu-jabu",
     "day-skulltulas",
     "breakables-respawn",
+    crate::settings::BLUE_FIRE_ARROWS,
     "scrub-prices",
     "scrub-price-fixed",
     "scrub-price-low",
