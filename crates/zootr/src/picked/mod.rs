@@ -15,10 +15,12 @@
 //! It stands until its drop is picked up instead, so a drop left behind
 //! comes back.
 //!
-//! Goron City's Deku Stick pot, which the city's logic module makes,
-//! gets no twin either: its twin hung the map's load (issue #458). It
-//! stands until its drop is picked up and then stays gone, where the
-//! vanilla pot would come back. That's EIE debt, not a choice.
+//! A twin's gate is read eagerly ([`checks::gate_eager`]): a logic module's
+//! group names it beside its holder ([`crate::pickups::nodes`]), and a lazy
+//! gate read false at load hung the map's load with Link nearby (issue
+//! #458: Goron City's Deku Stick pot, the Gerudo Fortress's fourth cell pot,
+//! Bottom of the Well's camera wall pot, Forest Temple's Pot 1 and Kokiri
+//! Forest's rock circle).
 //!
 //! A Gold Skulltula gets no twin either, as a vanilla one never comes
 //! back. Its key is set only by a token or a heart piece taken from it,
@@ -79,23 +81,6 @@ fn taken(lies: bool, item: &str) -> bool {
     lies && asks(item)
 }
 
-/// Goron City's Deku Stick pot, made by the city's logic module.
-pub const GORON_STICK_POT: u64 = 16954699510563627060;
-
-/// Bottom of the Well's pot by its camera walls, which the walls' logic
-/// module names.
-pub const WELL_WALL_POT: u64 = 6677233868797591943;
-
-/// Holders whose twin hangs their map's load (issue #458): the pot in the
-/// Gerudo Fortress's fourth cell, which the cell's logic module watches,
-/// hung the fortress's load from the Haunted Wasteland. The well's wall pot
-/// hung a save's load in the basement. By hash, in order.
-pub const NO_TWIN: [u64; 3] = [
-    WELL_WALL_POT,
-    crate::carpenters::CELLS[3].pot,
-    GORON_STICK_POT,
-];
-
 /// The kinds whose holders stand until picked.
 const KINDS: [&Kind; 8] = [
     &POTS,
@@ -128,8 +113,6 @@ pub enum After {
     Twin(u64),
     /// Nothing, as the game takes it away once crushed.
     Gone,
-    /// Nothing, as its twin would hang its map's load ([`NO_TWIN`]).
-    Alone,
     /// Nothing, as it's a Gold Skulltula. It keeps its own gate, if any.
     Killed(Option<Presence>),
     /// Nothing, as its logic module deletes it (Ruto's letter).
@@ -210,7 +193,6 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
         _ if c.presence.is_some() => After::Gone,
-        _ if NO_TWIN.contains(&c.hash) => After::Alone,
         _ => After::Twin(crate::known::hash(&placed_flag(c.hash))),
     };
     let found: BTreeMap<u64, (After, crate::marks::Look, u16)> = pieces
@@ -350,7 +332,7 @@ pub fn delete_letter(romfs: &Romfs, rewrites: &mut Rewrites, holders: &[Holder])
 
 /// Place a twin beside each of `holders` in `root`, a Banc file's doc:
 /// a copy as it is now, under the twin's hash, standing once the flag is
-/// set (or once it's [`grown`], when [`held`]), while the holder stands
+/// set (or once it's [`grown`], when [`held`]), read eagerly, while the holder stands
 /// until then, as its marked copy when it's a breakable that's marked
 /// (`marks`). Run before the holder's drop
 /// changes, so the twin keeps the vanilla one. Returns how many holders
@@ -369,12 +351,12 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
             After::Twin(twin) => twin,
             // Its steps' gates take its turns (`pickups::steps`).
             After::Deleted | After::Taken(_) | After::Seated => continue,
-            After::Gone | After::Alone => {
+            After::Gone => {
                 let gone = actor.as_mut_map()?.remove("Presence");
                 let gone = gone.as_ref().and_then(|p| p.as_map().ok());
                 let negated = gone.and_then(|p| p.get(field::IS_NEGATION.get()));
                 ensure!(
-                    h.after == After::Alone || negated == Some(&Byml::Bool(true)),
+                    negated == Some(&Byml::Bool(true)),
                     "holder {hash} stands only once something happens, so it can't take turns"
                 );
                 checks::gate(actor, &flag, true)?;
@@ -405,7 +387,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         crate::marks::mark(actor, h.look)?;
         crate::shows::rehash(&mut twin, twin_hash)?;
         let twin_flag = if h.held { grown(hash) } else { flag };
-        checks::gate(&mut twin, &twin_flag, false)?;
+        checks::gate_eager(&mut twin, &twin_flag, false)?;
         twins.push(twin);
     }
     let changed = twins.len() + gated;
@@ -514,12 +496,6 @@ mod tests {
             .map(|h| h.hash)
             .collect();
         assert_eq!(gone, [ICE_RED, ICE_BLUE]);
-        let alone: Vec<u64> = holders
-            .iter()
-            .filter(|h| h.after == After::Alone)
-            .map(|h| h.hash)
-            .collect();
-        assert_eq!(alone, NO_TWIN);
         assert!(holders.iter().all(|h| h.after != After::Deleted));
         assert_eq!(
             flag_at(&at(actor::OBJ_LIFT_ROCK_A_01, ROCK)),
@@ -602,52 +578,49 @@ mod tests {
         assert_eq!(find(&doc.root), find(&before));
     }
 
-    /// Goron City's Deku Stick pot stands until picked with no twin beside
-    /// it: a twin hung the city's load (issue #458).
+    /// Holders a logic module's group names at the top, whose twin, named
+    /// beside them, hung their map's load while its gate was read lazily
+    /// (issue #458): each now stands with a twin read eagerly.
     #[test]
-    fn the_goron_city_stick_pot_stands_alone() {
-        stands_alone(GORON_STICK_POT);
+    fn a_module_named_holder_stands_with_an_eager_twin() {
+        let pots = [
+            16954699510563627060, // Goron City's Deku Stick pot
+            crate::carpenters::CELLS[3].pot,
+            6677233868797591943,  // Bottom of the Well's camera wall pot
+            13098892055243633233, // Forest Temple 2F Upper Stalfos Pot 1
+        ];
+        for pot in pots {
+            twinned(&pickups::POTS, pot);
+        }
+        // The Kokiri Forest rock circle's Rock 13, child.
+        twinned(&pickups::ROCKS, 13321954940214063371);
     }
 
-    /// The pot in the Gerudo Fortress's fourth cell stands until picked with
-    /// no twin beside it: a twin hung the fortress's load from the Haunted
-    /// Wasteland.
-    #[test]
-    fn the_fortress_cell_pot_stands_alone() {
-        stands_alone(crate::carpenters::CELLS[3].pot);
-    }
-
-    /// The pot by Bottom of the Well's camera walls stands until picked
-    /// with no twin beside it: a twin, named in the walls' module, hung the
-    /// well's load near the basement's boulders (a black screen).
-    #[test]
-    fn the_wells_camera_wall_pot_stands_alone() {
-        stands_alone(WELL_WALL_POT);
-    }
-
-    /// The pot `hash` stands until picked, gated on its own take, with no
-    /// twin beside it.
-    fn stands_alone(hash: u64) {
+    /// The holder `hash` of `kind` stands until picked on a lazy gate, and
+    /// its twin from then on, on an eager one.
+    fn twinned(kind: &Kind, hash: u64) {
         let Some(romfs) = dev_dump() else { return };
-        let pieces = pickups::POTS.checks(&romfs).unwrap();
+        let pieces = kind.checks(&romfs).unwrap();
         let holders = holders(&pieces, &moved(&pieces));
-        let pot = pieces.iter().find(|c| c.hash == hash).unwrap();
-        let mut doc = checks::load_banc(&romfs, &pot.file).unwrap();
-        let before = checks::actors(&doc.root).unwrap().len();
+        let piece = pieces.iter().find(|c| c.hash == hash).unwrap();
+        let holder = holders.iter().find(|h| h.hash == hash).unwrap();
+        let After::Twin(twin) = holder.after else {
+            panic!("{hash} has no twin: {:?}", holder.after)
+        };
+        let mut doc = checks::load_banc(&romfs, &piece.file).unwrap();
         place(&mut doc.root, &holders).unwrap();
         let actors = checks::actors(&doc.root).unwrap();
-        let twins = holders.iter().filter(|h| {
-            let file = pieces.iter().find(|c| c.hash == h.hash).map(|c| &c.file);
-            matches!(h.after, After::Twin(_)) && file == Some(&pot.file)
-        });
-        assert_eq!(actors.len(), before + twins.count());
-        let placed = actors
-            .iter()
-            .find(|a| hash_of(a) == Some(pot.hash))
+        let gate = |hash: u64| {
+            let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+            let p = presence_of(a).unwrap();
+            let lazy = a.as_map().unwrap()["Presence"].as_map().unwrap()
+                [field::IS_CHECK_LAZY.get()]
+            .as_bool()
             .unwrap();
-        let gate = presence_of(placed).unwrap();
-        assert_eq!((gate.flag, gate.negated), (got(pot.hash), true));
-        assert!(pairs(&holders).iter().all(|(h, _)| *h != pot.hash));
+            (p.flag, p.negated, lazy)
+        };
+        assert_eq!(gate(hash), (got(hash), true, true), "{hash}");
+        assert_eq!(gate(twin), (got(hash), false, false), "{hash}");
     }
 
     #[test]

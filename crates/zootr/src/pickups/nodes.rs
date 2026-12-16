@@ -23,11 +23,10 @@
 //! top of a group loads: the Deku Tree's regrowing shrubs in Gohma's room
 //! against Bottom of the Well's (Mac, 2026-11-22).
 //!
-//! Goron City's Deku Stick pot, the Gerudo Fortress's fourth cell pot and
-//! the pot by Bottom of the Well's camera walls ([`crate::picked::NO_TWIN`])
-//! are left out too: their copies' nodes hung their maps' loads though
-//! they're top level (issue #458). Why they differ from the well's shrubs
-//! is still open.
+//! A picked twin named here stands on an eager gate
+//! ([`crate::checks::gate_eager`]): a group naming a placement whose lazy
+//! gate reads false at load hung the map's load with Link nearby, at Goron
+//! City's Deku Stick pot and four other holders (issue #458).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -81,9 +80,7 @@ impl Wiring {
         };
         let mut changed = false;
         let mut nth: HashMap<u64, usize> = HashMap::new();
-        let wired = copies
-            .iter()
-            .filter(|(of, copy)| !crate::picked::NO_TWIN.contains(of) && !unbound.contains(copy));
+        let wired = copies.iter().filter(|(_, copy)| !unbound.contains(copy));
         for (of, copy) in wired {
             let k = nth.entry(*of).or_default();
             *k += 1;
@@ -351,8 +348,8 @@ mod tests {
         // Morpha's waits on the quest being past a step, which no program says.
         assert!(!gates.contains_key(&14426685265732353862));
         // Goron City's Deku Stick pot's module makes it outright: nothing to
-        // read, so its copy keeps its node and its holder stays in NO_TWIN.
-        assert!(!gates.contains_key(&crate::picked::GORON_STICK_POT));
+        // read, so its copy keeps its node.
+        assert!(!gates.contains_key(&16954699510563627060));
         // A quiet holder's copy shares its group, so it needs no gate of its
         // own: Bottom of the Well's regrowing pot.
         assert!(!gates.contains_key(&13073030852500161257));
@@ -424,34 +421,6 @@ mod tests {
                 .refer(&mut root, &[(2, 22)], &creators, &HashSet::new())
                 .unwrap()
         );
-    }
-
-    /// Goron City's Deku Stick pot is top level, yet its copy gets no name
-    /// and no node: they hung the city's load (issue #458).
-    #[test]
-    fn the_goron_city_stick_pot_takes_no_copies() {
-        let pot = crate::picked::GORON_STICK_POT;
-        let mut root = group();
-        let refs = root
-            .as_mut_map()
-            .unwrap()
-            .get_mut(field::AI_GROUPS.get())
-            .unwrap();
-        let group = &mut refs.as_mut_array().unwrap()[0];
-        let refs = group.as_mut_map().unwrap().get_mut(REFERENCES).unwrap();
-        let first = &mut refs.as_mut_array().unwrap()[0];
-        first
-            .as_mut_map()
-            .unwrap()
-            .insert(REFERENCE.into(), Byml::U64(pot));
-        let creators = HashMap::from([(pot, vec![("FakeCity".to_owned(), 3)])]);
-        let mut wiring = Wiring::default();
-        assert!(
-            !wiring
-                .refer(&mut root, &[(pot, 11)], &creators, &HashSet::new())
-                .unwrap()
-        );
-        assert!(wiring.graphs.is_empty());
     }
 
     /// Every graph a loud holder's node sits in takes two copies of it,
