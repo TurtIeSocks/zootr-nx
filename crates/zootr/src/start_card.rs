@@ -87,13 +87,14 @@ pub(crate) fn captions() -> Copies<'static> {
 }
 
 /// `table` with the card's row: its button, and the display a row with no
-/// other gets, which is the card.
-fn with_row(table: &[u8]) -> Result<Vec<u8>> {
+/// other gets, which is the card. Also how many rows it held before.
+fn with_row(table: &[u8]) -> Result<(Vec<u8>, usize)> {
     let mut doc = BymlDoc::parse(table)?;
     let rows = (doc.root.as_mut_map()?)
         .get_mut(field::ACTION_GUIDE_SET_ARRAY.get())
         .context("no guides in the table")?
         .as_mut_array()?;
+    let before = rows.len();
     let button = Byml::Array(vec![Byml::U32(murmur3(field::PLUS.get().as_bytes()))]);
     let row = [
         (field::OPERATION_BUTTON, button),
@@ -102,7 +103,7 @@ fn with_row(table: &[u8]) -> Result<Vec<u8>> {
     rows.push(Byml::Map(
         row.map(|(k, v)| (k.get().into(), v)).into_iter().collect(),
     ));
-    Ok(doc.to_binary())
+    Ok((doc.to_binary(), before))
 }
 
 /// Write the guides' table with the card's row, in the pack the game boots
@@ -112,8 +113,10 @@ pub(crate) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         let rel = romfs.rel(&path)?;
         let sarc = Sarc::new(builder.read(&rel)?).with_context(|| format!("reading {rel}"))?;
         let (table, old) = table(&sarc).with_context(|| format!("no guide table in {rel}"))?;
-        let new = with_row(&old)?;
-        builder.scale(&table, old.len(), new.len())?;
+        let (new, rows) = with_row(&old)?;
+        // The table's heap grows with its rows. Grown by its bytes, the Mac
+        // build ran out of it loading the table and crashed at the title.
+        builder.scale(&table, rows, rows + 1)?;
         let mut packed = SarcWriter::from_sarc(&sarc).with_file(table, new);
         builder.write(&rel, &packed.to_binary())?;
     }
@@ -130,6 +133,8 @@ fn table(pack: &Sarc) -> Option<(String, Vec<u8>)> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::Restbl;
+
     use super::*;
     use crate::game::dev_dump;
 
@@ -150,10 +155,31 @@ mod tests {
             rows.as_array().unwrap().iter().map(kind).collect()
         };
         let ours = Some(murmur3(TYPE.1.get().as_bytes()));
-        let (old, new) = (kinds(&old), kinds(&with_row(&old).unwrap()));
+        let (old, new) = (kinds(&old), kinds(&with_row(&old).unwrap().0));
         assert!(old.iter().any(Option::is_some), "no types read");
         assert!(!old.contains(&ours), "the game has a guide of this type");
         assert_eq!(new[..old.len()], old, "the game's guides stay");
         assert_eq!(new[old.len()..], [ours]);
+    }
+
+    #[test]
+    fn the_tables_heap_grows_by_a_row() {
+        let Some(romfs) = dev_dump() else { return };
+        let path = &known::starting(&romfs, known::BOOTUP).unwrap()[0];
+        let pack = Sarc::new(romfs.read(&romfs.rel(path).unwrap()).unwrap()).unwrap();
+        let (name, old) = table(&pack).unwrap();
+        let (_, rows) = with_row(&old).unwrap();
+        let dir = scratch::dir("start-card");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        write(&romfs, &mut builder).unwrap();
+        builder.finish().unwrap();
+        let rel = romfs.restbl_rel().unwrap();
+        let entry = |file: Vec<u8>| {
+            let entry = Restbl::parse(&file).unwrap().get(&name);
+            entry.unwrap() as usize
+        };
+        let was = entry(romfs.read(&rel).unwrap());
+        let now = entry(crate::game::read_built(&romfs, &dir, &rel));
+        assert!(now - was >= was / rows, "{was} -> {now} for {rows} rows");
     }
 }
