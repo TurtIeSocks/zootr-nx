@@ -399,6 +399,7 @@ mod tests {
             vec![Floor {
                 label: "1F".into(),
                 layers: vec![],
+                variants: vec![],
             }]
         };
         let floors = BTreeMap::from([

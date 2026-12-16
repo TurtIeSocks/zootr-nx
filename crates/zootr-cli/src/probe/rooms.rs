@@ -1,7 +1,8 @@
-//! `zootr probe rooms`: a map's rooms as its navmesh splits them at
-//! locked doors.
+//! `zootr probe rooms`: a dungeon's rooms as the game's map draws them,
+//! each floor's from its room mask, then a map's rooms as its navmesh
+//! splits them at locked doors.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
@@ -15,6 +16,60 @@ use crate::warp;
 /// Prints each room (the faces joined without a locked door) holding a
 /// chest or a lock, and each locked door's two rooms.
 pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+    drawn(romfs, game, map)?;
+    split(romfs, game, map)
+}
+
+/// Prints each floor's rooms from its mask, by size, with logic's name,
+/// then the room test: each placement its data puts in a room, against
+/// the room the mask holds under it, its misses listed.
+fn drawn(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+    use zootr::map::rooms as game_rooms;
+    let (areas, floors) = game_rooms::drawn(romfs, game)?;
+    let Some(area) = (areas.iter()).find(|a| a.maps[0].as_deref() == Some(map)) else {
+        println!("{map}: no drawn floors");
+        return Ok(());
+    };
+    let Some(frame) = area.frame else {
+        println!("{map}: no frame");
+        return Ok(());
+    };
+    let only = BTreeMap::from([(area.pictures[0].clone(), floors[&area.pictures[0]].clone())]);
+    let masks = game_rooms::masks(romfs, game, &only)?;
+    let masks = masks.get(&area.pictures[0]).cloned().unwrap_or_default();
+    let mut named = game_rooms::rooms(romfs, game, &areas, &only)?;
+    let named = named.remove(&area.pictures[0]).unwrap_or_default();
+    for (label, mask) in &masks {
+        let sizes = mask.sizes();
+        println!("{label}:");
+        for r in &named[label] {
+            let name = r.name.as_deref().unwrap_or("-");
+            let [x, z] = r.label;
+            println!(
+                "  room {:>2} {:>7} px  at {x:.1},{z:.1}  {name}",
+                r.room, sizes[&r.room]
+            );
+        }
+    }
+    let heights = zootr::map::pins::dungeon_floors(romfs, game)?;
+    let Some(heights) = heights.get(map) else {
+        return Ok(());
+    };
+    let landed = game_rooms::landings(romfs, map, frame, &masks, heights)?;
+    let hits = landed.iter().filter(|l| l.lands()).count();
+    println!("room test: {hits} of {} land in their room", landed.len());
+    for l in landed.iter().filter(|l| !l.lands()) {
+        let found = l.found.map_or("none".into(), |r| r.to_string());
+        println!(
+            "  miss {} {} room {} on {}: {found}",
+            l.name, l.hash, l.room, l.floor
+        );
+    }
+    Ok(())
+}
+
+/// The navmesh's rooms: see [`rooms`].
+fn split(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     let level = Rooms::load(romfs, game, map)?;
     let placed = &level.placed;
     let (graph, locked, roots) = level.split();

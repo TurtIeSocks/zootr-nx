@@ -6,7 +6,9 @@ import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
+import { FloorImages } from "@/features/map-view/floor-images";
 import { FollowedLink } from "@/features/map-view/followed-link";
+import { GameRooms } from "@/features/map-view/game-rooms";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
@@ -22,7 +24,6 @@ import {
   stonesOn,
   xz,
 } from "@/lib/map/levels";
-import { schemeUrl } from "@/lib/platform";
 
 /** Props for {@link MapSvg}. */
 interface MapSvgProps {
@@ -144,18 +145,14 @@ export function MapSvg({
       className="size-full cursor-grab touch-none select-none active:cursor-grabbing"
       {...handlers}
     >
-      {pictures.map((name) => (
-        <image
-          key={name}
-          href={schemeUrl("zootr-map", `${name}.png`)}
-          x={frame[0]}
-          y={frame[1]}
-          width={frame[2]}
-          height={frame[3]}
-          preserveAspectRatio="none"
-          onError={() => onMissing(name)}
-        />
-      ))}
+      <FloorImages
+        state={state}
+        level={level}
+        frame={frame}
+        pictures={pictures}
+        onMissing={onMissing}
+      />
+      <GameRooms area={area} level={level} r={r} />
       {!area && (
         <AreaBadges
           state={state}

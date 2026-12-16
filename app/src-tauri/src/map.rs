@@ -20,6 +20,7 @@ use zootr::map::links::Link;
 use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
+use zootr::map::rooms::GameRoom;
 use zootr::warp::{self, Pose};
 use zootr_live::dev::stand::Spot;
 use zootr_live::dev::{self, Place};
@@ -78,6 +79,9 @@ struct Dump {
     regions: HashMap<String, Regions>,
     /// Each room plan's floor, for Follow.
     rooms: Vec<sketch::RoomFloor>,
+    /// Each dungeon's rooms as the game's map draws them, by its picture
+    /// name, then floor.
+    game_rooms: zootr::map::rooms::Rooms,
 }
 
 #[derive(Default)]
@@ -203,7 +207,9 @@ impl Dump {
         let regions = Regions::all(&romfs)?;
         let links = zootr::map::links::links(&romfs, &heights, &regions)?;
         let rooms = sketch::room_floors(&romfs, game)?;
+        let game_rooms = zootr::map::rooms::rooms(&romfs, game, &areas, &floors)?;
         Ok(Dump {
+            game_rooms,
             areas,
             floors,
             doors: pins::doors(&links),
@@ -238,6 +244,21 @@ fn held<K: PartialEq, T>(
 #[specta::specta]
 pub(crate) async fn map_state(app: AppHandle, source: Source) -> Res<MapState> {
     blocking(move || app.state::<Maps>().state(&app, &source)).await
+}
+
+/// Dungeon `dungeon`'s rooms as the game's map draws them, by floor: each
+/// floor's room mask traced (derive from rooms spec, step 1).
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_game_rooms(
+    app: AppHandle,
+    dungeon: String,
+) -> Res<BTreeMap<String, Vec<GameRoom>>> {
+    blocking(move || {
+        let dump = app.state::<Maps>().dump(&app)?;
+        Ok(dump.game_rooms.get(&dungeon).cloned().unwrap_or_default())
+    })
+    .await
 }
 
 /// Every check a plando can pin, and where each stands on the map.

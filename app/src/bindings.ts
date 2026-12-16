@@ -342,6 +342,11 @@ export const commands = {
 	benchOpenedRound: (round: number) => typedError<OpenedBy[], string>(__TAURI_INVOKE("bench_opened_round", { round })),
 	/**  Every check a plando can pin, and where each stands on the map. */
 	plandoPins: () => typedError<PlandoPins, string>(__TAURI_INVOKE("plando_pins")),
+	/**
+	 *  Dungeon `dungeon`'s rooms as the game's map draws them, by floor: each
+	 *  floor's room mask traced (derive from rooms spec, step 1).
+	 */
+	mapGameRooms: (dungeon: string) => typedError<{ [key in string]: GameRoom[] }, string>(__TAURI_INVOKE("map_game_rooms", { dungeon })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1413,7 +1418,13 @@ export type FlagsView = {
 export type Floor = {
 	/**  The game's label: `B2`, `1F`. */
 	label: string,
+	/**  Its first variant's layers. */
 	layers: string[],
+	/**
+	 *  Each way the game can draw it, by water level and state, the first
+	 *  first: one, for a floor the game always draws alike.
+	 */
+	variants: Variant[],
 };
 
 /**
@@ -1461,6 +1472,21 @@ export type GameOptions = {
 	names: string[],
 	/**  Each quest and its steps, in order. */
 	quests: { [key in string]: string[] },
+};
+
+/**  A room as the map draws it, in m over its dungeon's frame. */
+export type GameRoom = {
+	/**  The game's number for it, as `DungeonRoom` counts. */
+	room: number,
+	/**  Its name in logic's rooms, when logic has it. */
+	name: string | null,
+	/**
+	 *  Its outline: one ring of x, z points or more, holes included.
+	 *  Drawn even-odd.
+	 */
+	outline: (([(number | null), (number | null)])[])[],
+	/**  Where its label goes: its texel farthest from its edge. */
+	label: [(number | null), (number | null)],
 };
 
 /**  The start inventory words a setting's value gives by its own path. */
@@ -3255,6 +3281,17 @@ export type Unseen = {
 };
 
 export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
+
+/**
+ *  One way the game draws a floor: at a Water Temple level (`Lv1` is 1),
+ *  in a state (`State00` is 0), each `None` on a floor without that axis.
+ *  The game picks it from GameData flags (dungeon map states research).
+ */
+export type Variant = {
+	water: number | null,
+	state: number | null,
+	layers: string[],
+};
 
 export type View = {
 	installed: Summary | null,

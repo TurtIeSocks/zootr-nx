@@ -184,6 +184,9 @@ export interface Ui {
   /** Dev mode's Landmarks layer: what on the map asks a skill of Link,
    * with the links through each. */
   mapLandmarks: boolean;
+  /** The Rooms (game) layer: each dungeon floor's rooms as the game's map
+   * draws them, tinted, outlined and named. For everyone, not dev mode's. */
+  mapGameRooms: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -292,6 +295,7 @@ const INITIAL: Ui = {
   mapRooms: false,
   mapKeyDoors: false,
   mapLandmarks: false,
+  mapGameRooms: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },

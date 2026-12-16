@@ -546,8 +546,10 @@ pub enum Probe {
         #[command(flatten)]
         new_game: Box<crate::settings::Asked>,
     },
-    /// A map's rooms: its navmesh's faces joined without a locked door,
-    /// with the chests and locks in each.
+    /// A dungeon's rooms as the game's map draws them (each floor's room
+    /// mask), with the room test, then a map's rooms as its navmesh splits
+    /// them: its faces joined without a locked door, with the chests and
+    /// locks in each.
     Rooms {
         /// A map, by its Banc param name.
         map: String,

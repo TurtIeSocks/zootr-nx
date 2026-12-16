@@ -12,6 +12,7 @@ import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
 import { RoomWarps } from "@/features/map-view/room-warps";
+import { VariantPicker } from "@/features/map-view/variant-picker";
 import { type Box, isDungeon, type Level, WORLD } from "@/lib/map/levels";
 import { cn } from "@/lib/utils";
 import type { MapPlace } from "@/stores/moments-pages";
@@ -79,6 +80,7 @@ export const MapControls = memo(function MapControls({
       {corner && <Corner className="top-3 right-3">{corner}</Corner>}
       <Corner className="top-1/2 left-3 -translate-y-1/2">
         <FloorPicker state={state} level={level} onLevel={onLevel} />
+        <VariantPicker state={state} level={level} />
       </Corner>
       {ages && (
         <Corner className="bottom-3 left-3">

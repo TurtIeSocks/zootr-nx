@@ -53,6 +53,7 @@ export function MapLayers() {
           </li>
         ))}
       </ul>
+      <LayerBox layer="mapGameRooms" label="Rooms (game)" />
       <DevLegend />
     </CornerPopover>
   );
@@ -80,19 +81,19 @@ function DevLegend() {
           </li>
         ))}
       </ul>
-      <DevLayerBox layer="mapRooms" label="Rooms: parts and links" />
-      <DevLayerBox layer="mapKeyDoors" label="Key doors and their keys" />
-      <DevLayerBox layer="mapLandmarks" label="Landmarks: what asks a skill" />
+      <LayerBox layer="mapRooms" label="Rooms: parts and links" />
+      <LayerBox layer="mapKeyDoors" label="Key doors and their keys" />
+      <LayerBox layer="mapLandmarks" label="Landmarks: what asks a skill" />
     </>
   );
 }
 
-/** A dev mode layer's box. It subscribes to that layer. */
-function DevLayerBox({
+/** A layer's box. It subscribes to that layer. */
+function LayerBox({
   layer,
   label,
 }: {
-  layer: "mapRooms" | "mapKeyDoors" | "mapLandmarks";
+  layer: "mapGameRooms" | "mapRooms" | "mapKeyDoors" | "mapLandmarks";
   label: string;
 }) {
   const shown = useUi((s) => s[layer]);
