@@ -38,6 +38,10 @@ pub struct RoomLink {
     pub lands: String,
     /// The door, climb, crawl or water it goes by, by hash.
     pub by: Option<u64>,
+    /// The way between floors it takes, numbered across the map: one pit,
+    /// whichever room around it Link falls from, or one ladder both ways
+    /// ([`gates`]). None on one floor.
+    pub gate: Option<usize>,
 }
 
 impl RoomLink {
@@ -81,6 +85,7 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
             land: c.land,
             lands: rooms.heights.at(c.land[1]),
             by: c.by,
+            gate: None,
         };
         if from != to {
             found.entry(link.key()).or_default().push(link);
@@ -97,54 +102,110 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
             Some((at, e.to))
         })
         .collect::<BTreeSet<_>>();
+    let same = |a: &RoomLink, b: &RoomLink| same_place(&graph, a, b);
+    let mut links: Vec<RoomLink> = (found.into_values())
+        .flat_map(|ways| places(ways, same))
+        .collect();
+    gates(&mut links, same);
+    let mut links = places(links, |a, b| {
+        a.key() == b.key() && a.gate.is_some() && a.gate == b.gate
+    });
+    links.sort_by_key(RoomLink::key);
     Ok(Some(Links {
-        links: found.into_values().flat_map(places).collect(),
+        links,
         exits: exits.into_iter().collect(),
     }))
 }
 
-/// How far apart, in m, two crossings of one kind between the same two
-/// rooms may lie and still be one place: the edges along one opening, or
-/// round one pit's rim.
+/// How far apart, in m, two crossings may lie and still be one place: the
+/// edges along one opening, or round one pit's rim.
 const PLACE: f32 = 2.0;
 
-/// `ways`, one rooms and kind's crossings, as one link a place they
-/// cross: crossings chained no further than [`PLACE`] apart. A drop is
-/// placed at its rim's middle, over the pit; any other at its crossing
-/// nearest the middle, on the edge between the rooms.
-fn places(ways: Vec<RoomLink>) -> Vec<RoomLink> {
-    let far = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>();
-    let mut left = ways;
+/// How far apart, in m, two falls are looked at for one pit.
+const PIT: f32 = 15.0;
+
+fn far(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>().sqrt()
+}
+
+/// Whether `a` and `b` cross at one place: within [`PLACE`] of each other
+/// (or of each other's ends, the same way back), through the same door,
+/// climb or crawl, or two drops open air joins over one pit.
+fn same_place(graph: &Graph, a: &RoomLink, b: &RoomLink) -> bool {
+    let near = |p, q| far(p, q) <= PLACE;
+    (a.by.is_some() && a.by == b.by)
+        || (near(a.at, b.at) && near(a.land, b.land))
+        || (near(a.at, b.land) && near(a.land, b.at))
+        || (a.via == Via::Drop
+            && b.via == Via::Drop
+            && far(a.land, b.land) <= PIT
+            && graph.open_between(a.land, b.land, a.at[1].min(b.at[1])))
+}
+
+/// `items` in the groups `same` chains: each item joins every group one of
+/// its members is the same as.
+fn chained<T>(items: Vec<T>, same: impl Fn(&T, &T) -> bool) -> Vec<Vec<T>> {
+    let mut left = items;
     let mut out = Vec::new();
     while let Some(first) = left.pop() {
-        let mut place = vec![first];
+        let mut group = vec![first];
         let mut i = 0;
-        while i < place.len() {
-            let at = place[i].at;
-            let (near, rest): (Vec<_>, Vec<_>) = left
-                .into_iter()
-                .partition(|w| far(w.at, at) <= PLACE * PLACE);
-            place.extend(near);
+        while i < group.len() {
+            let (join, rest): (Vec<_>, Vec<_>) = left.into_iter().partition(|w| same(&group[i], w));
+            group.extend(join);
             left = rest;
             i += 1;
         }
-        let mean = |f: fn(&RoomLink) -> [f32; 3]| {
-            let n = place.len() as f32;
-            (place.iter().map(f)).fold([0.0; 3], |m, p| {
-                [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n]
-            })
-        };
-        let (mid, land) = (mean(|w| w.at), mean(|w| w.land));
-        let drop = place[0].via == Via::Drop;
-        let mut link = (place.into_iter())
-            .min_by(|a, b| far(a.at, mid).total_cmp(&far(b.at, mid)))
-            .expect("a place holds a crossing");
-        if drop {
-            (link.at, link.land) = (mid, land);
-        }
-        out.push(link);
+        out.push(group);
     }
     out
+}
+
+/// `ways` as one link a place they cross, which `same` chains. A drop is
+/// placed at its rim's middle, over the pit; any other at its crossing
+/// nearest the middle, on the edge between the rooms.
+fn places(ways: Vec<RoomLink>, same: impl Fn(&RoomLink, &RoomLink) -> bool) -> Vec<RoomLink> {
+    (chained(ways, same).into_iter())
+        .map(|place| {
+            let mean = |f: fn(&RoomLink) -> [f32; 3]| {
+                let n = place.len() as f32;
+                (place.iter().map(f)).fold([0.0; 3], |m, p| {
+                    [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n]
+                })
+            };
+            let (mid, land) = (mean(|w| w.at), mean(|w| w.land));
+            let drop = place[0].via == Via::Drop;
+            let mut link = (place.into_iter())
+                .min_by(|a, b| far(a.at, mid).total_cmp(&far(b.at, mid)))
+                .expect("a place holds a crossing");
+            if drop {
+                (link.at, link.land) = (mid, land);
+            }
+            link
+        })
+        .collect()
+}
+
+/// Numbers each way between floors in `links`, as [`RoomLink::gate`]: the
+/// links `same` chains share one, numbered from the map's north.
+fn gates(links: &mut [RoomLink], same: impl Fn(&RoomLink, &RoomLink) -> bool) {
+    let between: Vec<usize> = (0..links.len())
+        .filter(|&i| links[i].floor != links[i].lands)
+        .collect();
+    let mut groups = chained(between, |&a, &b| same(&links[a], &links[b]));
+    let north = |g: &Vec<usize>| {
+        let z = g
+            .iter()
+            .map(|&i| links[i].at[2])
+            .fold(f32::INFINITY, f32::min);
+        (z * 10.0) as i32
+    };
+    groups.sort_by_key(north);
+    for (n, group) in groups.into_iter().enumerate() {
+        for i in group {
+            links[i].gate = Some(n);
+        }
+    }
 }
 
 /// Each face's room: the one under its middle, else the nearest a walk
@@ -280,6 +341,7 @@ mod tests {
             land: [0.0; 3],
             lands: "1F".into(),
             by: None,
+            gate: None,
         }
     }
 
@@ -318,5 +380,27 @@ mod tests {
         assert_eq!(score.missing, [(1, 5, Via::Climb), (11, 8, Via::Drop)]);
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
+        // B1's pits into the basement, each one link a room around it, and
+        // the Dead Hand's ladder and pit one way both ways.
+        let gates = |pick: fn(&RoomLink) -> bool| -> BTreeMap<usize, Vec<Key>> {
+            (found.links.iter().filter(|l| pick(l))).fold(BTreeMap::new(), |mut m, l| {
+                m.entry(l.gate.unwrap())
+                    .or_insert_with(Vec::new)
+                    .push(l.key());
+                m
+            })
+        };
+        let pits = gates(|l| l.via == Via::Drop && l.to == 9);
+        assert_eq!(pits.len(), 8, "{pits:?}");
+        assert!(
+            pits.values()
+                .all(|ks| ks.len() == BTreeSet::from_iter(ks).len())
+        );
+        assert!(
+            pits.values()
+                .any(|ks| ks == &[(1, 9, Via::Drop), (5, 9, Via::Drop)])
+        );
+        let dead_hand = gates(|l| [l.from, l.to] == [2, 8] || [l.from, l.to] == [8, 2]);
+        assert_eq!(dead_hand.len(), 1, "{dead_hand:?}");
     }
 }

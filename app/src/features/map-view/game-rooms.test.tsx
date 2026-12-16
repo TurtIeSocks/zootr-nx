@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { keep } from "@/features/map-view/fixture";
 import { GameRooms } from "@/features/map-view/game-rooms";
@@ -41,6 +41,7 @@ vi.mock("@/bindings", () => ({
             lands: "1F",
             land: [12, 5],
             up: false,
+            gate: null,
           },
           {
             from: 3,
@@ -51,6 +52,7 @@ vi.mock("@/bindings", () => ({
             lands: "B1",
             land: [2, 2],
             up: false,
+            gate: 0,
           },
           {
             from: 9,
@@ -61,6 +63,7 @@ vi.mock("@/bindings", () => ({
             lands: "1F",
             land: [3, 3],
             up: true,
+            gate: 1,
           },
         ],
       }),
@@ -73,11 +76,12 @@ afterEach(() => {
 });
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
+const onLevel = vi.fn();
 
 test("the layer draws each room of the floor, named, while its box is on", async () => {
   const { rerender } = render(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} />
+      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
     </svg>,
   );
   expect(document.querySelector("[data-game-rooms]")).toBeNull();
@@ -85,7 +89,7 @@ test("the layer draws each room of the floor, named, while its box is on", async
   useUi.setState({ mapGameRooms: true });
   rerender(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} />
+      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
     </svg>,
   );
   expect(await screen.findByText("3 Fake Hall")).toBeTruthy();
@@ -94,18 +98,20 @@ test("the layer draws each room of the floor, named, while its box is on", async
   expect(outline?.getAttribute("d")).toBe("M0 0L0 10L10 10L10 0Z");
 });
 
-test("the layer draws a dot where each link crosses, a pit's carrying ⬇️", async () => {
+test("the layer draws a dot where each link crosses, a pit's lettered and opening the floor below", async () => {
   useUi.setState({ mapGameRooms: true });
   render(
     <svg role="img" aria-label="map">
-      <GameRooms area={keep()} level={level} r={1} />
+      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
     </svg>,
   );
   expect(
     await screen.findByRole("button", { name: "Rooms 3 and 4" }),
   ).toBeTruthy();
-  const pit = screen.getByRole("button", { name: "Down to room 9" });
+  const pit = screen.getByRole("button", { name: "A: Down to B1" });
   expect(pit.getAttribute("data-via")).toBe("drop");
-  expect(pit.textContent).toBe("⬇️");
-  expect(screen.getByRole("button", { name: "Up from room 9" })).toBeTruthy();
+  expect(pit.textContent).toBe("⬇️A");
+  expect(screen.getByRole("button", { name: "B: Up from B1" })).toBeTruthy();
+  fireEvent.click(pit);
+  expect(onLevel).toHaveBeenCalledWith({ ...level, floor: "B1" });
 });

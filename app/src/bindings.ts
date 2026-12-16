@@ -1490,6 +1490,11 @@ export type GameLink = {
 	land: [(number | null), (number | null)],
 	/**  Whether it lands higher than it leaves. */
 	up: boolean,
+	/**
+	 *  The way between floors it takes, which every link through one pit
+	 *  or one ladder shares: none on one floor.
+	 */
+	gate: number | null,
 };
 
 /**  What the dev panel, the test setup and plando pick from. */

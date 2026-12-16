@@ -12,12 +12,14 @@ interface GameRoomsProps {
   area: Area | undefined;
   level: Level;
   r: number;
+  /** Opens another level: a pit's dot opens the floor below. */
+  onLevel: (level: Level) => void;
 }
 
 /** The Rooms (game) layer (derive from rooms spec, step 1): a dungeon
  * floor's rooms as the game's map draws them, from its room mask, while
  * its box is on. */
-export function GameRooms({ area, level, r }: GameRoomsProps) {
+export function GameRooms({ area, level, r, onLevel }: GameRoomsProps) {
   const on = useUi((s) => s.mapGameRooms);
 
   if (!on || !area || !isDungeon(area) || !level.floor) return null;
@@ -28,6 +30,8 @@ export function GameRooms({ area, level, r }: GameRoomsProps) {
       map={area.maps[0]}
       floor={level.floor}
       r={r}
+      level={level}
+      onLevel={onLevel}
     />
   );
 }
@@ -39,6 +43,8 @@ interface RoomsDrawnProps {
   map: string | null;
   floor: string;
   r: number;
+  level: Level;
+  onLevel: (level: Level) => void;
 }
 
 /** Each room on the floor tinted by its number and outlined, then the
@@ -49,6 +55,8 @@ const RoomsDrawn = memo(function RoomsDrawn({
   map,
   floor,
   r,
+  level,
+  onLevel,
 }: RoomsDrawnProps) {
   const rooms = useGameRooms(dungeon);
 
@@ -79,7 +87,15 @@ const RoomsDrawn = memo(function RoomsDrawn({
           strokeLinejoin="round"
         />
       ))}
-      {map && <GameLinks map={map} floor={floor} r={r} />}
+      {map && (
+        <GameLinks
+          map={map}
+          floor={floor}
+          r={r}
+          level={level}
+          onLevel={onLevel}
+        />
+      )}
       {shapes.map((s) => (
         <text
           key={s.room}

@@ -152,7 +152,7 @@ export function MapSvg({
         pictures={pictures}
         onMissing={onMissing}
       />
-      <GameRooms area={area} level={level} r={r} />
+      <GameRooms area={area} level={level} r={r} onLevel={onLevel} />
       {!area && (
         <AreaBadges
           state={state}

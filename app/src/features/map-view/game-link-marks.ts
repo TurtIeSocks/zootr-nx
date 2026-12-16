@@ -12,6 +12,11 @@ export interface LinkMark {
   via: string;
   /** Its way's icon. */
   glyph: string;
+  /** For a way between floors: its letter, on its dot on each floor. */
+  letter?: string;
+  /** For a way between floors: the floor it leads to or comes from, and
+   * its dot there, which a click opens. */
+  other?: { floor: string; id: string };
 }
 
 /** How far apart, in m, two links' crossings may lie and share a dot. */
@@ -37,11 +42,12 @@ const ICON: Record<string, string> = {
 
 interface Group {
   key: string;
+  floor: string;
   at: [number, number][];
   ways: GameLink[];
-  title: string;
-  /** What each way's line adds: the floor it reaches or comes from. */
-  floor: (l: GameLink) => string;
+  /** Its way between floors' gate: such a group joins by key alone, not
+   * by distance as well. */
+  gate?: number;
 }
 
 const close = (a: [number, number], b: [number, number]) =>
@@ -55,47 +61,96 @@ const xy = (p: [number | null, number | null]): [number, number] => [
 const mean = (ps: [number, number][], i: 0 | 1) =>
   ps.reduce((s, p) => s + p[i], 0) / ps.length;
 
-/** The dots for `floor`: one where each pair of rooms on it meets, both
- * ways in one; one at each way off the floor (a pit), named by the room
- * it reaches; and one where each way from another floor lands. */
-export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
+/** Gate `n`'s letter: A to Z, then A2 and on. */
+export const letterOf = (n: number) =>
+  String.fromCharCode(65 + (n % 26)) +
+  (n >= 26 ? `${Math.floor(n / 26) + 1}` : "");
+
+const idOf = (g: Group) =>
+  `${g.floor}@${mean(g.at, 0).toFixed(1)},${mean(g.at, 1).toFixed(1)}`;
+
+/** Every floor's groups: one where each pair of rooms on a floor meets,
+ * both ways in one, and one on each floor a way between floors (a pit, a
+ * ladder) leaves or lands on, by its gate. */
+function groupsOf(links: GameLink[]): Group[] {
   const groups: Group[] = [];
   const add = (
+    floor: string,
+    key: string,
     at: [number, number],
     l: GameLink,
-    g: Omit<Group, "at" | "ways">,
   ) => {
-    const had = groups.find((h) => h.key === g.key && close(h.at[0] ?? at, at));
-    const group = had ?? { ...g, at: [], ways: [] };
+    const gate = l.floor === l.lands ? undefined : (l.gate ?? undefined);
+    const had = groups.find(
+      (h) =>
+        h.floor === floor &&
+        h.key === key &&
+        (gate !== undefined || close(h.at[0] ?? at, at)),
+    );
+    const group = had ?? { key, floor, at: [], ways: [], gate };
     if (!had) groups.push(group);
     group.at.push(at);
     group.ways.push(l);
   };
   for (const l of links) {
-    if (l.floor === floor && l.lands === floor) {
+    if (l.floor === l.lands) {
       const [a, b] = [Math.min(l.from, l.to), Math.max(l.from, l.to)];
-      const title = `Rooms ${a} and ${b}`;
-      add(xy(l.at), l, { key: `${a}-${b}`, title, floor: () => "" });
-    } else if (l.floor === floor) {
-      const title = `${l.up ? "Up" : "Down"} to room ${l.to}`;
-      const floor = (w: GameLink) => `, to ${w.lands}`;
-      add(xy(l.at), l, { key: `off-${l.to}`, title, floor });
-    } else if (l.lands === floor) {
-      const title = `${l.up ? "Up" : "Down"} from room ${l.from}`;
-      const floor = (w: GameLink) => `, from ${w.floor}`;
-      add(xy(l.land), l, { key: `on-${l.from}`, title, floor });
+      add(l.floor, `${a}-${b}`, xy(l.at), l);
+    } else {
+      const key = `gate-${l.gate ?? `${l.from}-${l.to}`}`;
+      add(l.floor, key, xy(l.at), l);
+      add(l.lands, key, xy(l.land), l);
     }
   }
-  return groups.map((g) => {
-    const at: [number, number] = [mean(g.at, 0), mean(g.at, 1)];
-    const via = ORDER.find((v) => g.ways.some((w) => w.via === v)) ?? "walk";
-    return {
-      id: `${floor}@${at[0].toFixed(1)},${at[1].toFixed(1)}`,
-      at,
-      title: g.title,
-      lines: g.ways.map((w) => `${w.from} to ${w.to} by ${w.via}${g.floor(w)}`),
-      via,
-      glyph: ICON[via] ?? "•",
-    };
-  });
+  return groups;
+}
+
+/** What a way between floors does on `floor`: where it goes, or where it
+ * comes from. */
+const between = (w: GameLink, floor: string) =>
+  w.floor === floor ? `, to ${w.lands}` : `, from ${w.floor}`;
+
+/** The dots for `floor`: one where each pair of rooms on it meets, and
+ * one at each way to or from another floor, lettered alike on both. */
+export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
+  const groups = groupsOf(links);
+  return groups
+    .filter((g) => g.floor === floor)
+    .map((g) => {
+      const via = ORDER.find((v) => g.ways.some((w) => w.via === v)) ?? "walk";
+      const lines = g.ways.map((w) => {
+        const tail = w.floor === w.lands ? "" : between(w, floor);
+        return `${w.from} to ${w.to} by ${w.via}${tail}`;
+      });
+      const base = {
+        id: idOf(g),
+        at: [mean(g.at, 0), mean(g.at, 1)] as [number, number],
+        lines,
+        via,
+      };
+      if (g.gate === undefined && g.ways.every((w) => w.floor === w.lands)) {
+        const [a, b] = g.key.split("-");
+        return {
+          ...base,
+          title: `Rooms ${a} and ${b}`,
+          glyph: ICON[via] ?? "•",
+        };
+      }
+      const leaves = g.ways.find((w) => w.floor === floor);
+      const way = leaves ?? (g.ways[0] as GameLink);
+      const to = leaves ? way.lands : way.floor;
+      const there = groups.find((h) => h.floor === to && h.key === g.key);
+      const letter = g.gate === undefined ? "" : letterOf(g.gate);
+      const dir = way.up ? "Up" : "Down";
+      const title = `${letter ? `${letter}: ` : ""}${dir} ${leaves ? "to" : "from"} ${to}`;
+      // Where Link lands from a pit: he comes down, not goes.
+      const landing = !leaves && (via === "drop" || via === "fall");
+      return {
+        ...base,
+        title,
+        glyph: landing ? "🪂" : (ICON[via] ?? "•"),
+        ...(letter && { letter }),
+        ...(there && { other: { floor: to, id: idOf(there) } }),
+      };
+    });
 }

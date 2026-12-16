@@ -36,10 +36,11 @@ fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     };
     for l in &found.links {
         let by = l.by.map_or(String::new(), |h| format!(" by {h}"));
+        let gate = l.gate.map_or(String::new(), |g| format!(" gate {g}"));
         let (from, to, via) = (l.from, l.to, l.via.word());
         let (a, b) = (off(l.at, from), off(l.land, to));
         println!(
-            "link {from:>2} -> {to:>2} {via:<5} at {} off {a}/{b}{by}",
+            "link {from:>2} -> {to:>2} {via:<5} at {} off {a}/{b}{gate}{by}",
             xyz(l.at)
         );
     }

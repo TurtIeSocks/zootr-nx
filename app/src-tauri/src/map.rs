@@ -277,6 +277,9 @@ pub(crate) struct GameLink {
     land: [f32; 2],
     /// Whether it lands higher than it leaves.
     up: bool,
+    /// The way between floors it takes, which every link through one pit
+    /// or one ladder shares: none on one floor.
+    gate: Option<u32>,
 }
 
 /// Map `map`'s ways between its rooms as the game's map draws them. Read
@@ -299,6 +302,7 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
                 lands: l.lands,
                 land: [l.land[0], l.land[2]],
                 up: l.land[1] > l.at[1],
+                gate: l.gate.map(|g| g as u32),
             })
             .collect())
     })
