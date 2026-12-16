@@ -73,6 +73,7 @@ impl Benched {
         let row = |spot: &generate::Spot| Row {
             spot: spot.clone(),
             checked: false,
+            known: false,
             tracked: false,
             flag: None,
             label: None,
