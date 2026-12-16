@@ -1,5 +1,6 @@
 import type { LinkLine, RoomOutlines } from "@/bindings";
-import { MapCard, type MapCardProps } from "@/features/map-view/map-card";
+import { GameLinkCard } from "@/features/map-view/game-link-card";
+import type { MapCardProps } from "@/features/map-view/map-card";
 import {
   doorSaid,
   landmarkId,
@@ -11,6 +12,7 @@ import {
   type Said,
 } from "@/features/map-view/marks";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
+import { SaidCard } from "@/features/map-view/said-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
 
 /** Props for {@link MarkCard}. */
@@ -22,15 +24,23 @@ interface MarkCardProps extends Omit<MapCardProps, "anchor"> {
 }
 
 /** Each kind's card title. */
-const TITLE = { landmark: "Landmark", door: "Small-key door", link: "Link" };
+const TITLE = {
+  landmark: "Landmark",
+  door: "Small-key door",
+  link: "Link",
+  "game-link": "Link",
+};
 
-/** The card of a dev layer's mark (a landmark, a key door, a link), beside
+/** The card of a layer's mark (a landmark, a key door, a link), beside
  * it, as a check's pin has: what it says in its blocks. Nothing for a
  * check's or a stone's hover. */
 export function MarkCard({ hash, ...card }: MarkCardProps) {
   const mark = markOf(hash);
 
   if (!mark) return null;
+
+  if (mark.kind === "game-link")
+    return <GameLinkCard mark={mark} hash={hash} {...card} />;
 
   return <CardOf mark={mark} hash={hash} {...card} />;
 }
@@ -56,25 +66,7 @@ function CardOf({ mark, hash, box, ...card }: CardOfProps) {
   if (!said) return null;
 
   return (
-    <MapCard
-      {...card}
-      anchor={anchor}
-      label={TITLE[mark.kind]}
-      className="flex w-80 flex-col gap-2"
-    >
-      {said.map(([title, ...rest], i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a card's blocks keep their order
-        <div key={i}>
-          <p className="font-semibold">{title}</p>
-          {rest.map((line, j) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a block's lines keep their order
-            <p key={j} className="text-ink-muted">
-              {line}
-            </p>
-          ))}
-        </div>
-      ))}
-    </MapCard>
+    <SaidCard {...card} anchor={anchor} label={TITLE[mark.kind]} said={said} />
   );
 }
 

@@ -14,7 +14,7 @@ const link = (patch: Partial<GameLink>): GameLink => ({
   ...patch,
 });
 
-test("both ways through one doorway share a label, their ways listed", () => {
+test("both ways through one doorway share a dot, coloured by its rarest way", () => {
   const marks = linkMarks(
     [
       link({ at: [0, 0] }),
@@ -23,20 +23,35 @@ test("both ways through one doorway share a label, their ways listed", () => {
     ],
     "B1",
   );
-  expect(marks).toEqual([{ at: [1, 0], text: "1⇄2 climb/walk", via: "climb" }]);
+  expect(marks).toEqual([
+    {
+      id: "B1@1.0,0.0",
+      at: [1, 0],
+      title: "Rooms 1 and 2",
+      lines: ["1 to 2 by walk", "2 to 1 by walk", "1 to 2 by climb"],
+      via: "climb",
+      glyph: "",
+    },
+  ]);
 });
 
-test("the same rooms meeting far apart get a label each", () => {
+test("the same rooms meeting far apart get a dot each", () => {
   const marks = linkMarks([link({ at: [0, 0] }), link({ at: [10, 0] })], "B1");
-  expect(marks.map((m) => m.text)).toEqual(["1→2 walk", "1→2 walk"]);
+  expect(marks.map((m) => m.id)).toEqual(["B1@0.0,0.0", "B1@10.0,0.0"]);
 });
 
-test("a pit is labelled on its floor by the room below, and below by where it lands", () => {
+test("a pit is a dot on its floor naming the room below, and one below where Link lands", () => {
   const pit = link({ to: 9, via: "drop", lands: "B2", land: [5, 5] });
-  expect(linkMarks([pit], "B1")).toEqual([
-    { at: [0, 0], text: "↓ 9 drop", via: "drop" },
-  ]);
-  expect(linkMarks([pit], "B2")).toEqual([
-    { at: [5, 5], text: "↓ from 1 drop", via: "drop" },
-  ]);
+  const [above] = linkMarks([pit], "B1");
+  expect(above).toMatchObject({
+    title: "Down to room 9",
+    lines: ["1 to 9 by drop, to B2"],
+    glyph: "↓",
+  });
+  const [below] = linkMarks([pit], "B2");
+  expect(below).toMatchObject({
+    at: [5, 5],
+    title: "Down from room 1",
+    lines: ["1 to 9 by drop, from B1"],
+  });
 });
