@@ -10,3 +10,4 @@ pub mod nearby;
 pub mod past;
 pub mod pins;
 pub mod regions;
+pub mod rooms;
