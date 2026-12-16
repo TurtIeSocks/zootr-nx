@@ -75,11 +75,11 @@ pub fn spots(
             },
             far: *far,
             follows: false,
-            // Known-able: a breakable's break (Twin, Gone, Alone) or a
-            // pickup lying in the open's reach (Taken). A boulder's seat,
+            // Known-able: a breakable's break (Twin, Gone) or a pickup
+            // lying in the open's reach (Taken). A boulder's seat,
             // Ruto's letter and a Skulltula are not.
             known: match after {
-                After::Twin(_) | After::Gone | After::Alone | After::Taken(_) => {
+                After::Twin(_) | After::Gone | After::Taken(_) => {
                     murmur3(known_flag(*hash).as_bytes())
                 }
                 After::Seated | After::Deleted | After::Killed(_) => 0,
