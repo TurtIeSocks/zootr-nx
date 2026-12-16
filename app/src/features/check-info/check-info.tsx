@@ -12,7 +12,7 @@ import { RoomBadges } from "@/features/check-info/room-badges";
 import { useDetails } from "@/features/check-info/use-details";
 import { where } from "@/features/check-info/where";
 import { checkNote } from "@/lib/checks/report";
-import { kindOf, nameOf, statusLabel } from "@/lib/checks/rows";
+import { kindOf, nameOf, standingLabel } from "@/lib/checks/rows";
 import { tickedAt } from "@/lib/format";
 import { itemOf, type Named, ruleInWords, whereOf } from "@/lib/spoiler/rows";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ export function CheckInfo({
   dev,
   showWhere = false,
 }: CheckInfoProps) {
-  const label = statusLabel(row.checked ? "done" : row.status);
+  const label = standingLabel(row);
 
   return (
     <>

@@ -548,6 +548,22 @@ test("each check reads Available or Needs N, never Unavailable", async () => {
   expect(screen.getByText("1 available")).toBeTruthy();
 });
 
+test("a skipped check's icon says so in its own colour", async () => {
+  backend.state.rows = [
+    row("1", "Kokiri Forest", "Open", { status: "in_logic" }),
+    row("2", "Kokiri Forest", "Aside", {
+      status: "in_logic",
+      mark: { kind: "Skipped" },
+    }),
+  ];
+  await show();
+  await screen.findByText("Kokiri Forest");
+  const open = screen.getByLabelText("Available").getAttribute("class");
+  const skipped = screen.getByLabelText("Skipped, Available");
+  expect(skipped.getAttribute("class")).toContain("text-gold-ink");
+  expect(open).not.toContain("text-gold-ink");
+});
+
 test("a Needs check's detail counts the items it needs", async () => {
   backend.state.rows = [
     row("1", "Kokiri Forest", "Locked", { status: twoAway }),

@@ -4,9 +4,11 @@ import {
   flip,
   hintText,
   isDone,
+  lookOf,
   markKnown,
   nameOf,
   rehint,
+  standingLabel,
   update,
 } from "@/lib/checks/rows";
 import { row } from "@/routes/checks/fixture";
@@ -139,6 +141,19 @@ test("markKnown marks the named spots and keeps the rest", () => {
   expect(markKnown(got, ["2"])[1]).toBe(got[1]);
   // An empty list returns the rows unchanged.
   expect(markKnown(rows, [])).toBe(rows);
+});
+
+test("a skipped check looks skipped, whatever logic says, until it's ticked", () => {
+  const skipped = row("1", "Kokiri Forest", "Pot", {
+    mark: { kind: "Skipped" },
+    status: "in_logic",
+  });
+  expect(lookOf(skipped)).toBe("skipped");
+  expect(standingLabel(skipped)).toBe("Skipped, Available");
+  expect(standingLabel({ ...skipped, status: "unknown" })).toBe("Skipped");
+  const ticked = { ...skipped, checked: true };
+  expect([lookOf(ticked), standingLabel(ticked)]).toEqual(["done", "Done"]);
+  expect(lookOf({ ...skipped, mark: null })).toBe("in_logic");
 });
 
 test("the known filter narrows the list and composes with the picker", () => {

@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Details, Row } from "@/bindings";
-import { areaOf, nameOf, statusLabel } from "@/lib/checks/rows";
+import { areaOf, nameOf, standingLabel } from "@/lib/checks/rows";
 import { listed, placeOf } from "@/lib/checks/way";
 import { buildLabelNow } from "@/stores/update";
 
@@ -31,7 +31,7 @@ export function checkNote(row: Row, details: Details | null) {
     `Area: ${areaOf(row)}`,
     `Holder: ${spot.holder}`,
     `Hash: ${spot.hash}`,
-    `Status: ${statusLabel(row.checked ? "done" : row.status) ?? "Unknown"}`,
+    `Status: ${standingLabel(row) ?? "Unknown"}`,
     `Age: ${ageText(row)}`,
     steps.length
       ? `Needs: ${listed([...new Set(steps.map((s) => s.words))])}`

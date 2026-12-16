@@ -35,19 +35,33 @@ export const areaOf = (r: Row) => r.spot.area_name || r.spot.area;
  * exclusion list holds filler only, and still ticks, but is left out. */
 export const isCounted = (r: Row) => !r.spot.excluded;
 
+/** Set aside by hand. The check still stands there to get. */
+const isSkipped = (r: Row) => r.mark?.kind === "Skipped";
+
 /** Checked, or set aside. */
-export const isDone = (r: Row) => r.checked || r.mark?.kind === "Skipped";
+export const isDone = (r: Row) => r.checked || isSkipped(r);
 
 /** Orders names alphabetically. */
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-/** A status without the items a Needs lists: what its look and count go
- * by. */
+/** A status without the items a Needs lists. */
 export type StatusKind = "done" | "in_logic" | "needs" | "unknown";
 
+/** What a row's look and count go by: its status's kind, or skipped, which
+ * logic knows nothing of. */
+export type LookKind = StatusKind | "skipped";
+
 /** The status's kind. */
-export const kindOf = (status: CheckStatus | StatusKind): StatusKind =>
+export const kindOf = (status: CheckStatus): StatusKind =>
   typeof status === "string" ? status : "needs";
+
+/** A row's status as it stands: done once ticked, whatever logic last
+ * said. */
+const statusOf = (r: Row): CheckStatus => (r.checked ? "done" : r.status);
+
+/** A row's look. A skip shows over what logic says, until it's ticked. */
+export const lookOf = (r: Row): LookKind =>
+  !r.checked && isSkipped(r) ? "skipped" : kindOf(statusOf(r));
 
 /** The items a Needs status lists, each once per copy. None for any other. */
 export const needsOf = (status: CheckStatus) =>
@@ -66,11 +80,18 @@ const STATUS_LABELS: Record<
 /** The status's name: "Available", "Needs 2", "Done", or none for
  * unknown. A Needs counts items and events not done yet together. One that
  * lists none is a check the bench's playthrough never reaches. */
-export function statusLabel(status: CheckStatus) {
+function statusLabel(status: CheckStatus) {
   if (typeof status === "string") return STATUS_LABELS[status];
   const { length } = status.needs.items;
   return length === 0 ? "Never reached" : `Needs ${length}`;
 }
+
+/** The row's standing in words. A skipped one says so, then what logic
+ * still says of it: "Skipped, Available". */
+export const standingLabel = (r: Row) =>
+  [lookOf(r) === "skipped" && "Skipped", statusLabel(statusOf(r))]
+    .filter(Boolean)
+    .join(", ") || undefined;
 
 /** In logic now: Link can get it with what he holds. */
 export const isInLogic = (r: Row) => r.status === "in_logic";

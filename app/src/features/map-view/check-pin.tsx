@@ -5,9 +5,13 @@ import { KindIcon } from "@/features/map-view/kind-icon";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { ICON } from "@/features/map-view/pin-icon";
 import { RULE_LOOKS, ruleOf } from "@/features/map-view/rule-looks";
-import { nameOf, statusLabel } from "@/lib/checks/rows";
-import { statusClass } from "@/lib/checks/status-looks";
-import { statusOf } from "@/lib/map/levels";
+import {
+  type LookKind,
+  lookOf,
+  nameOf,
+  standingLabel,
+} from "@/lib/checks/rows";
+import { lookClass } from "@/lib/checks/status-looks";
 import { cn } from "@/lib/utils";
 import { useUi } from "@/stores/ui";
 
@@ -29,6 +33,13 @@ interface CheckPinProps {
 
 const NONE_ROWS: Row[] = [];
 
+/** The kind icon's colour where white won't do: dark mode's gold is too
+ * light for it. */
+const ICON_COLOURS: Partial<Record<LookKind | "undealt", string>> = {
+  undealt: "var(--color-ink-muted)",
+  skipped: "var(--color-surface)",
+};
+
 /** One check: its kind's icon on a disc in its status's colour, or once
  * done what Link found there. In dev mode the disc takes the colour of
  * where its rule comes from, and a check the seed didn't deal is a
@@ -49,11 +60,11 @@ export const CheckPin = memo(function CheckPin({
 
   const store = usePanelStore();
 
-  const status = statusOf(row);
+  const look = lookOf(row);
   const size = picked ? r * 1.5 : r;
   const kind = row.spot.kind;
 
-  const got = status === "done" && (art ?? showFound) ? row.got : null;
+  const got = look === "done" && (art ?? showFound) ? row.got : null;
   const found = got ? `, found ${row.spot.item_name}` : "";
   const hash = row.spot.hash;
 
@@ -62,21 +73,21 @@ export const CheckPin = memo(function CheckPin({
     s.dev.on && s.dev.logic ? ruleOf(s.dev.logic.rules, hash) : null,
   );
 
-  const said = undealt ? "not dealt" : (statusLabel(status) ?? "unknown");
+  const said = undealt ? "not dealt" : (standingLabel(row) ?? "unknown");
 
   // An undealt check's dashed ring still shows where its rule comes from.
   const colour = rule
     ? RULE_LOOKS[rule].className
     : undealt
       ? "text-ink-faint"
-      : statusClass(status);
+      : lookClass(look);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${statusLabel(statusOf(o)) ?? "unknown"}`).join("")}`}
+      aria-label={`${nameOf(row)}, ${said}${found}${rule ? `, rule: ${RULE_LOOKS[rule].label}` : ""}${also.map((o) => `; ${nameOf(o)}, ${standingLabel(o) ?? "unknown"}`).join("")}`}
       data-pin={row.spot.hash}
       data-undealt={undealt || undefined}
       data-rule={rule ?? undefined}
@@ -121,7 +132,7 @@ export const CheckPin = memo(function CheckPin({
         <Found got={got} x={x} z={z} size={size} />
       ) : (
         kind && (
-          <g color={undealt ? "var(--color-ink-muted)" : "white"}>
+          <g color={ICON_COLOURS[undealt ? "undealt" : look] ?? "white"}>
             <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
           </g>
         )

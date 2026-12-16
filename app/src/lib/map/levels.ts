@@ -1,6 +1,5 @@
 import type {
   Area,
-  CheckStatus,
   Link,
   MapState,
   Pin,
@@ -8,7 +7,7 @@ import type {
   Stone,
   StonePin,
 } from "@/bindings";
-import { kindOf, type StatusKind } from "@/lib/checks/rows";
+import { type LookKind, lookOf } from "@/lib/checks/rows";
 
 /** What the map shows: the world (no area), an area at one age, or a
  * dungeon's floor. */
@@ -262,16 +261,12 @@ export function levelFor(
   return { area: area.name, age: shown, floor: null };
 }
 
-/** A check's status as the map colours it: done once ticked. */
-export const statusOf = (r: Row): CheckStatus =>
-  r.checked ? "done" : r.status;
-
-/** How many of `rows` stand at each status's kind. */
-export function tally(rows: Row[]): Partial<Record<StatusKind, number>> {
-  const out: Partial<Record<StatusKind, number>> = {};
+/** How many of `rows` wear each look. */
+export function tally(rows: Row[]): Partial<Record<LookKind, number>> {
+  const out: Partial<Record<LookKind, number>> = {};
   for (const r of rows) {
-    const s = kindOf(statusOf(r));
-    out[s] = (out[s] ?? 0) + 1;
+    const look = lookOf(r);
+    out[look] = (out[look] ?? 0) + 1;
   }
   return out;
 }

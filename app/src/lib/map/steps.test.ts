@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import type { Row } from "@/bindings";
-import { statusLabel } from "@/lib/checks/rows";
-import { statusOf } from "@/lib/map/levels";
+import { lookOf, standingLabel } from "@/lib/checks/rows";
 import { heroRounds, lastStep, reach, stepRows } from "@/lib/map/steps";
 import { row } from "@/routes/checks/fixture";
 
@@ -32,11 +31,8 @@ const rows = [
 const at = (step: number, hero = false) =>
   Object.fromEntries(
     stepRows(rows, step, hero).map((r) => {
-      const status = statusOf(r);
-      return [
-        r.spot.hash,
-        typeof status === "string" ? status : statusLabel(status),
-      ];
+      const look = lookOf(r);
+      return [r.spot.hash, look === "needs" ? standingLabel(r) : look];
     }),
   );
 

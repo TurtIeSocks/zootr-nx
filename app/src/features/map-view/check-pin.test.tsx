@@ -79,6 +79,17 @@ test("a pin on a spot two checks share names both in its label", () => {
   expect(label).toBe("Chest, unknown; Chest, Done");
 });
 
+test("a skipped pin turns gold, and still says what logic does", () => {
+  const skipped = pin(
+    row("1", "Fake Hall", "Chest", {
+      mark: { kind: "Skipped" },
+      status: "in_logic",
+    }),
+  ).querySelector("[data-pin]");
+  expect(skipped?.getAttribute("class")).toContain("text-gold-ink");
+  expect(skipped?.getAttribute("aria-label")).toBe("Chest, Skipped, Available");
+});
+
 test("a done pin draws what Link found there, named in its label", () => {
   useItems.setState({ art: "game" });
   const pinned = found(hookshot);
