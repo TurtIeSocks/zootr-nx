@@ -40,9 +40,7 @@ export function ItemsEditor({
   layout,
 }: ItemsEditorProps) {
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
-  const columns = layout
-    ? [layout]
-    : main(view.sections);
+  const columns = layout ? [layout] : main(view.sections);
 
   const click = React.useCallback(
     (at: number, intent: Intent) => {
@@ -56,8 +54,6 @@ export function ItemsEditor({
 
   const cells = useMemo(() => numbered(view.cells), [view.cells]);
 
-  console.log(columns)
-  
   // The error goes with the editor.
   useEffect(
     () => () => useShell.setPath(`pages.itemsEditor.${place}.error`, undefined),
