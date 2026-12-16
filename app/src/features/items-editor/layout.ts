@@ -9,8 +9,8 @@ export const INK = "text-ink";
  * each other. They sit side by side where there's room, else stacked. The
  * starting inventory hides the Stones and Medallions. */
 export const MAIN: Section[][] = [
-  ["Inventory", "Trade", "Songs", "Stones", "Medallions"],
-  ["Equipment", "Upgrades", "Quest", "Masks"],
+  ["Equipment", "Inventory", "Songs", "Stones", "Medallions"],
+  ["Upgrades", "Quest", "Trade", "Masks"],
 ];
 
 /** Tall enough to take a column alone, kept on the right at any width. */
@@ -42,5 +42,6 @@ export function main(sections: Placement[]): Placement[][] {
   );
   const placed = new Set([...MAIN.flat(), ...SIDE]);
   out[0]?.push(...shown.filter((p) => !placed.has(p.section)));
+
   return out.filter((column) => column.length > 0);
 }

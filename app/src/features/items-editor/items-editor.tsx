@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from "react";
-import type { Edit, Intent, ItemsView } from "@/bindings";
+import React, { useEffect, useMemo } from "react";
+import type { Edit, Intent, ItemsView, Placement } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
 import { message } from "@/lib/api";
@@ -23,10 +23,10 @@ export interface ItemsEditorProps {
   /** Why each lock `view.locked` indexes holds ("From Met Zelda", "Needs
    * King Zora Moved"), a locked tile's tooltip. */
   locks?: string[];
-  /** Every section in one column, the dungeons last, for a window too
-   * narrow to keep them on the right. */
-  stacked?: boolean;
+  layout?: Placement[];
 }
+
+const EMPTY_LOCKS: Required<ItemsEditorProps>["locks"] = [];
 
 /** Link's status, then his items as the tracker lays them out. A click on
  * a tile goes up a tier, a right click or Backspace down. The Save page and the
@@ -36,22 +36,28 @@ export function ItemsEditor({
   view,
   onClick,
   onStatus,
-  locks = [],
-  stacked = false,
+  locks = EMPTY_LOCKS,
+  layout,
 }: ItemsEditorProps) {
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
-  const columns = stacked
-    ? [[...main(view.sections).flat(), ...side]]
+  const columns = layout
+    ? [layout]
     : main(view.sections);
-  const click = (at: number, intent: Intent) => {
-    useShell.setPath(`pages.itemsEditor.${place}.error`, undefined);
-    onClick(at, intent).catch((e) =>
-      useShell.setPath(`pages.itemsEditor.${place}.error`, message(e)),
-    );
-  };
+
+  const click = React.useCallback(
+    (at: number, intent: Intent) => {
+      useShell.setPath(`pages.itemsEditor.${place}.error`, undefined);
+      onClick(at, intent).catch((e) =>
+        useShell.setPath(`pages.itemsEditor.${place}.error`, message(e)),
+      );
+    },
+    [onClick, place],
+  );
 
   const cells = useMemo(() => numbered(view.cells), [view.cells]);
 
+  console.log(columns)
+  
   // The error goes with the editor.
   useEffect(
     () => () => useShell.setPath(`pages.itemsEditor.${place}.error`, undefined),
@@ -78,7 +84,7 @@ export function ItemsEditor({
               />
             ))}
           </div>
-          {!stacked && side.length > 0 && (
+          {!layout && side.length > 0 && (
             <Column
               view={view}
               cells={cells}
