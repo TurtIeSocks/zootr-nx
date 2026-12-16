@@ -215,6 +215,7 @@ mod tests {
             to,
             via,
             at: [0.0; 3],
+            floor: "1F".into(),
             by: None,
         }
     }
