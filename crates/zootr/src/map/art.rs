@@ -242,6 +242,22 @@ fn world_spot(name: &str) -> Option<[f32; 2]> {
 pub struct Floor {
     /// The game's label: `B2`, `1F`.
     pub label: String,
+    /// Its first variant's layers.
+    pub layers: Vec<String>,
+    /// Each way the game can draw it, by water level and state, the first
+    /// first: one, for a floor the game always draws alike.
+    #[serde(default)]
+    pub variants: Vec<Variant>,
+}
+
+/// One way the game draws a floor: at a Water Temple level (`Lv1` is 1),
+/// in a state (`State00` is 0), each `None` on a floor without that axis.
+/// The game picks it from GameData flags (dungeon map states research).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Variant {
+    pub water: Option<u32>,
+    pub state: Option<u32>,
     pub layers: Vec<String>,
 }
 
@@ -260,37 +276,67 @@ pub fn drawn_floors(areas: &mut [Area], names: &[String]) -> BTreeMap<String, Ve
     out
 }
 
-/// The floors `dungeon` has pictures for in `names`, lowest first. Each
-/// kind takes its first picture by name, so a floor with states or water
-/// levels shows its first.
+/// The floors `dungeon` has pictures for in `names`, lowest first, each
+/// with every variant its pictures name (`_Lv2_State01_Main`). A variant
+/// takes each kind's picture naming its own axes, else one naming fewer
+/// (a floor's one `_Back` under all its states), else the kind's first.
 pub fn floors<'a>(dungeon: &str, names: impl IntoIterator<Item = &'a str>) -> Vec<Floor> {
-    let mut by_floor: BTreeMap<i32, BTreeMap<usize, &str>> = BTreeMap::new();
+    type Axes = (Option<u32>, Option<u32>);
+    let mut by_floor: BTreeMap<i32, BTreeMap<usize, Vec<(Axes, &str)>>> = BTreeMap::new();
     let prefix = format!("{dungeon}_");
     for name in names {
         let Some(rest) = name.strip_prefix(&prefix) else {
             continue;
         };
-        let Some((label, _)) = rest.split_once('_') else {
+        let Some((label, rest)) = rest.split_once('_') else {
             continue;
         };
         let (Some(level), Some(kind)) =
-            (level(label), KINDS.iter().position(|k| rest.ends_with(k)))
+            (level(label), KINDS.iter().position(|k| name.ends_with(k)))
         else {
             continue;
         };
-        let layer = by_floor
-            .entry(level)
-            .or_default()
-            .entry(kind)
-            .or_insert(name);
-        if name < *layer {
-            *layer = name;
-        }
+        let axes = rest.split('_').fold((None, None), |(w, s), part| {
+            let n = |p: &str| part.strip_prefix(p).and_then(|n| n.parse().ok());
+            (n("Lv").or(w), n("State").or(s))
+        });
+        let kinds = by_floor.entry(level).or_default();
+        kinds.entry(kind).or_default().push((axes, name));
     }
     (by_floor.into_iter())
-        .map(|(level, layers)| Floor {
-            label: label(level),
-            layers: layers.into_values().map(str::to_owned).collect(),
+        .map(|(level, mut kinds)| {
+            kinds.values_mut().for_each(|k| k.sort_by_key(|(_, n)| *n));
+            let mut axes: Vec<Axes> = kinds.values().flatten().map(|(a, _)| *a).collect();
+            axes.sort();
+            axes.dedup();
+            let fits = |want: Option<u32>, got: Option<u32>| got.is_none() || got == want;
+            // A picture naming fewer axes stands under the variants that
+            // name more, and makes none of its own.
+            let under =
+                |(w, s): Axes, (ow, os): Axes| (w, s) != (ow, os) && fits(ow, w) && fits(os, s);
+            let all = axes.clone();
+            axes.retain(|a| !all.iter().any(|o| under(*a, *o)));
+            let variants: Vec<Variant> = (axes.into_iter())
+                .map(|(water, state)| Variant {
+                    water,
+                    state,
+                    layers: (kinds.values())
+                        .map(|pictures| {
+                            let fit = |(w, s): Axes| fits(water, w) && fits(state, s);
+                            let best = (pictures.iter().rev()).max_by_key(|(a, _)| {
+                                (fit(*a), a.0.is_some() as u8 + a.1.is_some() as u8)
+                            });
+                            let best = best.filter(|(a, _)| fit(*a)).unwrap_or(&pictures[0]);
+                            best.1.to_owned()
+                        })
+                        .collect(),
+                })
+                .collect();
+            Floor {
+                label: label(level),
+                layers: variants[0].layers.clone(),
+                variants,
+            }
         })
         .collect()
 }
@@ -463,6 +509,50 @@ mod tests {
                 ("1F", vec!["FakeKeep_1F_Back", "FakeKeep_1F_State00_Main"]),
             ]
         );
+    }
+
+    /// A floor drawn by water level and state keeps each way in order,
+    /// the first first, and a kind with one picture stands under them all.
+    #[test]
+    fn a_floor_keeps_each_water_level_and_state() {
+        let mut names: Vec<String> = (1..=3)
+            .flat_map(|lv| (0..2).map(move |st| format!("FakeKeep_1F_Lv{lv}_State0{st}_Main")))
+            .collect();
+        names.extend(["FakeKeep_1F_Back".into(), "FakeKeep_2F_Main".into()]);
+        names.extend(["FakeKeep_3F_State00_Back", "FakeKeep_3F_State01_Back"].map(Into::into));
+        names.extend((0..3).map(|st| format!("FakeKeep_3F_State0{st}_Main")));
+        names.reverse();
+        let floors = floors("FakeKeep", names.iter().map(String::as_str));
+        let ways = |f: &Floor| -> Vec<(Option<u32>, Option<u32>, Vec<String>)> {
+            (f.variants.iter())
+                .map(|v| (v.water, v.state, v.layers.clone()))
+                .collect()
+        };
+        let water = ways(&floors[0]);
+        assert_eq!(water.len(), 6);
+        assert_eq!(
+            water.iter().map(|w| (w.0, w.1)).collect::<Vec<_>>(),
+            (1..=3)
+                .flat_map(|lv| (0..2).map(move |st| (Some(lv), Some(st))))
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(
+            water[3].2,
+            ["FakeKeep_1F_Back", "FakeKeep_1F_Lv2_State01_Main"]
+        );
+        assert_eq!(floors[0].layers, water[0].2);
+        assert_eq!(
+            ways(&floors[1]),
+            [(None, None, vec!["FakeKeep_2F_Main".into()])]
+        );
+        let spirit = ways(&floors[2]);
+        assert_eq!(spirit.len(), 3);
+        assert_eq!(
+            spirit[2].2,
+            ["FakeKeep_3F_State00_Back", "FakeKeep_3F_State02_Main"],
+            "no State02 back: the first stands in"
+        );
+        assert_eq!(spirit[1].2[0], "FakeKeep_3F_State01_Back");
     }
 
     /// The menu and the capture table share an order: every area's picture
