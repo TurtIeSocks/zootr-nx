@@ -275,6 +275,18 @@ impl<'a> Graph<'a> {
     /// enough to float in, which breaks the fall: it lands on the floor
     /// under the water.
     pub fn plunges(&self) -> Vec<Hop> {
+        self.deep_falls(true)
+    }
+
+    /// Each edge off which Link falls further than a drop, onto floor or
+    /// into water: a hard landing hurts him, but he lands.
+    pub fn falls(&self) -> Vec<Hop> {
+        self.deep_falls(false)
+    }
+
+    /// Each edge off which Link falls further than a drop, into water deep
+    /// enough to float in alone when `wet`.
+    fn deep_falls(&self, wet: bool) -> Vec<Hop> {
         let drop = limits().drop();
         self.hops_out(|b| {
             let (face, mid, past) = (b.face, b.mid, b.at(LOOK));
@@ -288,11 +300,11 @@ impl<'a> Graph<'a> {
                 .filter(|&(_, h)| h < mid[1] - DROP_MIN)
                 .max_by(|a, b| a.1.total_cmp(&b.1));
             let (floor, h) = under.filter(|&(_, h)| h < mid[1] - drop)?;
-            let wet = (self.waters.iter()).any(|w| {
+            let floats = (self.waters.iter()).any(|w| {
                 w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
             });
             let land = [past[0], h, past[2]];
-            (wet && floor != face && !self.leap_walled(mid, land)).then_some(Hop {
+            ((floats || !wet) && floor != face && !self.leap_walled(mid, land)).then_some(Hop {
                 from: face,
                 to: floor,
                 leave: mid,

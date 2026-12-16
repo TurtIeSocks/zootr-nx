@@ -40,7 +40,7 @@ impl Ord for Far {
 }
 
 /// The rules' way across, and the thing it waits on, for a navmesh link's.
-pub(super) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
+pub(crate) fn via_of(via: Via) -> (rooms::Via, Option<u64>) {
     match via {
         Via::Walk => (rooms::Via::Walk, None),
         Via::Door(h) => (rooms::Via::Door, h),

@@ -53,10 +53,13 @@ mod spots;
 mod tuning;
 mod walks;
 
+pub(crate) use label::via_of;
+pub(crate) use spots::exit_markers;
+
 use entries::{past_shutters, past_shutters_from};
 use floor::{Floor, catches};
 use hand::{Taken, TakenBy, in_front};
-use label::{path_of, via_of};
+use label::path_of;
 use locks::{Setters, locks_in};
 use reach::{
     REACH_MAX, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
@@ -72,7 +75,7 @@ use tuning::{
 
 /// One placement for each small-key door among `placed`: the lock that
 /// names it (`keys::doors`).
-fn key_doors(placed: &[Placement]) -> Vec<Placement> {
+pub(crate) fn key_doors(placed: &[Placement]) -> Vec<Placement> {
     let doors = crate::keys::doors::doors(placed);
     (placed.iter())
         .filter(|p| p.hash.is_some_and(|h| doors.get(&h) == Some(&h)))
