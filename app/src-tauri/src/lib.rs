@@ -451,6 +451,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::plando_pins,
             map::map_game_rooms,
             map::map_here,
+            map::map_states,
             map::checks_nearby,
             map::map_unseen,
             map::map_pop_out,

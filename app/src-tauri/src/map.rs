@@ -21,6 +21,7 @@ use zootr::map::nearby::{self, Near, Way};
 use zootr::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr::map::regions::Regions;
 use zootr::map::rooms::GameRoom;
+use zootr::map::states::{self, Following};
 use zootr::warp::{self, Pose};
 use zootr_live::dev::stand::Spot;
 use zootr_live::dev::{self, Place};
@@ -247,7 +248,7 @@ pub(crate) async fn map_state(app: AppHandle, source: Source) -> Res<MapState> {
 }
 
 /// Dungeon `dungeon`'s rooms as the game's map draws them, by floor: each
-/// floor's room mask traced (derive from rooms spec, step 1).
+/// floor's room mask traced.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_game_rooms(
@@ -295,6 +296,30 @@ pub(crate) struct Here {
 #[specta::specta]
 pub(crate) async fn map_here(app: AppHandle) -> Res<Here> {
     blocking(move || here(&app)).await
+}
+
+/// The way the running game draws each dungeon floor it draws several
+/// ways, for the map to follow. Fails with no game.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
+    blocking(move || {
+        let dev = crate::dev_panel::dev_game()?;
+        let (game, global) = (dev.game(), dev.global());
+        let bools = zootr_live::live::bools(game, global, &states::BOOLS)?;
+        let level = zootr_live::live::value(game, global, states::WATER_LEVEL)?;
+        let level = i32::from_le_bytes(level.get(..4).context("a short water level")?.try_into()?);
+        let dump = app.state::<Maps>().dump(&app)?;
+        Ok(states::following(&dump.floors, |hash| match states::BOOLS
+            .iter()
+            .position(|b| *b == hash)
+        {
+            Some(i) => i64::from(bools[i]),
+            None if hash == states::WATER_LEVEL => i64::from(level),
+            None => 0,
+        }))
+    })
+    .await
 }
 
 /// Where Link is in the running game, as the map shows it.
