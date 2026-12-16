@@ -54,11 +54,14 @@ fn shuffle_from(
         have,
     } = spotted(romfs, &mut dealt, frozen)?;
     let new_game = &new_game;
-    let drops = shuffle::drops(
+    let mut drops = shuffle::drops(
         &checks,
         &dealt.placements,
         crate::progressive::Lines::of(new_game),
     );
+    if !new_game.randomized {
+        shuffle::moved(&mut drops, &dealt.placements);
+    }
     let filled = &dealt.filled;
     // The Way of the Hero first: a barren hint reads it.
     let events = match filled {

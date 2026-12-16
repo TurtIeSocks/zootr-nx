@@ -1,4 +1,4 @@
-//! Jabu-Jabu's fountain group, in every seed: his mouth's door made from
+//! Jabu-Jabu's fountain group: in a randomizer his mouth's door made from
 //! the start, and under the Jabu-Jabu open preset his mouth opening as Link
 //! swims up.
 //!
@@ -29,20 +29,25 @@ use ounce_formats::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};
+use crate::presets;
+use crate::settings::{AdultJabu, NewGame};
 
 /// The adult copy's group, named as a module path names it.
 pub const ADULT: &str = "ZootrAdultJabuMouth";
 
-/// Writes the fountain group with its door made from the start, and with
-/// `open` (the Jabu-Jabu open preset) its mouth areas too. With `adult`
-/// (Adult Jabu-Jabu on), writes [`ADULT`] as well: the vanilla group, its
-/// mouth areas made too with `open`.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, open: bool, adult: bool) -> Result<()> {
+/// Writes a randomizer's fountain group with its door made from the start,
+/// and with the Jabu-Jabu open preset its mouth areas too. With Adult
+/// Jabu-Jabu on, writes [`ADULT`] as well: the vanilla group, its mouth
+/// areas made too under the preset.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
+    let open = new_game.on.contains(presets::JABU_OPEN);
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
     let vanilla = romfs.read(&module)?;
-    let door = door_made(&vanilla)?;
-    builder.write(&module, &if open { opened(&door)? } else { door })?;
-    if !adult {
+    if new_game.randomized {
+        let door = door_made(&vanilla)?;
+        builder.write(&module, &if open { opened(&door)? } else { door })?;
+    }
+    if new_game.adult_jabu == AdultJabu::Off {
         return Ok(());
     }
     let own = if open { opened(&vanilla)? } else { vanilla };

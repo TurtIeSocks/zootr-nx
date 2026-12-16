@@ -82,7 +82,11 @@ impl<'a> Parts<'a> {
         let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
             .map(|c| c.hash)
             .collect();
-        let twins = twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?;
+        // A Vanilla+ game loses them with the map, as the game does.
+        let twins = match new_game.randomized {
+            true => twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?,
+            false => Vec::new(),
+        };
         let gone = scrubs::gone(drops, new_game.scrubs);
         Ok(Self {
             romfs,
@@ -279,14 +283,9 @@ impl<'a> Parts<'a> {
         if new_game.randomized {
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;
+            woods_tunnel::write(romfs, builder)?;
         }
-        jabu_mouth::write(
-            romfs,
-            builder,
-            new_game.on.contains(presets::JABU_OPEN),
-            new_game.adult_jabu != crate::settings::AdultJabu::Off,
-        )?;
-        woods_tunnel::write(romfs, builder)?;
+        jabu_mouth::write(romfs, builder, new_game)?;
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }

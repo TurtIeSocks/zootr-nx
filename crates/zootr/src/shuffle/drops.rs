@@ -1,7 +1,7 @@
 //! What each check's actor gets written: its drop, and which checks need
 //! one at all.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::Placement;
 use crate::checks::{self, Drop, ItemCheck};
@@ -56,6 +56,17 @@ pub fn drops(checks: &[ItemCheck], placements: &[Placement], lines: Lines) -> Ha
         .filter_map(|p| entry(p.check, p.item, true));
     // Placements come last so they win.
     unmoved.chain(placed).collect()
+}
+
+/// Leaves a Vanilla+ game's chests as the game has them: of `drops`, only
+/// a check `placements` gives another item. A randomizer's handling of a
+/// check holding its own (the swaps, the opened traps) stays out.
+pub fn moved(drops: &mut HashMap<u64, Drop>, placements: &[Placement]) {
+    let moved: HashSet<u64> = (placements.iter())
+        .filter(|p| p.item != p.check.item)
+        .map(|p| p.check.hash)
+        .collect();
+    drops.retain(|hash, _| moved.contains(hash));
 }
 
 #[cfg(test)]

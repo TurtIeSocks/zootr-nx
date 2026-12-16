@@ -1,5 +1,7 @@
 //! What a seed leaves as the game has it while its setting is off.
 
+use ounce_formats::Byml;
+
 use super::*;
 
 #[test]
@@ -70,4 +72,102 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
         let want = std::array::from_fn(|n| n == i);
         assert_eq!(wrote(id, &[id]), want, "{id}");
     }
+}
+
+/// The game's own events a seed edits with every setting off, by flow and
+/// event: each only does something of the randomizer's own, out of sight.
+const UNSEEN: [(&crate::known::Name, &str); 1] = [
+    // The scarecrow's song question also sets its gift's flag.
+    (actor::NPC_BONOORU, "Event159"),
+];
+
+/// With every setting off a seed plays as the game does: no map or logic
+/// graph differs, the new file starts with the game's own values, and the
+/// game's events run as they were, [`UNSEEN`] aside. A seed may add values,
+/// events and entries, which nothing of the game's asks for.
+#[test]
+fn every_setting_off_leaves_the_games_own_world_flags_and_flows() {
+    let Some(romfs) = crate::game::dev_dump() else {
+        return;
+    };
+    let dir = scratch::dir("all-off");
+    let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
+    assert!(!new_game.randomized);
+    shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
+    let mut seen = HashSet::new();
+    for path in tree(&dir.join("romfs")).into_keys() {
+        let rel = path.to_str().unwrap();
+        assert!(
+            !rel.starts_with("Banc/") && !rel.starts_with("Logic/"),
+            "{rel} is written"
+        );
+        let Ok(was) = romfs.read(rel) else {
+            continue;
+        };
+        let ours = crate::game::read_built(&romfs, &dir, rel);
+        if rel.starts_with("GameData/") {
+            keeps_every_value(&was, &ours);
+        } else if rel.starts_with("Event/EventFlow/") {
+            seen.extend(edited_events(&was, &ours));
+        }
+    }
+    let unseen = UNSEEN.map(|(flow, event)| (flow.to_string(), event.to_owned()));
+    assert_eq!(seen, HashSet::from(unseen));
+}
+
+/// Fails unless `ours` holds each value of `was` as it starts there. A
+/// Struct may gain members.
+fn keeps_every_value(was: &[u8], ours: &[u8]) {
+    let values = |data: &[u8]| -> HashMap<(String, u64), Byml> {
+        let root = BymlDoc::parse(data).unwrap().root;
+        let lists = root.as_map().unwrap()["Data"].as_map().unwrap();
+        let of = |(kind, list): (&_, &Byml)| {
+            let kind = format!("{kind}");
+            let each = list.as_array().unwrap().iter();
+            each.map(move |v| ((kind.clone(), hash(v)), v.clone()))
+                .collect::<Vec<_>>()
+        };
+        lists.iter().flat_map(of).collect()
+    };
+    let ours = values(ours);
+    for (key, was) in values(was) {
+        let now = ours.get(&key).unwrap_or_else(|| panic!("{key:?} is gone"));
+        if key.0 != "Struct" {
+            assert_eq!(now, &was, "{key:?}");
+            continue;
+        }
+        let members = |v: &Byml| {
+            v.as_map().unwrap()["DefaultValue"]
+                .as_array()
+                .unwrap()
+                .to_vec()
+        };
+        let now = members(now);
+        for member in members(&was) {
+            assert!(now.contains(&member), "{key:?} lost {member:?}");
+        }
+    }
+}
+
+fn hash(value: &Byml) -> u64 {
+    match value.as_map().unwrap()["Hash"] {
+        Byml::U32(h) => h.into(),
+        Byml::U64(h) => h,
+        ref other => panic!("{other:?}"),
+    }
+}
+
+/// The flow and name of each event of `was` that `ours` changes. Fails when
+/// an entry of the game's starts elsewhere.
+fn edited_events(was: &[u8], ours: &[u8]) -> Vec<(String, String)> {
+    let parse = |data: &[u8]| Flowchart::parse(data).unwrap().unwrap();
+    let (was, ours) = (parse(was), parse(ours));
+    for entry in &was.entry_points {
+        let now = ours.entry_points.iter().find(|e| e.name == entry.name);
+        assert_eq!(now.map(|e| e.main), Some(entry.main), "{}", entry.name);
+    }
+    (was.events.iter().zip(&ours.events))
+        .filter(|(was, now)| was != now)
+        .map(|(e, _)| (was.name.clone(), e.name.clone()))
+        .collect()
 }
