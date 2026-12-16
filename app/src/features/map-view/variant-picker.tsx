@@ -19,7 +19,7 @@ interface VariantPickerProps {
 }
 
 /** The ways the game draws the dungeon floor shown, under its floors: the
- * Water Temple's level (the highest on top) and the floor's state, each
+ * Water Temple's level (L3, the highest, on top) and the floor's state, each
  * by the game's number. Nothing for a floor drawn one way. Only the
  * pictures change. */
 export function VariantPicker({ state, level }: VariantPickerProps) {
@@ -44,7 +44,7 @@ export function VariantPicker({ state, level }: VariantPickerProps) {
           className={cn(GLASS, "rounded-sm")}
           options={[...levels]
             .reverse()
-            .map((n) => ({ id: n, label: `Lv${n}` }))}
+            .map((n) => ({ id: n, label: `L${n}` }))}
           value={variant.water ?? undefined}
           onValueChange={(n) =>
             useShell.setPath(

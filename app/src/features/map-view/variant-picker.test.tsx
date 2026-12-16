@@ -69,10 +69,10 @@ test("a floor's pickers swap its pictures, the water level holding across floors
   const { rerender } = render(both(stated(), at("1F")));
   expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv1_State00_Main"]);
   const levels = screen.getByRole("group", { name: "Water level" });
-  expect(levels.textContent).toBe("Lv3Lv2Lv1");
+  expect(levels.textContent).toBe("L3L2L1");
 
   fireEvent.click(screen.getByRole("button", { name: "S1" }));
-  fireEvent.click(screen.getByRole("button", { name: "Lv2" }));
+  fireEvent.click(screen.getByRole("button", { name: "L2" }));
   expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv2_State01_Main"]);
 
   rerender(both(stated(), at("2F")));
@@ -86,7 +86,7 @@ test("a floor's pickers swap its pictures, the water level holding across floors
 
 test("a new seed draws each floor its first way again", () => {
   const { rerender } = render(both(stated(), at("1F")));
-  fireEvent.click(screen.getByRole("button", { name: "Lv3" }));
+  fireEvent.click(screen.getByRole("button", { name: "L3" }));
   rerender(both(stated(8), at("1F")));
   expect(drawn()).toEqual(["FakeKeep_1F_Back", "FakeKeep_1F_Lv1_State00_Main"]);
 });
