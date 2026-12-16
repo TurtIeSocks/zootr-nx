@@ -184,7 +184,9 @@ impl Ammo {
 }
 
 /// `pouch` as [`write`] leaves the table: a shuffled bag no longer comes
-/// with its ammo.
+/// with its ammo. An unshuffled one comes with a randomizer's new game, and
+/// with the first ammo in a Vanilla+ one, as the game has it. The latter
+/// lacks the unshuffled abilities' items too.
 pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
     for (on, ammo) in shuffled(new_game) {
         if on {
@@ -194,8 +196,12 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
     if new_game.shuffle_kokiri_wallet {
         pouch.take_wallet();
     }
-    for actor in crate::settings::unshuffled(&new_game.on) {
-        pouch.hold(actor);
+    let abilities = crate::settings::unshuffled(&new_game.on);
+    if new_game.randomized {
+        abilities.into_iter().for_each(|a| pouch.hold(a));
+    } else {
+        pouch.wait_for_ammo();
+        abilities.into_iter().for_each(|a| pouch.lack(a));
     }
 }
 

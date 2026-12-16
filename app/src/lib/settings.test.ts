@@ -424,25 +424,53 @@ test("an unset starting inventory holds its default, and emptied it's changed", 
 test("a setting's value names what it gives the grid", () => {
   const met = def("fake-met", {
     label: "Met Fake",
-    gives: [{ value: "on", words: ["zeldas-letter"], unless: null }],
+    gives: [
+      {
+        value: "on",
+        words: ["zeldas-letter"],
+        unless: null,
+        randomizer: false,
+      },
+    ],
   });
   const fort = choice(
     "fake-fort",
     [opt("normal", "Normal"), opt("freed", "Freed")],
     {
       label: "Fake Fort",
-      gives: [{ value: "freed", words: ["gerudo-card"], unless: "fake-gifts" }],
+      gives: [
+        {
+          value: "freed",
+          words: ["gerudo-card"],
+          unless: "fake-gifts",
+          randomizer: false,
+        },
+      ],
     },
   );
   const lift = def("fake-lift", {
     label: "Fake Lift",
-    gives: [{ value: "off", words: ["power-bracelet"], unless: null }],
+    gives: [
+      {
+        value: "off",
+        words: ["power-bracelet"],
+        unless: null,
+        randomizer: true,
+      },
+    ],
   });
   const gifts = def("fake-gifts", { label: "Fake Gifts" });
-  const schema = [met, fort, lift, gifts];
+  const chests = def("fake-chests", { randomizes: true });
+  const schema = [met, fort, lift, gifts, chests];
   const off = startGivers(schema, { "fake-lift": true });
   expect(off).toEqual([]);
-  const given = startGivers(schema, { "fake-met": true, "fake-fort": "freed" });
+  // Only a randomizer gives what an unshuffled ability does.
+  expect(startGivers(schema, {})).toEqual([]);
+  const given = startGivers(schema, {
+    "fake-met": true,
+    "fake-fort": "freed",
+    "fake-chests": true,
+  });
   expect(given.map((g) => [g.name, g.words])).toEqual([
     ["Met Fake", ["zeldas-letter"]],
     ["Fake Fort: Freed", ["gerudo-card"]],

@@ -601,14 +601,21 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let game = seeded(&pouch, NewGame::default());
+        let randomizer = NewGame {
+            randomized: true,
+            ..Default::default()
+        };
+        let game = seeded(&pouch, randomizer);
         let view = items(&gd, &inv, &game, &Start::default(), &[], &[]).unwrap();
         let at = view
             .cells
             .iter()
             .position(|c| c.label == "Nut Capacity")
             .unwrap();
-        assert_eq!(view.cells[at].tier, 1, "every new game holds the Small bag");
+        assert_eq!(
+            view.cells[at].tier, 1,
+            "a randomizer's new game holds the Small bag"
+        );
         let go = |s: &Start, intent| click(&gd, &inv, &game, s, at, intent).unwrap();
         let large = go(&Start::default(), Intent::Down);
         assert!(large.holds("biggest-nut-bag"), "Small wraps down to Large");
@@ -623,6 +630,13 @@ mod tests {
         );
         let view = items(&gd, &inv, &shuffled, &Start::default(), &[], &[]).unwrap();
         assert_eq!(view.cells[at].tier, 0, "a shuffled bag can be none");
+        let vanilla = seeded(&pouch, NewGame::default());
+        let view = items(&gd, &inv, &vanilla, &Start::default(), &[], &[]).unwrap();
+        assert_eq!(view.cells[at].tier, 0, "the first nut brings it");
+        let go = |s: &Start, intent| click(&gd, &inv, &vanilla, s, at, intent).unwrap();
+        let small = go(&Start::default(), Intent::Up);
+        assert_eq!(small, start(&[("nut-bag", 1)]));
+        assert_eq!(go(&small, Intent::Down), Start::default());
     }
 
     #[test]
@@ -672,12 +686,33 @@ mod tests {
         assert_eq!(view.locked[hookshot], None);
     }
 
-    /// A seed with every ability unshuffled: its pouch, and what its
+    /// A randomizer with every ability unshuffled: its pouch, and what its
     /// settings give the grid.
     fn unshuffled(pouch: &Pouch) -> (Pouch, Vec<Vec<String>>) {
-        let new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let randomizer = crate::settings::favorites::randomizer();
+        let new_game = NewGame::from_settings(&randomizer, &[]).unwrap();
         let given = crate::settings::ABILITIES.map(|(_, w, _)| vec![w.to_owned()]);
         (pouch.clone().seeded(&new_game), given.to_vec())
+    }
+
+    #[test]
+    fn a_vanilla_plus_grid_steps_past_the_abilities_items() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let new_game = NewGame::from_settings(&Default::default(), &[]).unwrap();
+        let pouch = seeded(&pouch, new_game);
+        let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
+        let cell = |label: &str| (view.cells.iter()).position(|c| c.label == label).unwrap();
+        assert!(view.cells[cell("Roc's Feather")].hidden);
+        let (strength, scale) = (cell("Strength"), cell("Scale"));
+        assert_eq!([strength, scale].map(|c| view.cells[c].tier), [0, 0]);
+        let go = |s: &Start, at, intent| click(&gd, &inv, &pouch, s, at, intent).unwrap();
+        let goron = go(&Start::default(), strength, Intent::Up);
+        assert_eq!(goron, start(&[("goron-bracelet", 1)]));
+        assert_eq!(go(&goron, strength, Intent::Down), Start::default());
+        let golden = go(&Start::default(), scale, Intent::Down);
+        assert_eq!(golden, start(&[("golden-scale", 1), ("silver-scale", 1)]));
     }
 
     #[test]
