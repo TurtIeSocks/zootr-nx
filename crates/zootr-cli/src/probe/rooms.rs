@@ -17,7 +17,40 @@ use crate::warp;
 /// chest or a lock, and each locked door's two rooms.
 pub(super) fn rooms(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
     drawn(romfs, game, map)?;
+    links(romfs, game, map)?;
     split(romfs, game, map)
+}
+
+/// Prints the links between the mask's rooms and each exit's room, then
+/// the links test: the settled links between rooms against them.
+fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+    use crate::map::room_links::{links, score, settled};
+    let Some(found) = links(romfs, game, map)? else {
+        return Ok(());
+    };
+    for l in &found.links {
+        let by = l.by.map_or(String::new(), |h| format!(" by {h}"));
+        let (from, to, via) = (l.from, l.to, l.via.word());
+        println!("link {from:>2} -> {to:>2} {via:<5} at {}{by}", xyz(l.at));
+    }
+    for (room, to) in &found.exits {
+        println!("exit {room:>2} -> {to}");
+    }
+    let rooms = zootr::map::rooms::Lookup::of(romfs, game, map)?;
+    let room = |p| rooms.as_ref()?.near(p, crate::map::room_links::WIDEN);
+    let settled = settled(&crate::rules::Book::load()?, map, room);
+    let score = score(&found.links, &settled);
+    let line =
+        |(from, to, via): &crate::map::room_links::Key| format!("{from} -> {to} {}", via.word());
+    println!(
+        "links test: {} of {} settled links found",
+        score.found.len(),
+        settled.len()
+    );
+    for k in &score.missing {
+        println!("  missing {}", line(k));
+    }
+    Ok(())
 }
 
 /// Prints each floor's rooms from its mask, by size, with logic's name,
