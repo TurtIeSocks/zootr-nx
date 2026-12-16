@@ -17,7 +17,8 @@
 //! from every holder that adds to the pouch, and `picked`, as a pickup
 //! window opens, from the floor, whose take stocks the pouch without the
 //! add. `taken`, as any take goes into the pouch, window or not, sets the
-//! flag of the twinned holder (a pot, box, rock or hive) whose drop it was.
+//! flag of the twinned holder (a pot, box, rock or hive) whose drop it was,
+//! once the get's event is over: a step's gate reads that flag.
 //! A take the pouch has no room for (a rupee with the wallet full, or none
 //! held) skips that, so `taken_full` sets it where the pickup's update
 //! drops such a pickup.

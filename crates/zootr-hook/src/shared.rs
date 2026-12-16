@@ -54,6 +54,11 @@ pub struct Chest {
 pub struct List {
     count: u32,
     needs_refresh: bool,
+    /// The spot ([`crate::spots`]) whose take came during an event, plus
+    /// one, 0 for none: marked once the event ends, so a step's gate,
+    /// which reads the mark, can't take its pickup away under its own get.
+    /// In the padding before the chests: the page has no other room.
+    pending: u16,
     chests: [Chest; CHESTS],
     credited: Credited,
     /// The name hash of the item an AP notice's popup shows, 0 for none.
@@ -166,6 +171,23 @@ impl List {
     pub fn idle(&mut self) -> bool {
         self.credited = Credited::default();
         core::mem::take(&mut self.needs_refresh)
+    }
+
+    /// Hold spot `i`'s mark until the event ends. Gives back the spot to
+    /// mark now: the one held before, or `i` itself past the field's reach.
+    pub fn defer(&mut self, i: u32) -> Option<u32> {
+        let Some(next) = i.checked_add(1).and_then(|n| u16::try_from(n).ok()) else {
+            return Some(i);
+        };
+        let before = self.due();
+        self.pending = next;
+        before
+    }
+
+    /// The spot held for the event's end, once.
+    pub fn due(&mut self) -> Option<u32> {
+        let pending = core::mem::take(&mut self.pending);
+        (pending != 0).then(|| u32::from(pending) - 1)
     }
 
     pub fn opened(&mut self, actor: usize) {
@@ -298,6 +320,9 @@ impl Shared {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The list's size before the waiting take, which must not grow it.
+    const LIST_SIZE: usize = 2096;
 
     fn chest(actor: usize) -> Chest {
         Chest {
@@ -446,6 +471,31 @@ mod tests {
             l.clear();
             assert_eq!(l.ground().frame(frame(true)), None);
         });
+    }
+
+    #[test]
+    fn a_take_in_an_event_waits_for_its_end() {
+        list().with(|l| {
+            assert_eq!(l.defer(7), None);
+            assert_eq!(l.due(), Some(7));
+            assert_eq!(l.due(), None);
+            // A second take before the end marks the first now.
+            l.defer(7);
+            assert_eq!(l.defer(9), Some(7));
+            // A map load keeps it: the flag is the seed's, not the map's.
+            l.clear();
+            assert_eq!(l.due(), Some(9));
+            // A spot past the padding's reach is marked now, and the one
+            // held stays held.
+            l.defer(3);
+            assert_eq!(l.defer(u32::from(u16::MAX)), Some(u32::from(u16::MAX)));
+            assert_eq!(l.due(), Some(3));
+        });
+    }
+
+    #[test]
+    fn the_waiting_take_fits_in_the_lists_padding() {
+        assert_eq!(size_of::<List>(), LIST_SIZE);
     }
 
     #[test]
