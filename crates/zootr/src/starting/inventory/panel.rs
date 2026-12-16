@@ -601,14 +601,21 @@ mod tests {
         let Some((gd, inv, pouch)) = layout() else {
             return;
         };
-        let game = seeded(&pouch, NewGame::default());
+        let randomizer = NewGame {
+            randomized: true,
+            ..Default::default()
+        };
+        let game = seeded(&pouch, randomizer);
         let view = items(&gd, &inv, &game, &Start::default(), &[], &[]).unwrap();
         let at = view
             .cells
             .iter()
             .position(|c| c.label == "Nut Capacity")
             .unwrap();
-        assert_eq!(view.cells[at].tier, 1, "every new game holds the Small bag");
+        assert_eq!(
+            view.cells[at].tier, 1,
+            "a randomizer's new game holds the Small bag"
+        );
         let go = |s: &Start, intent| click(&gd, &inv, &game, s, at, intent).unwrap();
         let large = go(&Start::default(), Intent::Down);
         assert!(large.holds("biggest-nut-bag"), "Small wraps down to Large");
@@ -623,6 +630,13 @@ mod tests {
         );
         let view = items(&gd, &inv, &shuffled, &Start::default(), &[], &[]).unwrap();
         assert_eq!(view.cells[at].tier, 0, "a shuffled bag can be none");
+        let vanilla = seeded(&pouch, NewGame::default());
+        let view = items(&gd, &inv, &vanilla, &Start::default(), &[], &[]).unwrap();
+        assert_eq!(view.cells[at].tier, 0, "the first nut brings it");
+        let go = |s: &Start, intent| click(&gd, &inv, &vanilla, s, at, intent).unwrap();
+        let small = go(&Start::default(), Intent::Up);
+        assert_eq!(small, start(&[("nut-bag", 1)]));
+        assert_eq!(go(&small, Intent::Down), Start::default());
     }
 
     #[test]

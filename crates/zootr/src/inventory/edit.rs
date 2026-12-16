@@ -66,12 +66,14 @@ enum Cap {
 /// What the pouch table says about counts: each bag's group and the cap it
 /// gives, where each counted item's cap comes from, and the groups whose
 /// first ammo brings their smallest bag (`IsAbleToGetBagIfGet`), by group,
-/// whether a new game lacks its Kokiri Wallet, and what else it holds.
+/// whether a new game waits for that first ammo, whether it lacks its
+/// Kokiri Wallet, and what else it holds.
 #[derive(Clone, Debug, Default)]
 pub struct Pouch {
     bags: HashMap<String, (String, i32)>,
     caps: HashMap<String, Cap>,
     brings: HashMap<String, String>,
+    waits: bool,
     no_wallet: bool,
     holds: Vec<&'static Name>,
 }
@@ -153,6 +155,11 @@ impl Pouch {
         self.brings.remove(group);
     }
 
+    /// A new game holds no bag its first ammo brings, as the game ships.
+    pub(crate) fn wait_for_ammo(&mut self) {
+        self.waits = true;
+    }
+
     /// A new game holds no Kokiri Wallet: it's in the pool, as our copy,
     /// a wallet of the game's that holds what the Kokiri Wallet does.
     pub(crate) fn take_wallet(&mut self) {
@@ -200,9 +207,19 @@ impl Pouch {
     }
 
     /// The smallest bags a group's first ammo brings, which a new game
-    /// starts holding: no pool deals them.
+    /// starts holding: no pool deals them. None where it waits for the
+    /// ammo.
     pub fn brought_bags(&self) -> impl Iterator<Item = &str> {
-        self.brings.values().map(String::as_str)
+        let held = (!self.waits).then(|| self.brings.values());
+        held.into_iter().flatten().map(String::as_str)
+    }
+
+    /// The smallest bag the first of counted `ammo` brings.
+    pub fn bag_with(&self, ammo: &str) -> Option<&str> {
+        let Cap::Bag(group) = self.caps.get(ammo)? else {
+            return None;
+        };
+        self.brings.get(group).map(String::as_str)
     }
 
     /// The group whose cap `bag` gives, none for a bag the table lacks.

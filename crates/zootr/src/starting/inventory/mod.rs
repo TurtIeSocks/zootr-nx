@@ -380,12 +380,15 @@ impl Start {
     }
 
     /// Fit it to a seed whose pouch table is `pouch` (`Pouch::seeded`):
-    /// hold each smallest bag its ammo brings, as every new game then does,
+    /// hold each smallest bag the seed's new games do, and each the ammo
+    /// it holds brings,
     /// drop a Bombchu Bag the seed doesn't have, and bring each ammo
     /// down to the room its bags leave. Returns what came down or went, as
     /// `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
-        for bag in pouch.brought_bags() {
+        let held = self.held();
+        let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor.get()));
+        for bag in pouch.brought_bags().chain(with_ammo) {
             let word = WORDS.iter().find(|(_, a)| a.get() == bag);
             if let Some((w, _)) = word {
                 self.0.entry((*w).to_owned()).or_insert(1);
@@ -811,9 +814,19 @@ mod tests {
             ..Default::default()
         };
         let bags = || chus(Bombchus::Bag);
-        // Unshuffled bags come with every new game.
-        let (held, notes) = settle(NewGame::default(), &[]);
+        // Unshuffled bags come with a randomizer's new game.
+        let randomizer = NewGame {
+            randomized: true,
+            ..Default::default()
+        };
+        let (held, notes) = settle(randomizer, &[]);
         assert_eq!(held, start(&[("nut-bag", 1), ("stick-bag", 1)]).0);
+        assert!(notes.is_empty());
+        // In a Vanilla+ one each comes with its first ammo.
+        let (held, notes) = settle(NewGame::default(), &[]);
+        assert!(held.is_empty() && notes.is_empty());
+        let (held, notes) = settle(NewGame::default(), &[("deku-nuts", 5)]);
+        assert_eq!(held, start(&[("deku-nuts", 5), ("nut-bag", 1)]).0);
         assert!(notes.is_empty());
         // Free bombchus hold 40 with no bag, and no Bombchu Bag is dealt.
         let (held, notes) = settle(
@@ -835,6 +848,7 @@ mod tests {
         // A shuffled bag doesn't come with the game: nuts need one.
         let shuffled = NewGame {
             shuffle_nut_bag: true,
+            randomized: true,
             ..Default::default()
         };
         let (held, _) = settle(shuffled, &[("deku-nuts", 20)]);
