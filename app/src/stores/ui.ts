@@ -138,10 +138,15 @@ export interface Ui {
     sort: Sort;
     folds: Folds;
   };
-  /** The map pop out's own filter (the Map tab shares the Checks tab's),
+  /** The map pop out's own filters (the Map tab shares the Checks tab's),
    * the list's search, and Follow and the level shown as last left, or
    * null for the window's own start. */
-  map: { filter: Filter; query: string; follow: Follow | null };
+  map: {
+    filter: Filter;
+    known: KnownFilter;
+    query: string;
+    follow: Follow | null;
+  };
   /** The colour of Link's arrow on the map, in every window. */
   linkArrow: string;
   /** How much of the map shows, as the game's pause map would. */
@@ -272,7 +277,7 @@ const INITIAL: Ui = {
   },
   logs: { grep: "", hidden: [] },
   checks: { query: "", filter: "all", known: "all", sort: "area", folds: {} },
-  map: { filter: "all", query: "", follow: null },
+  map: { filter: "all", known: "all", query: "", follow: null },
   linkArrow: LINK_RED,
   mapReveal: "all",
   mapAuto: true,

@@ -6,12 +6,11 @@ import { Meter } from "@/components/meter";
 import { NoSeed } from "@/components/no-seed";
 import { PanelPage } from "@/components/page-header";
 import { Tip } from "@/components/tip";
-import { Button } from "@/components/ui/button";
 import { OptionSelect } from "@/components/ui/option-select";
 import { Segmented } from "@/components/ui/segmented";
 import { CheckDetail } from "@/features/check-info";
 import { SORTS } from "@/lib/checks/nearby";
-import { FILTERS, type KnownFilter } from "@/lib/checks/rows";
+import { FILTERS, KNOWN_FILTERS } from "@/lib/checks/rows";
 import { CheckList } from "@/routes/checks/check-list";
 import { EditingText } from "@/routes/checks/editing-text";
 import { FoldAll } from "@/routes/checks/fold-all";
@@ -46,7 +45,7 @@ function Loaded() {
       bar={
         <>
           <FilterPicker />
-          <KnownToggle />
+          <KnownPicker />
           <SortPicker />
           <Done />
           <span className="ml-auto flex items-center gap-2">
@@ -86,35 +85,18 @@ function FilterPicker() {
   );
 }
 
-/** What the known toggle says for each state, and the state a click goes
- * to. */
-const KNOWN_STATES: Record<KnownFilter, { label: string; next: KnownFilter }> =
-  {
-    all: { label: "Known", next: "only" },
-    only: { label: "Only known", next: "hide" },
-    hide: { label: "Hide known", next: "all" },
-  };
-
-/** The known filter beside the picker: every check, only the ones Link
- * knows, or those hidden. One button cycles the three, and it narrows
- * whichever filter the picker holds. */
-function KnownToggle() {
+/** Picks what happens to the checks Link knows, on top of the filter
+ * beside it. */
+function KnownPicker() {
   const [known, setKnown] = useUi.usePath("checks.known");
 
-  const { label, next } = KNOWN_STATES[known];
-
   return (
-    <Tip tip="Cycle the known filter: every check, only the known ones, or the known ones hidden">
-      <Button
-        size="sm"
-        variant={known === "all" ? "secondary" : "selected"}
-        aria-pressed={known !== "all"}
-        aria-label={`Known filter: ${label}`}
-        onClick={() => setKnown(next)}
-      >
-        {label}
-      </Button>
-    </Tip>
+    <OptionSelect
+      aria-label="Known filter"
+      options={KNOWN_FILTERS}
+      value={known}
+      onValueChange={setKnown}
+    />
   );
 }
 

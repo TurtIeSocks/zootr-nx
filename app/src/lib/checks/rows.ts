@@ -114,7 +114,7 @@ export const FILTERS = [
 export type Filter = (typeof FILTERS)[number]["id"];
 
 /** The rows `filter` keeps. */
-export const keeps = (filter: Filter) =>
+const keeps = (filter: Filter) =>
   FILTERS.find((f) => f.id === filter)?.keep ?? (() => true);
 
 /** Link saw its item out in the world, and hasn't got it yet. */
@@ -128,17 +128,24 @@ export function itemSeen(r: Row) {
   return r.known ? r.spot.passes_for || item : null;
 }
 
-/** The known filter beside the picker: every check, only the known ones,
- * or the known ones hidden. It composes with the picker's filter. */
-export type KnownFilter = "all" | "only" | "hide";
+/** What the known filter does with the checks Link knows, in its picker's
+ * order. It composes with the filter beside it. */
+export const KNOWN_FILTERS = [
+  { id: "all", label: "Show known", keep: () => true },
+  { id: "only", label: "Only known", keep: isKnown },
+  { id: "hide", label: "Hide known", keep: (r: Row) => !isKnown(r) },
+] as const;
 
-/** The rows the known filter keeps. */
-const keepsKnown = (known: KnownFilter) =>
-  known === "only"
-    ? isKnown
-    : known === "hide"
-      ? (r: Row) => !isKnown(r)
-      : () => true;
+/** A known filter's id. */
+export type KnownFilter = (typeof KNOWN_FILTERS)[number]["id"];
+
+/** The rows both `filter` and `known` keep. */
+export function keepsBoth(filter: Filter, known: KnownFilter) {
+  const keep = keeps(filter);
+  const knownKeep =
+    KNOWN_FILTERS.find((f) => f.id === known)?.keep ?? (() => true);
+  return (r: Row) => keep(r) && knownKeep(r);
+}
 
 /** Rows by area, both sorted by name. Counts cover the whole area, the
  * search and `filter` only change what's shown. */
@@ -149,8 +156,7 @@ export function areas(
   known: KnownFilter = "all",
 ): Area[] {
   const q = query.toLowerCase();
-  const keep = keeps(filter);
-  const knownKeep = keepsKnown(known);
+  const keep = keepsBoth(filter, known);
   const groups = new Map<string, Row[]>();
   for (const r of rows) {
     const k = areaOf(r);
@@ -167,7 +173,6 @@ export function areas(
       inLogic: all.filter((r) => isCounted(r) && isInLogic(r)).length,
       rows: all
         .filter(keep)
-        .filter(knownKeep)
         .filter((r) =>
           [name, nameOf(r)].some((f) => f.toLowerCase().includes(q)),
         )

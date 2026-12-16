@@ -1,11 +1,15 @@
 import { useLayoutEffect, useMemo } from "react";
 import type { MapState } from "@/bindings";
 import { matcher } from "@/features/map-view/check-query";
-import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
+import {
+  KNOWN_PATHS,
+  usePanel,
+  usePanelStore,
+} from "@/features/map-view/panel-store";
 import { useDevMap } from "@/features/map-view/use-dev-map";
 import { shownLevel, useFollowPoll } from "@/features/map-view/use-follow";
 import { useReveal } from "@/features/map-view/use-reveal";
-import { keeps } from "@/lib/checks/rows";
+import { keepsBoth } from "@/lib/checks/rows";
 import { forAge } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -28,6 +32,7 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const filterPath = usePanel((s) => s.filter);
 
   const [filter] = useUi.usePath(filterPath);
+  const [known] = useUi.usePath(KNOWN_PATHS[filterPath]);
 
   const age = usePanel((s) => s.age);
   const { state, all, doors, view, error } = useDevMap(seeded);
@@ -63,8 +68,9 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     );
   }, [aged, hiddenKinds, list, query, view]);
   const rows = useMemo(
-    () => (view.on || bench ? layered : layered.filter(keeps(filter))),
-    [layered, filter, view.on, bench],
+    () =>
+      view.on || bench ? layered : layered.filter(keepsBoth(filter, known)),
+    [layered, filter, known, view.on, bench],
   );
 
   useLayoutEffect(() => {

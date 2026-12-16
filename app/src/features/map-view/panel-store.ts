@@ -16,6 +16,12 @@ const HIDE = 200;
  * pop out's own. */
 export type FilterPath = "checks.filter" | "map.filter";
 
+/** The known filter that goes with each. */
+export const KNOWN_PATHS = {
+  "checks.filter": "checks.known",
+  "map.filter": "map.known",
+} as const satisfies Record<FilterPath, string>;
+
 /** One map's own state, kept apart from every other map's. Each part of
  * the map reads only what it draws, so a change re-renders only the parts
  * that show it. */
@@ -34,7 +40,7 @@ export interface PanelState {
   /** What's drawn has been worked out once: until then, nothing draws, so
    * nothing starts from a level or rows it's about to lose. */
   synced: boolean;
-  /** Which checks get pins. */
+  /** Which checks get pins, with its known filter ({@link KNOWN_PATHS}). */
   filter: FilterPath;
   /** The map drawn: the seed's, or in dev mode every pinnable check's. */
   state: MapState;

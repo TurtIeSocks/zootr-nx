@@ -277,6 +277,12 @@ test("checks by place and label", () => {
   });
 });
 
+test("opening a check the known filter hides shows it again", () => {
+  useUi.setPath("checks.known", "only");
+  checks([row("a")])[0]?.run();
+  expect(useUi.getPath("checks.known")).toBe("all");
+});
+
 test("search wants every word in any order, title hits first", () => {
   const hits = settings([], true, "outside");
   expect(search(hits, "folder mod")[0]?.title).toBe("Mod Folder");

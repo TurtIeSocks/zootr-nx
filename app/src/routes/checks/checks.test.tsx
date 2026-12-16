@@ -215,18 +215,19 @@ test("the search is a button by the help until a click or / opens it", async () 
   expect(document.activeElement).toBe(screen.getByLabelText("Filter checks"));
 });
 
-test("the known toggle cycles every check, only known, and hide known", async () => {
+test("the known dropdown shows every check, only the known ones, or hides them", async () => {
   await show();
   await screen.findByText("Front left");
-  const press = (name: string) =>
-    screen.getByLabelText(name).getAttribute("aria-pressed");
-  expect(press("Known filter: Known")).toBe("false");
-  fireEvent.click(screen.getByLabelText("Known filter: Known"));
-  expect(press("Known filter: Only known")).toBe("true");
-  fireEvent.click(screen.getByLabelText("Known filter: Only known"));
-  expect(press("Known filter: Hide known")).toBe("true");
-  fireEvent.click(screen.getByLabelText("Known filter: Hide known"));
-  expect(press("Known filter: Known")).toBe("false");
+  backend.known(["1"]);
+  choose("Known filter", "Only known");
+  expect(screen.getByText("Front left")).toBeTruthy();
+  expect(screen.queryByText("Back left")).toBeNull();
+  choose("Known filter", "Hide known");
+  expect(screen.queryByText("Front left")).toBeNull();
+  expect(screen.getByText("Back left")).toBeTruthy();
+  choose("Known filter", "Show known");
+  expect(screen.getByText("Front left")).toBeTruthy();
+  expect(screen.getByText("Back left")).toBeTruthy();
 });
 
 test("a check Link knows shows its item and a mark before collecting it", async () => {
