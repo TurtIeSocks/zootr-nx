@@ -154,6 +154,11 @@ const BATCH_BYTES: usize = 16 << 20;
 /// Marks a mod folder as generated, so regenerating may clear it.
 const MARKER: &str = ".ounce-mod";
 
+/// Whether [`ModBuilder`] made the folder `dir`, finished or not.
+pub fn is_generated(dir: &Path) -> bool {
+    dir.join(MARKER).exists()
+}
+
 /// Writes changed files into a LayeredFS mod folder (`<mod>/romfs/...`) and
 /// keeps the mod's RESTBL in step with them.
 ///
@@ -180,7 +185,7 @@ fn sibling(dir: &Path, suffix: &str) -> Result<PathBuf> {
 /// Refuse to `verb` `dir` unless it is missing, empty or carries our
 /// marker: a mistyped path must never touch someone's files.
 fn ensure_ours(dir: &Path, verb: &str) -> Result<()> {
-    if dir.exists() && !dir.join(MARKER).exists() {
+    if dir.exists() && !is_generated(dir) {
         ensure!(
             std::fs::read_dir(dir)?.next().is_none(),
             "{} exists and wasn't made by this tool (no {MARKER}); refusing to {verb} it",
