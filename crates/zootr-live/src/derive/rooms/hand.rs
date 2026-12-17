@@ -3,7 +3,7 @@
 //! the way from the room's main part to that floor.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeSet, BinaryHeap, HashMap};
 
 use crate::checks::ItemCheck;
 use crate::derive::ALWAYS;
@@ -63,9 +63,39 @@ impl Crossing<'_> {
     /// What it costs: each obstacle, a tool as one more, and a confirmed
     /// link that needs something.
     pub fn cost(&self) -> usize {
-        let paid = self.puzzle.is_some_and(|p| !super::confirmed::free(p));
-        self.on.len() + usize::from(self.tool().is_some()) + usize::from(paid)
+        self.cost_past(&BTreeSet::new())
     }
+
+    /// [`Crossing::cost`] on a way that has paid the obstacles `paid`
+    /// already: each counts once, however many crossings it stands on.
+    fn cost_past(&self, paid: &BTreeSet<u64>) -> usize {
+        let fresh: BTreeSet<u64> = (self.on.iter().map(|(h, _)| *h))
+            .filter(|h| !paid.contains(h))
+            .collect();
+        let puzzle = self.puzzle.is_some_and(|p| !super::confirmed::free(p));
+        fresh.len() + usize::from(self.tool().is_some()) + usize::from(puzzle)
+    }
+
+    /// `paid` with this crossing's obstacles.
+    fn paying(&self, paid: &BTreeSet<u64>) -> BTreeSet<u64> {
+        paid.iter()
+            .copied()
+            .chain(self.on.iter().map(|(h, _)| *h))
+            .collect()
+    }
+}
+
+/// What `way` costs: each obstacle once, however many of its crossings it
+/// stands on (a wall crack a walk passes over several parts).
+pub(super) fn cost(way: &[&Crossing]) -> usize {
+    let mut paid = BTreeSet::new();
+    (way.iter())
+        .map(|c| {
+            let n = c.cost_past(&paid);
+            paid = c.paying(&paid);
+            n
+        })
+        .sum()
 }
 
 /// A tool crossing's ways across among `crossings`: its own and each other
@@ -103,6 +133,8 @@ pub(super) fn way<'a, 'k>(
         return Some(vec![]);
     }
     let mut best: HashMap<usize, (usize, Option<usize>)> = HashMap::new();
+    // The obstacles each part's best way has paid.
+    let mut paid: HashMap<usize, BTreeSet<u64>> = HashMap::new();
     let mut heap = BinaryHeap::new();
     for c in crossings.iter().filter(|c| main(c.from)) {
         best.entry(c.from).or_insert((0, None));
@@ -115,10 +147,12 @@ pub(super) fn way<'a, 'k>(
         if part == to {
             break;
         }
+        let before = paid.get(&part).cloned().unwrap_or_default();
         for (i, c) in crossings.iter().enumerate().filter(|(_, c)| c.from == part) {
-            let next = cost + c.cost();
+            let next = cost + c.cost_past(&before);
             if best.get(&c.to).is_none_or(|(b, _)| next < *b) && !main(c.to) {
                 best.insert(c.to, (next, Some(i)));
+                paid.insert(c.to, c.paying(&before));
                 heap.push(Reverse((next, c.to)));
             }
         }
@@ -339,6 +373,35 @@ mod tests {
         );
         assert!(super::way(&crossings, main, 1).unwrap().is_empty());
         assert!(super::way(&crossings, main, 9).is_none());
+    }
+
+    /// A web a way crosses over several parts is paid once: three walks
+    /// past web 7 cost less than a longshot pull past web 8.
+    #[test]
+    fn an_obstacle_on_several_crossings_of_a_way_is_paid_once() {
+        let web = web();
+        let cross = |from, to, h: u64, via| Crossing {
+            from,
+            to,
+            on: vec![(h, &web)],
+            via,
+            puzzle: None,
+            blind: false,
+            floored: false,
+        };
+        use rooms::Via::{Longshot, Walk};
+        let crossings = [
+            cross(1, 2, 7, Walk),
+            cross(2, 3, 7, Walk),
+            cross(3, 4, 7, Walk),
+            cross(1, 4, 8, Longshot),
+        ];
+        let way = way(&crossings, |p| p == 1, 4).unwrap();
+        assert_eq!(
+            way.iter().map(|c| (c.from, c.to)).collect::<Vec<_>>(),
+            [(1, 2), (2, 3), (3, 4)]
+        );
+        assert_eq!(cost(&way), 1);
     }
 
     #[test]

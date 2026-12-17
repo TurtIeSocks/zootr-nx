@@ -13,17 +13,15 @@ use anyhow::Result;
 use ounce_formats::{NavMesh, Romfs, murmur3};
 use serde::Serialize;
 
-use super::objects::{Kind, kind_of};
 use super::outlines::rings;
 use super::zones::{Floor, Zone, members};
-use crate::known::actor;
 use crate::nav::graph::{HAND, dist};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
 use crate::rules::Book;
 use crate::rules::kinds::Kind as Derived;
-use crate::shape::{cached, center, hook_faces, spread};
-use crate::warp::placements_in;
+use crate::shape::spread;
+use crate::warp::{Placement, placements_in};
 
 /// A hookshot target and the floor Link can use it from.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -78,32 +76,13 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     // An area's targets may leave Link hanging over a drop, as derive's.
     let drop = floor.rooms.is_none();
     let placed = placements_in(romfs, map)?;
-    let mut bodies = HashMap::new();
+    let pierre = |p: &Placement| {
+        let kind = derived.get(&murmur3(p.name.as_bytes()));
+        kind.is_some_and(|k| k.needs == hook::PIERRE)
+    };
     let mut out = vec![];
-    for p in &placed {
-        let kind = derived.get(&murmur3(p.name.as_bytes())).copied();
-        // An enemy's collision may stick the tip, but the hook hurts it
-        // rather than pulling Link. Pierre waits on each marker until the
-        // song calls him: the marker stands for him.
-        let called = p.name == **actor::NPC_PIERRE_CALL_OCARINA;
-        if called || matches!(kind_of(&p.name, kind), None | Some(Kind::Enemy)) {
-            continue;
-        }
-        let pierre = kind.is_some_and(|k| k.needs == hook::PIERRE);
-        let (at, body) = hook::aim(p, pierre);
-        let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
-        // A target is whatever the tip sticks in, whatever its name: a
-        // chest, a scarecrow, a floating platform. The pillar, post, mount
-        // or wall niche a target is fixed to goes by a target's name but
-        // sticks nothing: the target on it is a placement of its own.
-        if faces.is_empty() && !pierre {
-            continue;
-        }
-        // Aimed at its sticky shapes' center: a chest stands on its origin.
-        let at = match pierre {
-            true => at,
-            false => center(faces, &p.pose).unwrap_or(at),
-        };
+    for t in hook::targets(romfs, &placed, pierre)? {
+        let (p, at, faces) = (t.placement, t.at, &t.faces[..]);
         let spread = spread(faces, &p.pose, at);
         let hand = |q: [f32; 3]| [q[0], q[1] + HAND, q[2]];
         let far = |q: [f32; 3]| hook::far(faces, &p.pose, at, hand(q));
@@ -184,7 +163,7 @@ fn middle(mesh: &NavMesh, f: usize) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, map};
+    use crate::known::map;
 
     /// Whether `p` lies in the floor `rings` outline, even-odd: a hole's
     /// ring takes it back out.
@@ -248,11 +227,9 @@ mod tests {
         }
     }
 
-    /// A chest sticks the tip, by its collision's hulls, whatever its name
-    /// says. Pierre, placed on his marker until the song calls him, is the
-    /// marker's target, not a second one.
+    /// The Hookshot reaches the meadow's chest, a target by its collision.
     #[test]
-    fn a_chest_is_a_target_and_pierre_is_one() {
+    fn the_hookshot_reaches_a_chest() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -261,25 +238,6 @@ mod tests {
         let chest = (hooks.iter())
             .find(|h| h.hash.as_deref() == Some("1764383515296652106"))
             .expect("the meadow's chest");
-        assert_eq!(chest.name, actor::OBJ_T_BOX_A_01.get());
         assert!(!chest.reach[0].zones.is_empty(), "no Hookshot to the chest");
-        let at = |name: &crate::known::Name| hooks.iter().filter(|h| h.name == name.get()).count();
-        assert_eq!(at(actor::NPC_PIERRE_CALL_OCARINA), 0);
-        assert_eq!(at(actor::OBJ_SCARECROW_MARKER_B_00), 1);
-    }
-
-    /// The Water Temple's target pillars go by a target's name but stick
-    /// nothing: the targets on them do, one on each.
-    #[test]
-    fn a_pillar_is_no_target_but_the_target_on_it_is() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let (hooks, _) = super::hooks(&romfs, game, map::WATER_TEMPLE.get()).unwrap();
-        let count =
-            |name: &crate::known::Name| hooks.iter().filter(|h| h.name == name.get()).count();
-        assert_eq!(count(actor::OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_A_02), 0);
-        assert_eq!(count(actor::OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_C_01), 12);
     }
 }

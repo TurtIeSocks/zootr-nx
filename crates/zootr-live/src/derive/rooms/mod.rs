@@ -12,13 +12,13 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::flag;
-use crate::nav::graph::{Cross, Hop, dist};
+use crate::nav::graph::{Cross, HAND, Hop, dist};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens};
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
-use crate::shape::{cached, hook_faces, spread};
+use crate::shape::spread;
 use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
@@ -295,6 +295,27 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             .filter(|(_, k)| Some(k.needs.as_str()) != rooms::Via::Hookshot.tool())
             .map(|(h, k)| (h, (h, k)))
             .collect();
+        // A target is whatever the tip sticks in (`hook::targets`), but a
+        // chest its logic graph raises is none until derive pays that graph
+        // on the pull.
+        let pierre = |p: &Placement| kind_at(p).is_some_and(|k| k.needs == hook::PIERRE);
+        let targets: Vec<_> = (hook::targets(romfs, &level.placed, pierre)?.into_iter())
+            .filter(|t| (t.placement.hash).is_none_or(|h| chest_gate(h).is_none()))
+            .collect();
+        let aims: HashMap<u64, [f32; 3]> = (targets.iter())
+            .filter_map(|t| Some((t.placement.hash?, t.at)))
+            .collect();
+        // What a pull to target `by` from `leave` pays past its legs: each
+        // obstacle the hook flies through from Link's hand (a wall crack in
+        // front of a chest), and the target's own price.
+        let pays = |by: Option<u64>, leave: [f32; 3]| -> Vec<(u64, &Kind)> {
+            let Some(h) = by else { return vec![] };
+            let hand = [leave[0], leave[1] + HAND, leave[2]];
+            let flight = aims.get(&h).map(|&at| floor.on_way(&[hand, at]));
+            (flight.into_iter().flatten())
+                .chain(paid.get(&h).copied())
+                .collect()
+        };
         let mut note = |a: usize,
                         b: usize,
                         via: rooms::Via,
@@ -331,7 +352,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.faked += usize::from(level && lens::across(graph.fakes, path.0, path.1));
                 let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
                 s.blocked_by((on.iter().map(|(h, _)| *h)).filter(|&h| floor.is_block(h)));
-                let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());
+                let on = on.into_iter().chain(pays(by, path.0));
                 // An area's edges are ways round its rocks; a dungeon door's
                 // leaves and locks stand on different edges of one way.
                 match scope.is_area() {
@@ -476,14 +497,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // A hookshot pulls Link to the floor at a target's foot from floor
         // that sees it: its tip sticks in the target's nearest face within
         // the hookshot's reach, or the longshot's. In an area he may drop
-        // from a target high over its ledge. Pierre is struck in his own
-        // body, standing on the marker.
-        let hooks = (level.placed.iter())
-            .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
-        let mut bodies = HashMap::new();
-        for (p, kind) in hooks {
-            let (at, body) = hook::aim(p, kind.needs == hook::PIERRE);
-            let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
+        // from a target high over its ledge.
+        for t in &targets {
+            let (p, at, faces) = (t.placement, t.at, &t.faces[..]);
             let far = |hand| hook::far(faces, &p.pose, at, hand);
             let spread = spread(faces, &p.pose, at);
             let pulls = graph.pulls_to(at, limits().hook(true), scope.is_area(), spread, &far);
@@ -494,9 +510,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 };
                 let path = (hop.leave, hop.land);
                 note(hop.from, hop.to, via, d, p.hash, path, 0.0);
-                let target = p.hash.and_then(|h| paid.get(&h)).copied();
                 crossings.extend(cross(hop.from, hop.to, path, via).map(|mut c| {
-                    c.on.extend(target);
+                    c.on.extend(pays(p.hash, hop.leave));
+                    c.on.sort_by_key(|(h, _)| *h);
+                    c.on.dedup_by_key(|(h, _)| *h);
                     c
                 }));
             }
@@ -641,10 +658,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 true => (sources.get(&(ra, p))).is_some_and(|f| f.iter().any(|&f| f != Some(rb))),
                 false => main(ra, p),
             };
-            let cost = |w: &Vec<&hand::Crossing>| w.iter().map(|c| c.cost()).sum::<usize>();
             let best = (s.parts.iter())
                 .filter_map(|&d| hand::way(&crossings, start, d))
-                .min_by_key(cost);
+                .min_by_key(|w| hand::cost(w));
             let Some(way) = best else { continue };
             for c in way {
                 (s.inside.on).extend(c.on.iter().filter(pays));
@@ -664,7 +680,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
         let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
-        let hooks = silver::hooks(&level.placed, kind_at);
+        let hooks = silver::hooks(&targets);
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
             let placements = whole.placements(check.hash);
