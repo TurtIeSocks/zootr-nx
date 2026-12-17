@@ -115,6 +115,17 @@ impl List {
         }
     }
 
+    /// Where `chest`'s actor is in the list, adding it if it isn't listed.
+    /// `None` when the list is full.
+    pub fn listed(&mut self, chest: Chest) -> Option<usize> {
+        let at = self.chests().iter().position(|c| c.actor == chest.actor);
+        at.or_else(|| {
+            self.made(chest);
+            let last = self.chests().len().checked_sub(1)?;
+            (self.chests[last].actor == chest.actor).then_some(last)
+        })
+    }
+
     /// Whether to credit `now`. A chest or gift both adds to the pouch and
     /// opens the pickup window, so each hook sees its get: when the other
     /// hook credited the same name with no event-free frame since (`idle`

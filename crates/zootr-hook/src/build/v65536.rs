@@ -27,6 +27,7 @@ pub const V65536: Build = Build {
         jump_check: 0x7f_10a0,
         song_guides: 0x339_2c60,
         pickup_update: 0x2e3_4310,
+        pot_update: 0x269_e900,
     },
     funcs: Funcs {
         setter: 0xb4_ac90,
@@ -90,6 +91,8 @@ pub const V65536: Build = Build {
         tab_file: 0x3c7_b633,
         tab_pane: 0x3d6_319c,
         page_pane: 0x3c9_3823,
+        pot_may_drop: 0x269_dc80,
+        pot_lay: 0x269_dd10,
     },
     calls: Calls {
         content1: 0x2a8_d7d8,

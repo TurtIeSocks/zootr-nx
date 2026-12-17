@@ -25,6 +25,7 @@ mod known;
 mod landing;
 mod look;
 mod menu;
+mod pot;
 mod refill;
 mod rescue;
 mod rt;
@@ -204,6 +205,7 @@ global_asm!(
     "b jump_check_entry",
     "b song_guides_entry",
     "b taken_full_entry",
+    "b pot_updated_entry",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -236,6 +238,8 @@ global_asm!(
     "jump_check_resume:",
     "brk #0",
     "song_guides_resume:",
+    "brk #0",
+    "pot_updated_resume:",
     "brk #0",
     // The call wraps' slots: each a `b` to its function's first word.
     // The hook's own calls of the pouch add come here too.
@@ -434,6 +438,9 @@ global_asm!(
     // The pickup update keeps the pickup's pouch content in x19.
     "taken_full_entry:",
     "function_hook taken_full, taken_full_resume, 0, 0, 1",
+    // The Goron City spinning pot's prize.
+    "pot_updated_entry:",
+    "function_hook pot_updated, pot_updated_resume",
     "nocked_entry:",
     "function_hook nocked, nocked_resume",
     "emptied_entry:",
@@ -792,6 +799,7 @@ unsafe extern "C" fn taken(pouched: usize) {
     hooked(|main, table| unsafe {
         shared(main).with(List::inventory_changed);
         mark_spot(main, table, pouched);
+        pot::taken(main, table, pouched);
     })
 }
 
@@ -808,6 +816,28 @@ unsafe extern "C" fn taken_full(pouched: usize) {
         if state & WINDOW_TOOK == 0 {
             mark_spot(main, table, pouched);
         }
+    })
+}
+
+/// The pickup whose pouch content is `pouched`, and its name.
+///
+/// # Safety
+/// `pouched` is a live pickup's pouch content.
+unsafe fn pickup<'a>(pouched: usize) -> Option<(usize, &'a [u8])> {
+    unsafe {
+        let actor = at(pouched, OWNER)?;
+        Some((actor, name(at(actor, ACTOR_NAME)? as *const u8)?))
+    }
+}
+
+/// The Goron City spinning pot is about to update, by its AI node.
+///
+/// # Safety
+/// Only the hooked function's entry calls this.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn pot_updated(node: usize) {
+    hooked(|main, table| unsafe {
+        pot::updated(main, table, node);
     })
 }
 
@@ -829,10 +859,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         if table.spots == 0 {
             return;
         }
-        let Some(actor) = at(pouched, OWNER) else {
-            return;
-        };
-        let Some(name) = at(actor, ACTOR_NAME).and_then(|p| name(p as *const u8)) else {
+        let Some((actor, name)) = pickup(pouched) else {
             return;
         };
         let lies = *((actor + dev::POSITION) as *const [f32; 3]);

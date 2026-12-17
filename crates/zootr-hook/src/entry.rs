@@ -79,13 +79,16 @@ pub const JUMP_CHECK: u32 = 164;
 pub const SONG_GUIDES: u32 = 168;
 /// The pickup update's drop of a pickup the pouch has no room for.
 pub const TAKEN_FULL: u32 = 172;
+/// The Goron City spinning pot's update, which holds its prize at the
+/// level Link would get.
+pub const POT_UPDATED: u32 = 176;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game/mod.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 44] = [
+    const ENTRIES: [(&str, u32); 45] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor_entry", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -130,6 +133,7 @@ mod tests {
         ("jump_check_entry", JUMP_CHECK),
         ("song_guides_entry", SONG_GUIDES),
         ("taken_full_entry", TAKEN_FULL),
+        ("pot_updated_entry", POT_UPDATED),
     ];
 
     #[test]

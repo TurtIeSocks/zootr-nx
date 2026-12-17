@@ -96,7 +96,7 @@ pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
 /// a function's first word either clashes with one of those or splits the
 /// function where it translates it. The drop reader, which has no
 /// `pacibsp`, is in [`leaves`].
-pub(super) const fn hooks(b: &Build) -> [(u32, u32); 16] {
+pub(super) const fn hooks(b: &Build) -> [(u32, u32); 17] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -115,6 +115,7 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 16] {
         (e.system_update, entry::SYSTEM_UPDATE),
         (e.jump_check, entry::JUMP_CHECK),
         (e.song_guides, entry::SONG_GUIDES),
+        (e.pot_update, entry::POT_UPDATED),
     ]
 }
 

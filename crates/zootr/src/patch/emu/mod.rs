@@ -650,6 +650,7 @@ fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
 }
 
 mod arrows;
+mod goron_pot;
 mod progressive_pickups;
 mod swap;
 mod weapon_bags;

@@ -451,7 +451,18 @@ mod tests {
         };
         keyed.sort_by_key(|l| std::cmp::Reverse(size(l)));
         keyed.truncate(crate::gifts::PRIZE_CHESTS.len());
-        let keyed: Vec<_> = keyed.into_iter().chain(jars).map(|(_, l)| l).collect();
+        // The spinning pot's longest, dealt any item shown a step at a time.
+        let deals = (crate::progressive::LINES.iter().map(|l| l[0].0))
+            .chain(crate::ammo::NEEDS.iter().map(|(a, _)| *a))
+            .filter(|_| crate::game::dev_dump().is_some());
+        let pot = deals.filter_map(|i| {
+            let dealt = crate::checks::Drop::from(i.get().to_owned());
+            let drops = [(crate::goron_pot::HASH, dealt)].into();
+            Some((false, crate::goron_pot::line(&drops, widest)?))
+        });
+        let pot = pot.max_by_key(size);
+        let keyed = keyed.into_iter().chain(jars).chain(pot);
+        let keyed: Vec<_> = keyed.map(|(_, l)| l).collect();
         // An Archipelago seed's ice traps: a look sized by its shells.
         let ice_trap_look = LookSpec {
             sizes: zootr_hook::look::Sizes {
@@ -700,8 +711,8 @@ mod tests {
 
     #[test]
     fn a_table_too_big_for_the_space_is_refused() {
-        let name = "Item_".repeat(40);
-        let big = vec![(name.as_str(), name.as_str()); 20];
+        let names: Vec<_> = (10..30).map(|i| i.to_string().repeat(100)).collect();
+        let big: Vec<_> = names.iter().map(|n| (n.as_str(), n.as_str())).collect();
         for h in Hook::all() {
             assert!(
                 h.patches(

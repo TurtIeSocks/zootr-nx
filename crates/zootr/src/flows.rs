@@ -644,6 +644,24 @@ fn moved(kind: &EventKind, to: &BTreeMap<u16, u16>, actors: &dyn Fn(u16) -> u16)
     kind
 }
 
+/// Copy the events running `start` runs in this flow, calls into other
+/// entry points left as calls, each one's actor swapped through `actors`.
+/// Returns each event's copy.
+pub(crate) fn copy_run(
+    flow: &mut Flowchart,
+    start: Option<u16>,
+    actors: &dyn Fn(u16) -> u16,
+) -> BTreeMap<u16, u16> {
+    let seen = runs_itself(flow, start);
+    let first = flow.events.len() as u16;
+    let to: BTreeMap<u16, u16> = seen.iter().copied().zip(first..).collect();
+    for (&e, &new) in &to {
+        let pushed = flow.push(moved(&flow.events[e as usize].kind, &to, actors));
+        debug_assert_eq!(pushed, new);
+    }
+    to
+}
+
 /// Add `name`, a copy of the entry point `entry` and the events it runs in
 /// this flow, calls into other entry points left as calls. The entry
 /// point's argument actor, if it has one, is copied for it. Returns each
@@ -659,9 +677,6 @@ pub(crate) fn copy_entry(
         bail!("{} already has {name}", flow.name);
     }
     let old = flow.entry_points[at].clone();
-    let seen = runs_itself(flow, old.main);
-    let first = flow.events.len() as u16;
-    let to: BTreeMap<u16, u16> = seen.iter().copied().zip(first..).collect();
     let argument = flow
         .actors
         .iter()
@@ -671,19 +686,12 @@ pub(crate) fn copy_entry(
         Some(i) if i == a as usize => new_actor,
         _ => a,
     };
-    let kinds: Vec<EventKind> = seen
-        .iter()
-        .map(|&e| moved(&flow.events[e as usize].kind, &to, &actors))
-        .collect();
+    let to = copy_run(flow, old.main, &actors);
     if let Some(i) = argument {
         let mut actor = flow.actors[i].clone();
         actor.secondary_name = format!("{name}({})", actor.argument);
         actor.argument_entry = Some(flow.entry_points.len() as u16);
         flow.actors.push(actor);
-    }
-    for (kind, &new) in kinds.into_iter().zip(to.values()) {
-        let pushed = flow.push(kind);
-        debug_assert_eq!(pushed, new);
     }
     flow.entry_points.push(EntryPoint {
         name: name.into(),

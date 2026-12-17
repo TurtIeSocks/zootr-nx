@@ -124,7 +124,8 @@ impl Header {
 /// The table at `TABLE`. Each line is a level count, [`KEYED`] or not,
 /// then each level lowest first: the actor it drops, then the pouch name
 /// it's owned as, each a length byte and the name with a NUL. A pouch
-/// name the same as the drop is [`SAME`] alone.
+/// name the same as the drop is [`SAME`] alone, and so is a drop the same
+/// as the level's below.
 ///
 /// The credits follow: each the name's [`fnv`], then the [`Credit`] its
 /// find sets. A chest's flow credits a dungeon item by its exact name, so a
@@ -191,6 +192,7 @@ impl<'a> Table<'a> {
             let line = Levels {
                 rest: after,
                 left: n & !KEYED,
+                below: &[],
             };
             rest = line.clone().skip_all().unwrap_or_default();
             Some((i, n & KEYED != 0, line))
@@ -211,7 +213,8 @@ impl<'a> Table<'a> {
     }
 }
 
-/// A level's pouch name the same as its drop: a length no name has.
+/// A level's pouch name the same as its drop, or its drop the same as the
+/// level's below: a length no name has.
 const SAME: u8 = 0;
 
 /// A line count's bit for a line that acts only on its bottom level's drop,
@@ -223,6 +226,11 @@ pub const KEYED: u8 = 0x80;
 /// The pouch name a magic jar's keyed line waits on, which no item has:
 /// the hook owns it once Link has a magic meter, whatever item gave it.
 pub const ANY_MAGIC: &str = "Rando_AnyMagic";
+
+/// What the Goron City spinning pot holds in a seed that deals it another
+/// item: its stand-in, or the first of one per step, whose names all start
+/// with this. The bottom drop of the pot's keyed line.
+pub const GORON_POT: &str = "Obj_Rando_GoronPot";
 
 /// What finding an item sets in GameData, by name hash. In the table: a
 /// kind byte, the hash, then the value, little endian.
@@ -283,6 +291,8 @@ pub fn fnv(name: &[u8]) -> u32 {
 pub struct Levels<'a> {
     rest: &'a [u8],
     left: u8,
+    /// What the level below drops.
+    below: &'a [u8],
 }
 
 impl<'a> Levels<'a> {
@@ -303,8 +313,15 @@ pub struct Level<'a> {
 }
 
 impl<'a> Levels<'a> {
-    fn name(&mut self) -> Option<&'a [u8]> {
-        take_name(&mut self.rest)
+    /// The next name, or `same` where the table says [`SAME`].
+    fn name(&mut self, same: &'a [u8]) -> Option<&'a [u8]> {
+        match self.rest.split_first()? {
+            (&SAME, after) => {
+                self.rest = after;
+                Some(same)
+            }
+            _ => take_name(&mut self.rest),
+        }
     }
 }
 
@@ -410,14 +427,9 @@ impl<'a> Iterator for Levels<'a> {
             return None;
         }
         self.left -= 1;
-        let drop = self.name()?;
-        let pouch = match self.rest.split_first()? {
-            (&SAME, after) => {
-                self.rest = after;
-                drop
-            }
-            _ => self.name()?,
-        };
+        let drop = self.name(self.below)?;
+        self.below = drop;
+        let pouch = self.name(drop)?;
         Some(Level { drop, pouch })
     }
 }
@@ -497,13 +509,16 @@ pub fn encode(
     for (line, mark) in marked {
         let n = u8::try_from(line.len()).ok().filter(|&n| n & KEYED == 0);
         body.push(n.expect("a line has under 128 levels") | mark);
+        let mut below = "";
         for &(drop, pouch) in line.iter() {
-            assert!(!pouch.is_empty(), "a pouch name isn't empty");
-            push_name(&mut body, drop);
-            match pouch == drop {
-                true => body.push(SAME),
-                false => push_name(&mut body, pouch),
+            for (name, same) in [(drop, below), (pouch, drop)] {
+                assert!(!name.is_empty(), "a name isn't empty");
+                match name == same {
+                    true => body.push(SAME),
+                    false => push_name(&mut body, name),
+                }
             }
+            below = drop;
         }
     }
     let size = body.len();
@@ -667,6 +682,19 @@ mod tests {
             let (_, levels, _) = t.find(b"Long").unwrap();
             let pouches: Vec<_> = levels.map(|l| l.pouch).collect();
             assert_eq!(pouches, [&b"Hook"[..], b"Long"]);
+        });
+    }
+
+    /// So the hook, which tells levels apart by where their drop's name is,
+    /// doesn't remake a holder that already shows the next one's.
+    #[test]
+    fn levels_that_drop_the_same_share_its_name() {
+        with_table(|t| {
+            let (_, levels, _) = t.find(b"Rupee_FakeCopy").unwrap();
+            let levels: Vec<_> = levels.map(|l| (l.drop, l.pouch)).collect();
+            let want = SEEDS.iter().map(|(d, p)| (d.as_bytes(), p.as_bytes()));
+            assert_eq!(levels, want.collect::<Vec<_>>());
+            assert_eq!(levels[1].0.as_ptr(), levels[3].0.as_ptr());
         });
     }
 

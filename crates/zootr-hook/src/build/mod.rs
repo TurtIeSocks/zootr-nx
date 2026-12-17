@@ -95,6 +95,10 @@ pub struct Entries {
     /// has no room for (a rupee with the wallet full or none held) it
     /// drops without the take [`Entries::taken`] hooks.
     pub pickup_update: u32,
+    /// The Goron City spinning pot's update, its AI node's: `pot_updated`
+    /// holds its prize at Link's level. See
+    /// `docs/research/goron-pot-heart-piece.md`.
+    pub pot_update: u32,
 }
 
 /// The game's functions, called from the hook or read by the host.
@@ -235,6 +239,12 @@ pub struct Funcs {
     pub tab_pane: u32,
     /// Rodata: the text pane our page's title goes in.
     pub page_pane: u32,
+    /// Whether the spinning pot still has a prize to drop (its AI node):
+    /// not taken, and not lying dropped. And the drop itself, which lays
+    /// the held prize at the pot's foot once its actor is ready, as a
+    /// load with the prize dropped and not taken does.
+    pub pot_may_drop: u32,
+    pub pot_lay: u32,
 }
 
 /// The `bl`s the patch rewrites, each into a hook entry.
@@ -659,6 +669,8 @@ offsets! {
     screens = bss.screens,
     challenges = bss.challenges,
     messages = bss.messages,
+    pot_may_drop = funcs.pot_may_drop,
+    pot_lay = funcs.pot_lay,
 }
 
 mod v65536;
@@ -689,6 +701,7 @@ pub const V131072: Build = Build {
         jump_check: 0x7f_b690,
         song_guides: 0x33f_33e0,
         pickup_update: 0x2e8_8f70,
+        pot_update: 0x26e_ec90,
     },
     funcs: Funcs {
         setter: 0xfe_3fe0,
@@ -752,6 +765,8 @@ pub const V131072: Build = Build {
         tab_file: 0x3cd_bf28,
         tab_pane: 0x3dc_2306,
         page_pane: 0x3cf_41c6,
+        pot_may_drop: 0x26e_e010,
+        pot_lay: 0x26e_e0a0,
     },
     calls: Calls {
         content1: 0x2ae_0828,

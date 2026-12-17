@@ -18,6 +18,8 @@ type Create = unsafe extern "C" fn(usize, usize, *const usize, usize) -> bool;
 const DROP: &[u8] = b"Drop__DropActor";
 /// The holder slot a chest's content is made in.
 const CONTENT: &CStr = c"Content";
+/// Its hash, which a holder lists the slot by.
+const CONTENT_SLOT: u32 = 0x4290_322e;
 /// More params than any placement has, so a bad count stops here.
 const PARAMS: i32 = 256;
 /// More slot names than any holder has, so a bad count stops here.
@@ -38,7 +40,7 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
     let (line, _, level) = table.find(file)?;
     let index = unsafe { *(input(0x30)? as *const u32) };
     let actor = unsafe { at(at(node, 8)?, 8)? };
-    let holder = unsafe { at(at(at(actor, ACTOR)?, COMPONENTS)?, 0x110)? };
+    let holder = unsafe { holder(actor)? };
     let chest = Chest {
         actor,
         holder,
@@ -49,6 +51,14 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
     };
     shared(main).with(|l| l.made(chest));
     Some(())
+}
+
+/// The holder of `actor`, an AI's actor object.
+///
+/// # Safety
+/// `actor` is a live actor's.
+pub(super) unsafe fn holder(actor: usize) -> Option<usize> {
+    unsafe { at(at(at(actor, ACTOR)?, COMPONENTS)?, 0x110) }
 }
 
 /// Recreate the content of every closed chest of `added`'s lines as the
@@ -86,37 +96,60 @@ pub(super) unsafe fn refresh(main: usize, table: &Table) -> Option<()> {
 /// # Safety
 /// The table's offsets are this build's, `next` a table name's address.
 unsafe fn remake(main: usize, table: &Table, line: u16, next: usize) {
-    let shared = shared(main);
+    let stale = |c: &Chest| c.line == line && !c.done;
     for i in 0..CHESTS {
-        // Claimed under the lock, swapped outside it, since create may
-        // reach code that makes chests.
-        let claimed = shared.with(|l| {
-            let c = l.chests().get_mut(i)?;
-            let stale = c.line == line && !c.done && c.name != next;
-            stale.then(|| core::mem::replace(c, Chest { name: next, ..*c }))
-        });
-        let Some(old) = claimed else {
-            continue;
-        };
-        let done = unsafe { swap(main, table.offsets, &old, shared.name_at(i)) };
-        if done != Some(true) {
-            shared.with(|l| {
-                if let Some(c) = l.chests().get_mut(i) {
-                    c.name = old.name;
-                    c.done = done.is_none();
-                }
-            });
-        }
+        unsafe { hold(main, table.offsets, i, CONTENT_SLOT, next, stale) };
     }
 }
 
-/// Delete `chest`'s content and create `name` in its slot. `None` when
-/// the chest fails its check, else whether create took it.
+/// Recreate what listed holder `i` holds in its slot `key` as `next`, if
+/// it holds another level and `ours` picks it.
+///
+/// # Safety
+/// The offsets are this build's, `next` a table name's address.
+pub(super) unsafe fn hold(
+    main: usize,
+    o: &Offsets,
+    i: usize,
+    key: u32,
+    next: usize,
+    ours: impl Fn(&Chest) -> bool,
+) {
+    let shared = shared(main);
+    // Claimed under the lock, swapped outside it, since create may reach
+    // code that makes chests.
+    let claimed = shared.with(|l| {
+        let c = l.chests().get_mut(i)?;
+        let stale = ours(c) && c.name != next;
+        stale.then(|| core::mem::replace(c, Chest { name: next, ..*c }))
+    });
+    let Some(old) = claimed else {
+        return;
+    };
+    let done = unsafe { swap(main, o, &old, key, shared.name_at(i)) };
+    if done != Some(true) {
+        shared.with(|l| {
+            if let Some(c) = l.chests().get_mut(i) {
+                c.name = old.name;
+                c.done |= done.is_none();
+            }
+        });
+    }
+}
+
+/// Delete what `chest` holds in its slot `key` and create `name` there.
+/// `None` when the chest fails its check, else whether create took it.
 ///
 /// # Safety
 /// The offsets are this build's, `name` holds a table name's address.
-unsafe fn swap(main: usize, o: &Offsets, chest: &Chest, name: *const usize) -> Option<bool> {
-    let slot = unsafe { slot(main, o, chest)? };
+unsafe fn swap(
+    main: usize,
+    o: &Offsets,
+    chest: &Chest,
+    key: u32,
+    name: *const usize,
+) -> Option<bool> {
+    let slot = unsafe { slot(main, o, chest, key)? };
     let owner = unsafe { at(chest.holder, 0x18)? };
     unsafe {
         let delete: Delete = func(main, o.delete);
@@ -135,13 +168,11 @@ unsafe fn swap(main: usize, o: &Offsets, chest: &Chest, name: *const usize) -> O
     }
 }
 
-/// `chest`'s slot, if its holder still gives one there.
+/// `chest`'s slot `key`, if its holder still gives one there.
 ///
 /// # Safety
 /// The offsets are this build's, `chest` was made in this map.
-unsafe fn slot(main: usize, o: &Offsets, chest: &Chest) -> Option<usize> {
-    let hash: Hash = unsafe { func(main, o.hash) };
-    let want = unsafe { hash(CONTENT.as_ptr().cast(), 0) };
+unsafe fn slot(main: usize, o: &Offsets, chest: &Chest, key: u32) -> Option<usize> {
     let holder = chest.holder;
     let n = unsafe { *((holder + 0x34) as *const u32) };
     if n > SLOTS {
@@ -150,7 +181,7 @@ unsafe fn slot(main: usize, o: &Offsets, chest: &Chest) -> Option<usize> {
     let names = unsafe { at(holder, 0x28)? };
     let entry = (0..n as usize)
         .map(|i| names + i * 32)
-        .find(|&e| unsafe { *(e as *const u32) } == want)?;
+        .find(|&e| unsafe { *(e as *const u32) } == key)?;
     if chest.index >= unsafe { *((entry + 0x10) as *const u32) } {
         return None;
     }
