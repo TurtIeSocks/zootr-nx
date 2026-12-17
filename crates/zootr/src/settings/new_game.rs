@@ -149,6 +149,8 @@ pub struct NewGame {
     /// The enemy families Shuffled draws, by id
     /// ([`crate::enemies::shuffle::FAMILIES`]).
     pub enemy_kinds: Vec<&'static str>,
+    /// How many cuccos Anju wants in her pen, when not all of them.
+    pub anju_cuccos: Option<i32>,
     /// Pond fish bite at once, tire at once and never get loose.
     pub fast_fishing: bool,
     /// How fast Link moves in the Bunny Hood.
@@ -406,6 +408,7 @@ impl NewGame {
                 .filter(|f| on(&f.toggle()))
                 .map(|f| f.id)
                 .collect(),
+            anju_cuccos: number_moved(&schema, settings, ANJU_CUCCOS),
             fast_fishing: on(FAST_FISHING),
             bunny_hood: Percent(number_of(&schema, settings, BUNNY_HOOD_SPEED)),
             day_skulltulas: on(DAY_SKULLTULAS),
@@ -649,6 +652,7 @@ mod tests {
                     .iter()
                     .map(|f| f.id)
                     .collect(),
+                anju_cuccos: None,
                 fast_fishing: false,
                 bunny_hood: Percent::VANILLA,
                 day_skulltulas: false,

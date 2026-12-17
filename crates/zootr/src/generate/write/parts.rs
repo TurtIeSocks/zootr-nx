@@ -182,7 +182,7 @@ impl<'a> Parts<'a> {
         }
         let defaults = presets::apply(gd, root, edits)?;
         let mut bools = self.bools(slots, shelves);
-        bools.extend(crate::time_savers::flags(&new_game.on)?);
+        bools.extend(crate::time_savers::flags(new_game)?);
         gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
@@ -259,7 +259,7 @@ impl<'a> Parts<'a> {
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
-        fields.extend(crate::time_savers::fields(romfs, &new_game.on)?);
+        fields.extend(crate::time_savers::fields(romfs, new_game)?);
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         self.reads.twins.events(&mut events)?;

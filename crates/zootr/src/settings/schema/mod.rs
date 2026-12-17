@@ -727,11 +727,13 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Dampe's First Dig",
             "The first paid dig finds the prize. No extra fee",
         ),
-        toggle(
-            ANJU_ONE_CUCCO,
+        number(
+            ANJU_CUCCOS,
             place::TIME_SAVERS,
-            "Anju Wants One Cucco",
-            "One cucco in the pen is enough",
+            "Anju's Cucco Count",
+            "How many of her seven cuccos Anju needs in the pen before she gives her check. At 7, she wants them all, as in the game",
+            (1, crate::time_savers::CUCCOS, 1),
+            crate::time_savers::CUCCOS,
         ),
         toggle(
             BOWLING_ALL_PRIZES,

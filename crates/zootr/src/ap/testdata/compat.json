@@ -752,7 +752,11 @@
       "after-morpha"
     ],
     "altar-hint": "toggle",
-    "anju-one-cucco": "toggle",
+    "anju-cucco-count": {
+      "max": 7,
+      "min": 1,
+      "step": 1
+    },
     "beans": [
       "vanilla",
       "shuffled"

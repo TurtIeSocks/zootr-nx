@@ -451,19 +451,19 @@ mod tests {
         move |label: &str| split(&msbt.get(label).unwrap().unwrap()).0
     }
 
-    /// Anju's promises in English, her check dealt the Hammer, with her
-    /// one cucco time saver on or off: each line's words, and its copy's.
-    fn anju_promises(one_cucco: bool) -> Vec<(String, String)> {
+    /// Anju's promises in English, her check dealt the Hammer, wanting
+    /// `cuccos` of hers or all: each line's words, and its copy's.
+    fn anju_promises(cuccos: Option<i32>) -> Vec<(String, String)> {
         let romfs = dev_dump().unwrap();
         let flow = crate::known::flow::MINIGAME_CATCH_CUCCO;
         let anju = crate::gifts::GIFTS.iter().find(|g| g.flow == flow);
         let hash = anju.unwrap().hash();
         let drops = HashMap::from([(hash, Drop::from(item::HAMMER.to_string()))]);
         let lines = crate::gifts::lines(&drops, Default::default());
-        let on = (one_cucco.then_some(crate::settings::ANJU_ONE_CUCCO.to_owned()))
-            .into_iter()
-            .collect();
-        let copies = crate::time_savers::captions(&on);
+        let copies = crate::time_savers::captions(&crate::settings::NewGame {
+            anju_cuccos: cuccos,
+            ..Default::default()
+        });
         let file = format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD);
         let line = in_english(&romfs, &copies, &lines, &file);
         let anju = lines.iter().filter(|l| l.file == file);
@@ -475,7 +475,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let promises = anju_promises(false);
+        let promises = anju_promises(None);
         assert_eq!(promises.len(), 3);
         for (old, new) in &promises {
             assert!(old.contains("empty bottle"), "{old}");
@@ -496,7 +496,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let promises = anju_promises(true);
+        let promises = anju_promises(Some(1));
         let (_, taken_up) = &promises[2];
         assert!(
             taken_up.contains(

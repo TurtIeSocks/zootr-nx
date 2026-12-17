@@ -109,7 +109,7 @@ fn grant(f: &Flowchart, what: &Name) -> Result<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::flow;
@@ -177,19 +177,19 @@ mod tests {
         let (bottle, gold) = (item::BOTTLE.get(), actor::OBJ_RUPEE_GOLD.get());
         let items = [bottle, gold];
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
-        let flow = written(&romfs, &[ONE_BIG_POE], name);
+        let flow = written(&romfs, &on(&[ONE_BIG_POE]), name);
         let given = |sold: Vec<(Vec<String>, i32, bool)>| -> Vec<Vec<String>> {
             sold.into_iter().map(|s| s.0).collect()
         };
         let none: Vec<String> = Vec::new();
-        let on = sold(&flow, 4, &items);
+        let sales = sold(&flow, 4, &items);
         // The quest done, later sales add no points, as after vanilla's
         // tenth, but still pay.
-        assert_eq!(on.iter().map(|s| s.1).collect::<Vec<_>>(), [100; 4]);
-        assert!(on.iter().all(|s| s.2));
+        assert_eq!(sales.iter().map(|s| s.1).collect::<Vec<_>>(), [100; 4]);
+        assert!(sales.iter().all(|s| s.2));
         let mut both = vec![vec![bottle.to_owned(), gold.to_owned()]];
         both.extend(vec![none.clone(); 3]);
-        assert_eq!(given(on), both);
+        assert_eq!(given(sales), both);
         let vanilla = flows::timeline(&romfs, name).unwrap();
         let mut ten = vec![none.clone(); 10];
         ten[4] = vec![bottle.to_owned()];
@@ -202,7 +202,7 @@ mod tests {
             ("Poe collector", gold),
             ("Poe collector: 1000 points", bottle),
         ] {
-            let flow = dealt(&romfs, &[ONE_BIG_POE], giver);
+            let flow = dealt(&romfs, &on(&[ONE_BIG_POE]), giver);
             let given = given(sold(&flow, 2, &[FAKE, other]));
             assert_eq!(given[0].len(), 2, "{giver}: {given:?}");
             assert!(given[0].contains(&FAKE.to_owned()), "{giver}");
@@ -217,7 +217,7 @@ mod tests {
         };
         let gold = actor::OBJ_RUPEE_GOLD.get();
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
-        let flow = written(&romfs, &[ONE_BIG_POE], name);
+        let flow = written(&romfs, &on(&[ONE_BIG_POE]), name);
         let points = flag::GHOST_SHOP_COUPON_NUM.get();
         let mut asked = walk(&flow);
         asked.ints.insert(points.into(), 900);

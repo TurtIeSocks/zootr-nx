@@ -48,7 +48,7 @@ fn one_round(f: &mut Flowchart) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{actor, flow};
@@ -83,11 +83,15 @@ mod tests {
         );
         let items = [heart, blue, red];
         let name = actor::NPC_SKULL_KID_CHILD_02;
-        let flow = written(&romfs, &[MEMORY_GAME_ONE_ROUND], name);
+        let flow = written(&romfs, &on(&[MEMORY_GAME_ONE_ROUND]), name);
         assert_eq!(won(&flow, 2, &items), [[heart], [blue]]);
         let vanilla = flows::timeline(&romfs, name).unwrap();
         assert_eq!(won(&vanilla, 3, &items), [[blue], [red], [heart]]);
-        let flow = dealt(&romfs, &[MEMORY_GAME_ONE_ROUND], "Skull Kid's Memory Game");
+        let flow = dealt(
+            &romfs,
+            &on(&[MEMORY_GAME_ONE_ROUND]),
+            "Skull Kid's Memory Game",
+        );
         assert_eq!(won(&flow, 1, &[FAKE]), [[FAKE]]);
     }
 }
