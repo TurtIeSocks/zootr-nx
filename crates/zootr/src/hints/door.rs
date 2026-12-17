@@ -380,6 +380,10 @@ pub(super) mod tests {
 
     #[test]
     fn a_door_line_reads_as_a_sentence() {
+        // "the Fire Temple" goes by the game's name for it.
+        if dev_dump().is_none() {
+            return;
+        }
         let said = |to| {
             line(
                 "Mals/USen.Product.110.sarc.zs",
