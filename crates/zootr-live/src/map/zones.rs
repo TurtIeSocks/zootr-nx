@@ -1,0 +1,404 @@
+//! A map's floor cut into zones (derive from rooms, step 3): each a
+//! stretch of floor of one surface in one room that the navmesh joins,
+//! by a shared edge or a seam between its tiles. Surfaces come from the
+//! game's materials, never the pictures, and say nothing yet of what each
+//! does to Link: that's step 5.
+
+use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::path::Path;
+
+use anyhow::Result;
+use ounce_formats::{NavMesh, Romfs};
+use serde::Serialize;
+use zootr::known::field;
+use zootr::map::rooms::Lookup;
+use zootr::shape::materials;
+
+use super::outlines::{central, rings};
+use super::room_links::{WIDEN, face_rooms};
+use crate::nav::Level;
+use crate::nav::lava::on_lava;
+use crate::nav::mesh::Wall;
+use crate::nav::water::{Water, model_box, planes};
+
+/// Under this, in m², a zone is small: most likely a navmesh sliver, kept
+/// and listed rather than folded into a neighbour.
+pub const SMALL: f32 = 1.0;
+
+/// How far over or under a bog triangle floor may lie and still be on
+/// it, in m.
+const ON_BOG: f32 = 0.5;
+
+/// What a stretch of floor is, by the material of what covers or carries
+/// it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Surface {
+    Ground,
+    Water,
+    PoisonWater,
+    PoisonBog,
+    Lava,
+}
+
+impl Surface {
+    pub fn name(self) -> &'static str {
+        match self {
+            Surface::Ground => "ground",
+            Surface::Water => "water",
+            Surface::PoisonWater => "poison water",
+            Surface::PoisonBog => "poison bog",
+            Surface::Lava => "lava",
+        }
+    }
+}
+
+/// A connected stretch of floor of one surface within one room.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Zone {
+    /// Its room by the game's masks. None on a map with no masks (an
+    /// area, one room), or on floor no mask paints and no walk reaches.
+    pub room: Option<u32>,
+    pub surface: Surface,
+    /// Its flat area, in m².
+    pub area: f32,
+    /// Its lowest and highest floor, in m.
+    pub heights: [f32; 2],
+    /// The map floor it draws on, by its label: none off a dungeon.
+    pub floor: Option<String>,
+    /// Its outline: rings of `[x, z]` points.
+    pub rings: Vec<Vec<[f32; 2]>>,
+    /// Its most central face's middle.
+    pub label: [f32; 3],
+    /// Under [`SMALL`].
+    pub small: bool,
+}
+
+/// `map`'s floor zones, on its navmesh alone, its lens floors cut out.
+/// Collision floors the navmesh skips (a crater's steep terrain) join it
+/// only by a walk, so they wait for Link's limits (steps 4 and 5): as
+/// zones of their own they were slivers by the thousand (the maintainer,
+/// 2026-12-17).
+pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
+    let rooms = Lookup::of(romfs, game, map)?;
+    let level = Level::of(romfs, game, map)?;
+    let graph = level.graph();
+    let room = match &rooms {
+        Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
+        None => vec![None; graph.centers.len()],
+    };
+    let surfaces = Surfaces::of(romfs, game, &level)?;
+    let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
+        .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
+        .collect();
+    let floor = |room: Option<u32>, y: f32| {
+        let heights = &rooms.as_ref()?.heights;
+        Some(match room {
+            Some(r) => heights.shown(r as i32, y),
+            None => heights.at(y),
+        })
+    };
+    let mut out: Vec<Zone> = (joined(&level.mesh, &groups).into_iter())
+        .map(|faces| {
+            let (room, surface) = groups[faces[0]].expect("a zone's faces are floor");
+            let area = faces.iter().map(|&f| flat_area(&level.mesh, f)).sum();
+            let label = central(&graph.centers, &faces);
+            Zone {
+                room,
+                surface,
+                area,
+                heights: heights(&level.mesh, &faces),
+                floor: floor(room, label[1]),
+                rings: rings(&level.mesh, &zone_of(&groups, &faces), &faces),
+                label,
+                small: area < SMALL,
+            }
+        })
+        .collect();
+    out.sort_by(|a, b| {
+        (a.room, a.surface)
+            .cmp(&(b.room, b.surface))
+            .then(b.area.total_cmp(&a.area))
+    });
+    Ok(out)
+}
+
+/// What says each face's surface: the level's lava, lens holes, waters
+/// and collision, and which of its pieces the game marks as poison.
+struct Surfaces<'a> {
+    level: &'a Level,
+    /// Of the level's waters, which are poison.
+    poison: Vec<bool>,
+    /// The placed pieces whose shape is bog (a height field's), each as
+    /// its model's box.
+    bog: Vec<Water>,
+}
+
+impl<'a> Surfaces<'a> {
+    fn of(romfs: &Romfs, game: &Path, level: &'a Level) -> Result<Self> {
+        let names: BTreeSet<&str> = level.placed.iter().map(|p| p.name.as_str()).collect();
+        let mut held: HashMap<&str, BTreeSet<String>> = HashMap::new();
+        for name in names {
+            held.insert(name, materials(romfs, name)?);
+        }
+        let has = |name: &str, material: &str| held.get(name).is_some_and(|m| m.contains(material));
+        let poison = (level.waters.iter())
+            .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
+            .collect();
+        let bog = planes(
+            &level.placed,
+            |name| has(name, field::MATERIAL_POISON_BOG.get()),
+            |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![]))),
+            |_| false,
+        )?;
+        Ok(Self { level, poison, bog })
+    }
+
+    /// The surface of floor at `p`, or none where a lens hole leaves no
+    /// floor. A bog's height field is a water plane by its name, so bog
+    /// is asked before water.
+    fn at(&self, p: [f32; 3]) -> Option<Surface> {
+        let level = self.level;
+        if on_lava(&level.holes, p) {
+            return None;
+        }
+        if on_lava(&level.lava, p) {
+            return Some(Surface::Lava);
+        }
+        if on_lava(&self.bog, p) || on_triangles(&level.walls.bog, p) {
+            return Some(Surface::PoisonBog);
+        }
+        Some(match level.waters.iter().position(|w| w.floors(p)) {
+            Some(i) if self.poison[i] => Surface::PoisonWater,
+            Some(_) => Surface::Water,
+            None => Surface::Ground,
+        })
+    }
+}
+
+/// Whether `p` lies on one of `walls`' triangles: over it, within
+/// [`ON_BOG`] of its height there.
+fn on_triangles(walls: &[Wall], p: [f32; 3]) -> bool {
+    let near = |w: &&Wall| {
+        (w.lo[0] <= p[0] && p[0] <= w.hi[0])
+            && (w.lo[2] <= p[2] && p[2] <= w.hi[2])
+            && (w.lo[1] - ON_BOG <= p[1] && p[1] <= w.hi[1] + ON_BOG)
+    };
+    (walls.iter().filter(near))
+        .flat_map(|w| &w.triangles)
+        .any(|t| height_on(t, p).is_some_and(|h| (p[1] - h).abs() <= ON_BOG))
+}
+
+/// The height of triangle `t` over `p`'s x and z, or none off it.
+fn height_on(t: &[[f32; 3]; 3], p: [f32; 3]) -> Option<f32> {
+    let [a, b, c] = *t;
+    let d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if d.abs() < 1e-6 {
+        return None;
+    }
+    let u = ((b[2] - c[2]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[2] - c[2])) / d;
+    let v = ((c[2] - a[2]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[2] - c[2])) / d;
+    let w = 1.0 - u - v;
+    (u >= 0.0 && v >= 0.0 && w >= 0.0).then(|| u * a[1] + v * b[1] + w * c[1])
+}
+
+/// The faces of each zone: faces of one group (room and surface) that
+/// the mesh's edges join, its tiles' seams among them.
+fn joined<G: PartialEq>(mesh: &NavMesh, groups: &[Option<G>]) -> Vec<Vec<usize>> {
+    let mut seen = vec![false; groups.len()];
+    let mut out = vec![];
+    for start in 0..groups.len() {
+        if seen[start] || groups[start].is_none() {
+            continue;
+        }
+        seen[start] = true;
+        let mut faces = vec![];
+        let mut next = VecDeque::from([start]);
+        while let Some(f) = next.pop_front() {
+            faces.push(f);
+            for g in mesh.ring(f).iter().filter_map(|e| e.across) {
+                if !seen[g] && groups[g] == groups[f] {
+                    seen[g] = true;
+                    next.push_back(g);
+                }
+            }
+        }
+        faces.sort_unstable();
+        out.push(faces);
+    }
+    out
+}
+
+/// Each face's zone, as [`rings`] reads groups: `faces` one, every other
+/// face none.
+fn zone_of<G>(groups: &[Option<G>], faces: &[usize]) -> Vec<Option<()>> {
+    let mut out = vec![None; groups.len()];
+    for &f in faces {
+        out[f] = Some(());
+    }
+    out
+}
+
+/// Face `f`'s area seen from above, in m².
+fn flat_area(mesh: &NavMesh, f: usize) -> f32 {
+    let ring = mesh.ring(f);
+    let twice: f32 = (ring.iter())
+        .map(|e| {
+            let (a, b) = (mesh.vertices[e.a], mesh.vertices[e.b]);
+            a[0] * b[2] - b[0] * a[2]
+        })
+        .sum();
+    twice.abs() / 2.0
+}
+
+/// The lowest and highest corner of `faces`.
+fn heights(mesh: &NavMesh, faces: &[usize]) -> [f32; 2] {
+    let ys = (faces.iter())
+        .flat_map(|&f| mesh.ring(f))
+        .map(|e| mesh.vertices[e.a][1]);
+    ys.fold([f32::MAX, f32::MIN], |[lo, hi], y| [lo.min(y), hi.max(y)])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ounce_formats::{Edge, Face};
+
+    /// A row of unit squares along x, square `i` spanning x `i..i+1`,
+    /// each joined to its neighbours unless `cut` names the seam's left
+    /// square.
+    fn row(n: usize, cut: &[usize]) -> NavMesh {
+        let mut mesh = NavMesh::default();
+        for i in 0..=n {
+            mesh.vertices.push([i as f32, 0.0, 0.0]);
+            mesh.vertices.push([i as f32, 0.0, 1.0]);
+        }
+        for i in 0..n {
+            let (a, b, c, d) = (2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1);
+            let left = (i > 0 && !cut.contains(&(i - 1))).then(|| i - 1);
+            let right = (i + 1 < n && !cut.contains(&i)).then_some(i + 1);
+            mesh.faces.push(Face {
+                start_edge: mesh.edges.len(),
+                edges: 4,
+            });
+            for (a, b, across) in [(a, b, None), (b, c, right), (c, d, None), (d, a, left)] {
+                mesh.edges.push(Edge { a, b, across });
+            }
+        }
+        mesh
+    }
+
+    #[test]
+    fn faces_of_one_group_the_mesh_joins_are_one_zone() {
+        let mesh = row(3, &[]);
+        let groups = vec![Some(Surface::Ground); 3];
+        assert_eq!(joined(&mesh, &groups), vec![vec![0, 1, 2]]);
+    }
+
+    #[test]
+    fn two_stretches_the_mesh_doesnt_join_stay_two_zones() {
+        // A ledge beside the floor at one height, no edge between them.
+        let mesh = row(4, &[1]);
+        let groups = vec![Some(Surface::Ground); 4];
+        assert_eq!(joined(&mesh, &groups), vec![vec![0, 1], vec![2, 3]]);
+    }
+
+    #[test]
+    fn a_surface_change_cuts_a_zone() {
+        let mesh = row(3, &[]);
+        let groups = vec![
+            Some(Surface::Ground),
+            Some(Surface::Water),
+            Some(Surface::Ground),
+        ];
+        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![1], vec![2]]);
+    }
+
+    #[test]
+    fn a_room_change_cuts_a_zone() {
+        let mesh = row(2, &[]);
+        let groups = vec![
+            Some((Some(1), Surface::Ground)),
+            Some((Some(2), Surface::Ground)),
+        ];
+        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![1]]);
+    }
+
+    #[test]
+    fn a_face_with_no_floor_is_in_no_zone() {
+        // A lens hole between two stretches of floor.
+        let mesh = row(3, &[]);
+        let groups = vec![Some(Surface::Ground), None, Some(Surface::Ground)];
+        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![2]]);
+    }
+
+    #[test]
+    fn a_zones_area_is_its_faces_seen_from_above() {
+        let mesh = row(3, &[]);
+        let area: f32 = (0..3).map(|f| flat_area(&mesh, f)).sum();
+        assert!((area - 3.0).abs() < 1e-5, "{area}");
+    }
+
+    /// `map`'s zones from the dev dump, or none without one.
+    fn dumped(map: &crate::known::Name) -> Option<Vec<Zone>> {
+        let romfs = crate::game::dev_dump()?;
+        Some(zones(&romfs, Path::new(crate::game::DEV_DUMP), map.get()).unwrap())
+    }
+
+    fn of(zones: &[Zone], surface: Surface) -> Vec<&Zone> {
+        zones.iter().filter(|z| z.surface == surface).collect()
+    }
+
+    #[test]
+    fn the_wells_lower_planes_are_poison_and_its_halls_water_plain() {
+        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+            return;
+        };
+        // The two poison planes' surface is at y 87.3, 3 m deep; the
+        // hall's plain water at about y 100.
+        let poison = of(&zones, Surface::PoisonWater);
+        assert!(!poison.is_empty(), "no poison water");
+        assert!(poison.iter().all(|z| z.heights[1] < 88.0), "{poison:?}");
+        let water = of(&zones, Surface::Water);
+        assert!(water.iter().any(|z| z.heights[0] > 95.0), "no hall water");
+        assert!(of(&zones, Surface::Lava).is_empty());
+        assert!(of(&zones, Surface::PoisonBog).is_empty());
+    }
+
+    #[test]
+    fn the_craters_pools_are_lava_for_both_ages() {
+        use crate::known::map::{DEATH_MOUNTAIN_CRATER_ADULT, DEATH_MOUNTAIN_CRATER_CHILD};
+        for map in [DEATH_MOUNTAIN_CRATER_CHILD, DEATH_MOUNTAIN_CRATER_ADULT] {
+            let Some(zones) = dumped(map) else {
+                return;
+            };
+            assert!(
+                !of(&zones, Surface::Lava).is_empty(),
+                "{}: no lava",
+                map.get()
+            );
+            assert!(of(&zones, Surface::PoisonWater).is_empty());
+            assert!(
+                zones.iter().all(|z| z.room.is_none()),
+                "an area has no rooms"
+            );
+        }
+    }
+
+    #[test]
+    fn the_shadow_temples_bog_is_poison_bog() {
+        let Some(zones) = dumped(crate::known::map::SHADOW_TEMPLE) else {
+            return;
+        };
+        assert!(!of(&zones, Surface::PoisonBog).is_empty());
+    }
+
+    #[test]
+    fn floor_on_a_bog_triangle_is_bog_and_floor_off_it_or_far_over_it_isnt() {
+        let tri = [[0.0, 1.0, 0.0], [4.0, 1.0, 0.0], [0.0, 1.0, 4.0]];
+        let bog = [Wall::new("FakeBog", vec![tri])];
+        assert!(on_triangles(&bog, [1.0, 1.2, 1.0]));
+        assert!(!on_triangles(&bog, [3.5, 1.0, 3.5]), "off its edge");
+        assert!(!on_triangles(&bog, [1.0, 3.0, 1.0]), "a floor over it");
+    }
+}

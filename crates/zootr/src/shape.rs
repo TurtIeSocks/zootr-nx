@@ -5,8 +5,8 @@
 //! space, so no Havok mesh is read. Placed with its actor's pose, a shape
 //! is a footprint on the floor that a route keeps clear of.
 
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, pack_file};
@@ -455,6 +455,44 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
         }
     }
     Ok(out)
+}
+
+/// Every material preset `actor`'s shape files name, on any primitive
+/// (a box, a height field): poison water's, a bog's. Empty with no pack.
+pub fn materials(romfs: &Romfs, actor: &str) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    if !romfs.root().join(pack_file(actor)).exists() {
+        return Ok(out);
+    }
+    let pack = ActorPack::load(romfs, actor)?;
+    for file in pack.files().iter().filter(|f| f.starts_with(SHAPE_PARAMS)) {
+        if let Some(shape) = pack.resolve(&file.replace(".bgyml", ".gyml"))? {
+            presets(&Byml::Map(shape), &mut out);
+        }
+    }
+    Ok(out)
+}
+
+/// The material presets anywhere in `doc`, into `out`.
+fn presets(doc: &Byml, out: &mut BTreeSet<String>) {
+    match doc {
+        Byml::Map(map) => {
+            for (key, value) in map.iter() {
+                if key.as_str() == field::MATERIAL_PRESETS.get() {
+                    out.extend(
+                        (value.as_array().into_iter().flatten()).filter_map(|m| match m {
+                            Byml::String(s) => Some(s.to_string()),
+                            _ => None,
+                        }),
+                    );
+                } else {
+                    presets(value, out);
+                }
+            }
+        }
+        Byml::Array(items) => items.iter().for_each(|v| presets(v, out)),
+        _ => {}
+    }
 }
 
 /// The shape files in a pack.

@@ -15,3 +15,4 @@ pub mod rooms;
 pub mod sketch;
 pub mod walked;
 pub mod with_plans;
+pub mod zones;

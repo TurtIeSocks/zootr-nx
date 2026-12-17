@@ -143,6 +143,13 @@ impl Water {
             && (self.surface - self.depth - IN..=self.surface + IN).contains(&p[1])
     }
 
+    /// Whether floor at `p` lies in it: over its footprint, from its
+    /// bottom (and [`IN`] under it) up to its surface, at any depth.
+    pub fn floors(&self, p: [f32; 3]) -> bool {
+        self.covers(p[0], p[2])
+            && (self.surface - self.depth - IN..=self.surface + SHEET).contains(&p[1])
+    }
+
     /// Whether it's there, with `set` saying which flags are set.
     pub fn shown(&self, set: impl Fn(&str) -> bool) -> bool {
         self.presence

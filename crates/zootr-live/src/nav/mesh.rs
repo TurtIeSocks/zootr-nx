@@ -367,6 +367,9 @@ pub struct Walls {
     /// The footprints of placed pieces whose collision mesh the dump
     /// lacks: an elastic body's, which the game builds as it runs.
     pub unread: Vec<Solid>,
+    /// The triangles of poison bog, by their material: the Shadow
+    /// Temple's, which its waterfall's mesh carries.
+    pub bog: Vec<Wall>,
 }
 
 impl Walls {
@@ -401,6 +404,14 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
             let Some(mesh) = meshes.get(&u.name) else {
                 continue;
             };
+            let bog = bog_materials(filter, mesh);
+            if !bog.is_empty() {
+                let of = |i: usize| mesh.triangle_materials.get(i).copied().unwrap_or(0);
+                let wall = Wall::posed_where(&u.name, mesh, &p.pose, |i| bog.contains(&of(i)));
+                walls
+                    .bog
+                    .extend(Some(wall).filter(|w| !w.triangles.is_empty()));
+            }
             // Each triangle goes by its own material: one that never
             // touches Link on foot (a camera's, an animal's, a climbing
             // wall's) is no wall to a walk or a fall, and an unridable one
@@ -432,6 +443,17 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
         .solid
         .extend(super::terrain::walls(romfs, game, map, placed)?);
     Ok(walls)
+}
+
+/// Which of `mesh`'s materials, by index, are poison bog.
+fn bog_materials(filter: &Filter, mesh: &ShapeMesh) -> Vec<u16> {
+    let bog = |m: &ounce_formats::Material| {
+        (filter.materials.get(m.material as usize)).is_some_and(|n| n == field::POISON_BOG.get())
+    };
+    (mesh.materials.iter().enumerate())
+        .filter(|(_, m)| bog(m))
+        .map(|(i, _)| i as u16)
+        .collect()
 }
 
 /// The meshes named in `wanted`, by name, from one walk of the dump.

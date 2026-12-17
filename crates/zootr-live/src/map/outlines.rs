@@ -218,7 +218,7 @@ fn mean(points: &[[f32; 3]]) -> [f32; 3] {
 
 /// The middle of the face of `faces` nearest their mean middle, so the
 /// point stands on the part's floor even where the floor bends round.
-fn central(centers: &[[f32; 3]], faces: &[usize]) -> [f32; 3] {
+pub(crate) fn central(centers: &[[f32; 3]], faces: &[usize]) -> [f32; 3] {
     let all: Vec<[f32; 3]> = faces.iter().map(|&f| centers[f]).collect();
     let m = mean(&all);
     let flat = |p: &[f32; 3]| (p[0] - m[0]).powi(2) + (p[2] - m[2]).powi(2);
@@ -230,7 +230,11 @@ fn central(centers: &[[f32; 3]], faces: &[usize]) -> [f32; 3] {
 /// The border of `faces` (all in one group of `groups`) as rings of flat
 /// points: each edge with no face across, or one in another group,
 /// chained from end to start. A chain that doesn't close comes out open.
-fn rings(mesh: &NavMesh, groups: &[Option<Group>], faces: &[usize]) -> Vec<Vec<[f32; 2]>> {
+pub(crate) fn rings<G: PartialEq>(
+    mesh: &NavMesh,
+    groups: &[Option<G>],
+    faces: &[usize],
+) -> Vec<Vec<[f32; 2]>> {
     let mine = &groups[faces[0]];
     let mut from: HashMap<usize, Vec<usize>> = HashMap::new();
     let mut ends = vec![];
@@ -339,8 +343,8 @@ mod tests {
     #[test]
     fn one_part_over_two_faces_is_one_ring_round_both() {
         let mesh = two_squares();
-        let g = Some((1, "a".to_owned(), None));
-        let rings = rings(&mesh, &[g.clone(), g], &[0, 1]);
+        let g = Some("a");
+        let rings = rings(&mesh, &[g, g], &[0, 1]);
         assert_eq!(rings.len(), 1);
         let mut ring = rings[0].clone();
         ring.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -350,10 +354,7 @@ mod tests {
     #[test]
     fn two_parts_each_ring_their_own_face_and_share_the_edge_between() {
         let mesh = two_squares();
-        let groups = [
-            Some((1, "a".to_owned(), None)),
-            Some((1, "b".to_owned(), None)),
-        ];
+        let groups = [Some("a"), Some("b")];
         let a = rings(&mesh, &groups, &[0]);
         let b = rings(&mesh, &groups, &[1]);
         assert_eq!(a, [vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]]);
