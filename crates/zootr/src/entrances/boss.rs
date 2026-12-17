@@ -1,8 +1,12 @@
 //! The boss doors (boss entrances spec). A boss's room is part of its
 //! dungeon's map, so the game has no loading zone at its doorway. With
-//! the setting on each doorway gets two: the way in, just past the door,
-//! then the way back, nearer the room, so the one Link meets first says
-//! which way he's going. He lands past both.
+//! the setting on each doorway gets two: the way in, by the door, then the
+//! way back, nearer the room, so the one Link meets first says which way
+//! he's going. He lands past both.
+//!
+//! A door he opens walks him in, and a zone he's walked through stays
+//! silent: only the one he stands in as the walk ends takes him. So the
+//! way in stands where that walk ends.
 //!
 //! A map change starts its arrival from the door bearing the arrival
 //! point's name, so each zone is a whole entrance set named for the
@@ -14,7 +18,7 @@ use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role};
 use crate::checks::{DYNAMIC, GYAML, SCALE, TRANSLATE};
-use crate::known::{actor, field, scene};
+use crate::known::{Name, actor, field, scene};
 use crate::start_pos;
 use crate::world::{Era, Exit, node_of};
 
@@ -25,37 +29,39 @@ struct Doorway {
     at: [f32; 3],
     /// The way into the room, along X or Z.
     way: [f32; 2],
-    /// How far in the way in stands, then the way back.
-    zones: [f32; 2],
+    /// Where the way in's area starts and ends, then the way back's. Deep
+    /// where Link may run through: a thin one misses him.
+    zones: [[f32; 2]; 2],
     /// Where Link lands in the hallway, then in the room.
     lands: [f32; 2],
     /// The floor's height past the way back, where it isn't the doorway's.
     room_floor: Option<f32>,
-    /// Half of how deep its areas are.
-    depth: f32,
 }
 
-/// What most doorways measure. One deeper in meets Link before he's
-/// through a door he has no key for, and one nearer the room meets him on
-/// his way to the fight.
+/// How far outside an area Link's body still touches it.
+#[cfg(test)]
+const REACH: f32 = 0.4;
+
+/// What most doorways measure. The door's own walk leaves him 2.4 in.
 const USUAL: Doorway = Doorway {
     at: [0.0; 3],
     way: [0.0, -1.0],
-    zones: [1.6, 3.6],
-    lands: [-4.0, 5.5],
+    zones: [[2.0, 2.8], [4.2, 6.4]],
+    lands: [-4.0, 7.6],
     room_floor: None,
-    depth: 0.22,
 };
 
 /// Each boss doorway, in [`DUNGEONS`]' order. Ganondorf's isn't one: the
 /// endgame stays put.
 const DOORWAYS: [Doorway; 8] = [
-    // Gohma's.
+    // Gohma's, which has no door to open. Her shutter falls once Link has
+    // met her, from whichever hallway, and it has to: she wakes when she
+    // sees him. So the way in starts short of it, and he may run in.
     Doorway {
         at: [-1.0, 47.0, 67.6],
         way: [1.0, 0.0],
-        zones: [1.5, 3.4],
-        lands: [-5.0, 5.5],
+        zones: [[-3.4, 1.9], [3.4, 5.6]],
+        lands: [-5.4, 6.8],
         ..USUAL
     },
     // King Dodongo's, into the room with the cracked floor over him.
@@ -74,13 +80,11 @@ const DOORWAYS: [Doorway; 8] = [
         at: [0.0, 59.5, -40.9],
         ..USUAL
     },
-    // Volvagia's, a step down to her bridge.
+    // Volvagia's, a slope down to her bridge.
     Doorway {
         at: [-39.0, 105.0, 0.0],
         way: [-1.0, 0.0],
-        zones: [1.6, 4.0],
-        lands: [-4.0, 6.5],
-        room_floor: Some(103.6),
+        room_floor: Some(103.0),
         ..USUAL
     },
     // Morpha's.
@@ -88,20 +92,36 @@ const DOORWAYS: [Doorway; 8] = [
         at: [-4.5, 131.4, -71.2],
         ..USUAL
     },
-    // Bongo Bongo's, whose hole is close to the door.
+    // Bongo Bongo's, at the top of a few steps on both sides. His hole's
+    // rim is 7.7 in.
     Doorway {
         at: [-138.5, 42.0, 19.1],
         way: [0.0, 1.0],
-        zones: [1.0, 1.9],
-        lands: [-4.0, 2.8],
-        depth: 0.12,
-        ..USUAL
+        zones: [USUAL.zones[0], [4.2, 5.4]],
+        lands: [-4.0, 6.2],
+        room_floor: Some(40.1),
     },
     // The Iron Knuckle's, with Twinrova's past it.
     Doorway {
         at: [0.0, 135.0, -76.7],
         ..USUAL
     },
+];
+
+/// What a door's placement names its events by: open, shut until a switch,
+/// and locked with a chain, with and without its shutter.
+const DOOR_EVENTS: [&Name; 4] = [
+    field::NOMRAL_EVENT,
+    field::SHUTTER_EVENT,
+    field::OPEN_CHAIN_EVENT,
+    field::OPEN_CHAIN_SHUTTER_EVENT,
+];
+
+/// Each fight's intro a boss door plays as it opens, and the event its
+/// dungeon's other doors play.
+const INTROS: [(&Name, &Name); 2] = [
+    (scene::BARINADE_APPEAR, scene::OPEN_JABU_SHUTTER),
+    (scene::IRON_KNUCKLE_NABOORU_START, scene::OPEN_BOSS_LOCK),
 ];
 
 /// Each way through a boss doorway: into dungeon `d`'s boss room, and out.
@@ -193,6 +213,14 @@ pub(super) fn block(way: Role) -> Block {
 }
 
 impl Doorway {
+    /// How far in Link walks as either zone's screen fades: between the
+    /// two. Walked on into the other zone, he'd set off both, and neither
+    /// takes him.
+    fn between(&self) -> f32 {
+        let [[_, into], [out, _]] = self.zones;
+        (into + out) / 2.0
+    }
+
     /// The point `past` metres past the doorway, at height `y`.
     fn point(&self, past: f32, y: f32) -> Byml {
         let [x, _, z] = self.at;
@@ -245,8 +273,8 @@ fn triple(v: [f32; 3]) -> Byml {
     Byml::Array(v.map(Byml::Float).to_vec())
 }
 
-/// How far each anchor stands from its door.
-const ANCHOR: f32 = 3.0;
+/// How far behind each zone its horse would wait.
+const HORSE: f32 = 3.0;
 
 /// The pieces of one zone, by their place in its run of hashes.
 #[derive(Clone, Copy)]
@@ -276,6 +304,9 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         return Ok(false);
     }
     let ways: Vec<Role> = ways().filter(here).collect();
+    if !ways.is_empty() {
+        open_plainly(root)?;
+    }
     for &way in &ways {
         let (actors, group) = zone(way)?;
         let map = root.as_mut_map()?;
@@ -289,11 +320,33 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     Ok(!ways.is_empty())
 }
 
+/// Two boss doors open with the intro of the fight behind them, and it
+/// would take Link before the way in can: each opens like its dungeon's
+/// other doors instead.
+fn open_plainly(root: &mut Byml) -> Result<()> {
+    for actor in crate::checks::actors_mut(root)? {
+        let Some(events) = (actor.as_mut_map()?.get_mut(DYNAMIC)).and_then(|d| d.as_mut_map().ok())
+        else {
+            continue;
+        };
+        for key in DOOR_EVENTS {
+            let Some(Byml::String(event)) = events.get_mut(key.get()) else {
+                continue;
+            };
+            if let Some((_, plain)) = INTROS.iter().find(|(intro, _)| **event == ***intro) {
+                *event = plain.get().into();
+            }
+        }
+    }
+    Ok(())
+}
+
 /// `way`'s zone: its placements and its logic group.
 fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
     let d = &DOORWAYS[way.dungeon()];
-    let (past, floor) = (d.zones[side(way)], d.floor(way));
-    let ahead = sign(way) * ANCHOR;
+    let ([from, to], floor) = (d.zones[side(way)], d.floor(way));
+    let past = (from + to) / 2.0;
+    let behind = past - sign(way) * HORSE;
     let placed = |piece, gyaml: &str, at: Byml, turn: Byml, more: Vec<(&str, Byml)>| {
         let hash = hash(way, piece);
         let placement = Byml::from_iter([("ID", Byml::U64(hash))]);
@@ -309,8 +362,9 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
     };
     let named = |name: &str| vec![("Name", Byml::from(name))];
     let name = name(way);
-    // An area is a box of half its scale each way, thin along the walk.
-    let wide = |along: f32| if along == 0.0 { 2.0 } else { d.depth };
+    // An area is a box of its scale each way.
+    let depth = (to - from) / 2.0;
+    let wide = |along: f32| if along == 0.0 { 2.0 } else { depth };
     let size = triple([wide(d.way[0]), 2.0, wide(d.way[1])]);
     let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()).zip(block(way)))
         .filter_map(|(k, v)| Some((k, v?)))
@@ -338,14 +392,14 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
         placed(
             Piece::Go,
             anchor,
-            d.point(past + ahead, floor),
+            d.point(d.between(), floor),
             d.facing(way),
             named(field::FIELD_DUNGEON_ENTRANCE_GO.get()),
         ),
         placed(
             Piece::Horse,
             anchor,
-            d.point(past - ahead, floor),
+            d.point(behind, floor),
             d.facing(back(way)),
             named(field::HORSE_POS.get()),
         ),
@@ -565,13 +619,45 @@ mod tests {
         }
     }
 
+    /// How many doors in `root` open with a fight's intro.
+    fn opening_with_intros(root: &Byml) -> usize {
+        let intro = |event: Option<&str>| INTROS.iter().any(|(i, _)| event == Some(i.get()));
+        (actors(root).unwrap().iter())
+            .filter_map(|a| a.as_map().unwrap().get(DYNAMIC))
+            .filter(|d| DOOR_EVENTS.iter().any(|key| intro(str_field(d, key))))
+            .count()
+    }
+
+    #[test]
+    fn no_boss_door_opens_with_an_intro_once_they_shuffle() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut before = Vec::new();
+        for d in 0..8 {
+            let (rel, mut doc) = banc(&romfs, d);
+            before.push(opening_with_intros(&doc.root));
+            place(&rel, &mut doc.root).unwrap();
+            assert_eq!(opening_with_intros(&doc.root), 0, "{rel}");
+        }
+        // Barinade's and the Iron Knuckle's.
+        assert_eq!(before, [0, 0, 1, 0, 0, 0, 0, 1]);
+    }
+
     #[test]
     fn link_lands_past_both_zones_facing_away() {
         for (d, door) in DOORWAYS.iter().enumerate() {
             let [into, out] = door.zones;
             let [hall, room] = door.lands;
-            assert!(hall < -1.0 && 0.5 < into, "{d}");
-            assert!(into + 2.0 * door.depth < out && out + 0.5 < room, "{d}");
+            // He walks on a little as he lands.
+            assert!(hall + REACH < into[0], "{d}");
+            assert!(out[1] + REACH < room, "{d}");
+            // Only Gohma's has no door he'd stand before, short of it.
+            assert_eq!(0.5 < into[0], d != 0, "{d}");
+            // Walked between the two, he touches neither.
+            let between = door.between();
+            assert!(into[1] + REACH < between, "{d}: {between}");
+            assert!(between + REACH < out[0], "{d}: {between}");
             // He faces on from the door he came through.
             assert!((door.yaw(Role::Into(d)) - door.yaw(Role::OutOf(d))).abs() > 3.0);
         }
@@ -589,7 +675,7 @@ mod tests {
             let spots = maps[DUNGEONS[way.dungeon()].node.get()].as_map().unwrap();
             let at = vec3(&spots[name(way)], start_pos::TRANS).unwrap();
             let doorway = &DOORWAYS[way.dungeon()].at;
-            assert!((at[1] - doorway[1]).abs() < 2.0, "{way:?}: {at:?}");
+            assert!((at[1] - doorway[1]).abs() < 2.1, "{way:?}: {at:?}");
         }
     }
 }
