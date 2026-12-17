@@ -8,6 +8,7 @@ pub mod fountains;
 pub mod landmarks;
 pub mod outlines;
 pub mod plan;
+pub mod room_links;
 pub mod room_names;
 pub mod room_plans;
 pub mod rooms;

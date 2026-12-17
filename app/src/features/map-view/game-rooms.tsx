@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
 import type { Area } from "@/bindings";
+import { GameLinks } from "@/features/map-view/game-links";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
 import { ringsPath, tint } from "@/features/map-view/rooms-data";
 import { isDungeon, type Level } from "@/lib/map/levels";
@@ -11,33 +12,51 @@ interface GameRoomsProps {
   area: Area | undefined;
   level: Level;
   r: number;
+  /** Opens another level: a pit's dot opens the floor below. */
+  onLevel: (level: Level) => void;
 }
 
 /** The Rooms (game) layer (derive from rooms spec, step 1): a dungeon
  * floor's rooms as the game's map draws them, from its room mask, while
  * its box is on. */
-export function GameRooms({ area, level, r }: GameRoomsProps) {
+export function GameRooms({ area, level, r, onLevel }: GameRoomsProps) {
   const on = useUi((s) => s.mapGameRooms);
 
   if (!on || !area || !isDungeon(area) || !level.floor) return null;
 
-  return <RoomsDrawn dungeon={area.pictures[0]} floor={level.floor} r={r} />;
+  return (
+    <RoomsDrawn
+      dungeon={area.pictures[0]}
+      map={area.maps[0]}
+      floor={level.floor}
+      r={r}
+      level={level}
+      onLevel={onLevel}
+    />
+  );
 }
 
 /** Props for {@link RoomsDrawn}. */
 interface RoomsDrawnProps {
   dungeon: string;
+  /** The dungeon's map, by Banc param name, for its links. */
+  map: string | null;
   floor: string;
   r: number;
+  level: Level;
+  onLevel: (level: Level) => void;
 }
 
-/** Each room on the floor tinted by its number and outlined, then named
- * at its label point. Memoized: the map redraws on every pan, which
+/** Each room on the floor tinted by its number and outlined, then the
+ * links between them, then each named at its label point. Memoized: the map redraws on every pan, which
  * changes none of this. */
 const RoomsDrawn = memo(function RoomsDrawn({
   dungeon,
+  map,
   floor,
   r,
+  level,
+  onLevel,
 }: RoomsDrawnProps) {
   const rooms = useGameRooms(dungeon);
 
@@ -68,6 +87,15 @@ const RoomsDrawn = memo(function RoomsDrawn({
           strokeLinejoin="round"
         />
       ))}
+      {map && (
+        <GameLinks
+          map={map}
+          floor={floor}
+          r={r}
+          level={level}
+          onLevel={onLevel}
+        />
+      )}
       {shapes.map((s) => (
         <text
           key={s.room}

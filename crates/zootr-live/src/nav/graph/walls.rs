@@ -147,6 +147,23 @@ impl<'a> Graph<'a> {
         walls_hit(self.walls, &path, &BODY) || walls_hit(self.solid, &path, &OVER)
     }
 
+    /// Whether open air joins `a` and `b` at height `y`: no floor near
+    /// `y` anywhere under the line between them, and no wall across it.
+    /// Two falls into one pit see each other over it; a walkway or a wall
+    /// between two pits parts them.
+    pub fn open_between(&self, a: [f32; 3], b: [f32; 3], y: f32) -> bool {
+        const STEP: f32 = 0.25;
+        let (pa, pb) = ([a[0], y, a[2]], [b[0], y, b[2]]);
+        let n = ((b[0] - a[0]).hypot(b[2] - a[2]) / STEP).ceil().max(1.0) as usize;
+        let at = |i: usize| {
+            let t = i as f32 / n as f32;
+            [pa[0] + (pb[0] - pa[0]) * t, y, pa[2] + (pb[2] - pa[2]) * t]
+        };
+        (0..=n).all(|i| self.floor(at(i), DROP_MIN).is_none())
+            && !walls_hit(self.walls, &[pa, pb], &BODY)
+            && !walls_hit(self.solid, &[pa, pb], &OVER)
+    }
+
     /// Whether floor rises into a level gap from `a` to `b`, a step or
     /// more over the line, under the line's height over the floor: floor
     /// the mesh refused Link (under a roof too low, inside a wall), so no

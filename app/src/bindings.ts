@@ -347,6 +347,11 @@ export const commands = {
 	 *  floor's room mask traced.
 	 */
 	mapGameRooms: (dungeon: string) => typedError<{ [key in string]: GameRoom[] }, string>(__TAURI_INVOKE("map_game_rooms", { dungeon })),
+	/**
+	 *  Map `map`'s ways between its rooms as the game's map draws them. Read
+	 *  from its nav graph on each call: the page keeps them.
+	 */
+	mapGameLinks: (map: string) => typedError<GameLink[], string>(__TAURI_INVOKE("map_game_links", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1470,6 +1475,27 @@ export type GameClock = {
 
 /**  Where the game's window is, or none while there's no game. */
 export type GameFrame = Frame | null;
+
+/**  A way between two of a dungeon's rooms. */
+export type GameLink = {
+	from: number,
+	to: number,
+	/**  How it goes, as a room file writes it: walk, door, drop and so on. */
+	via: string,
+	/**  The floor it leaves from, and where: x and z in m. */
+	floor: string,
+	at: [(number | null), (number | null)],
+	/**  The floor it lands on, and where. */
+	lands: string,
+	land: [(number | null), (number | null)],
+	/**  Whether it lands higher than it leaves. */
+	up: boolean,
+	/**
+	 *  The way between floors it takes, which every link through one pit
+	 *  or one ladder shares: none on one floor.
+	 */
+	gate: number | null,
+};
 
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {

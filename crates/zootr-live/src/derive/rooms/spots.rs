@@ -24,6 +24,31 @@ pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
     (a[0] - b[0]).hypot(a[2] - b[2])
 }
 
+/// The placements that mark the door of the exit whose trigger is
+/// labelled `label` among `placed`, best first: the start an entry by that
+/// door lands on (the one named as it is, else the closest below the
+/// trigger), then the trigger. An exit's trigger box stands high over its
+/// door, often further than `NEAR` above the floor (the Forest Temple's
+/// 7 m, Ganon's Castle's 17 m).
+pub(crate) fn exit_markers<'p>(placed: &[&'p Placement], label: &str) -> Vec<&'p Placement> {
+    let is = |p: &&Placement, name: &crate::known::Name| p.name == name.get();
+    let trigger = (placed.iter().copied())
+        .filter(|p| is(p, field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR))
+        .find(|p| p.label.as_deref() == Some(label));
+    let Some(trigger) = trigger else {
+        return vec![];
+    };
+    let starts = || (placed.iter().copied()).filter(|p| is(p, flag::START_POS));
+    let named = starts().find(|s| s.label.as_deref() == Some(label));
+    let below = starts()
+        .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
+        .map(|s| (flat(s.pose.at, trigger.pose.at), s))
+        .filter(|(d, _)| *d < NEAR)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, s)| s);
+    named.or(below).into_iter().chain([trigger]).collect()
+}
+
 /// Places `map`'s exits and arrivals in `spots`, each in the room
 /// `room_near` gives the placement marking it, and names in `exitless` the
 /// exits nothing places. An arrival `floored` refuses, sealed under the
@@ -46,11 +71,8 @@ pub(super) fn place(
         NO_START_POS => words(to),
         _ => format!("{} {}", words(to), words(start)),
     };
-    // An exit's trigger box stands high over its door, often further
-    // than `NEAR` above the floor (the Forest Temple's 7 m, Ganon's
-    // Castle's 17 m). It takes the room of the spot an entry by that
-    // door lands on: the one named as it is, else the closest flat.
-    // The Adult Jabu-Jabu setting copies his door, and Link's arrival
+    // An exit takes the room of its first marker ([`exit_markers`]) a
+    // room holds. The Adult Jabu-Jabu setting copies his door, and Link's arrival
     // from his belly, into the adult fountain: placed where they stand.
     let jabu = match map == maps::ZORA_FOUNTAIN_ADULT.get() {
         true => (
@@ -64,17 +86,9 @@ pub(super) fn place(
         .filter(|p| p.name == flag::START_POS.get())
         .collect();
     let exit_placed = |label: &str| {
-        let trigger = (placed.iter().copied())
-            .filter(|p| p.name == field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get())
-            .find(|p| p.label.as_deref() == Some(label))?;
-        let named = starts.iter().find(|s| s.label.as_deref() == Some(label));
-        let below = (starts.iter())
-            .filter(|s| s.pose.at[1] <= trigger.pose.at[1])
-            .map(|s| (flat(s.pose.at, trigger.pose.at), s))
-            .filter(|(d, _)| *d < NEAR)
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, s)| s);
-        (named.or(below).and_then(|s| room_near(s))).or_else(|| room_near(trigger))
+        exit_markers(&placed, label)
+            .into_iter()
+            .find_map(&room_near)
     };
     for e in (whole.exits.iter().chain(&jabu.1)).filter(|e| e.from == map) {
         let name = name_of(&e.to, &e.to_start);
