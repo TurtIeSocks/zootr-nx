@@ -2,39 +2,44 @@
 
 use super::*;
 
-/// Three picks, each vanilla at 1x.
+/// One-Hit KO and three sliders, each vanilla at 100%.
 pub(super) fn difficulty_defs() -> Vec<SettingDef> {
+    let percent = |id, label, description, range| {
+        let vanilla = Percent::VANILLA.0;
+        experimental(number(
+            id,
+            place::DIFFICULTY,
+            label,
+            description,
+            range,
+            vanilla,
+        ))
+    };
     vec![
-        experimental(base(
-            choice(
-                DAMAGE_MULTIPLIER,
-                place::DIFFICULTY,
-                "Damage Multiplier",
-                "How much harder enemies and traps hit Link. Falls and heat stay the same. One-Hit KO: any health he loses is all of it, so a fall, deep water he can't swim in, heat and every other hazard kill too. A fairy in a bottle still saves him",
-                DamageMultiplier::label,
-            ),
-            DamageMultiplier::One,
+        experimental(toggle(
+            ONE_HIT_KO,
+            place::DIFFICULTY,
+            "One-Hit KO",
+            "Any health Link loses is all of it, so a fall, deep water he can't swim in, heat and every other hazard kill too. A fairy in a bottle still saves him",
         )),
-        experimental(base(
-            choice(
-                ENEMY_HEALTH,
-                place::DIFFICULTY,
-                "Enemy Health",
-                "How much health enemies have, mini-bosses and Gold Skulltulas included. Dungeon bosses keep theirs, and Dark Link always has as much as Link",
-                EnemyHealth::label,
-            ),
-            EnemyHealth::One,
-        )),
-        experimental(base(
-            choice(
-                ENEMY_SPEED,
-                place::DIFFICULTY,
-                "Enemy Speed",
-                "Enemies move faster, and a few also attack sooner. Dungeon bosses keep their pace",
-                EnemySpeed::label,
-            ),
-            EnemySpeed::One,
-        )),
+        percent(
+            DAMAGE_MULTIPLIER,
+            "Damage to Link %",
+            "How hard enemies and traps hit Link. 200 is twice as hard. Falls and heat stay the same, and a light hit can round down to its usual damage below 200",
+            (100, 1600, 25),
+        ),
+        percent(
+            ENEMY_HEALTH,
+            "Enemy Health %",
+            "How much health enemies have, mini-bosses and Gold Skulltulas included. 50 is half, 200 is twice. Dungeon bosses keep theirs, and Dark Link always has as much as Link",
+            (25, 1000, 25),
+        ),
+        percent(
+            ENEMY_SPEED,
+            "Enemy Speed %",
+            "How fast enemies move, and for a few, how soon they attack again. 50 is half, 200 is twice. Dungeon bosses keep their pace",
+            (50, 300, 10),
+        ),
     ]
 }
 
@@ -48,30 +53,33 @@ mod tests {
             .filter(|d| d.section == place::DIFFICULTY.section)
             .collect();
         let ids: Vec<_> = defs.iter().map(|d| d.id.as_str()).collect();
-        assert_eq!(ids, [DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED]);
+        assert_eq!(
+            ids,
+            [ONE_HIT_KO, DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED]
+        );
         for d in &defs {
             assert!(d.experimental, "{}", d.id);
             assert_eq!(d.group, place::DIFFICULTY.group, "{}", d.id);
-            assert_eq!(d.kind.default_value(), "1x", "{}", d.id);
         }
         let new_game = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert_eq!(new_game.difficulty, Difficulty::default());
     }
 
     #[test]
-    fn each_pick_reaches_the_seed() {
-        let picks = [
-            (DAMAGE_MULTIPLIER, "ohko"),
-            (ENEMY_HEALTH, "1/2x"),
-            (ENEMY_SPEED, "1.5x"),
+    fn each_slider_reaches_the_seed_on_its_own() {
+        let settings = [
+            (ONE_HIT_KO.to_owned(), true.into()),
+            (DAMAGE_MULTIPLIER.to_owned(), 175.into()),
+            (ENEMY_HEALTH.to_owned(), 50.into()),
+            (ENEMY_SPEED.to_owned(), 120.into()),
         ];
-        let settings = picks.map(|(id, v)| (id.to_owned(), v.into())).into();
-        let picked = Difficulty {
-            damage: DamageMultiplier::OneHitKo,
-            health: EnemyHealth::Half,
-            speed: EnemySpeed::OneAndHalf,
+        let new_game = NewGame::from_settings(&settings.into(), &[]).unwrap();
+        let want = Difficulty {
+            one_hit_ko: true,
+            damage: Percent(175),
+            health: Percent(50),
+            speed: Percent(120),
         };
-        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
-        assert_eq!(new_game.difficulty, picked);
+        assert_eq!(new_game.difficulty, want);
     }
 }

@@ -33,10 +33,7 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             zootr_hook::ONE_TAP_SONGS,
         ),
         (new_game.returns(), zootr_hook::WARP),
-        (
-            new_game.difficulty.damage == crate::settings::DamageMultiplier::OneHitKo,
-            zootr_hook::ONE_HIT_KO,
-        ),
+        (new_game.difficulty.one_hit_ko, zootr_hook::ONE_HIT_KO),
         (
             new_game.on.contains(crate::settings::FULL_WALLETS),
             zootr_hook::FULL_WALLETS,
@@ -49,10 +46,9 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use clap::ValueEnum;
     use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, MENU_CYCLE};
 
-    use crate::settings::{DamageMultiplier, Difficulty};
+    use crate::settings::Difficulty;
 
     use super::*;
 
@@ -126,21 +122,14 @@ mod tests {
             with(crate::settings::RETURN_TO_START),
             plain | zootr_hook::WARP
         );
-        for damage in DamageMultiplier::value_variants() {
-            let difficulty = Difficulty {
-                damage: *damage,
+        let one_hit = NewGame {
+            difficulty: Difficulty {
+                one_hit_ko: true,
                 ..Default::default()
-            };
-            let one_hit = match damage {
-                DamageMultiplier::OneHitKo => zootr_hook::ONE_HIT_KO,
-                _ => 0,
-            };
-            let seed = NewGame {
-                difficulty,
-                ..Default::default()
-            };
-            assert_eq!(hook_flags(&seed), plain | one_hit, "{damage:?}");
-        }
+            },
+            ..Default::default()
+        };
+        assert_eq!(hook_flags(&one_hit), plain | zootr_hook::ONE_HIT_KO);
         let wallets = crate::settings::FULL_WALLETS;
         assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);
         assert_eq!(with(wallets), plain | zootr_hook::FULL_WALLETS);

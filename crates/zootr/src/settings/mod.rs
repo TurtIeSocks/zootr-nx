@@ -35,7 +35,7 @@ pub use choices::{
     Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
     part,
 };
-pub use difficulty::{DamageMultiplier, Difficulty, EnemyHealth, EnemySpeed};
+pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};

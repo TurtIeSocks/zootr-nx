@@ -396,7 +396,7 @@ impl NewGame {
             quiet_navi: on(QUIET_NAVI),
             enemies: chosen(settings, ENEMIES),
             enemy_odds: chosen(settings, ENEMY_ODDS),
-            difficulty: Difficulty::of(settings),
+            difficulty: Difficulty::of(&schema, settings),
             enemy_kinds: (crate::enemies::shuffle::FAMILIES.iter())
                 .filter(|f| on(&f.toggle()))
                 .map(|f| f.id)

@@ -1,144 +1,56 @@
-//! The Difficulty picks: how hard Link is hit, and how tough and fast
-//! enemies are. Each at 1x writes nothing.
+//! The Difficulty settings: how hard Link is hit, and how tough and fast
+//! enemies are, each a percent of the game's. At 100 each writes nothing.
 
-use clap::ValueEnum;
+use super::{
+    DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED, ONE_HIT_KO, SettingDef, Settings, is_on,
+    number_of,
+};
 
-use super::{DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED, Settings, chosen};
-
-/// The three picks of a seed.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// A seed's difficulty.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Difficulty {
-    pub damage: DamageMultiplier,
-    pub health: EnemyHealth,
-    pub speed: EnemySpeed,
+    /// Any health Link loses is all of it. The hook's.
+    pub one_hit_ko: bool,
+    /// What a hit does to Link.
+    pub damage: Percent,
+    /// How much health an enemy has.
+    pub health: Percent,
+    /// How fast an enemy moves, and how soon it attacks again.
+    pub speed: Percent,
+}
+
+impl Default for Difficulty {
+    fn default() -> Self {
+        Self {
+            one_hit_ko: false,
+            damage: Percent::VANILLA,
+            health: Percent::VANILLA,
+            speed: Percent::VANILLA,
+        }
+    }
 }
 
 impl Difficulty {
-    pub(super) fn of(settings: &Settings) -> Self {
+    pub(super) fn of(schema: &[SettingDef], settings: &Settings) -> Self {
+        let percent = |id| Percent(number_of(schema, settings, id));
         Self {
-            damage: chosen(settings, DAMAGE_MULTIPLIER),
-            health: chosen(settings, ENEMY_HEALTH),
-            speed: chosen(settings, ENEMY_SPEED),
+            one_hit_ko: is_on(schema, settings, ONE_HIT_KO),
+            damage: percent(DAMAGE_MULTIPLIER),
+            health: percent(ENEMY_HEALTH),
+            speed: percent(ENEMY_SPEED),
         }
     }
 }
 
-/// How many times the damage a hit does to Link.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum DamageMultiplier {
-    /// As the game has it
-    #[default]
-    #[value(name = "1x")]
-    One,
-    /// Twice
-    #[value(name = "2x")]
-    Two,
-    /// Four times
-    #[value(name = "4x")]
-    Four,
-    /// Eight times
-    #[value(name = "8x")]
-    Eight,
-    /// Sixteen times
-    #[value(name = "16x")]
-    Sixteen,
-    /// Any lost health is all of it
-    #[value(name = "ohko")]
-    OneHitKo,
-}
+/// A percent of the game's own number.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Percent(pub i32);
 
-impl DamageMultiplier {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::One => "1x",
-            Self::Two => "2x",
-            Self::Four => "4x",
-            Self::Eight => "8x",
-            Self::Sixteen => "16x",
-            Self::OneHitKo => "One-Hit KO",
-        }
-    }
+impl Percent {
+    pub const VANILLA: Self = Self(100);
 
-    /// What Link's damage rates are multiplied by. One-Hit KO is the
-    /// hook's, so its rates stay the game's.
+    /// What the game's number is multiplied by.
     pub fn factor(self) -> f32 {
-        match self {
-            Self::One | Self::OneHitKo => 1.0,
-            Self::Two => 2.0,
-            Self::Four => 4.0,
-            Self::Eight => 8.0,
-            Self::Sixteen => 16.0,
-        }
-    }
-}
-
-/// How many times the health an enemy has.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum EnemyHealth {
-    /// As the game has it
-    #[default]
-    #[value(name = "1x")]
-    One,
-    /// Half, at least 1
-    #[value(name = "1/2x")]
-    Half,
-    /// Twice
-    #[value(name = "2x")]
-    Two,
-    /// Four times
-    #[value(name = "4x")]
-    Four,
-}
-
-impl EnemyHealth {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::One => "1x",
-            Self::Half => "1/2x",
-            Self::Two => "2x",
-            Self::Four => "4x",
-        }
-    }
-
-    pub fn factor(self) -> f32 {
-        match self {
-            Self::One => 1.0,
-            Self::Half => 0.5,
-            Self::Two => 2.0,
-            Self::Four => 4.0,
-        }
-    }
-}
-
-/// How many times as fast an enemy moves and attacks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum EnemySpeed {
-    /// As the game has it
-    #[default]
-    #[value(name = "1x")]
-    One,
-    /// Half again
-    #[value(name = "1.5x")]
-    OneAndHalf,
-    /// Twice
-    #[value(name = "2x")]
-    Two,
-}
-
-impl EnemySpeed {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::One => "1x",
-            Self::OneAndHalf => "1.5x",
-            Self::Two => "2x",
-        }
-    }
-
-    pub fn factor(self) -> f32 {
-        match self {
-            Self::One => 1.0,
-            Self::OneAndHalf => 1.5,
-            Self::Two => 2.0,
-        }
+        self.0 as f32 / 100.0
     }
 }

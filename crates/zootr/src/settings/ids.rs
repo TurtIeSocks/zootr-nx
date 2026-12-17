@@ -48,6 +48,7 @@ pub(crate) const ONE_TAP_SONGS: &str = "one-tap-songs";
 pub(crate) const HOOKSHOT_SELECT: &str = "hookshot-select";
 pub(crate) const ENEMIES: &str = "enemies";
 pub(crate) const ENEMY_ODDS: &str = "enemy-odds";
+pub(crate) const ONE_HIT_KO: &str = "one-hit-ko";
 pub(crate) const DAMAGE_MULTIPLIER: &str = "damage-multiplier";
 pub(crate) const ENEMY_HEALTH: &str = "enemy-health";
 pub(crate) const ENEMY_SPEED: &str = "enemy-speed";

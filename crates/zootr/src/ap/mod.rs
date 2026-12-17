@@ -304,6 +304,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
     (crate::settings::DAMAGE_MULTIPLIER, Later(DIFFICULTY)),
     (crate::settings::ENEMY_HEALTH, Later(DIFFICULTY)),
     (crate::settings::ENEMY_SPEED, Later(DIFFICULTY)),

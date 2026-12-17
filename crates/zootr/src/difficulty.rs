@@ -39,12 +39,13 @@ const LEFT: [&Name; 5] = [
 /// The waits most enemies share, which Link, horses and bosses read too.
 const SHARED: &str = "Default";
 
-/// Writes what `difficulty` changes, nothing at 1x.
+/// Writes what `difficulty` changes, nothing at 100%.
 pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     let Difficulty {
         damage,
         health,
         speed,
+        ..
     } = difficulty;
     let (damage, health, speed) = (damage.factor(), health.factor(), speed.factor());
     if damage != 1.0 {
@@ -159,10 +160,9 @@ fn scale(param: &mut Map, n: f32) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::ValueEnum;
     use ounce_formats::pack_file;
 
-    use crate::settings::{DamageMultiplier, EnemyHealth, EnemySpeed};
+    use crate::settings::Percent;
 
     /// `param` of `pack` as `dir`'s mod has it, or the dump without one.
     fn built(romfs: &Romfs, dir: &std::path::Path, pack: &str, param: &str) -> Map {
@@ -187,15 +187,15 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for damage in [DamageMultiplier::One, DamageMultiplier::OneHitKo] {
+        for one_hit_ko in [false, true] {
             let dir = scratch::dir("zootr-difficulty-off");
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let picked = Difficulty {
-                damage,
+                one_hit_ko,
                 ..Default::default()
             };
             write(&mut builder, picked).unwrap();
-            assert_eq!(builder.written().len(), 0, "{damage:?}");
+            assert_eq!(builder.written().len(), 0, "{one_hit_ko}");
         }
     }
 
@@ -204,14 +204,11 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for damage in DamageMultiplier::value_variants() {
-            if damage.factor() == 1.0 {
-                continue;
-            }
+        for damage in [125, 150, 200, 1600].map(Percent) {
             let dir = scratch::dir("zootr-difficulty-damage");
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let picked = Difficulty {
-                damage: *damage,
+                damage,
                 ..Default::default()
             };
             write(&mut builder, picked).unwrap();
@@ -279,8 +276,8 @@ mod tests {
         let gold = pack_file(actor::ENEMY_SKULLTULA_GOLD);
         let awake = ActorPack::from_bytes("day", builder.read(&gold).unwrap()).unwrap();
         let picked = Difficulty {
-            health: EnemyHealth::Four,
-            speed: EnemySpeed::Two,
+            health: Percent(400),
+            speed: Percent(200),
             ..Default::default()
         };
         // Twice: the second write starts from the dump's numbers too.

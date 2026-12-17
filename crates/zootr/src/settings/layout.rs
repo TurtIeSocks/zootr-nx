@@ -130,7 +130,7 @@ pub mod place {
     pub const DIFFICULTY: Place = rows(
         group::ENHANCEMENTS,
         "Difficulty",
-        "How hard fights are, all vanilla at 1x",
+        "How hard fights are. 100% is vanilla",
     );
     pub const BOTH_AGES: Place = rows(group::LOGIC, "Both Ages", "Items either Link can use");
     pub const CUTSCENES: Place = rows(
