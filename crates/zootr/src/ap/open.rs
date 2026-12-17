@@ -790,6 +790,11 @@ mod tests {
                 "doors its world rolled",
             ),
             (
+                crate::settings::BOSS_ENTRANCES,
+                serde_json::Value::from("on"),
+                "doors its world rolled",
+            ),
+            (
                 crate::settings::SPAWNS,
                 serde_json::Value::from(true),
                 "starts its world rolled",

@@ -75,6 +75,7 @@ pub const OPTIONS: &[&str] = &[
     "adult-deku-tree",
     "shuffle-dungeon-entrances",
     "shuffle-overworld-entrances",
+    crate::settings::BOSS_ENTRANCES,
     "mixed-entrance-pools",
     "decoupled-entrances",
     crate::settings::SPAWNS,
@@ -378,8 +379,13 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// makes Ruto's Letter ✅ a check). And Progressive Items with the
 /// settings that start a line a level lower (a starter bag shuffled, the
 /// Magic Meter pooled): which levels a line's name stands for depends on
-/// all four.
+/// all four. And Dungeon Entrances with Boss Entrances: either lets both
+/// ages beat a boss.
 pub const JOINT: &[&[&str]] = &[
+    &[
+        crate::settings::DUNGEON_ENTRANCES,
+        crate::settings::BOSS_ENTRANCES,
+    ],
     &[
         "npc-gifts",
         "met-zelda",

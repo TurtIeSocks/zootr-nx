@@ -21,6 +21,7 @@ from .exported import WORLD
 DOORS = WORLD["doors"]
 DUNGEONS = "shuffle-dungeon-entrances"
 OVERWORLD = "shuffle-overworld-entrances"
+BOSSES = "shuffle-boss-entrances"
 MIXED = "mixed-entrance-pools"
 DECOUPLED = "decoupled-entrances"
 # Rolls before the generation gives up. One takes about 50 ms, and with
@@ -48,6 +49,8 @@ class Layout:
         def moves(row: dict) -> bool:
             if row["kind"] == "overworld":
                 return bool(values.get(OVERWORLD))
+            if row["kind"].startswith("boss-"):
+                return values.get(BOSSES) == "on"
             return pick == "on-ganon" or pick == "on" and not row["ganon"]
 
         moved = tuple(door for door, row in DOORS.items() if moves(row))
@@ -55,7 +58,7 @@ class Layout:
 
     def group(self, door: str) -> list[str]:
         """What `door` might lead to: a door of its own kind's target (a
-        dungeon's front for a door into one), or any moved door's when
+        dungeon's front for a door into one, a boss's room for a boss door), or any moved door's when
         mixed. Coupled, never its own way back's, which would land Link
         beside the door he left by, unless pools are split by direction."""
         if door not in self.moved:
