@@ -2,5 +2,5 @@
 
 [[check]]
 hash = 6064359710907908886
-needs = "always"
-why = "0.5 m from its room's floor, within a small chest's reach (1.25 m)"
+needs = "(lens) and (hover-boots)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); Well Glass Truth A 30 4334615211939361328 in front: lens; by hover: hover-boots"
