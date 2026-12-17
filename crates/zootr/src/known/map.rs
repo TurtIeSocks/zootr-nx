@@ -6,6 +6,7 @@ pub const BARINADE_STAGE: &Name = &n!(0x05f559107909a943);
 pub const BONGO_BONGO_STAGE: &Name = &n!(0xe63668becb08826f);
 pub const BOSS_RUSH_INTERVAL_ROOM: &Name = &n!(0x03a8e5bec67a0ca4);
 pub const BOTTOM_OF_THE_WELL: &Name = &n!(0xab6c3eee1d36619a);
+pub const BIG_POE_SET: &Name = &n!(0x579f67827be6470b);
 pub const CRUMBLING_GANON_CASTLE: &Name = &n!(0xf31cbb5b8f726feb);
 pub const DEATH_MOUNTAIN_CRATER_ADULT: &Name = &n!(0x139754452070af0e);
 pub const DEATH_MOUNTAIN_CRATER_ADULT_PREFAB_E63C: &Name = &n!(0x672a6bef06c1260b);

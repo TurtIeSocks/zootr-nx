@@ -16,7 +16,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, intros};
+use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, blows, intros};
 use crate::checks::{DYNAMIC, GYAML, SCALE, TRANSLATE};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
@@ -211,6 +211,16 @@ impl Doorway {
         (into + out) / 2.0
     }
 
+    /// How far past the doorway [`blows::INSIDE`] reaches, for `way`: over
+    /// the room's side of it, or around where Link lands in the room.
+    fn inside(&self, way: Role) -> [f32; 2] {
+        let ([_, [_, out]], [_, lands]) = (self.zones, self.lands);
+        match way {
+            Role::Into(_) => [lands - 0.5, lands + 1.5],
+            Role::OutOf(_) => [0.5, out],
+        }
+    }
+
     /// The point `past` metres past the doorway, at height `y`.
     fn point(&self, past: f32, y: f32) -> Byml {
         triple(self.spot(past, y))
@@ -279,6 +289,7 @@ enum Piece {
     Door,
     Landing,
     Group,
+    Inside,
 }
 
 /// The hash of `piece` of `way`'s zone, which no placement of the game's
@@ -336,9 +347,14 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
     let named = |name: &str| vec![("Name", Byml::from(name))];
     let name = name(way);
     // An area is a box of its scale each way.
-    let depth = (to - from) / 2.0;
-    let wide = |along: f32| if along == 0.0 { 2.0 } else { depth };
-    let size = triple([wide(d.way[0]), 2.0, wide(d.way[1])]);
+    let area = |piece, [from, to]: [f32; 2], floor: f32| {
+        let depth = (to - from) / 2.0;
+        let wide = |along: f32| if along == 0.0 { 2.0 } else { depth };
+        let size = triple([wide(d.way[0]), 2.0, wide(d.way[1])]);
+        let at = d.point((from + to) / 2.0, floor - 0.5);
+        let turn = triple([0.0; 3]);
+        placed(piece, actor::AREA.get(), at, turn, vec![(SCALE, size)])
+    };
     let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()).zip(block(way)))
         .filter_map(|(k, v)| Some((k, v?)))
         .collect();
@@ -376,13 +392,8 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
             d.facing(back(way)),
             named(field::HORSE_POS.get()),
         ),
-        placed(
-            Piece::Area,
-            actor::AREA.get(),
-            d.point(past, floor - 0.5),
-            triple([0.0; 3]),
-            vec![(SCALE, size)],
-        ),
+        area(Piece::Area, d.zones[side(way)], floor),
+        area(Piece::Inside, d.inside(way), d.floor(Role::OutOf(0))),
         placed(
             Piece::Door,
             DOOR_ACTOR.get(),
@@ -405,28 +416,28 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
             ("Reference", Byml::U64(hash(way, piece))),
         ])
     };
+    let references = vec![
+        reference(field::AREA_6674.get(), Piece::Area),
+        reference(blows::INSIDE, Piece::Inside),
+        reference(
+            field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR_57CF.get(),
+            Piece::Door,
+        ),
+    ];
     let group = Byml::from_iter([
         ("Hash", Byml::U64(hash(way, Piece::Group))),
-        ("Logic", module()?.into()),
-        (
-            "References",
-            Byml::Array(vec![
-                reference(field::AREA_6674.get(), Piece::Area),
-                reference(
-                    field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR_57CF.get(),
-                    Piece::Door,
-                ),
-            ]),
-        ),
+        ("Logic", module(way)?.into()),
+        ("References", Byml::Array(references)),
     ]);
     Ok((actors, group))
 }
 
-/// The entrance set's logic module, as a group names it.
-fn module() -> Result<String> {
+/// `way`'s logic module, as a group names it.
+fn module(way: Role) -> Result<String> {
     let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
     let (set, _) = class.rsplit_once('_').context("the module is in no set")?;
-    Ok(format!("Logic/Module/{set}/{class}.ain"))
+    let module = blows::module(way);
+    Ok(format!("Logic/Module/{set}/{module}.logic.module.ain"))
 }
 
 /// Adds each boss doorway's two arrival points to `root`, the arrival
@@ -563,7 +574,7 @@ pub(super) mod tests {
             let before = actors(&doc.root).unwrap().len();
             assert!(place(&rel, &mut doc.root).unwrap());
             let all = actors(&doc.root).unwrap();
-            assert_eq!(all.len(), before + 10);
+            assert_eq!(all.len(), before + 12);
             for a in all {
                 assert!(hashes.insert(crate::checks::hash_of(a)), "{rel}: {a:?}");
             }
