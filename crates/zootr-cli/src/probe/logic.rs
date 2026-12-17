@@ -537,8 +537,18 @@ pub(super) fn checks(
 
 /// Prints the settings schema a group at a time, for auditing its copy.
 pub(super) fn settings() {
-    use crate::settings::{GROUPS, Kind, schema};
+    use crate::settings::{GROUPS, Kind, Requires, schema};
     let defs = schema();
+    let needs = |list: &[Requires]| {
+        let needs: Vec<String> = (list.iter())
+            .map(|r| match (r.not, r.holds) {
+                (Some(pick), _) => format!("{} not {pick}", r.id),
+                (_, Some(word)) => format!("{} holding {word}", r.id),
+                _ => r.id.to_string(),
+            })
+            .collect();
+        (!list.is_empty()).then(|| format!("needs {}", needs.join(" or ")))
+    };
     for group in GROUPS {
         println!("## {group}");
         for d in defs.iter().filter(|d| d.group == group) {
@@ -549,16 +559,8 @@ pub(super) fn settings() {
             let nest = [
                 d.parent.map(|p| format!("under {p}")),
                 Some(format!("in {}", d.section)),
-                (!d.requires.is_empty()).then(|| {
-                    let needs: Vec<String> = (d.requires.iter())
-                        .map(|r| match (r.not, r.holds) {
-                            (Some(pick), _) => format!("{} not {pick}", r.id),
-                            (_, Some(word)) => format!("{} holding {word}", r.id),
-                            _ => r.id.to_string(),
-                        })
-                        .collect();
-                    format!("needs {}", needs.join(" or "))
-                }),
+                needs(&d.requires),
+                needs(&d.also),
             ]
             .into_iter()
             .flatten()

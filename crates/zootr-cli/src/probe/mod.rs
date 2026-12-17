@@ -19,6 +19,7 @@ mod collision;
 mod colors;
 mod depths;
 mod door_events;
+mod doors;
 mod exefs;
 mod filter;
 mod formats;
@@ -144,6 +145,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Parts { map } => parts::parts(romfs, game, &map),
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
+        Probe::DoorHints => doors::run(romfs),
         Probe::Silver => silver::names(romfs),
         Probe::Barren {
             seeds,

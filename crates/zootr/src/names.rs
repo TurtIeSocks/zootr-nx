@@ -19,7 +19,7 @@ fn rings() -> KeyModes {
 }
 
 pub const TEXT: &str = "Mals/USen.Product.110.sarc.zs";
-pub(crate) const AREAS: &str = "LocationMsg/Location.msbt";
+pub const AREAS: &str = "LocationMsg/Location.msbt";
 pub(crate) const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// Actor prefixes that mean nothing to a player.
 /// Longest first: our own items (`Item_Rando_`) have no game text to name

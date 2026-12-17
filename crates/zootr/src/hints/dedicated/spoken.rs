@@ -9,7 +9,7 @@ use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::super::Place;
-use super::super::{PAGE, paged, word};
+use super::super::{PAGE, door, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{Name, flag, flow, map};
 use crate::names::{AREAS, ITEMS, pretty};
@@ -161,7 +161,13 @@ fn reads(
         .or_else(|| (labels.get(hint.item.as_str())).and_then(|l| word(pouch, l)))
         .unwrap_or_else(|| pretty(&hint.item));
     let place = match (&hint.place, english) {
-        (Place::Area(id) | Place::Check { area: id, .. }, english) => {
+        // A dedicated hint never tells of a way: one reads as its area.
+        (
+            Place::Area(id)
+            | Place::Check { area: id, .. }
+            | Place::Way(door::Way { from: id, .. }),
+            english,
+        ) => {
             let area = word(areas, id).unwrap_or_else(|| pretty(id));
             if english {
                 whereabouts(id, &area)

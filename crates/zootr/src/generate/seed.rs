@@ -82,6 +82,7 @@ fn shuffle_from(
             wanted: &world.items(),
             named: &hints::named(&dedicated),
             barren: new_game.barren_hints,
+            doors: hints::door::drawn(romfs, &dealt.table, new_game, seed, |a| names.area(a))?,
             from: new_game.hint_distribution,
             clarity: new_game.hint_clarity,
             seed,

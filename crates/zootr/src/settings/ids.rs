@@ -103,6 +103,7 @@ pub(crate) const HINT_DISTRIBUTION: &str = "hint-distribution";
 pub(super) const THE_WAY_PICK: &str = "the-way";
 pub(crate) const HINT_CLARITY: &str = "hint-clarity";
 pub(crate) const BARREN_HINTS: &str = "barren-hints";
+pub(crate) const ENTRANCE_HINTS: &str = "entrance-hints";
 pub(crate) const DAMPES_DIARY: &str = "dampes-diary";
 pub(crate) const TOKEN_10: &str = "ten-token-hint";
 pub(crate) const TOKEN_20: &str = "twenty-token-hint";

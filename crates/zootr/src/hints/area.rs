@@ -10,6 +10,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use crate::generate::Spot;
+use crate::known::flag;
 use crate::map::regions::Regions;
 use crate::per_dump::PerDump;
 
@@ -47,6 +48,53 @@ pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
         out.entry(s.hash).or_insert_with(|| s.area.clone());
     }
     Ok(out)
+}
+
+/// Where each arrival point stands, by its map and its name.
+type Points = Arc<HashMap<(String, String), [f32; 3]>>;
+
+/// The pause-map area each arrival point stands in.
+#[derive(Clone)]
+pub struct Arrivals {
+    regions: Arc<HashMap<String, Regions>>,
+    at: Points,
+}
+
+impl Arrivals {
+    /// Every map's arrival points, read once per dump.
+    pub fn read(romfs: &Romfs) -> Result<Self> {
+        static POINTS: PerDump<Points> = PerDump::new();
+        let at = POINTS.get(romfs, || {
+            let placed = crate::warp::placed_by_map(romfs, |_| true)?;
+            let points = placed.into_iter().flat_map(|(map, placed)| {
+                (placed.into_iter())
+                    .filter(|p| p.name == **flag::START_POS)
+                    .filter_map(move |p| Some(((map.clone(), p.label?), p.pose.at)))
+            });
+            Ok(Arc::new(points.collect()))
+        })?;
+        Ok(Self {
+            regions: every(romfs)?,
+            at,
+        })
+    }
+
+    /// The area of arrival point `spot` on `map`, or the map's widest for a
+    /// spot no file places.
+    pub fn area(&self, (map, spot): (&str, &str)) -> String {
+        let folder = crate::entrances::folder(map);
+        match self.at.get(&(map.to_owned(), spot.to_owned())) {
+            Some(&at) => area_at(&self.regions, map, at, folder),
+            None => (self.regions.get(map).and_then(Regions::main))
+                .unwrap_or(folder)
+                .to_owned(),
+        }
+    }
+
+    /// Whether a file places `spot` on `map`.
+    pub fn placed(&self, (map, spot): (&str, &str)) -> bool {
+        (self.at).contains_key(&(map.to_owned(), spot.to_owned()))
+    }
 }
 
 /// Where something stands for the area it's in: a room plan's checks and

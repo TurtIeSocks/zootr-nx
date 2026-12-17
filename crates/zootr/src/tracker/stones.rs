@@ -41,6 +41,17 @@ pub struct StoneRead {
     #[serde(with = "crate::generate::u64_text::maybe")]
     #[cfg_attr(feature = "specta", specta(type = Option<String>))]
     pub hash: Option<u64>,
+    /// The way an entrance hint tells of, which stands in `area`.
+    pub way: Option<WayRead>,
+}
+
+/// A way a read stone tells of: where it led in the game and where it
+/// leads in this seed, by name.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct WayRead {
+    pub vanilla: String,
+    pub to: String,
 }
 
 impl From<&StoneHint> for StoneRead {
@@ -50,6 +61,10 @@ impl From<&StoneHint> for StoneRead {
             place: hint.place.clone(),
             item: hint.item_name.clone(),
             hash: hint.hash,
+            way: (hint.way.as_ref()).map(|w| WayRead {
+                vanilla: w.vanilla_name.clone(),
+                to: w.to_name.clone(),
+            }),
         }
     }
 }
@@ -199,6 +214,7 @@ mod tests {
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash: Some(3),
+            way: None,
         }
     }
 

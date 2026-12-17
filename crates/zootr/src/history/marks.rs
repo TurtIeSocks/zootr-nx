@@ -214,6 +214,7 @@ mod tests {
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash: Some(1),
+            way: None,
         };
         let report = Report {
             stones: vec![stone("FakeStone_01"), stone("FakeStone_02")],

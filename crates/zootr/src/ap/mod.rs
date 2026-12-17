@@ -328,6 +328,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     (crate::settings::HINT_CLARITY, Later(STONE_PICK)),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
     (crate::presets::RUTO_IN_JABU, Later(TURNS_ON)),
+    (crate::settings::ENTRANCE_HINTS, Later(ENTRANCE_HINTS)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -352,6 +353,8 @@ const TURNS_ON: &str = "options that turn others on";
 const STONE_PICK: &str = "the stone hint settings";
 /// Barren hints: the Python world would add the areas to `seed["hints"]`.
 const BARREN_HINTS: &str = "barren hints";
+/// Entrance hints: the Python world rolls the doors, so it would pick them.
+const ENTRANCE_HINTS: &str = "entrance hints";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)

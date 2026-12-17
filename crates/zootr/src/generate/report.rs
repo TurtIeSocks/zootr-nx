@@ -295,6 +295,20 @@ pub struct StoneHint {
     #[serde(default, with = "u64_text::maybe")]
     #[cfg_attr(feature = "specta", specta(type = Option<String>))]
     pub hash: Option<u64>,
+    /// The way an entrance hint tells of, which stands in `area`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub way: Option<StoneWay>,
+}
+
+/// The way a stone tells of, with the two other areas it names.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct StoneWay {
+    pub way: crate::hints::door::Way,
+    /// Where it led in the game, by name.
+    pub vanilla_name: String,
+    /// Where it leads in this seed, by name.
+    pub to_name: String,
 }
 
 /// What kind of way a shuffled [`Door`] is.
@@ -618,6 +632,7 @@ mod tests {
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash,
+            way: None,
         };
         let hinted = Report {
             stones: vec![stone(Some(u64::MAX)), stone(None)],
@@ -647,6 +662,7 @@ mod tests {
             item: String::new(),
             item_name: String::new(),
             hash: None,
+            way: None,
         };
         let json = serde_json::to_value(stone(Kind::Item)).unwrap();
         assert!(json.get("kind").is_none(), "an item hint reads as it did");
