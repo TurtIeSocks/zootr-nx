@@ -70,8 +70,7 @@ impl<'a> Parts<'a> {
         gd: &GameData,
     ) -> Result<Self> {
         let pieces = &reads.pieces;
-        let mut picked = picked::holders(pieces, drops);
-        picked::hold(&mut picked, gd);
+        let picked = picked::holders(pieces, drops);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;

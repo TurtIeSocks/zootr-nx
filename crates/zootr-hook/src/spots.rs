@@ -51,13 +51,12 @@ pub const SPOT_KEY: u32 = 0xa5b7_e07e;
 /// A twinned holder (a pot, box, rock or hive), or one of its step
 /// copies: the Bool its drop sets once taken, the drop's name by
 /// [`Spot::name_hash`], where it stands, in whole metres, its own
-/// placement and its twin's (0 for none), whose keys
-/// ([`crate::keys`]) the take keeps alike, the Bool that holds a
-/// keyless holder's twin back until the next map load (0 for none), and
-/// how far its drop may lie, in whole metres (0 for [`REACH`], or
-/// [`ANYWHERE`]), and whether it's a step copy of the holder before it
-/// ([`break_together`]). The seed writes each as unsaved UInt64s in
-/// GameData, at [`Spot::key`].
+/// placement and its twin's (0 for none), whose keys ([`crate::keys`]) the
+/// take keeps alike, the Bool that holds that twin back from the take until
+/// the next map load (0 for none), how far its drop may lie, in whole
+/// metres (0 for [`REACH`], or [`ANYWHERE`]), and whether it's a step copy
+/// of the holder before it ([`break_together`]). The seed writes each as
+/// unsaved UInt64s in GameData, at [`Spot::key`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub flag: u32,
