@@ -703,6 +703,11 @@ pub enum Probe {
         /// `<piece>__Physical`, instead.
         #[arg(long)]
         types: Option<String>,
+        /// Every mesh in the dump with a material carrying this shape tag
+        /// (like `StickHookshot`), and how many of its triangles do,
+        /// instead.
+        #[arg(long)]
+        tagged: Option<String>,
     },
     /// A map's navmesh (`Phive/NavMesh/MAP`): counts and bounds, or with
     /// `--at`, the face under a point and the mesh's edges near it.
