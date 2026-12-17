@@ -208,6 +208,8 @@ pub struct Graph<'a> {
     pub solid: &'a WallSet,
     /// Where placed pieces stand whose collision the dump lacks.
     pub unread: &'a [Solid],
+    /// The level's lens holes, which a fall off one's rim crosses.
+    pub holes: &'a [Water],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -281,6 +283,7 @@ impl<'a> Graph<'a> {
             walls: WallSet::none(),
             solid: WallSet::none(),
             unread: &[],
+            holes: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],
@@ -418,6 +421,7 @@ impl<'a> Graph<'a> {
             walls: &level.walls.air,
             solid: &level.walls.solid,
             unread: &level.walls.unread,
+            holes: &level.holes,
             centers: work.centers.clone(),
             arcs: work.arcs.clone(),
             waters: work.waters.clone(),

@@ -7,6 +7,7 @@ use ounce_formats::closest;
 use ounce_formats::par_map;
 
 use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, dist};
+use crate::nav::lens;
 use crate::nav::limits::limits;
 
 /// The widest gap in the navmesh read as unknown floor, in m: a doorway's
@@ -285,31 +286,38 @@ impl<'a> Graph<'a> {
     }
 
     /// Each edge off which Link falls further than a drop, into water deep
-    /// enough to float in alone when `wet`.
+    /// enough to float in alone when `wet`. Off a lens hole's rim he falls
+    /// from the nearest spot on the hole whose drop is clear, since he
+    /// stands nowhere on it: under the Bottom of the Well's hole by the
+    /// Compass Chest, a ledge rings the shaft he falls down.
     fn deep_falls(&self, wet: bool) -> Vec<Hop> {
-        let drop = limits().drop();
         self.hops_out(|b| {
-            let (face, mid, past) = (b.face, b.mid, b.at(LOOK));
-            // Floor level past the edge: he walks on, no fall.
-            if self.floor(past, DROP_MIN).is_some() {
-                return None;
-            }
-            // The first floor Link meets on the way down.
-            let under = (self.faces_over(past[0], past[2]))
-                .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
-                .filter(|&(_, h)| h < mid[1] - DROP_MIN)
-                .max_by(|a, b| a.1.total_cmp(&b.1));
-            let (floor, h) = under.filter(|&(_, h)| h < mid[1] - drop)?;
-            let floats = (self.waters.iter()).any(|w| {
-                w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
-            });
-            let land = [past[0], h, past[2]];
-            ((floats || !wet) && floor != face && !self.fall_walled(mid, land)).then_some(Hop {
-                from: face,
-                to: floor,
-                leave: mid,
-                land,
-            })
+            (0..)
+                .map(|i| LOOK + i as f32 * STEP)
+                .take_while(|&d| d == LOOK || lens::over(self.holes, b.at(d)))
+                // Floor level past the edge: he walks on, no fall.
+                .take_while(|&d| self.floor(b.at(d), DROP_MIN).is_none())
+                .find_map(|d| self.fall(b.face, b.mid, b.at(d), wet))
+        })
+    }
+
+    /// The fall off `face` at `mid` that passes over `past`, onto the
+    /// first floor under it, when that floor is further down than a drop.
+    fn fall(&self, face: usize, mid: [f32; 3], past: [f32; 3], wet: bool) -> Option<Hop> {
+        let under = (self.faces_over(past[0], past[2]))
+            .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
+            .filter(|&(_, h)| h < mid[1] - DROP_MIN)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        let (floor, h) = under.filter(|&(_, h)| h < mid[1] - limits().drop())?;
+        let floats = (self.waters.iter()).any(|w| {
+            w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
+        });
+        let land = [past[0], h, past[2]];
+        ((floats || !wet) && floor != face && !self.fall_walled(mid, land)).then_some(Hop {
+            from: face,
+            to: floor,
+            leave: mid,
+            land,
         })
     }
 
@@ -607,6 +615,36 @@ mod tests {
         assert!(
             g.pulls([9.0, 9.4, 1.0], 15.0, false).is_empty(),
             "a dungeon's"
+        );
+    }
+
+    /// A ledge under a lens hole's rim (the Bottom of the Well's funnel by
+    /// the Compass Chest) stops a fall straight down: Link falls from
+    /// further onto the hole, where the drop is clear.
+    #[test]
+    fn a_fall_off_a_lens_holes_rim_crosses_it_to_a_clear_drop() {
+        use crate::nav::water::{Water, tests::placed};
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 10.0),
+            quad(2.0, 0.0, 6.0, 2.0, 10.0),
+            quad(0.0, 0.0, 8.0, 2.0, 0.0),
+        ]);
+        let plate = ([-2.0, -0.1, -1.0], [2.0, 0.0, 1.0]);
+        let hole = [Water::of(&placed([4.0, 10.0, 1.0], 0.0, [1.0; 3]), plate)];
+        let ledge = Walls::solid_only(vec![slab(2.0, 3.5, 7.0)]);
+        let mut g = Graph::build_without_floor(&m, &[], step_up(), &hole).with_walls(&ledge);
+        let lands = |g: &Graph| -> Vec<f32> {
+            (g.falls().iter())
+                .filter(|h| (h.from, h.to) == (0, 2))
+                .map(|h| h.land[0])
+                .collect()
+        };
+        assert!(lands(&g).is_empty(), "straight down onto the ledge");
+        g.holes = &hole;
+        let past = lands(&g);
+        assert!(
+            !past.is_empty() && past.iter().all(|&x| x > 3.5),
+            "{past:?}"
         );
     }
 

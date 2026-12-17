@@ -42,6 +42,16 @@ pub fn crosses(holes: &[Water], corners: &[[f32; 3]]) -> bool {
     })
 }
 
+/// Whether `p` stands on one of `holes`.
+pub fn over(holes: &[Water], p: [f32; 3]) -> bool {
+    holes.iter().any(|h| on(h, p))
+}
+
+/// Whether `p` stands on `hole`: over its box, within [`NEAR`] of its top.
+fn on(hole: &Water, p: [f32; 3]) -> bool {
+    hole.covers(p[0], p[2]) && (p[1] - hole.surface).abs() <= NEAR
+}
+
 /// The lowest and highest of `values`.
 fn span(values: impl Iterator<Item = f32>) -> (f32, f32) {
     values.fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
@@ -71,9 +81,7 @@ fn holes_by(
     {
         let Some(b) = bounds(&p.name)? else { continue };
         let plane = Water::of(p, b);
-        let marked =
-            |m: &[f32; 3]| plane.covers(m[0], m[2]) && (m[1] - plane.surface).abs() <= NEAR;
-        if marks.iter().any(marked) {
+        if marks.iter().any(|&m| on(&plane, m)) {
             out.push(plane);
         }
     }

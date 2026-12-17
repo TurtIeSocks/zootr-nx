@@ -380,9 +380,9 @@ mod tests {
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
         // B1's pits into the basement, each one link a room around it (the
-        // Fire Keese room's three lens floors among them), none a fall into
-        // a wall's inside, and the Dead Hand's ladder and pit one way both
-        // ways.
+        // Fire Keese room's three lens floors and the funnel by the Compass
+        // Chest among them), none a fall into a wall's inside, and the Dead
+        // Hand's ladder and pit one way both ways.
         let gates = |pick: fn(&RoomLink) -> bool| -> BTreeMap<usize, Vec<Key>> {
             (found.links.iter().filter(|l| pick(l))).fold(BTreeMap::new(), |mut m, l| {
                 m.entry(l.gate.unwrap())
@@ -392,7 +392,7 @@ mod tests {
             })
         };
         let pits = gates(|l| l.via == Via::Drop && l.to == 9);
-        assert_eq!(pits.len(), 7, "{pits:?}");
+        assert_eq!(pits.len(), 8, "{pits:?}");
         assert!(
             pits.values()
                 .all(|ks| ks.len() == BTreeSet::from_iter(ks).len())
