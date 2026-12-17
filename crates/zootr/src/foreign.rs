@@ -63,16 +63,21 @@ pub const STAND_IN: &Name = item::TOKEN_GERUDO;
 /// The model another game's item shows: a Poe's spirit, a flame Link
 /// never gets loose, its body tinted and its glow colored by the item's
 /// class.
-pub(crate) const CLASS_LOOK: Look = Look {
-    host: actor::OBJ_SPIRIT_POE,
-    material: Some(field::MT_BODY),
-    kinds: &["Alb", "AO", "Emm", "Gn0", "Nrm", "Rgh"],
-    others: &["{}_Body_Gn0"],
-    copy: "Obj_RandoAp_",
-    matte: false,
-    glows: false,
-    flat: false,
-};
+pub(crate) const CLASS_LOOK: Look = spirit("Obj_RandoAp_");
+
+/// A Poe's spirit to tint, its copies named after `copy`.
+pub(crate) const fn spirit(copy: &'static str) -> Look {
+    Look {
+        host: actor::OBJ_SPIRIT_POE,
+        material: Some(field::MT_BODY),
+        kinds: &["Alb", "AO", "Emm", "Gn0", "Nrm", "Rgh"],
+        others: &["{}_Body_Gn0"],
+        copy,
+        matte: false,
+        glows: false,
+        flat: false,
+    }
+}
 /// The spirit's glow colors, by their names' hashes: the flame's own, and
 /// the lighter one round it. The flame's is purple until a Poe's color
 /// animation sets it; a copy's is its class's.
@@ -115,6 +120,16 @@ fn glowing(model: &[u8], color: Color) -> Result<Vec<u8>> {
     let light = linear.map(|c| (c + 1.0) / 2.0);
     let model = set_param(model, GLOW, [linear[0], linear[1], linear[2], 1.0])?;
     set_param(&model, GLOW_LIGHT, [light[0], light[1], light[2], 1.0])
+}
+
+/// Writes the spirit `name` in `color`, body and glow.
+pub(crate) fn write_spirit(
+    builder: &mut ModBuilder,
+    host: &Host,
+    name: &str,
+    color: Color,
+) -> Result<()> {
+    host.write_as(builder, name, &glowing(&host.model, color)?, color, false)
 }
 
 /// What follows [`MADE`] in a copy's name.
@@ -253,9 +268,59 @@ pub fn pack(
     let Some(f) = foreign.iter().find(|f| f.actor == item) else {
         return Ok(None);
     };
-    let key = ActorPack::load(romfs, SMALL)?;
-    let built = Built::new(romfs, f, &key, modes)?;
-    Ok(Some(ActorPack::from_bytes(item, built.pack())?))
+    f.copied().pack(romfs, modes).map(Some)
+}
+
+/// What a copy is made of: its own name, the item it shows, and the model
+/// it shows instead of that item's.
+#[derive(Clone, Copy)]
+pub(crate) struct Copied<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) shows: &'a str,
+    pub(crate) model: Option<&'a str>,
+}
+
+impl Copied<'_> {
+    /// Its pack, built from the dump as [`Self::write`] writes it.
+    pub(crate) fn pack(&self, romfs: &Romfs, modes: &KeyModes) -> Result<ActorPack> {
+        let key = ActorPack::load(romfs, SMALL)?;
+        let built = Built::new(romfs, *self, &key, modes)?;
+        ActorPack::from_bytes(self.name, built.pack())
+    }
+
+    /// Writes its pack and rows: the shown item's actor rows and the small
+    /// key's pouch row (`key` is its pack), answering to its own name.
+    pub(crate) fn write(
+        &self,
+        romfs: &Romfs,
+        builder: &mut ModBuilder,
+        tables: &mut Tables,
+        key: &ActorPack,
+        modes: &KeyModes,
+    ) -> Result<()> {
+        Built::new(romfs, *self, key, modes)?.write(builder)?;
+        tables.copy(self.name, self.shows)?;
+        tables.copy_pouch(self.name, SMALL)?;
+        tables.name_itself(self.name)?;
+        if let Some(model) = self.model {
+            // The shown item's animations, the spirit's bounds, and heaps
+            // for the bigger of the two.
+            let bounds = [field::MODEL_AABB_MAX, field::MODEL_AABB_MIN];
+            tables.take(self.name, CLASS_LOOK.host, &bounds)?;
+            tables.point(self.name, model)?;
+        }
+        Ok(())
+    }
+}
+
+impl Foreign {
+    fn copied(&self) -> Copied<'_> {
+        Copied {
+            name: &self.actor,
+            shows: &self.shows,
+            model: self.model.as_deref(),
+        }
+    }
 }
 
 /// Which pack a copy's new file is sized like in the RESTBL.
@@ -287,7 +352,7 @@ impl NewFile {
 /// One copy: the shown item's pack under the copy's name, giving the small
 /// key's pouch content, which names the copy.
 struct Built<'a> {
-    foreign: &'a Foreign,
+    copied: Copied<'a>,
     shown: ActorPack,
     key: &'a ActorPack,
     files: Vec<NewFile>,
@@ -297,22 +362,22 @@ impl<'a> Built<'a> {
     /// `key` is the small key's pack, loaded once for every copy.
     fn new(
         romfs: &Romfs,
-        foreign: &'a Foreign,
+        copied: Copied<'a>,
         key: &'a ActorPack,
         modes: &KeyModes,
     ) -> Result<Self> {
-        let shown = match made_pack(romfs, &foreign.shows, modes)? {
+        let shown = match made_pack(romfs, copied.shows, modes)? {
             Some(made) => made,
-            None => ActorPack::load(romfs, &foreign.shows)?,
+            None => ActorPack::load(romfs, copied.shows)?,
         };
-        let name = foreign.actor.as_str();
+        let name = copied.name;
         let pouch_like = path_of(key, POUCH)?;
         let pouch_at = renamed(&pouch_like, name);
         let pouch_doc = BymlDoc::parse(&raw(key, &pouch_like)?)?;
         let mut pouch = resolved(key, &pouch_like)?;
         pouch.insert(POUCH_ACTOR.get().into(), pouch_actor(name));
         let actor_like = actor_path(&shown.name);
-        let (actor_doc, info) = match &foreign.model {
+        let (actor_doc, info) = match copied.model {
             Some(model) => {
                 let [(_, actor, _), info] = pointed(&shown, name, model)?;
                 (actor, Some(info))
@@ -331,7 +396,7 @@ impl<'a> Built<'a> {
         ];
         files.extend(info.map(|(path, info, like)| NewFile::new(path, &info, like, Source::Shown)));
         Ok(Self {
-            foreign,
+            copied,
             shown,
             key,
             files,
@@ -360,7 +425,7 @@ impl<'a> Built<'a> {
             builder.add_entry(&f.path, &f.like, like_size, f.data.len())?;
         }
         builder.add(
-            &pack_file(&self.foreign.actor),
+            &pack_file(self.copied.name),
             &self.pack(),
             &pack_file(&self.shown.name),
         )
@@ -384,23 +449,12 @@ pub fn write(
     if foreign.iter().any(|f| f.model.is_some()) {
         let host = Host::read(romfs, &CLASS_LOOK)?;
         for (n, (_, color)) in CLASSES.iter().enumerate() {
-            let model = glowing(&host.model, *color)?;
-            host.write_as(builder, &CLASS_LOOK.name(n + 1), &model, *color, false)?;
+            write_spirit(builder, &host, &CLASS_LOOK.name(n + 1), *color)?;
         }
     }
     let key = ActorPack::load(romfs, SMALL)?;
     for f in foreign {
-        Built::new(romfs, f, &key, modes)?.write(builder)?;
-        tables.copy(&f.actor, &f.shows)?;
-        tables.copy_pouch(&f.actor, SMALL)?;
-        tables.name_itself(&f.actor)?;
-        if let Some(model) = &f.model {
-            // The shown item's animations, the spirit's bounds, and heaps
-            // for the bigger of the two.
-            let bounds = [field::MODEL_AABB_MAX, field::MODEL_AABB_MIN];
-            tables.take(&f.actor, CLASS_LOOK.host, &bounds)?;
-            tables.point(&f.actor, model)?;
-        }
+        f.copied().write(romfs, builder, tables, &key, modes)?;
     }
     let names: Vec<String> = foreign.iter().map(|f| f.actor.clone()).collect();
     let plain = tables.plain_deal(&names)?;
