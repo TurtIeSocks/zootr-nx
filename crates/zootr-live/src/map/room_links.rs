@@ -359,11 +359,10 @@ mod tests {
         );
     }
 
-    /// The well's links against its settled ones. Two stay missing: the
+    /// The well's links against its settled ones. One stays missing: the
     /// climb its file takes into the west inner room tops out in the hall
     /// on the game's mask (the walk on from it, over the invisible path,
-    /// is found), and the drop off the scrub room's balcony, whose edges
-    /// the collision walls in as it walls in today's derive.
+    /// is found).
     #[test]
     fn the_wells_links_match_its_settled_ones() {
         use crate::known::map::BOTTOM_OF_THE_WELL;
@@ -377,10 +376,7 @@ mod tests {
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));
         let score = score(&found.links, &settled);
         assert_eq!(score.found.len(), 8, "{score:?}");
-        // The settled 5 to 9 drop is the X, which the game's own map paints
-        // in room 1: its drop is found as 1 to 9. The cell's other fall was
-        // into the wall between it and the hall.
-        assert_eq!(score.missing, [(1, 5, Via::Climb), (5, 9, Via::Drop)]);
+        assert_eq!(score.missing, [(1, 5, Via::Climb)]);
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
         // B1's pits into the basement, each one link a room around it (the
