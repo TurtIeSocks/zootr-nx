@@ -3,7 +3,8 @@
 //! reach of the target and sees it, as derive's pulls test it. The floor
 //! is cut along each weapon's sphere, so the floor in reach follows it
 //! rather than whole faces. Nothing here says what a pull is worth: that
-//! is step 7.
+//! is step 7. A target is a placement with a face the tip sticks in, or
+//! Pierre.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -83,8 +84,15 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
         if kind_of(&p.name, kind) != Some(Kind::Hookshot) {
             continue;
         }
-        let (at, body) = hook::aim(p, kind.is_some_and(|k| k.needs == hook::PIERRE));
+        let pierre = kind.is_some_and(|k| k.needs == hook::PIERRE);
+        let (at, body) = hook::aim(p, pierre);
         let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
+        // A target's housing, stand, wall hole or post goes by its name
+        // but has only non-sticky collision: the target it holds is a
+        // placement of its own.
+        if faces.is_empty() && !pierre {
+            continue;
+        }
         let spread = spread(faces, &p.pose, at);
         let hand = |q: [f32; 3]| [q[0], q[1] + HAND, q[2]];
         let far = |q: [f32; 3]| hook::far(faces, &p.pose, at, hand(q));
@@ -165,7 +173,7 @@ fn middle(mesh: &NavMesh, f: usize) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::map;
+    use crate::known::{actor, map};
 
     /// Whether `p` lies in the floor `rings` outline, even-odd: a hole's
     /// ring takes it back out.
@@ -227,5 +235,20 @@ mod tests {
                 h.name
             );
         }
+    }
+
+    /// The Water Temple's target housings go by a target's name but stick
+    /// nothing: the targets in them are, and one housing holds each.
+    #[test]
+    fn a_housing_is_no_target_but_the_target_in_it_is() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let (hooks, _) = super::hooks(&romfs, game, map::WATER_TEMPLE.get()).unwrap();
+        let count =
+            |name: &crate::known::Name| hooks.iter().filter(|h| h.name == name.get()).count();
+        assert_eq!(count(actor::OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_A_02), 0);
+        assert_eq!(count(actor::OBJ_WATER_TEMPLE_HOOK_SHOT_TARGET_C_01), 12);
     }
 }
