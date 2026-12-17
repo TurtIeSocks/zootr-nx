@@ -568,6 +568,12 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// A map's hookshot targets (derive from rooms, step 6): each one's
+    /// landing zone, then the zones each weapon reaches it from.
+    Hooks {
+        /// A map, by its Banc param name.
+        map: String,
+    },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.

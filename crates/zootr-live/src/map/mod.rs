@@ -5,6 +5,7 @@
 pub use zootr::map::*;
 
 pub mod fountains;
+pub mod hooks;
 pub mod landmarks;
 pub mod objects;
 pub mod outlines;

@@ -24,6 +24,7 @@ mod formats;
 mod gamedata;
 mod guard;
 mod heights;
+mod hooks;
 mod hurts;
 mod landmarks;
 mod logic;
@@ -136,6 +137,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Zones { map } => zones::zones_of(romfs, game, &map),
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
+        Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
