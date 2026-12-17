@@ -19,13 +19,14 @@ export const KIND_COLOR: Record<string, string> = {
   person: "hsl(330 60% 55%)",
   item: "hsl(55 90% 50%)",
   sign: "hsl(200 15% 60%)",
+  wall: "hsl(300 70% 60%)",
 };
 
-/** An object's card: its kind, its actor and placement, its room and the
- * floor under it. */
+/** An object's card: its kind (with what a wall stops), its actor and
+ * placement, its room and the floor under it. */
 export const objectSaid = (o: MapObject): Said => [
   [
-    o.kind,
+    o.stops ? `${o.kind}: stops ${o.stops}` : o.kind,
     o.label ? `${o.name} (${o.label})` : o.name,
     o.room === null ? "The map's one room" : `Room ${o.room}`,
     o.surface ? `on ${o.surface}` : "on no floor zone",

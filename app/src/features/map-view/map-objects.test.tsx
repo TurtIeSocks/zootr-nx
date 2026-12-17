@@ -14,6 +14,8 @@ const object = (over: Partial<MapObject>): MapObject => ({
   room: 3,
   surface: "ground",
   floor: "1F",
+  ring: null,
+  stops: null,
   ...over,
 });
 
@@ -21,6 +23,15 @@ const OBJECTS = [
   object({}),
   object({ kind: "enemy", name: "Enemy_FakeBat" }),
   object({ kind: "torch", floor: "B1" }),
+  object({
+    kind: "wall",
+    ring: [
+      [0, 0],
+      [0, 4],
+      [4, 4],
+    ],
+    stops: "climbing",
+  }),
 ];
 
 vi.mock("@/bindings", () => ({
@@ -57,6 +68,10 @@ test("the layer draws the floor's objects, an enemy as a diamond", async () => {
   const enemy = screen.getByRole("button", { name: "enemy object" });
   expect(enemy.querySelector("rect")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "torch object" })).toBeNull();
+  const wall = screen.getByRole("button", { name: "wall object" });
+  expect(wall.querySelector("polygon")?.getAttribute("stroke-dasharray")).toBe(
+    "0.3 0.2",
+  );
 });
 
 test("an object's card names its kind, actor, room and floor", () => {
@@ -65,5 +80,8 @@ test("an object's card names its kind, actor, room and floor", () => {
   ]);
   expect(objectSaid(object({ room: null, surface: null }))[0]).toContain(
     "on no floor zone",
+  );
+  expect(objectSaid(object({ kind: "wall", stops: "foot" }))[0]?.[0]).toBe(
+    "wall: stops foot",
   );
 });

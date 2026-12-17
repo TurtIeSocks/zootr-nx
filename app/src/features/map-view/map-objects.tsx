@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import type { Area } from "@/bindings";
+import type { Area, MapObject } from "@/bindings";
 import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { useObjects } from "@/features/map-view/objects-data";
@@ -55,6 +55,8 @@ const ObjectsDrawn = memo(function ObjectsDrawn({
         ? objects.data
             .map((o, i) => ({ ...o, id: String(i) }))
             .filter((o) => floor === null || o.floor === floor)
+            // Walls first, under the dots.
+            .sort((a, b) => Number(!a.ring) - Number(!b.ring))
         : [],
     [objects, floor],
   );
@@ -62,13 +64,15 @@ const ObjectsDrawn = memo(function ObjectsDrawn({
   return (
     <g data-objects>
       {shown.map((o) => (
-        <ObjectDot
+        <ObjectMark
           key={o.id}
           map={map}
           id={o.id}
           kind={o.kind}
           x={o.at[0] ?? 0}
           z={o.at[2] ?? 0}
+          ring={o.ring}
+          climbOnly={o.stops === "climbing"}
           r={r}
         />
       ))}
@@ -76,18 +80,32 @@ const ObjectsDrawn = memo(function ObjectsDrawn({
   );
 });
 
-/** Props for {@link ObjectDot}. */
-interface ObjectDotProps {
+/** Props for {@link ObjectMark}. */
+interface ObjectMarkProps {
   map: string;
   id: string;
   kind: string;
   x: number;
   z: number;
+  /** A wall's outline: x, z points. */
+  ring: MapObject["ring"];
+  /** A wall that stops only climbing, drawn dashed. */
+  climbOnly: boolean;
   r: number;
 }
 
-/** One object: a dot, a diamond for an enemy, its card opening on hover. */
-function ObjectDot({ map, id, kind, x, z, r }: ObjectDotProps) {
+/** One object: a dot, a diamond for an enemy, a wall's outline, its card
+ * opening on hover. */
+function ObjectMark({
+  map,
+  id,
+  kind,
+  x,
+  z,
+  ring,
+  climbOnly,
+  r,
+}: ObjectMarkProps) {
   const { enter, leave } = usePanelStore().getState();
 
   const pin = markKey({ kind: "object", map, id });
@@ -107,7 +125,16 @@ function ObjectDot({ map, id, kind, x, z, r }: ObjectDotProps) {
       onPointerEnter={(e) => !e.buttons && enter(pin)}
       onPointerLeave={leave}
     >
-      {kind === "enemy" ? (
+      {ring ? (
+        <polygon
+          points={ring.map(([px, pz]) => `${px ?? 0},${pz ?? 0}`).join(" ")}
+          fill={color}
+          fillOpacity={0.25}
+          stroke={color}
+          strokeWidth={r * 0.08}
+          strokeDasharray={climbOnly ? `${r * 0.3} ${r * 0.2}` : undefined}
+        />
+      ) : kind === "enemy" ? (
         <rect
           x={x - size}
           y={z - size}

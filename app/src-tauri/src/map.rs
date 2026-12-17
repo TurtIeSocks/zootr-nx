@@ -361,7 +361,7 @@ pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct MapObject {
     /// enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
-    /// torch, platform, breakable, tree, soil, person, item, sign or other.
+    /// torch, platform, breakable, tree, soil, person, item, sign, wall or other.
     kind: String,
     /// Its actor's name.
     name: String,
@@ -375,6 +375,11 @@ pub(crate) struct MapObject {
     surface: Option<String>,
     /// The dungeon floor it draws on, none on an area's map.
     floor: Option<String>,
+    /// A wall's outline seen from above: x, z points in m. None for the
+    /// rest, which stand at a point.
+    ring: Option<Vec<[f32; 2]>>,
+    /// What a wall stops: foot, climbing, unridable.
+    stops: Option<String>,
 }
 
 /// Map `map`'s objects. Read on each call: the page keeps them.
@@ -394,6 +399,8 @@ pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
                 room: o.room,
                 surface: o.surface.map(|s| s.name().to_string()),
                 floor: o.floor,
+                stops: o.footprint.as_ref().map(|f| f.stops()),
+                ring: o.footprint.map(|f| f.ring),
             })
             .collect())
     })

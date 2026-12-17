@@ -1930,7 +1930,7 @@ export type LogicError = {
 export type MapObject = {
 	/**
 	 *  enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
-	 *  torch, platform, breakable, tree, soil, person, item, sign or other.
+	 *  torch, platform, breakable, tree, soil, person, item, sign, wall or other.
 	 */
 	kind: string,
 	/**  Its actor's name. */
@@ -1945,6 +1945,13 @@ export type MapObject = {
 	surface: string | null,
 	/**  The dungeon floor it draws on, none on an area's map. */
 	floor: string | null,
+	/**
+	 *  A wall's outline seen from above: x, z points in m. None for the
+	 *  rest, which stand at a point.
+	 */
+	ring: ([(number | null), (number | null)])[] | null,
+	/**  What a wall stops: foot, climbing, unridable. */
+	stops: string | null,
 };
 
 /**  A part of the map dev mode warps to. */
