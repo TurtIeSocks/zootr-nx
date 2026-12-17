@@ -15,10 +15,11 @@ use super::zones::{Surface, Zone, zones};
 use crate::around::seen;
 use crate::derive::TORCHES;
 use crate::known::actor;
+use crate::nav::air::air_boxes;
 use crate::nav::kinds;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind as Derived, Sets};
-use crate::warp::{placements_in, rooms_in};
+use crate::warp::{Placement, placements_in, rooms_in};
 use zootr::map::rooms::Lookup;
 
 /// What an object is, for its glyph.
@@ -48,6 +49,8 @@ pub enum Kind {
     Person,
     Item,
     Sign,
+    /// An invisible wall: it stops Link on foot, or only while he climbs.
+    Wall,
     /// Something Link sees or touches that no rule above knows.
     Other,
 }
@@ -72,6 +75,7 @@ impl Kind {
             Kind::Person => "person",
             Kind::Item => "item",
             Kind::Sign => "sign",
+            Kind::Wall => "wall",
             Kind::Other => "other",
         }
     }
@@ -96,6 +100,39 @@ pub struct Object {
     pub surface: Option<Surface>,
     /// The map floor it's drawn on, by its label: none off a dungeon.
     pub floor: Option<String>,
+    /// What it fills, for a wall: none for the rest, which stand at a point.
+    pub footprint: Option<Footprint>,
+}
+
+/// A wall's footprint and what it stops.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Footprint {
+    /// Its outline seen from above: x, z in m, convex, counterclockwise.
+    pub ring: Vec<[f32; 2]>,
+    /// Its lowest and highest point, in m.
+    pub heights: [f32; 2],
+    /// It stops Link walking, jumping or falling.
+    pub on_foot: bool,
+    /// It stops him climbing.
+    pub climbing: bool,
+    /// He can stand on its top.
+    pub ridable: bool,
+}
+
+impl Footprint {
+    /// What it stops, in words: `foot`, `climbing`, or both, and
+    /// `unridable` when he can't stand on it.
+    pub fn stops(&self) -> String {
+        let words = [
+            (self.on_foot, "foot"),
+            (self.climbing, "climbing"),
+            (self.on_foot && !self.ridable, "unridable"),
+        ];
+        (words.iter().filter(|(on, _)| *on))
+            .map(|(_, w)| *w)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
 }
 
 /// How far above or below a zone's floor an object may stand and be on
@@ -112,26 +149,43 @@ pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Ve
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let rooms = rooms_in(romfs, map)?;
     let lookup = Lookup::of(romfs, game, map)?;
-    let mut out = vec![];
-    for p in placements_in(romfs, map)? {
-        let Some(kind) = kind_of(&p.name, derived.get(&murmur3(p.name.as_bytes())).copied()) else {
-            continue;
-        };
+    let placed = placements_in(romfs, map)?;
+    let room_of = |hash: Option<u64>, at: [f32; 3]| {
+        (hash.and_then(|h| rooms.get(&h).copied()))
+            .or_else(|| lookup.as_ref().and_then(|l| l.near(at, WIDEN)))
+    };
+    let object = |kind, p: &Placement, footprint| {
         let at = p.pose.at;
-        let room = (p.hash.and_then(|h| rooms.get(&h).copied()))
-            .or_else(|| lookup.as_ref().and_then(|l| l.near(at, WIDEN)));
         let zone = zone_of(&zones, at);
-        out.push(Object {
+        Object {
             kind,
-            name: p.name,
+            name: p.name.clone(),
             hash: p.hash.map(|h| h.to_string()),
-            label: p.label,
+            label: p.label.clone(),
             at,
-            room,
+            room: room_of(p.hash, at),
             zone,
             surface: zone.map(|z| zones[z].surface),
             floor: lookup.as_ref().map(|l| l.heights.at(at[1])),
-        });
+            footprint,
+        }
+    };
+    let mut out = vec![];
+    for p in &placed {
+        let derived = derived.get(&murmur3(p.name.as_bytes())).copied();
+        if let Some(kind) = kind_of(&p.name, derived) {
+            out.push(object(kind, p, None));
+        }
+    }
+    for wall in air_boxes(romfs, &placed)? {
+        let footprint = Footprint {
+            ring: wall.solid.ring,
+            heights: [wall.solid.low, wall.solid.high],
+            on_foot: wall.touch.on_foot,
+            climbing: wall.touch.climbing,
+            ridable: wall.touch.ridable,
+        };
+        out.push(object(Kind::Wall, &placed[wall.placed], Some(footprint)));
     }
     Ok((out, zones))
 }
@@ -251,6 +305,22 @@ mod tests {
     fn derived(sets: &str) -> Derived {
         let row = format!("hash = 0\nname = 'Fake'\nneeds = 'always'\nsets = '{sets}'\nwhy = ''");
         toml::from_str(&row).unwrap()
+    }
+
+    /// A wall's card says what it stops: on foot, climbing, and whether
+    /// Link can stand on it.
+    #[test]
+    fn a_wall_says_what_it_stops() {
+        let wall = |on_foot, climbing, ridable| Footprint {
+            ring: vec![],
+            heights: [0.0, 4.0],
+            on_foot,
+            climbing,
+            ridable,
+        };
+        assert_eq!(wall(true, true, true).stops(), "foot, climbing");
+        assert_eq!(wall(true, true, false).stops(), "foot, climbing, unridable");
+        assert_eq!(wall(false, true, true).stops(), "climbing");
     }
 
     #[test]

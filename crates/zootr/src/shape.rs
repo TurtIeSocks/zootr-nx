@@ -125,14 +125,7 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
         whole = whole.or(Some(kind));
         for prim in list.iter().filter_map(|p| p.as_map().ok()) {
             if let Some((min, max)) = bounds(prim) {
-                out.push(Part {
-                    kind: kind.to_string(),
-                    min,
-                    max,
-                    points: (maps(prim, VERTICES).filter_map(xyz))
-                        .map(|q| moved(&offset(prim), q))
-                        .collect(),
-                });
+                out.push(part(kind, prim, min, max));
             }
         }
     }
@@ -145,6 +138,41 @@ fn parts(shape: &BymlMap) -> Vec<Part> {
             max,
             points: vec![],
         });
+    }
+    out
+}
+
+/// A primitive of kind `kind` as a [`Part`] with bounds `min`, `max`.
+fn part(kind: &str, prim: &BymlMap, min: [f32; 3], max: [f32; 3]) -> Part {
+    Part {
+        kind: kind.to_string(),
+        min,
+        max,
+        points: (maps(prim, VERTICES).filter_map(xyz))
+            .map(|q| moved(&offset(prim), q))
+            .collect(),
+    }
+}
+
+/// Each box, sphere, capsule or cylinder in a shape file's lists, as a
+/// [`Part`] of its list's kind, with the material presets it names. Its
+/// bounds are its own, or else its form's, turned and moved by its
+/// offset: an invisible wall's box carries none of its own.
+pub fn primitives(shape: &BymlMap) -> Vec<(Part, Vec<String>)> {
+    let mut out = vec![];
+    for (kind, list) in shape {
+        let Ok(list) = list.as_array() else {
+            continue;
+        };
+        for prim in list.iter().filter_map(|p| p.as_map().ok()) {
+            let formed = || shaped(kind, prim).map(|f| f.bounds());
+            if let Some((min, max)) = bounds(prim).or_else(formed) {
+                let presets = array(prim, field::MATERIAL_PRESETS.get())
+                    .filter_map(|m| m.as_string().ok().map(|s| s.to_string()))
+                    .collect();
+                out.push((part(kind, prim, min, max), presets));
+            }
+        }
     }
     out
 }
@@ -419,6 +447,22 @@ fn toward(from: [f32; 3], q: [f32; 3], radius: f32) -> [f32; 3] {
 }
 
 impl Face {
+    /// The lowest and highest corner it spans, in the actor's space.
+    fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+        let (mut min, mut max) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for (q, pad) in self.form.hull() {
+            for c in 0..8 {
+                let sign = |i: usize| if c >> i & 1 == 0 { -pad } else { pad };
+                let p = self.actor(std::array::from_fn(|i| q[i] + sign(i)));
+                for i in 0..3 {
+                    min[i] = min[i].min(p[i]);
+                    max[i] = max[i].max(p[i]);
+                }
+            }
+        }
+        (min, max)
+    }
+
     /// `q`, in the actor's space, in the face's own.
     fn own(&self, q: [f32; 3]) -> [f32; 3] {
         let v = sub(q, self.at);
@@ -505,6 +549,12 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
     if !sticks {
         return None;
     }
+    shaped(kind, prim)
+}
+
+/// A box, sphere, capsule or cylinder primitive as a [`Face`]: its form,
+/// turned and moved by its offset.
+fn shaped(kind: &str, prim: &BymlMap) -> Option<Face> {
     let (turn, at) = offset(prim);
     let center = || point(prim, field::CENTER.get());
     let radius = || number(prim, field::RADIUS.get());
@@ -526,7 +576,9 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
             radius: radius()?,
         },
         k if k == field::CAPSULE.get() => round(false)?,
-        _ => round(true)?,
+        k if k == field::CYLINDER.get() => round(true)?,
+        // A Havok mesh or a polytope has no form here.
+        _ => return None,
     };
     Some(Face { turn, at, form })
 }
