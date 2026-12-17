@@ -891,6 +891,7 @@
       "overworld",
       "anywhere"
     ],
+    "mask-quest-done": "toggle",
     "mask-shop-hint": "toggle",
     "master-sword-shuffle": "toggle",
     "memory-game-one-round": "toggle",

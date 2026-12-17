@@ -29,6 +29,18 @@ pub const ALL: [&Name; 8] = [
     item::MASK_TRUTH,
 ];
 
+/// [`ALL`], by the words `--start` names them.
+pub const WORDS: [&str; 8] = [
+    "keaton-mask",
+    "skull-mask",
+    "spooky-mask",
+    "bunny-hood",
+    "goron-mask",
+    "zora-mask",
+    "gerudo-mask",
+    "mask-of-truth",
+];
+
 /// The masks `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> Vec<&'static str> {
     let on = new_game.on.contains(SHUFFLE_MASKS);
@@ -240,6 +252,32 @@ mod tests {
         };
         let (shop, _) = read(&new_game).unwrap();
         assert!(!runs(&shop, flow::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+    }
+
+    #[test]
+    fn a_starting_word_names_each_mask() {
+        let start = crate::starting::Start::of(&WORDS);
+        let held: std::collections::BTreeSet<_> = start.owned().into_iter().collect();
+        assert_eq!(held, ALL.iter().map(|m| m.get()).collect());
+    }
+
+    #[test]
+    fn mask_quest_done_takes_the_masks_out_of_the_pool() {
+        let settings = |ids: &[&str]| {
+            crate::settings::Settings::from_iter(ids.iter().map(|i| ((*i).into(), true.into())))
+        };
+        let done = crate::presets::MASK_QUEST_DONE;
+        // The masks a seed's pool is left with.
+        let left = |ids: &[&str]| {
+            let game = NewGame::from_settings(&settings(ids), &[]).unwrap();
+            let (added, owned) = (pooled(&game), game.start.owned());
+            let added = crate::starter_bags::less_owned(added, owned, |i| i).0;
+            (added.len(), super::kept(&game))
+        };
+        assert_eq!(left(&[]), (0, false));
+        assert_eq!(left(&[done]), (0, true), "he keeps them in a vanilla shop");
+        assert_eq!(left(&[SHUFFLE_MASKS]), (8, true));
+        assert_eq!(left(&[SHUFFLE_MASKS, done]), (0, true));
     }
 
     #[test]

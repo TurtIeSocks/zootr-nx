@@ -171,6 +171,7 @@ pub const OPTIONS: &[&str] = &[
     "rainbow-bridge",
     "ganons-trials",
     "king-zora-moved",
+    crate::presets::MASK_QUEST_DONE,
     "adult-jabu-jabu",
     "day-skulltulas",
     "breakables-respawn",
@@ -386,7 +387,8 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// settings that start a line a level lower (a starter bag shuffled, the
 /// Magic Meter pooled): which levels a line's name stands for depends on
 /// all four. And Dungeon Entrances with Boss Entrances: either lets both
-/// ages beat a boss.
+/// ages beat a boss. And Shuffle Masks with Mask Quest Done, whose masks
+/// then leave the pool.
 pub const JOINT: &[&[&str]] = &[
     &[
         crate::settings::DUNGEON_ENTRANCES,
@@ -410,6 +412,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-swim",
         "shuffle-magic-meter",
     ],
+    &["shuffle-masks", crate::presets::MASK_QUEST_DONE],
 ];
 
 /// Choice options the world leaves out, each as setting id, option, a
