@@ -6,7 +6,7 @@ name = "Beat PhantomGanon"
 place = "phantom-ganon-room"
 era = "adult"
 item = "beat:phantom-ganon"
-needs = "kill-phantom-ganon"
+needs = "kill-phantom-ganon and soul-phantom-ganon"
 
 # Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.

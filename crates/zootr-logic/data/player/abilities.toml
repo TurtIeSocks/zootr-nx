@@ -306,6 +306,21 @@ song-of-time = "ocarina and item:song-of-time"
 # must be found first: unshuffled, the first stick brings it.
 sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-bag=off or item:stick-bag)"
 
+# A boss waits in its room once Link holds its soul, or from the start
+# with souls unshuffled. These go beside a `kill-*` word on the dungeon's
+# own boss, never in it: the Dream World's bosses and Boss Rush's fight
+# without one. Twinrova's soul is Koume's and Kotake's too, and Ganon's is
+# Ganondorf's, which the win asks (`goal.rs`).
+soul-barinade = "item:barinade-soul or setting:shuffle-boss-souls=off"
+soul-bongo-bongo = "item:bongo-bongo-soul or setting:shuffle-boss-souls=off"
+soul-ganon = "item:ganon-soul or setting:shuffle-ganons-soul=off"
+soul-gohma = "item:gohma-soul or setting:shuffle-boss-souls=off"
+soul-king-dodongo = "item:king-dodongo-soul or setting:shuffle-boss-souls=off"
+soul-morpha = "item:morpha-soul or setting:shuffle-boss-souls=off"
+soul-phantom-ganon = "item:phantom-ganon-soul or setting:shuffle-boss-souls=off"
+soul-twinrova = "item:twinrova-soul or setting:shuffle-boss-souls=off"
+soul-volvagia = "item:volvagia-soul or setting:shuffle-boss-souls=off"
+
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
 # none, or its own nut sent back off a shield he can raise: a child's

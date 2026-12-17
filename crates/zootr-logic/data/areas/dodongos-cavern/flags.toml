@@ -6,7 +6,7 @@ name = "Beat KingDodongo"
 place = "king-dodongo-room"
 era = "child"
 item = "beat:king-dodongo"
-needs = "kill-king-dodongo"
+needs = "kill-king-dodongo and soul-king-dodongo"
 
 # Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.

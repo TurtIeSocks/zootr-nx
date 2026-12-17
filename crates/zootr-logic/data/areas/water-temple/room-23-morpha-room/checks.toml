@@ -3,7 +3,7 @@
 [[check]]
 hash = 14426685265732353862
 name = "Water Temple 3F Morpha Heart"
-needs = "kill-morpha"
+needs = "kill-morpha and soul-morpha"
 why = "beating Morpha drops it: the Longshot pulls her nucleus out of the water, and a sword or the Hammer hurts it"
 evidence = [
     "playtest 2026-12-09, the maintainer: the Hammer hurts the nucleus the Longshot pulls out",

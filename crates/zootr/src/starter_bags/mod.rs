@@ -186,7 +186,8 @@ impl Ammo {
 /// `pouch` as [`write`] leaves the table: a shuffled bag no longer comes
 /// with its ammo. An unshuffled one comes with a randomizer's new game, and
 /// with the first ammo in a Vanilla+ one, as the game has it. The latter
-/// lacks the unshuffled abilities' items too.
+/// lacks the unshuffled abilities' items too, and either lacks the souls
+/// the seed doesn't shuffle.
 pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
     for (on, ammo) in shuffled(new_game) {
         if on {
@@ -203,6 +204,7 @@ pub fn seed(pouch: &mut crate::inventory::Pouch, new_game: &NewGame) {
         pouch.wait_for_ammo();
         abilities.into_iter().for_each(|a| pouch.lack(a));
     }
+    crate::souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
 }
 
 /// Each starter bag's ammo, with whether its setting shuffles the bag.
@@ -426,6 +428,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(bombchus.iter().copied())
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
+        .chain(crate::souls::pooled(new_game))
         .chain(crate::carpenters::pooled(&new_game.on))
         .collect()
 }

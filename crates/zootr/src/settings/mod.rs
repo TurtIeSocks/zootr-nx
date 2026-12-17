@@ -604,7 +604,10 @@ mod tests {
             rows(place::LOGIC),
             [LOGIC, STARTING_AGE, GERUDO_FORTRESS, MET_ZELDA]
         );
-        assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
+        assert_eq!(
+            rows(place::WIN_CONDITION),
+            [BRIDGE, TRIALS, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL]
+        );
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // the Great Fairies' prices, then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));

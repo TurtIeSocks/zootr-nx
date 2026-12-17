@@ -548,6 +548,7 @@ fn write_text(
     copies.extend([
         starter_bags::captions(new_game),
         crate::beans::captions(new_game.beans),
+        crate::souls::captions(new_game, given(new_game, drops)),
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
@@ -569,13 +570,21 @@ fn write_text(
     text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
 }
 
+/// What `drops` give, and what another player's items show.
+fn given<'a>(
+    new_game: &'a NewGame,
+    drops: &'a HashMap<u64, Drop>,
+) -> impl Iterator<Item = &'a str> {
+    let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
+    drops.values().map(|d| d.item.as_str()).chain(shown)
+}
+
 /// Whether the seed's keys are each dungeon's own copies: with Keys in
 /// Dungeon Colors, or where `drops` or another world's item is such a copy.
 /// A boss key's found in a chest that runs a scene of its own is credited
 /// by the hook, which every seed carries.
 fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
-    let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
-    let mut items = drops.values().map(|d| d.item.as_str()).chain(shown);
+    let mut items = given(new_game, drops);
     new_game.on.contains(crate::settings::KEY_COLORS)
         || new_game.key_modes().copies()
         || new_game.fortress_keys.copies()
@@ -599,7 +608,8 @@ fn levels(
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// with maps and compasses moving theirs, and its silver rupees'.
+/// with maps and compasses moving theirs, its silver rupees' and its
+/// souls'.
 fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(key_copies(new_game, drops), &new_game.key_modes(), fortress);
@@ -607,6 +617,7 @@ fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::c
         sets.extend(map_copies::sets());
     }
     sets.extend(crate::silver::items::sets(new_game.silver_rupees));
+    sets.extend(crate::souls::sets(new_game, given(new_game, drops)));
     sets
 }
 

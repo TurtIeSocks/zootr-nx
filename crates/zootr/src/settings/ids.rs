@@ -24,6 +24,11 @@ pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
 pub(crate) const SHUFFLE_JUMP: &str = "shuffle-jump";
 pub const SHUFFLE_MASKS: &str = "shuffle-masks";
 pub(crate) const BUNNY_HOOD_SPEED: &str = "bunny-hood-speed";
+/// Each dungeon boss's soul in the pool, which the `soul-*` logic words
+/// read.
+pub const SHUFFLE_BOSS_SOULS: &str = "shuffle-boss-souls";
+/// Ganon's soul in the pool, which the `soul-ganon` logic word reads.
+pub const SHUFFLE_GANONS_SOUL: &str = "shuffle-ganons-soul";
 pub(super) const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the

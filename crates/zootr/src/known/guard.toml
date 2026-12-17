@@ -35,5 +35,6 @@ no_dump = [
     "crates/zootr/src/power_bracelet/look.rs",
     "crates/zootr/src/rocs_feather/look.rs",
     "crates/zootr/src/silver/look.rs",
+    "crates/zootr/src/souls/look.rs",
     "crates/zootr/src/sprites/mod.rs",
 ]

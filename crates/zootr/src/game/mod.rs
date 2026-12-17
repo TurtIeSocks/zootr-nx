@@ -51,6 +51,7 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::rocs_feather::FILES)
         .chain(crate::silver::items::FILES)
         .chain(crate::foreign::FILES)
+        .chain(crate::souls::FILES)
         .chain([POUCH_TABLE])
         .chain(crate::ice_traps::FILES)
         .chain(crate::ageless_items::FILES)

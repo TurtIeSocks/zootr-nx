@@ -3,7 +3,7 @@
 [[check]]
 hash = 17948245526767051747
 name = "Deku Tree B2 Queen Gohma Heart"
-needs = "kill-gohma"
+needs = "kill-gohma and soul-gohma"
 why = "beating Queen Gohma drops it: stun her eye, then a blade or a stick"
 evidence = [
     "both reference logics (Archipelago, Ship) want a stun and a jumpslash weapon to beat her",

@@ -185,6 +185,15 @@ pub(super) const GRID: &[Slot] = &[
     slot(Medallions, "Spirit", &[item::MEDAL_SPIRIT]),
     slot(Medallions, "Shadow", &[item::MEDAL_SHADOW]),
     slot(Medallions, "Light", &[item::MEDAL_LIGHT]),
+    slot(Souls, "Gohma's Soul", &[crate::souls::GOHMA]),
+    slot(Souls, "King Dodongo's Soul", &[crate::souls::KING_DODONGO]),
+    slot(Souls, "Barinade's Soul", &[crate::souls::BARINADE]),
+    slot(Souls, "Phantom Ganon's Soul", &[crate::souls::PHANTOM_GANON]),
+    slot(Souls, "Volvagia's Soul", &[crate::souls::VOLVAGIA]),
+    slot(Souls, "Morpha's Soul", &[crate::souls::MORPHA]),
+    slot(Souls, "Bongo Bongo's Soul", &[crate::souls::BONGO_BONGO]),
+    slot(Souls, "Twinrova's Soul", &[crate::souls::TWINROVA]),
+    slot(Souls, "Ganon's Soul", &[crate::souls::GANON]),
 ];
 
 /// The tiers of grid cell `at`, lowest first: none past the grid.

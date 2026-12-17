@@ -379,7 +379,8 @@ fn with_ours(romfs: &Romfs) -> Result<GameData> {
         crate::starter_bags::wallet_game_data(root)?;
         crate::power_bracelet::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
-        crate::rocs_feather::game_data(root)
+        crate::rocs_feather::game_data(root)?;
+        crate::souls::all_game_data(root)
     })
 }
 
@@ -740,9 +741,11 @@ pub(super) mod tests {
             flag::GAME_DATA
         );
         // A count without its `IsGet` leaves the menus blank, and the
-        // Bronze Scale's swim reads the count.
+        // Bronze Scale's swim reads the count. A soul has no menu and counts
+        // nothing: a small key's copy, its `IsGet` is all it has.
         let unowned: Vec<_> = (inv.keys.iter())
-            .filter(|(a, k)| crate::known::is_ours(a) && !inv.owned.contains_key(k))
+            .filter(|(a, _)| crate::known::is_ours(a) && !crate::souls::is_soul(a))
+            .filter(|(_, k)| !inv.owned.contains_key(k))
             .map(|(a, _)| *a)
             .collect();
         assert!(unowned.is_empty(), "no count and IsGet for {unowned:?}");

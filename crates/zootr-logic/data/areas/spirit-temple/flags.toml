@@ -6,7 +6,7 @@ name = "Beat Twinrova"
 place = "twinrova-room"
 era = "adult"
 item = "beat:twinrova"
-needs = "kill-koume-kotake and kill-twinrova"
+needs = "kill-koume-kotake and kill-twinrova and soul-twinrova"
 
 # Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.

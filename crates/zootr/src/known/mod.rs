@@ -95,7 +95,7 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 9] = [
+const OURS: [&str; 18] = [
     crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],
@@ -105,10 +105,19 @@ const OURS: [&str; 9] = [
     crate::power_bracelet::NAME,
     crate::bronze_scale::NAME,
     crate::rocs_feather::NAME,
+    crate::souls::SOULS[0].name,
+    crate::souls::SOULS[1].name,
+    crate::souls::SOULS[2].name,
+    crate::souls::SOULS[3].name,
+    crate::souls::SOULS[4].name,
+    crate::souls::SOULS[5].name,
+    crate::souls::SOULS[6].name,
+    crate::souls::SOULS[7].name,
+    crate::souls::SOULS[8].name,
 ];
 
 /// [`OURS`] by [`hash`], hashed as the crate compiles: [`lookup`] asks
-/// them before any name it reads, and hashing all nine each time cost
+/// them before any name it reads, and hashing them all each time cost
 /// more than the table lookup after it.
 const OURS_HASHES: [u64; OURS.len()] = {
     let mut hashes = [0; OURS.len()];

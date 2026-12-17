@@ -181,6 +181,8 @@ pub const OPTIONS: &[&str] = &[
     "starting-age",
     "rainbow-bridge",
     "ganons-trials",
+    crate::settings::SHUFFLE_BOSS_SOULS,
+    crate::settings::SHUFFLE_GANONS_SOUL,
     "king-zora-moved",
     crate::presets::MASK_QUEST_DONE,
     "adult-jabu-jabu",

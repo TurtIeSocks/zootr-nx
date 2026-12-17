@@ -230,7 +230,7 @@ fn texture(
 /// sank a quarter metre into its plank and the Bronze Scale into the
 /// ground. Roc's Feather and the Small Bombchu Bag carry meshes of their
 /// own, which `probe heights` measures as the seed writes them.
-static PAINTED: [(&Look, Option<usize>); 10] = [
+static PAINTED: [(&Look, Option<usize>); 11] = [
     (&super::SMALL_LOOK, None),
     (&super::BOSS_LOOK, None),
     // A ring measures as the small key, as tall as the ring and centred
@@ -241,6 +241,7 @@ static PAINTED: [(&Look, Option<usize>); 10] = [
     (&crate::magic::meter::LOOK, None),
     (&crate::silver::items::LOOK, None),
     (&crate::foreign::CLASS_LOOK, None),
+    (&crate::souls::LOOK, None),
     (&crate::bombchu_bags::LOOKS[1], Some(2)),
     (&crate::bombchu_bags::LOOKS[2], Some(3)),
 ];

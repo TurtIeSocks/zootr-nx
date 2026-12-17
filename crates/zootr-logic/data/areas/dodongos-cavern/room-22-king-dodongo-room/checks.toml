@@ -4,7 +4,7 @@
 hash = 5936534468710061389
 # King Dodongo.
 name = "Dodongos Cavern 1F King Dodongo Heart"
-needs = "kill-king-dodongo"
+needs = "kill-king-dodongo and soul-king-dodongo"
 why = "beating King Dodongo drops it: a bomb or a bomb flower down his throat, then a blade, a stick or the hammer"
 evidence = [
     "both reference logics (Archipelago, Ship) want bombs or bomb flowers and a jumpslash weapon to beat him; Ship's jumpslash takes the hammer",
