@@ -23,6 +23,17 @@ const HEAD: f32 = 0.3;
 /// point sits on land, past its edge.
 const SHORE_OFF: f32 = 1.0;
 
+/// How far back on the floor, in m, a fall's path is tested from.
+const BACK: f32 = 0.1;
+
+/// `a` moved `d` along the level line toward `b`: back from it for a
+/// negative `d`.
+fn toward(a: [f32; 3], b: [f32; 3], d: f32) -> [f32; 3] {
+    let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+    let len = dx.hypot(dz).max(1e-6);
+    [a[0] + dx / len * d, a[1], a[2] + dz / len * d]
+}
+
 /// [`body_hits`] against `walls`.
 fn walls_hit(walls: &WallSet, path: &[[f32; 3]], heights: &[f32]) -> bool {
     body_hits(path, heights, |a, b| walls.crosses(a, b))
@@ -134,11 +145,22 @@ impl<'a> Graph<'a> {
     /// whichever is further, then straight down: whatever it meets on the
     /// way, Link lands on instead.
     pub fn leap_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        self.walled_from(a, b, 0.0)
+    }
+
+    /// [`Self::leap_walled`] for a fall off `a`, tested from a step back on
+    /// the floor: a wall rising at the floor's very edge is missed by a
+    /// line starting on it, and the fall lands inside the wall.
+    pub fn fall_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        self.walled_from(a, b, BACK)
+    }
+
+    fn walled_from(&self, a: [f32; 3], b: [f32; 3], back: f32) -> bool {
         let path = if b[1] < a[1] - DROP_MIN {
             let Some(p) = self.ledge(a, b) else {
                 return true;
             };
-            vec![a, [p[0], a[1], p[2]], [p[0], b[1], p[2]]]
+            vec![toward(a, b, -back), [p[0], a[1], p[2]], [p[0], b[1], p[2]]]
         } else if b[1] > a[1] {
             vec![a, [a[0], b[1], a[2]], b]
         } else {

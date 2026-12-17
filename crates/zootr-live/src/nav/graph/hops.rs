@@ -304,7 +304,7 @@ impl<'a> Graph<'a> {
                 w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
             });
             let land = [past[0], h, past[2]];
-            ((floats || !wet) && floor != face && !self.leap_walled(mid, land)).then_some(Hop {
+            ((floats || !wet) && floor != face && !self.fall_walled(mid, land)).then_some(Hop {
                 from: face,
                 to: floor,
                 leave: mid,
