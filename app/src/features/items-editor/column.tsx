@@ -1,6 +1,6 @@
 import type { Cell, Intent, ItemsView, Placement } from "@/bindings";
 import { SectionGrid } from "@/features/tracker";
-import { inSection } from "@/lib/items/layout";
+import { inSection, unused } from "@/lib/items/layout";
 import { EditTile } from "./edit-tile";
 import { INK, SIZE } from "./layout";
 import { LockedTile } from "./locked-tile";
@@ -25,30 +25,32 @@ export function Column({
 }: ColumnProps) {
   return (
     <div className="flex flex-col gap-5">
-      {placements.map((placement) => (
-        <section key={placement.section}>
-          <SectionGrid
-            placement={placement}
-            cells={inSection(cells, placement.section)}
-            size={SIZE}
-            ink={INK}
-          >
-            {(cell, at) => {
-              const lock = view.locked[at];
-              if (lock != null)
-                return <LockedTile cell={cell} why={locks[lock] ?? ""} />;
-              return (
-                <EditTile
-                  cell={cell}
-                  cap={view.caps[at] ?? null}
-                  staged={view.staged[at] ?? false}
-                  onClick={(intent) => onClick(at, intent)}
-                />
-              );
-            }}
-          </SectionGrid>
-        </section>
-      ))}
+      {placements
+        .filter((p) => !unused(cells, p.section))
+        .map((placement) => (
+          <section key={placement.section}>
+            <SectionGrid
+              placement={placement}
+              cells={inSection(cells, placement.section)}
+              size={SIZE}
+              ink={INK}
+            >
+              {(cell, at) => {
+                const lock = view.locked[at];
+                if (lock != null)
+                  return <LockedTile cell={cell} why={locks[lock] ?? ""} />;
+                return (
+                  <EditTile
+                    cell={cell}
+                    cap={view.caps[at] ?? null}
+                    staged={view.staged[at] ?? false}
+                    onClick={(intent) => onClick(at, intent)}
+                  />
+                );
+              }}
+            </SectionGrid>
+          </section>
+        ))}
     </div>
   );
 }

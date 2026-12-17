@@ -16,6 +16,7 @@ const LAYOUT: Placement[] = (
     { section: "Trade", width: 6 },
     { section: "Stones", width: 3 },
     { section: "Medallions", width: 6 },
+    { section: "Souls", width: 5 },
   ] satisfies Pick<Placement, "section" | "width">[]
 ).map((p) => ({ column: 1, shown: true, ...p }));
 

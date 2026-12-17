@@ -18,6 +18,7 @@ export const TITLES: Record<Section, string> = {
   Songs: "Songs",
   Stones: "Spiritual Stones",
   Medallions: "Medallions",
+  Souls: "Souls",
   Dungeons: "Dungeons",
 };
 
@@ -136,6 +137,18 @@ export const inSection = (cells: Cell[], section: Section) =>
   cells.flatMap((cell, at) =>
     cell.section === section && !cell.hidden ? [{ cell, at }] : [],
   );
+
+/** Whether the seed has none of `section`: it has cells and every one is
+ * hidden, as the boss souls are in a seed that doesn't shuffle them. */
+export const unused = (cells: Cell[], section: Section) => {
+  let any = false;
+  for (const cell of cells) {
+    if (cell.section !== section) continue;
+    if (!cell.hidden) return false;
+    any = true;
+  }
+  return any;
+};
 
 /** How many cells {@link inSection} lists for `section`, counted without
  * building the list. For a selector that runs on every write. */
