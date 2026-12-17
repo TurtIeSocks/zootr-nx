@@ -4,7 +4,7 @@ room = 1
 [[part]]
 key = "b"
 at = "70.19531,114.875,62.23698"
-why = "derived: a walk of 146098 faces"
+why = "derived: a walk of 153202 faces"
 
 [[part]]
 key = "c"
@@ -14,7 +14,7 @@ why = "derived: a walk of 8045 faces"
 [[part]]
 key = "d"
 at = "-36.333332,104.9349,102.34635"
-why = "derived: a walk of 6690 faces"
+why = "derived: a walk of 6702 faces"
 
 [[part]]
 key = "e"
@@ -138,77 +138,88 @@ why = "derived: a walk of 217 faces"
 
 [[part]]
 key = "ac"
+at = "-54.172306,108.083855,102.8417"
+why = "derived: a walk of 216 faces"
+
+[[part]]
+key = "ad"
 at = "6.3359375,139.27734,-46.09375"
 why = "derived: a walk of 210 faces"
 
 [[part]]
-key = "ad"
+key = "ae"
 at = "-46.296875,128.28386,139.67448"
 why = "derived: a walk of 209 faces"
 
 [[part]]
-key = "ae"
+key = "af"
 at = "15.2630205,103.78125,46.242188"
 why = "derived: a walk of 203 faces"
 
 [[part]]
-key = "af"
+key = "ag"
 at = "2.465625,109.029686,43.3625"
 why = "derived: a walk of 58 faces"
 
 [[part]]
-key = "ag"
+key = "ah"
 at = "8.926562,84.61875,44.17344"
 why = "derived: a walk of 36 faces"
 
 [[part]]
-key = "ah"
+key = "ai"
 at = "36.20703,95.666016,44.5625"
 why = "derived: a walk of 28 faces"
 
 [[part]]
-key = "ai"
+key = "aj"
 at = "-21.378906,102.12109,67.01627"
 why = "derived: a walk of 19 faces"
 
 [[part]]
-key = "aj"
+key = "ak"
+at = "-40.39923,105.330315,100.03326"
+why = "derived: behind locked door 8680106521238926893, 12974300284007998237"
+region = "inside-impas-house"
+
+[[part]]
+key = "al"
 at = "-30.810547,102.9056,62.448566"
 why = "derived: behind locked door 12646186957229111596"
 region = "inside-skulltula-house"
 
 [[part]]
-key = "ak"
+key = "am"
 at = "-6.424479,104.61719,44.039063"
 why = "derived: behind locked door 4244372614631232654"
 region = "inside-windmill"
 
 [[part]]
-key = "al"
+key = "an"
 at = "-53.28711,97.85287,33.5612"
 why = "derived: behind locked door 9904901989585502933"
 region = "inside-boss-house"
 
 [[part]]
-key = "am"
+key = "ao"
 at = "-73.26432,98.35026,62.78776"
 why = "derived: behind locked door 16968247465955193211"
 region = "inside-kakariko-shooting-gallery"
 
 [[part]]
-key = "an"
+key = "ap"
 at = "-32.329426,107.29623,5.9303384"
 why = "derived: behind locked door 9304190870085698195, 16554324003690435174"
 region = "inside-kakariko-potion-shop"
 
 [[part]]
-key = "ao"
+key = "aq"
 at = "-22.670248,103.555016,29.276367"
 why = "derived: behind locked door 7339549410994177427"
 region = "inside-grannys-potion-shop"
 
 [[part]]
-key = "ap"
+key = "ar"
 at = "-68.59115,104.17969,8.400391"
 why = "derived: behind locked door 15388618263993701147"
 region = "inside-kakariko-bazaar"
@@ -256,11 +267,6 @@ name = "Kakariko Village Adult Kakariko Grave Yard Side"
 part = "b"
 
 [[arrival]]
-hash = 0x67c7ee0e
-name = "Kakariko Village Adult Return From Dream World"
-part = "b"
-
-[[arrival]]
 hash = 0x87173ce5
 name = "Kakariko Village Adult Kakariko Village Entrance"
 part = "b"
@@ -268,34 +274,39 @@ part = "b"
 [[exit]]
 hash = 0xffc4119f
 name = "Bottom Of The Well Well Kakariko Side"
-part = "ag"
+part = "ah"
 
 [[arrival]]
 hash = 0x24a5f12c
 name = "Kakariko Village Adult Kakariko Well Side"
-part = "ag"
+part = "ah"
 
 [[arrival]]
 hash = 0x4d05724f
 name = "Kakariko Village Adult Entrance Pos"
-part = "ag"
+part = "ah"
 
 [[exit]]
 hash = 0x49ef4526
 name = "Graveyard Adult Grave Yard Kakariko Windmill Side"
-part = "ah"
+part = "ai"
 
 [[arrival]]
 hash = 0x4d05724f
 name = "Kakariko Village Adult Entrance Pos"
-part = "ah"
+part = "ai"
 
 [[arrival]]
 hash = 0xd8833fab
 name = "Kakariko Village Adult Kakariko Windmill Grave Yard Side"
-part = "ah"
+part = "ai"
+
+[[arrival]]
+hash = 0x67c7ee0e
+name = "Kakariko Village Adult Return From Dream World"
+part = "ak"
 
 [[arrival]]
 hash = 0x92d44b00
 name = "Kakariko Village Adult Hit Target Start Pos"
-part = "am"
+part = "ao"

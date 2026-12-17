@@ -160,4 +160,4 @@ part = "o"
 hash = 13389209437182306002
 needs = "always"
 why = "in reach from its room"
-part = "ab"
+part = "ac"

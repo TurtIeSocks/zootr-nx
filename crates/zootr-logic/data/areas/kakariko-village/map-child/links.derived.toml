@@ -21,52 +21,38 @@ why = "gap 1.5 to 3.0 m, falling up to 3.2 m: within a running jump off the edge
 guess = true
 
 [[link]]
-to = "w"
+to = "x"
 needs = "always"
 via = "drop"
 why = "drop 1.8 to 2.6 m"
 
 [[link]]
-to = "w"
+to = "x"
 needs = "jump"
 via = "jump"
 why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "w"
+to = "x"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "x"
+to = "y"
 needs = "always"
 via = "drop"
 why = "drop 2.6 to 3.2 m; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "x"
+to = "y"
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
 guess = true
-
-[[link]]
-from = "b"
-to = "j"
-needs = "always"
-via = "climb"
-why = "climb 8317653659948598468"
-
-[[link]]
-from = "b"
-to = "j"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
 
 [[link]]
 from = "b"
@@ -78,7 +64,7 @@ guess = true
 
 [[link]]
 from = "b"
-to = "aa"
+to = "ab"
 needs = "song-of-storms and door-windmill"
 via = "climb"
 why = "confirmed: once the Song of Storms in the windmill drains the well, Link climbs down its ladder (Land Kakariko Ladder A 07 at -25.0, 100.1, 44.2) to the dry floor and the crawl to the dungeon's door"
@@ -86,56 +72,63 @@ guess = true
 
 [[link]]
 from = "b"
-to = "ad"
+to = "ae"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
 from = "b"
-to = "af"
+to = "ag"
+needs = "door-impas-house"
+via = "door"
+why = "door 1267348482165088569, 4694277890769290727"
+
+[[link]]
+from = "b"
+to = "ah"
 needs = "never"
 via = "door"
 why = "door 10510631310269180717"
 
 [[link]]
 from = "b"
-to = "ag"
+to = "ai"
 needs = "door-skulltula-house"
 via = "door"
 why = "door 15600124998750444789"
 
 [[link]]
 from = "b"
-to = "ah"
+to = "aj"
 needs = "door-windmill"
 via = "door"
 why = "door 3511672705705312320"
 
 [[link]]
 from = "b"
-to = "ai"
+to = "ak"
 needs = "door-boss-house"
 via = "door"
 why = "door 4876542645989162643"
 
 [[link]]
 from = "b"
-to = "aj"
+to = "al"
 needs = "never"
 via = "door"
 why = "door 9389460458534039023"
 
 [[link]]
 from = "b"
-to = "ak"
+to = "am"
 needs = "never"
 via = "door"
 why = "door 17873035802777356499"
 
 [[link]]
 from = "b"
-to = "al"
+to = "an"
 needs = "door-kakariko-potion-shop"
 via = "door"
 why = "door 16589676505038764208"
@@ -155,6 +148,13 @@ via = "hover"
 why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
+from = "d"
+to = "w"
+needs = "always"
+via = "climb"
+why = "climb 12329425253008045735"
+
+[[link]]
 from = "f"
 to = "c"
 needs = "jump"
@@ -164,7 +164,7 @@ guess = true
 
 [[link]]
 from = "f"
-to = "y"
+to = "z"
 needs = "jump"
 via = "jump"
 why = "gap 3.0 to 3.5 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
@@ -194,21 +194,21 @@ why = "gap 0.7 to 4.5 m, falling up to 5.0 m: within a running jump off the edge
 
 [[link]]
 from = "j"
-to = "b"
+to = "ag"
 needs = "always"
 via = "drop"
 why = "drop 3.0 to 3.3 m"
 
 [[link]]
 from = "j"
-to = "b"
+to = "ag"
 needs = "always"
 via = "climb"
 why = "climb 8317653659948598468"
 
 [[link]]
 from = "j"
-to = "b"
+to = "ag"
 needs = "jump"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m)"
@@ -286,6 +286,41 @@ why = "confirmed: from Impa's roof Link walks off its north edge and drops into 
 
 [[link]]
 from = "w"
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 3.2 to 4.1 m"
+
+[[link]]
+from = "w"
+to = "b"
+needs = "jump"
+via = "jump"
+why = "gap 0.7 m, falling up to 3.3 m: within a running jump off the edge (4.0 m for that fall)"
+
+[[link]]
+from = "w"
+to = "d"
+needs = "always"
+via = "drop"
+why = "drop 3.1 to 3.3 m"
+
+[[link]]
+from = "w"
+to = "d"
+needs = "always"
+via = "climb"
+why = "climb 12329425253008045735"
+
+[[link]]
+from = "w"
+to = "d"
+needs = "jump"
+via = "jump"
+why = "gap 0.8 m, falling up to 3.3 m: within a running jump off the edge (4.0 m for that fall)"
+
+[[link]]
+from = "x"
 to = 3
 needs = "jump"
 via = "jump"
@@ -293,7 +328,7 @@ why = "gap 2.2 to 2.8 m, falling up to 0.6 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "w"
+from = "x"
 to = 3
 needs = "hover-boots"
 via = "hover"
@@ -301,21 +336,45 @@ why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' floa
 guess = true
 
 [[link]]
-from = "y"
+from = "z"
 to = "c"
 needs = "always"
 via = "drop"
 why = "drop 3.4 m"
 
 [[link]]
-from = "y"
+from = "z"
 to = "c"
 needs = "jump"
 via = "jump"
 why = "gap 3.8 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
-from = "z"
+from = "aa"
+to = "ab"
+needs = "child"
+via = "crawl"
+why = "crawl 17164360422410109540; Air Wall Crawl Hole 1871531774158015678: child; Air Wall Crawl Hole 14243377413309599618: child"
+guess = true
+
+[[link]]
+from = "aa"
+to = "ad"
+needs = "child"
+via = "walk"
+why = "walk, 4 edges; Air Wall Crawl Hole 1871531774158015678: child"
+guess = true
+
+[[link]]
+from = "aa"
+to = "ad"
+needs = "child"
+via = "jump"
+why = "level gap 1.2 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
+guess = true
+
+[[link]]
+from = "ab"
 to = "aa"
 needs = "child"
 via = "crawl"
@@ -323,131 +382,128 @@ why = "crawl 17164360422410109540; Air Wall Crawl Hole 1871531774158015678: chil
 guess = true
 
 [[link]]
-from = "z"
-to = "ac"
-needs = "child"
-via = "walk"
-why = "walk, 4 edges; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "z"
-to = "ac"
-needs = "child"
-via = "jump"
-why = "level gap 1.2 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "aa"
-to = "z"
-needs = "child"
-via = "crawl"
-why = "crawl 17164360422410109540; Air Wall Crawl Hole 1871531774158015678: child; Air Wall Crawl Hole 14243377413309599618: child"
-guess = true
-
-[[link]]
-from = "ab"
-to = "ah"
+from = "ac"
+to = "aj"
 needs = "always"
 via = "drop"
 why = "drop 4.0 to 4.2 m"
 
 [[link]]
-from = "ab"
-to = "ah"
+from = "ac"
+to = "aj"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.8 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
 
 [[link]]
-from = "ac"
-to = "z"
+from = "ad"
+to = "aa"
 needs = "child"
 via = "walk"
 why = "walk, 4 edges; Air Wall Crawl Hole 1871531774158015678: child"
 guess = true
 
 [[link]]
-from = "ac"
-to = "z"
+from = "ad"
+to = "aa"
 needs = "child"
 via = "jump"
 why = "gap 1.2 to 2.0 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
 guess = true
 
 [[link]]
-from = "ad"
+from = "ae"
 to = "b"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
-from = "ad"
+from = "ae"
 to = "o"
 needs = "smash"
 via = "fall"
 why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
-from = "ae"
+from = "af"
 to = "b"
 needs = "always"
 via = "drop"
 why = "drop 0.6 m"
 
 [[link]]
-from = "af"
-to = "b"
-needs = "always"
-via = "door"
-why = "door 10510631310269180717"
-
-[[link]]
 from = "ag"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 15600124998750444789"
+why = "door 1267348482165088569, 4694277890769290727"
+
+[[link]]
+from = "ag"
+to = "j"
+needs = "always"
+via = "climb"
+why = "climb 8317653659948598468"
+
+[[link]]
+from = "ag"
+to = "j"
+needs = "jump"
+via = "jump"
+why = "level gap 2.3 m: within a running jump (2.7 m)"
 
 [[link]]
 from = "ah"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 3511672705705312320"
+why = "door 10510631310269180717"
 
 [[link]]
 from = "ai"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 4876542645989162643"
+why = "door 15600124998750444789"
 
 [[link]]
 from = "aj"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 9389460458534039023"
+why = "door 3511672705705312320"
 
 [[link]]
 from = "ak"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 17873035802777356499"
+why = "door 4876542645989162643"
 
 [[link]]
 from = "al"
 to = "b"
 needs = "always"
 via = "door"
+why = "door 9389460458534039023"
+
+[[link]]
+from = "am"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 17873035802777356499"
+
+[[link]]
+from = "an"
+to = "b"
+needs = "always"
+via = "door"
 why = "door 16589676505038764208"
 
 [[link]]
-from = "al"
+from = "an"
 to = "b"
 needs = "always"
 via = "step"

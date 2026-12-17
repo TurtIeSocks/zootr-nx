@@ -12,7 +12,7 @@ use super::doors::{Door, HALF_WIDTH, TALL, Walls, spare};
 use super::label::Labels;
 use super::reach::REACH_MAX;
 use super::{HOLDER_NEAR, Parts};
-use crate::door_keys::doors as lockable;
+use crate::door_keys::{doors as lockable, front_door};
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::shape::{self, Solid};
 use crate::rules::rooms::{self, Point};
@@ -31,9 +31,10 @@ const OFF_WALL: f32 = 0.4;
 
 /// Each lockable building's door among `placed`, posed as a doorway: its
 /// middle, facing the way its model does. The game places these doors by
-/// their hinge.
+/// their hinge. Impa's front doorway stands open in the game's own map, and
+/// has the door a seed hangs there.
 pub(crate) fn doors(placed: &[Placement]) -> Vec<Placement> {
-    (placed.iter())
+    (placed.iter().chain(&front_door(placed)))
         .filter(|p| p.hash.is_some_and(|h| lockable::need(h).is_some()))
         .map(|p| {
             let turn = shape::rotation(p.pose.rotate);
@@ -83,8 +84,7 @@ pub(super) fn linked<'a>(graph: Graph<'a>, doors: &[Placement]) -> Graph<'a> {
 /// through no walled doorway, where that floor isn't the other side's too.
 /// Of the two, the inside is the smaller. A fall joins nothing: a building's
 /// floor and the street can both drop to the ground under the map. A door
-/// beside another way in (Impa's house stands open at the front) parts
-/// nothing, and is walled no more.
+/// beside another way in parts nothing, and is walled no more.
 pub(super) fn wall_and_cut(
     graph: &mut Graph,
     labels: &mut Labels,

@@ -1,6 +1,8 @@
 //! The overworld's lockable buildings (locked overworld doors spec): each
 //! one's key, its doors by placement, and the rule word that asks for it.
 
+use super::front::ADDED;
+
 /// What a door the game keeps shut asks.
 pub const NEVER: &str = "never";
 
@@ -169,6 +171,12 @@ pub const BUILDINGS: [Building; 23] = [
             4694277890769290727,
             8680106521238926893,
             3086577218529109228,
+            ADDED[0],
+            ADDED[1],
+            ADDED[2],
+            ADDED[3],
+            ADDED[4],
+            ADDED[5],
         ],
         shut: &[],
     },

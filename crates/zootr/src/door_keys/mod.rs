@@ -6,6 +6,8 @@
 //! grant sets, says Link holds it, and the doors' level logic reads that.
 
 use anyhow::{Result, ensure};
+pub use files::FILES;
+pub use front::door as front_door;
 use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture};
 
 use crate::colors::paint::{self, Color};
@@ -21,6 +23,8 @@ use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub mod doors;
+mod files;
+mod front;
 pub mod lines;
 mod locks;
 mod logic;
@@ -243,6 +247,7 @@ pub fn write_doors(
 ) -> Result<()> {
     if locked(new_game) {
         locks::write(romfs, builder, tables, tags)?;
+        front::clear(builder)?;
     }
     Ok(())
 }

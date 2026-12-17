@@ -8,6 +8,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs};
 
 use super::doors::{Building, building_of};
+use super::front::{self, ADDED};
 use super::lines;
 use super::logic::{POTION_BACK_GRAPH, own_graph};
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
@@ -27,7 +28,7 @@ pub(super) const POTION_BACK: u64 = 16589676505038764208;
 /// The doors given a graph of their own: those the game wired nothing to,
 /// and the adult's at Talon's, whose graph asks questions only the child's
 /// map answers. Unanswered they let him in, but not beside a key's.
-pub(super) const OWN: [u64; 10] = [
+pub(super) const OWN: [u64; 16] = [
     1882832869998369268,
     4694277890769290727,
     3086577218529109228,
@@ -38,6 +39,12 @@ pub(super) const OWN: [u64; 10] = [
     7661594740425128573,
     15284459180299991776,
     16529011223855641236,
+    ADDED[0],
+    ADDED[1],
+    ADDED[2],
+    ADDED[3],
+    ADDED[4],
+    ADDED[5],
 ];
 
 /// The end of the name of a map's half that holds its groups, and of the
@@ -140,6 +147,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
         changed |= leave(root)?;
     }
     if rel.contains(STATIC) {
+        front::hang(root)?;
         let other = rel.replace(STATIC, MOVING);
         if romfs.root().join(&other).is_file() {
             let doc = checks::load_banc(romfs, &other)?;
@@ -231,7 +239,7 @@ fn outside(romfs: &Romfs, kind: &str) -> Result<f32> {
 }
 
 /// Placement `from`'s link to `to`.
-fn link(from: u64, to: u64) -> Byml {
+pub(super) fn link(from: u64, to: u64) -> Byml {
     let kind = || Byml::String("Reference".into());
     Byml::Map(BymlMap::from_iter([
         ("Dst".into(), Byml::U64(to)),
@@ -272,7 +280,7 @@ fn leave(root: &mut Byml) -> Result<bool> {
 }
 
 /// `root`'s list `key`, made if it has none.
-fn list<'a>(root: &'a mut Byml, key: &str) -> Result<&'a mut Vec<Byml>> {
+pub(super) fn list<'a>(root: &'a mut Byml, key: &str) -> Result<&'a mut Vec<Byml>> {
     let list = (root.as_mut_map()?.entry(key.into())).or_insert_with(|| Byml::Array(Vec::new()));
     Ok(list.as_mut_array()?)
 }

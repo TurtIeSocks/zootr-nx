@@ -95,7 +95,7 @@ pub(crate) fn any(terms: impl Iterator<Item = Vec<Op>>) -> Vec<Op> {
 
 /// The placement of step `k` copied from placement `of`. Step 0 is the
 /// placement itself.
-pub(crate) fn copy_hash(of: u64, k: usize) -> u64 {
+pub(crate) const fn copy_hash(of: u64, k: usize) -> u64 {
     match k {
         0 => of,
         // splitmix64, so a copy landing on another placement's hash is

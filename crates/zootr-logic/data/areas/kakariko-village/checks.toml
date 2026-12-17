@@ -279,8 +279,8 @@ name = "Kak Near Odd Medicine Building Burned Pot 1"
 hash = 13635177047804265751
 name = "Kak Near Odd Medicine Building Burned Pot 2"
 
-# Pots in front of Impa's house, four on the raised stones and one
-# beside the fence: OoTR has three
+# Impa's house's pots, one outside beside the fence and four up in her
+# loft, over the porch: OoTR has three
 [[check]]
 hash = 17991454493447452409
 name = "Kak Near Impas House Child Pot 1" # guess: OoTR has three, the remake five
