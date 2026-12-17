@@ -4069,6 +4069,12 @@
           "when": {
             "setting": "running-race=off"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "frog-songs"
+          }
         }
       ],
       "count": 1,

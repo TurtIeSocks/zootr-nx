@@ -167,6 +167,13 @@
   },
   {
     "default": false,
+    "description": "Each of the five songs played to the frogs earns a check: Zelda's Lullaby, Saria's Song, Epona's Song, the Sun's Song and the Song of Time. The Song of Storms' heart piece and the six-song game's come with NPC gifts. Off, each song pays its rupees as in the game",
+    "id": "frog-songs",
+    "kind": "toggle",
+    "label": "Frog Songs"
+  },
+  {
+    "default": false,
     "description": "With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100",
     "id": "hundred-token-reward",
     "kind": "toggle",
