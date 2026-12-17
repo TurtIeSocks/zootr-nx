@@ -56,11 +56,13 @@ const USUAL: Doorway = Doorway {
 const DOORWAYS: [Doorway; 8] = [
     // Gohma's, which has no door to open. Her shutter falls once Link has
     // met her, from whichever hallway, and it has to: she wakes when she
-    // sees him. So the way in starts short of it, and he may run in.
+    // sees him. So the way in starts short of it, and he may run in. She
+    // fights close by, so the way out keeps near the shutter: up to 5.6 m
+    // in, a Link dodging her walked onto it.
     Doorway {
         at: [-1.0, 47.0, 67.6],
         way: [1.0, 0.0],
-        zones: [[-3.4, 1.9], [3.4, 5.6]],
+        zones: [[-3.4, 1.2], [2.7, 3.9]],
         lands: [-5.4, 6.8],
         ..USUAL
     },
