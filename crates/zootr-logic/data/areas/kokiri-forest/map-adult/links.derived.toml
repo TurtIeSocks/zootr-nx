@@ -38,6 +38,18 @@ via = "jump"
 why = "gap 0.7 to 2.0 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
+to = "u"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16757992849254467386 from 9.6 to 11.3 m, within its reach (11.4 m)"
+
+[[link]]
+to = "u"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16757992849254467386 from 13.2 to 21.4 m, within its reach (21.4 m)"
+
+[[link]]
 from = "c"
 to = "d"
 needs = "always"
@@ -304,6 +316,20 @@ to = "c"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 3.8 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
+
+[[link]]
+from = "k"
+to = "u"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16757992849254467386 from 8.0 to 11.4 m, within its reach (11.4 m)"
+
+[[link]]
+from = "k"
+to = "u"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16757992849254467386 from 12.0 to 21.3 m, within its reach (21.4 m)"
 
 [[link]]
 from = "q"

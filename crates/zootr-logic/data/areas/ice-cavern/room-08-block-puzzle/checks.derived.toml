@@ -8,9 +8,8 @@ guess = true
 
 [[check]]
 hash = 4128092231168513176
-needs = "always"
-why = "0.3 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
-guess = true
+needs = "longshot"
+why = "0.3 m from its room's floor, within a small chest's reach (1.25 m); by longshot: longshot"
 
 [[check]]
 hash = 7839431695834170798

@@ -157,7 +157,7 @@ from = "b"
 to = "f"
 needs = "(hookshot) and (scarecrows-song)"
 via = "hookshot"
-why = "hookshot to target 15425945561112497174 from 6.8 to 11.2 m, within its reach (11.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song; on terrain floor no live run has walked"
+why = "hookshot to target 15425945561112497174 from 6.8 to 11.2 m, within its reach (11.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song"
 guess = true
 
 [[link]]
@@ -165,7 +165,7 @@ from = "b"
 to = "f"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
-why = "longshot to target 15425945561112497174 from 11.5 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song; on terrain floor no live run has walked"
+why = "longshot to target 15425945561112497174 from 11.5 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song"
 guess = true
 
 [[link]]
@@ -407,13 +407,6 @@ guess = true
 [[link]]
 from = "g"
 to = "b"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 3979833549528558512 from 10.5 to 10.9 m, within its reach (11.4 m)"
-
-[[link]]
-from = "g"
-to = "b"
 needs = "longshot"
 via = "longshot"
 why = "longshot to target 3979833549528558512 from 11.8 m, within its reach (21.4 m)"
@@ -423,7 +416,8 @@ from = "g"
 to = "c"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 9018269636571544593 from 13.5 to 19.9 m, within its reach (21.4 m)"
+why = "longshot to target 9018269636571544593 from 13.5 to 19.9 m, within its reach (21.4 m); on terrain floor no live run has walked"
+guess = true
 
 [[link]]
 from = "h"
@@ -625,6 +619,20 @@ to = "d"
 needs = "break-rock"
 via = "jump"
 why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 163222268581924143; Lift Rock A 01 163222268581924143: break-rock"
+
+[[link]]
+from = "w"
+to = "d"
+needs = "(hookshot) and (break-rock)"
+via = "hookshot"
+why = "hookshot to target 1158729434763801603 from 10.7 to 11.2 m, within its reach (11.4 m); Lift Rock A 01 163222268581924143: break-rock; Lift Rock A 01 3943721227043271732: break-rock; Lift Rock A 01 10520267131921302353: break-rock"
+
+[[link]]
+from = "w"
+to = "d"
+needs = "(longshot) and (break-rock)"
+via = "longshot"
+why = "longshot to target 1158729434763801603 from 11.6 m, within its reach (21.4 m); Lift Rock A 01 163222268581924143: break-rock; Lift Rock A 01 3943721227043271732: break-rock; Lift Rock A 01 10520267131921302353: break-rock"
 
 [[link]]
 from = "x"

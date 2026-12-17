@@ -62,7 +62,7 @@ from = "b"
 to = 7
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 3285676156671258978, 7403095596802967835 from 17.9 to 21.3 m, within its reach (21.4 m)"
+why = "longshot to target 3285676156671258978, 7403095596802967835, 14318819769613677364 from 14.0 to 21.3 m, within its reach (21.4 m)"
 
 [[link]]
 from = "b"
@@ -70,6 +70,13 @@ to = 18
 needs = "always"
 via = "jump"
 why = "level gap 2.3 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 1326672788871137700, Switch Shutter A 06 7399089995198592265, Spirit Temple Switch Shutter A 01 8083289725046989008"
+
+[[link]]
+from = "b"
+to = 18
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 876108895472176682 from 17.1 to 17.7 m, within its reach (21.4 m)"
 
 [[link]]
 from = "b"

@@ -15,17 +15,15 @@ guess = true
 
 [[link]]
 to = "c"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 7261889099542506008, 15852478101904705475 from 0.5 to 5.9 m, within its reach (11.4 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "c"
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 13785392151857853269 from 18.6 to 21.0 m, within its reach (21.4 m); on terrain floor no live run has walked"
-guess = true
+why = "longshot to target 13785392151857853269 from 18.6 to 21.0 m, within its reach (21.4 m)"
+
+[[link]]
+to = "g"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 1176975953041865014, 14647422914070455120 from 6.9 to 7.9 m, within its reach (11.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
 to = "h"
@@ -63,6 +61,12 @@ to = "o"
 needs = "silver-gauntlets"
 via = "jump"
 why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 7587980043199731531; Lift Rock B 01 7587980043199731531: silver-gauntlets"
+
+[[link]]
+to = "o"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 1176975953041865014 from 4.4 m, within its reach (11.4 m); Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets"
 
 [[link]]
 to = "q"
@@ -112,6 +116,18 @@ to = "x"
 needs = "hammer"
 via = "walk"
 why = "walk, 5 edges; Broken Rock A 02 3559172832032073716: hammer"
+
+[[link]]
+to = "z"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 3870071239709713434 from 1.2 m, within its reach (11.4 m)"
+
+[[link]]
+to = "z"
+needs = "(longshot) and (silver-gauntlets)"
+via = "longshot"
+why = "longshot to target 3870071239709713434 from 11.6 m, within its reach (21.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
 to = "ab"
@@ -270,6 +286,12 @@ via = "walk"
 why = "walk, 16 edges; Broken Rock A 01 568594831719413463: smash; Broken Rock A 02 2214331431043654664: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
+to = "bq"
+needs = "(longshot) and (silver-gauntlets)"
+via = "longshot"
+why = "longshot to target 4402942101476009858 from 12.3 m, within its reach (21.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
+
+[[link]]
 from = "b"
 to = 1
 needs = "always"
@@ -317,7 +339,7 @@ from = "c"
 to = 1
 needs = "longshot"
 via = "longshot"
-why = "longshot to target 11469250601875506713 from 12.6 to 13.1 m, within its reach (21.4 m)"
+why = "longshot to target 7261889099542506008, 11469250601875506713 from 12.1 to 15.9 m, within its reach (21.4 m)"
 
 [[link]]
 from = "c"
@@ -386,6 +408,20 @@ why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "g"
+to = "o"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 4402942101476009858 from 3.5 to 9.4 m, within its reach (11.4 m); Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock A 03 12582170880756375404: break-rock"
+
+[[link]]
+from = "g"
+to = "z"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 3870071239709713434 from 7.7 to 8.1 m, within its reach (11.4 m); Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
+
+[[link]]
+from = "g"
 to = "ad"
 needs = "smash"
 via = "walk"
@@ -407,10 +443,24 @@ why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam th
 
 [[link]]
 from = "g"
+to = "an"
+needs = "(hookshot) and (break-rock)"
+via = "hookshot"
+why = "hookshot to target 14647422914070455120 from 1.7 to 2.4 m, within its reach (11.4 m); Lift Rock A 03 12582170880756375404: break-rock"
+
+[[link]]
+from = "g"
 to = "bq"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 37 edges; Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets; Broken Rock A 01 13404489088146365032: smash"
+
+[[link]]
+from = "g"
+to = "bq"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 3870071239709713434 from 4.6 to 6.3 m, within its reach (11.4 m); Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock A 03 12582170880756375404: break-rock; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
 from = "h"
@@ -460,14 +510,6 @@ to = "bq"
 needs = "(silver-gauntlets) or (hammer) or (smash)"
 via = "walk"
 why = "walk, 36 edges; Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 01 15677699532769498187: smash"
-
-[[link]]
-from = "l"
-to = "c"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 15852478101904705475 from 16.2 to 20.7 m, within its reach (21.4 m); on terrain floor no live run has walked"
-guess = true
 
 [[link]]
 from = "m"
@@ -567,6 +609,20 @@ to = "m"
 needs = "hammer"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 12350172607562201215; Broken Rock A 02 12350172607562201215: hammer"
+
+[[link]]
+from = "p"
+to = "o"
+needs = "(longshot) and (silver-gauntlets) and (hammer) and (smash)"
+via = "longshot"
+why = "longshot to target 4402942101476009858 from 11.5 m, within its reach (21.4 m); Lift Rock B 01 1270547072074120036: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Broken Rock A 02 3559172832032073716: hammer; Broken Rock A 02 6958775698257163131: hammer; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 13961964070919136206: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash"
+
+[[link]]
+from = "p"
+to = "z"
+needs = "(longshot) and (silver-gauntlets) and (hammer) and (smash)"
+via = "longshot"
+why = "longshot to target 3870071239709713434 from 11.7 m, within its reach (21.4 m); Lift Rock B 01 11319019839937808: silver-gauntlets; Lift Rock B 01 2644481534053964786: silver-gauntlets; Broken Rock A 02 2748115100431371354: hammer; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 12319196803136020804: silver-gauntlets; Broken Rock A 01 15677699532769498187: smash; Lift Rock B 01 18014792176135301990: silver-gauntlets"
 
 [[link]]
 from = "p"
@@ -745,6 +801,13 @@ why = "walk, 14 edges; Broken Rock A 02 14465858715163701812: hammer"
 
 [[link]]
 from = "z"
+to = "g"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 1176975953041865014 from 7.9 m, within its reach (11.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
+
+[[link]]
+from = "z"
 to = "ac"
 needs = "silver-gauntlets"
 via = "walk"
@@ -763,6 +826,20 @@ to = "bq"
 needs = "silver-gauntlets"
 via = "walk"
 why = "walk, 19 edges; Lift Rock B 01 2644481534053964786: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7786742868332468713: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
+
+[[link]]
+from = "z"
+to = "bq"
+needs = "(hookshot) and (silver-gauntlets)"
+via = "hookshot"
+why = "hookshot to target 14647422914070455120 from 5.7 to 5.8 m, within its reach (11.4 m); Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
+
+[[link]]
+from = "z"
+to = "bq"
+needs = "(longshot) and (silver-gauntlets)"
+via = "longshot"
+why = "longshot to target 4402942101476009858 from 12.2 m, within its reach (21.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"
 
 [[link]]
 from = "aa"
@@ -934,6 +1011,13 @@ via = "jump"
 why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 03 12582170880756375404; Lift Rock A 03 12582170880756375404: break-rock"
 
 [[link]]
+from = "an"
+to = "g"
+needs = "(hookshot) and (break-rock)"
+via = "hookshot"
+why = "hookshot to target 14647422914070455120 from 1.8 m, within its reach (11.4 m); Lift Rock A 03 12582170880756375404: break-rock"
+
+[[link]]
 from = "ao"
 to = 1
 needs = "goron-bracelet"
@@ -1037,7 +1121,7 @@ from = "av"
 to = "be"
 needs = "smash"
 via = "walk"
-why = "walk, 16 edges; Wall Crack 13982487283639748188: smash; Wall Crack 8707685800385094154 on the way across the room: smash"
+why = "walk, 16 edges; Wall Crack 13982487283639748188: smash"
 
 [[link]]
 from = "av"

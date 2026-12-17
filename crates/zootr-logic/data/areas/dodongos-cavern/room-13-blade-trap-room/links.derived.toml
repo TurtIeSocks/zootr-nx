@@ -60,6 +60,22 @@ why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge
 
 [[link]]
 from = "b"
+to = 13
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 11582649900854566065 from 9.8 to 10.1 m, within its reach (11.4 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 13
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 11582649900854566065 from 12.9 to 20.2 m, within its reach (21.4 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
 to = 14
 needs = "jump"
 via = "jump"

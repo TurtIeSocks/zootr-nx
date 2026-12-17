@@ -9,12 +9,12 @@ guess = true
 [[check]]
 hash = 4054698303206481466
 needs = "hookshot"
-why = "in reach from its room; 7.9 m from its room's floor, 3.2 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
 
 [[check]]
 hash = 4218416340058423109
 needs = "hookshot"
-why = "in reach from its room; 7.9 m from its room's floor, 3.2 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
 
 [[check]]
 hash = 5955622514981452373
