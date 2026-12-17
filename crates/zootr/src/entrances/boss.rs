@@ -93,12 +93,13 @@ const DOORWAYS: [Doorway; 8] = [
         ..USUAL
     },
     // Bongo Bongo's, at the top of a few steps on both sides. His hole's
-    // rim is 7.7 in.
+    // rim is 7.7 in. The hallway's floor ends 4.7 out, and Link walks on
+    // almost a metre as he lands: from 4 out he went over the edge.
     Doorway {
         at: [-138.5, 42.0, 19.1],
         way: [0.0, 1.0],
         zones: [USUAL.zones[0], [4.2, 5.4]],
-        lands: [-4.0, 6.2],
+        lands: [-3.0, 6.2],
         room_floor: Some(40.1),
     },
     // The Iron Knuckle's, with Twinrova's past it.
