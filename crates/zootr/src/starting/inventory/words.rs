@@ -62,6 +62,7 @@ pub const WORDS: &[(&str, &Name)] = &[
     ("zeldas-lullaby", item::MELODY_ZELDA_LULLABY), ("eponas-song", item::MELODY_EPONA_SONG),
     ("sarias-song", item::MELODY_SARIA_SONG), ("suns-song", item::MELODY_SUN_SONG),
     ("song-of-time", item::MELODY_TIME_SONG), ("song-of-storms", item::MELODY_STORM_SONG),
+    ("scarecrows-song", item::MELODY_SCARECROW_SONG),
     ("minuet-of-forest", item::MELODY_FOREST_MINUET), ("bolero-of-fire", item::MELODY_FIRE_BOLERO),
     ("serenade-of-water", item::MELODY_WATER_SERENADE), ("requiem-of-spirit", item::MELODY_SPIRIT_REQUIEM),
     ("nocturne-of-shadow", item::MELODY_SHADOW_NOCTURNE), ("prelude-of-light", item::MELODY_LIGHT_PRELUDE),

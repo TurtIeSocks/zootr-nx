@@ -546,6 +546,36 @@ mod tests {
         assert!(!seen(&[song, bean]));
     }
 
+    /// Bonooru's song takes the child's recording, or a start with the song,
+    /// which marks that half done.
+    #[test]
+    fn bonoorus_check_takes_the_recording_or_the_song_at_the_start() {
+        const BONOORU: u64 = 5561091072153798601;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let seen = |start: &[&str], child_plays: bool| {
+            let new_game = crate::settings::NewGame {
+                start: crate::starting::Start::of(start),
+                ..Default::default()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let ctx = crate::rules::Ctx::new(&new_game);
+            let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let pool = (checks.iter().filter(|c| c.hash != BONOORU)).map(crate::keys::held);
+            let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+            let sources =
+                |s: &super::super::Source| child_plays || s.name != "Recorded the Scarecrow's Song";
+            let at = [world.start()];
+            let play = world.play_in(&at, &|_| true, &sources, &all, &HashMap::new());
+            play.reached.contains(&BONOORU)
+        };
+        assert!(seen(&[], true));
+        assert!(!seen(&[], false));
+        assert!(seen(&["scarecrows-song"], false));
+    }
+
     /// Whether Link gets the check `hash` with jumping shuffled, every
     /// item in hand but each case's `without`.
     fn got_with_jump_shuffled<const N: usize>(

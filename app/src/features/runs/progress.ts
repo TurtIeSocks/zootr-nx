@@ -133,7 +133,7 @@ export function useRunRewards(row: RunRow): number | undefined {
   return read;
 }
 
-/** Songs `row`'s run holds, of twelve, when its save says. */
+/** Songs `row`'s run holds, of thirteen, when its save says. */
 export function useRunSongs(row: RunRow): number | undefined {
   const read = useRead((s) => s[row.run.id]?.progress?.songs);
   useProgressRead(row);

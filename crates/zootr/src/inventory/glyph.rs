@@ -183,6 +183,7 @@ const GLYPHS: &[(&Name, Glyph)] = &[
     (item::MELODY_SUN_SONG, Glyph::Song),
     (item::MELODY_TIME_SONG, Glyph::Song),
     (item::MELODY_STORM_SONG, Glyph::Song),
+    (item::MELODY_SCARECROW_SONG, Glyph::Song),
     (item::MELODY_FOREST_MINUET, Glyph::Song),
     (item::MELODY_FIRE_BOLERO, Glyph::Song),
     (item::MELODY_WATER_SERENADE, Glyph::Song),

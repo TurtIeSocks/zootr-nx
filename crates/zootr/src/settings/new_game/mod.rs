@@ -330,6 +330,13 @@ impl NewGame {
             edits.to_vec(),
         ]
         .concat();
+        let progress = [
+            presets::progress(&picked)?,
+            start.progress(),
+            crate::carpenters::start::progress(&toggles_on(settings)),
+            crate::time_savers::progress(&toggles_on(settings)),
+        ]
+        .concat();
         let skips = Skips {
             intro: on(SKIP_INTRO),
             saria: on(SKIP_SARIA),
@@ -431,12 +438,7 @@ impl NewGame {
                 .filter(|_| super::randomized(settings))
                 .map(|a| a.to_string())
                 .collect(),
-            progress: [
-                presets::progress(&picked)?,
-                crate::carpenters::start::progress(&toggles_on(settings)),
-                crate::time_savers::progress(&toggles_on(settings)),
-            ]
-            .concat(),
+            progress,
             spawn: None,
             fields,
             ints: vec![],

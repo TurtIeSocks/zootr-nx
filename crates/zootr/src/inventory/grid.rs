@@ -175,6 +175,7 @@ pub(super) const GRID: &[Slot] = &[
     slot(Songs, "Requiem of Spirit", &[item::MELODY_SPIRIT_REQUIEM]),
     slot(Songs, "Nocturne of Shadow", &[item::MELODY_SHADOW_NOCTURNE]),
     slot(Songs, "Prelude of Light", &[item::MELODY_LIGHT_PRELUDE]),
+    slot(Songs, "Scarecrow's Song", &[item::MELODY_SCARECROW_SONG]),
     slot(Stones, "Kokiri Emerald", &[item::STONE_FOREST]),
     slot(Stones, "Goron Ruby", &[item::STONE_FIRE]),
     slot(Stones, "Zora Sapphire", &[item::STONE_WATER]),
