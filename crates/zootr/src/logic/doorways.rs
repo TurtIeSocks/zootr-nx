@@ -223,7 +223,7 @@ mod tests {
     use crate::known::item;
     use crate::logic::World;
     use crate::rules::vocab;
-    use crate::settings::{BossEntrances, BossKeys, DungeonKeys, NewGame};
+    use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame};
     use crate::{checks, fill, key_tints};
 
     /// Each boss by the word rules beat him with, in [`DUNGEONS`]' order.
@@ -237,6 +237,10 @@ mod tests {
         "bongo-bongo",
         "twinrova",
     ];
+    /// Each boss behind his own door.
+    const HOME: [usize; 8] = [0, 1, 2, 3, 4, 5, 6, 7];
+    const DODONGO: usize = 1;
+    const BARINADE: usize = 2;
     const FOREST: usize = 3;
     const FIRE: usize = 4;
 
@@ -250,23 +254,25 @@ mod tests {
     }
 
     /// [`keysanity`] with the boss doors shuffled, door `a` leading into
-    /// `b`'s room and `b`'s into `a`'s.
+    /// `b`'s room and `b`'s into `a`'s. The rest stay home: a rolled one can
+    /// shut Link out of a room he has to beat as a child.
     fn swapped(romfs: &Romfs, a: usize, b: usize) -> NewGame {
+        let mut rooms = HOME;
+        rooms.swap(a, b);
+        led(romfs, rooms)
+    }
+
+    /// [`keysanity`] with each boss door leading into the room `rooms` has
+    /// for it.
+    fn led(romfs: &Romfs, rooms: [usize; 8]) -> NewGame {
         let table = Table::read(romfs).unwrap();
         let mut new_game = NewGame {
             boss_entrances: BossEntrances::On,
             ..keysanity()
         };
         let id = |d| table.exit(table.boss(Role::Into(d)).unwrap()).id.clone();
-        // The rest stay home: a rolled one can shut Link out of a room he
-        // has to beat as a child.
-        let room = |d| match d {
-            _ if d == a => b,
-            _ if d == b => a,
-            _ => d,
-        };
-        let pins: Vec<String> = (0..BOSS_WORDS.len())
-            .map(|d| format!("{}={}", id(d), id(room(d))))
+        let pins: Vec<String> = (rooms.iter().enumerate())
+            .map(|(d, &room)| format!("{}={}", id(d), id(room)))
             .collect();
         let mut rng = crate::rng::Rng::new(1);
         new_game.entrances =
@@ -364,5 +370,28 @@ mod tests {
         for key in keys_of(FOREST) {
             assert!(!beats(&world, &new_game, 0, &[&key]), "{key}");
         }
+    }
+
+    /// Return to Start leads from a boss's room to his dungeon's entrance,
+    /// which asks what being inside asks: a child who came through another
+    /// door doesn't cross the Forest Temple.
+    #[test]
+    fn the_warp_out_of_a_boss_s_room_asks_his_dungeon_s_inside() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut rooms = HOME;
+        (rooms[DODONGO], rooms[FOREST], rooms[BARINADE]) = (FOREST, BARINADE, DODONGO);
+        // The warp is on there, and the Door of Time open, for adult Link to
+        // clear the temple's way first.
+        let mut settings = settings::favorite("randomizer").unwrap();
+        settings.insert(settings::BOSS_ENTRANCES.into(), "on".into());
+        let new_game = NewGame {
+            entrances: led(&romfs, rooms).entrances,
+            ..NewGame::from_settings(&settings, &[]).unwrap()
+        };
+        let world = built(&romfs, &new_game);
+        assert!(beats(&world, &new_game, DODONGO, &[]));
+        assert!(!beats(&world, &new_game, BARINADE, &[]));
     }
 }

@@ -50,10 +50,10 @@ impl Build<'_> {
         let bosses: HashMap<&str, &str> = bosses.collect();
         // Each place with its era and its map, read once for every start,
         // in place order: the index is a hash map.
-        let mut mapped: Vec<(usize, Era, &str)> = (self.index.iter())
+        let mut mapped: Vec<(usize, Era, &str, &str)> = (self.index.iter())
             .map(|((place, era), &i)| {
                 let of = maps.get(place).map_or(place.as_str(), String::as_str);
-                (i, *era, bosses.get(of).copied().unwrap_or(of))
+                (i, *era, bosses.get(of).copied().unwrap_or(of), &**place)
             })
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
@@ -79,7 +79,15 @@ impl Build<'_> {
                     });
                 }
                 From::Map(map) => {
-                    for &(i, era, _) in mapped.iter().filter(|(.., of)| *of == map) {
+                    // Once doors move, another dungeon's may have led to a
+                    // boss's room.
+                    let boss = self.ctx.entrances.is_some()
+                        && DUNGEONS.iter().any(|d| d.node == map && d.boss.is_some());
+                    let inside = match boss {
+                        true => self.book.inside(map, self.ctx)?,
+                        false => Need::Always,
+                    };
+                    for &(i, era, _, place) in mapped.iter().filter(|(.., of, _)| *of == map) {
                         // A dungeon's copy for an era its entrance lacks.
                         let Ok(lands) = self.lands(&to, era) else {
                             continue;
@@ -87,7 +95,10 @@ impl Build<'_> {
                         edges.push(Edge {
                             from: Some(i),
                             to: lands,
-                            need: Need::Always,
+                            need: match super::doorways::past(&self.rooms, place) {
+                                true => inside.clone(),
+                                false => Need::Always,
+                            },
                             words: None,
                         });
                     }
