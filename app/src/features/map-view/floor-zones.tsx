@@ -57,12 +57,15 @@ const ZonesDrawn = memo(function ZonesDrawn({
         ? zones.data
             .map((z, i) => ({ ...z, id: String(i), d: ringsPath(z.rings) }))
             .filter((z) => floor === null || z.floor === floor)
+            // Lowest first, so a ledge's zone covers the pool under it.
+            .sort((a, b) => (a.heights[1] ?? 0) - (b.heights[1] ?? 0))
         : [],
     [zones, floor],
   );
 
   return (
-    <g data-floor-zones>
+    // See-through as one, its fills solid: a zone hides the one under it.
+    <g data-floor-zones opacity={0.4}>
       <defs>
         <pattern
           id={hatch}
@@ -130,7 +133,6 @@ function ZonePath({ map, id, d, surface, hatch, r }: ZonePathProps) {
       <path
         d={d}
         fill={color}
-        fillOpacity={0.35}
         fillRule="evenodd"
         stroke={color}
         strokeWidth={r * 0.06}
