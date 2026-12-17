@@ -226,6 +226,10 @@ pub const KING_ZORA_MOVED: &str = "king-zora-moved";
 /// The preset whose Jabu-Jabu takes Link in without a fish.
 pub const JABU_OPEN: &str = "jabu-open";
 
+/// The preset whose Ruto has already met Link in Jabu-Jabu's belly. It
+/// turns [`KING_ZORA_MOVED`] and [`JABU_OPEN`] on.
+pub const RUTO_IN_JABU: &str = "ruto-in-jabu";
+
 /// Jabu-Jabu's mouth, the door into his belly in child Zora's Fountain.
 const JABU_MOUTH: u64 = 4228704915231375030;
 
@@ -239,9 +243,10 @@ fn jabu_arrival() -> Vec<String> {
 /// [`fields`] in the door table, before the door rewrite reads it: with
 /// the Jabu-Jabu open preset, [`jabu_arrival`] goes with the door that
 /// leads into his belly, so a shuffled door there boots it the first time
-/// and his mouth keeps it when it leads home.
+/// and his mouth keeps it when it leads home. With [`RUTO_IN_JABU`] the
+/// quest is past it.
 pub fn doors(presets: &BTreeSet<String>, table: &mut crate::entrances::Table) -> Result<()> {
-    if !presets.contains(JABU_OPEN) {
+    if !presets.contains(JABU_OPEN) || presets.contains(RUTO_IN_JABU) {
         return Ok(());
     }
     let (from, name) = (
@@ -298,7 +303,7 @@ fn deku_tree_clear() -> Vec<String> {
 /// The preset whose mask quest is over, Link holding every mask.
 pub const MASK_QUEST_DONE: &str = "mask-quest-done";
 
-pub const PRESETS: [Preset; 10] = [
+pub const PRESETS: [Preset; 11] = [
     Preset {
         name: OPEN_FOREST,
         label: "Open Forest",
@@ -369,6 +374,30 @@ pub const PRESETS: [Preset; 10] = [
         give: &[],
         progress: &[],
         fields: jabu_arrival,
+    },
+    Preset {
+        name: RUTO_IN_JABU,
+        label: "Ruto in Jabu-Jabu",
+        what: "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
+        place: place::AREA_ACCESS,
+        // What the meeting's scene sets: the spots that start it go, the
+        // hole she falls through opens.
+        edits: || {
+            all(
+                [
+                    flag::HAVE_PLAYED_EVENT_GET_STONE_OF_WATER_MEET_RUTO,
+                    flag::MEET_RUTO_FIRST,
+                    flag::INSIDE_JABU_JABU_BELLY_HOLE_OPEND,
+                    flag::INSIDE_JABU_JABU_BELLY_HOLE_DELETE,
+                    flag::INSIDE_JABU_JABU_BELLY_ROOM02_REMOVE_LIGHT_RIG,
+                ],
+                "true",
+            )
+        },
+        give: &[],
+        // After King Zora Moved's step of the same quest, so this one holds.
+        progress: &[(flow::GET_STONE_OF_WATER, "Step10")],
+        fields: Vec::new,
     },
     Preset {
         name: OPEN_WATERFALL,
@@ -531,9 +560,14 @@ pub fn progress(presets: &[String]) -> Result<Vec<(String, String)>> {
         .collect())
 }
 
-/// Every placement field `presets` set in the seed's maps.
+/// Every placement field `presets` set in the seed's maps. Jabu-Jabu's
+/// first arrival would move the quest back from [`RUTO_IN_JABU`]'s step.
 pub fn fields(presets: &[String]) -> Result<Vec<String>> {
-    Ok(find(presets)?.iter().flat_map(|p| (p.fields)()).collect())
+    let met = presets.iter().any(|p| p == RUTO_IN_JABU);
+    Ok((find(presets)?.iter())
+        .filter(|p| !(met && p.name == JABU_OPEN))
+        .flat_map(|p| (p.fields)())
+        .collect())
 }
 
 /// [`expand`] for an existing save, which can't be handed items, have its
@@ -596,6 +630,7 @@ pub fn apply(gd: &GameData, root: &mut Byml, edits: &[String]) -> Result<Vec<Str
 mod tests {
     use super::*;
     use crate::known::{field, flag, flow};
+    use crate::settings::{NewGame, Settings};
     use ounce_formats::murmur3;
 
     #[test]
@@ -791,6 +826,30 @@ mod tests {
         let place = |n: &str| PRESETS.iter().find(|p| p.name == n).unwrap().place;
         for name in [KING_ZORA_MOVED, JABU_OPEN, "open-waterfall"] {
             assert_eq!(place(name), place::AREA_ACCESS, "{name}");
+        }
+    }
+
+    /// The quest ends at the step after the meeting, with the two presets
+    /// Ruto's turns on beside it, and no door moves it back.
+    #[test]
+    fn ruto_in_jabu_is_the_meeting_over_with_its_way_open() {
+        needs_names!();
+        let settings = Settings::from([(RUTO_IN_JABU.into(), true.into())]);
+        let game = NewGame::from_settings(&settings, &[]).unwrap();
+        for on in [KING_ZORA_MOVED, JABU_OPEN] {
+            assert!(game.on.contains(on), "{on}");
+        }
+        let quest = flow::GET_STONE_OF_WATER.get();
+        let mut steps = game.progress.iter().filter(|(q, _)| q == quest);
+        assert_eq!(steps.next_back().unwrap().1, "Step10");
+        assert!(game.fields.is_empty(), "{:?}", game.fields);
+        for set in [
+            flag::HAVE_PLAYED_EVENT_GET_STONE_OF_WATER_MEET_RUTO,
+            flag::INSIDE_JABU_JABU_BELLY_HOLE_OPEND,
+            flag::JAB_JAB_OPENED_MOUTH,
+            flag::HAVE_PLAYED_EVENT_DM_ZORA_0010,
+        ] {
+            assert!(game.defaults.contains(&format!("{set}=true")), "{set}");
         }
     }
 

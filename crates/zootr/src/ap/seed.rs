@@ -731,12 +731,14 @@ mod tests {
         }
     }
 
+    /// The world reads each option's own value, so none may be on through a
+    /// parent the world offers.
     #[test]
-    fn an_exposed_rule_setting_has_no_parent() {
+    fn an_exposed_rule_setting_has_no_exposed_parent() {
         let defs = schema();
         for id in OPTIONS.iter().filter(|id| settings_read().contains(**id)) {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
-            assert_eq!(def.parent, None, "{id}");
+            assert!(!def.parent.is_some_and(|p| OPTIONS.contains(&p)), "{id}");
         }
     }
 

@@ -9,9 +9,12 @@ use economy::economy_defs;
 
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
-    let presets = PRESETS
-        .iter()
-        .map(|p| toggle(p.name, p.place, p.label, p.what));
+    let presets = PRESETS.iter().map(|p| SettingDef {
+        parent: [presets::KING_ZORA_MOVED, presets::JABU_OPEN]
+            .contains(&p.name)
+            .then_some(presets::RUTO_IN_JABU),
+        ..toggle(p.name, p.place, p.label, p.what)
+    });
     let mut all: Vec<SettingDef> = presets.collect();
     all.extend(logic_defs());
     all.extend(check_defs());
