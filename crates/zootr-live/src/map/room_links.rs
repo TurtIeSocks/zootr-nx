@@ -376,12 +376,13 @@ mod tests {
         let rooms = Lookup::of(&romfs, game, map).unwrap().unwrap();
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));
         let score = score(&found.links, &settled);
-        assert_eq!(score.found.len(), 8, "{score:?}");
-        assert_eq!(score.missing, [(1, 5, Via::Climb), (11, 8, Via::Drop)]);
+        assert_eq!(score.found.len(), 9, "{score:?}");
+        assert_eq!(score.missing, [(1, 5, Via::Climb)]);
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
-        // B1's pits into the basement, each one link a room around it, and
-        // the Dead Hand's ladder and pit one way both ways.
+        // B1's pits into the basement, each one link a room around it (the
+        // Fire Keese room's three lens floors among them), and the Dead
+        // Hand's ladder and pit one way both ways.
         let gates = |pick: fn(&RoomLink) -> bool| -> BTreeMap<usize, Vec<Key>> {
             (found.links.iter().filter(|l| pick(l))).fold(BTreeMap::new(), |mut m, l| {
                 m.entry(l.gate.unwrap())
@@ -391,7 +392,7 @@ mod tests {
             })
         };
         let pits = gates(|l| l.via == Via::Drop && l.to == 9);
-        assert_eq!(pits.len(), 8, "{pits:?}");
+        assert_eq!(pits.len(), 12, "{pits:?}");
         assert!(
             pits.values()
                 .all(|ks| ks.len() == BTreeSet::from_iter(ks).len())
