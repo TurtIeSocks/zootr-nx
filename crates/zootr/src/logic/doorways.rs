@@ -54,6 +54,12 @@ fn of(node: &str) -> Option<(usize, &'static Doorway)> {
     Some((d, ALL.get(d)?))
 }
 
+/// The rooms past the boss doorway of the dungeon at `node`.
+#[cfg(test)]
+pub(super) fn rooms(node: &str) -> &'static [u32] {
+    of(node).map_or(&[], |(_, d)| d.rooms)
+}
+
 /// Whether `link` of `room` goes through its dungeon's boss doorway.
 pub(super) fn crosses(room: &Room, link: &Link) -> bool {
     of(&room.node).is_some_and(|(_, d)| {
