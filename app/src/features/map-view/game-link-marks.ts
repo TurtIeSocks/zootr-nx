@@ -110,6 +110,14 @@ function groupsOf(links: GameLink[]): Group[] {
 const between = (w: GameLink, floor: string) =>
   w.floor === floor ? `, to ${w.lands}` : `, from ${w.floor}`;
 
+/** `lines` with each repeat folded into its first, counted: a pair of
+ * rooms often meets at several points close together. */
+const counted = (lines: string[]) => {
+  const seen = new Map<string, number>();
+  for (const l of lines) seen.set(l, (seen.get(l) ?? 0) + 1);
+  return [...seen].map(([l, n]) => (n > 1 ? `${l} ×${n}` : l));
+};
+
 /** The dots for `floor`: one where each pair of rooms on it meets, and
  * one at each way to or from another floor, lettered alike on both. */
 export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
@@ -118,10 +126,12 @@ export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
     .filter((g) => g.floor === floor)
     .map((g) => {
       const via = ORDER.find((v) => g.ways.some((w) => w.via === v)) ?? "walk";
-      const lines = g.ways.map((w) => {
-        const tail = w.floor === w.lands ? "" : between(w, floor);
-        return `${w.from} to ${w.to} by ${w.via}${tail}`;
-      });
+      const lines = counted(
+        g.ways.map((w) => {
+          const tail = w.floor === w.lands ? "" : between(w, floor);
+          return `${w.from} to ${w.to} by ${w.via}${tail}`;
+        }),
+      );
       const base = {
         id: idOf(g),
         at: [mean(g.at, 0), mean(g.at, 1)] as [number, number],

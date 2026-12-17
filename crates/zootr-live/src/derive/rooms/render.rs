@@ -223,7 +223,7 @@ pub(super) fn room_files(
                 fields.extend([
                     ("to", to_text),
                     ("needs", quote(&needs)),
-                    ("via", quote(via.word())),
+                    ("via", quote(super::seen::word(via, s))),
                     ("why", quote(&why)),
                 ]);
                 entry("link", &fields, guess);

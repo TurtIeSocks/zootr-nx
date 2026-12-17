@@ -2,12 +2,12 @@
 
 [[link]]
 to = 1
-needs = "lens"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Well Glass Truth A 14 10149247553906109223 on the way across the room: lens; Well Glass Truth A 15 16998500092949096396 on the way across the room: lens"
+why = "walk, 1 edges"
 
 [[link]]
 to = 7
-needs = "lens"
+needs = "always"
 via = "walk"
-why = "walk, 1 edges; Well Glass Truth A 14 10149247553906109223 on the way across the room: lens; Well Glass Truth A 15 16998500092949096396 on the way across the room: lens"
+why = "walk, 1 edges"

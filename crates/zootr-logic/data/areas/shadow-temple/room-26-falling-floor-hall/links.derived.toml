@@ -3,7 +3,7 @@
 [[link]]
 to = 2
 needs = "lens"
-via = "jump"
+via = "walk"
 why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 03 1144809748251420620; Shadow Temple Glass Truth A 03 1144809748251420620: lens"
 
 [[link]]
