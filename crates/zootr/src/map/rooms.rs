@@ -597,8 +597,8 @@ pub fn rooms(romfs: &Romfs, game: &Path, areas: &[Area], floors: &DungeonFloors)
     Ok(out)
 }
 
-/// Logic's room names, by dungeon map and room number.
-fn names() -> Result<HashMap<(String, u32), String>> {
+/// Logic's room names, by dungeon picture and room number.
+pub fn names() -> Result<HashMap<(String, u32), String>> {
     let book = crate::rules::Book::load()?;
     Ok((book.rooms.iter())
         .map(|r| ((r.node.clone(), r.file.room), r.file.name.clone()))

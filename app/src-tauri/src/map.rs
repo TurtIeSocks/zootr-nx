@@ -309,6 +309,53 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
     .await
 }
 
+/// A stretch of floor of one surface in one room (derive from rooms spec,
+/// step 3).
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct FloorZone {
+    /// The game's room number, none on an area's map.
+    room: Option<u32>,
+    /// Its room's name in logic's rooms, when logic has it.
+    name: Option<String>,
+    /// ground, water, poison water, poison bog or lava.
+    surface: String,
+    /// Its area seen from above, in m2.
+    area: f32,
+    /// Its lowest and highest floor, in m.
+    heights: [f32; 2],
+    /// The dungeon floor it draws on, none on an area's map.
+    floor: Option<String>,
+    /// Its outline: rings of x, z points in m, drawn even-odd.
+    rings: Vec<Vec<[f32; 2]>>,
+    /// Under 1 m2: most likely a navmesh sliver.
+    small: bool,
+}
+
+/// Map `map`'s floor zones. Read from its navmesh on each call: the page
+/// keeps them.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
+    blocking(move || {
+        let config = Config::load()?;
+        let game = icon_dump(&config)?;
+        let zones = zootr_live::map::zones::zones(&romfs(&config)?, &game, &map)?;
+        Ok((zones.into_iter())
+            .map(|z| FloorZone {
+                room: z.room,
+                name: z.name,
+                surface: z.surface.name().to_string(),
+                area: z.area,
+                heights: z.heights,
+                floor: z.floor,
+                rings: z.rings,
+                small: z.small,
+            })
+            .collect())
+    })
+    .await
+}
+
 /// Every check a plando can pin, and where each stands on the map.
 #[tauri::command]
 #[specta::specta]

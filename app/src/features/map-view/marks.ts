@@ -1,8 +1,8 @@
 import type { KeyDoor, Landmark, LinkLine } from "@/bindings";
 
-/** The layers' marks a hover card names: the dev layers', and the game
- * rooms' link dots. */
-export type MarkKind = "landmark" | "door" | "link" | "game-link";
+/** The layers' marks a hover card names: the dev layers', the game
+ * rooms' link dots, and the floor zones. */
+export type MarkKind = "landmark" | "door" | "link" | "game-link" | "zone";
 
 /** A mark the hover names, on map `map`. */
 export interface Mark {

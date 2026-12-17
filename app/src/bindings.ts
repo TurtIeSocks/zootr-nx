@@ -352,6 +352,11 @@ export const commands = {
 	 *  from its nav graph on each call: the page keeps them.
 	 */
 	mapGameLinks: (map: string) => typedError<GameLink[], string>(__TAURI_INVOKE("map_game_links", { map })),
+	/**
+	 *  Map `map`'s floor zones. Read from its navmesh on each call: the page
+	 *  keeps them.
+	 */
+	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1473,6 +1478,29 @@ export type Floor = {
 	 *  first: one, for a floor the game always draws alike.
 	 */
 	variants: Variant[],
+};
+
+/**
+ *  A stretch of floor of one surface in one room (derive from rooms spec,
+ *  step 3).
+ */
+export type FloorZone = {
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  Its room's name in logic's rooms, when logic has it. */
+	name: string | null,
+	/**  ground, water, poison water, poison bog or lava. */
+	surface: string,
+	/**  Its area seen from above, in m2. */
+	area: number | null,
+	/**  Its lowest and highest floor, in m. */
+	heights: [(number | null), (number | null)],
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**  Its outline: rings of x, z points in m, drawn even-odd. */
+	rings: (([(number | null), (number | null)])[])[],
+	/**  Under 1 m2: most likely a navmesh sliver. */
+	small: boolean,
 };
 
 /**

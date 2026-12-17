@@ -59,6 +59,8 @@ pub struct Zone {
     /// Its room by the game's masks. None on a map with no masks (an
     /// area, one room), or on floor no mask paints and no walk reaches.
     pub room: Option<u32>,
+    /// Its room's name in logic's rooms, when logic has it.
+    pub name: Option<String>,
     pub surface: Surface,
     /// Its flat area, in m².
     pub area: f32,
@@ -91,6 +93,14 @@ pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
     let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
         .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
         .collect();
+    let names = match &rooms {
+        Some(_) => zootr::map::rooms::names()?,
+        None => HashMap::new(),
+    };
+    let name = |room: Option<u32>| {
+        let dungeon = rooms.as_ref()?.area.pictures[0].clone();
+        names.get(&(dungeon, room?)).cloned()
+    };
     let floor = |room: Option<u32>, y: f32| {
         let heights = &rooms.as_ref()?.heights;
         Some(match room {
@@ -105,6 +115,7 @@ pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
             let label = central(&graph.centers, &faces);
             Zone {
                 room,
+                name: name(room),
                 surface,
                 area,
                 heights: heights(&level.mesh, &faces),

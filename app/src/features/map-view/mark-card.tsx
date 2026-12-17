@@ -14,6 +14,7 @@ import {
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SaidCard } from "@/features/map-view/said-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
+import { ZoneCard } from "@/features/map-view/zone-card";
 
 /** Props for {@link MarkCard}. */
 interface MarkCardProps extends Omit<MapCardProps, "anchor"> {
@@ -29,6 +30,7 @@ const TITLE = {
   door: "Small-key door",
   link: "Link",
   "game-link": "Link",
+  zone: "Floor zone",
 };
 
 /** The card of a layer's mark (a landmark, a key door, a link), beside
@@ -41,6 +43,9 @@ export function MarkCard({ hash, ...card }: MarkCardProps) {
 
   if (mark.kind === "game-link")
     return <GameLinkCard mark={mark} hash={hash} {...card} />;
+
+  if (mark.kind === "zone")
+    return <ZoneCard mark={mark} hash={hash} {...card} />;
 
   return <CardOf mark={mark} hash={hash} {...card} />;
 }

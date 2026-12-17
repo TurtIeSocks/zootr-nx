@@ -7,6 +7,7 @@ import { CheckPins } from "@/features/map-view/check-pins";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorImages } from "@/features/map-view/floor-images";
+import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRooms } from "@/features/map-view/game-rooms";
 import { usePanelStore } from "@/features/map-view/panel-store";
@@ -152,6 +153,7 @@ export function MapSvg({
         pictures={pictures}
         onMissing={onMissing}
       />
+      <FloorZones area={area} level={level} r={r} />
       <GameRooms area={area} level={level} r={r} onLevel={onLevel} />
       {!area && (
         <AreaBadges
