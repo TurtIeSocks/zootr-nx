@@ -116,13 +116,14 @@ impl List {
     }
 
     /// Where `chest`'s actor is in the list, adding it if it isn't listed.
+    /// One listed with another holder was remade since, so it starts over.
     /// `None` when the list is full.
     pub fn listed(&mut self, chest: Chest) -> Option<usize> {
-        let at = self.chests().iter().position(|c| c.actor == chest.actor);
-        at.or_else(|| {
+        let key = |c: &Chest| (c.actor, c.holder, c.line);
+        let at = |l: &mut Self| l.chests().iter().position(|c| key(c) == key(&chest));
+        at(self).or_else(|| {
             self.made(chest);
-            let last = self.chests().len().checked_sub(1)?;
-            (self.chests[last].actor == chest.actor).then_some(last)
+            at(self)
         })
     }
 
@@ -439,6 +440,24 @@ mod tests {
             );
             l.clear();
             assert!(l.chests().is_empty());
+        });
+    }
+
+    #[test]
+    fn a_listed_holder_keeps_its_level_until_its_actor_is_remade() {
+        list().with(|l| {
+            let first = chest(1);
+            l.made(chest(2));
+            assert_eq!(l.listed(first), Some(1));
+            l.chests()[1].name = 99;
+            assert_eq!(l.listed(first), Some(1));
+            assert_eq!(l.chests()[1].name, 99);
+            let remade = Chest {
+                holder: first.holder + 1,
+                ..first
+            };
+            assert_eq!(l.listed(remade), Some(1));
+            assert_eq!(l.chests(), [chest(2), remade]);
         });
     }
 
