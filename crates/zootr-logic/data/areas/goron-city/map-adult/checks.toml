@@ -12,3 +12,16 @@ evidence = [
     "game data: the chest's yaw turns its front to +x, toward the hammer rock (Broken Rock A 02) whose west face stands at x -47.2, and the silver rock at -46.3, -0.2 lies south of it",
     "Ship: the maze's left chest asks the Megaton Hammer or the Silver Gauntlets",
 ]
+
+# Maze chest 4 stands in a pen of silver rocks. Derive reaches the strip
+# behind it and a sliver of floor joined to the pen past its east side.
+[[check]]
+hash = 3870071239709713434
+needs = "smash or silver-gauntlets"
+why = "its pen of silver rocks opens only by lifting them or past the maze's brown rocks; the strip behind it reaches only its back, where neither A nor the Hookshot gets Link in"
+evidence = [
+    "play (2026-12-17, player-1217-170529, adult, the Hookshot): a walk from the city stopped at the brown boulders by the maze's mouth; warped onto the strip behind the chest (-41.2, 113.7, -10.1), the Hookshot shot at its back hit nothing and moved Link 0.01 m, and a walk to its front gave up",
+    "play (2026-12-07, gc-maze-silver-rock, adult, the Silver Gauntlets): the chest opened by walking after a second silver rock was lifted",
+    "guides: the maze's rocks are bombed or hammered (raw/game8/goron-city.md:31, raw/ign/gold-skulltulas.md:302-304)",
+    "game data: the 0.7 m between the chest's east side (x -42.87) and the silver rock beside it (west edge about -42.1) is no navmesh; derive's 1 m gap across it is unplayed",
+]
