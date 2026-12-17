@@ -407,6 +407,91 @@ pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
     .await
 }
 
+/// A hookshot target and the floor Link can use it from (derive from rooms
+/// spec, step 6).
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct MapHook {
+    /// Its actor's name.
+    name: String,
+    /// Its placement's own name, when it has one.
+    label: Option<String>,
+    /// Where a pull is aimed: x, y (up), z in m.
+    at: [f32; 3],
+    /// The dungeon floor it draws on, none on an area's map.
+    floor: Option<String>,
+    /// The floor zone its pull lands Link in, in words, none where no
+    /// floor is under it.
+    lands: Option<String>,
+    /// The Hookshot's reach, then the Longshot's.
+    reach: Vec<MapReach>,
+}
+
+/// The floor one weapon reaches a target from.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct MapReach {
+    /// hookshot or longshot.
+    weapon: String,
+    /// How far from Link's hand its tip sticks, in m.
+    range: f32,
+    /// How many floor zones that floor lies in.
+    zones: u32,
+    /// Its outline on each dungeon floor.
+    parts: Vec<MapReachPart>,
+}
+
+/// The floor in a weapon's reach on one dungeon floor.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct MapReachPart {
+    /// The dungeon floor, none on an area's map.
+    floor: Option<String>,
+    /// Rings of x, z points in m, drawn even-odd.
+    rings: Vec<Vec<[f32; 2]>>,
+}
+
+/// Map `map`'s hookshot targets, each with the floor in each weapon's
+/// reach. Read on each call: the page keeps them.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
+    blocking(move || {
+        let config = Config::load()?;
+        let game = icon_dump(&config)?;
+        let (hooks, zones) = zootr_live::map::hooks::hooks(&romfs(&config)?, &game, &map)?;
+        let said = |z: usize| {
+            let zone = &zones[z];
+            let surface = zone.surface.name();
+            match (zone.room, &zone.name) {
+                (Some(_), Some(name)) => format!("{surface} in {name}"),
+                (Some(room), None) => format!("{surface} in room {room}"),
+                (None, _) => surface.to_string(),
+            }
+        };
+        Ok((hooks.into_iter())
+            .map(|h| MapHook {
+                name: h.name,
+                label: h.label,
+                at: h.at,
+                floor: h.floor,
+                lands: h.lands.map(said),
+                reach: (h.reach.into_iter())
+                    .map(|r| MapReach {
+                        weapon: r.weapon.to_string(),
+                        range: r.range,
+                        zones: r.zones.len() as u32,
+                        parts: (r.parts.into_iter())
+                            .map(|p| MapReachPart {
+                                floor: p.floor,
+                                rings: p.rings,
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect())
+    })
+    .await
+}
+
 /// Every check a plando can pin, and where each stands on the map.
 #[tauri::command]
 #[specta::specta]

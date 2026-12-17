@@ -193,6 +193,9 @@ export interface Ui {
   /** The Objects (game) layer: what Link interacts with and every enemy
    * spawn, by kind, on dungeons and areas alike. */
   mapObjects: boolean;
+  /** The Hookshot reach (game) layer: each hookshot target with the floor
+   * Link can fire the Hookshot or the Longshot at it from. */
+  mapHooks: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -304,6 +307,7 @@ const INITIAL: Ui = {
   mapGameRooms: false,
   mapFloorZones: false,
   mapObjects: false,
+  mapHooks: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },

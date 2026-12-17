@@ -56,6 +56,7 @@ export function MapLayers() {
       <LayerBox layer="mapGameRooms" label="Rooms (game)" />
       <LayerBox layer="mapFloorZones" label="Floor zones (game)" />
       <LayerBox layer="mapObjects" label="Objects (game)" />
+      <LayerBox layer="mapHooks" label="Hookshot reach (game)" />
       <DevLegend />
     </CornerPopover>
   );
@@ -99,6 +100,7 @@ function LayerBox({
     | "mapGameRooms"
     | "mapFloorZones"
     | "mapObjects"
+    | "mapHooks"
     | "mapRooms"
     | "mapKeyDoors"
     | "mapLandmarks";

@@ -359,6 +359,11 @@ export const commands = {
 	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
 	/**  Map `map`'s objects. Read on each call: the page keeps them. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
+	/**
+	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
+	 *  reach. Read on each call: the page keeps them.
+	 */
+	mapHooks: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_hooks", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1924,6 +1929,28 @@ export type LogicError = {
 };
 
 /**
+ *  A hookshot target and the floor Link can use it from (derive from rooms
+ *  spec, step 6).
+ */
+export type MapHook = {
+	/**  Its actor's name. */
+	name: string,
+	/**  Its placement's own name, when it has one. */
+	label: string | null,
+	/**  Where a pull is aimed: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**
+	 *  The floor zone its pull lands Link in, in words, none where no
+	 *  floor is under it.
+	 */
+	lands: string | null,
+	/**  The Hookshot's reach, then the Longshot's. */
+	reach: MapReach[],
+};
+
+/**
  *  One thing on a map Link interacts with, or an enemy spawn (derive from
  *  rooms spec, step 4).
  */
@@ -1965,6 +1992,26 @@ export type MapPart = {
 	label: string,
 	/**  Where a warp lands, the nearest its middle first. Never empty. */
 	landings: Landing[],
+};
+
+/**  The floor one weapon reaches a target from. */
+export type MapReach = {
+	/**  hookshot or longshot. */
+	weapon: string,
+	/**  How far from Link's hand its tip sticks, in m. */
+	range: number | null,
+	/**  How many floor zones that floor lies in. */
+	zones: number,
+	/**  Its outline on each dungeon floor. */
+	parts: MapReachPart[],
+};
+
+/**  The floor in a weapon's reach on one dungeon floor. */
+export type MapReachPart = {
+	/**  The dungeon floor, none on an area's map. */
+	floor: string | null,
+	/**  Rings of x, z points in m, drawn even-odd. */
+	rings: (([(number | null), (number | null)])[])[],
 };
 
 /**  A shortcut as the menu lists it. */
