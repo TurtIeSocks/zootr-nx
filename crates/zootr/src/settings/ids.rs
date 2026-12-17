@@ -142,6 +142,9 @@ pub const HIVES: &str = "hives";
 pub const COWS: &str = "cows";
 pub(crate) const FISHSANITY: &str = "fishsanity";
 pub const KEYS: &str = "keys";
+/// A key for each building of the overworld, which the `door-*` logic
+/// words read.
+pub const LOCK_DOORS: &str = "lock-overworld-doors";
 pub(crate) const BOSS_KEYS: &str = "boss-keys";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";

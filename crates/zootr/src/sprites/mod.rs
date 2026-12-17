@@ -168,6 +168,10 @@ fn build(romfs: &Romfs, game: &Path, part: &Path) -> Result<()> {
             crate::souls::icon(romfs, soul.name)?.as_ref(),
         )?;
     }
+    let brass = small_key.map(crate::door_keys::icon);
+    for key in (crate::door_keys::NAMES.iter()).filter(|k| wanted.contains(*k)) {
+        write(part, key, brass.as_ref())?;
+    }
     for (at, bag) in crate::bombchu_bags::BAGS.iter().enumerate() {
         if wanted.contains(bag) {
             write(part, bag, Some(&crate::bombchu_bags::icon(romfs, at)?))?;

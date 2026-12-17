@@ -11,10 +11,15 @@ use anyhow::{Context, Result, bail};
 
 use super::Expr;
 use super::item::{BEAT, EVENT, ITEM_PREFIXES, held};
+use crate::door_keys::{self, doors::COUNT};
+use crate::joined::joined;
 use crate::known::{Name, actor, field, flag, flow, item, map, scene};
 
 /// `item:<word>`: an actor Link holds, or a pickup that stands for one.
-pub const ITEMS: &[(&str, &Name)] = &[
+pub const ITEMS: &[(&str, &Name)] =
+    &joined::<_, { OTHERS.len() + COUNT }>(OTHERS, &door_keys::WORDS);
+
+const OTHERS: &[(&str, &Name)] = &[
     ("bolero-of-fire", item::MELODY_FIRE_BOLERO),
     ("bomb-bag", item::BOMB_BAG_SMALL),
     ("bombchu-bag", crate::bombchu_bags::SMALL),

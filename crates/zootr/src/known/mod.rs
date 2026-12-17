@@ -11,6 +11,9 @@ use std::sync::OnceLock;
 use anyhow::Result;
 use ounce_formats::{Romfs, files_with_suffix};
 
+use crate::door_keys::doors::COUNT;
+use crate::joined::joined;
+
 /// The pack holding the rooms' environment files, which say the rooms a
 /// dungeon heats.
 pub const ENV_PACK: &str = "Pack/DungeonRoomEnvParam.pack.zs";
@@ -95,7 +98,9 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 18] = [
+const OURS: [&str; 18 + COUNT] = joined(&SINGLE, &crate::door_keys::NAMES);
+
+const SINGLE: [&str; 18] = [
     crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],

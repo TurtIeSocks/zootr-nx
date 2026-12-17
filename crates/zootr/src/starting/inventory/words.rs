@@ -5,14 +5,19 @@ use anyhow::{Context, Result, bail};
 
 use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start};
 use crate::bombchu_bags;
+use crate::door_keys::{self, doors::COUNT};
 use crate::inventory::{self, Section};
+use crate::joined::joined;
 use crate::known::{Name, actor, field, item};
 use crate::magic::meter;
 
 /// Every grid actor's word, as a player would say it. Rule-file words
 /// (`rules::vocab`) are spelled the same.
+pub const WORDS: &[(&str, &Name)] =
+    &joined::<_, { OTHERS.len() + COUNT }>(OTHERS, &door_keys::WORDS);
+
 #[rustfmt::skip]
-pub const WORDS: &[(&str, &Name)] = &[
+const OTHERS: &[(&str, &Name)] = &[
     ("stick-bag", item::STICK_BAG_SMALL), ("big-stick-bag", item::STICK_BAG_MEDIUM), ("biggest-stick-bag", item::STICK_BAG_LARGE),
     ("deku-sticks", item::DEKU_STICK),
     ("nut-bag", item::NUT_BAG_SMALL), ("big-nut-bag", item::NUT_BAG_MEDIUM), ("biggest-nut-bag", item::NUT_BAG_LARGE),

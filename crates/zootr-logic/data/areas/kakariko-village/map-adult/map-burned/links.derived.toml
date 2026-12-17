@@ -8,54 +8,54 @@ why = "gap 2.5 to 4.0 m, falling up to 4.9 m: within a running jump off the edge
 guess = true
 
 [[link]]
-to = "d"
+to = "e"
 needs = "jump"
 via = "jump"
 why = "gap 2.0 to 3.0 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "j"
+to = "o"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 3.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
 
 [[link]]
-to = "o"
+to = "v"
 needs = "jump"
 via = "jump"
 why = "gap 1.5 to 3.0 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "r"
+to = "z"
 needs = "always"
 via = "drop"
 why = "drop 1.8 to 2.6 m"
 
 [[link]]
-to = "r"
+to = "z"
 needs = "jump"
 via = "jump"
 why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "r"
+to = "z"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "t"
+to = "ab"
 needs = "always"
 via = "drop"
 why = "drop 2.6 to 3.2 m; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "t"
+to = "ab"
 needs = "jump"
 via = "jump"
 why = "gap 0.8 to 2.8 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
@@ -63,7 +63,21 @@ guess = true
 
 [[link]]
 from = "b"
-to = "i"
+to = "m"
+needs = "always"
+via = "climb"
+why = "climb 3794574262151245375"
+
+[[link]]
+from = "b"
+to = "m"
+needs = "jump"
+via = "jump"
+why = "level gap 2.3 m: within a running jump (2.7 m)"
+
+[[link]]
+from = "b"
+to = "n"
 needs = "always"
 via = "fall"
 why = "fall; on terrain floor no live run has walked"
@@ -71,33 +85,59 @@ guess = true
 
 [[link]]
 from = "b"
-to = "p"
-needs = "longshot"
-via = "longshot"
-why = "confirmed: the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
-guess = true
-
-[[link]]
-from = "b"
-to = "v"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "x"
-needs = "always"
-via = "climb"
-why = "climb 3794574262151245375"
-
-[[link]]
-from = "b"
-to = "ab"
+to = "ah"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
+
+[[link]]
+from = "b"
+to = "ai"
+needs = "door-skulltula-house"
+via = "door"
+why = "door 11365158358108106222"
+
+[[link]]
+from = "b"
+to = "aj"
+needs = "door-windmill"
+via = "door"
+why = "door 6163060769433549453"
+
+[[link]]
+from = "b"
+to = "ak"
+needs = "door-boss-house"
+via = "door"
+why = "door 15606301344169339184"
+
+[[link]]
+from = "b"
+to = "al"
+needs = "door-kakariko-shooting-gallery"
+via = "door"
+why = "door 17870037026875012793"
+
+[[link]]
+from = "b"
+to = "am"
+needs = "door-kakariko-potion-shop"
+via = "door"
+why = "door 15067651258950648605, 18348264464574687771"
+
+[[link]]
+from = "b"
+to = "an"
+needs = "door-grannys-potion-shop"
+via = "door"
+why = "door 10745550577785850128"
+
+[[link]]
+from = "b"
+to = "ao"
+needs = "door-kakariko-bazaar"
+via = "door"
+why = "door 10206149801951026065"
 
 [[link]]
 from = "c"
@@ -108,13 +148,13 @@ why = "gap 0.7 to 1.3 m, falling up to 4.5 m: within a running jump off the edge
 
 [[link]]
 from = "c"
-to = "j"
+to = "o"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "e"
+from = "f"
 to = "c"
 needs = "jump"
 via = "jump"
@@ -122,15 +162,15 @@ why = "gap 1.5 to 3.2 m, falling up to 4.5 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "e"
-to = "u"
+from = "f"
+to = "ac"
 needs = "jump"
 via = "jump"
 why = "gap 3.0 to 3.5 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-from = "g"
+from = "h"
 to = "b"
 needs = "always"
 via = "drop"
@@ -138,7 +178,7 @@ why = "drop 4.7 to 5.0 m; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-from = "g"
+from = "h"
 to = "b"
 needs = "jump"
 via = "jump"
@@ -146,7 +186,14 @@ why = "gap 4.0 to 4.2 m, falling up to 5.0 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "h"
+from = "i"
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 3.0 to 3.7 m"
+
+[[link]]
+from = "j"
 to = "b"
 needs = "jump"
 via = "jump"
@@ -154,35 +201,98 @@ why = "gap 1.2 to 2.3 m, falling up to 3.6 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "j"
-to = "c"
+from = "k"
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 2.8 to 4.3 m"
+
+[[link]]
+from = "k"
+to = "b"
 needs = "jump"
 via = "jump"
-why = "gap 1.2 to 3.3 m, falling up to 2.3 m: within a running jump off the edge (3.7 m for that fall)"
+why = "gap 0.7 to 1.0 m, falling up to 3.5 m: within a running jump off the edge (4.1 m for that fall)"
 
 [[link]]
-from = "j"
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-
-[[link]]
-from = "m"
+from = "l"
 to = "b"
 needs = "always"
 via = "drop"
 why = "drop 4.1 to 4.7 m"
 
 [[link]]
+from = "l"
+to = "b"
+needs = "jump"
+via = "jump"
+why = "gap 0.7 to 1.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
+
+[[link]]
+from = "m"
+to = "b"
+needs = "always"
+via = "drop"
+why = "drop 3.0 to 3.3 m"
+
+[[link]]
+from = "m"
+to = "b"
+needs = "always"
+via = "climb"
+why = "climb 3794574262151245375"
+
+[[link]]
 from = "m"
 to = "b"
 needs = "jump"
 via = "jump"
-why = "gap 1.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
+why = "level gap 2.3 m: within a running jump (2.7 m)"
 
 [[link]]
 from = "o"
+to = "c"
+needs = "jump"
+via = "jump"
+why = "gap 1.2 to 3.3 m, falling up to 2.3 m: within a running jump off the edge (3.7 m for that fall)"
+
+[[link]]
+from = "o"
+to = "c"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "p"
+to = "an"
+needs = "always"
+via = "drop"
+why = "drop 1.0 m"
+
+[[link]]
+from = "q"
+to = "d"
+needs = "always"
+via = "drop"
+why = "drop 2.3 to 3.4 m"
+
+[[link]]
+from = "q"
+to = "d"
+needs = "jump"
+via = "jump"
+why = "gap 0.7 to 1.2 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
+
+[[link]]
+from = "t"
+to = "p"
+needs = "always"
+via = "drop"
+why = "drop 0.9 to 1.9 m"
+
+[[link]]
+from = "v"
 to = 2
 needs = "jump"
 via = "jump"
@@ -190,15 +300,15 @@ why = "gap 1.2 to 2.2 m, falling up to 3.4 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "p"
-to = "b"
+from = "x"
+to = "aj"
 needs = "always"
 via = "climb"
 why = "confirmed: back down the windmill's ladder"
 guess = true
 
 [[link]]
-from = "r"
+from = "z"
 to = 2
 needs = "jump"
 via = "jump"
@@ -206,7 +316,7 @@ why = "gap 2.2 to 2.8 m, falling up to 0.6 m: within a running jump off the edge
 guess = true
 
 [[link]]
-from = "r"
+from = "z"
 to = 2
 needs = "hover-boots"
 via = "hover"
@@ -214,114 +324,135 @@ why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' floa
 guess = true
 
 [[link]]
-from = "u"
+from = "ac"
 to = "c"
 needs = "always"
 via = "drop"
 why = "drop 3.4 m"
 
 [[link]]
-from = "u"
+from = "ac"
 to = "c"
 needs = "jump"
 via = "jump"
 why = "gap 3.8 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
 
 [[link]]
-from = "v"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
+from = "ae"
+to = "ag"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "w"
-to = "b"
+from = "ae"
+to = "aj"
 needs = "always"
 via = "drop"
 why = "drop 4.0 to 4.2 m"
 
 [[link]]
-from = "w"
-to = "b"
+from = "ae"
+to = "aj"
 needs = "jump"
 via = "jump"
-why = "gap 0.7 to 1.5 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
+why = "gap 0.7 to 1.8 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
 
 [[link]]
-from = "w"
-to = "aa"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
-
-[[link]]
-from = "x"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.9 m"
-
-[[link]]
-from = "x"
-to = "b"
-needs = "always"
-via = "climb"
-why = "climb 3794574262151245375"
-
-[[link]]
-from = "z"
-to = "k"
-needs = "always"
-via = "drop"
-why = "drop 1.6 to 3.3 m"
-
-[[link]]
-from = "z"
-to = "k"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall)"
-
-[[link]]
-from = "aa"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.2 m"
-
-[[link]]
-from = "aa"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall)"
-
-[[link]]
-from = "aa"
-to = "v"
+from = "ag"
+to = "ad"
 needs = "always"
 via = "drop"
 why = "drop 4.4 m"
 
 [[link]]
-from = "aa"
-to = "w"
+from = "ag"
+to = "ae"
 needs = "hover-boots"
 via = "hover"
 why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
 
 [[link]]
-from = "ab"
+from = "ag"
+to = "aj"
+needs = "always"
+via = "drop"
+why = "drop 4.2 m"
+
+[[link]]
+from = "ag"
+to = "aj"
+needs = "jump"
+via = "jump"
+why = "gap 0.8 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall)"
+
+[[link]]
+from = "ah"
 to = "b"
 needs = "smash"
 via = "walk"
 why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 
 [[link]]
-from = "ab"
-to = "l"
+from = "ah"
+to = "r"
 needs = "smash"
 via = "fall"
 why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
+
+[[link]]
+from = "ai"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 11365158358108106222"
+
+[[link]]
+from = "aj"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 6163060769433549453"
+
+[[link]]
+from = "aj"
+to = "x"
+needs = "longshot"
+via = "longshot"
+why = "confirmed: the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
+guess = true
+
+[[link]]
+from = "ak"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 15606301344169339184"
+
+[[link]]
+from = "al"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 17870037026875012793"
+
+[[link]]
+from = "am"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 15067651258950648605, 18348264464574687771"
+
+[[link]]
+from = "an"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 10745550577785850128"
+
+[[link]]
+from = "ao"
+to = "b"
+needs = "always"
+via = "door"
+why = "door 10206149801951026065"

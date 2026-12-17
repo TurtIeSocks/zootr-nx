@@ -550,6 +550,7 @@ fn write_text(
         starter_bags::captions(new_game),
         crate::beans::captions(new_game.beans),
         crate::souls::captions(new_game, given(new_game, drops)),
+        crate::door_keys::captions(new_game, given(new_game, drops)),
         notice::banners(),
         notice::senders(&new_game.players),
     ]);

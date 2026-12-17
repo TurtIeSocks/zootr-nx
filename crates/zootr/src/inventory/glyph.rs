@@ -216,6 +216,9 @@ const GLYPHS: &[(&Name, Glyph)] = &[
 impl Glyph {
     /// The glyph for the icon `name`, or `Unknown` for one the table lacks.
     pub fn of(name: &Name) -> Glyph {
+        if crate::door_keys::ACTORS.contains(&name) {
+            return Glyph::SmallKey;
+        }
         GLYPHS
             .iter()
             .find_map(|&(n, glyph)| (n == name).then_some(glyph))

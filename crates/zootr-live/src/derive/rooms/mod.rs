@@ -30,6 +30,7 @@ pub use inputs::Scope;
 use inputs::Whole;
 
 pub mod beans;
+mod buildings;
 mod confirmed;
 mod derived;
 mod doors;
@@ -63,7 +64,7 @@ use hand::{Taken, TakenBy, in_front};
 use label::path_of;
 use locks::{Setters, locks_in};
 use reach::{
-    REACH_MAX, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
+    BLADE, REACH_MAX, Shows, UNDER_WATER, break_reach, loose_reach, paid_only, skulltula_part,
     skulltula_parts, skulltula_reach,
 };
 use render::scope_files;
@@ -154,12 +155,10 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // A dungeon's small-key door joins its two sides as a door does,
         // whether or not the floor runs through its doorway: the navmesh
         // and the collision floor leave some doorways out (the Gerudo
-        // Training Ground's maze).
-        let small_doors = match scope.is_area() {
-            true => vec![],
-            false => key_doors(&level.placed),
-        };
-        let mut graph = level.graph().with_doors(&small_doors);
+        // Training Ground's maze). So does an area's building's.
+        let area = scope.is_area();
+        let small_doors = doors::parting(area, &level.placed);
+        let mut graph = doors::linked(area, level.graph(), &small_doors);
         confirmed.wall(&mut graph);
         flames::light(&mut floor.obstacles, level, &graph, flames, reach, &lit);
         floor::name_locks(&mut floor.obstacles, &named);
@@ -177,11 +176,11 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         }
         // Once rooms are numbered: a small-key door one room holds both
         // sides of is walled, and cuts the room where its wall parts it.
-        let (walls, cut) =
-            doors::wall_and_cut(&mut graph, &mut labels, &floor, &small_doors, |w| {
-                confirmed.cuts(w)
-            });
+        let shut = |w: &[[f32; 3]]| confirmed.cuts(w);
+        let (walls, cut) = doors::part(area, &mut graph, &mut labels, &floor, &small_doors, shut);
         auto_parts.extend(cut);
+        let closed = buildings::Closed::of(area, &walls, &labels.room);
+        traced.outside.extend(&closed.outside);
         let graph = graph;
         let here = confirmed.locate(&graph, &labels)?;
         confirmed.place_flags(&graph, &labels)?;
@@ -336,7 +335,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             if confirmed.cuts(&way) || walls.cuts(&way, by) {
                 return;
             }
-            if ra != rb && !here.takes_room_arc(ra, rb, via) {
+            if ra != rb && !here.takes_room_arc(ra, rb, via) && !closed.off(ra, rb, via) {
                 // A pull from one of the room's own parts lands inside it:
                 // not a way Link enters the room.
                 let pull = matches!(via, rooms::Via::Hookshot | rooms::Via::Longshot);
@@ -684,6 +683,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             room[f].is_some_and(|r| main(r, labels.part[f])) && !graph.deep(graph.centers[f])
         };
         let linked: HashSet<u32> = (traced.seen.keys()).flat_map(|&(a, b, _)| [a, b]).collect();
+        let pocket = |n: u32| confirmed::split(n).1 != rooms::MAIN && !entered.contains(&n);
         let hooks = silver::hooks(&targets);
         // Each check: what stands between it and its room's main part.
         for check in &whole.checks {
@@ -700,10 +700,14 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let own = (placed == check.hash).then_some(check.room).flatten();
             let named_room = own.or_else(|| rooms_of.get(&placed).copied());
             let unnamed = named_room.is_none();
-            // A shop slot over floor no link reaches (a counter) is bought from its main part.
-            let in_game = named_room.map(|r| match confirmed::in_part(r, floor_at(holder)) {
-                n if whole.sold(check.hash) && !linked.contains(&n) => r,
-                n => n,
+            // A shop slot over a counter is bought from its building, or
+            // over floor no link reaches, from its room's main part.
+            let in_game = named_room.map(|r| {
+                let n = confirmed::in_part(r, floor_at(holder));
+                let sold = whole.sold(check.hash);
+                let shop = sold.then(|| closed.shop(&graph, room, n, holder.pose.at));
+                let bare = sold && !linked.contains(&n);
+                shop.flatten().unwrap_or(if bare { r } else { n })
             });
             let Some(mut r) = in_game.or_else(|| room_within(holder, HOLDER_NEAR)) else {
                 roomless.push(check.hash);
@@ -729,13 +733,18 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 r = near;
             }
             // An area's gold skulltula or beehive over floor in no room (a
-            // roof, an overhang) is hit from its map's nearest part.
-            // Dungeons keep their rules.
+            // roof, an overhang) is hit from its map's nearest part, and one
+            // over a pocket nothing leads into (a house's footing) from the
+            // floor a blade reaches it from. Dungeons keep their rules.
             let area = scope.is_area();
             let hit = skulltula || crate::pickups::HIVES.holds(check);
-            if area && hit && walled.is_none() && floor_at(holder).is_none() {
+            let under = floor_at(holder);
+            if area && hit && walled.is_none() && under.is_none_or(pocket) {
                 let room_of = confirmed::split(r).0;
-                r = skulltula_part(&graph, room, stands, room_of, at).unwrap_or(r);
+                let max = if under.is_none() { REACH_MAX } else { BLADE };
+                let from =
+                    |f: usize| stands(f) && (under.is_none() || !room[f].is_some_and(pocket));
+                r = skulltula_part(&graph, room, from, (room_of, at), max).unwrap_or(r);
             }
             // An area's rock that is itself a check (a maze boulder) is
             // broken with its own tool from any floor beside it, a part Link

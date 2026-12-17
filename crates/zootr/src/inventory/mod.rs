@@ -380,7 +380,8 @@ fn with_ours(romfs: &Romfs) -> Result<GameData> {
         crate::power_bracelet::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
-        crate::souls::all_game_data(root)
+        crate::souls::all_game_data(root)?;
+        crate::door_keys::all_game_data(root)
     })
 }
 
@@ -741,10 +742,12 @@ pub(super) mod tests {
             flag::GAME_DATA
         );
         // A count without its `IsGet` leaves the menus blank, and the
-        // Bronze Scale's swim reads the count. A soul has no menu and counts
-        // nothing: a small key's copy, its `IsGet` is all it has.
+        // Bronze Scale's swim reads the count. A soul or a building's key has
+        // no menu and counts nothing: a small key's copy, its `IsGet` is all
+        // it has.
+        let counted = |a: &str| !crate::souls::is_soul(a) && !crate::door_keys::is_key(a);
         let unowned: Vec<_> = (inv.keys.iter())
-            .filter(|(a, _)| crate::known::is_ours(a) && !crate::souls::is_soul(a))
+            .filter(|(a, _)| crate::known::is_ours(a) && counted(a))
             .filter(|(_, k)| !inv.owned.contains_key(k))
             .map(|(a, _)| *a)
             .collect();

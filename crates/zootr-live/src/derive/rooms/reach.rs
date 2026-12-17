@@ -16,7 +16,7 @@ pub(super) const REACH_MAX: f32 = 30.0;
 
 /// Up to this height over its room's floor a blade reaches a switch: the
 /// gold skulltula's playtested 2.0 m.
-const BLADE: f32 = 2.0;
+pub(super) const BLADE: f32 = 2.0;
 
 /// What hits a gold skulltula from its room's floor.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -124,17 +124,17 @@ pub(super) fn skulltula_from(d: f32, from: &str, shows: Shows, words: &Words) ->
 }
 
 /// The part of room `of` with the floor `stands` keeps nearest the gold
-/// skulltula at `at`, within [`REACH_MAX`]: where it's hit from when it
-/// hangs over floor in no room.
+/// skulltula at `at`, within `max` m: where it's hit from when it hangs
+/// over floor in no room, or none Link gets to.
 pub(super) fn skulltula_part(
     graph: &Graph,
     room: &[Option<u32>],
     stands: impl Fn(usize) -> bool,
-    of: u32,
-    at: [f32; 3],
+    (of, at): (u32, [f32; 3]),
+    max: f32,
 ) -> Option<u32> {
     let mine = |f: usize| room[f].is_some_and(|n| split(n).0 == of) && stands(f);
-    room[graph.nearest_floor(at, REACH_MAX, mine)?.face]
+    room[graph.nearest_floor(at, max, mine)?.face]
 }
 
 /// The other parts of `from`'s room from whose floor every weapon a
@@ -567,10 +567,13 @@ pub(super) mod tests {
         let part_c = 1 | 2 << 16;
         let room = [Some(part_c), Some(1), None];
         let at = [2.0, 6.0, 2.0];
-        assert_eq!(skulltula_part(&g, &room, |_| true, 1, at), Some(part_c));
+        assert_eq!(
+            skulltula_part(&g, &room, |_| true, (1, at), REACH_MAX),
+            Some(part_c)
+        );
         let other = [Some(2), Some(1), None];
         assert_eq!(
-            skulltula_part(&g, &other, |_| true, 1, at),
+            skulltula_part(&g, &other, |_| true, (1, at), REACH_MAX),
             Some(1),
             "another room's floor"
         );

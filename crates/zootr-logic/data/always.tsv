@@ -117,27 +117,27 @@ inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 5	adult	
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
 kakariko-village	Kak Anju as Adult	adult	-
-kakariko-village	Kak Impas House Freestanding PoH	child	3z
+kakariko-village	Kak Impas House Freestanding PoH	child	3n
 kakariko-village	Kak Near Gate Guard Adult Pot	adult	1b
 kakariko-village	Kak Near Gate Guard Burned Pot	adult	2b
 kakariko-village	Kak Near Gate Guard Child Pot	child	3b
 kakariko-village	Kak Near Impas House Adult Grass	adult	1b
 kakariko-village	Kak Near Impas House Adult Pot 1	adult	1b
-kakariko-village	Kak Near Impas House Adult Pot 2	adult	1x
-kakariko-village	Kak Near Impas House Adult Pot 3	adult	1x
-kakariko-village	Kak Near Impas House Adult Pot 4	adult	1x
-kakariko-village	Kak Near Impas House Adult Pot 5	adult	1x
+kakariko-village	Kak Near Impas House Adult Pot 2	adult	1n
+kakariko-village	Kak Near Impas House Adult Pot 3	adult	1n
+kakariko-village	Kak Near Impas House Adult Pot 4	adult	1n
+kakariko-village	Kak Near Impas House Adult Pot 5	adult	1n
 kakariko-village	Kak Near Impas House Burned Grass	adult	2b
 kakariko-village	Kak Near Impas House Burned Pot 1	adult	2b
-kakariko-village	Kak Near Impas House Burned Pot 2	adult	2x
-kakariko-village	Kak Near Impas House Burned Pot 3	adult	2x
-kakariko-village	Kak Near Impas House Burned Pot 4	adult	2x
-kakariko-village	Kak Near Impas House Burned Pot 5	adult	2x
+kakariko-village	Kak Near Impas House Burned Pot 2	adult	2m
+kakariko-village	Kak Near Impas House Burned Pot 3	adult	2m
+kakariko-village	Kak Near Impas House Burned Pot 4	adult	2m
+kakariko-village	Kak Near Impas House Burned Pot 5	adult	2m
 kakariko-village	Kak Near Impas House Child Pot 1	child	3b
-kakariko-village	Kak Near Impas House Child Pot 2	child	3y
-kakariko-village	Kak Near Impas House Child Pot 3	child	3y
-kakariko-village	Kak Near Impas House Child Pot 4	child	3y
-kakariko-village	Kak Near Impas House Child Pot 5	child	3y
+kakariko-village	Kak Near Impas House Child Pot 2	child	3j
+kakariko-village	Kak Near Impas House Child Pot 3	child	3j
+kakariko-village	Kak Near Impas House Child Pot 4	child	3j
+kakariko-village	Kak Near Impas House Child Pot 5	child	3j
 kakariko-village	Kak Near Odd Medicine Building Adult Pot 1	adult	1b
 kakariko-village	Kak Near Odd Medicine Building Adult Pot 2	adult	1b
 kakariko-village	Kak Near Odd Medicine Building Burned Pot 1	adult	2b
@@ -196,71 +196,71 @@ market	Market Back Alley Pot 3	child	2
 market	Market Bombchu Bowling Pot 1	child	2
 market	Market Bombchu Bowling Pot 2	child	2
 market	Market Bombchu Bowling Pot 3	child	2
-market	Market Guard House Adult Pot 1	adult	1
-market	Market Guard House Adult Pot 2	adult	1
-market	Market Guard House Adult Pot 3	adult	1
-market	Market Guard House Adult Pot 4	adult	1
-market	Market Guard House Child Pot 1	child	2
-market	Market Guard House Child Pot 10	child	2
-market	Market Guard House Child Pot 11	child	2
-market	Market Guard House Child Pot 12	child	2
-market	Market Guard House Child Pot 13	child	2
+market	Market Guard House Adult Pot 1	adult	1m
+market	Market Guard House Adult Pot 2	adult	1m
+market	Market Guard House Adult Pot 3	adult	1m
+market	Market Guard House Adult Pot 4	adult	1m
+market	Market Guard House Child Pot 1	child	2y
+market	Market Guard House Child Pot 10	child	2y
+market	Market Guard House Child Pot 11	child	2y
+market	Market Guard House Child Pot 12	child	2y
+market	Market Guard House Child Pot 13	child	2y
 market	Market Guard House Child Pot 14	child	2
-market	Market Guard House Child Pot 15	child	2
-market	Market Guard House Child Pot 16	child	2
-market	Market Guard House Child Pot 17	child	2
-market	Market Guard House Child Pot 18	child	2
-market	Market Guard House Child Pot 19	child	2
-market	Market Guard House Child Pot 2	child	2
-market	Market Guard House Child Pot 20	child	2
-market	Market Guard House Child Pot 21	child	2
-market	Market Guard House Child Pot 22	child	2
-market	Market Guard House Child Pot 23	child	2
-market	Market Guard House Child Pot 24	child	2
-market	Market Guard House Child Pot 25	child	2
-market	Market Guard House Child Pot 26	child	2
-market	Market Guard House Child Pot 27	child	2
-market	Market Guard House Child Pot 28	child	2
-market	Market Guard House Child Pot 29	child	2
-market	Market Guard House Child Pot 3	child	2
-market	Market Guard House Child Pot 30	child	2
-market	Market Guard House Child Pot 31	child	2
-market	Market Guard House Child Pot 32	child	2
-market	Market Guard House Child Pot 33	child	2
-market	Market Guard House Child Pot 34	child	2
-market	Market Guard House Child Pot 35	child	2
-market	Market Guard House Child Pot 36	child	2
+market	Market Guard House Child Pot 15	child	2y
+market	Market Guard House Child Pot 16	child	2y
+market	Market Guard House Child Pot 17	child	2y
+market	Market Guard House Child Pot 18	child	2y
+market	Market Guard House Child Pot 19	child	2y
+market	Market Guard House Child Pot 2	child	2y
+market	Market Guard House Child Pot 20	child	2y
+market	Market Guard House Child Pot 21	child	2y
+market	Market Guard House Child Pot 22	child	2y
+market	Market Guard House Child Pot 23	child	2y
+market	Market Guard House Child Pot 24	child	2y
+market	Market Guard House Child Pot 25	child	2y
+market	Market Guard House Child Pot 26	child	2y
+market	Market Guard House Child Pot 27	child	2y
+market	Market Guard House Child Pot 28	child	2y
+market	Market Guard House Child Pot 29	child	2y
+market	Market Guard House Child Pot 3	child	2y
+market	Market Guard House Child Pot 30	child	2y
+market	Market Guard House Child Pot 31	child	2y
+market	Market Guard House Child Pot 32	child	2y
+market	Market Guard House Child Pot 33	child	2y
+market	Market Guard House Child Pot 34	child	2y
+market	Market Guard House Child Pot 35	child	2y
+market	Market Guard House Child Pot 36	child	2y
 market	Market Guard House Child Pot 37	child	2
-market	Market Guard House Child Pot 38	child	2
-market	Market Guard House Child Pot 39	child	2
-market	Market Guard House Child Pot 4	child	2
-market	Market Guard House Child Pot 40	child	2
-market	Market Guard House Child Pot 41	child	2
-market	Market Guard House Child Pot 42	child	2
-market	Market Guard House Child Pot 43	child	2
-market	Market Guard House Child Pot 44	child	2
-market	Market Guard House Child Pot 5	child	2
-market	Market Guard House Child Pot 6	child	2
-market	Market Guard House Child Pot 7	child	2
-market	Market Guard House Child Pot 8	child	2
-market	Market Guard House Child Pot 9	child	2
-market	Market Guard House Crate 1	child	2
-market	Market Guard House Crate 2	child	2
-market	Market Guard House Crate 3	child	2
-market	Market Guard House Crate 4	child	2
-market	Market Guard House Crate 5	child	2
-market	Market Potion Shop Bottle	child	-
+market	Market Guard House Child Pot 38	child	2y
+market	Market Guard House Child Pot 39	child	2y
+market	Market Guard House Child Pot 4	child	2y
+market	Market Guard House Child Pot 40	child	2y
+market	Market Guard House Child Pot 41	child	2y
+market	Market Guard House Child Pot 42	child	2y
+market	Market Guard House Child Pot 43	child	2y
+market	Market Guard House Child Pot 44	child	2y
+market	Market Guard House Child Pot 5	child	2y
+market	Market Guard House Child Pot 6	child	2y
+market	Market Guard House Child Pot 7	child	2y
+market	Market Guard House Child Pot 8	child	2y
+market	Market Guard House Child Pot 9	child	2y
+market	Market Guard House Crate 1	child	2y
+market	Market Guard House Crate 2	child	2y
+market	Market Guard House Crate 3	child	2y
+market	Market Guard House Crate 4	child	2y
+market	Market Guard House Crate 5	child	2y
+market	Market Potion Shop Bottle	child	02aa
 market	Market ToT Master Sword	adult	-
-market	Mini Game Small Key Chest	child	2b
-market	Mini Game Small Key Chest	child	2c
-market	Mini Game Small Key Chest	child	2f
-market	Mini Game Small Key Chest	child	2g
-market	Mini Game Small Key Chest	child	2h
-market	TBox Rupee Blue Chest	child	2f
-market	TBox Rupee Blue Chest	child	2h
-market	TBox Rupee Green Chest	child	2b
-market	TBox Rupee Green Chest	child	2g
-market	TBox Rupee Green Chest	child	2c
+market	Mini Game Small Key Chest	child	2e
+market	Mini Game Small Key Chest	child	2q
+market	Mini Game Small Key Chest	child	2r
+market	Mini Game Small Key Chest	child	2s
+market	Mini Game Small Key Chest	child	2t
+market	TBox Rupee Blue Chest	child	2r
+market	TBox Rupee Blue Chest	child	2t
+market	TBox Rupee Green Chest	child	2e
+market	TBox Rupee Green Chest	child	2s
+market	TBox Rupee Green Chest	child	2q
 sacred-forest-meadow	SFM Lower Maze Adult Grass 1	adult	1
 sacred-forest-meadow	SFM Lower Maze Adult Grass 2	adult	1
 sacred-forest-meadow	SFM Near Fairy Grotto Adult Grass 1	adult	1

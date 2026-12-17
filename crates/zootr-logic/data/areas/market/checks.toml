@@ -9,6 +9,7 @@ name = "Market Lost Dog"
 place = "market-child"
 era = "child"
 needs = "kakariko-gate-open"
+region = "inside-richards-house"
 
 # The Poe collector's bottle, on the sale that takes his points from 400
 # to 500: the fifth Big Poe (his flow's points == 400
@@ -19,6 +20,7 @@ name = "Market 5 Big Poes"
 place = "market-adult"
 era = "adult"
 needs = "bottle and bow and eponas-song"
+region = "inside-guard-house"
 
 # The Poe collector's Gold Rupee, for the tenth Big Poe's 1000 points. The
 # bottle is the one he takes it in, so the rule is the bottle's.
@@ -28,6 +30,7 @@ name = "Market Big Poes 1000 Points"
 place = "market-adult"
 era = "adult"
 needs = "bottle and bow and eponas-song"
+region = "inside-guard-house"
 
 # The potion shop's free bottle, handed over to a child.
 [[check]]
@@ -36,6 +39,7 @@ name = "Market Potion Shop Bottle"
 place = "market-child"
 era = "child"
 needs = "always"
+region = "inside-market-potion-shop"
 
 # Rauru, after the Master Sword. Dealt only with the Door of Time closed,
 # since the open door skips his scene.
@@ -99,6 +103,7 @@ name = "Market Bombchu Bowling Bombchus"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
+region = "inside-bombchu-bowling"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
@@ -110,6 +115,7 @@ name = "Market Bombchu Bowling First Prize"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
+region = "inside-bombchu-bowling"
 
 [[check]]
 hash = 8052831843135618910
@@ -117,6 +123,7 @@ name = "Market Bombchu Bowling Second Prize"
 place = "market-child"
 era = "child"
 needs = "beat:king-dodongo and wallet"
+region = "inside-bombchu-bowling"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The Market gallery lends its own slingshot. The Kakariko one needs Link's
@@ -127,6 +134,7 @@ name = "Market Shooting Gallery Reward"
 place = "market-child"
 era = "child"
 needs = "wallet"
+region = "inside-market-shooting-gallery"
 
 # Market, with the Temple of Time. OoTR's name wherever the remake keeps
 # the spot. The guard house, shops and minigames sit in the Market's own

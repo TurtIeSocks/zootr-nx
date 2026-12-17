@@ -26,10 +26,10 @@ hash = 0xaa592991
 name = "Gimmick Magic Bean Soil Graveyard"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "d"
+part = "c"
 
 [[bean]]
 soil = 17500344509500247365
 needs = "magic-beans"
 why = "the child plants a bean in soil 17500344509500247365: its plant carries the adult"
-part = "d"
+part = "c"

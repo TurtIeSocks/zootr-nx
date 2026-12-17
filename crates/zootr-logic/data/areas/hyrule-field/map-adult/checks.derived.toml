@@ -336,19 +336,19 @@ part = "ar"
 hash = 12007978132755687032
 needs = "kill-gold-skulltula-far"
 why = "6.2 m from its room's floor: its token stays there, in each one's range"
-part = "bi"
+part = "bh"
 
 [[check]]
 hash = 12433346503492556092
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "bk"
+part = "bj"
 
 [[check]]
 hash = 17838365680427384562
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "bk"
+part = "bj"
 
 [[check]]
 hash = 8655370827943125875

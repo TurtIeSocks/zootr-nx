@@ -1,0 +1,21 @@
+# The buildings a key can lock, each the part derive cuts off behind its
+# door: what stands in one with no placement of its own names it.
+[[region]]
+name = "inside-windmill"
+map = "kakariko-village"
+
+[[region]]
+name = "inside-skulltula-house"
+map = "kakariko-village"
+
+[[region]]
+name = "inside-kakariko-shooting-gallery"
+map = "kakariko-village"
+
+[[region]]
+name = "inside-boss-house"
+map = "kakariko-village"
+
+[[region]]
+name = "inside-grannys-potion-shop"
+map = "kakariko-village"

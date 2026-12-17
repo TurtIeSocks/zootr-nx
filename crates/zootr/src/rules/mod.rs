@@ -653,7 +653,8 @@ mod tests {
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
         let book = Book::load().unwrap();
-        let c = ctx(true, &["bombchus=bomb-bag", "shuffle-masks=off"]);
+        let off = ["shuffle-masks=off", "lock-overworld-doors=off"];
+        let c = ctx(true, &[&["bombchus=bomb-bag"], &off[..]].concat());
         let bow = item::RANGE_BOW;
         let (sling, gerudo) = (item::RANGE_SLING_SHOT, item::TOKEN_GERUDO);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);

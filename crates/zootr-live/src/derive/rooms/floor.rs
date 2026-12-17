@@ -216,7 +216,13 @@ impl<'k> Floor<'k> {
             for s in obstacles.iter_mut().flat_map(|(_, _, s)| s.iter_mut()) {
                 s.ring = grown(&s.ring, girth);
             }
-            let solids: Vec<&Solid> = obstacles.iter().flat_map(|(_, _, s)| s).collect();
+            // Fine round a building's door too: a face spanning its doorway
+            // would stand on both sides of its lock.
+            let doors: Vec<Solid> = (super::doors::parting(true, &level.placed).iter())
+                .map(super::buildings::round)
+                .collect();
+            let obstacles = obstacles.iter().flat_map(|(_, _, s)| s);
+            let solids: Vec<&Solid> = obstacles.chain(&doors).collect();
             level = level.refined(|c| solids.iter().any(|s| round(s, c)), FINE);
         }
         Ok(Self {

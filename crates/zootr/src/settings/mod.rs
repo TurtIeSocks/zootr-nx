@@ -500,7 +500,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 16] = [
+const ORDER: [&str; 17] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -516,6 +516,7 @@ const ORDER: [&str; 16] = [
     KEYS,
     BOSS_KEYS,
     FORTRESS_KEYS,
+    LOCK_DOORS,
     SILVER_RUPEES,
 ];
 

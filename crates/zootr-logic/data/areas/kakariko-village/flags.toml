@@ -5,6 +5,7 @@ place = "kakariko-village-adult"
 era = "adult"
 item = "item:song-of-storms"
 needs = "ocarina"
+region = "inside-windmill"
 
 [[source]]
 name = "Nocturne of Shadow"

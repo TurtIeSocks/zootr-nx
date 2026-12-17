@@ -231,6 +231,7 @@ impl<'a> Parts<'a> {
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
         crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
+        crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
@@ -363,6 +364,7 @@ impl<'a> Parts<'a> {
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
         crate::souls::write(romfs, builder, tables, new_game, given(new_game, drops))?;
+        crate::door_keys::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
         if key_copies(new_game, drops) {
             let modes = new_game.key_modes();

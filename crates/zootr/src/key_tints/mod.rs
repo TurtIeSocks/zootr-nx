@@ -35,7 +35,7 @@ use crate::text::{Copies, CopyLine, Named, Says};
 use paint::{Host, Look};
 
 /// The small key's, named like the floor key that shows it.
-const SMALL_LOOK: Look = Look {
+pub(crate) const SMALL_LOOK: Look = Look {
     host: actor::OBJ_DUNGEON_SMALL_KEY,
     material: None,
     kinds: &["Alb", "AO", "Mtl", "Nrm", "Rgh"],

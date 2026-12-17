@@ -12,10 +12,10 @@ evidence = [
 # Tektite Grotto Crate 1, on the floor of the grotto's pond.
 [[check]]
 hash = 13942975907881711341
-part = "bd"
+part = "bc"
 part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 guess = true
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",
@@ -25,10 +25,10 @@ evidence = [
 # Tektite Grotto Crate 2, on the floor of the grotto's pond.
 [[check]]
 hash = 4706627579492125828
-part = "bd"
+part = "bc"
 part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 guess = true
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",
@@ -38,10 +38,10 @@ evidence = [
 # Tektite Grotto Crate 3, on the floor of the grotto's pond.
 [[check]]
 hash = 1921578605840057080
-part = "bd"
+part = "bc"
 part-at = "-77.73633,127.703125,9.597656"
 needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bd) and breaks it there"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 guess = true
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",

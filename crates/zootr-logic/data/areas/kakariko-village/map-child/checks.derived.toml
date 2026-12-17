@@ -79,85 +79,85 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "b"
 
 [[check]]
-hash = 12902291359202819102
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "h"
-
-[[check]]
-hash = 630435123241072803
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 6909031777249284340
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 13688624943009703242
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 14822820938445509245
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 15036633555144416666
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 15621232994617920561
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 16372087067032602965
-needs = "always"
-why = "in reach from its room"
-part = "k"
-
-[[check]]
-hash = 13389209437182306002
-needs = "always"
-why = "in reach from its room"
-part = "x"
-
-[[check]]
 hash = 700577879275312973
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "y"
+part = "j"
 
 [[check]]
 hash = 3252807497395580785
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "y"
+part = "j"
 
 [[check]]
 hash = 14122332566338914320
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "y"
+part = "j"
 
 [[check]]
 hash = 18078110404684471865
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "y"
+part = "j"
+
+[[check]]
+hash = 12902291359202819102
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "l"
 
 [[check]]
 hash = 17926402522258180222
 needs = "always"
 why = "in reach from its room"
-part = "z"
+part = "n"
+
+[[check]]
+hash = 630435123241072803
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 6909031777249284340
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 13688624943009703242
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 14822820938445509245
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 15036633555144416666
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 15621232994617920561
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 16372087067032602965
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 13389209437182306002
+needs = "always"
+why = "in reach from its room"
+part = "ab"

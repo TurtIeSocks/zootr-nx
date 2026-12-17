@@ -129,6 +129,7 @@ pub const OPTIONS: &[&str] = &[
     "dungeon-rewards",
     "maps-compasses",
     "keys",
+    crate::settings::LOCK_DOORS,
     "boss-keys",
     "fortress-keys",
     "silver-rupees",

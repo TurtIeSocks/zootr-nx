@@ -113,6 +113,7 @@ shuffle-ganons-soul = true
 dungeon-rewards = true
 maps-compasses = "anywhere"
 keys = "singles"
+lock-overworld-doors = true
 boss-keys = "shuffled"
 fortress-keys = "singles"
 silver-rupees = "pouches"

@@ -364,7 +364,7 @@ pub(crate) fn item_pack(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result
 
 /// `item`'s pack as the seed writes it, if the seed builds it (a key or map
 /// copy, a Bombchu Bag, a silver rupee copy, the Kokiri Wallet, a
-/// boss's soul, the Magic Meter): the dump doesn't have it.
+/// boss's soul, a building's key, the Magic Meter): the dump doesn't have it.
 pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
     if let Some(pack) = crate::key_tints::copy_pack(romfs, item, modes)? {
         return Ok(Some(pack));
@@ -394,6 +394,9 @@ pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
         return Ok(Some(pack));
     }
     if let Some(pack) = crate::souls::copy_pack(romfs, item, modes)? {
+        return Ok(Some(pack));
+    }
+    if let Some(pack) = crate::door_keys::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
     crate::magic::meter::copy_pack(romfs, item)
