@@ -127,6 +127,11 @@ pub mod place {
         "Gameplay",
         "Changes to what Link can do",
     );
+    pub const DIFFICULTY: Place = rows(
+        group::ENHANCEMENTS,
+        "Difficulty",
+        "How hard fights are, all vanilla at 1x",
+    );
     pub const BOTH_AGES: Place = rows(group::LOGIC, "Both Ages", "Items either Link can use");
     pub const CUTSCENES: Place = rows(
         group::ENHANCEMENTS,
@@ -151,7 +156,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 21] = [
+    pub const ALL: [Place; 22] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -169,6 +174,7 @@ pub mod place {
         COMFORT,
         TIME_SAVERS,
         GAMEPLAY,
+        DIFFICULTY,
         CUTSCENES,
         CUTSCENE_AREAS,
         START,

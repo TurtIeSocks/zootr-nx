@@ -2,7 +2,9 @@
 
 use super::*;
 
+mod difficulty;
 mod economy;
+use difficulty::difficulty_defs;
 use economy::economy_defs;
 
 /// Every setting, each panel's sections in the order they show.
@@ -20,6 +22,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(dream_world_defs());
     all.extend(enemy_defs());
     all.extend(enhancement_defs());
+    all.extend(difficulty_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
     all.extend(trick_defs());
