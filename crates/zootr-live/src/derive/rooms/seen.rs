@@ -48,6 +48,9 @@ pub(super) struct Seen<'k> {
     pub floored: bool,
     /// How many drops landed in water deep enough to swim.
     pub wet: usize,
+    /// How many level jumps crossed a fake wall: the navmesh stops short
+    /// of one as of a real wall, and Link walks through it.
+    pub faked: usize,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
     /// The parts of its room it leaves from.
@@ -131,6 +134,15 @@ impl<'k> Seen<'k> {
             .filter(|w| !past.iter().any(|o| o != w && o.is_subset(w)))
             .cloned()
             .collect()
+    }
+}
+
+/// The word a link going `via` is written with: a jump each of whose
+/// sightings crossed a fake wall is a walk.
+pub(super) fn word(via: rooms::Via, s: &Seen) -> &'static str {
+    match via == rooms::Via::Jump && s.count > 0 && s.faked == s.count {
+        true => rooms::Via::Walk.word(),
+        false => via.word(),
     }
 }
 
@@ -421,6 +433,21 @@ fn any_of(ways: &[String]) -> String {
 mod tests {
     use super::*;
     use crate::derive::rooms::ride::Off;
+
+    /// A jump is written a walk only when every sighting of it crossed a
+    /// fake wall: one real gap among them keeps it a jump.
+    #[test]
+    fn a_jump_through_fake_walls_alone_is_written_a_walk() {
+        let s = |count, faked| Seen {
+            count,
+            faked,
+            ..Seen::default()
+        };
+        assert_eq!(word(rooms::Via::Jump, &s(2, 2)), "walk");
+        assert_eq!(word(rooms::Via::Jump, &s(2, 1)), "jump");
+        assert_eq!(word(rooms::Via::Jump, &s(0, 0)), "jump");
+        assert_eq!(word(rooms::Via::Drop, &s(1, 1)), "drop");
+    }
 
     /// A cracked wall takes the Goron Bracelet too from a room with a bomb
     /// flower in reach of it, and only from there.

@@ -63,6 +63,12 @@ impl<'a> Graph<'a> {
         found.into_iter().flatten().collect()
     }
 
+    /// Whether `hop` crosses a fake wall: the navmesh stops short of one
+    /// as of a real wall, and Link walks through it.
+    pub fn through_fake(&self, hop: &Hop) -> bool {
+        lens::across(self.fakes, hop.leave, hop.land)
+    }
+
     /// Each gap a border edge's midpoint looks straight out across.
     fn gaps_out(&self, reach: f32) -> Vec<Hop> {
         let rise = self.step_up;

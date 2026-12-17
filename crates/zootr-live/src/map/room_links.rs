@@ -278,8 +278,13 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
     };
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
     let gaps = graph.gaps(limits().level_jump()).into_iter().filter(open);
+    let level = gaps.map(|h| match graph.through_fake(&h) {
+        true => hop(Via::Walk)(h),
+        false => hop(Via::Jump)(h),
+    });
     arcs.chain(graph.falls().into_iter().map(hop(Via::Drop)))
-        .chain(gaps.chain(graph.leaps()).map(hop(Via::Jump)))
+        .chain(level)
+        .chain(graph.leaps().into_iter().map(hop(Via::Jump)))
         .collect()
 }
 

@@ -183,8 +183,10 @@ pub struct Level {
     pub waters: Vec<water::Water>,
     /// The lava pools there, whose floor is no floor.
     pub lava: Vec<water::Water>,
-    /// Its lens holes ([`lens::holes`]), floor drawn where there's none.
+    /// Its lens holes ([`lens::Fakes`]), floor drawn where there's none.
     pub holes: Vec<water::Water>,
+    /// Its lens walls ([`lens::Fakes`]), walls drawn where Link walks.
+    pub fake_walls: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
     pub child: bool,
     /// The first of the mesh's faces that are collision floor, not
@@ -233,7 +235,10 @@ impl Level {
     /// child's map (`_Child`) and an adult anywhere else.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         let placed = warp::placements_in(romfs, map)?;
-        let holes = lens::holes(romfs, &placed)?;
+        let lens::Fakes {
+            holes,
+            walls: fake_walls,
+        } = lens::fakes(romfs, &placed)?;
         let level = Self {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
@@ -250,6 +255,7 @@ impl Level {
             placed,
             work: OnceLock::new(),
             holes,
+            fake_walls,
         };
         // A hole's edge cuts the faces it crosses, so the floor left
         // ends where the hole begins.
@@ -339,6 +345,7 @@ impl Level {
             waters: vec![],
             lava: vec![],
             holes: vec![],
+            fake_walls: vec![],
             child: false,
             floors: None,
             terrain: vec![],

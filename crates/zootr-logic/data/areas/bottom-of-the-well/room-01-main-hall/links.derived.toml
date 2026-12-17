@@ -3,7 +3,7 @@
 [[link]]
 to = 0
 needs = "lens"
-via = "jump"
+via = "walk"
 why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Well Glass Truth A 01 1970470067956792049; Well Glass Truth A 01 1970470067956792049: lens"
 
 [[link]]

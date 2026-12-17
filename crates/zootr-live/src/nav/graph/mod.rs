@@ -210,6 +210,8 @@ pub struct Graph<'a> {
     pub unread: &'a [Solid],
     /// The level's lens holes, which a fall off one's rim crosses.
     pub holes: &'a [Water],
+    /// The level's fake walls ([`super::lens::Fakes`]).
+    pub fakes: &'a [Water],
     pub centers: Vec<[f32; 3]>,
     pub arcs: Vec<Vec<Arc>>,
     /// The waters a route swims, and the shore points it swims between.
@@ -284,6 +286,7 @@ impl<'a> Graph<'a> {
             solid: WallSet::none(),
             unread: &[],
             holes: &[],
+            fakes: &[],
             arcs: vec![vec![]; centers.len()],
             waters: vec![],
             shores: vec![],
@@ -422,6 +425,7 @@ impl<'a> Graph<'a> {
             solid: &level.walls.solid,
             unread: &level.walls.unread,
             holes: &level.holes,
+            fakes: &level.fake_walls,
             centers: work.centers.clone(),
             arcs: work.arcs.clone(),
             waters: work.waters.clone(),
