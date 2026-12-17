@@ -29,7 +29,7 @@ bottom-of-the-well	room-01-main-hall: link to 9 by Drop	stricter	hazards
 bottom-of-the-well	room-03-gibdo-room: check 17649154319341333603	looser	other
 bottom-of-the-well	room-05-skulltula-cell: check 7460556442932201772	match	-
 bottom-of-the-well	room-05-skulltula-cell: link from b to 9 by Drop	stricter	hazards
-bottom-of-the-well	room-07-like-like-cell: check 3889761319471426870	match	-
+bottom-of-the-well	room-07-like-like-cell: check 3889761319471426870	stricter	enemies
 bottom-of-the-well	room-08-dead-hand-room: check 3307762411934841364	looser	flags
 bottom-of-the-well	room-08-dead-hand-room: check 6539220255102910600	looser	flags
 bottom-of-the-well	room-09-basement: check 11141178457141260693	stricter	blocks
@@ -40,16 +40,12 @@ bottom-of-the-well	room-09-basement: check 6527832079093591587	stricter	blocks
 bottom-of-the-well	room-09-basement: check 9022198436374961374	stricter	blocks
 bottom-of-the-well	room-09-basement: check 9157903178214713404	stricter	blocks
 bottom-of-the-well	room-09-basement: check 9341058477314100352	stricter	blocks
-bottom-of-the-well	room-11-scrub-chest-room: check 6064359710907908886	looser	hazards
+bottom-of-the-well	room-11-scrub-chest-room: check 6064359710907908886	stricter	reach
 death-mountain-crater	map-adult: link from b to 1f by Hover	looser	geometry
 death-mountain-crater	map-adult: link from b to 1f by Jump	looser	geometry
 death-mountain-crater	map-child: check 14962149652005504200	match	-
 death-mountain-crater	map-child: check 2137181062354999972	match	-
 death-mountain-crater	map-child: check 9089638521355540295	match	-
-death-mountain-trail	map-adult: check 17669199296215821346	looser	blocks
-death-mountain-trail	map-adult: check 351345377871782696	stricter	enemies
-death-mountain-trail	map-adult: check 832677387023638406	looser	blocks
-death-mountain-trail	map-child: check 351345377871782696	stricter	enemies
 deku-tree	room-00-lobby: check 185722044654914961	looser	enemies
 deku-tree	room-00-lobby: link from b to 3 by Jump	looser	geometry
 deku-tree	room-00-lobby: link to 0b by Climb	looser	other
@@ -147,6 +143,7 @@ fire-temple	room-02-darunia-door: check 15304985273997957319	looser	reach
 fire-temple	room-02-darunia-door: check 4888253376140319316	looser	reach
 fire-temple	room-02-darunia-door: check 5818975214008540983	looser	reach
 fire-temple	room-02-darunia-door: link to 17 by Walk	looser	geometry
+fire-temple	room-02-darunia-door: link to 33 by Jump	looser	geometry
 fire-temple	room-03-lower-flare-dancer: flag #09efdbb8	match	-
 fire-temple	room-03-lower-flare-dancer: flag #bded4a86	match	-
 fire-temple	room-04-goron-fire-wall-cell: check 16785682308850448108	looser	flags
@@ -387,6 +384,7 @@ kakariko-village	map-healthy: check 9419965511399476345	match	-
 kokiri-forest	map-adult: check 4349272251343787229	looser	geometry
 kokiri-forest	map-adult: flag #79c4cccf	match	-
 kokiri-forest	map-child: check 11219803099333988363	looser	geometry
+kokiri-forest	map-child: check 16757992849254467386	match	-
 kokiri-forest	map-child: check 2661037609348760452	looser	blocks
 kokiri-forest	map-child: check 4349272251343787229	looser	geometry
 kokiri-forest	map-child: check 6079532033038180376	looser	geometry
@@ -493,6 +491,12 @@ water-temple	room-21-bottomless-pit: check 7934783801419233385	looser	songs
 water-temple	room-23-morpha-room: check 14426685265732353862	looser	reach
 water-temple	room-24-boulder-corridor: check 186694424287048567	looser	enemies
 water-temple	room-25-shell-blade-alcove: check 4399424945134189769	looser	other
+zora-domain	map-thawed: check 10093301156052781138	looser	events
+zora-domain	map-thawed: check 11476986716356933396	looser	events
+zora-domain	map-thawed: check 1896019874810434988	looser	events
+zora-domain	map-thawed: check 6783598093601493412	looser	events
+zora-domain	map-thawed: check 7406968007557772004	looser	events
+zora-domain	map-thawed: check 9694617930296799159	looser	events
 zora-fountain	map-adult: check 10247339190834717086	looser	hazards
 zora-fountain	map-adult: check 10518148330968147601	looser	hazards
 zora-fountain	map-adult: check 11672626208313429634	looser	hazards

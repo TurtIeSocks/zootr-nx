@@ -107,6 +107,8 @@ impl Survey {
         for actor in pack_actors(romfs)? {
             gamedata.learn(&format!("IsGet.{actor}"));
         }
+        // Link's heart containers, which the engine alone reads and writes.
+        gamedata.learn("PlayerStatus.MaxLife");
         let mut setters = BTreeMap::<String, BTreeSet<String>>::new();
         flows
             .rows()

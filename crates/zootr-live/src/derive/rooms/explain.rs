@@ -102,8 +102,8 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
             writeln!(out, "{map}: {} faces within {} m", near.len(), ask.within)?;
             for &f in &near {
                 let c = graph.centers[f];
-                let water = match (graph.lava[f], graph.deep(c)) {
-                    (true, _) => ", on lava",
+                let water = match (graph.no_floor[f], graph.deep(c)) {
+                    (true, _) => ", no floor",
                     (_, true) => ", swum",
                     _ => "",
                 };
@@ -365,7 +365,7 @@ mod tests {
             let floor = Floor::of(&romfs, game, map, *seed, &kinds).unwrap();
             let graph = floor.level.graph();
             let room = floor.labels(&graph, |_| false).room;
-            assert!(graph.lava.iter().any(|&l| l), "no face on lava");
+            assert!(graph.no_floor.iter().any(|&l| l), "no face on lava");
             let lava_to_hammer = |a: usize, b: usize| room[a] == Some(6) && room[b] == Some(5);
             let walks: Vec<(usize, usize)> = (graph.arcs.iter().enumerate())
                 .flat_map(|(f, arcs)| arcs.iter().map(move |a| (f, a)))

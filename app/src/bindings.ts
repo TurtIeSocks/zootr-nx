@@ -735,6 +735,18 @@ export type Area = {
  */
 export type Arranging = boolean;
 
+/**  An arrival point, as the dev panel lists it. */
+export type Arrival = {
+	/**  `MAP/SPOT`, which a teleport takes. */
+	place: string,
+	/**
+	 *  Its area's name. `None` in a dungeon, whose arrivals share one group
+	 *  and are named for it.
+	 */
+	area: string | null,
+	name: string,
+};
+
 /**
  *  Where a line is written: a data file's path under the data root, and
  *  its 1-based line.
@@ -935,6 +947,26 @@ export type Choice = {
 	starts: string[],
 	/**  Whether the Archipelago world offers this pick. */
 	archipelago: Archipelago,
+};
+
+/**  What the Values tab's Common menus offer. */
+export type Common = {
+	/**  GameData values. */
+	values: CommonGroup[],
+	/**  Quests, each moved by step. */
+	quests: CommonGroup[],
+};
+
+/**  A menu's names under one heading. */
+export type CommonGroup = {
+	title: string,
+	names: CommonName[],
+};
+
+/**  One of the game's names, and what the menu calls it. */
+export type CommonName = {
+	label: string,
+	name: string,
 };
 
 export type Config = {
@@ -1499,8 +1531,8 @@ export type GameLink = {
 
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
-	/**  Every arrival point, `MAP/SPOT`, both ages. */
-	places: string[],
+	/**  Every arrival point, both ages, in the order the panel lists them. */
+	places: Arrival[],
 	/**  Child `MAP/SPOT`s a new game can start at. */
 	spawns: string[],
 	/**  Pouch item actors. */
@@ -1509,6 +1541,8 @@ export type GameOptions = {
 	names: string[],
 	/**  Each quest and its steps, in order. */
 	quests: { [key in string]: string[] },
+	/**  The values and quests the Values tab offers by a plain name. */
+	common: Common,
 };
 
 /**  A room as the map draws it, in m over its dungeon's frame. */

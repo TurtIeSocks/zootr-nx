@@ -13,6 +13,7 @@ use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::{actor, flag};
 use crate::nav::graph::{Cross, Hop, dist};
+use crate::nav::lens;
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
@@ -327,6 +328,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 // Only water breaks a fall past the safe drop.
                 let deep = metric > limits().drop() || graph.deep(path.1);
                 s.wet += usize::from(via == rooms::Via::Drop && deep);
+                let level = via == rooms::Via::Jump && fall == 0.0;
+                s.faked += usize::from(level && lens::across(graph.fakes, path.0, path.1));
                 let on = floor.on_way(&[graph.centers[a], path.0, path.1, graph.centers[b]]);
                 s.blocked_by((on.iter().map(|(h, _)| *h)).filter(|&h| floor.is_block(h)));
                 let on = on.into_iter().chain(by.and_then(|h| paid.get(&h)).copied());

@@ -305,6 +305,15 @@ impl WallSet {
         found.near.any(a, b, |i, t| hit(wall(i), t))
     }
 
+    /// Whether the segment from `a` to `b` leaves solid: passes through a
+    /// triangle from behind, the side it faces away from.
+    pub fn leaves(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let d = sub(b, a);
+        self.any_near(a, b, |_, t| {
+            through(a, b, t) && dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), d) > 0.0
+        })
+    }
+
     /// Whether the segment from `a` to `b` passes through a triangle of
     /// any wall whose bounds it reaches.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
@@ -482,6 +491,17 @@ mod tests {
         let ceiling = [[0.0, 2.0, 0.0], [4.0, 2.0, 0.0], [0.0, 2.0, 4.0]];
         let wall = Wall::new("FakeRoom", vec![floor, ceiling]);
         assert_eq!(wall.floors_at(1.0, 1.0), [0.0]);
+    }
+
+    #[test]
+    fn a_line_leaves_solid_only_through_a_faces_back() {
+        // A wall's face at x 0, turned to -x: the open side.
+        let face = [[0.0, 0.0, -4.0], [0.0, 0.0, 4.0], [0.0, 4.0, 0.0]];
+        let set: WallSet = vec![Wall::new("FakeWall", vec![face])].into();
+        let (open, inside) = ([-1.0, 1.0, 0.0], [1.0, 1.0, 0.0]);
+        assert!(set.leaves(inside, open));
+        assert!(!set.leaves(open, inside));
+        assert!(!set.leaves(open, [-0.5, 1.0, 0.0]));
     }
 
     /// The Deku basement's strip beside the ivy, where derive once measured

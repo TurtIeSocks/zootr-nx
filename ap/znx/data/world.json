@@ -1666,9 +1666,7 @@
       "at": [
         {
           "place": "bottom-of-the-well-room-06-child",
-          "rule": {
-            "ref": 542
-          }
+          "rule": true
         }
       ],
       "dungeon": "Bottom of the Well",
@@ -15936,9 +15934,7 @@
       "at": [
         {
           "place": "bottom-of-the-well-room-06-child",
-          "rule": {
-            "ref": 542
-          }
+          "rule": true
         }
       ],
       "dungeon": "Bottom of the Well",
@@ -31348,9 +31344,7 @@
       "at": [
         {
           "place": "bottom-of-the-well-room-01-child",
-          "rule": {
-            "ref": 542
-          }
+          "rule": true
         }
       ],
       "dungeon": "Bottom of the Well",
@@ -48030,9 +48024,7 @@
       "at": [
         {
           "place": "bottom-of-the-well-room-01-child",
-          "rule": {
-            "ref": 542
-          }
+          "rule": true
         }
       ],
       "name": "vanilla-14911602953212243797",
@@ -49571,13 +49563,6 @@
       "to": "bottom-of-the-well-room-05b-child"
     },
     {
-      "from": "bottom-of-the-well-room-05-child",
-      "rule": {
-        "ref": 235
-      },
-      "to": "bottom-of-the-well-room-05c-child"
-    },
-    {
       "from": "bottom-of-the-well-room-05b-child",
       "rule": true,
       "to": "anywhere-child"
@@ -49600,26 +49585,11 @@
     {
       "from": "bottom-of-the-well-room-05b-child",
       "rule": {
-        "ref": 235
+        "ref": 687
       },
-      "to": "bottom-of-the-well-room-05c-child"
-    },
-    {
-      "from": "bottom-of-the-well-room-05b-child",
-      "rule": true,
       "to": "bottom-of-the-well-room-09-child"
     },
     {
-      "from": "bottom-of-the-well-room-05c-child",
-      "rule": true,
-      "to": "anywhere-child"
-    },
-    {
-      "from": "bottom-of-the-well-room-05c-child",
-      "rule": true,
-      "to": "bottom-of-the-well-child"
-    },
-    {
       "from": "bottom-of-the-well-room-06-child",
       "rule": true,
       "to": "anywhere-child"
@@ -49631,16 +49601,12 @@
     },
     {
       "from": "bottom-of-the-well-room-06-child",
-      "rule": {
-        "ref": 542
-      },
+      "rule": true,
       "to": "bottom-of-the-well-room-01-child"
     },
     {
       "from": "bottom-of-the-well-room-06-child",
-      "rule": {
-        "ref": 542
-      },
+      "rule": true,
       "to": "bottom-of-the-well-room-07-child"
     },
     {
@@ -75859,7 +75825,6 @@
     "bottom-of-the-well-room-03-child",
     "bottom-of-the-well-room-05-child",
     "bottom-of-the-well-room-05b-child",
-    "bottom-of-the-well-room-05c-child",
     "bottom-of-the-well-room-06-child",
     "bottom-of-the-well-room-07-child",
     "bottom-of-the-well-room-08-child",

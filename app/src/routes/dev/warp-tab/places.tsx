@@ -1,8 +1,8 @@
 import { CornerDownRight, History, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Arrival } from "@/bindings";
 import { SearchInput } from "@/components/search-input";
 import { cn } from "@/lib/utils";
-import { area, type Spot } from "@/routes/dev/areas";
 import { warpTo } from "@/routes/dev/requests";
 import { GroupHead } from "@/routes/dev/shared/cards";
 import { StarRow } from "@/routes/dev/shared/stars";
@@ -79,7 +79,7 @@ function PlaceGroup({
   kind,
 }: {
   title: string;
-  spots: Spot[];
+  spots: Arrival[];
   kind: "starred" | "recent" | "area";
 }) {
   if (spots.length === 0) return null;
@@ -103,13 +103,13 @@ function PlaceGroup({
 }
 
 /** A place: a click teleports there; its star, shown on hover or once
- * starred, stars it. */
+ * starred, stars it. Its tip is the game's own name for it. */
 function PlaceRow({
   spot,
   mixed,
   children,
 }: {
-  spot: Spot;
+  spot: Arrival;
   mixed: boolean;
   children: ReactNode;
 }) {
@@ -118,17 +118,18 @@ function PlaceRow({
   return (
     <StarRow
       star={{
-        name: spot.spot,
+        name: spot.name,
         on,
         onToggle: () =>
           useUi.setPath("dev.starred", (s) => toggled(s, spot.place)),
       }}
+      tip={spot.place}
       onClick={() => void warpTo(spot)}
     >
       {on ? <Star className="fill-gold text-gold" /> : children}
-      <span className="truncate">{spot.spot}</span>
-      {mixed && (
-        <span className="truncate text-ink-faint">{area(spot.map)}</span>
+      <span className="truncate">{spot.name}</span>
+      {mixed && spot.area && (
+        <span className="truncate text-ink-faint">{spot.area}</span>
       )}
     </StarRow>
   );

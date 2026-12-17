@@ -36,6 +36,14 @@ test("both ways through one doorway share a dot, coloured by its rarest way", ()
   ]);
 });
 
+test("a way met at several points close together is one line, counted", () => {
+  const [mark] = linkMarks(
+    [link({ at: [0, 0] }), link({ at: [1, 0] }), link({ via: "drop" })],
+    "B1",
+  );
+  expect(mark?.lines).toEqual(["1 to 2 by walk ×2", "1 to 2 by drop"]);
+});
+
 test("the same rooms meeting far apart get a dot each", () => {
   const marks = linkMarks([link({ at: [0, 0] }), link({ at: [10, 0] })], "B1");
   expect(marks.map((m) => m.id)).toEqual(["B1@0.0,0.0", "B1@10.0,0.0"]);

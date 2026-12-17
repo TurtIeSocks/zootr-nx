@@ -2,7 +2,7 @@ import { type LucideIcon, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Palette as SharedPalette } from "@/components/palette/palette";
 import { matching } from "@/lib/matching";
-import { area, spots } from "@/routes/dev/areas";
+import { searched, spots, title } from "@/routes/dev/areas";
 import { openTab, TABS } from "@/routes/dev/nav";
 import { apply, give, warpTo } from "@/routes/dev/requests";
 import { useCanSend, useDev } from "@/stores/dev";
@@ -90,9 +90,13 @@ function PaletteDialog() {
 const icon = (tab: DevTab): LucideIcon =>
   TABS.find((t) => t.id === tab)?.icon ?? Search;
 
-/** The first `PER_GROUP` of `labels` holding every word of `query`. */
-const top = (labels: string[], query: string) =>
-  matching(labels, query, PER_GROUP);
+/** The first `PER_GROUP` of `labels` holding every word of `query`, in
+ * the label or the `text` it's found by. */
+const top = (
+  labels: string[],
+  query: string,
+  text?: (label: string) => string,
+) => matching(labels, query, PER_GROUP, text);
 
 /** Every result for `query`: places for Link's age, items, GameData names
  * and saved setups. */
@@ -105,10 +109,14 @@ function useHits(query: string): Hit[] {
 
   return useMemo(() => {
     const spotByLabel = new Map(
-      spots(places, child, "").map((s) => [`${area(s.map)} · ${s.spot}`, s]),
+      spots(places, child, "").map((s) => [title(s), s]),
     );
+    const byEitherName = (label: string) => {
+      const spot = spotByLabel.get(label);
+      return spot ? searched(spot) : label;
+    };
     return [
-      ...top([...spotByLabel.keys()], query).map((label) => ({
+      ...top([...spotByLabel.keys()], query, byEitherName).map((label) => ({
         tab: "warp" as const,
         label,
         sends: true,

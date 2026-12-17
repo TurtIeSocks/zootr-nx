@@ -73,8 +73,10 @@ test("a tab still shows its list, its requests disabled, and the last result sta
   await stopped();
   expect(screen.getByRole("status").textContent).toBe("gave Item_A ×1");
   await openTab("Warp");
-  const field = await screen.findByRole("list", { name: "FakeHill" });
-  for (const b of within(field).getAllByRole("button", { name: /^FakeHill/ }))
+  const field = await screen.findByRole("list", { name: "Fake Hill" });
+  for (const b of within(field).getAllByRole("button", {
+    name: /^Market Side/,
+  }))
     expect(b.hasAttribute("disabled")).toBe(true);
   expect(screen.queryByText("Start the game to use the dev panel")).toBeNull();
 });

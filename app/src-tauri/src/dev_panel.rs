@@ -21,8 +21,8 @@ use crate::{Live, Res, blocking, cached, romfs};
 /// What the dev panel, the test setup and plando pick from.
 #[derive(Serialize, Type)]
 pub(crate) struct GameOptions {
-    /// Every arrival point, `MAP/SPOT`, both ages.
-    places: Vec<String>,
+    /// Every arrival point, both ages, in the order the panel lists them.
+    places: Vec<dev::Arrival>,
     /// Child `MAP/SPOT`s a new game can start at.
     spawns: Vec<String>,
     /// Pouch item actors.
@@ -31,6 +31,8 @@ pub(crate) struct GameOptions {
     names: Vec<String>,
     /// Each quest and its steps, in order.
     quests: BTreeMap<String, Vec<String>>,
+    /// The values and quests the Values tab offers by a plain name.
+    common: dev::Common,
 }
 
 /// Every arrival point, read from the dump once.
@@ -107,15 +109,17 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
         let gd = app.state::<Live>().gamedata(&config)?;
         let mut names: Vec<String> = gd.names().map(Into::into).collect();
         names.sort_unstable();
+        let quests = zootr::steps::quests(&gd);
         Ok(GameOptions {
-            places: places.iter().map(ToString::to_string).collect(),
+            places: dev::arrivals(&places),
             spawns: zootr::spawn::destinations(&romfs)?.into_iter().collect(),
             items: (zootr::items::scan(&romfs)?.into_iter())
                 .map(|i| i.actor)
                 .chain(zootr::progressive::ids())
                 .collect(),
             names,
-            quests: zootr::steps::quests(&gd),
+            common: dev::common(&gd, &quests),
+            quests,
         })
     })
     .await

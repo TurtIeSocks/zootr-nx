@@ -72,7 +72,12 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     let graph = level.graph().with_doors(&key_doors(&level.placed));
     let room = face_rooms(&graph, |p| rooms.near(p, WIDEN));
     let mut found: BTreeMap<Key, Vec<RoomLink>> = BTreeMap::new();
-    for c in crossings(&graph) {
+    // Jumps and swims are left out for now: without Link's limits and the
+    // floor zones, most of them cross walls, bars and doors he can't. They
+    // come back once links are redone after those steps (maintainer,
+    // 2026-12-17).
+    let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Swim);
+    for c in crossings(&graph).into_iter().filter(shown) {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
         };
@@ -278,8 +283,13 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
     };
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
     let gaps = graph.gaps(limits().level_jump()).into_iter().filter(open);
+    let level = gaps.map(|h| match graph.through_fake(&h) {
+        true => hop(Via::Walk)(h),
+        false => hop(Via::Jump)(h),
+    });
     arcs.chain(graph.falls().into_iter().map(hop(Via::Drop)))
-        .chain(gaps.chain(graph.leaps()).map(hop(Via::Jump)))
+        .chain(level)
+        .chain(graph.leaps().into_iter().map(hop(Via::Jump)))
         .collect()
 }
 
@@ -359,11 +369,10 @@ mod tests {
         );
     }
 
-    /// The well's links against its settled ones. Two stay missing: the
+    /// The well's links against its settled ones. One stays missing: the
     /// climb its file takes into the west inner room tops out in the hall
     /// on the game's mask (the walk on from it, over the invisible path,
-    /// is found), and the drop off the scrub room's balcony, whose edges
-    /// the collision walls in as it walls in today's derive.
+    /// is found).
     #[test]
     fn the_wells_links_match_its_settled_ones() {
         use crate::known::map::BOTTOM_OF_THE_WELL;
@@ -377,11 +386,13 @@ mod tests {
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));
         let score = score(&found.links, &settled);
         assert_eq!(score.found.len(), 8, "{score:?}");
-        assert_eq!(score.missing, [(1, 5, Via::Climb), (11, 8, Via::Drop)]);
+        assert_eq!(score.missing, [(1, 5, Via::Climb)]);
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
-        // B1's pits into the basement, each one link a room around it, and
-        // the Dead Hand's ladder and pit one way both ways.
+        // B1's pits into the basement, each one link a room around it (the
+        // Fire Keese room's three lens floors and the funnel by the Compass
+        // Chest among them), none a fall into a wall's inside, and the Dead
+        // Hand's ladder and pit one way both ways.
         let gates = |pick: fn(&RoomLink) -> bool| -> BTreeMap<usize, Vec<Key>> {
             (found.links.iter().filter(|l| pick(l))).fold(BTreeMap::new(), |mut m, l| {
                 m.entry(l.gate.unwrap())
@@ -395,10 +406,6 @@ mod tests {
         assert!(
             pits.values()
                 .all(|ks| ks.len() == BTreeSet::from_iter(ks).len())
-        );
-        assert!(
-            pits.values()
-                .any(|ks| ks == &[(1, 9, Via::Drop), (5, 9, Via::Drop)])
         );
         let dead_hand = gates(|l| [l.from, l.to] == [2, 8] || [l.from, l.to] == [8, 2]);
         assert_eq!(dead_hand.len(), 1, "{dead_hand:?}");

@@ -54,13 +54,12 @@ test("a running request shows in the line and holds every other request back", a
     () => new Promise((resolve) => (done = resolve)) as never,
   );
   await renderReady();
-  const spot = within(screen.getByRole("list", { name: "FakeHill" })).getByRole(
-    "button",
-    { name: "FakeHill_FrontOfMarket" },
-  );
+  const spot = within(
+    screen.getByRole("list", { name: "Fake Hill" }),
+  ).getByRole("button", { name: "Market Side" });
   fireEvent.click(spot);
   expect(
-    await screen.findByText("warp to FakeHill_FrontOfMarket…"),
+    await screen.findByText("warp to Fake Hill · Market Side…"),
   ).toBeTruthy();
   expect(spot.hasAttribute("disabled")).toBe(true);
   expect(

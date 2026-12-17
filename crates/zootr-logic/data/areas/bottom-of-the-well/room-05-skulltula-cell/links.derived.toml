@@ -8,17 +8,11 @@ why = "door 6473379215105332547; Door Chain Lock A 01 6473379215105332547: lock:
 guess = true
 
 [[link]]
-to = "c"
-needs = "swim"
-via = "drop"
-why = "drop 13.5 to 13.6 m into water"
-
-[[link]]
 from = "b"
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 7 edges"
+why = "walk, 8 edges"
 
 [[link]]
 from = "b"
@@ -39,14 +33,14 @@ from = "b"
 to = 1
 needs = "lens"
 via = "jump"
-why = "gap 0.7 to 1.5 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall); no jump: over the seam the navmesh leaves under Well Glass Truth A 07 1677928117578034115, Well Glass Truth A 05 9853560857925279013, Well Glass Truth A 10 14148845468060933654; Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
+why = "gap 0.7 to 2.5 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall); no jump: over the seam the navmesh leaves under Well Glass Truth A 07 1677928117578034115, Well Glass Truth A 05 9853560857925279013, Well Glass Truth A 10 14148845468060933654; Well Glass Truth A 07 1677928117578034115: lens; Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
 
 [[link]]
 from = "b"
 to = 1
 needs = "(hover-boots) and (lens)"
 via = "hover"
-why = "level gap 3.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Well Glass Truth A 05 9853560857925279013: lens"
+why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); Well Glass Truth A 05 9853560857925279013: lens; Well Glass Truth A 10 14148845468060933654: lens"
 
 [[link]]
 from = "b"
@@ -69,10 +63,3 @@ to = 9
 needs = "(swim) and (lens)"
 via = "drop"
 why = "drop 13.5 m into water; Well Glass Truth A 10 14148845468060933654: lens"
-
-[[link]]
-from = "b"
-to = "c"
-needs = "swim"
-via = "drop"
-why = "drop 13.5 to 13.6 m into water"
