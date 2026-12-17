@@ -9,6 +9,7 @@ import { RECENT_VALUES } from "@/routes/dev/requests";
 import { DevCard } from "@/routes/dev/shared/cards";
 import { FieldStar, StarredField } from "@/routes/dev/shared/stars";
 import { StarredNames } from "@/routes/dev/starred-names";
+import { CommonMenu } from "@/routes/dev/values-tab/common-menu";
 import {
   load,
   readValue,
@@ -22,7 +23,11 @@ import { remember, useUi } from "@/stores/ui";
  * its type, and Set. Or why it couldn't be read. */
 export function GameDataCard() {
   return (
-    <DevCard title="GameData" icon={Variable}>
+    <DevCard
+      title="GameData"
+      icon={Variable}
+      action={<CommonMenu kind="values" onPick={load} />}
+    >
       <div className="flex gap-1.5">
         <StarredField label="GameData Name" kind="values" path="dev.set.name" />
         <FieldStar kind="values" path="dev.set.name" />

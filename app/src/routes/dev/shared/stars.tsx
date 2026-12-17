@@ -2,6 +2,7 @@ import { Star } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import type { GameOptions } from "@/bindings";
 import { NameField } from "@/components/name-field";
+import { Tip } from "@/components/tip";
 import { cn } from "@/lib/utils";
 import { useStar } from "@/routes/dev/stars";
 import { HOVER_ACTION, ROW, ROW_BUTTON } from "@/routes/dev/styles";
@@ -14,15 +15,19 @@ type RowButtonProps = Omit<ComponentProps<"button">, "type">;
 /** Props for {@link StarRow}: its main button's, plus its star's. */
 interface StarRowProps extends RowButtonProps {
   star: StarButtonProps;
+  /** What hovering the main button says. */
+  tip?: ReactNode;
   /** Hover actions shown before the star. */
   actions?: ReactNode;
 }
 
 /** A list row: its main button, then its hover actions and its star. */
-export function StarRow({ star, actions, ...button }: StarRowProps) {
+export function StarRow({ star, tip, actions, ...button }: StarRowProps) {
   return (
     <div className={cn(ROW, "group")}>
-      <RowButton {...button} />
+      <Tip tip={tip} lazy>
+        <RowButton {...button} />
+      </Tip>
       {actions}
       <StarButton {...star} />
     </div>

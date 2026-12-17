@@ -203,14 +203,36 @@ export const build = { kind: "current" };
 /** What the dev window picks from. */
 export const OPTIONS = {
   places: [
-    "FakeHill_Child/FakeHill_FrontOfMarket",
-    "FakeHill_Adult/FakeHill_FrontOfMarket",
-    "FakeKakariko_Child/FakeKakariko_FrontOfGate",
+    { place: "FakeTemple/Entrance", area: null, name: "Fake Temple" },
+    {
+      place: "FakeHill_Adult/FakeHill_FrontOfMarket",
+      area: "Fake Hill",
+      name: "Market Side",
+    },
+    {
+      place: "FakeHill_Child/FakeHill_FrontOfMarket",
+      area: "Fake Hill",
+      name: "Market Side",
+    },
+    {
+      place: "FakeKakariko_Child/FakeKakariko_FrontOfGate",
+      area: "Fake Kakariko",
+      name: "Gate Side",
+    },
   ],
   spawns: [],
   items: ["Item_A", "Item_FakeBomb"],
   names: ["FakeFlag_IsChild", "Flag_B", ...Object.keys(values)],
   quests: { A: ["NotReady", "Step01", "Complete"] },
+  common: {
+    values: [
+      {
+        title: "Link",
+        names: [{ label: "Rupees", name: "PlayerStatus.CurrentRupee" }],
+      },
+    ],
+    quests: [{ title: "Main", names: [{ label: "Quest of A", name: "A" }] }],
+  },
 };
 
 export const bindings = {

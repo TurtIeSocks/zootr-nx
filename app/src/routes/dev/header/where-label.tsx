@@ -3,22 +3,22 @@ import type React from "react";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { area } from "@/routes/dev/areas";
+import { mapName } from "@/routes/dev/areas";
 import { useDev } from "@/stores/dev";
 
 const TITLE_CLASS =
   "flex items-center gap-2 font-semibold text-[15px] leading-5";
 
 /** Where Link is, named once: the last warp's spot while he's still on
- * its map, else the area, with the area and map id in its tip. Then what
- * holds the game up. Or why the game can't be read. */
+ * its map, else the area, with the map id in its tip. Then what holds
+ * the game up. Or why the game can't be read. */
 export function WhereLabel() {
   const map = useDev((s) => s.game.state?.map);
 
   if (map) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <Tip tip={`${area(map)} · ${map}`}>
+        <Tip tip={map}>
           <p className={cn(TITLE_CLASS, "min-w-0")}>
             <Dot on />
             <span className="truncate">
@@ -41,11 +41,12 @@ export function WhereLabel() {
 }
 
 function WarpSpot() {
-  return useDev((s) => {
-    const warp = s.lastWarp;
-    const map = s.game.state?.map;
-    return warp?.map === map ? warp?.spot : map && area(map);
-  });
+  const map = useDev((s) => s.game.state?.map);
+  const warpMap = useDev((s) => s.lastWarp?.map);
+  const warpSpot = useDev((s) => s.lastWarp?.spot);
+  const places = useDev((s) => s.options.places);
+
+  return warpMap === map ? warpSpot : map && mapName(map, places);
 }
 
 function ErrorTip() {

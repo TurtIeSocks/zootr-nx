@@ -193,3 +193,26 @@ test("Quest Step moves the picked quest, and shows its saved copy before and aft
     expect(devValue.mock.calls.filter(([n]) => n === "Step_A")).toHaveLength(2),
   );
 });
+
+/** Opens `card`'s Common menu and picks `label`. */
+async function pickCommon(card: string, label: string) {
+  const region = screen.getByRole("region", { name: card });
+  fireEvent.pointerDown(
+    within(region).getByRole("button", { name: "Common" }),
+    { button: 0, ctrlKey: false },
+  );
+  fireEvent.click(await screen.findByRole("menuitem", { name: label }));
+}
+
+test("GameData's Common menu fills the name field", async () => {
+  await onValues();
+  await pickCommon("GameData", "Rupees");
+  expect(useUi.getPath("dev.set.name")).toBe("PlayerStatus.CurrentRupee");
+});
+
+test("Quest Step's Common menu picks the quest, from its first step", async () => {
+  useUi.setPath("dev.quest", { challenge: "", step: "Complete" });
+  await onValues();
+  await pickCommon("Quest Step", "Quest of A");
+  expect(useUi.getPath("dev.quest")).toEqual({ challenge: "A", step: "" });
+});

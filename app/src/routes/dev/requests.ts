@@ -1,6 +1,6 @@
-import { commands } from "@/bindings";
+import { type Arrival, commands } from "@/bindings";
 import { call } from "@/lib/api";
-import type { Spot } from "@/routes/dev/areas";
+import { mapOf, title } from "@/routes/dev/areas";
 import { send, useDev } from "@/stores/dev";
 import { remember, useUi } from "@/stores/ui";
 
@@ -14,10 +14,13 @@ export const RECENT_VALUES = 5;
 
 /** Teleports Link to `spot`. One that works heads Warp's Recent and names
  * the header's place until Link leaves the map. */
-export const warpTo = (spot: Spot) =>
-  send("warp", `warp to ${spot.spot}`, async () => {
+export const warpTo = (spot: Arrival) =>
+  send("warp", `warp to ${title(spot)}`, async () => {
     const said = await call(commands.devTeleport(spot.place));
-    useDev.setPath("lastWarp", { map: spot.map, spot: spot.spot });
+    useDev.setPath("lastWarp", {
+      map: mapOf(spot.place),
+      spot: title(spot),
+    });
     useUi.setPath("dev.recent.places", (r) =>
       remember(r, spot.place, RECENT_PLACES_KEPT),
     );

@@ -521,6 +521,8 @@ mod tests {
         // heights` from model archives that stay in the .nup: the extracted
         // romfs never holds them. And keys under the loader's 4-byte floor,
         // like a boss parameter file's `Die` and a shape's `Max`, `Min`, `X`, `Y`, `Z`.
+        // And GameData names the dump spells only in parts, a struct and its
+        // member: look one up in the GameData, which learns them joined.
         let unseen = [
             "field::POSE_COMMON",
             "field::POSE_SHOP",
@@ -530,6 +532,8 @@ mod tests {
             "field::X",
             "field::Y",
             "field::Z",
+            "flag::HAVE_PLAYED_EVENT_GANON_CASTLE_ADULT_FIELD_RAINBOW",
+            "flag::PLAYER_STATUS_MAX_LIFE",
         ];
         let mut lost = Vec::new();
         for (kind, text) in kinds {
