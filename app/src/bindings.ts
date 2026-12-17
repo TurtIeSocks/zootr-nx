@@ -735,6 +735,18 @@ export type Area = {
  */
 export type Arranging = boolean;
 
+/**  An arrival point, as the dev panel lists it. */
+export type Arrival = {
+	/**  `MAP/SPOT`, which a teleport takes. */
+	place: string,
+	/**
+	 *  Its area's name. `None` in a dungeon, whose arrivals share one group
+	 *  and are named for it.
+	 */
+	area: string | null,
+	name: string,
+};
+
 /**
  *  Where a line is written: a data file's path under the data root, and
  *  its 1-based line.
@@ -1499,8 +1511,8 @@ export type GameLink = {
 
 /**  What the dev panel, the test setup and plando pick from. */
 export type GameOptions = {
-	/**  Every arrival point, `MAP/SPOT`, both ages. */
-	places: string[],
+	/**  Every arrival point, both ages, in the order the panel lists them. */
+	places: Arrival[],
 	/**  Child `MAP/SPOT`s a new game can start at. */
 	spawns: string[],
 	/**  Pouch item actors. */

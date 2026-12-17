@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -20,8 +21,11 @@ vi.mock(
 
 fakeGame();
 
-const MARKET = "FakeHill_FrontOfMarket";
-const GATE = "FakeKakariko_FrontOfGate";
+const MARKET = "Market Side";
+const GATE = "Gate Side";
+/** The same two, as the game and the stores name them. */
+const MARKET_PLACE = "FakeHill_Child/FakeHill_FrontOfMarket";
+const GATE_PLACE = "FakeKakariko_Child/FakeKakariko_FrontOfGate";
 
 /** The warp button of the place `spot` in the list labelled `list`. */
 const place = (list: string, spot: string) =>
@@ -31,20 +35,48 @@ const place = (list: string, spot: string) =>
 
 test("lists the places for Link's age by area", async () => {
   await renderReady();
-  expect(buttonsIn("FakeHill").map((b) => b.textContent)).toEqual([MARKET, ""]);
-  expect(screen.getByRole("list", { name: "FakeKakariko" })).toBeTruthy();
+  expect(buttonsIn("Fake Hill").map((b) => b.textContent)).toEqual([
+    MARKET,
+    "",
+  ]);
+  expect(screen.getByRole("list", { name: "Fake Kakariko" })).toBeTruthy();
+});
+
+test("Link's area comes first, then the dungeons in one group, then the rest", async () => {
+  await renderReady();
+  expect(
+    screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+  ).toEqual(["Fake Hill1", "Dungeons1", "Fake Kakariko1"]);
+  expect(place("Dungeons", "Fake Temple")).toBeTruthy();
+});
+
+test("the search finds a place by the game's own name too", async () => {
+  await renderReady();
+  fireEvent.change(screen.getByRole("textbox", { name: "Search places" }), {
+    target: { value: "FakeHill_FrontOf" },
+  });
+  expect(buttonsIn("Fake Hill")).toBeTruthy();
+  expect(screen.queryByRole("list", { name: "Fake Kakariko" })).toBeNull();
+});
+
+test("a place's tip is the game's own name for it", async () => {
+  await renderReady();
+  act(() => place("Fake Hill", MARKET).focus());
+  expect((await screen.findByRole("tooltip")).textContent).toContain(
+    MARKET_PLACE,
+  );
 });
 
 test("a teleport says what happened in the activity line, and a refusal shows as one", async () => {
   await renderReady();
-  fireEvent.click(place("FakeHill", MARKET));
-  expect(devTeleport).toHaveBeenCalledWith(`FakeHill_Child/${MARKET}`);
+  fireEvent.click(place("Fake Hill", MARKET));
+  expect(devTeleport).toHaveBeenCalledWith(MARKET_PLACE);
   expect((await screen.findByRole("status")).textContent).toBe("sent");
 
   devTeleport.mockImplementationOnce(() => err("an event is playing"));
-  fireEvent.click(place("FakeHill", MARKET));
+  fireEvent.click(place("Fake Hill", MARKET));
   expect((await screen.findByRole("alert")).textContent).toBe(
-    `Couldn't warp to ${MARKET}: an event is playing`,
+    `Couldn't warp to Fake Hill · ${MARKET}: an event is playing`,
   );
 });
 
@@ -53,19 +85,19 @@ test("the search narrows the places", async () => {
   fireEvent.change(screen.getByRole("textbox", { name: "Search places" }), {
     target: { value: "gate" },
   });
-  expect(screen.queryByRole("list", { name: "FakeHill" })).toBeNull();
-  expect(screen.getByRole("list", { name: "FakeKakariko" })).toBeTruthy();
+  expect(screen.queryByRole("list", { name: "Fake Hill" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Fake Kakariko" })).toBeTruthy();
 });
 
 test("a star toggles, persists, and lists the place under Starred", async () => {
   await renderReady();
   expect(screen.queryByRole("list", { name: "Starred" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: `Star ${GATE}` }));
-  expect(useUi.getPath("dev.starred")).toEqual([`FakeKakariko_Child/${GATE}`]);
+  expect(useUi.getPath("dev.starred")).toEqual([GATE_PLACE]);
   const starred = screen.getByRole("list", { name: "Starred" });
-  expect(within(starred).getByText("FakeKakariko")).toBeTruthy();
+  expect(within(starred).getByText("Fake Kakariko")).toBeTruthy();
   fireEvent.click(place("Starred", GATE));
-  expect(devTeleport).toHaveBeenCalledWith(`FakeKakariko_Child/${GATE}`);
+  expect(devTeleport).toHaveBeenCalledWith(GATE_PLACE);
 
   cleanup();
   await renderReady();
@@ -82,34 +114,32 @@ test("a warp that works heads Recent, with no repeats, keeping more than it show
     ["1", "2", "3", "4", "5"].map((n) => `FakeHill_Child/Fake_${n}`),
   );
   await renderReady();
-  fireEvent.click(place("FakeKakariko", GATE));
+  fireEvent.click(place("Fake Kakariko", GATE));
   await vi.waitFor(() =>
-    expect(useUi.getPath("dev.recent.places")[0]).toBe(
-      `FakeKakariko_Child/${GATE}`,
-    ),
+    expect(useUi.getPath("dev.recent.places")[0]).toBe(GATE_PLACE),
   );
   expect(useUi.getPath("dev.recent.places")).toHaveLength(6);
   const shown = screen.getByRole("list", { name: "Recent" });
   expect(within(shown).getAllByRole("listitem")).toHaveLength(RECENT_PLACES);
-  fireEvent.click(place("FakeHill", MARKET));
+  fireEvent.click(place("Fake Hill", MARKET));
   await vi.waitFor(() =>
     expect(useUi.getPath("dev.recent.places").slice(0, 2)).toEqual([
-      `FakeHill_Child/${MARKET}`,
-      `FakeKakariko_Child/${GATE}`,
+      MARKET_PLACE,
+      GATE_PLACE,
     ]),
   );
   fireEvent.click(place("Recent", GATE));
   await vi.waitFor(() =>
     expect(useUi.getPath("dev.recent.places").slice(0, 2)).toEqual([
-      `FakeKakariko_Child/${GATE}`,
-      `FakeHill_Child/${MARKET}`,
+      GATE_PLACE,
+      MARKET_PLACE,
     ]),
   );
   expect(useUi.getPath("dev.recent.places")).toHaveLength(7);
 
   devTeleport.mockImplementationOnce(() => err("an event is playing"));
   const before = useUi.getPath("dev.recent.places");
-  fireEvent.click(place("FakeHill", MARKET));
+  fireEvent.click(place("Fake Hill", MARKET));
   await screen.findByRole("alert");
   expect(useUi.getPath("dev.recent.places")).toEqual(before);
 });

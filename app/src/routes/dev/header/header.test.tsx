@@ -38,25 +38,28 @@ const where = () => screen.getByRole("banner");
 
 test("the place line names the area once, the map id left to its tip", async () => {
   await renderReady();
-  expect(within(where()).getAllByText("FakeHill")).toHaveLength(1);
+  expect(within(where()).getAllByText("Fake Hill")).toHaveLength(1);
   expect(within(where()).queryByText("FakeHill_Child")).toBeNull();
 });
 
 test("the place line shows the last warp's spot until the map changes", async () => {
   await renderReady();
   fireEvent.click(
-    within(screen.getByRole("list", { name: "FakeHill" })).getByRole("button", {
-      name: "FakeHill_FrontOfMarket",
-    }),
+    within(screen.getByRole("list", { name: "Fake Hill" })).getByRole(
+      "button",
+      {
+        name: "Market Side",
+      },
+    ),
   );
   await vi.waitFor(() => expect(devTeleport).toHaveBeenCalled());
   expect(
-    await within(where()).findByText("FakeHill_FrontOfMarket"),
+    await within(where()).findByText("Fake Hill · Market Side"),
   ).toBeTruthy();
 
   act(() => useDev.setPath("game.state.map", "FakeKakariko_Child"));
-  expect(within(where()).queryByText("FakeHill_FrontOfMarket")).toBeNull();
-  expect(within(where()).getAllByText("FakeKakariko")).toHaveLength(1);
+  expect(within(where()).queryByText("Fake Hill · Market Side")).toBeNull();
+  expect(within(where()).getAllByText("Fake Kakariko")).toHaveLength(1);
 });
 
 test("a loading map and a playing event show as a badge", async () => {

@@ -40,8 +40,9 @@ test("results group by kind, at most four each, the match bolded", async () => {
   await renderReady();
   await find("fake");
   expect(group("Warp").map((b) => b.textContent)).toEqual([
-    "FakeHill · FakeHill_FrontOfMarket",
-    "FakeKakariko · FakeKakariko_FrontOfGate",
+    "Fake Temple",
+    "Fake Hill · Market Side",
+    "Fake Kakariko · Gate Side",
   ]);
   expect(group("Items").map((b) => b.textContent)).toEqual(["Item_FakeBomb"]);
   expect(group("Values")).toHaveLength(4);
@@ -81,9 +82,18 @@ test("Enter runs the highlighted result of each kind", async () => {
   ).toBe("true");
 });
 
+test("a place is found by the game's own name too", async () => {
+  await renderReady();
+  await find("FakeKakariko_Front");
+  expect(group("Warp").map((b) => b.textContent)).toEqual([
+    "Fake Kakariko · Gate Side",
+  ]);
+});
+
 test("arrow keys move the highlight", async () => {
   await renderReady();
   const field = await find("fake");
+  fireEvent.keyDown(field, { key: "ArrowDown" });
   fireEvent.keyDown(field, { key: "ArrowDown" });
   fireEvent.keyDown(field, { key: "ArrowDown" });
   expect(

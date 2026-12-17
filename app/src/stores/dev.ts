@@ -157,7 +157,8 @@ interface Dev {
     /** Whether the last results are shown. */
     open: boolean;
   };
-  /** The map and spot of the last teleport that worked. */
+  /** The map of the last teleport that worked, and what its spot is
+   * called. */
   lastWarp: { map: string; spot: string } | null;
   /** The target Play starts: the one picked in the main window. */
   target: string | null;
@@ -183,7 +184,13 @@ export const useDev = create<Dev>()(
       placed: { of: null, status: "loading" },
       grid: { status: "loading" },
       warpTo: "",
-      options: { places: [], spawns: [], items: [], names: [], quests: {} },
+      options: {
+        places: [],
+        spawns: [],
+        items: [],
+        names: [],
+        quests: {},
+      },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },
       lastWarp: null,
