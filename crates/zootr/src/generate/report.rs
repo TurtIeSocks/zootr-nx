@@ -353,6 +353,13 @@ impl Start {
     fn is_empty(&self) -> bool {
         self.items.is_empty() && self.settings.is_empty()
     }
+
+    /// What the spoiler lists: without the drops a preset only marks picked
+    /// up, whose texts it skips. Link holds none of them.
+    pub fn listed(mut self) -> Self {
+        (self.items).retain(|h| !h.from.is_empty() || !crate::presets::is_pickup(&h.item));
+        self
+    }
 }
 
 /// An item Link starts with.
@@ -720,6 +727,31 @@ mod tests {
         let old = serde_json::json!({ "item": "Item_A", "name": "A", "count": 1 });
         let old = serde_json::from_value::<Held>(old).unwrap();
         assert!(old.from.is_empty() && old.via.is_none());
+    }
+
+    #[test]
+    fn the_spoilers_start_leaves_out_drops_only_marked_picked_up() {
+        use crate::known::{actor, item};
+        let held = |item: &str, from: &[u64]| Held {
+            item: item.into(),
+            name: item.into(),
+            count: 1,
+            from: from.into(),
+            via: None,
+        };
+        let sword = held(item::SWORD_KOKIRI.get(), &[]);
+        let given = held(actor::OBJ_RUPEE_RED.get(), &[7]);
+        let start = Start {
+            items: vec![
+                held(actor::OBJ_HEART.get(), &[]),
+                sword.clone(),
+                given.clone(),
+            ],
+            settings: vec!["Open Forest".into()],
+        };
+        let listed = start.listed();
+        assert_eq!(listed.items, [sword, given]);
+        assert_eq!(listed.settings, ["Open Forest"]);
     }
 
     #[test]
