@@ -17,6 +17,7 @@ mod beans;
 mod climbs;
 mod collision;
 mod colors;
+mod depths;
 mod door_events;
 mod exefs;
 mod filter;
@@ -143,6 +144,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         } => barren::barren(romfs, seeds, favorite.unwrap_or_default(), &settings),
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, game, &map),
+        Probe::Depths { map } => depths::depths(romfs, game, &map),
         Probe::Water {
             map,
             from: Some(from),

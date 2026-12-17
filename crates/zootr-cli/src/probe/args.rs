@@ -588,6 +588,13 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// What lies under a map's water and lava: each surface's height, how
+    /// deep its floor is (least, middle, most), how much has none within
+    /// 30 m, and the floor's material; then its hot floors.
+    Depths {
+        /// A map, by its Banc param name.
+        map: String,
+    },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.
     Water {
