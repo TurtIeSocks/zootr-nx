@@ -81,6 +81,7 @@ pub const OPTIONS: &[&str] = &[
     "gerudo-fortress",
     "npc-gifts",
     "songs",
+    "frog-songs",
     "hundred-token-reward",
     "boss-rush-chests",
     "trade-chain",

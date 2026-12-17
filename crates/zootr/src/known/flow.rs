@@ -274,4 +274,5 @@ pub const SY_TREASUREBOX_SMALL: &Name = &n!(0xff3b32cb74e4e36d);
 pub const TAKEN_REWARD_ACTOR: &Name = &n!(0xe8a27a54ec0a6f8c);
 pub const TAKEN_REWARD_COMMON_EVENT: &Name = &n!(0xe9d178b7c7daf0ee);
 pub const TAKEN_REWARD_COMMON_EVENT_200_RUPEE: &Name = &n!(0x3c6a1f461eb6c98c);
+pub const TEACH_NEW_MUSIC: &Name = &n!(0x7b1c6cf888f40a37);
 pub const TRI_FORCE_POINT: &Name = &n!(0x42476325cd2ef211);

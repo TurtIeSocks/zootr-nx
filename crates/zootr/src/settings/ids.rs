@@ -82,6 +82,7 @@ pub const NPC_GIFTS: &str = "npc-gifts";
 pub(crate) const HUNDRED_TOKENS: &str = "hundred-token-reward";
 pub const DUNGEON_REWARDS: &str = "dungeon-rewards";
 pub const SONGS: &str = "songs";
+pub const FROG_SONGS: &str = "frog-songs";
 pub const BRIDGE: &str = "rainbow-bridge";
 pub const TRIALS: &str = "ganons-trials";
 pub(super) const HINTS: &str = "hints";

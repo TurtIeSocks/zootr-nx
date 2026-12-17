@@ -45,6 +45,20 @@ const fn unmarked(
     }
 }
 
+/// A song the frogs pay for once, a Purple Rupee in the pool as in Ship.
+/// They pay by how many songs they've heard (5 rupees for the first, then
+/// 10, 15, 20 and 30), so no song has a rupee of its own.
+const fn frogs(giver: &'static str, at: Find) -> Gift {
+    Gift {
+        flow: flow::MINI_GAME_FROG_TENORS,
+        area: flag::ZORA_RIVER,
+        giver,
+        item: actor::OBJ_RUPEE_PURPLE,
+        how: How::Site { at },
+        setting: Some(FROG_SONGS),
+    }
+}
+
 /// A step of the adult trade chain, given for the item shown.
 const fn trade(
     flow: &'static Name,
@@ -103,7 +117,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 92] = [
+pub const GIFTS: [Gift; 97] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -893,4 +907,19 @@ pub const GIFTS: [Gift; 92] = [
         },
         setting: Some(FISHERMANS_HAT),
     },
+    frogs("Frogs: Zelda's Lullaby", |f| {
+        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_ZELDA_LULLABY)
+    }),
+    frogs("Frogs: Saria's Song", |f| {
+        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_SARIA_SONG)
+    }),
+    frogs("Frogs: Epona's Song", |f| {
+        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_EPONA_SONG)
+    }),
+    frogs("Frogs: Sun's Song", |f| {
+        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_SUN_SONG)
+    }),
+    frogs("Frogs: Song of Time", |f| {
+        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_TIME_SONG)
+    }),
 ];

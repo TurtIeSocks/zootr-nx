@@ -139,6 +139,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
         "day-skulltulas",
         "fishsanity",
         "freestanding",
+        "frog-songs",
         "gold-skulltulas",
         "grass",
         "hives",

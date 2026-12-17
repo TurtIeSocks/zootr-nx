@@ -519,6 +519,7 @@ mod tests {
                 settings::NPC_GIFTS,
                 settings::DUNGEON_REWARDS,
                 settings::SONGS,
+                settings::FROG_SONGS,
                 settings::SHOPS,
                 settings::FREESTANDING,
                 settings::SKULLTULAS,

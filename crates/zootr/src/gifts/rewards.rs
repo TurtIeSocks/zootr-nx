@@ -1,7 +1,8 @@
 //! Checks the game has no grant for: the seed adds one of the dealt item,
 //! once, at the moment the vanilla game only thanks Link. The Beggar's
-//! first pay for a bottled bug, fish or Blue Fire, and the fishing pond
-//! owner's thanks once his hat is back on.
+//! first pay for a bottled bug, fish or Blue Fire, the fishing pond
+//! owner's thanks once his hat is back on, and each song the frogs hear
+//! (`frogs`).
 
 use super::later::models;
 use super::rewrite::relink;
@@ -78,7 +79,6 @@ pub(super) fn reward(
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
-    use crate::settings::{BEGGAR, FISHERMANS_HAT};
 
     /// Each reward, dealt the Hookshot, asks its own Bool on every way to
     /// its moment, and grants the Hookshot once. Its vanilla Purple Rupee
@@ -89,11 +89,13 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        for setting in [BEGGAR, FISHERMANS_HAT] {
-            let gift = GIFTS.iter().find(|g| g.setting == Some(setting)).unwrap();
-            let How::Reward { at } = gift.how else {
-                panic!("{} isn't a reward", gift.giver);
-            };
+        let rewards: Vec<(&Gift, Find)> = (GIFTS.iter())
+            .filter_map(|g| Some((g, g.reward_at()?)))
+            .collect();
+        assert_eq!(rewards.len(), 7);
+        for &(gift, at) in &rewards {
+            let setting = gift.setting.unwrap();
+            let mates = rewards.iter().filter(|(g, _)| g.flow == gift.flow).count();
             let before = flows::load(&romfs, gift.flow).unwrap().unwrap();
             let was = at(&before).unwrap();
             let given = gift.found().unwrap();
@@ -135,7 +137,8 @@ mod tests {
             assert_eq!(grants(&flow, item::HOOKSHOT.get()), 1, "{}", gift.giver);
             let vanilla = write(gift.item, &[setting]);
             let flow = written(&vanilla, gift.flow);
-            assert_eq!(grants(&flow, gift.item.get()), 1, "{} vanilla", gift.giver);
+            let purple = grants(&flow, gift.item.get());
+            assert_eq!(purple, mates, "{} vanilla", gift.giver);
             let off = write(gift.item, &[]);
             assert!(
                 !off.contains_key(&flows::rel(gift.flow)),

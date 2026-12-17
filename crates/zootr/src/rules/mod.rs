@@ -623,6 +623,32 @@ mod tests {
         assert!(!need("Frogs' Ocarina Game").met(&have(storms), Era::Child));
     }
 
+    /// Each of the frogs' other five songs earns its own check, with that
+    /// song alone.
+    #[test]
+    fn each_frog_song_needs_only_itself() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let c = ctx(true, &[]);
+        let songs = [
+            ("Frogs: Zelda's Lullaby", item::MELODY_ZELDA_LULLABY),
+            ("Frogs: Saria's Song", item::MELODY_SARIA_SONG),
+            ("Frogs: Epona's Song", item::MELODY_EPONA_SONG),
+            ("Frogs: Sun's Song", item::MELODY_SUN_SONG),
+            ("Frogs: Song of Time", item::MELODY_TIME_SONG),
+        ];
+        for (giver, own) in songs {
+            let gift = (crate::gifts::GIFTS.iter()).find(|g| g.giver == giver);
+            let needs = &book.check(gift.unwrap().hash()).unwrap().needs;
+            let need = book.need(needs, &c).unwrap();
+            for (_, song) in songs {
+                let met = need.met(&have(&[item::OCARINA_FAIRY, song]), Era::Child);
+                assert_eq!(met, song == own, "{giver} with {song}");
+            }
+            assert!(!need.met(&have(&[own]), Era::Child), "{giver}, no ocarina");
+        }
+    }
+
     #[test]
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();

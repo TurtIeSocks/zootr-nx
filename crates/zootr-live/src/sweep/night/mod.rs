@@ -95,6 +95,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
         "everything",
         &[
             settings::SONGS,
+            settings::FROG_SONGS,
             settings::NPC_GIFTS,
             settings::DUNGEON_REWARDS,
             SCRUBS_ALL,

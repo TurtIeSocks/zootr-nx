@@ -230,6 +230,12 @@ fn check_defs() -> Vec<SettingDef> {
             "Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is",
         ),
         toggle(
+            FROG_SONGS,
+            place::CHECKS,
+            "Frog Songs",
+            "Each of the five songs played to the frogs earns a check: Zelda's Lullaby, Saria's Song, Epona's Song, the Sun's Song and the Song of Time. The Song of Storms' heart piece and the six-song game's come with NPC gifts. Off, each song pays its rupees as in the game",
+        ),
+        toggle(
             FREESTANDING,
             place::CHECKS,
             "Freestanding Heart Pieces",
