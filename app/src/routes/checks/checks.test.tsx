@@ -457,6 +457,7 @@ const door = (
   kind: "dungeon",
   found: null,
   behind: id,
+  hinted: null,
   pick: null,
   ...patch,
 });
@@ -492,6 +493,24 @@ test("doors show ? until found, a pick until then, and found over a pick", async
   expect(await screen.findByText("1/2")).toBeTruthy();
   expect(screen.queryByText("?")).toBeNull();
   expect(screen.queryByLabelText("Pick FakeArea, Deku Tree door")).toBeNull();
+});
+
+test("a stone's word on a door shows over a pick, in the hint colour, until found", async () => {
+  const hinted = { pick: "deku-tree", hinted: "fake-cave" };
+  backend.state = {
+    ...backend.state,
+    doors: [
+      door("deku-tree", "Deku Tree", hinted),
+      door("fake-cave", "Fake Cave", { found: "deku-tree", ...hinted }),
+    ],
+  };
+  await show();
+  const said = await screen.findByText("Fake Cave");
+  expect(said.className).toContain("text-ap-ink");
+  expect(screen.getByText("Deku Tree").className).not.toContain("text-ap-ink");
+  // Still unfound, and still hers to guess.
+  expect(screen.getByText("1/2")).toBeTruthy();
+  expect(screen.getByLabelText("Pick FakeArea, Deku Tree door")).toBeTruthy();
 });
 
 test("a pick is saved on the seed and shown", async () => {

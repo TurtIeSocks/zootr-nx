@@ -42,6 +42,7 @@ export const toggleDef = (
   kind: { type: "toggle", default: false },
   parent: null,
   requires: [],
+  also: [],
   section: "Fake section",
   section_about: "Fake about",
   list: false,

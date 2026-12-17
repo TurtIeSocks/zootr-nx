@@ -267,17 +267,16 @@ function met(needs: Requires, settings: Settings, schema: SettingDef[]) {
   return isOn(needed, settings, schema);
 }
 
-/** What `def` needs to do anything, while none of it is so: its own
- * requirements, so a store selector gets the same objects each time. */
+/** What `def` needs to do anything, while none of it is so: the first of
+ * its two lists with nothing met. The list is its own, so a store selector gets the same objects each time. */
 export function unmet(
   def: SettingDef,
   settings: Settings,
   schema: SettingDef[],
 ): Requires[] | undefined {
-  const { requires } = def;
-  if (requires.length === 0) return undefined;
-  const anyMet = requires.some((r) => met(r, settings, schema));
-  return anyMet ? undefined : requires;
+  return [def.also, def.requires].find(
+    (needs) => needs.length > 0 && !needs.some((r) => met(r, settings, schema)),
+  );
 }
 
 /** Whether `def` hides rather than waits: unmet, and everything it needs

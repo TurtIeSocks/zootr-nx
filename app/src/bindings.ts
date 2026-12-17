@@ -1248,6 +1248,11 @@ export type DoorRow = {
 	 *  it.
 	 */
 	behind: string,
+	/**
+	 *  What a gossip stone the player read says is behind it, by id, until
+	 *  the door is revealed.
+	 */
+	hinted: string | null,
 	/**  The player's guess, by id, until the door is revealed. */
 	pick: string | null,
 };
@@ -1272,7 +1277,10 @@ export type DoorWay = {
 	found: string | null,
 };
 
-/**  The playing seed's doors, once one is revealed or hidden again. */
+/**
+ *  A seed's doors, once one is revealed or hidden again, or a gossip stone
+ *  says where one leads.
+ */
 export type DoorsEvent = {
 	seed: number,
 	doors: DoorRow[],
@@ -2833,6 +2841,11 @@ export type SettingDef = {
 	 *  this one out.
 	 */
 	requires: Requires[],
+	/**
+	 *  A second list held to the same rule: it waits unless one of these
+	 *  is met too.
+	 */
+	also: Requires[],
 	/**  The section of its panel it sits in. */
 	section: string,
 	/**  The line under that section's title: see [`Place::about`]. */
@@ -3212,6 +3225,8 @@ export type StoneRead = {
 	item: string,
 	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
 	hash: string | null,
+	/**  The way an entrance hint tells of, which stands in `area`. */
+	way: WayRead | null,
 };
 
 /**  A gossip stone of the playing seed read in the game, and its hint. */
@@ -3513,6 +3528,15 @@ export type Waterfall = {
 	/**  Its hand rule, when that's what drives it. */
 	hand: RuleLine | null,
 	mark: MarkLine | null,
+};
+
+/**
+ *  A way a read stone tells of: where it led in the game and where it
+ *  leads in this seed, by name.
+ */
+export type WayRead = {
+	vanilla: string,
+	to: string,
 };
 
 /**  What a [`Moment`] was. */

@@ -40,7 +40,7 @@ function ordered(defs: SettingDef[]): SettingDef[] {
     defs.map((d) => [
       d.id,
       new Set(
-        [d.parent, ...d.requires.map((r) => r.id)].filter(
+        [d.parent, ...[...d.requires, ...d.also].map((r) => r.id)].filter(
           (id): id is string => id !== null && id !== d.id && ids.has(id),
         ),
       ),

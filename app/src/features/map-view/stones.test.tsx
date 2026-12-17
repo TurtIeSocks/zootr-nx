@@ -17,7 +17,13 @@ const checksReadStone = vi.hoisted(() =>
     Promise.resolve({
       status: "ok",
       data: read
-        ? { area: "Kokiri Forest", place: "", item: "Hookshot", hash: "1" }
+        ? {
+            area: "Kokiri Forest",
+            place: "",
+            item: "Hookshot",
+            hash: "1",
+            way: null,
+          }
         : null,
     }),
   ),
@@ -118,7 +124,13 @@ test("a stone read in the game is purple, its card saying so with no Mark unread
       ...unread,
       read: true,
       game: true,
-      hint: { area: "Kokiri Forest", place: "", item: "Hookshot", hash: "1" },
+      hint: {
+        area: "Kokiri Forest",
+        place: "",
+        item: "Hookshot",
+        hash: "1",
+        way: null,
+      },
     },
   ]);
   const pin = screen.getByRole("button", {

@@ -289,6 +289,27 @@ test("a setting with several needs waits only while none is met", () => {
   expect(unmet(plant, { start: { "magic-beans": 0 } }, schema)).toHaveLength(3);
 });
 
+test("a setting waits while either of its two lists has nothing met", () => {
+  const stones = choice(
+    "stones",
+    [opt("needed", "Needed"), opt("the-way", "The Way")],
+    { label: "Stones" },
+  );
+  const doors = def("doors", { label: "Doors" });
+  const worlds = def("worlds", { label: "Worlds" });
+  const on = (id: string) => ({ id, not: null, is: null, holds: null });
+  const hints = def("hints", {
+    label: "Hints",
+    requires: [on(doors.id), on(worlds.id)],
+    also: [{ id: stones.id, not: "the-way", is: null, holds: null }],
+  });
+  const schema = [stones, doors, worlds, hints];
+  expect(unmet(hints, {}, schema)).toBe(hints.requires);
+  expect(unmet(hints, { worlds: true }, schema)).toBeUndefined();
+  const way = { worlds: true, stones: "the-way" };
+  expect(unmet(hints, way, schema)).toBe(hints.also);
+});
+
 test("a number waits for its mode's pick, and for what the mode waits on", () => {
   const sells = def("sells", { label: "Sells" });
   const mode = choice(

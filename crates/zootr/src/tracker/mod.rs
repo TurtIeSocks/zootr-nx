@@ -7,7 +7,7 @@
 //! (`picked`). See `docs/research/chests.md` and
 //! `docs/research/tracker-flags.md`.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::Result;
 use ounce_formats::{BOOL, Save, murmur3};
@@ -100,8 +100,21 @@ pub struct DoorRow {
     /// The dungeon behind it by id, seen or not: the map's dev mode shows
     /// it.
     pub behind: String,
+    /// What a gossip stone the player read says is behind it, by id, until
+    /// the door is revealed.
+    pub hinted: Option<String>,
     /// The player's guess, by id, until the door is revealed.
     pub pick: Option<String>,
+}
+
+impl DoorRow {
+    /// What the player knows or guesses is behind it, by id: what Link
+    /// found, else what a stone said, else the pick.
+    pub fn known(&self) -> Option<&str> {
+        (self.found.as_deref())
+            .or(self.hinted.as_deref())
+            .or(self.pick.as_deref())
+    }
 }
 
 /// Who checked a spot the game hasn't.
@@ -350,6 +363,7 @@ impl Tracker {
             let taker = report.entrances.iter().find(|d| d.dungeon == id);
             taker.map_or_else(|| id.to_owned(), |d| d.dungeon_name.clone())
         };
+        let hinted = self.hinted(entry, report);
         let row = |d: &Door| {
             let found = self.revealed.contains(&d.id).then(|| d.dungeon.clone());
             DoorRow {
@@ -358,7 +372,10 @@ impl Tracker {
                 vanilla: d.vanilla.clone(),
                 label: label(&d.id),
                 kind: d.kind,
-                // A revealed door ignores its pick.
+                // A revealed door ignores its hint and its pick.
+                hinted: (found.is_none())
+                    .then(|| hinted.get(d.id.as_str()).map(|t| t.to_string()))
+                    .flatten(),
                 pick: (found.is_none())
                     .then(|| entry.picks.get(&d.id).cloned())
                     .flatten(),
@@ -367,6 +384,19 @@ impl Tracker {
             }
         };
         report.entrances.iter().map(row).collect()
+    }
+
+    /// Where each way the read stones tell of leads, by id: the way back
+    /// too, when one stone tells of both.
+    fn hinted<'a>(&self, entry: &Entry, report: &'a Report) -> BTreeMap<&'a str, &'a str> {
+        (report.stones.iter())
+            .filter(|s| entry.read.contains(&s.name) || self.read.contains(&s.name))
+            .filter_map(|s| Some(&s.way.as_ref()?.way))
+            .flat_map(|w| {
+                let back = (w.back.as_ref()).map(|(exit, to)| (exit.as_str(), to.as_str()));
+                std::iter::once((w.exit.as_str(), w.target.as_str())).chain(back)
+            })
+            .collect()
     }
 
     /// The Checks tab's rows for a seed's history entry and report, with
@@ -573,6 +603,69 @@ mod tests {
             !t.change(&bool_(arrived("fire-temple"), "false -> true"))
                 .doors
         );
+    }
+
+    #[test]
+    fn a_read_stone_says_where_a_door_leads_until_link_goes_through() {
+        use crate::generate::{StoneHint, StoneWay};
+        use crate::hints::{Kind, door::Way};
+        let way = Way {
+            exit: "deku-tree".into(),
+            target: "fire-temple".into(),
+            back: Some(("fire-temple".into(), "deku-tree".into())),
+            from: "FakeForest".into(),
+            vanilla: "FakeTree".into(),
+            to: "FakeFire".into(),
+        };
+        let stone = StoneHint {
+            kind: Kind::Door,
+            name: "FakeStone_01".into(),
+            area: "FakeForest".into(),
+            area_name: "Fake Forest".into(),
+            place: String::new(),
+            item: String::new(),
+            item_name: String::new(),
+            hash: None,
+            way: Some(StoneWay {
+                way,
+                vanilla_name: "Fake Tree".into(),
+                to_name: "Fake Fire".into(),
+            }),
+        };
+        let report = crate::generate::Report {
+            entrances: swapped(),
+            stones: vec![stone],
+            ..crate::history::tests::report(7)
+        };
+        let mut t = Tracker::default()
+            .with_doors(&report.entrances)
+            .with_stones(&report.stones);
+        let mut history = crate::history::History::default();
+        let none = (Default::default(), Default::default(), Default::default());
+        history.add(none.0, none.1, none.2, report);
+        history.pick(1, "deku-tree", Some("deku-tree")).unwrap();
+        let rows = |t: &Tracker, h: &crate::history::History| {
+            t.door_rows(h.get(1).unwrap(), &h.report(1).unwrap())
+        };
+        let unread = rows(&t, &history);
+        assert!(unread.iter().all(|r| r.hinted.is_none()));
+        assert_eq!(unread[0].known(), Some("deku-tree"), "the pick");
+        // Read by a click: the way and its way back.
+        history.read_stone(1, "FakeStone_01", true).unwrap();
+        let read = rows(&t, &history);
+        assert_eq!(read[0].hinted.as_deref(), Some("fire-temple"));
+        assert_eq!(read[0].known(), Some("fire-temple"), "over the pick");
+        assert_eq!(read[1].hinted.as_deref(), Some("deku-tree"));
+        history.read_stone(1, "FakeStone_01", false).unwrap();
+        assert!(rows(&t, &history)[0].hinted.is_none());
+        // Read in the game.
+        let bool = murmur3(crate::hints::read_flag("FakeStone_01").as_bytes());
+        assert_eq!(t.change(&bool_(bool, "false -> true")).stones.len(), 1);
+        assert!(rows(&t, &history)[0].hinted.is_some());
+        t.change(&bool_(arrived("fire-temple"), "false -> true"));
+        let found = rows(&t, &history);
+        assert_eq!(found[0].hinted, None, "a revealed door ignores its hint");
+        assert_eq!(found[0].known(), Some("fire-temple"));
     }
 
     #[test]

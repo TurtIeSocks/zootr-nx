@@ -35,6 +35,7 @@ const hookshot = {
   place: "",
   item: "Hookshot",
   hash: "1",
+  way: null,
 };
 
 const fresh = (): ChecksState => ({
@@ -68,7 +69,7 @@ const checksReadStone = vi.hoisted(() =>
     Promise.resolve({
       status: "ok",
       data: read
-        ? { area: "Fake Hill", place: "", item: "Bow", hash: null }
+        ? { area: "Fake Hill", place: "", item: "Bow", hash: null, way: null }
         : null,
     }),
   ),
@@ -167,7 +168,13 @@ test("a stone read in the game shows its hint at once, and can't be unread", asy
       payload: {
         seed: 7,
         name: "FakeStone_01",
-        hint: { area: "Fake Hill", place: "", item: "Bow", hash: null },
+        hint: {
+          area: "Fake Hill",
+          place: "",
+          item: "Bow",
+          hash: null,
+          way: null,
+        },
       },
     }),
   );

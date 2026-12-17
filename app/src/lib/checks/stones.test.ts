@@ -8,6 +8,7 @@ const read = (patch: Partial<StoneRead>): StoneRead => ({
   place: "",
   item: "Fake Bow",
   hash: null,
+  way: null,
   ...patch,
 });
 
@@ -29,6 +30,14 @@ test("a stone says the area, the check when it names one, or nothing there", () 
   expect(stoneText(read({ item: "" }))).toBe(
     "Fake Lake hides nothing you need",
   );
+});
+
+test("a stone says where a way leads", () => {
+  const way = { vanilla: "Fake Woods", to: "Fake Desert" };
+  const hint = read({ item: "", way });
+  expect(stoneText(hint)).toBe("Fake Lake to Fake Woods leads to Fake Desert");
+  // It's no item of its area's.
+  expect(hintsByArea(stones(hint), [])).toEqual({});
 });
 
 test("a hint is listed under its check's own area, once", () => {

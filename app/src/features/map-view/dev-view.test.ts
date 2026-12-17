@@ -12,6 +12,7 @@ const door = (found: string | null): DoorRow => ({
   kind: "dungeon",
   found,
   behind: "fake-tower",
+  hinted: null,
   pick: null,
 });
 
