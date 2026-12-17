@@ -493,6 +493,17 @@ mod tests {
         assert_eq!(wall.floors_at(1.0, 1.0), [0.0]);
     }
 
+    #[test]
+    fn a_line_leaves_solid_only_through_a_faces_back() {
+        // A wall's face at x 0, turned to -x: the open side.
+        let face = [[0.0, 0.0, -4.0], [0.0, 0.0, 4.0], [0.0, 4.0, 0.0]];
+        let set: WallSet = vec![Wall::new("FakeWall", vec![face])].into();
+        let (open, inside) = ([-1.0, 1.0, 0.0], [1.0, 1.0, 0.0]);
+        assert!(set.leaves(inside, open));
+        assert!(!set.leaves(open, inside));
+        assert!(!set.leaves(open, [-0.5, 1.0, 0.0]));
+    }
+
     /// The Deku basement's strip beside the ivy, where derive once measured
     /// the vine gold skulltula from, stands behind the lobby shaft's solid
     /// wall. The navmesh covers it and no walk reaches it, but a level gap
