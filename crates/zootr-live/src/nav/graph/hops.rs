@@ -31,6 +31,12 @@ const PULL_DROP: f32 = 6.0;
 /// How far short of a target its line is tested: the target stands in
 /// its own wall.
 const PULL_SHORT: f32 = 0.5;
+/// How far back from a target its line is tested for running in the
+/// ground under its floor ([`Graph::in_ground`]), in steps of how far, and
+/// how deep under that floor counts, in m.
+const GROUND_NEAR: f32 = 3.0;
+const GROUND_STEP: f32 = 0.25;
+const GROUND_DEEP: f32 = 2.0;
 /// How many spots of one walk part try their line before it gives up.
 const PULL_TRIES: usize = 8;
 
@@ -216,12 +222,34 @@ impl<'a> Graph<'a> {
     }
 
     /// Whether Link on floor `p` sees `at` from his hand, past every
-    /// solid wall: what a shot or a pull from there needs.
+    /// solid wall: what a shot or a pull from there needs. The line's last
+    /// [`PULL_SHORT`] is left out, as the target stands in its own wall,
+    /// but not a floor it rises through there, nor ground under the floor
+    /// it stands on: a chest seen from under its floor.
     pub fn sees(&self, p: [f32; 3], at: [f32; 3]) -> bool {
         let from = [p[0], p[1] + HAND, p[2]];
         let t = (1.0 - PULL_SHORT / dist(from, at).max(PULL_SHORT)).max(0.0);
         let end = std::array::from_fn(|i| from[i] + (at[i] - from[i]) * t);
         !self.solid.crosses(from, end)
+            && !self.solid.rises_through_floor(end, at)
+            && !self.in_ground(from, at)
+    }
+
+    /// Whether the line from `from` to `at` runs in the ground within
+    /// [`GROUND_NEAR`] of `at`: under navmesh floor no higher than `at`,
+    /// and no more than [`GROUND_DEEP`] under it. The floor a target stands
+    /// on may have no collision to cross (the Dodongo's Cavern's corridor
+    /// behind its crack).
+    fn in_ground(&self, from: [f32; 3], at: [f32; 3]) -> bool {
+        let len = dist(from, at);
+        let steps = (GROUND_NEAR.min(len) / GROUND_STEP).ceil() as usize;
+        (1..=steps).any(|i| {
+            let back = (i as f32 * GROUND_STEP).min(len) / len;
+            let q: [f32; 3] = std::array::from_fn(|k| at[k] + (from[k] - at[k]) * back);
+            (self.faces_over(q[0], q[2]))
+                .filter_map(|f| self.mesh.height_on(f, q[0], q[2]))
+                .any(|h| h <= at[1] && h > q[1] && h - q[1] <= GROUND_DEEP)
+        })
     }
 
     /// Each gap in the navmesh with no collision under it, inside a piece whose mesh the dump lacks: floor the game data
@@ -606,6 +634,19 @@ mod tests {
         assert_eq!(pulls(&Walls::solid_only(vec![]), 10.0), [(0, 1)]);
         assert!(pulls(&wall_at(5.0, 3.0), 10.0).is_empty());
         assert!(pulls(&Walls::solid_only(vec![]), 5.0).is_empty());
+    }
+
+    /// A target on a floor only the navmesh holds isn't seen from under
+    /// that floor, but is from its height, and one hung under a ceiling is
+    /// seen from below.
+    #[test]
+    fn a_target_is_not_seen_from_under_the_floor_it_stands_on() {
+        let m = mesh(&[quad(5.0, 0.0, 10.0, 2.0, 3.0)]);
+        let g = Graph::build(&m, &[], step_up());
+        let on_floor = [7.0, 3.2, 1.0];
+        assert!(!g.sees([3.0, 0.0, 1.0], on_floor), "from under it");
+        assert!(g.sees([3.0, 3.0, 1.0], on_floor), "from its height");
+        assert!(g.sees([3.0, 0.0, 1.0], [7.0, 2.0, 1.0]), "under a ceiling");
     }
 
     /// The Sacred Forest Meadow's temple target hangs 4.3 m over the
