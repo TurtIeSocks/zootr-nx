@@ -356,6 +356,50 @@ pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
     .await
 }
 
+/// One thing on a map Link interacts with, or an enemy spawn (derive from
+/// rooms spec, step 4).
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct MapObject {
+    /// enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
+    /// torch, platform, breakable, tree, soil, person, item, sign or other.
+    kind: String,
+    /// Its actor's name.
+    name: String,
+    /// Its placement's own name, when it has one.
+    label: Option<String>,
+    /// Where it stands: x, y (up), z in m.
+    at: [f32; 3],
+    /// The game's room number, none on an area's map.
+    room: Option<u32>,
+    /// The surface of the floor zone it stands on, none off any zone.
+    surface: Option<String>,
+    /// The dungeon floor it draws on, none on an area's map.
+    floor: Option<String>,
+}
+
+/// Map `map`'s objects. Read on each call: the page keeps them.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
+    blocking(move || {
+        let config = Config::load()?;
+        let game = icon_dump(&config)?;
+        let (objects, _) = zootr_live::map::objects::objects(&romfs(&config)?, &game, &map)?;
+        Ok((objects.into_iter())
+            .map(|o| MapObject {
+                kind: o.kind.name().to_string(),
+                name: o.name,
+                label: o.label,
+                at: o.at,
+                room: o.room,
+                surface: o.surface.map(|s| s.name().to_string()),
+                floor: o.floor,
+            })
+            .collect())
+    })
+    .await
+}
+
 /// Every check a plando can pin, and where each stands on the map.
 #[tauri::command]
 #[specta::specta]

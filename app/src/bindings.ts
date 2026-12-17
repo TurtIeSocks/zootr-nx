@@ -357,6 +357,8 @@ export const commands = {
 	 *  keeps them.
 	 */
 	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
+	/**  Map `map`'s objects. Read on each call: the page keeps them. */
+	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1919,6 +1921,30 @@ export type LogicError = {
 	path: string | null,
 	line: number | null,
 	message: string,
+};
+
+/**
+ *  One thing on a map Link interacts with, or an enemy spawn (derive from
+ *  rooms spec, step 4).
+ */
+export type MapObject = {
+	/**
+	 *  enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
+	 *  torch, platform, breakable, tree, soil, person, item, sign or other.
+	 */
+	kind: string,
+	/**  Its actor's name. */
+	name: string,
+	/**  Its placement's own name, when it has one. */
+	label: string | null,
+	/**  Where it stands: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  The surface of the floor zone it stands on, none off any zone. */
+	surface: string | null,
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
 };
 
 /**  A part of the map dev mode warps to. */

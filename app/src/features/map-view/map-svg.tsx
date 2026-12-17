@@ -10,6 +10,7 @@ import { FloorImages } from "@/features/map-view/floor-images";
 import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRooms } from "@/features/map-view/game-rooms";
+import { MapObjects } from "@/features/map-view/map-objects";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
@@ -155,6 +156,7 @@ export function MapSvg({
       />
       <FloorZones area={area} level={level} r={r} />
       <GameRooms area={area} level={level} r={r} onLevel={onLevel} />
+      <MapObjects area={area} level={level} r={r} />
       {!area && (
         <AreaBadges
           state={state}
