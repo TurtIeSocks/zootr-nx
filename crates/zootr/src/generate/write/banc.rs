@@ -9,9 +9,11 @@ use zootr_hook::Spot;
 use super::{Parts, key_copies};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
+use crate::settings::AdultJabu;
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
-    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, twins, water_temple,
+    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
+    water_temple,
 };
 
 /// The map pass's inputs, worked out once, and what it gathers map by map.
@@ -253,7 +255,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             carpenters::valley::check_banc(self.valley)?;
             carpenters::write(romfs, builder)?;
         }
-        adult_jabu::arrival(romfs, builder, adult_jabu)?;
+        if adult_jabu != AdultJabu::Off {
+            start_pos::edit(romfs, builder, |root| adult_jabu::arrival(root, adult_jabu))?;
+        }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;
