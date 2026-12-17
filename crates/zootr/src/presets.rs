@@ -207,6 +207,11 @@ const PICKUPS: [&Name; 13] = [
     actor::OBJ_DEKU_SEED,
 ];
 
+/// Whether `item` is a drop whose `IsGet` only marks its text shown.
+pub(crate) fn is_pickup(item: &str) -> bool {
+    PICKUPS.iter().any(|p| p.get() == item)
+}
+
 /// Every drop in [`PICKUPS`] counts as picked up before.
 fn no_pickup_texts() -> Vec<String> {
     all(PICKUPS.map(|p| format!("IsGet.{p}")), "true")

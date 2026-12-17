@@ -240,7 +240,7 @@ fn spoiler(id: u32) -> Res<Spoiler> {
         spots: report.spots,
         events: report.events,
         unprovable: report.unprovable,
-        start: report.start,
+        start: report.start.listed(),
         entrances: report.entrances,
     })
 }
