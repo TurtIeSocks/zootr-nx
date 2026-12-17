@@ -315,6 +315,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         crate::settings::RETURN_TO_START,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
     ),
+    (crate::settings::HINT_DISTRIBUTION, Later(STONE_PICK)),
+    (crate::settings::HINT_CLARITY, Later(STONE_PICK)),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
     (crate::presets::RUTO_IN_JABU, Later(TURNS_ON)),
     (
@@ -335,6 +337,10 @@ const DIFFICULTY: &str = "difficulty";
 /// Ruto in Jabu-Jabu turns two options on, which the Python world does for a
 /// choice's pick alone.
 const TURNS_ON: &str = "options that turn others on";
+
+/// Which checks the stones name, and how closely: the Python world picks
+/// them from the multiworld.
+const STONE_PICK: &str = "the stone hint settings";
 /// Barren hints: the Python world would add the areas to `seed["hints"]`.
 const BARREN_HINTS: &str = "barren hints";
 

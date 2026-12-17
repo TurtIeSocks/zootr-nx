@@ -481,11 +481,34 @@ fn dungeon_defs() -> Vec<SettingDef> {
         unless(
             HINTS,
             HINTS_OFF_PICK,
+            choice(
+                HINT_DISTRIBUTION,
+                place::HINTS,
+                "Hint Distribution",
+                "Which items the gossip stones name. Everything draws from every shuffled check, junk included. Needed draws from the checks holding an item some rule asks for. Way of the Hero draws only from the items Link must find to win, the earliest first. No two stones say the same thing until the hints run out",
+                HintDistribution::label,
+            ),
+        ),
+        unless(
+            HINTS,
+            HINTS_OFF_PICK,
+            choice(
+                HINT_CLARITY,
+                place::HINTS,
+                "Hint Clarity",
+                "How closely a gossip stone says where an item is. With Area, \"They say that Kokiri Forest hides the item\". With Check, it names the check too, as the tracker does: \"They say that Midos Top Right Chest in Kokiri Forest hides the item\"",
+                HintClarity::label,
+            ),
+        ),
+        // The distribution waits on the stones speaking, so this does too.
+        unless(
+            HINT_DISTRIBUTION,
+            THE_WAY_PICK,
             number(
                 BARREN_HINTS,
                 place::HINTS,
                 "Barren Hints",
-                "How many gossip stones name an area where nothing Link needs is hidden, taken out of the 40 stones. Each stone says \"They say that Kokiri Forest hides nothing you need\" and no area is named twice. An area counts as barren when none of its checks holds an item any rule asks for. Fewer areas than the count leave their stones naming items. 0 leaves every stone naming an item",
+                "How many gossip stones name an area where nothing Link needs is hidden, taken out of the 40 stones. Each stone says \"They say that Kokiri Forest hides nothing you need\" and no area is named twice. An area counts as barren when none of its checks is on the Way of the Hero. Fewer areas than the count leave their stones naming items. 0 leaves every stone naming an item",
                 (0, 10, 1),
                 0,
             ),
@@ -970,7 +993,15 @@ mod tests {
                     assert_eq!(pick, default, "{}: the base game is the default", d.id);
                 }
                 None => assert!(
-                    options.len() > 3 || [LOGIC, STARTING_AGE, ENEMY_ODDS].contains(&d.id.as_str()),
+                    options.len() > 3
+                        || [
+                            LOGIC,
+                            STARTING_AGE,
+                            ENEMY_ODDS,
+                            HINT_DISTRIBUTION,
+                            HINT_CLARITY
+                        ]
+                        .contains(&d.id.as_str()),
                     "{} has {} options and no base pick",
                     d.id,
                     options.len()

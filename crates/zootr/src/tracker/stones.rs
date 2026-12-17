@@ -33,7 +33,9 @@ pub struct Stone {
 pub struct StoneRead {
     /// The hinted area, by name.
     pub area: String,
-    /// The item there, by name.
+    /// The check there, when the seed's hints name it, else empty.
+    pub place: String,
+    /// The item there, by name. Empty for an area with nothing Link needs.
     pub item: String,
     /// The hinted spot, for whether Link holds its item yet. Never shown.
     #[serde(with = "crate::generate::u64_text::maybe")]
@@ -45,6 +47,7 @@ impl From<&StoneHint> for StoneRead {
     fn from(hint: &StoneHint) -> Self {
         StoneRead {
             area: hint.area_name.clone(),
+            place: hint.place.clone(),
             item: hint.item_name.clone(),
             hash: hint.hash,
         }
@@ -192,6 +195,7 @@ mod tests {
             name: name.into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
+            place: String::new(),
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash: Some(3),

@@ -144,7 +144,9 @@ const stone = (map: string, read: boolean): Stone => ({
   map,
   read,
   game: false,
-  hint: read ? { area: "Fake Peak", item: "Fake Bow", hash: null } : null,
+  hint: read
+    ? { area: "Fake Peak", place: "", item: "Fake Bow", hash: null }
+    : null,
 });
 
 test("the stones follow the filter and search, their bar counting them all", () => {

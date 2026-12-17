@@ -176,7 +176,7 @@ pub fn named(hints: &[Dedicated]) -> BTreeSet<&str> {
 mod specs;
 mod spoken;
 pub use specs::SPECS;
-pub(crate) use spoken::{article, spoken};
+pub(crate) use spoken::{article, spoken, whereabouts};
 
 #[cfg(test)]
 mod tests {
@@ -186,10 +186,8 @@ mod tests {
     impl Dedicated {
         /// The area it names, which a seed of our own always does.
         pub(in super::super) fn area(&self) -> &str {
-            match &self.place {
-                Place::Area(area) => area,
-                Place::Words(words) => panic!("{} names words: {words}", self.spec.id),
-            }
+            let area = self.place.area();
+            area.unwrap_or_else(|| panic!("{} names {:?}", self.spec.id, self.place))
         }
     }
 

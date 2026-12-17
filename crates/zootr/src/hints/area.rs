@@ -1,0 +1,126 @@
+//! The pause-map areas a stone speaks of: the area the game's own
+//! `LocationArea` volumes name at a check's position, or a stone's, not
+//! its Banc folder. Lake Hylia and Lon Lon Ranch stand apart from Hyrule
+//! Field, and the Temple of Time from the Market.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use anyhow::Result;
+use ounce_formats::Romfs;
+
+use crate::generate::Spot;
+use crate::map::regions::Regions;
+use crate::per_dump::PerDump;
+
+/// The pause-map area of each stone in `names`, the stones' order: where
+/// it stands, or `None` for a stone no map places.
+pub fn of_stones(romfs: &Romfs, names: &[String]) -> Result<Vec<Option<String>>> {
+    let regions = every(romfs)?;
+    let pins = crate::map::pins::stones(romfs, &HashMap::new())?;
+    Ok(names
+        .iter()
+        .map(|name| {
+            let pin = pins.iter().find(|p| p.name == *name)?;
+            let at = stands(pin.room.as_deref(), pin.at);
+            Some(area_at(&regions, &pin.map, at, &pin.area))
+        })
+        .collect())
+}
+
+/// The pause-map area of each of `spots`, by hash: the area the game's
+/// volumes name at the spot's place on its map ([`Regions::at`]), else the
+/// map's widest, else the Banc folder, which a spot no map places keeps.
+pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
+    let regions = every(romfs)?;
+    let folders: HashMap<u64, &str> = spots.iter().map(|s| (s.hash, s.area.as_str())).collect();
+    let mut out: HashMap<u64, String> = HashMap::new();
+    for pin in crate::map::pins::pins_on(romfs, &HashMap::new(), spots)? {
+        let folder = folders.get(&pin.hash).copied().unwrap_or_default();
+        let at = stands(pin.room.as_deref(), pin.at);
+        let area = area_at(&regions, &pin.map, at, folder);
+        for hash in std::iter::once(pin.hash).chain(pin.also) {
+            out.entry(hash).or_insert_with(|| area.clone());
+        }
+    }
+    for s in spots {
+        out.entry(s.hash).or_insert_with(|| s.area.clone());
+    }
+    Ok(out)
+}
+
+/// Where something stands for the area it's in: a room plan's checks and
+/// stones count at its badge, as the map draws it: a grotto's under the
+/// surface at its mouth, a room's past its picture's edge where the walk
+/// out of it comes onto the picture.
+fn stands(room: Option<&str>, at: [f32; 3]) -> [f32; 3] {
+    use crate::map::past;
+    let door = room.and_then(|id| {
+        let grottos = crate::map::grottos::grottos().ok()?;
+        let mouth = (grottos.pins.iter().find(|g| g.id == id)).map(|g| g.at);
+        mouth.or_else(|| {
+            (past::past().ok()?.iter())
+                .find(|p| past::room_id(&p.map, p.room) == id)
+                .map(|p| p.at)
+        })
+    });
+    door.unwrap_or(at)
+}
+
+/// The area at `at` on `map`, or `folder` for a map with no area volume.
+fn area_at(regions: &HashMap<String, Regions>, map: &str, at: [f32; 3], folder: &str) -> String {
+    (regions.get(map))
+        .and_then(|r| r.at(at).or_else(|| r.main()))
+        .unwrap_or(folder)
+        .to_owned()
+}
+
+/// Every map's areas, single-area maps too, read once per dump.
+fn every(romfs: &Romfs) -> Result<Arc<HashMap<String, Regions>>> {
+    static EVERY: PerDump<Arc<HashMap<String, Regions>>> = PerDump::new();
+    EVERY.get(romfs, || Ok(Arc::new(Regions::every(romfs)?)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_check_s_area_is_the_pause_map_s() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spots = crate::map::pins::every_check(&romfs).unwrap();
+        let areas = of_spots(&romfs, &spots).unwrap();
+        let named = |s: &Spot, prefix: &str| {
+            crate::check_names::of(s.hash).is_some_and(|n| n.starts_with(prefix))
+        };
+        let lake: Vec<&Spot> = spots.iter().filter(|s| named(s, "LH ")).collect();
+        let ranch: Vec<&Spot> = spots.iter().filter(|s| named(s, "LLR ")).collect();
+        assert!(
+            lake.len() > 10 && ranch.len() > 5,
+            "{} {}",
+            lake.len(),
+            ranch.len()
+        );
+        // The folder holds all three, and the pause map tells them apart.
+        assert!(lake.iter().chain(&ranch).all(|s| s.area == "HyruleField"));
+        assert!(lake.iter().all(|s| areas[&s.hash] == "LakeHylia"));
+        assert!(ranch.iter().all(|s| areas[&s.hash] == "LonLonRanch"));
+        let field = spots.iter().filter(|s| named(s, "HF "));
+        assert!(field.clone().count() > 10);
+        assert!(
+            field
+                .filter(|s| s.area == "HyruleField")
+                .all(|s| areas[&s.hash] != "LakeHylia")
+        );
+        // Every check has an area, and the game's text names each one.
+        let names = crate::names::Names::load(&romfs, []).unwrap();
+        for s in &spots {
+            let area = areas
+                .get(&s.hash)
+                .unwrap_or_else(|| panic!("{s:?} has no area"));
+            assert!(names.knows_area(area), "{area} has no text name");
+        }
+    }
+}

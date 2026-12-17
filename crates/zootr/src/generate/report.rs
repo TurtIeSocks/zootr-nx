@@ -279,10 +279,14 @@ pub struct StoneHint {
     pub kind: crate::hints::Kind,
     /// The stone's instance name.
     pub name: String,
-    /// The hinted area, as [`Spot::area`], or another slot's check in words.
-    /// A barren hint's is the pause map's area key (`Regions::at`).
+    /// The hinted area, by the pause map's key (`hints::area`), or another
+    /// slot's check in words. Older seeds' item hints keep their Banc
+    /// folder, as [`Spot::area`].
     pub area: String,
     pub area_name: String,
+    /// The check's own name there, when the seed's hints say it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub place: String,
     /// Empty for a barren hint, as is `item_name`.
     pub item: String,
     pub item_name: String,
@@ -610,6 +614,7 @@ mod tests {
             name: "FakeStone_01".into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
+            place: String::new(),
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash,
@@ -638,6 +643,7 @@ mod tests {
             name: "FakeStone_01".into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
+            place: String::new(),
             item: String::new(),
             item_name: String::new(),
             hash: None,

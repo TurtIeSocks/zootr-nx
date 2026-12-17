@@ -210,6 +210,7 @@ mod tests {
             name: name.into(),
             area: "FakeField".into(),
             area_name: "Fake Field".into(),
+            place: String::new(),
             item: "Item_FakeHook".into(),
             item_name: "Fake Hook".into(),
             hash: Some(1),

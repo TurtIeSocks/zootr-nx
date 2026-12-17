@@ -74,16 +74,19 @@ fn shuffle_from(
     let dedicated = hints::dedicated(&spots, &new_game.on, given, &new_game.foreign);
     let hints = match (new_game.stone_hints.on(), &new_game.given_hints, filled) {
         (false, ..) => vec![],
-        (true, Some(given), _) => given.clone(),
-        (true, None, Some((world, _))) => {
-            let (wanted, named) = (world.items(), hints::named(&dedicated));
-            match new_game.barren_hints {
-                0 => hints::choose(&spots, &wanted, &named, seed),
-                count => hints::barren::mixed(romfs, &spots, &wanted, &named, count, seed, |a| {
-                    names.area(a)
-                })?,
-            }
+        // A seed built again says what it said.
+        (true, Some(given), _) if frozen.is_some() => given.clone(),
+        (true, Some(given), _) => hints::given(romfs, &spots, given)?,
+        (true, None, Some((world, _))) => hints::Pick {
+            spots: &spots,
+            wanted: &world.items(),
+            named: &hints::named(&dedicated),
+            barren: new_game.barren_hints,
+            from: new_game.hint_distribution,
+            clarity: new_game.hint_clarity,
+            seed,
         }
+        .stones(romfs, |a| names.area(a))?,
         (true, None, None) => vec![],
     };
     let (mut unprovable, mut excluded) = (Vec::new(), Vec::new());
