@@ -32,11 +32,3 @@ evidence = [
     "the maintainer, 2026-12-12: each inner room's locked door leads to its 1 or 2 checks, and no other way in",
     "game data: its Gold Skulltula hangs on it (-8.2, 103.8, -31.9); logic explain: derive hops from the room's floor at z -32.0 (face 2763) to the ledge behind it at z -33.1 (2454)",
 ]
-
-[[part]]
-key = "c"
-at = "-4.9,86.5,-24.8"
-why = "the basement's water floor under the hall's middle, 13.5 m below the west inner room: derive numbers it with the room, so a drop into it read as reaching the room"
-evidence = [
-    "logic explain: walk floor 275 (y 86.5, x -6.2 to -4.5, z -25.1 to -18.2) lies beside the basement's own water floor (walk floor 60, same height), with no walk up to the room's floor at y 100",
-]

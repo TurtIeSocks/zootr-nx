@@ -8,12 +8,6 @@ why = "door 6473379215105332547; Door Chain Lock A 01 6473379215105332547: lock:
 guess = true
 
 [[link]]
-to = "c"
-needs = "swim"
-via = "drop"
-why = "drop 13.5 to 13.6 m into water"
-
-[[link]]
 from = "b"
 to = 1
 needs = "always"
@@ -69,10 +63,3 @@ to = 9
 needs = "(swim) and (lens)"
 via = "drop"
 why = "drop 13.5 m into water; Well Glass Truth A 10 14148845468060933654: lens"
-
-[[link]]
-from = "b"
-to = "c"
-needs = "swim"
-via = "drop"
-why = "drop 13.5 to 13.6 m into water"
