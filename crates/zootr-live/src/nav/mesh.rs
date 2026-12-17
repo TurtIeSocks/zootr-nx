@@ -305,6 +305,15 @@ impl WallSet {
         found.near.any(a, b, |i, t| hit(wall(i), t))
     }
 
+    /// Whether the segment from `a` to `b` leaves solid: passes through a
+    /// triangle from behind, the side it faces away from.
+    pub fn leaves(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let d = sub(b, a);
+        self.any_near(a, b, |_, t| {
+            through(a, b, t) && dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), d) > 0.0
+        })
+    }
+
     /// Whether the segment from `a` to `b` passes through a triangle of
     /// any wall whose bounds it reaches.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {

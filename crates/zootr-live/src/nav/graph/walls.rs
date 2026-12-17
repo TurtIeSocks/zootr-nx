@@ -150,7 +150,10 @@ impl<'a> Graph<'a> {
 
     /// [`Self::leap_walled`] for a fall off `a`, tested from a step back on
     /// the floor: a wall rising at the floor's very edge is missed by a
-    /// line starting on it, and the fall lands inside the wall.
+    /// line starting on it, and the fall runs down inside the wall or
+    /// behind it. Off a climb's face (vines) the step back lies inside the
+    /// wall it hangs on, and the step out leaves solid: tested from the
+    /// face.
     pub fn fall_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
         self.walled_from(a, b, BACK)
     }
@@ -160,7 +163,14 @@ impl<'a> Graph<'a> {
             let Some(p) = self.ledge(a, b) else {
                 return true;
             };
-            vec![toward(a, b, -back), [p[0], a[1], p[2]], [p[0], b[1], p[2]]]
+            let behind = toward(a, b, -back);
+            let up = |q: [f32; 3]| [q[0], q[1] + OVER[0], q[2]];
+            let start = if self.solid.leaves(up(behind), up(a)) {
+                a
+            } else {
+                behind
+            };
+            vec![start, [p[0], a[1], p[2]], [p[0], b[1], p[2]]]
         } else if b[1] > a[1] {
             vec![a, [a[0], b[1], a[2]], b]
         } else {
