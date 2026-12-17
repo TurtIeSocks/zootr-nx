@@ -175,7 +175,7 @@ mod tests {
             quad(40.0, 0.0, 42.0, 2.0, 0.0),
             quad(50.0, 0.0, 52.0, 2.0, 0.0),
         ]);
-        let graph = Graph::build_with_lava(&mesh, &[], step_up(), &[]);
+        let graph = Graph::build_without_floor(&mesh, &[], step_up(), &[]);
         let b = confirmed::node(2, rooms::Key(1));
         let mut labels = Labels {
             room: vec![Some(2), Some(2), Some(b)],

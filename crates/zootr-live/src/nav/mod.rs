@@ -51,6 +51,7 @@ pub mod kept;
 pub mod kinds;
 pub mod lava;
 pub mod leap;
+pub mod lens;
 pub mod limits;
 pub mod mesh;
 mod near;
@@ -182,6 +183,8 @@ pub struct Level {
     pub waters: Vec<water::Water>,
     /// The lava pools there, whose floor is no floor.
     pub lava: Vec<water::Water>,
+    /// Its lens holes ([`lens::holes`]), floor drawn where there's none.
+    pub holes: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
     pub child: bool,
     /// The first of the mesh's faces that are collision floor, not
@@ -230,7 +233,8 @@ impl Level {
     /// child's map (`_Child`) and an adult anywhere else.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
         let placed = warp::placements_in(romfs, map)?;
-        Ok(Self {
+        let holes = lens::holes(romfs, &placed)?;
+        let level = Self {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
@@ -245,7 +249,15 @@ impl Level {
             terrain: vec![],
             placed,
             work: OnceLock::new(),
-        })
+            holes,
+        };
+        // A hole's edge cuts the faces it crosses, so the floor left
+        // ends where the hole begins.
+        if level.holes.is_empty() {
+            return Ok(level);
+        }
+        let holes = level.holes.clone();
+        Ok(level.refined(|c| lens::crosses(&holes, c), lens::FINE))
     }
 
     /// The level with its collision floors (room reach spec, rules 9 to
@@ -326,6 +338,7 @@ impl Level {
             soft: vec![],
             waters: vec![],
             lava: vec![],
+            holes: vec![],
             child: false,
             floors: None,
             terrain: vec![],
@@ -343,11 +356,20 @@ impl Level {
         graph::Graph::of(self, work)
     }
 
+    /// What looks like floor and isn't: its lava and its lens holes.
+    fn gone(&self) -> Vec<water::Water> {
+        [&self.lava[..], &self.holes[..]].concat()
+    }
+
     /// [`Level::graph`], worked out from the mesh.
     fn worked(&self) -> graph::Graph<'_> {
-        let graph =
-            graph::Graph::build_with_lava(&self.mesh, &self.placed, graph::step_up(), &self.lava)
-                .with_doors(&self.soft);
+        let graph = graph::Graph::build_without_floor(
+            &self.mesh,
+            &self.placed,
+            graph::step_up(),
+            &self.gone(),
+        )
+        .with_doors(&self.soft);
         let graph = match self.floors {
             Some(first) => graph.with_floors(first, &self.walls),
             None => graph,

@@ -215,9 +215,10 @@ pub struct Graph<'a> {
     pub shores: Vec<Shore>,
     /// How deep water is before Link floats in it, at his age.
     pub float: f32,
-    /// Of its faces, which stand on lava ([`super::lava::on_lava`]): no
-    /// floor, in no arc and off the cells, their edges the mesh's border.
-    pub lava: Vec<bool>,
+    /// Of its faces, which stand on lava or a lens hole
+    /// ([`super::lava::on_lava`]): no floor, in no arc and off the cells,
+    /// their edges the mesh's border.
+    pub no_floor: Vec<bool>,
     /// The highest ledge it steps up, or jumps a gap onto, in m.
     step_up: f32,
     /// The faces, by the cells their corners' bounds touch.
@@ -237,7 +238,7 @@ pub(in crate::nav) struct Work {
     waters: Vec<Water>,
     shores: Vec<Shore>,
     float: f32,
-    lava: Vec<bool>,
+    no_floor: Vec<bool>,
     step_up: f32,
     cells: Grid,
     spans: Vec<[[f32; 2]; 2]>,
@@ -247,15 +248,16 @@ impl<'a> Graph<'a> {
     /// The graph of `mesh`, with a door link for each door in `placed` and
     /// a step up link for each ledge up to `step_up` high.
     pub fn build(mesh: &'a NavMesh, placed: &[Placement], step_up: f32) -> Self {
-        Self::build_with_lava(mesh, placed, step_up, &[])
+        Self::build_without_floor(mesh, placed, step_up, &[])
     }
 
-    /// [`Graph::build`], each face standing on one of `lava` left out.
-    pub fn build_with_lava(
+    /// [`Graph::build`], each face standing on one of `gone` left out: the
+    /// level's lava and its lens holes, floor that isn't there to stand on.
+    pub fn build_without_floor(
         mesh: &'a NavMesh,
         placed: &[Placement],
         step_up: f32,
-        lava: &[Water],
+        gone: &[Water],
     ) -> Self {
         let centers: Vec<[f32; 3]> = (0..mesh.faces.len())
             .map(|f| {
@@ -267,10 +269,10 @@ impl<'a> Graph<'a> {
                 sum.map(|c| c / ring.len().max(1) as f32)
             })
             .collect();
-        let lava: Vec<bool> = (centers.iter()).map(|&c| on_lava(lava, c)).collect();
-        // A face on lava has no corners in the grid, so no cell holds it.
+        let no_floor: Vec<bool> = (centers.iter()).map(|&c| on_lava(gone, c)).collect();
+        // A face on no floor has no corners in the grid, so no cell holds it.
         let corners = (0..mesh.faces.len()).map(|f| {
-            let ring = if lava[f] { &[][..] } else { mesh.ring(f) };
+            let ring = if no_floor[f] { &[][..] } else { mesh.ring(f) };
             ring.iter().map(|e| &mesh.vertices[e.a])
         });
         let mut graph = Self {
@@ -286,7 +288,7 @@ impl<'a> Graph<'a> {
             step_up,
             cells: Grid::of(CELL, corners),
             spans: (0..mesh.faces.len()).map(|f| mesh.span(f)).collect(),
-            lava,
+            no_floor,
             centers,
         };
         graph.edge_arcs();
@@ -386,7 +388,7 @@ impl<'a> Graph<'a> {
             waters,
             shores,
             float,
-            lava,
+            no_floor,
             step_up,
             cells,
             spans,
@@ -398,7 +400,7 @@ impl<'a> Graph<'a> {
             waters,
             shores,
             float,
-            lava,
+            no_floor,
             step_up,
             cells,
             spans,
@@ -421,7 +423,7 @@ impl<'a> Graph<'a> {
             waters: work.waters.clone(),
             shores: work.shores.clone(),
             float: work.float,
-            lava: work.lava.clone(),
+            no_floor: work.no_floor.clone(),
             step_up: work.step_up,
             cells: work.cells.clone(),
             spans: work.spans.clone(),
@@ -573,7 +575,7 @@ impl<'a> Graph<'a> {
             for e in mesh.ring(f) {
                 let Some(to) = e
                     .across
-                    .filter(|&to| to != f && !self.lava[f] && !self.lava[to])
+                    .filter(|&to| to != f && !self.no_floor[f] && !self.no_floor[to])
                 else {
                     continue;
                 };
