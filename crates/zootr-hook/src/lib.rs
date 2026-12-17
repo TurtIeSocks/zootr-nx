@@ -110,9 +110,9 @@ pub use table::SlotSpec;
 pub use table::encode;
 pub use table::{
     ANY_MAGIC, BOMBCHU_BAG, BUNNY_HOOD, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
-    GORON_POT, HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_TAP_SONGS,
-    RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
-    SHUFFLED_SWIM, Slot, Table, WARP, after_grant, fnv, pick, pick_with,
+    GORON_POT, HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
+    ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
+    SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table, WARP, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

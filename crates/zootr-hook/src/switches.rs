@@ -174,6 +174,12 @@ pub fn take_kill(word: &AtomicU32) -> bool {
     word.fetch_and(!KILL, Ordering::Relaxed) & KILL != 0
 }
 
+/// Whether Link, at `now` after `last`, lost life and still has some. A
+/// `last` of 0 is none to compare: his first update on a map, or dead.
+pub fn hurt(last: u16, now: u16) -> bool {
+    now != 0 && now < last
+}
+
 /// The refills of the switches `word` turns on.
 pub fn held(word: u32) -> impl Iterator<Item = &'static Refill> {
     REFILLS.iter().filter(move |r| word & r.switch != 0)
@@ -346,6 +352,15 @@ mod tests {
         assert_eq!(index(&map, 5, 0xaa), Some(3));
         assert_eq!(index(&map, 5, 0xbb), None);
         assert_eq!(index(&map, 5, 0xcc), None);
+    }
+
+    #[test]
+    fn only_a_loss_he_lives_through_hurts() {
+        assert!(hurt(12, 11));
+        assert!(!hurt(12, 12));
+        assert!(!hurt(11, 12), "a heart picked up");
+        assert!(!hurt(1, 0), "already dead");
+        assert!(!hurt(0, 12), "a map's first update, or a fairy's rescue");
     }
 
     #[test]

@@ -25,6 +25,7 @@ mod known;
 mod landing;
 mod look;
 mod menu;
+mod one_hit;
 mod pot;
 mod refill;
 mod rescue;
@@ -687,6 +688,7 @@ extern "C" fn resident_made(manager: usize) {
 extern "C" fn map_loaded() {
     hooked(|main, table| {
         shared(main).with(List::clear);
+        one_hit::forget(main);
         unsafe { rescue::loaded(main, table.offsets) };
     })
 }
@@ -972,6 +974,8 @@ unsafe extern "C" fn link_update(actor: usize) {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);
         }
+        // After the switches, so held health still holds.
+        one_hit::watch(main, &table, actor);
         start::serve(main, &table, actor);
         start::card(main, &table, actor);
         dev::hide_minimap(main, table.offsets);

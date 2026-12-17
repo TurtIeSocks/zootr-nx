@@ -43,5 +43,5 @@ pub unsafe fn fit(main: usize, table: &Table) {
             ((record + s.value_at as usize) as *mut u32).write_unaligned(s.values[age]);
         }
     }
-    written.store(child as u32, Ordering::Relaxed);
+    written.store(child as u16, Ordering::Relaxed);
 }
