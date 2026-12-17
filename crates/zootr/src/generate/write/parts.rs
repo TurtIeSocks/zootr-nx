@@ -299,6 +299,7 @@ impl<'a> Parts<'a> {
         jabu_mouth::write(romfs, builder, new_game)?;
         if entrances::Shuffle::of(new_game).bosses {
             entrances::blows::write(romfs, builder)?;
+            entrances::bridge::write(romfs, builder)?;
         }
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;

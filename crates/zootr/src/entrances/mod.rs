@@ -14,6 +14,7 @@ use crate::world::node_of;
 
 pub mod blows;
 pub mod boss;
+pub mod bridge;
 pub mod intros;
 pub mod landing;
 pub mod reveal;
