@@ -48,6 +48,7 @@ pub mod filter;
 pub mod fish;
 pub mod floors;
 pub mod graph;
+pub mod hook;
 pub mod kept;
 pub mod kinds;
 pub mod lava;

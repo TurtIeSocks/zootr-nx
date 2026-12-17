@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use ounce_formats::closest;
 use ounce_formats::par_map;
 
-use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, dist};
+use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap, dist};
 use crate::nav::lens;
 use crate::nav::limits::limits;
 
@@ -20,7 +20,7 @@ const BLIND_SLOPE: f32 = 0.5;
 /// Room, 17 m under the Moving Floor Hall) says nothing about this floor.
 const BLIND_DEPTH: f32 = 3.0;
 /// How high over his floor Link fires the hookshot from, in m.
-const HAND: f32 = 1.2;
+pub const HAND: f32 = 1.2;
 /// How far from a target the floor Link lands on is looked for, and how
 /// far over the target that floor may stand (a ledge he's pulled onto).
 const PULL_LAND: f32 = 3.0;
@@ -164,12 +164,7 @@ impl<'a> Graph<'a> {
         spread: f32,
         far: &dyn Fn([f32; 3]) -> f32,
     ) -> Vec<(Hop, f32)> {
-        let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
-        let land = (self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
-            drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
-                .flatten()
-        });
-        let Some(land) = land else {
+        let Some(land) = self.pull_land(at, drop) else {
             return vec![];
         };
         let part = self.walk_parts();
@@ -207,6 +202,17 @@ impl<'a> Graph<'a> {
             }
         }
         found
+    }
+
+    /// The floor a pull to the target at `at` lands Link on: the nearest
+    /// within [`PULL_LAND`] of it, no more than [`PULL_UP`] over it. With
+    /// `drop`, else the floor he drops onto under it.
+    pub fn pull_land(&self, at: [f32; 3], drop: bool) -> Option<Snap> {
+        let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
+        (self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
+            drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
+                .flatten()
+        })
     }
 
     /// Whether Link on floor `p` sees `at` from his hand, past every

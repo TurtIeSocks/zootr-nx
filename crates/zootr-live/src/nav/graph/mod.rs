@@ -23,6 +23,7 @@ pub use crate::checks::dist;
 use crate::warp::{self, Placement, Side};
 
 mod hops;
+pub use hops::HAND;
 mod walls;
 
 /// The highest ledge Link gets onto from below, in m, from
