@@ -263,7 +263,7 @@ fn deals(
         )?;
     }
     if new_game.freestanding {
-        goron_pot::rename(romfs, rewrites, drops, Lines::of(new_game))?;
+        goron_pot::rename(romfs, rewrites, drops, new_game)?;
     }
     gifts::potion::rename(romfs, rewrites, drops)?;
     if carpenters::apart(new_game) {

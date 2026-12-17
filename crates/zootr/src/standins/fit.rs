@@ -5,7 +5,7 @@
 use anyhow::Result;
 use ounce_formats::{ActorPack, Byml, BymlDoc};
 
-use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row_id};
+use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
 use crate::known::{Name, actor, item};
 use crate::medallions;
@@ -180,8 +180,12 @@ const LEANERS: [&Name; 3] = [
 const SHELF_LEANERS: [&Name; 2] = [item::ARROW_LIGHT, actor::WEAPON_SHIELD_MIRROR];
 
 /// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
-/// on a `shelf` one of [`SHELF_LEANERS`].
+/// on a `shelf` one of [`SHELF_LEANERS`]. An item the seed makes has no
+/// row until it's written, and none of them leans.
 pub fn lean_pose(actor: &BymlDoc, item: &str, shelf: bool) -> Result<Option<String>> {
+    if row(actor, item).is_err() {
+        return Ok(None);
+    }
     let shelved = SHELF_LEANERS.iter().filter(|_| shelf);
     let leans =
         model(actor, item)?.is_some_and(|m| LEANERS.iter().chain(shelved).any(|l| m == l.get()));
