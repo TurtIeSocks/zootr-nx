@@ -159,6 +159,9 @@ fn opening(
         flags.extend(goron_door::flags(all));
         goron_door::talk(romfs, &mut rewrites)?;
     }
+    if crate::door_keys::locked(new_game) {
+        crate::door_keys::lines::ask(romfs, &mut rewrites)?;
+    }
     if skips.ganon() {
         crate::ganon_refill::write(romfs, &mut rewrites)?;
     }
@@ -554,6 +557,9 @@ fn write_text(
         notice::banners(),
         notice::senders(&new_game.players),
     ]);
+    if crate::door_keys::locked(new_game) {
+        copies.push(crate::door_keys::lines::captions());
+    }
     copies.extend(crate::return_start::captions(
         &new_game.entrances.spawns,
         new_game.returns(),

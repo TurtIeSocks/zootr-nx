@@ -310,6 +310,7 @@ impl<'a> Parts<'a> {
             entrances::bridge::write(romfs, builder)?;
             entrances::quests::write(builder)?;
         }
+        crate::door_keys::write_logic(romfs, builder, new_game)?;
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }
@@ -374,10 +375,11 @@ impl<'a> Parts<'a> {
             map_copies::write(romfs, builder, tables)?;
         }
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
-        // One tag table for both: each adds its copies' rows.
+        // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
+        crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         tags.write(builder)?;
         foreign::write(
             romfs,

@@ -235,6 +235,13 @@ pub const BUILDINGS: [Building; 23] = [
 ];
 
 impl Building {
+    /// Its key in a sentence: "the Windmill Key", but "Impa's House Key".
+    pub fn called(&self) -> String {
+        let named = (self.english.split(' ').next()).is_some_and(|w| w.ends_with("'s"));
+        let the = if named { "" } else { "the " };
+        format!("{the}{}", self.english)
+    }
+
     /// The rule word its doors ask: its key, or nothing with the doors
     /// unlocked.
     pub fn word(&self) -> String {
@@ -252,10 +259,9 @@ impl Building {
     }
 }
 
-/// The building the door placed as `hash` opens into, by its place in
-/// [`BUILDINGS`], if a key locks it.
-pub fn building_of(hash: u64) -> Option<usize> {
-    BUILDINGS.iter().position(|b| b.doors.contains(&hash))
+/// The building the door placed as `hash` opens into, if a key locks it.
+pub fn building_of(hash: u64) -> Option<&'static Building> {
+    BUILDINGS.iter().find(|b| b.doors.contains(&hash))
 }
 
 /// What getting in from outside through the door placed as `hash` asks, if
@@ -265,7 +271,7 @@ pub fn need(hash: u64) -> Option<String> {
     if BUILDINGS.iter().any(|b| b.shut.contains(&hash)) {
         return Some(NEVER.to_owned());
     }
-    building_of(hash).map(|at| BUILDINGS[at].word())
+    building_of(hash).map(Building::word)
 }
 
 /// The region inside the door placed as `hash`, if it's a building's.

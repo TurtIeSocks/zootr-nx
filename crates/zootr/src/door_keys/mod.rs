@@ -15,11 +15,15 @@ use crate::key_tints::SMALL_LOOK;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, hash};
+use crate::rsdb::Tags;
 use crate::settings::{LOCK_DOORS, NewGame};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 pub mod doors;
+pub mod lines;
+mod locks;
+mod logic;
 
 use doors::{BUILDINGS, Building, COUNT};
 
@@ -221,12 +225,40 @@ pub(crate) fn icon(mut small: Texture) -> Texture {
     small
 }
 
+/// Writes the doors' level logic, with the doors locked.
+pub fn write_logic(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
+    if locked(new_game) {
+        logic::write(romfs, builder)?;
+    }
+    Ok(())
+}
+
+/// Writes the lockable doors, with the doors locked.
+pub fn write_doors(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    tags: &mut Tags,
+    new_game: &NewGame,
+) -> Result<()> {
+    if locked(new_game) {
+        locks::write(romfs, builder, tables, tags)?;
+    }
+    Ok(())
+}
+
+/// Locks the building doors in `root`, the map `rel`, with the doors
+/// locked. Returns whether it changed.
+pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<bool> {
+    Ok(locked(new_game) && locks::place(romfs, rel, root)?)
+}
+
 /// The text each key the seed has shows, in the small key's lines' places.
 pub fn captions<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Copies<'static> {
     let new = made(new_game, items).into_iter().flat_map(|b| {
         let lines = [
             b.english.to_owned(),
-            format!("You got the {}!", b.english),
+            format!("You got {}!", b.called()),
             format!("It unlocks {}.", b.unlocks),
         ];
         TEXT_PARTS.iter().zip(lines).map(|(part, line)| CopyLine {
