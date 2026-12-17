@@ -87,9 +87,9 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
         let pierre = kind.is_some_and(|k| k.needs == hook::PIERRE);
         let (at, body) = hook::aim(p, pierre);
         let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
-        // A target's housing, stand, wall hole or post goes by its name
-        // but has only non-sticky collision: the target it holds is a
-        // placement of its own.
+        // The pillar, post, mount or wall niche a target is fixed to goes
+        // by a target's name but has only non-sticky collision: the
+        // target on it is a placement of its own.
         if faces.is_empty() && !pierre {
             continue;
         }
@@ -237,10 +237,10 @@ mod tests {
         }
     }
 
-    /// The Water Temple's target housings go by a target's name but stick
-    /// nothing: the targets in them are, and one housing holds each.
+    /// The Water Temple's target pillars go by a target's name but stick
+    /// nothing: the targets on them do, one on each.
     #[test]
-    fn a_housing_is_no_target_but_the_target_in_it_is() {
+    fn a_pillar_is_no_target_but_the_target_on_it_is() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
