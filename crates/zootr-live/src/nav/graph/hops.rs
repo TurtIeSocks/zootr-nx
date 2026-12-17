@@ -37,6 +37,10 @@ const PULL_SHORT: f32 = 0.5;
 const GROUND_NEAR: f32 = 3.0;
 const GROUND_STEP: f32 = 0.25;
 const GROUND_DEEP: f32 = 2.0;
+/// How far back from the face its tip hit a pull stops Link, across the
+/// ground: his body's half-width. He lands under that point, on his own
+/// side of the target: a chest hit from behind leaves him behind it.
+const PULL_STOP: f32 = 0.4;
 /// How many spots of one walk part try their line before it gives up.
 const PULL_TRIES: usize = 8;
 
@@ -152,7 +156,7 @@ impl<'a> Graph<'a> {
     /// Each hookshot pull to the target at `at`, with how far it shoots:
     /// from every walk part with a floor spot whose hand is within
     /// `reach` of it and sees it past every solid wall, its nearest such
-    /// spot, to the floor at the target's foot.
+    /// spot, to the floor under where the pull stops him.
     /// With `drop`, a target high over its ledge leaves Link hanging, and
     /// he drops onto the floor under it.
     pub fn pulls(&self, at: [f32; 3], reach: f32, drop: bool) -> Vec<(Hop, f32)> {
@@ -170,16 +174,12 @@ impl<'a> Graph<'a> {
         spread: f32,
         far: &dyn Fn([f32; 3]) -> f32,
     ) -> Vec<(Hop, f32)> {
-        let Some(land) = self.pull_land(at, drop) else {
-            return vec![];
-        };
         let part = self.walk_parts();
         let hand = |p: [f32; 3]| [p[0], p[1] + HAND, p[2]];
         let mesh = self.mesh;
         let mut spots: Vec<(f32, usize, [f32; 3])> =
             (self.faces_near(at[0], at[2], reach + spread))
                 .into_iter()
-                .filter(|&f| part[f] != part[land.face])
                 .flat_map(|f| {
                     (mesh.ring(f).iter())
                         .map(move |e| (f, closest(mesh.vertices[e.a], mesh.vertices[e.b], at)))
@@ -196,7 +196,11 @@ impl<'a> Graph<'a> {
                 continue;
             }
             *tries += 1;
-            if self.sees(p, at) {
+            let stop = pull_stop(hand(p), at, d);
+            let Some(land) = self.pull_land(stop, drop) else {
+                continue;
+            };
+            if part[land.face] != part[f] && self.sees(p, at) {
                 done.insert(part[f]);
                 let hop = Hop {
                     from: f,
@@ -211,11 +215,13 @@ impl<'a> Graph<'a> {
     }
 
     /// The floor a pull to the target at `at` lands Link on: the nearest
-    /// within [`PULL_LAND`] of it, no more than [`PULL_UP`] over it. With
-    /// `drop`, else the floor he drops onto under it.
+    /// within [`PULL_LAND`] of his feet, a [`HAND`] under the target where
+    /// the pull leaves him, and no more than [`PULL_UP`] over the target.
+    /// With `drop`, else the floor he drops onto under it.
     pub fn pull_land(&self, at: [f32; 3], drop: bool) -> Option<Snap> {
+        let feet = [at[0], at[1] - HAND, at[2]];
         let under = |p: [f32; 3]| p[1] <= at[1] && (p[0] - at[0]).hypot(p[2] - at[2]) <= PULL_LAND;
-        (self.nearest(at, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
+        (self.nearest(feet, PULL_LAND, |_, p| p[1] <= at[1] + PULL_UP)).or_else(|| {
             drop.then(|| self.nearest(at, PULL_DROP, |_, p| under(p)))
                 .flatten()
         })
@@ -429,6 +435,21 @@ pub(super) fn across(leave: [f32; 3], land: [f32; 3]) -> Vec<[f32; 3]> {
     ds.into_iter().map(at).collect()
 }
 
+/// Where a pull from `hand` toward `at` stops Link: hanging from the spot
+/// its tip hit, `far` along the line, [`PULL_STOP`] back from it across
+/// the ground (but no further back than his hand).
+fn pull_stop(hand: [f32; 3], at: [f32; 3], far: f32) -> [f32; 3] {
+    let t = (far / dist(hand, at).max(f32::EPSILON)).min(1.0);
+    let hit: [f32; 3] = std::array::from_fn(|i| hand[i] + (at[i] - hand[i]) * t);
+    let flat = (hit[0] - hand[0]).hypot(hit[2] - hand[2]);
+    let back = PULL_STOP.min(flat) / flat.max(f32::EPSILON);
+    [
+        hit[0] - (hit[0] - hand[0]) * back,
+        hit[1],
+        hit[2] - (hit[2] - hand[2]) * back,
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::step_up;
@@ -636,6 +657,28 @@ mod tests {
         assert!(pulls(&Walls::solid_only(vec![]), 5.0).is_empty());
     }
 
+    /// A pull stops Link short of the face its tip hits, on his own side:
+    /// a chest on a ledge, its back hanging over the floor he fires from,
+    /// leaves him there (Goron City's maze chest seen from the strip
+    /// behind it). Aimed at its middle alone, it would pull him up.
+    #[test]
+    fn a_pull_stops_link_on_his_side_of_the_face_it_hits() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 5.9, 2.0, 0.0),
+            quad(6.6, 0.0, 10.0, 2.0, 1.5),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let chest = [6.9, 2.0, 1.0];
+        let body = |hand: [f32; 3]| (dist(hand, chest) - 1.0).max(0.0);
+        let pulls = |far: &dyn Fn([f32; 3]) -> f32| {
+            (g.pulls_to(chest, 10.0, false, 1.0, far).iter())
+                .map(|(h, _)| (h.from, h.to))
+                .collect::<Vec<_>>()
+        };
+        assert!(pulls(&body).is_empty());
+        assert_eq!(pulls(&|hand| dist(hand, chest)), [(0, 1)]);
+    }
+
     /// A target on a floor only the navmesh holds isn't seen from under
     /// that floor, but is from its height, and one hung under a ceiling is
     /// seen from below.
@@ -647,6 +690,20 @@ mod tests {
         assert!(!g.sees([3.0, 0.0, 1.0], on_floor), "from under it");
         assert!(g.sees([3.0, 3.0, 1.0], on_floor), "from its height");
         assert!(g.sees([3.0, 0.0, 1.0], [7.0, 2.0, 1.0]), "under a ceiling");
+    }
+
+    /// A pull leaves Link's feet a hand under the target: a dungeon's
+    /// target 3.6 m over a stand lands him on it, one 4.4 m over doesn't.
+    #[test]
+    fn a_pull_lands_link_where_his_feet_end_under_the_target() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(8.0, 0.0, 10.0, 2.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        let lands = |y: f32| g.pull_land([9.0, y, 1.0], false).is_some();
+        assert!(lands(3.6));
+        assert!(!lands(4.4));
     }
 
     /// The Sacred Forest Meadow's temple target hangs 4.3 m over the
