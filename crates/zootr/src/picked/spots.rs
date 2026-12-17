@@ -42,11 +42,7 @@ pub fn spots(
             continue;
         };
         let Some(Holder {
-            hash,
-            after,
-            held: is_held,
-            far,
-            ..
+            hash, after, far, ..
         }) = holder(placed)
         else {
             continue;
@@ -69,9 +65,9 @@ pub fn spots(
                 After::Twin(twin) => *twin,
                 _ => 0,
             },
-            held: match is_held {
-                true => murmur3(held(*hash).as_bytes()),
-                false => 0,
+            held: match after {
+                After::Twin(_) => murmur3(held(*hash).as_bytes()),
+                _ => 0,
             },
             far: *far,
             follows: false,

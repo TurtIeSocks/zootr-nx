@@ -238,12 +238,6 @@ impl GameData {
         self.keys.get(&hash) == Some(&NO_RESPAWN)
     }
 
-    /// Whether placement `hash` has a per-placement flag at all. An
-    /// `AlwaysRespawn` actor (a regrowing shrub, a respawning pot) has none.
-    pub fn is_keyed(&self, hash: u64) -> bool {
-        self.keys.contains_key(&hash)
-    }
-
     /// It with a key for placement `hash`, as a seed adds one.
     #[cfg(test)]
     pub fn with_key(mut self, hash: u64) -> Self {
