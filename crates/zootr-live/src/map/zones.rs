@@ -89,59 +89,90 @@ pub struct Zone {
 /// zones of their own they were slivers by the thousand (the maintainer,
 /// 2026-12-17).
 pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
-    let rooms = Lookup::of(romfs, game, map)?;
-    let level = Level::of(romfs, game, map)?;
-    let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
-    // A face across a surface's edge is cut, as a lens hole's is, so
-    // the zones end where the surface does rather than a whole face on.
-    let level = level.refined(|c| surfaces.across(c), lens::FINE);
-    let graph = level.graph();
-    let room = match &rooms {
-        Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
-        None => vec![None; graph.centers.len()],
-    };
-    let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
-        .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
-        .collect();
-    let names = match &rooms {
-        Some(_) => zootr::map::rooms::names()?,
-        None => HashMap::new(),
-    };
-    let name = |room: Option<u32>| {
-        let dungeon = rooms.as_ref()?.area.pictures[0].clone();
-        names.get(&(dungeon, room?)).cloned()
-    };
-    let floor = |room: Option<u32>, y: f32| {
-        let heights = &rooms.as_ref()?.heights;
-        Some(match room {
-            Some(r) => heights.shown(r as i32, y),
-            None => heights.at(y),
-        })
-    };
-    let mut out: Vec<Zone> = (joined(&level.mesh, &groups).into_iter())
-        .map(|faces| {
-            let (room, surface) = groups[faces[0]].expect("a zone's faces are floor");
-            let area = faces.iter().map(|&f| flat_area(&level.mesh, f)).sum();
-            let label = central(&graph.centers, &faces);
-            Zone {
-                room,
-                name: name(room),
-                surface,
-                area,
-                heights: heights(&level.mesh, &faces),
-                floor: floor(room, label[1]),
-                rings: rings(&level.mesh, &zone_of(&groups, &faces), &faces),
-                label,
-                small: area < SMALL,
+    Ok(Floor::of(romfs, game, map)?.zones)
+}
+
+/// A map's floor zones with the navmesh they're cut from.
+pub struct Floor {
+    /// The level, its faces cut where a surface or a lens hole ends.
+    pub level: Level,
+    /// Each of its faces' zone, none off every zone.
+    pub zone: Vec<Option<usize>>,
+    pub zones: Vec<Zone>,
+    /// The map's rooms: none in an area.
+    pub rooms: Option<Lookup>,
+}
+
+impl Floor {
+    /// [`zones`], with the faces each is drawn from.
+    pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+        let rooms = Lookup::of(romfs, game, map)?;
+        let level = Level::of(romfs, game, map)?;
+        let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
+        // A face across a surface's edge is cut, as a lens hole's is, so
+        // the zones end where the surface does rather than a whole face on.
+        let level = level.refined(|c| surfaces.across(c), lens::FINE);
+        let graph = level.graph();
+        let room = match &rooms {
+            Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
+            None => vec![None; graph.centers.len()],
+        };
+        let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
+            .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
+            .collect();
+        let names = match &rooms {
+            Some(_) => zootr::map::rooms::names()?,
+            None => HashMap::new(),
+        };
+        let name = |room: Option<u32>| {
+            let dungeon = rooms.as_ref()?.area.pictures[0].clone();
+            names.get(&(dungeon, room?)).cloned()
+        };
+        let floor = |room: Option<u32>, y: f32| {
+            let heights = &rooms.as_ref()?.heights;
+            Some(match room {
+                Some(r) => heights.shown(r as i32, y),
+                None => heights.at(y),
+            })
+        };
+        let mut out: Vec<(Zone, Vec<usize>)> = (joined(&level.mesh, &groups).into_iter())
+            .map(|faces| {
+                let (room, surface) = groups[faces[0]].expect("a zone's faces are floor");
+                let area = faces.iter().map(|&f| flat_area(&level.mesh, f)).sum();
+                let label = central(&graph.centers, &faces);
+                let zone = Zone {
+                    room,
+                    name: name(room),
+                    surface,
+                    area,
+                    heights: heights(&level.mesh, &faces),
+                    floor: floor(room, label[1]),
+                    rings: rings(&level.mesh, &members(groups.len(), &faces), &faces),
+                    label,
+                    small: area < SMALL,
+                };
+                (zone, faces)
+            })
+            .collect();
+        out.sort_by(|(a, _), (b, _)| {
+            (a.room, a.surface)
+                .cmp(&(b.room, b.surface))
+                .then(b.area.total_cmp(&a.area))
+        });
+        let mut zone = vec![None; level.mesh.faces.len()];
+        for (z, (_, faces)) in out.iter().enumerate() {
+            for &f in faces {
+                zone[f] = Some(z);
             }
+        }
+        let zones = out.into_iter().map(|(z, _)| z).collect();
+        Ok(Floor {
+            level,
+            zone,
+            zones,
+            rooms,
         })
-        .collect();
-    out.sort_by(|a, b| {
-        (a.room, a.surface)
-            .cmp(&(b.room, b.surface))
-            .then(b.area.total_cmp(&a.area))
-    });
-    Ok(out)
+    }
 }
 
 /// What says each face's surface: the level's lava, lens holes, waters
@@ -316,10 +347,10 @@ fn joined<G: PartialEq>(mesh: &NavMesh, groups: &[Option<G>]) -> Vec<Vec<usize>>
     out
 }
 
-/// Each face's zone, as [`rings`] reads groups: `faces` one, every other
-/// face none.
-fn zone_of<G>(groups: &[Option<G>], faces: &[usize]) -> Vec<Option<()>> {
-    let mut out = vec![None; groups.len()];
+/// `faces` as a group of their own, among `n` faces: what [`rings`]
+/// outlines them by.
+pub(super) fn members(n: usize, faces: &[usize]) -> Vec<Option<()>> {
+    let mut out = vec![None; n];
     for &f in faces {
         out[f] = Some(());
     }
