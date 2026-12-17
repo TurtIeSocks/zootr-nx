@@ -25,8 +25,8 @@ pub(super) fn difficulty_defs() -> Vec<SettingDef> {
         percent(
             DAMAGE_MULTIPLIER,
             "Damage to Link %",
-            "How hard enemies and traps hit Link. 200 is twice as hard. Falls and heat stay the same, and a light hit can round down to its usual damage below 200",
-            (100, 1600, 25),
+            "How hard enemies and traps hit Link. 50 is half, 200 is twice. A hit rounds down to a quarter heart, so below 100 the lightest do nothing and below 200 some stay the same. Falls and heat always do",
+            (50, 1600, 25),
         ),
         percent(
             ENEMY_HEALTH,
@@ -38,7 +38,7 @@ pub(super) fn difficulty_defs() -> Vec<SettingDef> {
             ENEMY_SPEED,
             "Enemy Speed %",
             "How fast enemies move, and for a few, how soon they attack again. 50 is half, 200 is twice. Dungeon bosses keep their pace",
-            (50, 300, 10),
+            (25, 300, 25),
         ),
     ]
 }
@@ -71,14 +71,14 @@ mod tests {
             (ONE_HIT_KO.to_owned(), true.into()),
             (DAMAGE_MULTIPLIER.to_owned(), 175.into()),
             (ENEMY_HEALTH.to_owned(), 50.into()),
-            (ENEMY_SPEED.to_owned(), 120.into()),
+            (ENEMY_SPEED.to_owned(), 125.into()),
         ];
         let new_game = NewGame::from_settings(&settings.into(), &[]).unwrap();
         let want = Difficulty {
             one_hit_ko: true,
             damage: Percent(175),
             health: Percent(50),
-            speed: Percent(120),
+            speed: Percent(125),
         };
         assert_eq!(new_game.difficulty, want);
     }
