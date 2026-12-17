@@ -82,6 +82,7 @@ pub const ENEMY_MOBLIN: &Name = &n!(0xc6acaea2d29d6745);
 pub const ENEMY_MOBLIN_CLUB: &Name = &n!(0xbd4adc690b0255ba);
 pub const ENEMY_OCTOROK: &Name = &n!(0xa872885174afe49d);
 pub const ENEMY_PEAHAT: &Name = &n!(0x6162a565cc4d89cf);
+pub const ENEMY_PHANTOM_GANON_HORSE: &Name = &n!(0xc8e4c8d1263e823d);
 pub const ENEMY_POE: &Name = &n!(0x1f04dc693364f47c);
 pub const ENEMY_POE_BIG: &Name = &n!(0x99a5b3555c3e882d);
 pub const ENEMY_POE_HYRULE: &Name = &n!(0x829f363e099cabd8);

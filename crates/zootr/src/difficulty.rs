@@ -2,18 +2,24 @@
 //! enemy's health, speed and waits between attacks. Every number is worked
 //! out from the dump's, so nothing scales twice. One-Hit KO is the hook's.
 //!
+//! An enemy's legs play at one rate whatever its speed is, so its walk is
+//! sped up beside it, or it would glide.
+//!
 //! A file can serve several kinds, each with a copy in its pack. Every copy
 //! gets the same edit, a boss's copy of a spawn's file among them.
 
-use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, files_with_suffix};
+use ounce_formats::asb;
+use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, files_with_suffix, pack_path};
 use roead::byml::Map;
 
 use crate::enemies::ENEMY;
 use crate::known::{Name, actor, field};
 use crate::settings::Difficulty;
+use crate::standins::COMPONENTS;
 
 /// Link's packs, each with a copy of his damage table.
 const LINK: [&Name; 3] = [actor::PLAYER_BASE, actor::PLAYER_CHILD, actor::PLAYER_ADULT];
@@ -27,14 +33,19 @@ const BOSS: &str = "DungeonBoss";
 
 /// The files of what isn't beaten by its health: scrubs give up, flying
 /// pots and false doors break like objects, Meg's copies are illusions, and
-/// Dark Link takes Link's own health as the fight starts.
-const LEFT: [&Name; 5] = [
+/// Dark Link takes Link's own health as the fight starts. Phantom Ganon's
+/// horse keeps its boss's pace.
+const LEFT: [&Name; 6] = [
     actor::ENEMY_FLYING_POT,
     actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
     actor::ENEMY_MIDDLE_BOSS_POE_MEG_DUMMY,
+    actor::ENEMY_PHANTOM_GANON_HORSE,
     actor::ENEMY_SCRUB_DEKU,
     actor::ENEMY_TRICKY_DOOR,
 ];
+
+/// The folder of an enemy's speeds.
+const MOVEMENT: &str = "MovementParam";
 
 /// The waits most enemies share, which Link, horses and bosses read too.
 const SHARED: &str = "Default";
@@ -54,17 +65,77 @@ pub fn write(builder: &mut ModBuilder, difficulty: Difficulty) -> Result<()> {
     if health == 1.0 && speed == 1.0 {
         return Ok(());
     }
-    for (path, packs) in files(builder.romfs())? {
+    let files = files(builder.romfs())?;
+    for (path, packs) in &files {
         let packs: Vec<&str> = packs.iter().map(String::as_str).collect();
         let factor = match path.split('/').nth(1) {
             Some("LifeParameters") => health,
             _ => speed,
         };
         if factor != 1.0 {
-            change(builder, &packs, &path, |m| scale(m, factor))?;
+            change(builder, &packs, path, |m| scale(m, factor))?;
+        }
+    }
+    if speed != 1.0 {
+        for (graph, bytes) in graphs(builder.romfs(), &files)? {
+            keep_pace(builder, &graph, bytes, speed)?;
         }
     }
     Ok(())
+}
+
+/// The animation graphs the enemies whose speed is in `files` play, each
+/// with the dump's bytes.
+fn graphs(
+    romfs: &Romfs,
+    files: &BTreeMap<String, Vec<String>>,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    let moved: BTreeSet<_> = (files.iter())
+        .filter(|(path, _)| path.contains(MOVEMENT))
+        .flat_map(|(_, packs)| packs)
+        .collect();
+    let mut out = BTreeMap::new();
+    for name in moved {
+        let param = (ActorPack::load(romfs, name)?.actor_param()?)
+            .with_context(|| format!("{name} has no actor param"))?;
+        let graph = (param.get(COMPONENTS))
+            .and_then(|c| c.as_map().ok()?.get("ASRef")?.as_string().ok())
+            .with_context(|| format!("{name} has no animation graph"))?;
+        let graph = format!("{}.zs", pack_path(graph));
+        if let Entry::Vacant(new) = out.entry(graph) {
+            let bytes = crate::game::read_any(romfs, new.key())?;
+            new.insert(bytes);
+        }
+    }
+    Ok(out)
+}
+
+/// Plays the walks of `graph`, whose dump bytes are `bytes`, `n` times as
+/// fast.
+fn keep_pace(builder: &mut ModBuilder, graph: &str, mut bytes: Vec<u8>, n: f32) -> Result<()> {
+    let size = bytes.len();
+    let added = asb::retime(&mut bytes, n, walks)?;
+    if added == 0 {
+        return Ok(());
+    }
+    // Its own entry sizes it: the cache leaves the graphs out.
+    builder.write_unread_sized(graph, &bytes, graph, size)?;
+    let room = (builder.entry(graph)).context("the graph has no size entry")?;
+    builder.raise(graph, room + added * asb::NODE_COST)
+}
+
+/// Whether the clip named moves an enemy along the ground or through the
+/// air at the speed the setting scales: not an attack, a jump or a turn on
+/// the spot, which have their own timing.
+fn walks(clip: &str) -> bool {
+    let way = ["At", "Side", "Back", "Battle_", "Partial_Body_"]
+        .iter()
+        .find_map(|p| clip.strip_prefix(p))
+        .unwrap_or(clip);
+    let gait = way.split('_').next().unwrap_or_default();
+    ["Walk", "Run", "Move", "Fly", "Swim", "Escape"].contains(&gait)
+        && !clip.contains("Attack")
+        && !clip.contains("Burned")
 }
 
 /// Every enemy file a setting scales, by its path in the packs holding it.
@@ -92,7 +163,7 @@ fn scaled(path: &str) -> bool {
         return false;
     };
     let stem = file.split('.').next().unwrap_or_default();
-    ["LifeParameters", "MovementParam", "AttackInterval"].contains(&folder)
+    ["LifeParameters", MOVEMENT, "AttackInterval"].contains(&folder)
         && !stem.contains(BOSS)
         && stem != SHARED
         && !LEFT.iter().any(|l| ***l == *stem)
@@ -204,7 +275,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for damage in [125, 150, 200, 1600].map(Percent) {
+        for damage in [50, 75, 150, 1600].map(Percent) {
             let dir = scratch::dir("zootr-difficulty-damage");
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let picked = Difficulty {
@@ -262,6 +333,73 @@ mod tests {
             for pack in packs {
                 assert_eq!(vanilla(&romfs, pack, path), first, "{pack} {path}");
             }
+        }
+    }
+
+    #[test]
+    fn a_walk_is_a_gait_and_never_an_attack() {
+        for clip in ["Walk_F", "Run", "SideWalk_L"] {
+            assert!(walks(clip), "{clip}");
+        }
+        for clip in ["RunMode", "MoveAttack", "Walk_FakeAttack", "Turn_L", "Wait"] {
+            assert!(!walks(clip), "{clip}");
+        }
+    }
+
+    #[test]
+    fn walks_keep_pace_with_speed_and_nothing_else_changes() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let graphs = graphs(&romfs, &files(&romfs).unwrap()).unwrap();
+        let has = |pack: &str| graphs.contains_key(&format!("AS/{pack}.root.asb.zs"));
+        assert!(has(actor::ENEMY_STALFOS) && has(actor::ENEMY_WOLFOS));
+        for kind in [
+            actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
+            actor::ENEMY_DUNGEON_BOSS_GOHMA,
+        ] {
+            assert!(!has(kind), "{kind}");
+        }
+        let rates = |b: &[u8]| asb::Asb::parse(b).unwrap().rates().unwrap();
+        for speed in [25, 300].map(Percent) {
+            let dir = scratch::dir("zootr-difficulty-pace");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            let sizes = |b: &ModBuilder| -> Vec<_> {
+                let entries = graphs.keys().map(|g| b.entry(g).unwrap() as usize);
+                entries.collect()
+            };
+            let before = sizes(&builder);
+            let picked = Difficulty {
+                speed,
+                ..Default::default()
+            };
+            write(&mut builder, picked).unwrap();
+            let grown = sizes(&builder).into_iter().zip(before).map(|(a, b)| a - b);
+            let written = builder.finish().unwrap();
+            let mut edited = 0;
+            for ((graph, was), grown) in graphs.iter().zip(grown) {
+                if !rates(was)
+                    .iter()
+                    .any(|(clip, r)| walks(clip) && r.is_some())
+                {
+                    assert!(!written.contains(graph), "{graph}");
+                    continue;
+                }
+                edited += 1;
+                let now = crate::game::read_built(&romfs, &dir, graph);
+                let want: Vec<_> = (rates(was).into_iter())
+                    .map(|(clip, rate)| {
+                        let n = if walks(&clip) { speed.factor() } else { 1.0 };
+                        (clip, rate.map(|r| r * n))
+                    })
+                    .collect();
+                assert_eq!(rates(&now), want, "{graph} {speed:?}");
+                let nodes = |b: &[u8]| asb::Asb::parse(b).unwrap().len();
+                let room = (nodes(&now) - nodes(was)) * asb::NODE_COST as usize;
+                // The file part is rounded to 32 bytes.
+                assert!(grown + 32 > now.len() - was.len() + room, "{graph}");
+            }
+            assert!(edited > 30, "{edited}");
         }
     }
 
