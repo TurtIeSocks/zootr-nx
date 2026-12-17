@@ -813,6 +813,11 @@
     ],
     "forty-token-hint": "toggle",
     "freestanding": "toggle",
+    "frogs": [
+      "off",
+      "heart-pieces",
+      "all"
+    ],
     "full-wallets": "toggle",
     "ganondorf-hint": "toggle",
     "ganons-trials": [

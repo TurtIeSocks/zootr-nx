@@ -821,8 +821,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, NPC_GIFTS};
-        let world = super::super::tests::world(&romfs, &[NPC_GIFTS, BEANS_SHUFFLED]);
+        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
+        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
         let river = map::ZORA_RIVER_CHILD.get();
         let in_river = |i: usize| {
             let (node, era) = &world.places[i];
@@ -873,8 +873,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, NPC_GIFTS};
-        let world = super::super::tests::world(&romfs, &[NPC_GIFTS, BEANS_SHUFFLED]);
+        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
+        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
         let river = map::ZORA_RIVER_CHILD.get();
         let woods = map::LOST_WOOD_CHILD.get();
         let dive = (world.edges.iter())

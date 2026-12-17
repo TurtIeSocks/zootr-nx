@@ -339,6 +339,24 @@ impl Scrubs {
     }
 }
 
+/// Which of the Zora's River frogs' rewards are checks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum Frogs {
+    /// They give what they always did.
+    #[default]
+    Off,
+    /// The Song of Storms' heart piece and their own game's.
+    HeartPieces,
+    /// Those two, and one for each song they pay rupees for.
+    All,
+}
+
+impl Frogs {
+    pub(super) fn label(self) -> &'static str {
+        ["Off", "Heart Pieces", "All Seven"][self as usize]
+    }
+}
+
 /// Whether the bean seller's first sale is a check.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Beans {

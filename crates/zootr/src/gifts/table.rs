@@ -45,6 +45,35 @@ const fn unmarked(
     }
 }
 
+/// A heart piece the frogs give.
+const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static Name) -> Gift {
+    Gift {
+        setting: Some(FROGS_HEARTS),
+        ..npc(
+            flow::MINI_GAME_FROG_TENORS,
+            flag::ZORA_RIVER,
+            giver,
+            HEART,
+            call,
+            found,
+        )
+    }
+}
+
+/// A song the frogs pay for once, a Purple Rupee in the pool as in Ship.
+/// They pay by how many songs they've heard (5 rupees for the first, then
+/// 10, 15, 20 and 30), so no song has a rupee of its own.
+const fn frogs(giver: &'static str, song: frogs::Song) -> Gift {
+    Gift {
+        flow: flow::MINI_GAME_FROG_TENORS,
+        area: flag::ZORA_RIVER,
+        giver,
+        item: actor::OBJ_RUPEE_PURPLE,
+        how: How::Frogs { song },
+        setting: Some(FROGS_ALL),
+    }
+}
+
 /// A step of the adult trade chain, given for the item shown.
 const fn trade(
     flow: &'static Name,
@@ -103,7 +132,7 @@ const fn reward(
     }
 }
 
-pub const GIFTS: [Gift; 92] = [
+pub const GIFTS: [Gift; 97] = [
     Gift {
         flow: scene::KOKIRI_0155,
         area: flag::KOKIRI_FOREST,
@@ -164,19 +193,13 @@ pub const GIFTS: [Gift; 92] = [
         &[get(flow::GET_IN_EVENT_NOT_TURN)],
         flag::LOST_WOOD_SCRUB_FOREST_STAGE_TRUE_MASK_EVENT_LAUNCHED,
     ),
-    npc(
-        flow::MINI_GAME_FROG_TENORS,
-        flag::ZORA_RIVER,
+    frogs_heart(
         "Frogs' Songs",
-        HEART,
         &[GET_QUIETLY],
         flag::MINI_GAME_FROG_TENORS_STORM_SONG,
     ),
-    npc(
-        flow::MINI_GAME_FROG_TENORS,
-        flag::ZORA_RIVER,
+    frogs_heart(
         "Frogs' Ocarina Game",
-        HEART,
         &[local(flow::MUSHI_TORI_GAME)],
         flag::MINI_GAME_FROG_TENORS_INSECT_REPELLENT,
     ),
@@ -893,4 +916,9 @@ pub const GIFTS: [Gift; 92] = [
         },
         setting: Some(FISHERMANS_HAT),
     },
+    frogs("Frogs: Zelda's Lullaby", frogs::Song::Lullaby),
+    frogs("Frogs: Saria's Song", frogs::Song::Saria),
+    frogs("Frogs: Epona's Song", frogs::Song::Epona),
+    frogs("Frogs: Sun's Song", frogs::Song::Sun),
+    frogs("Frogs: Song of Time", frogs::Song::Time),
 ];

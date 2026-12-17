@@ -5,6 +5,7 @@ mod cucco;
 mod cutscene;
 pub(crate) mod egg;
 mod found;
+mod frogs;
 mod granny;
 mod kokiri_shop;
 mod later;
@@ -66,8 +67,8 @@ use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
     BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
-    FORTRESS_FREED, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS,
-    TRADE_CHAIN,
+    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
+    RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -135,6 +136,9 @@ pub enum How {
     /// once, before the event `at` finds (`rewards`). Given whenever dealt,
     /// its vanilla item too.
     Reward { at: Find },
+    /// A `Reward` for one of the songs the frogs pay for (`frogs`). They
+    /// share a flow, so the hash names the giver too.
+    Frogs { song: frogs::Song },
     /// Granny's shop (`granny`): open from the start, her first sale the
     /// dealt item at Merchant Price with no bottle needed. Like every sale,
     /// edited whenever dealt, her own item too, since her shop is shut
@@ -224,15 +228,23 @@ impl Gift {
             How::Calls { call, .. } | How::Later { call, .. } | How::Sale { call, .. } => {
                 crate::known::hash(&format!("{}{}{}", self.flow, said(call), self.item))
             }
+            How::Frogs { .. } => crate::known::hash(&format!("{}{}", self.flow, self.giver)),
             _ => crate::known::hash(self.flow),
         }
     }
 
-    /// Whether a new game with `on` deals it: its setting is on, and it's
-    /// not the 100-token reward with that one turned off, nor the membership
+    /// Whether the vanilla game has no grant for it, so the seed adds one
+    /// (`rewards`).
+    fn is_reward(&self) -> bool {
+        matches!(self.how, How::Reward { .. } | How::Frogs { .. })
+    }
+
+    /// Whether a new game with `on` deals it: its setting is on (Frogs at
+    /// All Seven deals its heart pieces too), and it's not the 100-token reward with that one turned off, nor the membership
     /// card's with no carpenter left to free for it.
     pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
-        self.setting.is_none_or(|s| on.contains(s))
+        self.setting
+            .is_none_or(|s| on.contains(s) || (s == FROGS_HEARTS && on.contains(FROGS_ALL)))
             && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
             && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
     }
@@ -400,7 +412,7 @@ pub fn give_all(
         };
         let given = item != gift.item
             || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
-            || (matches!(gift.how, How::Reward { .. }) && gift.dealt(on))
+            || (gift.is_reward() && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
@@ -548,6 +560,9 @@ fn give(
             How::Added { .. } => Ok(()),
             How::Reward { at } => {
                 rewards::reward(flow, flows, at, item, kept.as_deref().context("no Bool")?)
+            }
+            How::Frogs { song } => {
+                frogs::thank(flow, flows, song, item, kept.as_deref().context("no Bool")?)
             }
             How::Pedestal => pedestal::in_draw(romfs, flow, flows, item).map(|g| took = vec![g]),
             How::Sale {

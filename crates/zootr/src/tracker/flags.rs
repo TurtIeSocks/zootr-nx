@@ -104,7 +104,8 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gifts;
     use crate::settings::{
-        BEANS_SHUFFLED, BEGGAR, FISHERMANS_HAT, MASTER_SWORD, MERCHANTS, NPC_GIFTS, TRADE_CHAIN,
+        BEANS_SHUFFLED, BEGGAR, FISHERMANS_HAT, FROGS_ALL, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
+        TRADE_CHAIN,
     };
 
     #[test]
@@ -138,6 +139,7 @@ mod tests {
             MASTER_SWORD,
             BEGGAR,
             FISHERMANS_HAT,
+            FROGS_ALL,
         ]
         .map(String::from)
         .into();

@@ -537,6 +537,8 @@ mod tests {
                 ids.map(|id| (id.into(), true.into())).into();
             let all = settings::choice_id(settings::Scrubs::All);
             settings.insert(settings::SCRUBS.into(), all.into());
+            let frogs = settings::choice_id(settings::Frogs::All);
+            settings.insert(settings::FROGS.into(), frogs.into());
             let anywhere = settings::choice_id(settings::MapsCompasses::Anywhere);
             settings.insert(settings::MAPS_COMPASSES.into(), anywhere.into());
             let settings = crate::settings::favorites::randomizer_and(settings);

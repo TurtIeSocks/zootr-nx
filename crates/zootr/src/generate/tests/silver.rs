@@ -104,7 +104,8 @@ const SWEEP_SEEDS: u64 = 20;
 
 /// Fills `seeds` seeds of each mode and of each of three setting mixes
 /// (keys vanilla, keys anywhere, and keys anywhere with pots, crates and
-/// more checks on), songs and gifts on, then plays each one round by round with
+/// more checks on), songs, gifts and the frogs'
+/// heart pieces on, then plays each one round by round with
 /// logic's own sweep, and holds it to the table's word alone: no check
 /// that `Puzzle::behind` puts behind puzzle `nn`'s door is collected in a
 /// round up to the one that collects the last of `nn`'s rupees (or its
@@ -115,13 +116,14 @@ fn rupees_come_before_their_doors(seeds: u64) {
     use crate::logic::{Got, World};
     use crate::rules::{Book, Ctx};
     use crate::settings::{
-        CRATES, FREESTANDING, KEYS, NPC_GIFTS, POTS, ROCKS, SILVER_RUPEES, SKULLTULAS, SONGS,
+        CRATES, FREESTANDING, FROGS, KEYS, NPC_GIFTS, POTS, ROCKS, SILVER_RUPEES, SKULLTULAS, SONGS,
     };
 
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
     let book = Book::load().unwrap();
+    let hearts = crate::settings::choice_id(crate::settings::Frogs::HeartPieces);
     for (mode, id) in [
         (SilverRupees::Shuffled, "shuffled"),
         (SilverRupees::Pouches, "pouches"),
@@ -137,6 +139,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
             for name in [NPC_GIFTS, SONGS].iter().chain(extra) {
                 settings.insert((*name).into(), true.into());
             }
+            settings.insert(FROGS.into(), hearts.clone().into());
             settings.insert(SILVER_RUPEES.into(), id.into());
             settings.insert(KEYS.into(), keys.into());
             let settings = crate::settings::favorites::randomizer_and(settings);

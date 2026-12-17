@@ -63,6 +63,7 @@ shuffle-spawns = true
 gerudo-fortress = "normal"
 npc-gifts = true
 songs = true
+frogs = "all"
 hundred-token-reward = true
 boss-rush-chests = true
 trade-chain = true

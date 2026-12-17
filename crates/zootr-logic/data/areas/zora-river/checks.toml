@@ -13,7 +13,8 @@ era = "child"
 needs = "song-of-storms"
 region = "zora-river-upriver"
 
-# NPC gifts, dealt only with the setting on.
+# The frogs' own game, dealt with Frogs at Heart Pieces, as the Song of
+# Storms' reward above is.
 
 [[check]]
 hash = 5229953148841764865
@@ -21,6 +22,48 @@ name = "ZR Frogs Ocarina Game"
 place = "zora-river-child"
 era = "child"
 needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and suns-song"
+region = "zora-river-upriver"
+
+# The frogs' five songs with no heart piece, dealt with Frogs at All Seven.
+
+[[check]]
+hash = 17597685720277461890
+name = "ZR Frogs Zeldas Lullaby"
+place = "zora-river-child"
+era = "child"
+needs = "zeldas-lullaby"
+region = "zora-river-upriver"
+
+[[check]]
+hash = 11817573402747508766
+name = "ZR Frogs Sarias Song"
+place = "zora-river-child"
+era = "child"
+needs = "sarias-song"
+region = "zora-river-upriver"
+
+[[check]]
+hash = 12677319141741516959
+name = "ZR Frogs Eponas Song"
+place = "zora-river-child"
+era = "child"
+needs = "eponas-song"
+region = "zora-river-upriver"
+
+[[check]]
+hash = 10519844607991086768
+name = "ZR Frogs Suns Song"
+place = "zora-river-child"
+era = "child"
+needs = "suns-song"
+region = "zora-river-upriver"
+
+[[check]]
+hash = 15041822396189010246
+name = "ZR Frogs Song of Time"
+place = "zora-river-child"
+era = "child"
+needs = "song-of-time"
 region = "zora-river-upriver"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),

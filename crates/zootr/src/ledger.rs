@@ -249,6 +249,8 @@ pub fn every_shuffle() -> Settings {
     out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
     let scrubs = settings::choice_id(settings::Scrubs::All);
     out.insert(settings::SCRUBS.into(), scrubs.into());
+    let frogs = settings::choice_id(settings::Frogs::All);
+    out.insert(settings::FROGS.into(), frogs.into());
     let slots = settings::choice_id(settings::ShopSlots::Eight);
     out.insert(settings::SHOP_SLOTS.into(), slots.into());
     out

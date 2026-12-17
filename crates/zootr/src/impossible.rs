@@ -159,6 +159,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
         .map(|k| (k.to_string(), true.into()))
         .collect();
     settings.insert("beans".into(), "shuffled".into());
+    settings.insert("frogs".into(), "all".into());
     settings
 }
 

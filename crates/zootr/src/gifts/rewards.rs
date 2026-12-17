@@ -1,7 +1,8 @@
 //! Checks the game has no grant for: the seed adds one of the dealt item,
 //! once, at the moment the vanilla game only thanks Link. The Beggar's
-//! first pay for a bottled bug, fish or Blue Fire, and the fishing pond
-//! owner's thanks once his hat is back on.
+//! first pay for a bottled bug, fish or Blue Fire, the fishing pond
+//! owner's thanks once his hat is back on, and each song the frogs hear
+//! (`frogs`).
 
 use super::later::models;
 use super::rewrite::relink;
@@ -57,8 +58,7 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
     }
 }
 
-/// Before event `at` finds, once: unless Bool `given` is set, set it and
-/// grant `item` with its window. Then on to that event either way.
+/// Before event `at` finds, `item` once, as [`once`] gives it.
 pub(super) fn reward(
     flow: &mut Flowchart,
     flows: &Flows,
@@ -68,10 +68,22 @@ pub(super) fn reward(
 ) -> Result<()> {
     let at = at(flow)?;
     let callers = flow.links_to(at);
-    let bools = flows::Bools::load(flow)?;
-    let grant = models(flows)?.push(flow, string(item), Some(at))?;
-    let first = bools.once(flow, string(given), at, grant)?;
+    let first = once(flow, flows, at, item, given)?;
     relink(flow, at, callers, first)
+}
+
+/// New events that go on to `then`: unless Bool `given` is set, set it and
+/// grant `item` with its window. The first of them, which nothing runs yet.
+pub(super) fn once(
+    flow: &mut Flowchart,
+    flows: &Flows,
+    then: u16,
+    item: &str,
+    given: &str,
+) -> Result<u16> {
+    let bools = flows::Bools::load(flow)?;
+    let grant = models(flows)?.push(flow, string(item), Some(then))?;
+    bools.once(flow, string(given), then, grant)
 }
 
 #[cfg(test)]
