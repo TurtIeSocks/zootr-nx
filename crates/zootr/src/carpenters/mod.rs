@@ -204,7 +204,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, drops: &DropMap) -> Result<
 /// in every quest step, and the valley's bridge, navmesh, schedule and map
 /// picture.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    rescue::write(romfs, builder)?;
+    rescue::write(builder)?;
     valley::write(romfs, builder)
 }
 

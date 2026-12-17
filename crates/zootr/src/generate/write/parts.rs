@@ -303,6 +303,7 @@ impl<'a> Parts<'a> {
         if entrances::Shuffle::of(new_game).bosses {
             entrances::blows::write(romfs, builder)?;
             entrances::bridge::write(romfs, builder)?;
+            entrances::quests::write(builder)?;
         }
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
