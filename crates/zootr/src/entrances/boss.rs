@@ -16,7 +16,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, blows, intros};
+use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, blows, intros, leave};
 use crate::checks::{DYNAMIC, GYAML, SCALE, TRANSLATE};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
@@ -358,8 +358,7 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
     let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()).zip(block(way)))
         .filter_map(|(k, v)| Some((k, v?)))
         .collect();
-    let leave = scene::SY_BANC_CHANGE_GO.get();
-    dynamic.push((field::FIRST_EVENT_NAME.get(), leave.into()));
+    dynamic.push((field::FIRST_EVENT_NAME.get(), leave::EVENT.into()));
     let link = |to| {
         let reference = field::REFERENCE.get();
         Byml::from_iter([

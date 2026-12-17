@@ -254,6 +254,9 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
+        if entrances::Shuffle::of(new_game).bosses {
+            entrances::leave::event(&mut events)?;
+        }
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));

@@ -1,10 +1,9 @@
 //! The bridge to Volvagia's platform (boss entrances spec). His room takes
 //! it away for good once his intro has played, until he's beaten: 11 m of
-//! lava, past any jump (live, 2026-12-17). In the vanilla game nobody sees
-//! that from the door. Behind a shuffled door a Link who warped out
-//! mid-fight comes back to it, with no way over. So it goes once he has
-//! stood on the platform since the room loaded, which his intro waits for
-//! the first time too.
+//! lava, past any jump (live, 2026-12-17). A Link who left mid-fight comes
+//! back to that, with no way over. So it goes once he has stood on the
+//! platform since the room loaded, which his intro waits for the first time
+//! too.
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::{File, Graph, Node};

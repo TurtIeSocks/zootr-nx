@@ -300,6 +300,7 @@ fn deals(
         // Before the reveal, whose flag each start of an intro sets.
         if entrances::Shuffle::of(new_game).bosses {
             entrances::intros::flows(romfs, rewrites, &runs)?;
+            entrances::leave::flows(romfs, rewrites)?;
         }
         entrances::reveal::flows(romfs, rewrites, &runs, &d.arrivals)?;
         entrances::landing::flows(romfs, rewrites, &runs, &d.fallbacks)?;

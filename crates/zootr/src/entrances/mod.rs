@@ -17,6 +17,7 @@ pub mod boss;
 pub mod bridge;
 pub mod intros;
 pub mod landing;
+pub mod leave;
 pub mod reveal;
 mod roll;
 mod spawns;
