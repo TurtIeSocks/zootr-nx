@@ -108,6 +108,13 @@ impl<'a> Parts<'a> {
         })
     }
 
+    /// The hook's keyed line for the Goron City spinning pot, if its prize
+    /// shows a step at a time.
+    pub(super) fn pot_line(&self) -> Option<Vec<(String, String)>> {
+        let lines = Lines::of(self.new_game);
+        (self.new_game.freestanding).then(|| goron_pot::line(self.drops, lines))?
+    }
+
     /// The Bools the seed adds to GameData.
     fn bools(&self, slots: &[shops::Slot], shelves: &shops::Shelves) -> Vec<String> {
         let new_game = self.new_game;
@@ -147,6 +154,9 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
+        }
+        if self.new_game.freestanding {
+            exps.extend(goron_pot::exps(self.drops, Lines::of(self.new_game)));
         }
         if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
             exps.extend(shops::gate::exps());

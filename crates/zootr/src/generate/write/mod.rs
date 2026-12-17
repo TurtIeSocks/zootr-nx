@@ -263,7 +263,7 @@ fn deals(
         )?;
     }
     if new_game.freestanding {
-        goron_pot::rename(romfs, rewrites, drops)?;
+        goron_pot::rename(romfs, rewrites, drops, new_game)?;
     }
     gifts::potion::rename(romfs, rewrites, drops)?;
     if carpenters::apart(new_game) {
@@ -456,6 +456,7 @@ pub fn write_mod(
     run.mark_replaced();
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))
+        .chain(parts.pot_line())
         .collect();
     let release = Release::of(romfs.root());
     let table = patch::SeedTable {

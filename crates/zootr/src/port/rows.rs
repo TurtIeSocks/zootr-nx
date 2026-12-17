@@ -116,6 +116,7 @@ rows! {
         jump_check: Code,
         song_guides: Code,
         pickup_update: Code,
+        pot_update: Code,
     }
     funcs: Funcs {
         setter: Code,
@@ -179,6 +180,8 @@ rows! {
         tab_file: Global,
         tab_pane: Global,
         page_pane: Global,
+        pot_may_drop: Code,
+        pot_lay: Code,
     }
     calls: Calls {
         content1: Code,

@@ -51,7 +51,8 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
         write64(&mut m, holder + 0x18, holder);
         write64(&mut m, holder + 0x28, entry);
         write64(&mut m, holder + 0x34, 1);
-        write64(&mut m, entry, 42);
+        // The content slot, by its hash.
+        write64(&mut m, entry, 0x4290_322e);
         write64(&mut m, entry + 0x10, 1);
         write64(&mut m, entry + 0x18, slots);
         write64(&mut m, slots, slot);

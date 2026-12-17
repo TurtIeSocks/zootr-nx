@@ -138,9 +138,8 @@ fn key_moves(c: &ItemCheck, open: Let) -> bool {
 /// A prize chest is a chest to the hook, which gives a line's level there
 /// and swaps a Red Rupee copy for ammo (`ammo::line`). A shop slot shows
 /// each step on a shelf of its own (`shops::steps`), and a pickup in a
-/// placement of its own (`pickups::steps`). The Goron pot shows a line's
-/// first step until the hook picks it (`goron_pot`): refusing it there
-/// would narrow EIE.
+/// placement of its own (`pickups::steps`). The Goron pot has a stand-in
+/// per step, and the hook holds Link's (`goron_pot`).
 pub(crate) fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool {
     let picks = gifts::of(check).is_some()
         || scrubs::of(check).is_some()
