@@ -5,7 +5,7 @@ import { useSettingLabel } from "@/routes/settings/use-setting-label";
 
 /** Props for {@link NeedsSetting}. */
 interface NeedsSettingProps {
-  /** The toggle that deals the check. */
+  /** The toggle that deals the check, or a choice's pick as `id=pick`. */
   setting: string;
 }
 
@@ -28,13 +28,15 @@ function TurnOn({ setting }: NeedsSettingProps) {
   const store = useSaveDraft();
   const busy = useBusy();
 
+  const [id = setting, pick = true] = setting.split("=");
+
   return (
     <Button
       size="sm"
       variant="secondary"
       disabled={busy}
       onClick={() =>
-        store((c) => ({ settings: { ...c.settings, [setting]: true } }))
+        store((c) => ({ settings: { ...c.settings, [id]: pick } }))
       }
     >
       Turn on {label(setting)}

@@ -13,7 +13,8 @@ era = "child"
 needs = "song-of-storms"
 region = "zora-river-upriver"
 
-# NPC gifts, dealt only with the setting on.
+# The frogs' own game, dealt with Frogs at Heart Pieces, as the Song of
+# Storms' reward above is.
 
 [[check]]
 hash = 5229953148841764865
@@ -23,7 +24,7 @@ era = "child"
 needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and suns-song"
 region = "zora-river-upriver"
 
-# The frogs' five songs with no heart piece, dealt with Frog Songs on.
+# The frogs' five songs with no heart piece, dealt with Frogs at All Seven.
 
 [[check]]
 hash = 17597685720277461890

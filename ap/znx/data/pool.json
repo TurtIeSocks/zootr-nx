@@ -3981,7 +3981,19 @@
           }
         },
         {
-          "count": 12,
+          "count": 2,
+          "when": {
+            "setting": "frogs=heart-pieces"
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "setting": "frogs=all"
+          }
+        },
+        {
+          "count": 10,
           "when": {
             "setting": "npc-gifts"
           }
@@ -4073,7 +4085,7 @@
         {
           "count": 5,
           "when": {
-            "setting": "frog-songs"
+            "setting": "frogs=all"
           }
         }
       ],

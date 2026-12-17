@@ -67,8 +67,8 @@ use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
     BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
-    FORTRESS_FREED, FROG_SONGS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE,
-    SONGS, TRADE_CHAIN,
+    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
+    RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -239,11 +239,12 @@ impl Gift {
         matches!(self.how, How::Reward { .. } | How::Frogs { .. })
     }
 
-    /// Whether a new game with `on` deals it: its setting is on, and it's
-    /// not the 100-token reward with that one turned off, nor the membership
+    /// Whether a new game with `on` deals it: its setting is on (Frogs at
+    /// All Seven deals its heart pieces too), and it's not the 100-token reward with that one turned off, nor the membership
     /// card's with no carpenter left to free for it.
     pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
-        self.setting.is_none_or(|s| on.contains(s))
+        self.setting
+            .is_none_or(|s| on.contains(s) || (s == FROGS_HEARTS && on.contains(FROGS_ALL)))
             && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
             && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
     }

@@ -262,9 +262,12 @@ impl ApSeed {
     }
 
     /// The seed's settings: the export's, with the file's options over them.
+    /// A file that names no Frogs is from a world before it.
     pub fn full_settings(&self) -> Settings {
+        let mut options = self.settings.clone();
+        crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
-        settings.extend(self.settings.clone());
+        settings.extend(options);
         settings
     }
 
@@ -434,6 +437,27 @@ mod tests {
                 .values()
                 .any(|p| matches!(p, Placed::Own(_)))
         );
+    }
+
+    /// NPC Gifts dealt the frogs' heart pieces in a world before Frogs. One
+    /// that names Frogs keeps what it says.
+    #[test]
+    fn a_seed_from_before_frogs_keeps_their_heart_pieces_with_npc_gifts() {
+        use crate::settings::{FROGS, NPC_GIFTS};
+        let frogs = |options: &[(&str, serde_json::Value)]| {
+            let options = options.iter().map(|(id, v)| (id.to_string(), v.clone()));
+            let seed = ApSeed {
+                settings: options.collect(),
+                ..two_slots()
+            };
+            seed.full_settings().get(FROGS).cloned()
+        };
+        let gifts = (NPC_GIFTS, true.into());
+        assert_eq!(
+            frogs(std::slice::from_ref(&gifts)),
+            Some("heart-pieces".into())
+        );
+        assert_eq!(frogs(&[gifts, (FROGS, "off".into())]), Some("off".into()));
     }
 
     #[test]

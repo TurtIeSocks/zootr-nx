@@ -5,9 +5,9 @@ use serde_json::Value;
 
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
-    DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, GERUDO_FORTRESS, GerudoFortress,
-    HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, SCRUBS, SHUFFLE_MAGIC_METER,
-    Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
+    DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs, GERUDO_FORTRESS,
+    GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, NPC_GIFTS,
+    SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -282,7 +282,9 @@ impl SettingsVersion {
     pub const COMFORTS: Self = Self(8);
     /// So did Return to Start, the last of them.
     pub const RETURN: Self = Self(9);
-    pub const CURRENT: Self = Self::RETURN;
+    /// The frogs' two heart pieces left [`NPC_GIFTS`] for [`FROGS`].
+    pub const FROGS: Self = Self(10);
+    pub const CURRENT: Self = Self::FROGS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -385,6 +387,9 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
         settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
     }
+    if from < SettingsVersion::FROGS {
+        frogs_with_gifts(settings);
+    }
     if from < SettingsVersion::RETURN {
         (settings.entry(super::RETURN_TO_START.into())).or_insert(true.into());
     }
@@ -400,6 +405,14 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         }
     }
     kept
+}
+
+/// NPC Gifts dealt the frogs' heart pieces too, before [`FROGS`].
+pub(crate) fn frogs_with_gifts(settings: &mut Settings) {
+    if settings.get(NPC_GIFTS) == Some(&true.into()) {
+        let hearts = choice_id(Frogs::HeartPieces);
+        settings.entry(FROGS.into()).or_insert(hearts.into());
+    }
 }
 
 #[cfg(test)]
@@ -522,6 +535,21 @@ mod tests {
         let mut off = Settings::from([(MERCHANTS.to_owned(), false.into())]);
         upgrade(&mut off, SettingsVersion::SHUFFLED);
         assert_eq!(off.get(BEANS), None);
+    }
+
+    /// NPC Gifts on from before Frogs still deals their heart pieces, and a
+    /// newer NPC Gifts on doesn't.
+    #[test]
+    fn old_gifts_shuffle_the_frogs_heart_pieces_too() {
+        let saved = |on: bool, from| {
+            let mut s = Settings::from([(NPC_GIFTS.to_owned(), on.into())]);
+            upgrade(&mut s, from);
+            s.get(FROGS).cloned()
+        };
+        let hearts = Some(choice_id(Frogs::HeartPieces).into());
+        assert_eq!(saved(true, SettingsVersion::RETURN), hearts);
+        assert_eq!(saved(false, SettingsVersion::RETURN), None);
+        assert_eq!(saved(true, SettingsVersion::FROGS), None);
     }
 
     /// Merchants on from before Early Granny's Shop keeps her shop open

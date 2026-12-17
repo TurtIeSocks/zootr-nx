@@ -2176,7 +2176,10 @@ export type PlandoCheck = {
 	name: string | null,
 	/**  What it holds in the vanilla game. */
 	vanilla: string,
-	/**  The setting that would deal it, when these settings don't. */
+	/**
+	 *  The setting that would deal it, when these settings don't: a
+	 *  toggle's id, or a choice's pick as `id=pick`.
+	 */
 	needs: string | null,
 };
 

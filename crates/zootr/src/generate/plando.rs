@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::Spot;
 use crate::checks::ItemCheck;
@@ -32,7 +33,8 @@ pub struct PlandoCheck {
     pub name: Option<String>,
     /// What it holds in the vanilla game.
     pub vanilla: String,
-    /// The setting that would deal it, when these settings don't.
+    /// The setting that would deal it, when these settings don't: a
+    /// toggle's id, or a choice's pick as `id=pick`.
     pub needs: Option<String>,
 }
 
@@ -285,10 +287,14 @@ fn pool_item(names: &Names, lines: Lines, line: Option<&Line>, actor: &str) -> P
     PlandoItem::new(actor, line.label.to_owned(), levels)
 }
 
+/// The choices whose picks the list offers, as it does a toggle.
+const PICKS: [&str; 1] = [settings::FROGS];
+
 /// The checks `settings` don't deal that one more setting would, by hash,
-/// with that setting's id: each toggle on the Shuffles and Dungeons panels
-/// that's off, turned on alone. The first in the schema wins a check two
-/// would deal. `every` is what [`checks::all`] gave.
+/// with that setting's id, or its pick as a rule spells it (`frogs=all`):
+/// each toggle on the Shuffles and Dungeons panels that's off, turned on
+/// alone, and each pick of [`PICKS`]. The first in the schema wins a check
+/// two would deal. `every` is what [`checks::all`] gave.
 fn skipped(
     romfs: &Romfs,
     every: &[ItemCheck],
@@ -296,31 +302,43 @@ fn skipped(
     dealt: &BTreeSet<u64>,
 ) -> Result<BTreeMap<u64, (String, ItemCheck)>> {
     let on = settings::toggles_on(settings);
-    let off: Vec<_> = (settings::schema().into_iter())
-        .filter(|d| matches!(d.kind, settings::Kind::Toggle { .. }))
+    let off: Vec<(String, String, Value)> = (settings::schema().into_iter())
         .filter(|d| d.group == group::SHUFFLES)
-        .filter(|d| !on.contains(&d.id))
-        .map(|d| d.id)
+        .flat_map(|d| match d.kind {
+            settings::Kind::Toggle { .. } => vec![(d.id.clone(), d.id, true.into())],
+            settings::Kind::Choice { options, .. } if PICKS.contains(&d.id.as_str()) => (options
+                .into_iter())
+            .map(|o| {
+                (
+                    settings::value_word(&d.id, &o.id),
+                    d.id.clone(),
+                    o.id.into(),
+                )
+            })
+            .collect(),
+            _ => vec![],
+        })
+        .filter(|(word, ..)| !on.contains(word))
         .collect();
     // Each setting reads its own holders from the dump, so they read at once.
-    let dealt_with = |id: &String| -> Result<Vec<ItemCheck>> {
+    let dealt_with = |id: &str, value: &Value| -> Result<Vec<ItemCheck>> {
         let mut more = settings.clone();
-        more.insert(id.clone(), true.into());
+        more.insert(id.to_owned(), value.clone());
         checks::dealt_of(romfs, every.to_vec(), &NewGame::from_settings(&more, &[])?)
     };
     let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
         let jobs: Vec<_> = (off.iter())
-            .map(|id| scope.spawn(move || dealt_with(id)))
+            .map(|(_, id, value)| scope.spawn(move || dealt_with(id, value)))
             .collect();
         jobs.into_iter()
             .map(|job| job.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
             .collect()
     });
     let mut out = BTreeMap::new();
-    for (id, checks) in off.iter().zip(each) {
+    for ((word, ..), checks) in off.iter().zip(each) {
         for check in checks? {
             if !dealt.contains(&check.hash) && !out.contains_key(&check.hash) {
-                out.insert(check.hash, (id.clone(), check));
+                out.insert(check.hash, (word.clone(), check));
             }
         }
     }
@@ -467,6 +485,16 @@ mod tests {
                 .any(|c| c.area == "Goron City"),
             "a check NPC gifts would deal is listed"
         );
+        let by = |needs: &str| {
+            let frogs = |c: &&PlandoCheck| c.needs.as_deref() == Some(needs);
+            got.checks.iter().filter(frogs).count()
+        };
+        assert_eq!(
+            by(settings::FROGS_HEARTS),
+            2,
+            "the least pick that deals it"
+        );
+        assert_eq!(by(settings::FROGS_ALL), 5);
         let dealt = got.checks.iter().find(|c| c.needs.is_none()).unwrap();
         let first = dealt.hash;
         let fine = Fixed::from([(first, got.items[0].actor.clone())]);

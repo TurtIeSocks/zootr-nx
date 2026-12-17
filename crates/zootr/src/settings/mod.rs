@@ -30,8 +30,9 @@ pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossKeys, Bridge, ChestSize, DoorOfTime, DungeonEntrances,
-    DungeonKeys, Enemies, EnemyOdds, FortressKeys, GerudoFortress, IceTrapNames, IceTraps, Keys,
-    Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
+    DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GerudoFortress, IceTrapNames, IceTraps,
+    Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
+    part,
 };
 pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
@@ -39,7 +40,7 @@ pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
-pub(crate) use upgrade::{OLD_PRESETS, dropped};
+pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
 pub(crate) use words::{toggles, toggles_on, valued};
@@ -818,6 +819,9 @@ mod tests {
         let vanilla = choice_id(Beans::Vanilla);
         let off = choice_id(DungeonEntrances::Off);
         assert_eq!(choice_id(Scrubs::Off), SCRUBS_OFF_PICK);
+        for (pick, word) in [(Frogs::HeartPieces, FROGS_HEARTS), (Frogs::All, FROGS_ALL)] {
+            assert_eq!(value_word(FROGS, &choice_id(pick)), word);
+        }
         let no_traps = choice_id(IceTraps::Off);
         // The enemy odds and each kind wait on enemies that shuffle.
         let drawn = Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);

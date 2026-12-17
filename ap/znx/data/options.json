@@ -152,7 +152,7 @@
   },
   {
     "default": false,
-    "description": "What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades",
+    "description": "What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades. The frogs of Zora's River have a setting of their own",
     "id": "npc-gifts",
     "joint": 0,
     "kind": "toggle",
@@ -166,11 +166,31 @@
     "label": "Songs"
   },
   {
-    "default": false,
-    "description": "Each of the five songs played to the frogs earns a check: Zelda's Lullaby, Saria's Song, Epona's Song, the Sun's Song and the Song of Time. The Song of Storms' heart piece and the six-song game's come with NPC gifts. Off, each song pays its rupees as in the game",
-    "id": "frog-songs",
-    "kind": "toggle",
-    "label": "Frog Songs"
+    "default": "off",
+    "description": "What the frogs of Zora's River give becomes a check. Heart Pieces: the one for the Song of Storms and the one for winning their own game, which they offer after all six songs. All Seven: those two, and one each for Zelda's Lullaby, Saria's Song, Epona's Song, the Sun's Song and the Song of Time, which still pay their rupees too",
+    "id": "frogs",
+    "kind": "choice",
+    "label": "Frogs",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
+      },
+      {
+        "forces": [],
+        "id": "heart-pieces",
+        "label": "Heart Pieces",
+        "name": "heart_pieces"
+      },
+      {
+        "forces": [],
+        "id": "all",
+        "label": "All Seven",
+        "name": "all"
+      }
+    ]
   },
   {
     "default": false,
