@@ -13,6 +13,7 @@ use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
 pub mod boss;
+pub mod intros;
 pub mod landing;
 pub mod reveal;
 mod roll;

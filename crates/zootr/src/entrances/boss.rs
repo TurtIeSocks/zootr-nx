@@ -16,9 +16,9 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role};
+use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, intros};
 use crate::checks::{DYNAMIC, GYAML, SCALE, TRANSLATE};
-use crate::known::{Name, actor, field, scene};
+use crate::known::{actor, field, scene};
 use crate::start_pos;
 use crate::world::{Era, Exit, node_of};
 
@@ -108,22 +108,6 @@ const DOORWAYS: [Doorway; 8] = [
     },
 ];
 
-/// What a door's placement names its events by: open, shut until a switch,
-/// and locked with a chain, with and without its shutter.
-const DOOR_EVENTS: [&Name; 4] = [
-    field::NOMRAL_EVENT,
-    field::SHUTTER_EVENT,
-    field::OPEN_CHAIN_EVENT,
-    field::OPEN_CHAIN_SHUTTER_EVENT,
-];
-
-/// Each fight's intro a boss door plays as it opens, and the event its
-/// dungeon's other doors play.
-const INTROS: [(&Name, &Name); 2] = [
-    (scene::BARINADE_APPEAR, scene::OPEN_JABU_SHUTTER),
-    (scene::IRON_KNUCKLE_NABOORU_START, scene::OPEN_BOSS_LOCK),
-];
-
 /// Each way through a boss doorway: into dungeon `d`'s boss room, and out.
 pub fn ways() -> impl Iterator<Item = Role> {
     (0..DOORWAYS.len()).flat_map(|d| [Role::Into(d), Role::OutOf(d)])
@@ -194,7 +178,7 @@ pub(super) fn back(way: Role) -> Role {
 }
 
 /// Where `way` leads until a roll moves it: the same map, through its own
-/// doorway.
+/// doorway, with the intro of a fight its door would have started.
 pub(super) fn block(way: Role) -> Block {
     let map = DUNGEONS[way.dungeon()].node.get();
     BLOCK.map(|key| {
@@ -206,10 +190,16 @@ pub(super) fn block(way: Role) -> Block {
             }
             k if k == field::NEXT_START_POS_NAME => name(back(way)).to_owned(),
             k if k == field::NEXT_EVENT_NAME => scene::SY_BANC_CHANGE_ARRIVE.get().to_owned(),
-            _ => return None,
+            k => intros::field_of(way, k)?,
         };
         Some(Byml::String(value.into()))
     })
+}
+
+/// Where Link lands beside `way`'s door.
+pub(super) fn lands(way: Role) -> [f32; 3] {
+    let d = &DOORWAYS[way.dungeon()];
+    d.spot(d.lands[side(way)], d.floor(way))
 }
 
 impl Doorway {
@@ -223,8 +213,13 @@ impl Doorway {
 
     /// The point `past` metres past the doorway, at height `y`.
     fn point(&self, past: f32, y: f32) -> Byml {
+        triple(self.spot(past, y))
+    }
+
+    /// [`Self::point`], as numbers.
+    fn spot(&self, past: f32, y: f32) -> [f32; 3] {
         let [x, _, z] = self.at;
-        triple([x + self.way[0] * past, y, z + self.way[1] * past])
+        [x + self.way[0] * past, y, z + self.way[1] * past]
     }
 
     /// The floor's height on `way`'s side.
@@ -238,8 +233,7 @@ impl Doorway {
     /// Where Link lands beside `way`'s door, and the turn he lands with:
     /// away from the door.
     fn landing(&self, way: Role) -> (Byml, Byml) {
-        let past = self.lands[side(way)];
-        (self.point(past, self.floor(way)), self.facing(back(way)))
+        (triple(lands(way)), self.facing(back(way)))
     }
 
     /// The turn of one walking `way`.
@@ -305,7 +299,7 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     }
     let ways: Vec<Role> = ways().filter(here).collect();
     if !ways.is_empty() {
-        open_plainly(root)?;
+        intros::open_plainly(root)?;
     }
     for &way in &ways {
         let (actors, group) = zone(way)?;
@@ -318,27 +312,6 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
         }
     }
     Ok(!ways.is_empty())
-}
-
-/// Two boss doors open with the intro of the fight behind them, and it
-/// would take Link before the way in can: each opens like its dungeon's
-/// other doors instead.
-fn open_plainly(root: &mut Byml) -> Result<()> {
-    for actor in crate::checks::actors_mut(root)? {
-        let Some(events) = (actor.as_mut_map()?.get_mut(DYNAMIC)).and_then(|d| d.as_mut_map().ok())
-        else {
-            continue;
-        };
-        for key in DOOR_EVENTS {
-            let Some(Byml::String(event)) = events.get_mut(key.get()) else {
-                continue;
-            };
-            if let Some((_, plain)) = INTROS.iter().find(|(intro, _)| **event == ***intro) {
-                *event = plain.get().into();
-            }
-        }
-    }
-    Ok(())
 }
 
 /// `way`'s zone: its placements and its logic group.
@@ -476,7 +449,7 @@ pub fn arrivals(root: &mut Byml) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use ounce_formats::{BymlDoc, Romfs};
 
     use super::*;
@@ -568,7 +541,7 @@ mod tests {
     }
 
     /// The static map of dungeon `d`.
-    fn banc(romfs: &Romfs, d: usize) -> (String, BymlDoc) {
+    pub(in crate::entrances) fn banc(romfs: &Romfs, d: usize) -> (String, BymlDoc) {
         let node = DUNGEONS[d].node.get();
         let rel = (crate::checks::banc_files(romfs).unwrap().into_iter())
             .find(|f| f.contains("_Static") && node_of(f).0 == node)
@@ -617,31 +590,6 @@ mod tests {
                 assert_eq!(map, Some(DUNGEONS[to.dungeon()].node.get()));
             }
         }
-    }
-
-    /// How many doors in `root` open with a fight's intro.
-    fn opening_with_intros(root: &Byml) -> usize {
-        let intro = |event: Option<&str>| INTROS.iter().any(|(i, _)| event == Some(i.get()));
-        (actors(root).unwrap().iter())
-            .filter_map(|a| a.as_map().unwrap().get(DYNAMIC))
-            .filter(|d| DOOR_EVENTS.iter().any(|key| intro(str_field(d, key))))
-            .count()
-    }
-
-    #[test]
-    fn no_boss_door_opens_with_an_intro_once_they_shuffle() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut before = Vec::new();
-        for d in 0..8 {
-            let (rel, mut doc) = banc(&romfs, d);
-            before.push(opening_with_intros(&doc.root));
-            place(&rel, &mut doc.root).unwrap();
-            assert_eq!(opening_with_intros(&doc.root), 0, "{rel}");
-        }
-        // Barinade's and the Iron Knuckle's.
-        assert_eq!(before, [0, 0, 1, 0, 0, 0, 0, 1]);
     }
 
     #[test]
