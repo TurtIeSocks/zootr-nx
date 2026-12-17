@@ -1,8 +1,10 @@
 //! A map's floor cut into zones (derive from rooms, step 3): each a
 //! stretch of floor of one surface in one room that the navmesh joins,
 //! by a shared edge or a seam between its tiles. Surfaces come from the
-//! game's materials, never the pictures, and say nothing yet of what each
-//! does to Link: that's step 5.
+//! pause map's paint ([`zootr::map::paint`]), the game's materials only
+//! where it has no say, and say nothing yet of what each does to Link:
+//! that's step 5. Floor the map's art leaves bare, and no room plan draws,
+//! is no zone: the map doesn't show it.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::Path;
@@ -11,11 +13,13 @@ use anyhow::Result;
 use ounce_formats::{NavMesh, Romfs};
 use serde::Serialize;
 use zootr::known::field;
+use zootr::map::paint::{Paint, Paintings};
 use zootr::map::rooms::Lookup;
 use zootr::shape::materials;
 
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
+use super::sketch::{RoomFloor, room_floors};
 use crate::nav::Level;
 use crate::nav::lava::on_lava;
 use crate::nav::mesh::Wall;
@@ -32,8 +36,8 @@ const ON_BOG: f32 = 0.5;
 /// How near a floor Link sees a face stands to stand on it, in m.
 const ON_ROCK: f32 = 0.15;
 
-/// What a stretch of floor is, by the material of what covers or carries
-/// it.
+/// What a stretch of floor is, as the map paints it or by the material of
+/// what covers or carries it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Surface {
@@ -87,7 +91,7 @@ pub struct Zone {
 pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
     let rooms = Lookup::of(romfs, game, map)?;
     let level = Level::of(romfs, game, map)?;
-    let surfaces = Surfaces::of(romfs, game, &level)?;
+    let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
     // A face across a surface's edge is cut, as a lens hole's is, so
     // the zones end where the surface does rather than a whole face on.
     let level = level.refined(|c| surfaces.across(c), lens::FINE);
@@ -158,10 +162,15 @@ struct Surfaces {
     waters: Vec<Water>,
     /// Of `waters`, which are poison.
     poison: Vec<bool>,
+    /// The pause map's paint, which says the surface where it has a say.
+    paints: Option<Paintings>,
+    /// The room plans' floors on this map: drawn from the navmesh, off its
+    /// art, so the art's bare canvas doesn't drop them.
+    planned: Vec<RoomFloor>,
 }
 
 impl Surfaces {
-    fn of(romfs: &Romfs, game: &Path, level: &Level) -> Result<Self> {
+    fn of(romfs: &Romfs, game: &Path, level: &Level, rooms: Option<&Lookup>) -> Result<Self> {
         let names: BTreeSet<&str> = level.placed.iter().map(|p| p.name.as_str()).collect();
         let mut held: HashMap<&str, BTreeSet<String>> = HashMap::new();
         for name in names {
@@ -180,27 +189,59 @@ impl Surfaces {
                 .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
                 .collect(),
             waters: level.waters.clone(),
+            paints: match rooms {
+                Some(r) => Paintings::dungeon(romfs, game, r)?,
+                None => Paintings::area(romfs, game, &level.map)?,
+            },
+            planned: (room_floors(romfs, game)?.into_iter())
+                .filter(|f| f.map == level.map)
+                .collect(),
         })
     }
 
     /// The surface of floor at `p`, or none where a lens hole leaves no
-    /// floor. A bog's height field is a water plane by its name, so bog
-    /// is asked before water.
+    /// floor or the map's art leaves it bare (no room plan drawing it
+    /// either): bog by its material (the map paints none), else as the map
+    /// paints it, else by the materials ([`Surfaces::material`]).
     fn at(&self, p: [f32; 3]) -> Option<Surface> {
-        if on_lava(&self.holes, p) {
+        if on_lava(&self.holes, p) || !self.shown(p) {
             return None;
-        }
-        if on_lava(&self.lava, p) && !self.on_rock(p) {
-            return Some(Surface::Lava);
         }
         if on_lava(&self.bog, p) || on_triangles(&self.bog_walls, p) {
             return Some(Surface::PoisonBog);
         }
-        Some(match self.waters.iter().position(|w| w.floors(p)) {
+        let painted = self.paints.as_ref().and_then(|paints| paints.at(p));
+        Some(match painted {
+            Some(Paint::Ground) => Surface::Ground,
+            Some(Paint::Water) => Surface::Water,
+            Some(Paint::Poison) => Surface::PoisonWater,
+            // The paint's shore runs a texel or two past the rock's edge.
+            Some(Paint::Lava) if self.on_rock(p) => Surface::Ground,
+            Some(Paint::Lava) => Surface::Lava,
+            None => self.material(p),
+        })
+    }
+
+    /// Whether the map shows the floor at `p`: its art paints it, a room
+    /// plan draws it, or the map has no art at all.
+    fn shown(&self, p: [f32; 3]) -> bool {
+        let Some(paints) = &self.paints else {
+            return true;
+        };
+        paints.painted(p) || self.planned.iter().any(|f| f.holds(p))
+    }
+
+    /// The surface of floor at `p` by what covers or carries it, where
+    /// the map has no say: off its art, or on a paint no surface uses.
+    fn material(&self, p: [f32; 3]) -> Surface {
+        if on_lava(&self.lava, p) && !self.on_rock(p) {
+            return Surface::Lava;
+        }
+        match self.waters.iter().position(|w| w.floors(p)) {
             Some(i) if self.poison[i] => Surface::PoisonWater,
             Some(_) => Surface::Water,
             None => Surface::Ground,
-        })
+        }
     }
 
     /// Whether `p` stands on a floor Link sees, within [`ON_ROCK`]. A
