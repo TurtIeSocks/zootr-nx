@@ -17,7 +17,7 @@
     "default": false,
     "description": "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
     "id": "met-zelda",
-    "joint": 0,
+    "joint": 1,
     "kind": "toggle",
     "label": "Met Zelda"
   },
@@ -67,6 +67,7 @@
     "default": "off",
     "description": "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
     "id": "shuffle-dungeon-entrances",
+    "joint": 0,
     "kind": "choice",
     "label": "Dungeon Entrances",
     "options": [
@@ -102,6 +103,30 @@
     "label": "Overworld Entrances"
   },
   {
+    "default": "off",
+    "description": "Each of the eight boss doors leads into another dungeon's boss room, and the way back leads back. Logic follows the layout: a door asks its own dungeon's route and Boss Key, whoever waits behind it. The Deku Tree opens for adult Link too, and blue warps keep Link's age",
+    "id": "shuffle-boss-entrances",
+    "joint": 0,
+    "kind": "choice",
+    "label": "Boss Entrances",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
+      },
+      {
+        "forces": [
+          "adult-deku-tree"
+        ],
+        "id": "on",
+        "label": "On",
+        "name": "on"
+      }
+    ]
+  },
+  {
     "default": false,
     "description": "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
     "id": "mixed-entrance-pools",
@@ -126,7 +151,7 @@
     "default": "normal",
     "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",
-    "joint": 0,
+    "joint": 1,
     "kind": "choice",
     "label": "Gerudo Fortress",
     "options": [
@@ -154,7 +179,7 @@
     "default": false,
     "description": "What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades. The frogs of Zora's River have a setting of their own",
     "id": "npc-gifts",
-    "joint": 0,
+    "joint": 1,
     "kind": "toggle",
     "label": "NPC Gifts"
   },
@@ -217,7 +242,7 @@
     "default": false,
     "description": "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
     "id": "merchants",
-    "joint": 0,
+    "joint": 1,
     "kind": "toggle",
     "label": "Merchants"
   },
@@ -608,7 +633,7 @@
     "default": false,
     "description": "Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle",
     "id": "cows",
-    "joint": 0,
+    "joint": 1,
     "kind": "toggle",
     "label": "Cows"
   },
@@ -762,7 +787,7 @@
     "default": "vanilla",
     "description": "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
     "id": "fortress-keys",
-    "joint": 0,
+    "joint": 1,
     "kind": "choice",
     "label": "Fortress Keys",
     "options": [
@@ -1169,7 +1194,7 @@
     "default": false,
     "description": "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
     "id": "progressive-items",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Progressive Items"
   },
@@ -1177,7 +1202,7 @@
     "default": false,
     "description": "The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game",
     "id": "shuffle-nut-bag",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle the Nut Bag"
   },
@@ -1185,7 +1210,7 @@
     "default": false,
     "description": "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
     "id": "shuffle-stick-bag",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle the Stick Bag"
   },
@@ -1207,7 +1232,7 @@
     "default": false,
     "description": "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
     "id": "shuffle-kokiri-wallet",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle the Kokiri Wallet"
   },
@@ -1222,7 +1247,7 @@
     "default": false,
     "description": "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
     "id": "shuffle-lift",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle lifting (Power Bracelet)"
   },
@@ -1230,7 +1255,7 @@
     "default": false,
     "description": "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
     "id": "shuffle-swim",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle swimming (Bronze Scale)"
   },
@@ -1245,7 +1270,7 @@
     "default": false,
     "description": "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
     "id": "shuffle-magic-meter",
-    "joint": 1,
+    "joint": 2,
     "kind": "toggle",
     "label": "Shuffle the Magic Meter"
   },
@@ -1356,7 +1381,7 @@
     "default": false,
     "description": "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
     "id": "king-zora-moved",
-    "joint": 0,
+    "joint": 1,
     "kind": "toggle",
     "label": "King Zora Moved"
   },
