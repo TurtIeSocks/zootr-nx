@@ -62,7 +62,7 @@ const DOORWAYS: [Doorway; 8] = [
     Doorway {
         at: [-1.0, 47.0, 67.6],
         way: [1.0, 0.0],
-        zones: [[-3.4, 1.2], [2.7, 3.9]],
+        zones: [[-3.4, 1.2], [2.7, 4.3]],
         lands: [-5.4, 6.8],
         ..USUAL
     },
