@@ -285,16 +285,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 (sources.entry((r, labels.part[snap.face])).or_default()).insert(None);
             }
         }
-        // A hookshot target that asks more than the hookshot (Pierre, who
-        // stands there once the Scarecrow's Song calls him) is paid on
-        // each pull to it.
         let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
-        let paid: HashMap<u64, (u64, &Kind)> = (level.placed.iter())
-            .filter_map(|p| Some((p.hash?, kind_at(p)?)))
-            .filter(|(_, k)| k.sets == Sets::TargetHookshot)
-            .filter(|(_, k)| Some(k.needs.as_str()) != rooms::Via::Hookshot.tool())
-            .map(|(h, k)| (h, (h, k)))
-            .collect();
         // A target is whatever the tip sticks in (`hook::targets`), but a
         // chest its logic graph raises is none until derive pays that graph
         // on the pull.
@@ -304,6 +295,19 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             .collect();
         let aims: HashMap<u64, [f32; 3]> = (targets.iter())
             .filter_map(|t| Some((t.placement.hash?, t.at)))
+            .collect();
+        // A target that asks more than the hookshot to be there or be seen
+        // (Pierre, who stands there once the Scarecrow's Song calls him; an
+        // invisible chest the Lens of Truth shows) is paid on each pull to
+        // it.
+        let seen = |p: &Placement, k: &Kind| {
+            k.sets == Sets::TargetHookshot || p.name.contains(flag::GLASS_TRUTH.get())
+        };
+        let paid: HashMap<u64, (u64, &Kind)> = (targets.iter())
+            .filter_map(|t| Some((t.placement, t.placement.hash?, kind_at(t.placement)?)))
+            .filter(|(p, _, k)| seen(p, k))
+            .filter(|(_, _, k)| Some(k.needs.as_str()) != rooms::Via::Hookshot.tool())
+            .map(|(_, h, k)| (h, (h, k)))
             .collect();
         // What a pull to target `by` from `leave` pays past its legs: each
         // obstacle the hook flies through from Link's hand (a wall crack in
