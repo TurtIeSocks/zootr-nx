@@ -19,7 +19,8 @@ use super::room_links::{WIDEN, face_rooms};
 use crate::nav::Level;
 use crate::nav::lava::on_lava;
 use crate::nav::mesh::Wall;
-use crate::nav::water::{Water, model_box, planes};
+use crate::nav::water::{Water, model_shape, planes};
+use crate::nav::{kinds, lens};
 
 /// Under this, in m², a zone is small: most likely a navmesh sliver, kept
 /// and listed rather than folded into a neighbour.
@@ -28,6 +29,8 @@ pub const SMALL: f32 = 1.0;
 /// How far over or under a bog triangle floor may lie and still be on
 /// it, in m.
 const ON_BOG: f32 = 0.5;
+/// How near a floor Link sees a face stands to stand on it, in m.
+const ON_ROCK: f32 = 0.15;
 
 /// What a stretch of floor is, by the material of what covers or carries
 /// it.
@@ -84,12 +87,15 @@ pub struct Zone {
 pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
     let rooms = Lookup::of(romfs, game, map)?;
     let level = Level::of(romfs, game, map)?;
+    let surfaces = Surfaces::of(romfs, game, &level)?;
+    // A face across a surface's edge is cut, as a lens hole's is, so
+    // the zones end where the surface does rather than a whole face on.
+    let level = level.refined(|c| surfaces.across(c), lens::FINE);
     let graph = level.graph();
     let room = match &rooms {
         Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
         None => vec![None; graph.centers.len()],
     };
-    let surfaces = Surfaces::of(romfs, game, &level)?;
     let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
         .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
         .collect();
@@ -135,55 +141,84 @@ pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
 }
 
 /// What says each face's surface: the level's lava, lens holes, waters
-/// and collision, and which of its pieces the game marks as poison.
-struct Surfaces<'a> {
-    level: &'a Level,
-    /// Of the level's waters, which are poison.
-    poison: Vec<bool>,
-    /// The placed pieces whose shape is bog (a height field's), each as
-    /// its model's box.
+/// and bog, and which of its waters the game marks as poison. Lava and
+/// bog planes carry their models' triangles, so each reaches only as far
+/// as its model does, not its whole box: the crater's lava boxes span its
+/// walkways.
+struct Surfaces {
+    holes: Vec<Water>,
+    lava: Vec<Water>,
+    /// The placed pieces whose shape is bog (a height field's).
     bog: Vec<Water>,
+    /// The collision triangles of bog.
+    bog_walls: Vec<Wall>,
+    /// The floors Link sees: a face standing on one is on rock, even
+    /// over a lava plane.
+    solid: Vec<Wall>,
+    waters: Vec<Water>,
+    /// Of `waters`, which are poison.
+    poison: Vec<bool>,
 }
 
-impl<'a> Surfaces<'a> {
-    fn of(romfs: &Romfs, game: &Path, level: &'a Level) -> Result<Self> {
+impl Surfaces {
+    fn of(romfs: &Romfs, game: &Path, level: &Level) -> Result<Self> {
         let names: BTreeSet<&str> = level.placed.iter().map(|p| p.name.as_str()).collect();
         let mut held: HashMap<&str, BTreeSet<String>> = HashMap::new();
         for name in names {
             held.insert(name, materials(romfs, name)?);
         }
         let has = |name: &str, material: &str| held.get(name).is_some_and(|m| m.contains(material));
-        let poison = (level.waters.iter())
-            .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
-            .collect();
-        let bog = planes(
-            &level.placed,
-            |name| has(name, field::MATERIAL_POISON_BOG.get()),
-            |a| Ok(model_box(romfs, game, a)?.map(|b| (b, vec![]))),
-            |_| false,
-        )?;
-        Ok(Self { level, poison, bog })
+        let shaped = |a: &str| model_shape(romfs, game, a);
+        let bog = |name: &str| has(name, field::MATERIAL_POISON_BOG.get());
+        Ok(Self {
+            holes: level.holes.clone(),
+            lava: planes(&level.placed, kinds::lava, shaped, |_| false)?,
+            bog: planes(&level.placed, bog, shaped, |_| false)?,
+            bog_walls: level.walls.bog.clone(),
+            solid: level.walls.solid.to_vec(),
+            poison: (level.waters.iter())
+                .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
+                .collect(),
+            waters: level.waters.clone(),
+        })
     }
 
     /// The surface of floor at `p`, or none where a lens hole leaves no
     /// floor. A bog's height field is a water plane by its name, so bog
     /// is asked before water.
     fn at(&self, p: [f32; 3]) -> Option<Surface> {
-        let level = self.level;
-        if on_lava(&level.holes, p) {
+        if on_lava(&self.holes, p) {
             return None;
         }
-        if on_lava(&level.lava, p) {
+        if on_lava(&self.lava, p) && !self.on_rock(p) {
             return Some(Surface::Lava);
         }
-        if on_lava(&self.bog, p) || on_triangles(&level.walls.bog, p) {
+        if on_lava(&self.bog, p) || on_triangles(&self.bog_walls, p) {
             return Some(Surface::PoisonBog);
         }
-        Some(match level.waters.iter().position(|w| w.floors(p)) {
+        Some(match self.waters.iter().position(|w| w.floors(p)) {
             Some(i) if self.poison[i] => Surface::PoisonWater,
             Some(_) => Surface::Water,
             None => Surface::Ground,
         })
+    }
+
+    /// Whether `p` stands on a floor Link sees, within [`ON_ROCK`]. A
+    /// face over a lava pool has none there: the navmesh lays it on the
+    /// lava's visible top, its floor 0.7 m under (every pool face of the
+    /// Fire Temple and Gerudo Training Ground). The crater's one lava plane
+    /// spans the whole crater, so its walkways stand over it on rock.
+    fn on_rock(&self, p: [f32; 3]) -> bool {
+        (self.solid.iter())
+            .flat_map(|w| w.floors_at(p[0], p[2]))
+            .any(|h| (h - p[1]).abs() < ON_ROCK)
+    }
+
+    /// Whether a face with `corners` lies across a surface's edge: its
+    /// corners don't all stand on one surface.
+    fn across(&self, corners: &[[f32; 3]]) -> bool {
+        let first = corners.first().map(|&c| self.at(c));
+        corners.iter().any(|&c| Some(self.at(c)) != first)
     }
 }
 

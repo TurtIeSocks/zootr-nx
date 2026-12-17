@@ -143,10 +143,10 @@ impl Water {
             && (self.surface - self.depth - IN..=self.surface + IN).contains(&p[1])
     }
 
-    /// Whether floor at `p` lies in it: over its footprint, from its
+    /// Whether floor at `p` lies in it: where it spreads, from its
     /// bottom (and [`IN`] under it) up to its surface, at any depth.
     pub fn floors(&self, p: [f32; 3]) -> bool {
-        self.covers(p[0], p[2])
+        self.spreads(p[0], p[2])
             && (self.surface - self.depth - IN..=self.surface + SHEET).contains(&p[1])
     }
 
@@ -207,6 +207,12 @@ pub fn volume(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds,
 /// has them, else all its meshes'. `None` when it has no model.
 pub fn model_box(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<Bounds>> {
     Ok(spanned(romfs, game, actor)?.map(|(b, ..)| b))
+}
+
+/// The box an actor's model spans as it is, and its triangles: a lava
+/// plane's or a bog's, which [`Water::spreads`] narrows its box to.
+pub fn model_shape(romfs: &Romfs, game: &Path, actor: &str) -> Result<Option<(Bounds, Triangles)>> {
+    Ok(spanned(romfs, game, actor)?.map(|(b, _, triangles)| (b, triangles)))
 }
 
 /// The box an actor's model spans, whether it has volume meshes, and
