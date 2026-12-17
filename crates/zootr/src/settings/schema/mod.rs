@@ -771,6 +771,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Talon's game ends at the first super cucco found",
         ),
         toggle(
+            SKIP_EPONA_RACE,
+            place::TIME_SAVERS,
+            "Skip Epona's Race",
+            "Epona is already won from Ingo, so Link rides her once he has Epona's Song. Malon still teaches her song",
+        ),
+        toggle(
             BIGGORON_NO_CLOCK,
             place::TIME_SAVERS,
             "Biggoron Keeps No Clock",

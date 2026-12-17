@@ -201,6 +201,7 @@ fn opening(
     let city = new_game.randomized.then(goron_door::progress);
     let progress = [city.into_iter().collect(), new_game.progress.clone()].concat();
     starting::replay(romfs, &mut rewrites, &progress)?;
+    crate::time_savers::opening(romfs, &mut rewrites, &new_game.on)?;
     steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;

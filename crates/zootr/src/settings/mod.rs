@@ -746,6 +746,7 @@ mod tests {
         assert_eq!(at(BIG_POES), is(place::TIME_SAVERS));
         assert_eq!(at(CHEST_GAME_SURE_WIN), is(place::TIME_SAVERS));
         assert_eq!(at(TALON_ONE_CUCCO), is(place::TIME_SAVERS));
+        assert_eq!(at(SKIP_EPONA_RACE), is(place::TIME_SAVERS));
         assert_eq!(at(BIGGORON_NO_CLOCK), is(place::TIME_SAVERS));
         for id in rows(place::TIME_SAVERS) {
             let d = schema().into_iter().find(|d| d.id == id).unwrap();

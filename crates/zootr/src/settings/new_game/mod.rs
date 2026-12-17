@@ -434,6 +434,7 @@ impl NewGame {
             progress: [
                 presets::progress(&picked)?,
                 crate::carpenters::start::progress(&toggles_on(settings)),
+                crate::time_savers::progress(&toggles_on(settings)),
             ]
             .concat(),
             spawn: None,

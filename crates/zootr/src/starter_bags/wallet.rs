@@ -20,8 +20,8 @@ use crate::standins::{
     COMPONENTS, TABLE, Tables, clone_pack, component, components, doc, path_of, raw, reference,
     renamed, with_ref, write_clone,
 };
+use crate::starting;
 use crate::text::{CopyLine, Says};
-use crate::{spawn, starting};
 
 pub const NAME: &str = "Item_Rando_KokiriWallet";
 pub const WALLET: &Name = &Name(hash(NAME));
@@ -51,18 +51,20 @@ fn stock_entry() -> String {
 /// count zeroed, and the rupees set to the start's `rupees`. A new game
 /// is given the Kokiri Wallet before the opening, and with Full Wallets
 /// the hook fills its 200 then (live, 2026-12-09).
-fn opening_writes(rupees: i32) -> [(&'static str, String, Value); 3] {
+fn opening_writes(rupees: i32) -> [starting::Write; 3] {
     let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
     [
         (
             flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
             slot_entry(),
+            starting::NO_LIST,
             flows::string(""),
         ),
-        (int, stock_entry(), Value::Int(vec![0])),
+        (int, stock_entry(), starting::NO_LIST, Value::Int(vec![0])),
         (
             int,
             flag::PLAYER_STATUS_CURRENT_RUPEE.get().into(),
+            starting::NO_LIST,
             Value::Int(vec![rupees]),
         ),
     ]
@@ -70,29 +72,9 @@ fn opening_writes(rupees: i32) -> [(&'static str, String, Value); 3] {
 
 /// Before the opening's autosave, empty the rupee slot and the Kokiri
 /// Wallet's count a new game starts with, and set the start's `rupees`
-/// back. Each is a copy of the gear timeline's String64 write, with its
-/// action, name and value swapped.
+/// back.
 pub fn take_in_opening(romfs: &Romfs, rewrites: &mut Rewrites, rupees: i32) -> Result<()> {
-    let gear = flows::timeline(romfs, spawn::GEAR)?;
-    let (actor, _, params) = spawn::event(
-        &gear,
-        flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
-        (
-            field::GAME_DATA_NAME,
-            flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON.get(),
-        ),
-    )?;
-    let events = (opening_writes(rupees).into_iter())
-        .map(|(action, name, value)| {
-            let mut p = params.clone();
-            flows::set(&mut p, field::GAME_DATA_NAME, flows::string(&name))?;
-            flows::set(&mut p, field::VALUE, value)?;
-            Ok((actor, action, p))
-        })
-        .collect::<Result<_>>()?;
-    flows::edit(romfs, rewrites, starting::OPENING, |flow| {
-        starting::before_save(flow, events)
-    })
+    starting::write_data(romfs, rewrites, opening_writes(rupees))
 }
 
 /// The Kokiri Wallet's model, and its row's model facts.
@@ -244,8 +226,8 @@ mod tests {
         let rupees = |n| {
             let writes = opening_writes(n);
             let at = (writes.iter())
-                .find(|(_, name, _)| name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
-            at.map(|(action, _, value)| (*action, value.clone()))
+                .find(|(_, name, ..)| name == flag::PLAYER_STATUS_CURRENT_RUPEE.get());
+            at.map(|(action, .., value)| (*action, value.clone()))
         };
         let int = flow::EVENT_TRIGGER_SET_GAME_DATA_INT.get();
         assert_eq!(rupees(0), Some((int, Value::Int(vec![0]))));

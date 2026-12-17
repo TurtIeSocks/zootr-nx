@@ -61,6 +61,7 @@ pub(crate) const FISHING_ANY_SIZE: &str = "fishing-any-size";
 pub(crate) const BIG_POES: &str = "big-poe-count";
 pub(crate) const CHEST_GAME_SURE_WIN: &str = "chest-game-sure-win";
 pub(crate) const TALON_ONE_CUCCO: &str = "talon-one-cucco";
+pub(crate) const SKIP_EPONA_RACE: &str = "skip-epona-race";
 pub(crate) const KEEP_PROGRESS: &str = "keep-progress";
 pub(crate) const KEY_COLORS: &str = "key-colors";
 pub(crate) const MENU_CYCLING: &str = "menu-cycling";

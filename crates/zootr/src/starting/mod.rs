@@ -7,7 +7,7 @@ use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
 use crate::flows::{self, ACTOR, GRANT, Model, Rewrites, only};
 use crate::known::{Name, actor, field, flag, flow, scene};
 use crate::steps;
-use crate::{grant as inline, items};
+use crate::{grant as inline, items, spawn};
 
 mod inventory;
 pub use inventory::{
@@ -51,6 +51,41 @@ pub(crate) fn before_save(flow: &mut Flowchart, events: Vec<(&Actor, &str, Param
         flow.link(link, Some(first))?;
     }
     Ok(())
+}
+
+/// The index a write to a value that isn't a list gives.
+pub(crate) const NO_LIST: i32 = -1;
+
+/// A write to GameData in the opening: its action, the name, the entry of
+/// a list (or [`NO_LIST`]) and the value.
+pub(crate) type Write = (&'static str, String, i32, Value);
+
+/// Run `writes` in the opening, just before its autosave and in order.
+/// Each is a copy of the gear timeline's String64 write.
+pub(crate) fn write_data(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    writes: impl IntoIterator<Item = Write>,
+) -> Result<()> {
+    let gear = flows::timeline(romfs, spawn::GEAR)?;
+    let (actor, _, params) = spawn::event(
+        &gear,
+        flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+        (
+            field::GAME_DATA_NAME,
+            flag::PLAYER_STATUS_ANOTHER_ERA_EQUIP_WEAPON.get(),
+        ),
+    )?;
+    let events = (writes.into_iter())
+        .map(|(action, name, index, value)| {
+            let mut p = params.clone();
+            flows::set(&mut p, field::GAME_DATA_NAME, flows::string(&name))?;
+            flows::set(&mut p, field::INDEX, Value::Int(vec![index]))?;
+            flows::set(&mut p, field::VALUE, value)?;
+            Ok((actor, action, p))
+        })
+        .collect::<Result<_>>()?;
+    flows::edit(romfs, rewrites, OPENING, |flow| before_save(flow, events))
 }
 
 /// Run each `(challenge, step)` in the opening, just before its autosave
