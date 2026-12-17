@@ -10,12 +10,13 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use super::confirmed::split;
 use super::doors::{Door, HALF_WIDTH, TALL, Walls, spare};
 use super::label::Labels;
+use super::reach::REACH_MAX;
 use super::{HOLDER_NEAR, Parts};
 use crate::door_keys::doors as lockable;
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::shape::{self, Solid};
 use crate::rules::rooms::{self, Point};
-use crate::warp::{self, Placement, Side};
+use crate::warp::{self, Placement, Pose, Side};
 
 /// How far along its own X a building's door has its middle from its
 /// hinge, in m: every one is 1.45 m wide, its handle the negative way.
@@ -24,6 +25,9 @@ const MIDDLE: f32 = -0.72;
 /// How far either side of a doorway its link's ends are looked for, in m:
 /// clear of the threshold.
 const OFF: f32 = 0.7;
+
+/// How far off the wall it hangs on a gold skulltula is looked at, in m.
+const OFF_WALL: f32 = 0.4;
 
 /// Each lockable building's door among `placed`, posed as a doorway: its
 /// middle, facing the way its model does. The game places these doors by
@@ -140,6 +144,40 @@ impl Closed {
         }
         let mine = |f: usize| room[f].is_some_and(|n| self.inside.contains(&n));
         room[graph.nearest_floor(at, HOLDER_NEAR, mine)?.face]
+    }
+
+    /// The part a gold skulltula posed at `pose`, over building `under`, is
+    /// hit from where it hangs on the building's outside: the nearest floor
+    /// `stands` keeps that its front shows itself to, when none inside
+    /// does. Floor runs on under the walls, so what's under it doesn't say.
+    pub fn hung(
+        &self,
+        graph: &Graph,
+        room: &[Option<u32>],
+        stands: impl Fn(usize) -> bool,
+        (under, pose): (u32, &Pose),
+    ) -> Option<u32> {
+        if !self.inside.contains(&under) {
+            return None;
+        }
+        // Off the wall at its back, which its own up leads away from.
+        let up = shape::rotation(pose.rotate).map(|row| row[1]);
+        let front = std::array::from_fn(|i| pose.at[i] + up[i] * OFF_WALL);
+        let from = |keep: &dyn Fn(u32) -> bool| {
+            let shows = |f: usize| graph.sees_to(graph.centers[f], front);
+            let keep = |f: usize| stands(f) && room[f].is_some_and(keep) && shows(f);
+            graph.nearest_floor(pose.at, REACH_MAX, keep)
+        };
+        if from(&|n| n == under).is_some() {
+            return None;
+        }
+        let street = |n| split(n).0 == split(under).0 && !self.inside.contains(&n);
+        room[from(&street)?.face]
+    }
+
+    /// Whether a building's walls stand between rooms `a` and `b`.
+    pub fn apart(&self, a: u32, b: u32) -> bool {
+        a != b && [a, b].iter().any(|n| self.inside.contains(n))
     }
 
     /// Whether a way `via` from room `from` to room `to` enters a building
@@ -259,6 +297,7 @@ mod tests {
     use crate::known::actor;
     use crate::nav::fixture::{mesh, quad, turned};
     use crate::nav::graph;
+    use crate::nav::mesh::{Wall, Walls as Solids};
 
     /// A street three faces long, south of a building of one face, floor
     /// running on between them through the doorway at x 1. With `open`, a
@@ -355,6 +394,32 @@ mod tests {
         assert_eq!(shelf(inside, [0.0; 3]), Some(inside));
         assert_eq!(shelf(9, graph.centers[3]), Some(inside));
         assert_eq!(shelf(9, [100.0, 0.0, 0.0]), None);
+    }
+
+    /// Over the building's floor either way: which side of the wall it
+    /// faces says where it's hit from.
+    #[test]
+    fn a_skulltula_hung_outside_is_hit_from_the_street() {
+        needs_names!();
+        let floor = street(false);
+        let (walls, labels, _) = parted(&floor, &door(0.0));
+        let closed = Closed::of(true, &walls, &labels.room);
+        let inside = labels.room[3].expect("a part");
+        let (a, b) = ([-9.0, -9.0, 0.1], [9.0, -9.0, 0.1]);
+        let (c, d) = ([9.0, 9.0, 0.1], [-9.0, 9.0, 0.1]);
+        let wall = Wall::new("FakeHouse", vec![[a, b, c], [a, c, d]]);
+        let walls = Solids::solid_only(vec![wall]);
+        let graph = Graph::build(&floor, &[], graph::step_up()).with_walls(&walls);
+        let hung = |turn: f32| {
+            let pose = Pose {
+                at: [1.0, 2.0, 0.1],
+                rotate: [turn, 0.0, 0.0],
+                scale: [1.0; 3],
+            };
+            closed.hung(&graph, &labels.room, |_| true, (inside, &pose))
+        };
+        assert_eq!(hung(-PI / 2.0), Some(3));
+        assert_eq!(hung(PI / 2.0), None);
     }
 
     #[test]

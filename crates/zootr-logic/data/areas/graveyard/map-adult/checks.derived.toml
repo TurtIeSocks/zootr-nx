@@ -46,7 +46,7 @@ part = "c"
 [[check]]
 hash = 229475726653285413
 needs = "kill-gold-skulltula-far"
-why = "3.7 m from this part's floor: its token stays there, in each one's range"
+why = "3.7 m from its room's floor: its token stays there, in each one's range"
 part = "d"
 
 [[check]]
@@ -112,9 +112,3 @@ hash = 2157466067026784951
 needs = "always"
 why = "in reach from its room"
 part = "af"
-
-[[check]]
-hash = 229475726653285413
-needs = "kill-gold-skulltula-far"
-why = "3.6 m from its room's floor: its token stays there, in each one's range"
-part = "bf"

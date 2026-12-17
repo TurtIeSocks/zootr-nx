@@ -746,6 +746,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     |f: usize| stands(f) && (under.is_none() || !room[f].is_some_and(pocket));
                 r = skulltula_part(&graph, room, from, (room_of, at), max).unwrap_or(r);
             }
+            if skulltula && walled.is_none() {
+                r = (closed.hung(&graph, room, stands, (r, &holder.pose))).unwrap_or(r);
+            }
             // An area's rock that is itself a check (a maze boulder) is
             // broken with its own tool from any floor beside it, a part Link
             // enters before a pocket nothing leads into.
@@ -913,7 +916,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 }
                 _ => vec![],
             };
-            for (part, d) in also {
+            for (part, d) in also.into_iter().filter(|&(k, _)| !closed.apart(k, r)) {
                 let here = traced.checks.entry(part).or_default();
                 if !here.iter().any(|c| c.hash == check.hash) {
                     here.push(CheckOut {

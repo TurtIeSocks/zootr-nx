@@ -295,6 +295,11 @@ needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 15605814217953065995 in front: smash"
 
 [[check]]
+hash = 15889002414176907668
+needs = "kill-gold-skulltula-far"
+why = "5.8 m from its room's floor: its token stays there, in each one's range"
+
+[[check]]
 hash = 15914819269763159469
 needs = "break-grass"
 why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
@@ -570,15 +575,3 @@ hash = 2730878115209290675
 needs = "kill-gold-skulltula-far"
 why = "8.3 m from its room's floor: its token stays there, in each one's range"
 part = "da"
-
-[[check]]
-hash = 13944703896577680014
-needs = "kill-gold-skulltula-far"
-why = "6.1 m from this part's floor: its token stays there, in each one's range"
-part = "dg"
-
-[[check]]
-hash = 15889002414176907668
-needs = "kill-gold-skulltula"
-why = "1.8 m from its room's floor, within a blade's reach (2 m)"
-part = "dh"

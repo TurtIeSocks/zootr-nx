@@ -241,6 +241,12 @@ impl<'a> Graph<'a> {
             && !self.in_ground(from, at)
     }
 
+    /// Whether Link on floor `p` sees all the way to `at`, a point in open
+    /// air, from his hand.
+    pub fn sees_to(&self, p: [f32; 3], at: [f32; 3]) -> bool {
+        !self.solid.crosses([p[0], p[1] + HAND, p[2]], at)
+    }
+
     /// Whether the line from `from` to `at` runs in the ground within
     /// [`GROUND_NEAR`] of `at`: under navmesh floor no higher than `at`,
     /// and no more than [`GROUND_DEEP`] under it. The floor a target stands
