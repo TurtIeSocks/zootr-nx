@@ -34,6 +34,7 @@ archipelago_rs = { version = "3.0.1", default-features = false, features = ["rus
 rustls = { version = "0.23.36", default-features = false, features = ["aws_lc_rs", "std"] }
 # GPL-2.0, test-only: the hook's unicorn tests (feature `emu`), never in a release.
 unicorn-engine = { version = "2.1.5", optional = true }
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 # Connects to a game's socket without waiting for ever.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -53,7 +54,7 @@ jsonschema = { version = "0.60", default-features = false }
 
 [features]
 # The test helpers the crates above use in their own tests
-fixture = ["dep:scratch"]
+fixture = ["dep:scratch", "ounce-formats/fixture"]
 # `specta::Type` on the API types, for the app's generated TypeScript
 specta = ["dep:specta"]
 # The hook's unicorn tests (`patch::emu`): runs the hook's bytes in unicorn

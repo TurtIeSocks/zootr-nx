@@ -11,6 +11,7 @@ sha2.workspace = true
 thiserror.workspace = true
 zbic.workspace = true
 zstd.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [features]
 # A small container builder for tests, here and in crates that use this one

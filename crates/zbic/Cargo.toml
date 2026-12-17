@@ -15,3 +15,6 @@ std = []
 # ruzstd's checksum code, left out with its xxhash dependency: ZBIC
 # segments are checked by their NSO header's SHA-256 instead.
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("hash"))'] }
+
+[dependencies]
+workspace-hack = { version = "0.1", path = "../workspace-hack" }

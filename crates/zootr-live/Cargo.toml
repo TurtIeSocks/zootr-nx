@@ -22,6 +22,7 @@ toml.workspace = true
 zootr.workspace = true
 zootr-hook.workspace = true
 zstd.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 # Ends a game that won't quit, found from its socket's peer.
 [target.'cfg(target_os = "linux")'.dependencies]
