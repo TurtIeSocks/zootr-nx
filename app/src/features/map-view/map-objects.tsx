@@ -4,7 +4,7 @@ import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { useObjects } from "@/features/map-view/objects-data";
 import { usePanelStore } from "@/features/map-view/panel-store";
-import { isDungeon, type Level } from "@/lib/map/levels";
+import { type Level, layerMap } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapObjects}. */
@@ -23,12 +23,11 @@ export function MapObjects({ area, level, r }: MapObjectsProps) {
 
   if (!on || !area) return null;
 
-  const dungeon = isDungeon(area);
-  const map = dungeon ? area.maps[0] : area.maps[level.age];
+  const shown = layerMap(area, level);
 
-  if (!map || (dungeon && !level.floor)) return null;
+  if (!shown) return null;
 
-  return <ObjectsDrawn map={map} floor={dungeon ? level.floor : null} r={r} />;
+  return <ObjectsDrawn map={shown.map} floor={shown.floor} r={r} />;
 }
 
 /** Props for {@link ObjectsDrawn}. */

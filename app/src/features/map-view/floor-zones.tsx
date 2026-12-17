@@ -5,7 +5,7 @@ import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { ringsPath } from "@/features/map-view/rooms-data";
 import { SURFACE_COLOR } from "@/features/map-view/zone-surface";
-import { isDungeon, type Level } from "@/lib/map/levels";
+import { type Level, layerMap } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link FloorZones}. */
@@ -24,12 +24,11 @@ export function FloorZones({ area, level, r }: FloorZonesProps) {
 
   if (!on || !area) return null;
 
-  const dungeon = isDungeon(area);
-  const map = dungeon ? area.maps[0] : area.maps[level.age];
+  const shown = layerMap(area, level);
 
-  if (!map || (dungeon && !level.floor)) return null;
+  if (!shown) return null;
 
-  return <ZonesDrawn map={map} floor={dungeon ? level.floor : null} r={r} />;
+  return <ZonesDrawn map={shown.map} floor={shown.floor} r={r} />;
 }
 
 /** Props for {@link ZonesDrawn}. */
