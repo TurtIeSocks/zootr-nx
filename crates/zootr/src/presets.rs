@@ -452,7 +452,8 @@ pub const PRESETS: [Preset; 10] = [
         label: "Mask Quest Done",
         what: "Link has sold every mask for the Happy Mask Shop, and starts with all eight to keep",
         place: place::TIME_SAVERS,
-        edits: Vec::new,
+        // Else the salesman explains a trade that's over, as on a first visit.
+        edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
         give: &crate::masks::WORDS,
         progress: &[(flow::SUB_EVENT_MASK_SALESMAN, "Complete")],
         fields: Vec::new,
@@ -799,6 +800,8 @@ mod tests {
         let done = [MASK_QUEST_DONE.to_owned()];
         let over = (flow::SUB_EVENT_MASK_SALESMAN.to_string(), "Complete".into());
         assert_eq!(progress(&done).unwrap(), [over]);
+        let visited = format!("{}=true", flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK);
+        assert_eq!(expand(&done, &[]).unwrap(), [visited]);
         let mut start = Start::default();
         give(&done, &mut start).unwrap();
         assert_eq!(start, Start::of(&crate::masks::WORDS));
