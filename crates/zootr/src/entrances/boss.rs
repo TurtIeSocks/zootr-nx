@@ -104,9 +104,11 @@ const DOORWAYS: [Doorway; 8] = [
         lands: [-3.0, 6.2],
         room_floor: Some(40.1),
     },
-    // The Iron Knuckle's, with Twinrova's past it.
+    // The Iron Knuckle's, with Twinrova's past it. He follows Link all over
+    // the room, so the way out keeps as near the door as the way in lets it.
     Doorway {
         at: [0.0, 135.0, -76.7],
+        zones: [USUAL.zones[0], [3.8, 5.4]],
         ..USUAL
     },
 ];
