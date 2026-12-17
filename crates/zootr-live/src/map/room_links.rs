@@ -72,7 +72,12 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     let graph = level.graph().with_doors(&key_doors(&level.placed));
     let room = face_rooms(&graph, |p| rooms.near(p, WIDEN));
     let mut found: BTreeMap<Key, Vec<RoomLink>> = BTreeMap::new();
-    for c in crossings(&graph) {
+    // Jumps and swims are left out for now: without Link's limits and the
+    // floor zones, most of them cross walls, bars and doors he can't. They
+    // come back once links are redone after those steps (maintainer,
+    // 2026-12-17).
+    let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Swim);
+    for c in crossings(&graph).into_iter().filter(shown) {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
         };
