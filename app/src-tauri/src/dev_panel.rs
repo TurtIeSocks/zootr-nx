@@ -31,6 +31,8 @@ pub(crate) struct GameOptions {
     names: Vec<String>,
     /// Each quest and its steps, in order.
     quests: BTreeMap<String, Vec<String>>,
+    /// The values and quests the Values tab offers by a plain name.
+    common: dev::Common,
 }
 
 /// Every arrival point, read from the dump once.
@@ -107,6 +109,7 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
         let gd = app.state::<Live>().gamedata(&config)?;
         let mut names: Vec<String> = gd.names().map(Into::into).collect();
         names.sort_unstable();
+        let quests = zootr::steps::quests(&gd);
         Ok(GameOptions {
             places: dev::arrivals(&places),
             spawns: zootr::spawn::destinations(&romfs)?.into_iter().collect(),
@@ -115,7 +118,8 @@ pub(crate) async fn game_options(app: AppHandle) -> Res<GameOptions> {
                 .chain(zootr::progressive::ids())
                 .collect(),
             names,
-            quests: zootr::steps::quests(&gd),
+            common: dev::common(&gd, &quests),
+            quests,
         })
     })
     .await

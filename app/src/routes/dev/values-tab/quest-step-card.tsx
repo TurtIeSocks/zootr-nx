@@ -9,9 +9,14 @@ import { DevCard } from "@/routes/dev/shared/cards";
 import { FieldStar } from "@/routes/dev/shared/stars";
 import { StarredNames } from "@/routes/dev/starred-names";
 import { useDevValue } from "@/routes/dev/use-dev-value";
+import { CommonMenu } from "@/routes/dev/values-tab/common-menu";
 import { send, useCanSend, useDev } from "@/stores/dev";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+
+/** Picks a quest, from its first step. */
+const pickQuest = (challenge: string) =>
+  useUi.setPath("dev.quest", { challenge, step: "" });
 
 /** Moves a quest to a step through the game's quest system, as its own
  * scenes do, and shows what its saved copy holds. Set only writes the
@@ -25,16 +30,12 @@ export function QuestStepCard() {
       title="Quest Step"
       icon={Signpost}
       meta="through the game's quest system"
+      action={<CommonMenu kind="quests" onPick={pickQuest} />}
     >
       <QuestField>
         <MoveButton />
       </QuestField>
-      <StarredNames
-        kind="quests"
-        onPick={(challenge) =>
-          useUi.setPath("dev.quest", { challenge, step: "" })
-        }
-      />
+      <StarredNames kind="quests" onPick={pickQuest} />
       <SavedCopy />
     </DevCard>
   );

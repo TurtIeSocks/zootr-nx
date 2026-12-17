@@ -88,7 +88,14 @@ vi.mock("@/bindings", () => ({
     gameOptions: () =>
       Promise.resolve({
         status: "ok",
-        data: { places: [], spawns: [], items: [], names: [], quests: {} },
+        data: {
+          places: [],
+          spawns: [],
+          items: [],
+          names: [],
+          quests: {},
+          common: { values: [], quests: [] },
+        },
       }),
   },
   events: {

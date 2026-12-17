@@ -8,6 +8,8 @@ interface DevCardProps {
   icon?: LucideIcon;
   /** Quiet text at the header's trailing edge. */
   meta?: ReactNode;
+  /** A control at the header's end, after `meta`. */
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -17,6 +19,7 @@ export function DevCard({
   title,
   icon: Icon,
   meta,
+  action,
   className,
   children,
 }: DevCardProps) {
@@ -32,11 +35,12 @@ export function DevCard({
         <div className="mb-2.5 flex items-center gap-2">
           {Icon && <Icon aria-hidden className="size-4 text-ink-muted" />}
           <h2 className="font-semibold text-[13.5px]">{title}</h2>
-          {meta && (
-            <span className="ml-auto truncate text-ink-faint text-xs">
-              {meta}
-            </span>
-          )}
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            {meta && (
+              <span className="truncate text-ink-faint text-xs">{meta}</span>
+            )}
+            {action}
+          </div>
         </div>
       )}
       {children}

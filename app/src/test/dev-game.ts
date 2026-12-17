@@ -224,6 +224,15 @@ export const OPTIONS = {
   items: ["Item_A", "Item_FakeBomb"],
   names: ["FakeFlag_IsChild", "Flag_B", ...Object.keys(values)],
   quests: { A: ["NotReady", "Step01", "Complete"] },
+  common: {
+    values: [
+      {
+        title: "Link",
+        names: [{ label: "Rupees", name: "PlayerStatus.CurrentRupee" }],
+      },
+    ],
+    quests: [{ title: "Main", names: [{ label: "Quest of A", name: "A" }] }],
+  },
 };
 
 export const bindings = {

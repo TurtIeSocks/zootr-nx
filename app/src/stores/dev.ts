@@ -190,6 +190,7 @@ export const useDev = create<Dev>()(
         items: [],
         names: [],
         quests: {},
+        common: { values: [], quests: [] },
       },
       tests: { setups: {}, goals: {}, holds: {} },
       activity: { open: false, log: [], running: null },
