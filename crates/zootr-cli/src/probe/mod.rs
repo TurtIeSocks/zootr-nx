@@ -32,6 +32,7 @@ mod map;
 mod names;
 mod navmesh;
 mod needs;
+mod objects;
 mod panes;
 mod parts;
 mod plan;
@@ -134,6 +135,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Zones { map } => zones::zones_of(romfs, game, &map),
+        Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
