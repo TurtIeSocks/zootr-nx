@@ -735,7 +735,7 @@ mod tests {
         assert_eq!(at(BOWLING_ALL_PRIZES), is(place::TIME_SAVERS));
         assert_eq!(at(MEMORY_GAME_ONE_ROUND), is(place::TIME_SAVERS));
         assert_eq!(at(FISHING_ANY_SIZE), is(place::TIME_SAVERS));
-        assert_eq!(at(ONE_BIG_POE), is(place::TIME_SAVERS));
+        assert_eq!(at(BIG_POES), is(place::TIME_SAVERS));
         assert_eq!(at(CHEST_GAME_SURE_WIN), is(place::TIME_SAVERS));
         assert_eq!(at(TALON_ONE_CUCCO), is(place::TIME_SAVERS));
         assert_eq!(at(BIGGORON_NO_CLOCK), is(place::TIME_SAVERS));

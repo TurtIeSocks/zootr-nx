@@ -747,11 +747,13 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "One Round of Skull Kid's Game",
             "Win the first session for the prize",
         ),
-        toggle(
-            ONE_BIG_POE,
+        number(
+            BIG_POES,
             place::TIME_SAVERS,
-            "One Big Poe for Both",
-            "The first Big Poe sold gives both rewards",
+            "Big Poe Count",
+            "How many Big Poes the Poe collector buys before he gives his last check. At 10, his first comes with the fifth and his last with the tenth, as in the game. At 5 or fewer, both come at once",
+            (1, crate::time_savers::BIG_POES, 1),
+            crate::time_savers::BIG_POES,
         ),
         toggle(
             CHEST_GAME_SURE_WIN,

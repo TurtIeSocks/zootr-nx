@@ -762,6 +762,11 @@
       "shuffled"
     ],
     "beggar": "toggle",
+    "big-poe-count": {
+      "max": 10,
+      "min": 1,
+      "step": 1
+    },
     "biggoron-hint": "toggle",
     "biggoron-no-clock": "toggle",
     "blue-fire-arrows": "toggle",
@@ -943,7 +948,6 @@
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
     "ocarina-of-time-hint": "toggle",
-    "one-big-poe": "toggle",
     "one-tap-songs": "toggle",
     "open-forest": "toggle",
     "open-waterfall": "toggle",

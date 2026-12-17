@@ -140,7 +140,7 @@ pub const OPTIONS: &[&str] = &[
     crate::settings::ANJU_CUCCOS,
     "bowling-all-prizes",
     "memory-game-one-round",
-    "one-big-poe",
+    crate::settings::BIG_POES,
     "chest-game-sure-win",
     "talon-one-cucco",
     "biggoron-no-clock",
