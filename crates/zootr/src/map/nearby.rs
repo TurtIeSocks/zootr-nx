@@ -37,7 +37,8 @@ pub struct Way<'a> {
 /// door leads into the dungeon found behind it, and that dungeon's way
 /// out back to the door: unfound, neither is a way. With overworld doors
 /// shuffled no link between maps is used, since the map can't tell which
-/// link each such exit is yet.
+/// link each such exit is yet. A boss door is inside one map, so it is no
+/// link here.
 pub fn known(links: &[Link], ways: &[Way]) -> Vec<Link> {
     if ways.iter().any(|w| w.kind == DoorKind::Overworld) {
         return Vec::new();

@@ -8,7 +8,9 @@ use ounce_formats::{Romfs, par_join};
 
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
-use crate::entrances::{DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, reveal};
+use crate::entrances::{
+    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, reveal,
+};
 use crate::logic::{Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
@@ -265,7 +267,7 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
     };
     // A dungeon's front door goes by its dungeon, as an exit and as a
     // target. Any other exit goes by its id, and as a target by where it
-    // leads.
+    // leads. A boss door goes by its dungeon and its boss.
     let row = |i: usize| -> Result<Door> {
         let exit = table.exit(i);
         let t = (table.index(new_game.entrances.target(&exit.id)))
@@ -276,10 +278,15 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
                 let d = &DUNGEONS[d];
                 (d.id.into(), d.door.into(), d.label.into())
             }
+            Kind::Boss(way) => {
+                let (area, vanilla) = boss::sides(way);
+                (exit.id.clone(), area.into(), vanilla)
+            }
             _ => (exit.id.clone(), names.area(&exit.from), leads(exit)),
         };
         let (dungeon, dungeon_name) = match target.kind {
             Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
+            Kind::Boss(way) => (target.id.clone(), boss::sides(way).1),
             _ => (
                 target.id.clone(),
                 format!("{} from {}", lands(target)?, names.area(&target.from)),
@@ -293,6 +300,7 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
             dungeon_name,
             kind: match exit.kind {
                 Kind::Overworld => DoorKind::Overworld,
+                Kind::Boss(_) => DoorKind::Boss,
                 _ => DoorKind::Dungeon,
             },
             flag: reveal::flag_of(table, t),
@@ -811,6 +819,28 @@ mod tests {
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         let report = shuffle(&romfs, &dir, 1, &fixed, &off, &Run::silent()).unwrap();
         assert!(report.spawns.is_vanilla());
+    }
+
+    /// Boss entrances shuffle, and the spoiler lists every dungeon's boss
+    /// door with the room behind it.
+    #[test]
+    fn the_spoiler_lists_each_boss_door() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("bosses");
+        let settings =
+            crate::settings::Settings::from([(settings::BOSS_ENTRANCES.into(), "on".into())]);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let fixed = crate::shuffle::Fixed::new();
+        let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
+        let doors = &report.entrances;
+        assert_eq!(doors.len(), 8);
+        assert!(doors.iter().all(|d| d.kind == DoorKind::Boss));
+        assert!(doors.iter().any(|d| d.id != d.dungeon), "something moved");
+        assert!((doors.iter()).any(|d| d.name() == "Fire Temple to Volvagia's Room"));
+        let rooms: std::collections::BTreeSet<_> = doors.iter().map(|d| &d.dungeon_name).collect();
+        assert_eq!(rooms.len(), 8, "each room behind one door");
     }
 
     /// Overworld entrances shuffle, and the spoiler lists every one: the

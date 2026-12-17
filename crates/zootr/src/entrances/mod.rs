@@ -12,6 +12,7 @@ use crate::known::{Name, field, map};
 use crate::settings::DungeonEntrances;
 use crate::world::node_of;
 
+pub mod boss;
 pub mod landing;
 pub mod reveal;
 mod roll;

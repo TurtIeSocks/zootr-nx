@@ -1,13 +1,14 @@
 //! The exits between places: the data's, each with its rule, the rule
 //! files' added ones, and the dungeon doors once they shuffle.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::doorways::{self, Doorways};
 use super::{Edge, Scan, eras_of};
-use crate::entrances::{DUNGEONS, Table};
-use crate::rules::{Book, Ctx, Need};
+use crate::entrances::{DUNGEONS, Kind, Role, Table};
+use crate::rules::{Book, Ctx, Expr, Need};
 use crate::world::{self, Era};
 use crate::{adult_jabu, keys, silver};
 
@@ -43,6 +44,11 @@ pub struct Via {
     /// silver rupee puzzle) and its target's (a dungeon's inside, an
     /// alternative map's rule).
     pub parts: Option<(Need, Need)>,
+    /// A boss door's room link through its own doorway, its keys aside,
+    /// which the key calculator plays.
+    pub link: Option<Expr>,
+    /// Whether it lands in a boss's room.
+    pub boss_room: bool,
 }
 
 /// Every exit's edge, for `ctx`'s seed, and each door edge's [`Via`]
@@ -58,6 +64,7 @@ pub(super) fn edges(
     table: &Table,
     rooms: &super::rooms::RoomPlaces,
     regions: &super::regions::RegionPlaces,
+    waters: &HashMap<String, Ctx>,
     at: &impl Fn(&str, Era) -> Result<usize>,
 ) -> Result<(Vec<Edge>, Vec<Via>)> {
     let (mut edges, mut vias) = (Vec::new(), Vec::new());
@@ -73,6 +80,12 @@ pub(super) fn edges(
     }
     let adult_jabu = adult_jabu::door();
     let arrivals = arrivals(exits);
+    let doorways = Doorways {
+        book,
+        ctx,
+        waters,
+        rooms,
+    };
     for e in exits.iter().chain([&adult_jabu]) {
         let rule = rule_of(&e.from, &e.to);
         if let Some(rule) = rule {
@@ -86,6 +99,11 @@ pub(super) fn edges(
         let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
         // The copy the writer writes in this map, whose landing Link takes.
         let copy = exit.map_or(e.era, |x| table.exit(x).copy_in(&e.from));
+        // Through a boss's doorway, which its own rules cover.
+        let boss = exit.and_then(|x| match table.exit(x).kind {
+            Kind::Boss(way) => Some(way),
+            _ => None,
+        });
         // An exit not placed yet might lead to any target left: an edge each.
         let targets: Vec<Option<(usize, bool)>> = match (&ctx.entrances, exit) {
             (Some(moved), Some(x)) => {
@@ -98,8 +116,11 @@ pub(super) fn edges(
                     .collect::<Result<_>>()?
             }
             // No rule of the adult fountain's copied door ever covered
-            // Jabu's inside, so it adds it with nothing shuffled too.
-            (None, Some(x)) if std::ptr::eq(e, &adult_jabu) => vec![Some((x, false))],
+            // Jabu's inside, so it adds it with nothing shuffled too. A boss
+            // door is the same door whether or not any shuffles.
+            (None, Some(x)) if boss.is_some() || std::ptr::eq(e, &adult_jabu) => {
+                vec![Some((x, false))]
+            }
             _ => vec![None],
         };
         let mut need = match &e.presence {
@@ -130,9 +151,10 @@ pub(super) fn edges(
                     let Some((to, start)) = arrival(t, copy, e.era, &arrivals) else {
                         continue;
                     };
-                    let inside = match t.dungeon_inside() {
-                        Some(d) => Some(book.inside(DUNGEONS[d].node, ctx)?),
-                        None => None,
+                    let inside = match (t.kind, t.dungeon_inside()) {
+                        (Kind::Boss(way), _) => Some(doorways.landing(way)?),
+                        (_, Some(d)) => Some(book.inside(DUNGEONS[d].node, ctx)?),
+                        _ => None,
                     };
                     (to, start, inside, hidden)
                 }
@@ -157,13 +179,17 @@ pub(super) fn edges(
                 words = None;
             }
             // A door left where it is leads to its own target.
-            let mut via = |edge: usize, theirs: Need| {
+            let leads_home = target.is_none_or(|(t, _)| Some(t) == exit);
+            let mut via = |edge: usize, own: Need, theirs: Need, link: Option<&Expr>| {
                 if let Some(door) = exit {
+                    let target = target.map_or(door, |(t, _)| t);
                     vias.push(Via {
                         edge,
                         door,
-                        target: target.map_or(door, |(t, _)| t),
-                        parts: ctx.entrances.is_some().then(|| (own.clone(), theirs)),
+                        target,
+                        boss_room: matches!(table.exit(target).kind, Kind::Boss(Role::Into(_))),
+                        parts: ctx.entrances.is_some().then_some((own, theirs)),
+                        link: link.filter(|_| leads_home).cloned(),
                     });
                 }
             };
@@ -180,12 +206,27 @@ pub(super) fn edges(
             if !lands_here && alternative.is_none() {
                 continue;
             }
+            let beside_boss =
+                target.is_some_and(|(t, _)| matches!(table.exit(t).kind, Kind::Boss(_)));
             // A live dungeon is left from the exit's room, at each water
             // level, and entered in its spot's, unless a moved door leads
-            // in at the front. An overworld map is left from the exit's
+            // in at the front: any door but a boss's. An overworld map is left from the exit's
             // region and entered in the spot's the door leads to, its own
             // or the one it stands in for.
-            for leaves in rooms.leave(&e.from, &e.to, &e.to_start)? {
+            let ways: Vec<(String, Need, Option<Expr>)> = match boss {
+                Some(way) => (doorways.ways(way, e.era)?.into_iter())
+                    .map(|w| (w.from, w.need, Some(w.link)))
+                    .collect(),
+                None => (rooms.leave(&e.from, &e.to, &e.to_start)?.into_iter())
+                    .map(|from| (from, Need::Always, None))
+                    .collect(),
+            };
+            for (leaves, asks, link) in ways {
+                let and = |need: &Need| match asks {
+                    Need::Always => need.clone(),
+                    _ => Need::All(vec![asks.clone(), need.clone()]),
+                };
+                let (need, own) = (and(&need), and(&own));
                 let leaves = regions.leave(&leaves, e.name.as_deref());
                 // A dungeon's copy for an era its exit's map doesn't have,
                 // like child Link leaving Ganon's Castle for the adult Market.
@@ -200,7 +241,8 @@ pub(super) fn edges(
                     let alternative = regions.arrive(&alternative, to_start);
                     if let Ok(to) = at(&alternative, e.era) {
                         let swaps = book.alternative(to_node, ctx)?;
-                        via(edges.len(), Need::All(vec![theirs.clone(), swaps.clone()]));
+                        let theirs = Need::All(vec![theirs.clone(), swaps.clone()]);
+                        via(edges.len(), own.clone(), theirs, link.as_ref());
                         edges.push(Edge {
                             from: Some(from),
                             to,
@@ -212,7 +254,8 @@ pub(super) fn edges(
                 if !lands_here {
                     continue;
                 }
-                let lands = match to_node == e.to || rooms.area_lands(to_node, to_start) {
+                let inner = to_node == e.to || beside_boss;
+                let lands = match inner || rooms.area_lands(to_node, to_start) {
                     true => rooms.arrive(to_node, to_start)?,
                     false => to_node.to_owned(),
                 };
@@ -220,7 +263,7 @@ pub(super) fn edges(
                 let Ok(to) = at(&lands, e.era) else {
                     continue;
                 };
-                via(edges.len(), theirs.clone());
+                via(edges.len(), own, theirs.clone(), link.as_ref());
                 edges.push(Edge {
                     from: Some(from),
                     to,
@@ -242,10 +285,10 @@ pub(super) fn edges(
         }
         ensure!(rule.added, "no exit from {} to {}", rule.from, rule.to);
         let need = book.need(&rule.expr, ctx)?;
-        // The boss key door's keys leave words that don't say all it asks.
-        let words = keys::boss_room_of(&rule.to)
-            .is_none()
-            .then(|| rule.expr.clone());
+        // Ganondorf's keys are asked here, and leave words that don't say
+        // all it asks. Any other boss's are asked at his doorway.
+        let locked = keys::boss_room_of(&rule.to).is_some() && !doorways::past(rooms, &rule.to);
+        let words = (!locked).then(|| rule.expr.clone());
         let to_eras = eras_of(&scan.places, &rule.to);
         for era in eras_of(&scan.places, &rule.from) {
             let to_era = match to_eras.contains(&era) {
@@ -254,7 +297,11 @@ pub(super) fn edges(
                     .first()
                     .with_context(|| format!("no place {}", rule.to))?,
             };
-            let need = match super::worst::boss_door_need(book, rooms, &rule.to, to_era, ctx)? {
+            let keys = match locked {
+                true => super::worst::boss_door_need(book, rooms, &rule.to, to_era, ctx)?,
+                false => None,
+            };
+            let need = match keys {
                 Some(keys) => Need::All(vec![need.clone(), keys]),
                 None => need.clone(),
             };
@@ -709,6 +756,7 @@ pub(super) mod tests {
             let shuffle = crate::entrances::Shuffle {
                 dungeons: DungeonEntrances::On,
                 overworld: true,
+                bosses: true,
                 mixed,
                 decoupled,
                 spawns: false,

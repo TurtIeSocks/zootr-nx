@@ -25,7 +25,7 @@ use super::files::always;
 pub mod areas;
 pub mod edit;
 pub mod gated;
-mod heat;
+pub(crate) mod heat;
 pub mod key_rules;
 pub(in crate::rules) mod labels;
 mod layer;

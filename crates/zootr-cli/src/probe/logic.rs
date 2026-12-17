@@ -241,7 +241,11 @@ pub(super) fn entrances(
         return Ok(());
     }
     let mut settings: Settings = settings.iter().cloned().collect();
-    let shuffles = [settings::DUNGEON_ENTRANCES, settings::OVERWORLD_ENTRANCES];
+    let shuffles = [
+        settings::DUNGEON_ENTRANCES,
+        settings::OVERWORLD_ENTRANCES,
+        settings::BOSS_ENTRANCES,
+    ];
     if !shuffles.iter().any(|id| settings.contains_key(*id)) {
         settings.insert(settings::DUNGEON_ENTRANCES.into(), "on".into());
     }

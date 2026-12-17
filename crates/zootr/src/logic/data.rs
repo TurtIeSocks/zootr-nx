@@ -23,6 +23,7 @@ pub struct Data<'a> {
     /// Shared by every copy [`Data::only`] makes: nothing changes it.
     pub(super) scan: Arc<Scan>,
     pub(super) alternatives: BTreeMap<String, String>,
+    /// The game's, and the boss doors' made ones.
     pub(super) exits: BTreeSet<world::Exit>,
     pub(super) table: crate::entrances::Table,
     pub(super) gates: BTreeMap<u64, String>,
@@ -76,7 +77,9 @@ impl<'a> Data<'a> {
             tools,
             scan: Arc::new(scan),
             alternatives: world::alternatives(romfs)?,
-            exits: world::exits(romfs)?,
+            exits: (world::exits(romfs)?.into_iter())
+                .chain(crate::entrances::boss::exits())
+                .collect(),
             table: crate::entrances::Table::read(romfs)?,
             gates: gates::gates(romfs)?,
             creation_ages: HashMap::from([(spirit_file, lobby_pots)]),
@@ -157,15 +160,15 @@ mod tests {
             return;
         };
         let data = Data::every(&romfs).unwrap();
+        let made: BTreeSet<_> = (crate::entrances::boss::exits())
+            .map(|e| (e.to, e.to_start))
+            .collect();
         let mut missing = Vec::new();
         for t in data.table.exits().iter().filter(|t| t.kind != Kind::Fixed) {
             for era in Era::BOTH {
                 let (map, spot) = t.lands_at(era, era).unwrap();
-                if !data
-                    .scan
-                    .starts
-                    .contains(&(map.to_owned(), spot.to_owned()))
-                {
+                let spot_at = (map.to_owned(), spot.to_owned());
+                if !data.scan.starts.contains(&spot_at) && !made.contains(&spot_at) {
                     missing.push((t.start().to_owned(), era));
                 }
             }

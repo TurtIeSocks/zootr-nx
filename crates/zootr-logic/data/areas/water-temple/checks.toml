@@ -9,7 +9,7 @@ hash = 16080263030858016933
 name = "Water Temple 3F Morpha"
 place = "morpha-room"
 era = "adult"
-needs = "always"
+needs = "kill-morpha"
 
 # Water Temple. OoTR's name wherever the remake keeps the spot: matched
 # by each check's room and rule, and the remake guides for the Gold

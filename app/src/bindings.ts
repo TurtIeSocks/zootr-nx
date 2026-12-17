@@ -1212,7 +1212,9 @@ export type Door = {
 };
 
 /**  What kind of way a shuffled [`Door`] is. */
-export type DoorKind = "dungeon" | "overworld";
+export type DoorKind = "dungeon" | "overworld" | 
+/**  A door into a dungeon boss's room, or the way back out. */
+"boss";
 
 /**  One shuffled door on the Checks tab. */
 export type DoorRow = {

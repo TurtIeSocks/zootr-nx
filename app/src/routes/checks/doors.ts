@@ -9,4 +9,5 @@ export const targetName = (doors: DoorRow[], id: string) =>
 export const KINDS: [DoorKind, string][] = [
   ["dungeon", "Dungeon Entrances"],
   ["overworld", "Overworld Entrances"],
+  ["boss", "Boss Entrances"],
 ];

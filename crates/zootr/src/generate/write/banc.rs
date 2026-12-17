@@ -209,6 +209,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             false => 0,
         };
         self.valley += bridged;
+        // The game has no loading zone at a boss door, so the doors are made
+        // first, for the rewrite to point.
+        let bossed = entrances::Shuffle::of(new_game).bosses && entrances::boss::place(&rel, root)?;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
@@ -226,6 +229,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || tinted
             || levelled
             || looked
+            || bossed
             || doors
             || mouth
             || masks_gone
@@ -255,8 +259,15 @@ impl<'p, 'a> Banc<'p, 'a> {
             carpenters::valley::check_banc(self.valley)?;
             carpenters::write(romfs, builder)?;
         }
-        if adult_jabu != AdultJabu::Off {
-            start_pos::edit(romfs, builder, |root| adult_jabu::arrival(root, adult_jabu))?;
+        let bosses = entrances::Shuffle::of(parts.new_game).bosses;
+        if bosses || adult_jabu != AdultJabu::Off {
+            start_pos::edit(romfs, builder, |root| {
+                adult_jabu::arrival(root, adult_jabu)?;
+                match bosses {
+                    true => entrances::boss::arrivals(root),
+                    false => Ok(()),
+                }
+            })?;
         }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;

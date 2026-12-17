@@ -148,6 +148,19 @@ fn logic_defs() -> Vec<SettingDef> {
             "Overworld Entrances",
             "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
         )),
+        experimental(forcing(
+            base(
+                choice(
+                    BOSS_ENTRANCES,
+                    place::ENTRANCES,
+                    "Boss Entrances",
+                    "Each of the eight boss doors leads into another dungeon's boss room, and the way back leads back. Logic follows the layout: a door asks its own dungeon's route and Boss Key, whoever waits behind it. The Deku Tree opens for adult Link too, and blue warps keep Link's age",
+                    BossEntrances::label,
+                ),
+                BossEntrances::Off,
+            ),
+            BossEntrances::forces,
+        )),
         experimental(toggle(
             SPAWNS,
             place::ENTRANCES,
@@ -158,6 +171,7 @@ fn logic_defs() -> Vec<SettingDef> {
             &[
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
                 Requires::on(OVERWORLD_ENTRANCES),
+                Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
             ],
             toggle(
                 MIXED_ENTRANCES,
@@ -170,6 +184,7 @@ fn logic_defs() -> Vec<SettingDef> {
             &[
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
                 Requires::on(OVERWORLD_ENTRANCES),
+                Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
             ],
             toggle(
                 DECOUPLED_ENTRANCES,

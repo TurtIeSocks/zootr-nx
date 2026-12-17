@@ -9,9 +9,9 @@ export const areaOf = (s: Spot) => s.area_name || s.area;
 
 /** A way by where it stands and where it leads in vanilla. */
 export const doorName = (d: Door) =>
-  d.kind === "overworld"
-    ? `${d.area} to ${d.vanilla}`
-    : `${d.area}, ${d.vanilla} door`;
+  (d.kind ?? "dungeon") === "dungeon"
+    ? `${d.area}, ${d.vanilla} door`
+    : `${d.area} to ${d.vanilla}`;
 /** A spot's hand-written name, or its place, or its chest's, or its
  * vanilla id. */
 export const placeOf = (s: Spot) =>

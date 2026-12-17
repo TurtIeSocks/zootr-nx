@@ -13,6 +13,7 @@ use crate::known::{Name, field};
 use crate::per_dump::PerDump;
 use crate::world::{Era, node_of};
 
+mod boss;
 pub(super) mod by_age;
 
 /// A door's destination, a value or nothing for each of [`BLOCK`].
@@ -44,6 +45,9 @@ pub(super) fn map_of(block: &Block, era: Era) -> Option<&str> {
 pub enum Kind {
     /// A dungeon's front door or front exit.
     Dungeon(Role),
+    /// Through a boss's doorway ([`super::boss`]), which only its setting
+    /// makes a loading zone.
+    Boss(Role),
     /// Between two overworld maps, with a way back.
     Overworld,
     /// Never shuffles: the endgame, the Spirit Temple's hands, the Ice
@@ -272,7 +276,7 @@ impl Table {
                 };
                 (from, node, name, [child, adult])
             });
-        Self::new(exits.collect())?.by_age()
+        Ok(Self::new(exits.collect())?.by_age()?.with_bosses())
     }
 
     /// The table of `exits`: each one's folder, a map node it stands in,
@@ -381,7 +385,7 @@ impl Table {
     }
 
     /// The exit `name` names: its id, its [`public`] id, a dungeon's id for
-    /// its front door, or an id without its `@start` when only one exit has
+    /// its front door, a boss room's word for the door into it, or an id without its `@start` when only one exit has
     /// it.
     pub fn resolve(&self, name: &str) -> Result<usize> {
         if let Some(i) = self.index(name) {
@@ -392,6 +396,9 @@ impl Table {
         }
         if let Some(d) = DUNGEONS.iter().position(|d| d.id == name) {
             return self.front_of(d);
+        }
+        if let Some(i) = self.boss_named(name) {
+            return Ok(i);
         }
         let prefix = format!("{name}@");
         let mut found = (self.exits.iter().enumerate()).filter(|(_, e)| e.id.starts_with(&prefix));
@@ -413,9 +420,29 @@ impl Table {
     }
 
     fn of(&self, role: Role) -> Result<usize> {
-        (self.exits.iter())
-            .position(|e| e.kind == Kind::Dungeon(role))
+        self.one(Kind::Dungeon(role))
             .with_context(|| format!("no {role:?} for {}", DUNGEONS[role.dungeon()].label))
+    }
+
+    /// The one exit of `kind`.
+    fn one(&self, kind: Kind) -> Option<usize> {
+        self.exits.iter().position(|e| e.kind == kind)
+    }
+
+    /// Each exit's pair, by id, so pairs survive a change to the exits.
+    fn pairs(&self) -> BTreeMap<String, String> {
+        (self.exits.iter())
+            .filter_map(|e| Some((e.id.clone(), self.exits[e.pair?].id.clone())))
+            .collect()
+    }
+
+    /// Sorts the exits by id again, each with its pair in `pairs`.
+    fn resort(&mut self, pairs: &BTreeMap<String, String>) {
+        self.exits.sort_by(|a, b| a.id.cmp(&b.id));
+        for i in 0..self.exits.len() {
+            let pair = pairs.get(&self.exits[i].id);
+            self.exits[i].pair = pair.and_then(|p| self.index(p));
+        }
     }
 
     /// The exit in map `node` that leads `era`'s Link to `to`, at `start`,
