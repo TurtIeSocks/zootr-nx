@@ -312,11 +312,20 @@
   td {
     @apply select-text;
   }
-  :focus-visible,
-  html[data-pad] [data-pad-focus] {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+  :focus-visible {
+    @apply focus-ring;
   }
+}
+
+/* The controller's place. Outside any layer, so it shows on the controls
+ * that take the browser's outline off (`outline-none`, as `Button` does). */
+html[data-pad] [data-pad-focus] {
+  @apply focus-ring;
+}
+
+@utility focus-ring {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* Motion built from the tokens, as `animate-*` utilities. */
