@@ -3,8 +3,8 @@
 //! reach of the target and sees it, as derive's pulls test it. The floor
 //! is cut along each weapon's sphere, so the floor in reach follows it
 //! rather than whole faces. Nothing here says what a pull is worth: that
-//! is step 7. A target is a placement with a face the tip sticks in, or
-//! Pierre.
+//! is step 7. A target is any placement with a face the tip sticks in (a
+//! target, a chest, a scarecrow), enemies aside, or Pierre.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
@@ -16,12 +16,13 @@ use serde::Serialize;
 use super::objects::{Kind, kind_of};
 use super::outlines::rings;
 use super::zones::{Floor, Zone, members};
+use crate::known::actor;
 use crate::nav::graph::{HAND, dist};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
 use crate::rules::Book;
 use crate::rules::kinds::Kind as Derived;
-use crate::shape::{cached, hook_faces, spread};
+use crate::shape::{cached, center, hook_faces, spread};
 use crate::warp::placements_in;
 
 /// A hookshot target and the floor Link can use it from.
@@ -81,18 +82,28 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     let mut out = vec![];
     for p in &placed {
         let kind = derived.get(&murmur3(p.name.as_bytes())).copied();
-        if kind_of(&p.name, kind) != Some(Kind::Hookshot) {
+        // An enemy's collision may stick the tip, but the hook hurts it
+        // rather than pulling Link. Pierre waits on each marker until the
+        // song calls him: the marker stands for him.
+        let called = p.name == **actor::NPC_PIERRE_CALL_OCARINA;
+        if called || matches!(kind_of(&p.name, kind), None | Some(Kind::Enemy)) {
             continue;
         }
         let pierre = kind.is_some_and(|k| k.needs == hook::PIERRE);
         let (at, body) = hook::aim(p, pierre);
         let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
-        // The pillar, post, mount or wall niche a target is fixed to goes
-        // by a target's name but has only non-sticky collision: the
-        // target on it is a placement of its own.
+        // A target is whatever the tip sticks in, whatever its name: a
+        // chest, a scarecrow, a floating platform. The pillar, post, mount
+        // or wall niche a target is fixed to goes by a target's name but
+        // sticks nothing: the target on it is a placement of its own.
         if faces.is_empty() && !pierre {
             continue;
         }
+        // Aimed at its sticky shapes' center: a chest stands on its origin.
+        let at = match pierre {
+            true => at,
+            false => center(faces, &p.pose).unwrap_or(at),
+        };
         let spread = spread(faces, &p.pose, at);
         let hand = |q: [f32; 3]| [q[0], q[1] + HAND, q[2]];
         let far = |q: [f32; 3]| hook::far(faces, &p.pose, at, hand(q));
@@ -235,6 +246,26 @@ mod tests {
                 h.name
             );
         }
+    }
+
+    /// A chest sticks the tip, by its collision's hulls, whatever its name
+    /// says. Pierre, placed on his marker until the song calls him, is the
+    /// marker's target, not a second one.
+    #[test]
+    fn a_chest_is_a_target_and_pierre_is_one() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
+        let chest = (hooks.iter())
+            .find(|h| h.hash.as_deref() == Some("1764383515296652106"))
+            .expect("the meadow's chest");
+        assert_eq!(chest.name, actor::OBJ_T_BOX_A_01.get());
+        assert!(!chest.reach[0].zones.is_empty(), "no Hookshot to the chest");
+        let at = |name: &crate::known::Name| hooks.iter().filter(|h| h.name == name.get()).count();
+        assert_eq!(at(actor::NPC_PIERRE_CALL_OCARINA), 0);
+        assert_eq!(at(actor::OBJ_SCARECROW_MARKER_B_00), 1);
     }
 
     /// The Water Temple's target pillars go by a target's name but stick
