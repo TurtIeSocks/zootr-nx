@@ -136,9 +136,9 @@ pub enum How {
     /// once, before the event `at` finds (`rewards`). Given whenever dealt,
     /// its vanilla item too.
     Reward { at: Find },
-    /// A `Reward` in a flow that holds several: its hash names the giver,
-    /// where a `Reward`'s is the flow alone.
-    Site { at: Find },
+    /// A `Reward` for one of the songs the frogs pay for (`frogs`). They
+    /// share a flow, so the hash names the giver too.
+    Frogs { song: frogs::Song },
     /// Granny's shop (`granny`): open from the start, her first sale the
     /// dealt item at Merchant Price with no bottle needed. Like every sale,
     /// edited whenever dealt, her own item too, since her shop is shut
@@ -228,18 +228,15 @@ impl Gift {
             How::Calls { call, .. } | How::Later { call, .. } | How::Sale { call, .. } => {
                 crate::known::hash(&format!("{}{}{}", self.flow, said(call), self.item))
             }
-            How::Site { .. } => crate::known::hash(&format!("{}{}", self.flow, self.giver)),
+            How::Frogs { .. } => crate::known::hash(&format!("{}{}", self.flow, self.giver)),
             _ => crate::known::hash(self.flow),
         }
     }
 
-    /// The event the seed adds its grant before, for a gift the vanilla
-    /// game has no grant for (`rewards`).
-    fn reward_at(&self) -> Option<Find> {
-        match self.how {
-            How::Reward { at } | How::Site { at } => Some(at),
-            _ => None,
-        }
+    /// Whether the vanilla game has no grant for it, so the seed adds one
+    /// (`rewards`).
+    fn is_reward(&self) -> bool {
+        matches!(self.how, How::Reward { .. } | How::Frogs { .. })
     }
 
     /// Whether a new game with `on` deals it: its setting is on, and it's
@@ -414,7 +411,7 @@ pub fn give_all(
         };
         let given = item != gift.item
             || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
-            || (gift.reward_at().is_some() && gift.dealt(on))
+            || (gift.is_reward() && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != Placement::Scene;
         let took = match (given, &gift.how) {
@@ -560,8 +557,11 @@ fn give(
             }
             How::Later { call, .. } => silence_calls(flow, call, gift.item),
             How::Added { .. } => Ok(()),
-            How::Reward { at } | How::Site { at } => {
+            How::Reward { at } => {
                 rewards::reward(flow, flows, at, item, kept.as_deref().context("no Bool")?)
+            }
+            How::Frogs { song } => {
+                frogs::thank(flow, flows, song, item, kept.as_deref().context("no Bool")?)
             }
             How::Pedestal => pedestal::in_draw(romfs, flow, flows, item).map(|g| took = vec![g]),
             How::Sale {

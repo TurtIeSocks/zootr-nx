@@ -37,7 +37,7 @@ impl Gift {
     /// The Bool the seed adds and sets right after its grant, for a gift
     /// the game marks with nothing of its own.
     fn added(&self) -> Option<String> {
-        let none = matches!(self.how, How::Calls { found: None, .. }) || self.reward_at().is_some();
+        let none = matches!(self.how, How::Calls { found: None, .. }) || self.is_reward();
         (none && self.own().is_none()).then(|| format!("Rando_Gift_{:016x}", self.hash()))
     }
 

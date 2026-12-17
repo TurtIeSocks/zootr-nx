@@ -58,8 +58,7 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
     }
 }
 
-/// Before event `at` finds, once: unless Bool `given` is set, set it and
-/// grant `item` with its window. Then on to that event either way.
+/// Before event `at` finds, `item` once, as [`once`] gives it.
 pub(super) fn reward(
     flow: &mut Flowchart,
     flows: &Flows,
@@ -69,16 +68,29 @@ pub(super) fn reward(
 ) -> Result<()> {
     let at = at(flow)?;
     let callers = flow.links_to(at);
-    let bools = flows::Bools::load(flow)?;
-    let grant = models(flows)?.push(flow, string(item), Some(at))?;
-    let first = bools.once(flow, string(given), at, grant)?;
+    let first = once(flow, flows, at, item, given)?;
     relink(flow, at, callers, first)
+}
+
+/// New events that go on to `then`: unless Bool `given` is set, set it and
+/// grant `item` with its window. The first of them, which nothing runs yet.
+pub(super) fn once(
+    flow: &mut Flowchart,
+    flows: &Flows,
+    then: u16,
+    item: &str,
+    given: &str,
+) -> Result<u16> {
+    let bools = flows::Bools::load(flow)?;
+    let grant = models(flows)?.push(flow, string(item), Some(then))?;
+    bools.once(flow, string(given), then, grant)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
+    use crate::settings::{BEGGAR, FISHERMANS_HAT};
 
     /// Each reward, dealt the Hookshot, asks its own Bool on every way to
     /// its moment, and grants the Hookshot once. Its vanilla Purple Rupee
@@ -89,13 +101,11 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let rewards: Vec<(&Gift, Find)> = (GIFTS.iter())
-            .filter_map(|g| Some((g, g.reward_at()?)))
-            .collect();
-        assert_eq!(rewards.len(), 7);
-        for &(gift, at) in &rewards {
-            let setting = gift.setting.unwrap();
-            let mates = rewards.iter().filter(|(g, _)| g.flow == gift.flow).count();
+        for setting in [BEGGAR, FISHERMANS_HAT] {
+            let gift = GIFTS.iter().find(|g| g.setting == Some(setting)).unwrap();
+            let How::Reward { at } = gift.how else {
+                panic!("{} isn't a reward", gift.giver);
+            };
             let before = flows::load(&romfs, gift.flow).unwrap().unwrap();
             let was = at(&before).unwrap();
             let given = gift.found().unwrap();
@@ -137,8 +147,7 @@ mod tests {
             assert_eq!(grants(&flow, item::HOOKSHOT.get()), 1, "{}", gift.giver);
             let vanilla = write(gift.item, &[setting]);
             let flow = written(&vanilla, gift.flow);
-            let purple = grants(&flow, gift.item.get());
-            assert_eq!(purple, mates, "{} vanilla", gift.giver);
+            assert_eq!(grants(&flow, gift.item.get()), 1, "{} vanilla", gift.giver);
             let off = write(gift.item, &[]);
             assert!(
                 !off.contains_key(&flows::rel(gift.flow)),

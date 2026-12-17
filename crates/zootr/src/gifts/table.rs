@@ -48,13 +48,13 @@ const fn unmarked(
 /// A song the frogs pay for once, a Purple Rupee in the pool as in Ship.
 /// They pay by how many songs they've heard (5 rupees for the first, then
 /// 10, 15, 20 and 30), so no song has a rupee of its own.
-const fn frogs(giver: &'static str, at: Find) -> Gift {
+const fn frogs(giver: &'static str, song: frogs::Song) -> Gift {
     Gift {
         flow: flow::MINI_GAME_FROG_TENORS,
         area: flag::ZORA_RIVER,
         giver,
         item: actor::OBJ_RUPEE_PURPLE,
-        how: How::Site { at },
+        how: How::Frogs { song },
         setting: Some(FROG_SONGS),
     }
 }
@@ -907,19 +907,9 @@ pub const GIFTS: [Gift; 97] = [
         },
         setting: Some(FISHERMANS_HAT),
     },
-    frogs("Frogs: Zelda's Lullaby", |f| {
-        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_ZELDA_LULLABY)
-    }),
-    frogs("Frogs: Saria's Song", |f| {
-        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_SARIA_SONG)
-    }),
-    frogs("Frogs: Epona's Song", |f| {
-        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_EPONA_SONG)
-    }),
-    frogs("Frogs: Sun's Song", |f| {
-        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_SUN_SONG)
-    }),
-    frogs("Frogs: Song of Time", |f| {
-        frogs::hear(f, flag::MINI_GAME_FROG_TENORS_TIME_SONG)
-    }),
+    frogs("Frogs: Zelda's Lullaby", frogs::Song::Lullaby),
+    frogs("Frogs: Saria's Song", frogs::Song::Saria),
+    frogs("Frogs: Epona's Song", frogs::Song::Epona),
+    frogs("Frogs: Sun's Song", frogs::Song::Sun),
+    frogs("Frogs: Song of Time", frogs::Song::Time),
 ];
