@@ -20,6 +20,7 @@ use zootr::shape::materials;
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
 use super::sketch::{RoomFloor, room_floors};
+use crate::checks::dist;
 use crate::nav::Level;
 use crate::nav::lava::on_lava;
 use crate::nav::mesh::Wall;
@@ -286,12 +287,36 @@ impl Surfaces {
             .any(|h| (h - p[1]).abs() < ON_ROCK)
     }
 
-    /// Whether a face with `corners` lies across a surface's edge: its
-    /// corners don't all stand on one surface.
+    /// Whether a face with `corners` lies across a surface's edge: the
+    /// points [`over`] it don't all stand on one surface. Corners alone
+    /// miss a face from a moat into a channel, whose corners are all in
+    /// water and whose middle covers the bank's corner between.
     fn across(&self, corners: &[[f32; 3]]) -> bool {
-        let first = corners.first().map(|&c| self.at(c));
-        corners.iter().any(|&c| Some(self.at(c)) != first)
+        let mut points = over(corners, lens::FINE);
+        let first = points.next().map(|p| self.at(p));
+        points.any(|p| Some(self.at(p)) != first)
     }
+}
+
+/// Points over a face with `corners`, no point of it further than `step`
+/// from one: its corners, then a lattice over each triangle of its fan.
+fn over(corners: &[[f32; 3]], step: f32) -> impl Iterator<Item = [f32; 3]> + '_ {
+    let fan =
+        (1..corners.len().saturating_sub(1)).map(|i| [corners[0], corners[i], corners[i + 1]]);
+    corners
+        .iter()
+        .copied()
+        .chain(fan.flat_map(move |[a, b, c]| {
+            let long = [dist(a, b), dist(b, c), dist(c, a)]
+                .into_iter()
+                .fold(0.0, f32::max);
+            let n = (long / step).ceil().max(1.0) as usize;
+            let at = move |i: usize, j: usize| {
+                let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
+                std::array::from_fn(|k| a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v)
+            };
+            (0..=n).flat_map(move |i| (0..=n - i).map(move |j| at(i, j)))
+        }))
 }
 
 /// Whether `p` lies on one of `walls`' triangles: over it, within
@@ -414,6 +439,21 @@ mod tests {
     }
 
     #[test]
+    fn a_face_is_tested_all_over_not_at_its_corners_alone() {
+        // Corners in a moat and a channel, a bank's corner inside.
+        let face = [[0.0, 0.0, 0.0], [4.0, 0.0, 0.0], [0.0, 1.0, 4.0]];
+        let points: Vec<[f32; 3]> = over(&face, 0.5).collect();
+        assert!(face.iter().all(|c| points.contains(c)), "corners first");
+        for (x, z) in [(1.0, 1.0), (2.0, 1.9), (0.1, 3.8), (3.8, 0.1)] {
+            let near = points.iter().any(|q| (q[0] - x).hypot(q[2] - z) <= 0.5);
+            assert!(near, "nothing tested near {x}, {z}");
+        }
+        // The heights follow the face.
+        let mid = points.iter().find(|q| q[0] == 0.0 && q[2] == 2.0).unwrap();
+        assert!((mid[1] - 0.5).abs() < 1e-5, "{mid:?}");
+    }
+
+    #[test]
     fn two_stretches_the_mesh_doesnt_join_stay_two_zones() {
         // A ledge beside the floor at one height, no edge between them.
         let mesh = row(4, &[1]);
@@ -481,6 +521,20 @@ mod tests {
         assert!(water.iter().any(|z| z.heights[0] > 95.0), "no hall water");
         assert!(of(&zones, Surface::Lava).is_empty());
         assert!(of(&zones, Surface::PoisonBog).is_empty());
+    }
+
+    #[test]
+    fn the_wells_south_bank_is_ground_beside_its_channel() {
+        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+            return;
+        };
+        // Faces from the moat into the channel to the pool room had their
+        // corners in water and crossed the bank's corners between: the
+        // two sides of the hall's south bank, the north landing's corner.
+        for p in [[-3.4, 100.0, 2.8], [2.4, 100.0, 2.4], [-2.4, 98.8, -64.2]] {
+            let zone = super::super::objects::zone_of(&zones, p).expect("a zone");
+            assert_eq!(zones[zone].surface, Surface::Ground, "{p:?}");
+        }
     }
 
     #[test]
