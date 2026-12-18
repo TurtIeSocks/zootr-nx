@@ -346,11 +346,17 @@ impl<S: Spawn> Relay<S> {
 /// How long a run's server gets to quit its game and exit once let go.
 const QUIT: std::time::Duration = std::time::Duration::from_secs(120);
 
-/// Whether `finish` ended the run: anything but a refusal (another
-/// start's name) does.
+/// Whether `finish` let the run go: anything but a refusal of another
+/// start's name does. A run its server had already ended (a game up on
+/// its slot, its turn lost) refuses `finish` with that end, and is let go
+/// too, or the relay would hold it for good.
 fn finished(said: &CallToolResult) -> bool {
-    let kind = said.structured_content.as_ref().and_then(|s| s.get("kind"));
-    kind.and_then(Value::as_str) != Some("refused")
+    let field = |key| {
+        (said.structured_content.as_ref())
+            .and_then(|s| s.get(key))
+            .and_then(Value::as_str)
+    };
+    !(field("kind") == Some("refused") && field("outcome") == Some("another start"))
 }
 
 /// The server's tools, `start` taking its start inline too.
@@ -504,6 +510,16 @@ mod tests {
         let next = call(&client, "start", json!({ "name": "fake-run" })).await;
         assert_eq!(next["outcome"], "in play", "{next}");
         assert_eq!(fake.serves.load(Ordering::Relaxed), 2);
+    }
+
+    #[test]
+    fn a_finish_lets_the_run_go_unless_it_names_another_start() {
+        let wrong = Said::refused("another start", "this run is fake-run's").result();
+        assert!(!finished(&wrong));
+        let game_up = crate::end::End::GameUp("fake-slot".into()).over().result();
+        assert!(finished(&game_up));
+        let lost = crate::end::End::Lost.over().result();
+        assert!(finished(&lost));
     }
 
     #[tokio::test]
