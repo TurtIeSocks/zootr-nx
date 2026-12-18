@@ -742,6 +742,102 @@
     },
     "220": {
       "name": "Roc's Feather"
+    },
+    "221": {
+      "name": "Gohma's Soul"
+    },
+    "222": {
+      "name": "King Dodongo's Soul"
+    },
+    "223": {
+      "name": "Barinade's Soul"
+    },
+    "224": {
+      "name": "Phantom Ganon's Soul"
+    },
+    "225": {
+      "name": "Volvagia's Soul"
+    },
+    "226": {
+      "name": "Morpha's Soul"
+    },
+    "227": {
+      "name": "Bongo Bongo's Soul"
+    },
+    "228": {
+      "name": "Twinrova's Soul"
+    },
+    "229": {
+      "name": "Ganon's Soul"
+    },
+    "230": {
+      "name": "Guard House Key"
+    },
+    "231": {
+      "name": "Market Bazaar Key"
+    },
+    "232": {
+      "name": "Market Potion Shop Key"
+    },
+    "233": {
+      "name": "Mask Shop Key"
+    },
+    "234": {
+      "name": "Market Shooting Gallery Key"
+    },
+    "235": {
+      "name": "Bombchu Bowling Key"
+    },
+    "236": {
+      "name": "Treasure Chest Game Key"
+    },
+    "237": {
+      "name": "Bombchu Shop Key"
+    },
+    "238": {
+      "name": "Richard's House Key"
+    },
+    "239": {
+      "name": "Alley House Key"
+    },
+    "240": {
+      "name": "Kakariko Bazaar Key"
+    },
+    "241": {
+      "name": "Kakariko Potion Shop Key"
+    },
+    "242": {
+      "name": "Boss House Key"
+    },
+    "243": {
+      "name": "Granny's Potion Shop Key"
+    },
+    "244": {
+      "name": "Skulltula House Key"
+    },
+    "245": {
+      "name": "Impa's House Key"
+    },
+    "246": {
+      "name": "Windmill Key"
+    },
+    "247": {
+      "name": "Kakariko Shooting Gallery Key"
+    },
+    "248": {
+      "name": "Dampe's Hut Key"
+    },
+    "249": {
+      "name": "Talon's House Key"
+    },
+    "250": {
+      "name": "Stables Key"
+    },
+    "251": {
+      "name": "Hylia Lab Key"
+    },
+    "252": {
+      "name": "Fishing Hole Key"
     }
   },
   "settings": {
@@ -922,11 +1018,11 @@
       "mixed"
     ],
     "king-zora-moved": "toggle",
+    "lock-overworld-doors": "toggle",
     "logic": [
       "glitchless",
       "no-logic"
     ],
-    "lock-overworld-doors": "toggle",
     "loose-items": "toggle",
     "maps-compasses": [
       "vanilla",
