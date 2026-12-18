@@ -70,9 +70,10 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
     (stones.iter())
         .map(|s| Hint {
             kind: s.kind,
-            place: match s.place.as_str() {
-                "" => Place::Area(s.area.clone()),
-                name => Place::Check {
+            place: match (&s.way, s.place.as_str()) {
+                (Some(said), _) => Place::Way(said.way.clone()),
+                (None, "") => Place::Area(s.area.clone()),
+                (None, name) => Place::Check {
                     area: s.area.clone(),
                     name: name.to_owned(),
                 },
@@ -285,6 +286,7 @@ mod tests {
             item: if kind == Kind::Item { "Item_A" } else { "" }.into(),
             item_name: String::new(),
             hash,
+            way: None,
         };
         let stones = [
             stone("FakeStone1", Kind::Barren, "FakeLake", None),
@@ -299,6 +301,38 @@ mod tests {
     }
 
     #[test]
+    fn frozen_keeps_door_hints() {
+        let way = crate::hints::door::Way {
+            exit: "fake-hill>fake-lake".into(),
+            target: "fake-lake>fake-hill".into(),
+            back: None,
+            from: "FakeHill".into(),
+            vanilla: "FakeLake".into(),
+            to: "FakeField".into(),
+        };
+        let hint = Hint {
+            kind: Kind::Door,
+            place: Place::Way(way),
+            item: String::new(),
+            hash: None,
+        };
+        let names = vec!["FakeStone1".to_owned()];
+        let stones = crate::hints::on_stones(
+            &names,
+            std::slice::from_ref(&hint),
+            crate::names::pretty,
+            str::to_owned,
+        );
+        assert_eq!(stones[0].area, "FakeHill");
+        assert_eq!(stones[0].way.as_ref().unwrap().to_name, "Fake Field");
+        // Through the report on disk, and back.
+        let kept = serde_json::to_value(&stones).unwrap();
+        assert_eq!(kept[0]["kind"], "door");
+        let stones: Vec<StoneHint> = serde_json::from_value(kept).unwrap();
+        assert_eq!(hints(&stones), [hint]);
+    }
+
+    #[test]
     fn each_stone_gives_back_what_it_read() {
         let stone = |hash, place: &str| StoneHint {
             kind: Kind::Item,
@@ -309,6 +343,7 @@ mod tests {
             item: "Item_A".into(),
             item_name: String::new(),
             hash: Some(hash),
+            way: None,
         };
         // Repeats come in no fixed turn, so each stone keeps its own.
         let stones = [1, 2, 1, 3, 2].map(|h| stone(h, ""));

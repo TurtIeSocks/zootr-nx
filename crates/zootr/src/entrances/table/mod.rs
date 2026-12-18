@@ -131,6 +131,12 @@ impl Exit {
         field_of(self.block(era), field::NEXT_START_POS_NAME).unwrap_or_default()
     }
 
+    /// Where its `era` copy leads `era`'s Link in the game: the map, then
+    /// the arrival point.
+    pub fn leads(&self, era: Era) -> Option<(&str, &str)> {
+        Some((self.map(era)?, self.start_of(era)))
+    }
+
     /// Where its `era` copy stands: its folder and its name.
     pub fn door(&self, era: Era) -> (&str, &str) {
         match (era, &self.adult_door) {
@@ -182,6 +188,15 @@ impl Exit {
     /// The Banc folder it leads into.
     pub fn leads_to(&self) -> Option<&str> {
         self.maps().next().map(super::folder)
+    }
+
+    /// Its id in the spoiler and the tracker: a dungeon's front door goes
+    /// by its dungeon, any other exit by its own id.
+    pub fn row(&self) -> &str {
+        match self.kind {
+            Kind::Dungeon(Role::Into(d)) => DUNGEONS[d].id,
+            _ => &self.id,
+        }
     }
 
     /// The dungeon its front door leads into, if it is one.

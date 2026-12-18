@@ -11,7 +11,7 @@ use ounce_formats::{
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
-use crate::generate::StoneHint;
+use crate::generate::{StoneHint, StoneWay};
 use crate::known::{Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
 use crate::settings::StoneHints;
@@ -20,6 +20,7 @@ use crate::text;
 pub mod area;
 pub mod barren;
 mod dedicated;
+pub mod door;
 mod pick;
 
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, answers, dedicated, levels, named};
@@ -65,6 +66,9 @@ pub enum Kind {
     /// An area where nothing Link needs is hidden ([`barren`]). It carries
     /// an area and no item.
     Barren,
+    /// Where a shuffled way leads ([`door`]). It carries the way and no
+    /// item.
+    Door,
 }
 
 impl Kind {
@@ -75,12 +79,13 @@ impl Kind {
     }
 }
 
-/// One hint: an item and where it is, or an area with nothing needed.
+/// One hint: an item and where it is, an area with nothing needed, or
+/// where a way leads.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hint {
     pub kind: Kind,
     pub place: Place,
-    /// Empty for a [`Kind::Barren`] hint.
+    /// Empty for any hint but a [`Kind::Item`] one.
     pub item: String,
     /// The hinted spot, when it's in this seed.
     pub hash: Option<u64>,
@@ -96,6 +101,9 @@ pub enum Place {
     Check { area: String, name: String },
     /// Words written as they are: another Archipelago slot's check.
     Words(String),
+    /// A way and where it leads, for a [`Kind::Door`] hint. Its area is
+    /// the one it stands in.
+    Way(door::Way),
 }
 
 impl Place {
@@ -103,6 +111,7 @@ impl Place {
     pub fn area(&self) -> Option<&str> {
         match self {
             Place::Area(area) | Place::Check { area, .. } => Some(area),
+            Place::Way(way) => Some(&way.from),
             Place::Words(_) => None,
         }
     }
@@ -133,13 +142,14 @@ pub fn on_stones(
 ) -> Vec<StoneHint> {
     (names.iter().zip(hints.iter().cycle()))
         .map(|(name, hint)| {
-            let (id, area_name) = match &hint.place {
-                Place::Area(a) | Place::Check { area: a, .. } => (a.clone(), area(a)),
-                Place::Words(words) => (words.clone(), words.clone()),
+            let (id, area_name) = match (&hint.place, hint.place.area()) {
+                (_, Some(a)) => (a.to_owned(), area(a)),
+                (Place::Words(words), _) => (words.clone(), words.clone()),
+                (_, None) => Default::default(),
             };
             let item_name = match hint.kind {
                 Kind::Item => item(&hint.item),
-                Kind::Barren => String::new(),
+                Kind::Barren | Kind::Door => String::new(),
             };
             StoneHint {
                 kind: hint.kind,
@@ -153,6 +163,14 @@ pub fn on_stones(
                 item: hint.item.clone(),
                 item_name,
                 hash: hint.hash,
+                way: match &hint.place {
+                    Place::Way(way) => Some(StoneWay {
+                        vanilla_name: area(&way.vanilla),
+                        to_name: area(&way.to),
+                        way: way.clone(),
+                    }),
+                    _ => None,
+                },
             }
         })
         .collect()
@@ -332,25 +350,30 @@ pub(crate) fn language(
     ensure!(stones.len() == STONES, "{rel} has {} stones", stones.len());
     let mut msbt = Msbt::parse(file)?;
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
-        let area = match &hint.place {
-            Place::Area(a) | Place::Check { area: a, .. } => {
-                word(&areas, a).unwrap_or_else(|| pretty(a))
-            }
-            Place::Words(words) => words.clone(),
+        let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
+        let item = || {
+            (labels.get(hint.item.as_str()))
+                .and_then(|l| word(&pouch, l))
+                .unwrap_or_else(|| pretty(&hint.item))
         };
-        let said = match hint.kind {
-            Kind::Barren => barren::line(rel, hint.place.area().unwrap_or_default(), &area),
-            Kind::Item => {
-                let item = (labels.get(hint.item.as_str()))
-                    .and_then(|l| word(&pouch, l))
-                    .unwrap_or_else(|| pretty(&hint.item));
-                match &hint.place {
-                    Place::Check { area: label, name } => {
-                        place_line(rel, (label, &area), name, &item)
-                    }
-                    _ => line(rel, &area, &item),
-                }
+        let said = match (&hint.place, hint.kind) {
+            (Place::Way(way), _) => {
+                let [from, vanilla, to] = [&way.from, &way.vanilla, &way.to].map(|a| named(a));
+                door::line(
+                    rel,
+                    (&way.from, &from),
+                    (&way.vanilla, &vanilla),
+                    (&way.to, &to),
+                )
             }
+            (Place::Area(a) | Place::Check { area: a, .. }, Kind::Barren) => {
+                barren::line(rel, a, &named(a))
+            }
+            (Place::Check { area, name }, _) => {
+                place_line(rel, (area, &named(area)), name, &item())
+            }
+            (Place::Area(a), _) => line(rel, &named(a), &item()),
+            (Place::Words(words), _) => line(rel, words, &item()),
         };
         let parts = paged(&msbt, &said);
         msbt.set(stone, &parts)?;

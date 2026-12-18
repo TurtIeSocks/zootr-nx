@@ -48,6 +48,24 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
                 0,
             ),
         ),
+        experimental(and_unless(
+            HINT_DISTRIBUTION,
+            THE_WAY_PICK,
+            any_of(
+                &[
+                    Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
+                    Requires::on(OVERWORLD_ENTRANCES),
+                ],
+                number(
+                    ENTRANCE_HINTS,
+                    place::HINTS,
+                    "Entrance Hints",
+                    "How many gossip stones say where a shuffled entrance leads, taken out of the 40 stones. Each stone says \"They say the way from Kokiri Forest to the Lost Woods now leads to Lake Hylia\", and no entrance is named twice. A way and its way back share one stone, unless entrances are decoupled. Two entrances between the same two areas are never named, nor one moved to another door of the area it led to. 0 leaves every stone naming something else",
+                    (0, 10, 1),
+                    0,
+                ),
+            ),
+        )),
         toggle(
             DAMPES_DIARY,
             place::HINTS,

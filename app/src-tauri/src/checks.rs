@@ -70,7 +70,8 @@ impl tauri_specta::Event for KnownEvent {
     const NAME: &'static str = "known-event";
 }
 
-/// The playing seed's doors, once one is revealed or hidden again.
+/// A seed's doors, once one is revealed or hidden again, or a gossip stone
+/// says where one leads.
 #[derive(Clone, Serialize, Type)]
 pub(crate) struct DoorsEvent {
     seed: u32,
@@ -188,12 +189,7 @@ impl Seed {
             let config = Config::load()?;
             let doors = self.tracker.door_rows(entry, &self.report);
             let known: Vec<(&str, &str)> = (doors.iter())
-                .filter_map(|d| {
-                    Some((
-                        d.id.as_str(),
-                        d.found.as_ref().or(d.pick.as_ref())?.as_str(),
-                    ))
-                })
+                .filter_map(|d| Some((d.id.as_str(), d.known()?)))
                 .collect();
             let romfs = romfs(&config)?;
             let gd = app.state::<Live>().gamedata(&config)?;
@@ -224,16 +220,12 @@ impl Seed {
     /// are stamped with the time they ticked, else none: they were done
     /// while nothing watched.
     fn flipped(&mut self, app: &AppHandle, flips: &Flips, held: bool, live: bool) {
-        if flips.doors
+        let doors = flips.doors || flips.stones.iter().any(|s| self.tells_a_way(s));
+        if doors
             && let Ok(history) = History::load()
             && let Ok(entry) = history.get(self.id)
         {
-            let _ = DoorsEvent {
-                seed: self.id,
-                doors: self.tracker.door_rows(entry, &self.report),
-            }
-            .emit(app);
-            self.restand(app, entry);
+            self.doors_moved(app, entry);
         }
         let at = self.tick(flips, live);
         send(app, self.id, flips, None, at);
@@ -255,7 +247,7 @@ impl Seed {
                 .emit(app);
             }
         }
-        if held || flips.doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+        if held || doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
             self.update(app);
         }
     }
@@ -525,6 +517,19 @@ impl Checks {
         Ok(())
     }
 
+    /// Sends seed `id`'s doors, and its logic again, once gossip stone
+    /// `name` is read or unread, if it tells of a way.
+    fn told(&self, app: &AppHandle, id: u32, name: &str) -> anyhow::Result<()> {
+        let history = History::load()?;
+        for s in self.0.lock().unwrap().of(id) {
+            if s.tells_a_way(name) {
+                s.doors_moved(app, history.get(id)?);
+                s.update(app);
+            }
+        }
+        Ok(())
+    }
+
     /// What a check of seed `id` lacks.
     fn details(&self, id: u32, hash: u64) -> Details {
         let mut held = self.0.lock().unwrap();
@@ -536,6 +541,22 @@ impl Checks {
 }
 
 impl Seed {
+    /// Whether gossip stone `name` says where a way leads.
+    fn tells_a_way(&self, name: &str) -> bool {
+        (self.report.stones.iter()).any(|s| s.name == name && s.way.is_some())
+    }
+
+    /// Sends the doors as the player knows them now, and builds the logic
+    /// again for them.
+    fn doors_moved(&mut self, app: &AppHandle, entry: &Entry) {
+        let _ = DoorsEvent {
+            seed: self.id,
+            doors: self.tracker.door_rows(entry, &self.report),
+        }
+        .emit(app);
+        self.restand(app, entry);
+    }
+
     /// Keeps when `flips` checked its spots, now, when `live`, and forgets
     /// the times of those it unchecked. The time, when it stamped any.
     fn tick(&self, flips: &Flips, live: bool) -> Option<u32> {
@@ -658,13 +679,23 @@ pub(crate) async fn checks_pick(
 /// Mark a seed's gossip stone read, or unread: its hint once read.
 #[tauri::command]
 #[specta::specta]
-pub(crate) fn checks_read_stone(id: u32, name: String, read: bool) -> Res<Option<StoneRead>> {
-    edit_history(|h| {
+pub(crate) async fn checks_read_stone(
+    app: AppHandle,
+    id: u32,
+    name: String,
+    read: bool,
+) -> Res<Option<StoneRead>> {
+    let hint = edit_history(|h| {
         h.read_stone(id, &name, read)?;
         let stones = h.report(id)?.stones;
         let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
         Ok(hint.map(StoneRead::from))
+    })?;
+    blocking(move || {
+        app.state::<Checks>().told(&app, id, &name)?;
+        Ok(hint)
     })
+    .await
 }
 
 /// What a check of seed `id` lacks, by logic.

@@ -550,6 +550,10 @@ pub enum Probe {
         #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
         settings: Vec<(String, serde_json::Value)>,
     },
+    /// What an entrance hint could say of each shuffled way: the two areas
+    /// it names the way by, the ways those areas can't tell apart, the ones
+    /// that differ by Link's age, and the longest line in each language
+    DoorHints,
     /// The silver rupee puzzles' spots as `[[check]]` entries that name
     /// them: each spot's check hash and name, numbered west to east, then
     /// south to north.

@@ -18,7 +18,7 @@ use crate::settings::{HintClarity, HintDistribution};
 
 /// The stream the item hints are drawn from.
 const DRAW: u64 = u64::from_le_bytes(*b"gossip!!");
-/// The stream the two kinds of hint are shuffled together from.
+/// The stream the kinds of hint are shuffled together from.
 const JOIN: u64 = u64::from_le_bytes(*b"foolish!");
 
 /// What a seed's stones are picked from, and how.
@@ -30,14 +30,16 @@ pub struct Pick<'a> {
     pub named: &'a BTreeSet<&'a str>,
     /// How many stones name a barren area.
     pub barren: usize,
+    /// The entrance hints the stones tell too ([`super::door::drawn`]).
+    pub doors: Vec<Hint>,
     pub from: HintDistribution,
     pub clarity: HintClarity,
     pub seed: u64,
 }
 
 impl Pick<'_> {
-    /// Each stone's hint, in the stones' order: the barren areas drawn
-    /// first, then item hints that never name one of them, repeating only
+    /// Each stone's hint, in the stones' order: the barren areas and the
+    /// entrance hints first, then item hints that never name one of them, repeating only
     /// when they run out. Empty with nothing to hint. `area_name` is an
     /// area's name as hints print it.
     pub fn stones(&self, romfs: &Romfs, area_name: impl Fn(&str) -> String) -> Result<Vec<Hint>> {
@@ -51,6 +53,7 @@ impl Pick<'_> {
             .filter_map(|h| h.place.area())
             .map(&area_name)
             .collect();
+        let drawn = [drawn, self.doors.clone()].concat();
         let room = STONES - drawn.len();
         let items = self.items(&areas, area_name, &said, room);
         let mut hints: Vec<Hint> = items.iter().cycle().take(room).cloned().collect();
@@ -221,6 +224,7 @@ pub(super) mod tests {
             wanted,
             named,
             barren: 0,
+            doors: vec![],
             from: HintDistribution::Needed,
             clarity: HintClarity::Area,
             seed: 7,
@@ -414,6 +418,15 @@ pub(super) mod tests {
         assert_eq!(moved(&["A", "B"], &[None, None]), ["A", "B"]);
         // Nothing else to say: it stays.
         assert_eq!(moved(&["A", "A"], &at(&["A", "X"])), ["A", "A"]);
+        // A way stands in the area it leads out of.
+        let way = Hint {
+            kind: Kind::Door,
+            place: Place::Way(super::super::door::tests::way("fake-way", "A")),
+            ..hint("A")
+        };
+        let mut hints = vec![way.clone(), hint("B")];
+        apart(&mut hints, &at(&["A", "X"]));
+        assert_eq!(hints[1], way);
         // Another world's check stands in no area of this one.
         let words = Hint {
             place: Place::Words("A".into()),
@@ -440,6 +453,56 @@ pub(super) mod tests {
         let run = crate::progress::Run::silent();
         let report = crate::generate::shuffle(romfs, &dir, 7, &fixed, &new_game, &run).unwrap();
         (report, dir)
+    }
+
+    #[test]
+    fn a_seed_s_stones_say_where_its_ways_lead() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let doors = (crate::settings::ENTRANCE_HINTS, 6.into());
+        let on = [
+            (crate::settings::DUNGEON_ENTRANCES, "on".into()),
+            doors.clone(),
+        ];
+        let (report, _dir) = seeded(&romfs, "stone-doors", &on);
+        let told: Vec<_> = (report.stones.iter())
+            .filter_map(|s| s.way.as_ref())
+            .collect();
+        assert_eq!((report.stones.len(), told.len()), (STONES, 6));
+        for said in &told {
+            let door = report.entrances.iter().find(|d| d.id == said.way.exit);
+            let door = door.unwrap_or_else(|| panic!("{said:?} is no row"));
+            assert_eq!(door.dungeon, said.way.target, "{said:?}");
+        }
+        // Waiting on the way's steps, and with nothing shuffled, none.
+        let the_way = [
+            on[0].clone(),
+            doors.clone(),
+            (HINT_DISTRIBUTION, "the-way".into()),
+        ];
+        for (name, more) in [("stone-way-doors", &the_way[..]), ("stone-still", &[doors])] {
+            let (report, _dir) = seeded(&romfs, name, more);
+            assert!(report.stones.iter().all(|s| s.way.is_none()), "{name}");
+        }
+    }
+
+    #[test]
+    fn zero_entrance_hints_leave_the_stones_as_today() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let on = (
+            crate::settings::DUNGEON_ENTRANCES,
+            serde_json::Value::from("on"),
+        );
+        let zero = [on.clone(), (crate::settings::ENTRANCE_HINTS, 0.into())];
+        let (report, _a) = seeded(&romfs, "stone-unset", &[on]);
+        let (same, _b) = seeded(&romfs, "stone-zero", &zero);
+        assert_eq!(report.stones, same.stones);
+        let json = serde_json::to_value(&report.stones).unwrap();
+        let today = |s: &serde_json::Value| s.get("way").is_none();
+        assert!(json.as_array().unwrap().iter().all(today));
     }
 
     /// The stones repeat nothing while there's more to say, and each speaks

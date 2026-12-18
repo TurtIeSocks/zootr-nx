@@ -5,8 +5,8 @@ use super::*;
 mod difficulty;
 mod economy;
 use difficulty::difficulty_defs;
-use economy::economy_defs;
 mod hints;
+use economy::economy_defs;
 use hints::hint_defs;
 
 /// Every setting, each panel's sections in the order they show.
@@ -414,7 +414,7 @@ fn pool_defs() -> Vec<SettingDef> {
     ]
 }
 
-/// What bosses and dungeons give, where keys land, and the hints.
+/// What bosses and dungeons give, and where keys land.
 fn dungeon_defs() -> Vec<SettingDef> {
     vec![
         toggle(

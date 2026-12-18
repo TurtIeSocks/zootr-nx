@@ -107,13 +107,15 @@ function PickItems({ door }: DoorProps) {
   );
 }
 
-/** Where a door leads: found, guessed, or `?`. */
+/** Where a door leads: found, what a gossip stone said, guessed, or `?`. */
 function Behind({ door }: DoorProps) {
-  const target = door.found ?? door.pick;
+  const target = door.found ?? door.hinted ?? door.pick;
 
   const name = useChecks((s) => (target ? targetName(s.doors, target) : ""));
 
   if (door.found) return <>{name}</>;
+
+  if (door.hinted) return <span className="text-ap-ink">{name}</span>;
 
   if (door.pick) return <span className="text-ink-muted italic">{name}</span>;
 

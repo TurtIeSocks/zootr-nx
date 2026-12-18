@@ -17,10 +17,13 @@ export const stoneOf = (key: string | null) =>
   key?.startsWith("stone:") ? key.slice("stone:".length) : null;
 
 /** What a read stone says. */
-export const stoneText = ({ area, place, item }: StoneRead) =>
-  item
+export function stoneText({ area, place, item, way }: StoneRead) {
+  if (way) return `${area} to ${way.vanilla} leads to ${way.to}`;
+
+  return item
     ? `${place ? `${place} in ${area}` : area} hides ${item}`
     : `${area} hides nothing you need`;
+}
 
 /** `stones` with the one the game read, `name`, read and showing `hint`. */
 export const readInGame = (stones: Stone[], { name, hint }: StoneReadEvent) =>

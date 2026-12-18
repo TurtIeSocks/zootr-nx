@@ -95,6 +95,8 @@ pub fn lines(
         let area = (stone.hash.and_then(|h| area_of.get(&h)))
             .or_else(|| folders.get(&stone.area))
             .copied()
+            // An entrance hint is none of its area's items.
+            .filter(|_| stone.way.is_none())
             .unwrap_or(NO_AREA);
         let read = murmur3(hints::read_flag(&stone.name).as_bytes());
         encode_stone(&mut text, read, area);
