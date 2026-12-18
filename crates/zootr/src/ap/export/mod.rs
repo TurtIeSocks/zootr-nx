@@ -212,6 +212,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                 .map(Variant::settings),
         )
         .chain(door_cases())
+        .map(|s| super::ap_forced(&s))
         .collect();
     // It pairs Progressive Items on with each other case's options too:
     // the base holds it off, and so would every case but the joint

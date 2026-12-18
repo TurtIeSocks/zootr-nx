@@ -524,6 +524,18 @@ pub(crate) fn ap_forces(id: &str, option: &str, ours: &[&'static str]) -> Vec<&'
         .collect()
 }
 
+/// `settings` with what [`AP_FORCES`] turns on for their picks, as the
+/// world's `forced()` writes them in.
+pub(crate) fn ap_forced(settings: &Settings) -> Settings {
+    let mut out = settings.clone();
+    for (id, option, toggles) in AP_FORCES {
+        if settings.get(*id).and_then(|v| v.as_str()) == Some(option) {
+            out.extend(toggles.iter().map(|t| ((*t).to_owned(), true.into())));
+        }
+    }
+    out
+}
+
 /// The set goals a gate's Random rolls among.
 const GOALS: &[&str] = &[
     "six-medallions",
