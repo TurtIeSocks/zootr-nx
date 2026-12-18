@@ -119,8 +119,21 @@ pub struct Floor {
 impl Floor {
     /// [`zones`], with the faces each is drawn from.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
+        Self::as_age(romfs, game, map, None)
+    }
+
+    /// [`Floor::of`], with Link a child or not where `child` says (else
+    /// as [`Level::of`] reads the map's name).
+    pub fn as_age(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Self> {
         let rooms = Lookup::of(romfs, game, map)?;
-        let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
+        let mut level = Level::of(romfs, game, map)?;
+        if let Some(child) = child {
+            level.child = child;
+            // The clean slate (the maintainer, 2026-12-18): his age's row.
+            let limits = crate::nav::limits::limits();
+            level.step_up = Some(limits.reach(child).step_up.value * limits.margin);
+        }
+        let level = level.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
         // A face across a surface's edge is cut, as a lens hole's is, so

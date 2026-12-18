@@ -236,18 +236,18 @@ pub(crate) fn face_rooms(
 
 /// One way across a graph: the faces it leaves and lands on, where it
 /// leaves and lands, its kind and what it goes by.
-struct Crossing {
-    from: usize,
-    to: usize,
-    leave: [f32; 3],
-    land: [f32; 3],
-    via: Via,
-    by: Option<u64>,
+pub(crate) struct Crossing {
+    pub from: usize,
+    pub to: usize,
+    pub leave: [f32; 3],
+    pub land: [f32; 3],
+    pub via: Via,
+    pub by: Option<u64>,
 }
 
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
 /// each level jump and leap.
-fn crossings(graph: &Graph) -> Vec<Crossing> {
+pub(crate) fn crossings(graph: &Graph) -> Vec<Crossing> {
     let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
         arcs.iter().map(move |arc| {
             let (leave, land, via, by) = match arc.cross {
