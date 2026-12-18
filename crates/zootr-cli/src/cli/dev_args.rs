@@ -574,6 +574,10 @@ pub enum MemCommand {
         #[arg(long)]
         set: Option<bool>,
     },
+    /// A BoolExp's program as the running game holds it (a hash, `#`
+    /// optional): where its record sits, then each op's kind, operand
+    /// hash and value.
+    Exp { hash: String },
     /// Bytes at an address, as hex, sixteen to a line.
     Read {
         /// A 0x address, or `main+0x…` for an offset into `main`.

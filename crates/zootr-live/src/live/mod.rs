@@ -241,6 +241,37 @@ pub fn key_value(mem: &impl Memory, global: u64, key: u64) -> Result<Option<(u64
     }))
 }
 
+/// Where the BoolExp table sits in the manager, past the typed ones, and
+/// its record and op sizes (Ghidra, `0x3e29e0` in 1.1.1).
+const EXPS: u64 = 0xc30;
+const EXP_STRIDE: usize = 0x18;
+const OP: usize = 0xc;
+
+/// One op of a BoolExp's program: its kind, operand hash and value.
+pub type ExpOp = (u8, u32, u32);
+
+/// BoolExp `hash`'s program as the game holds it: its record's address and
+/// each op.
+pub fn exp_ops(mem: &impl Memory, global: u64, hash: u32) -> Result<Option<(u64, Vec<ExpOp>)>> {
+    let head = mem.read(manager(mem, global)? + EXPS, TABLE as usize)?;
+    let (count, cap) = (word(&head, COUNT), word(&head, MAP_CAP) as usize);
+    let map = mem.read(quad(&head, MAP), sized("BoolExp", cap * 8)?)?;
+    let i = (map.as_chunks::<8>().0.iter())
+        .find(|p| word(&p[..], 0) == hash && word(&p[..], 4) < count)
+        .map(|p| word(&p[..], 4) as u64);
+    let Some(i) = i else { return Ok(None) };
+    let at = quad(&head, ENTRIES) + i * EXP_STRIDE as u64;
+    let record = mem.read(at, EXP_STRIDE)?;
+    let ops = mem.read(
+        quad(&record, 0x10),
+        sized("BoolExp", word(&record, 8) as usize * OP)?,
+    )?;
+    let ops = (ops.as_chunks::<OP>().0.iter())
+        .map(|o| (o[8], word(o, 4), word(o, 0)))
+        .collect();
+    Ok(Some((at, ops)))
+}
+
 /// Every value in the type tables, in three requests over a bridge: the
 /// table headers, every map and entry list, then every value kept outside
 /// its entry.
