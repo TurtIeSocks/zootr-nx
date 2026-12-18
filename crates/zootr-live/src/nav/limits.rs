@@ -369,7 +369,15 @@ mod tests {
     #[test]
     fn the_graph_keeps_today_s_numbers_whatever_the_rows_say() {
         let mut l = Limits::parse(text(), arsenal()).unwrap();
-        let graph = |l: &Limits| (l.step_up(), l.drop(), l.level_jump(), l.hover(), l.leap(2.1));
+        let graph = |l: &Limits| {
+            (
+                l.step_up(),
+                l.drop(),
+                l.level_jump(),
+                l.hover(),
+                l.leap(2.1),
+            )
+        };
         let before = graph(&l);
         for r in [&mut l.child, &mut l.adult] {
             (r.step_up.value, r.drop.value) = (9.0, 9.0);

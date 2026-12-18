@@ -245,7 +245,9 @@ fn chain(graph: &Graph, labels: &Labels, at: [f32; 3], to: [f32; 3]) -> String {
     while let Some(from) = back[at_face] {
         let [x, y, z] = graph.centers[at_face];
         let how = how(from, at_face);
-        steps.push(format!("  to face {at_face} at {x:.1}, {y:.2}, {z:.1}: {how}\n"));
+        steps.push(format!(
+            "  to face {at_face} at {x:.1}, {y:.2}, {z:.1}: {how}\n"
+        ));
         at_face = from;
     }
     steps.reverse();
