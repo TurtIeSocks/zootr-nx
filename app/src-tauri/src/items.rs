@@ -8,6 +8,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::Config;
+use zootr::goals::{GoalLine, Strip};
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
 use zootr::inventory::{self, Cell, Inventory, Section, TrackerOptions};
@@ -25,6 +26,8 @@ pub(crate) struct ItemsState {
     /// The run it's for, when there's one.
     run: Option<String>,
     cells: Vec<Cell>,
+    /// Each gate's goal and how far Link is, above the grid.
+    goals: Vec<GoalLine>,
     options: TrackerOptions,
     /// The icons come from the dump: game assets are on and a dump is set.
     game_art: bool,
@@ -57,6 +60,7 @@ struct Grid {
     from: Option<u64>,
     inv: Inventory,
     hearts: Hearts,
+    strip: Strip,
 }
 
 impl Grid {
@@ -79,12 +83,14 @@ impl Grid {
         let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
         let listed = report.as_ref().map_or(&[][..], |r| &r.key_rings[..]);
         inv.set_rings(&romfs, listed)?;
+        let strip = Strip::new(&gd, report.as_ref().map_or(&[][..], |r| &r.goals[..]));
         let mut built = Self {
             run: tracked.map(|t| t.run.clone()),
             seed,
             from,
             inv,
             hearts,
+            strip,
         };
         match tracked.map(Tracked::last_save).transpose()?.flatten() {
             Some((_, save)) => built.fill(tracker::in_save(&save), inventory::in_save(&save)),
@@ -97,6 +103,7 @@ impl Grid {
     /// its one-word values.
     fn fill(&mut self, flag: impl Fn(Flag) -> bool, value: impl Fn(u32) -> Option<u32>) {
         self.inv.load(&value);
+        self.strip.load(&value);
         self.hearts.load(flag, &value);
         self.inv.set_counts(self.hearts.counts());
     }
@@ -105,13 +112,15 @@ impl Grid {
     fn change(&mut self, change: &Change) -> bool {
         let held = self.inv.change(change);
         let counted = self.hearts.change(change) && self.inv.set_counts(self.hearts.counts());
-        held || counted
+        let goals = self.strip.change(change);
+        held || counted || goals
     }
 
     fn state(&self, config: &Config) -> ItemsState {
         ItemsState {
             run: self.run.clone(),
             cells: self.inv.cells(),
+            goals: self.strip.lines(),
             game_art: game_art(config),
             options: config.tracker.clone().tidy(),
         }

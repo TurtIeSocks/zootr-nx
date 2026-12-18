@@ -18,6 +18,7 @@ const cell = (label: string, section: Section): Cell => ({
 });
 
 const state = {
+  run: null,
   cells: [cell("Bombs", "Inventory"), cell("Sun's Song", "Songs")],
   options: {
     size: "Medium",
@@ -28,6 +29,7 @@ const state = {
       { section: "Songs", column: 2, width: 1, shown: false },
     ],
   },
+  goals: [],
   game_art: false,
 } as ItemsState;
 

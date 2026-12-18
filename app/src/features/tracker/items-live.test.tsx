@@ -37,6 +37,7 @@ const state = (hammer: number): ItemsState =>
         { section: "Songs", column: 1, width: 2, shown: true },
       ],
     },
+    goals: [],
     game_art: false,
   }) as ItemsState;
 

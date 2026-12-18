@@ -26,6 +26,7 @@ export const summary = (patch: Partial<Summary> = {}): Summary => ({
   starred: false,
   rescues: [],
   custom_files: [],
+  goals: [],
   ...patch,
 });
 

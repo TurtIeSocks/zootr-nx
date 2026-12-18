@@ -304,6 +304,8 @@ export const commands = {
 	 *  has, those done before the app watched too, beside every kept tick.
 	 */
 	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
+	/**  Checks `text` as a goal. */
+	goalCheck: (text: string) => __TAURI_INVOKE<GoalCheck>("goal_check", { text }),
 	/**
 	 *  Run `run`'s grid, or with none the run playing's, else the run played
 	 *  last's.
@@ -1605,6 +1607,9 @@ export type GameRoom = {
 	label: [(number | null), (number | null)],
 };
 
+/**  What a seed's goal opens. */
+export type Gate = "Bridge" | "GanonsBossKey";
+
 /**  The start inventory words a setting's value gives by its own path. */
 export type Given = {
 	/**  A toggle's `on` or `off`, else an option's id. */
@@ -1631,6 +1636,44 @@ export type Goal = {
 	met: boolean,
 	/**  Why it couldn't be read. The other goals still are. */
 	error: string | null,
+};
+
+/**  What a goal's text makes: how it reads, or why it can't be one. */
+export type GoalCheck = { kind: "Reads"; reads: string; 
+/**  The words it makes with each `N of` made into its ways. */
+size: number; 
+/**  The most it may make. */
+most: number } | { kind: "Refused"; error: string };
+
+/**  One gate's line on the strip. */
+export type GoalLine = {
+	gate: Gate,
+	reads: string,
+	progress: GoalProgress,
+};
+
+/**  One part of a goal's [`GoalProgress`]. */
+export type GoalMark = {
+	label: string,
+	/**  The label in plain words ([`Goal::reads`]). */
+	reads: string,
+	/**
+	 *  The value it holds: an item's count, `true`, or how many of an `N
+	 *  of` hold. None for an `or` or an `and` inside a part.
+	 */
+	now: string | null,
+	/**  What it asks for: the count, `true`, or the `N` of an `N of`. */
+	want: string | null,
+	met: boolean,
+	/**  Why it couldn't be read. The other parts still are. */
+	error: string | null,
+};
+
+/**  The goal's progress, read from the game or a save. */
+export type GoalProgress = {
+	met: boolean,
+	/**  Each part the goal's top `and` joins, or the goal as one part. */
+	parts: GoalMark[],
 };
 
 /**  What Link got at a spot, as the map draws it once it's checked. */
@@ -1743,6 +1786,8 @@ export type ItemsState = {
 	/**  The run it's for, when there's one. */
 	run: string | null,
 	cells: Cell[],
+	/**  Each gate's goal and how far Link is, above the grid. */
+	goals: GoalLine[],
 	options: TrackerOptions,
 	/**  The icons come from the dump: game assets are on and a dump is set. */
 	game_art: boolean,
@@ -2795,6 +2840,12 @@ export type Scope =
 
 export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons";
 
+/**  A seed's goal for one gate, as its report keeps it: Random's as rolled. */
+export type SeedGoal = {
+	gate: Gate,
+	text: string,
+};
+
 /**  The installed seed, as a card names it. */
 export type SeedLabel = {
 	id: number,
@@ -3284,6 +3335,8 @@ export type Summary = {
 	rescues: RescueNote[],
 	/**  What its mods lost to the seed or each other. */
 	custom_files: ModNote[],
+	/**  Each gate's goal, Random's as rolled. */
+	goals: SeedGoal[],
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */
