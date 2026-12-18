@@ -2,7 +2,7 @@
 //! price needs in logic.
 
 use crate::gifts;
-use crate::known::{Name, item, scene};
+use crate::known::{Name, flag, item, scene};
 use anyhow::Result;
 
 use crate::progressive::Lines;
@@ -20,22 +20,54 @@ const WALLETS: [(&Name, i32); 3] = [
     (item::WALLET_LARGE, CAPS[2]),
 ];
 
-/// The rupees each Great Fairy asks before her gift, by her scene's flow:
-/// its `EventQueryHasRuppe`.
-const OFFERINGS: [(&Name, i32); 6] = [
-    (scene::FAIRY_FOUNTAIN_POWER, 50),
-    (scene::FAIRY_FOUNTAIN_DIN, 25),
-    (scene::FAIRY_FOUNTAIN_FRORE, 100),
-    (scene::FAIRY_FOUNTAIN_WISDOM, 200),
-    (scene::FAIRY_FOUNTAIN_NAYRU, 300),
-    (scene::FAIRY_FOUNTAIN_COURAGE, 500),
+/// A Great Fairy's offering: what she asks before her gift.
+pub struct Offering {
+    /// Her fountain's flow, which asks it (its `EventQueryHasRuppe`) and
+    /// takes it (its call to `Pay`).
+    pub flow: &'static Name,
+    pub rupees: i32,
+    /// The Int her lines show it by: its default is the offering.
+    pub shown: &'static Name,
+}
+
+impl Offering {
+    /// Her gift's check.
+    pub fn hash(&self) -> u64 {
+        (gifts::GIFTS.iter())
+            .find(|g| g.flow == self.flow)
+            .expect("each Great Fairy gives a gift")
+            .hash()
+    }
+}
+
+/// Each Great Fairy's offering.
+pub const OFFERINGS: [Offering; 6] = [
+    fairy(scene::FAIRY_FOUNTAIN_POWER, 50, flag::GREAT_FAIRY_PRICE2),
+    fairy(scene::FAIRY_FOUNTAIN_DIN, 25, flag::GREAT_FAIRY_PRICE1),
+    fairy(scene::FAIRY_FOUNTAIN_FRORE, 100, flag::GREAT_FAIRY_PRICE3),
+    fairy(scene::FAIRY_FOUNTAIN_WISDOM, 200, flag::GREAT_FAIRY_PRICE4),
+    fairy(scene::FAIRY_FOUNTAIN_NAYRU, 300, flag::GREAT_FAIRY_PRICE5),
+    fairy(scene::FAIRY_FOUNTAIN_COURAGE, 500, flag::GREAT_FAIRY_PRICE6),
 ];
+
+const fn fairy(flow: &'static Name, rupees: i32, shown: &'static Name) -> Offering {
+    Offering {
+        flow,
+        rupees,
+        shown,
+    }
+}
+
+/// Each Great Fairy's check, by hash, and the offering she asks.
+pub fn offerings() -> impl Iterator<Item = (u64, i32)> {
+    OFFERINGS.iter().map(|o| (o.hash(), o.rupees))
+}
 
 /// The offering the gift with check `hash` asks, if it's a Great Fairy's.
 pub fn offering(hash: u64) -> Option<i32> {
-    let gift = gifts::by_hash(hash)?;
-    let &(_, rupees) = OFFERINGS.iter().find(|(flow, _)| *flow == gift.flow)?;
-    Some(rupees)
+    offerings()
+        .find(|(h, _)| *h == hash)
+        .map(|(_, rupees)| rupees)
 }
 
 /// The wallet a price needs ([`WALLETS`]), asked as its item in `lines`.
@@ -101,19 +133,32 @@ mod tests {
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_DIN)), Some(25));
         assert_eq!(offering(fairy(scene::FAIRY_FOUNTAIN_NAYRU)), Some(300));
         assert_eq!(offering(fairy(scene::KOKIRI_0155)), None);
+        assert_eq!(offerings().count(), OFFERINGS.len());
     }
 
     #[test]
-    fn each_offering_is_what_its_fairy_asks() {
+    fn each_offering_is_what_its_fairy_asks_and_shows() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for (flow, rupees) in OFFERINGS {
-            let f = crate::flows::load(&romfs, flow).unwrap().unwrap();
-            let asks = format!("{}(Value={rupees})", field::EVENT_QUERY_HAS_RUPPE);
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        for o in &OFFERINGS {
+            let f = crate::flows::load(&romfs, o.flow).unwrap().unwrap();
+            let asks = format!("{}(Value={})", field::EVENT_QUERY_HAS_RUPPE, o.rupees);
             let lines = crate::flows::render(&f);
             let all: Vec<_> = lines.lines().filter(|l| l.contains("HasRuppe")).collect();
-            assert!(all.len() == 1 && all[0].contains(&asks), "{flow}: {all:?}");
+            assert!(
+                all.len() == 1 && all[0].contains(&asks),
+                "{}: {all:?}",
+                o.flow
+            );
+            let entry = gd.entry(crate::gamedata::hash(o.shown).unwrap()).unwrap();
+            let shown = entry
+                .as_map()
+                .unwrap()
+                .get(&**field::DEFAULT_VALUE)
+                .unwrap();
+            assert_eq!(crate::gamedata::int(shown).unwrap(), i64::from(o.rupees));
         }
     }
 }

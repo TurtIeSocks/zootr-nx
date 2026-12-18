@@ -246,6 +246,7 @@ fn deals(
         gifts::Rules::of(new_game),
         new_game.asking(new_game.prices.merchants),
     )?;
+    crate::fountain::prices::write(romfs, rewrites, &new_game.asking(new_game.prices.fairies))?;
     reads.twins.write_moved(romfs, rewrites)?;
     reads.levels.give(romfs, all, rewrites)?;
     if new_game.shop_slots.is_some() {

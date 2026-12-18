@@ -845,6 +845,50 @@
     ],
     "gold-skulltulas": "toggle",
     "grass": "toggle",
+    "great-fairy-price-fixed": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "great-fairy-price-high": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "great-fairy-price-low": {
+      "max": 1000,
+      "min": 0,
+      "step": 5
+    },
+    "great-fairy-price-weight-adult": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "great-fairy-price-weight-free": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "great-fairy-price-weight-giant": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "great-fairy-price-weight-kokiri": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "great-fairy-prices": [
+      "vanilla",
+      "cheap-balanced",
+      "balanced",
+      "fixed",
+      "range",
+      "by-wallet"
+    ],
+    "great-fairy-prices-affordable": "toggle",
     "hints": [
       "off",
       "always",

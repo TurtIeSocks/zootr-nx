@@ -83,7 +83,7 @@ pub mod place {
     pub const ECONOMY: Place = rows(
         group::SHUFFLES,
         "Shops & Merchants",
-        "What shops, scrubs and merchants sell, and what it costs",
+        "What shops, scrubs and merchants sell, and what they and the Great Fairies ask",
     );
     pub const BREAKABLES: Place = rows(
         group::SHUFFLES,

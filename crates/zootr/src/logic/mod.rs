@@ -471,20 +471,25 @@ impl Build<'_> {
                 None => s.place.clone(),
             };
             let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
+            // The carpenters' keys, and a Great Fairy's offering: she asks
+            // it whether her gift is a check or her own.
             let keys = crate::carpenters::logic::source_need(book, ctx, &s.item)?;
+            let pay = added::fairy_pay(book, ctx, s)?;
+            let more: Vec<Need> = keys.into_iter().chain(pay).collect();
             let places = (self.pinned(&s.place, age).into_iter())
                 .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;
+            let rule = book.need(&s.expr, ctx)?;
             sources.push(Source {
                 name: s.name.clone(),
                 places,
                 item: s.item.clone(),
                 gives: if s.flag { Gives::Flag } else { Gives::Item },
-                need: match &keys {
-                    Some(keys) => Need::All(vec![book.need(&s.expr, ctx)?, keys.clone()]),
-                    None => book.need(&s.expr, ctx)?,
+                words: more.is_empty().then(|| s.expr.clone()),
+                need: match more.is_empty() {
+                    true => rule,
+                    false => Need::All([rule].into_iter().chain(more).collect()),
                 },
-                words: keys.is_none().then(|| s.expr.clone()),
             });
         }
         Ok(sources)
