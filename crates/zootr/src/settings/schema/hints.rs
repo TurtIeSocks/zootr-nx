@@ -157,11 +157,14 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
                 "The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game",
             ),
         ),
-        toggle(
-            STONE_BIRD,
-            place::HINTS,
-            "Stone Bird Hint",
-            "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",
+        requires(
+            SONGS,
+            toggle(
+                STONE_BIRD,
+                place::HINTS,
+                "Stone Bird Hint",
+                "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",
+            ),
         ),
     ]
 }

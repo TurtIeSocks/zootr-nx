@@ -189,6 +189,7 @@ mod tests {
                 (ENTRANCE_HINTS, shuffled[1]),
                 (ALTAR, Requires::not(DOOR_OF_TIME, DOOR_OPEN_PICK)),
                 (MASK_SHOP, Requires::on(NPC_GIFTS)),
+                (STONE_BIRD, Requires::on(SONGS)),
             ]
         );
         assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
