@@ -332,9 +332,9 @@ fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> 
         let shared = |[x, _, z]: [f32; 3]| {
             (before.iter()).any(|v| (v.surface - w.surface).abs() < ROUND && v.spreads(x, z))
         };
-        let key = |p| (wet(p), floored(w, p) || shared(p));
+        let open = |p| wet(p) && !floored(w, p) && !shared(p);
         let top = floors::joined(&NavMesh::default(), &[sheet(w, w.surface)]);
-        let (cut, _) = refine::refined(&top, |c| across_by(c, key), lens::FINE);
+        let (cut, _) = refine::refined(&top, |c| across_by(c, open), lens::FINE);
         for f in 0..cut.faces.len() {
             let corners: Vec<[f32; 3]> = cut.ring(f).iter().map(|e| cut.vertices[e.a]).collect();
             let Ok(t) = Tri::try_from(corners) else {
@@ -344,7 +344,7 @@ fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> 
                 continue;
             }
             let middle = std::array::from_fn(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
-            if key(middle) == (true, false) {
+            if open(middle) {
                 out.push(t);
             }
         }
