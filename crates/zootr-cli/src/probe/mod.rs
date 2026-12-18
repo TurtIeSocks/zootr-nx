@@ -140,7 +140,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Guard(p) => guard::run(p),
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
-        Probe::Zones { map } => zones::zones_of(romfs, game, &map),
+        Probe::Zones { map, tsv } => zones::zones_of(romfs, game, &map, tsv.as_deref()),
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
@@ -252,7 +252,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Chests { out } => crate::chest_looks::preview(romfs, &out),
         Probe::Materials { model } => colors::materials(romfs, game, &model),
         Probe::Textures { file, out } => colors::textures(romfs, game, &file, out.as_deref()),
-        Probe::Model { model, raw } => colors::model(romfs, game, &model, raw.as_deref()),
+        Probe::Model { model, raw, obj } => {
+            colors::model(romfs, game, &model, raw.as_deref(), obj.as_deref())
+        }
         Probe::Band {
             texture,
             bands,

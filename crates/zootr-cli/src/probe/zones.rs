@@ -11,9 +11,29 @@ use crate::checks::xyz;
 use crate::map::zones::{Surface, zones};
 
 /// Prints how many zones each room holds of each surface and their area,
-/// then every zone under the small size, where it lies.
-pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str) -> Result<()> {
+/// then every zone under the small size, where it lies. With `tsv`, also
+/// writes every zone's outline there.
+pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str, tsv: Option<&Path>) -> Result<()> {
     let zones = zones(romfs, game, map)?;
+    if let Some(out) = tsv {
+        let ring = |r: &Vec<[f32; 2]>| {
+            let points: Vec<String> = r.iter().map(|[x, z]| format!("{x:.2},{z:.2}")).collect();
+            points.join(";")
+        };
+        let lines: Vec<String> = (zones.iter().enumerate())
+            .map(|(i, z)| {
+                let rings: Vec<String> = z.rings.iter().map(ring).collect();
+                format!(
+                    "{i}\t{}\t{:.2}\t{:.2}\t{}",
+                    z.surface.name(),
+                    z.heights[0],
+                    z.heights[1],
+                    rings.join("|")
+                )
+            })
+            .collect();
+        std::fs::write(out, lines.join("\n") + "\n")?;
+    }
     let room = |r: Option<u32>| r.map_or("-".to_owned(), |r| r.to_string());
     let mut counts: BTreeMap<(Option<u32>, Surface), (usize, f32)> = BTreeMap::new();
     for z in &zones {
