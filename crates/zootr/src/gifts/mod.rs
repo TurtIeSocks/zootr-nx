@@ -535,6 +535,7 @@ fn give(
     merchants: Asking,
 ) -> Result<Vec<u16>> {
     let kept = gift.found();
+    let found = || kept.as_deref().context("no Bool");
     let mut back = None;
     let mut took = Vec::new();
     // A scene that never plays has nothing to cut or silence.
@@ -559,10 +560,10 @@ fn give(
             How::Later { call, .. } => silence_calls(flow, call, gift.item),
             How::Added { .. } => Ok(()),
             How::Reward { at } => {
-                rewards::reward(flow, flows, at, item, kept.as_deref().context("no Bool")?)
+                rewards::reward(flow, flows, at, item, found()?).map(|g| took = vec![g])
             }
             How::Frogs { song } => {
-                frogs::thank(flow, flows, song, item, kept.as_deref().context("no Bool")?)
+                frogs::thank(flow, flows, song, item, found()?).map(|g| took = vec![g])
             }
             How::Pedestal => pedestal::in_draw(romfs, flow, flows, item).map(|g| took = vec![g]),
             How::Sale {
