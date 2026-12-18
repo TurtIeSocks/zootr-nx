@@ -1521,7 +1521,9 @@
         "name": "every_boss"
       },
       {
-        "forces": [],
+        "forces": [
+          "gold-skulltulas"
+        ],
         "id": "skulltula-hunt",
         "label": "Skulltula Hunt",
         "name": "skulltula_hunt"
@@ -1573,7 +1575,9 @@
         "name": "every_boss"
       },
       {
-        "forces": [],
+        "forces": [
+          "gold-skulltulas"
+        ],
         "id": "skulltula-hunt",
         "label": "Skulltula Hunt",
         "name": "skulltula_hunt"

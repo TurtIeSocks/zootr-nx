@@ -497,6 +497,33 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
     (crate::settings::GANONS_BOSS_KEY, "random", GOALS),
 ];
 
+/// What a pick forces in the world beyond what it forces in ours, as
+/// `(id, option, toggles)`. A token goal turns Gold Skulltulas on: an
+/// unshuffled check is no AP location, so its vanilla token never counts
+/// there. Our seeds count them, and the app's pick forces nothing.
+const AP_FORCES: &[(&str, &str, &[&str])] = &[
+    (
+        "rainbow-bridge",
+        "skulltula-hunt",
+        &[crate::settings::SKULLTULAS],
+    ),
+    (
+        crate::settings::GANONS_BOSS_KEY,
+        "skulltula-hunt",
+        &[crate::settings::SKULLTULAS],
+    ),
+];
+
+/// What option `option` of choice `id` forces in the world: ours, then
+/// [`AP_FORCES`].
+pub(crate) fn ap_forces(id: &str, option: &str, ours: &[&'static str]) -> Vec<&'static str> {
+    let more = AP_FORCES.iter().filter(|f| (f.0, f.1) == (id, option));
+    ours.iter()
+        .copied()
+        .chain(more.flat_map(|f| f.2.iter().copied()))
+        .collect()
+}
+
 /// The set goals a gate's Random rolls among.
 const GOALS: &[&str] = &[
     "six-medallions",
