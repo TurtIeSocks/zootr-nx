@@ -6,6 +6,7 @@ pub use zootr::map::*;
 
 pub mod fountains;
 pub mod landmarks;
+pub mod objects;
 pub mod outlines;
 pub mod plan;
 pub mod room_links;
@@ -15,3 +16,4 @@ pub mod rooms;
 pub mod sketch;
 pub mod walked;
 pub mod with_plans;
+pub mod zones;

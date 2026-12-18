@@ -554,6 +554,21 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// A map's floor zones (derive from rooms, step 3): each stretch of
+    /// floor of one surface in one room, on the navmesh, the collision
+    /// floors derive adds and the water Link swims, counted by room and
+    /// surface, then each one under 1 m2.
+    Zones {
+        /// A map, by its Banc param name.
+        map: String,
+    },
+    /// A map's objects (derive from rooms, step 4): what Link interacts
+    /// with and every enemy spawn, counted by kind and room, then each
+    /// actor no rule sorts, by name.
+    Objects {
+        /// A map, by its Banc param name.
+        map: String,
+    },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.

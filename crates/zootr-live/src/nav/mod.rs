@@ -37,6 +37,7 @@ macro_rules! said {
 }
 
 pub mod act;
+pub mod air;
 pub mod bounds;
 pub mod clear;
 pub mod climb;
@@ -306,6 +307,15 @@ impl Level {
         // so nothing worked out of the mesh before the cut holds.
         self.work.take();
         Ok(self)
+    }
+
+    /// The level with `faces` added to its mesh after its own, as its
+    /// collision floors are ([`floors::joined`]): after
+    /// [`Level::with_floors`], the graph treats them as collision floors.
+    pub fn with_faces(mut self, faces: Vec<floors::Tri>) -> Self {
+        self.mesh = floors::joined(&self.mesh, &[faces]);
+        self.work.take();
+        self
     }
 
     /// The level with each face `wants` asks for cut until no edge of it

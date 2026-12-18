@@ -217,7 +217,10 @@ fn gates(links: &mut [RoomLink], same: impl Fn(&RoomLink, &RoomLink) -> bool) {
 /// from it reaches first, in faces crossed. The masks paint only floor the
 /// pause map shows: a corridor between two rooms, or a ladder's foot, is
 /// floor of the room it walks into.
-fn face_rooms(graph: &Graph, room: impl Fn([f32; 3]) -> Option<u32>) -> Vec<Option<u32>> {
+pub(crate) fn face_rooms(
+    graph: &Graph,
+    room: impl Fn([f32; 3]) -> Option<u32>,
+) -> Vec<Option<u32>> {
     let mut rooms: Vec<Option<u32>> = graph.centers.iter().map(|&c| room(c)).collect();
     let mut next: VecDeque<usize> = (0..rooms.len()).filter(|&f| rooms[f].is_some()).collect();
     while let Some(f) = next.pop_front() {

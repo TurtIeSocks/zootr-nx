@@ -50,7 +50,7 @@ pub fn height(romfs: &Romfs, child: bool) -> Result<f32> {
 /// Things in a flat grid of `size` m cells, by the bounds of their
 /// corners in x and z.
 #[derive(Clone)]
-pub(super) struct Grid {
+pub(crate) struct Grid {
     size: f32,
     cells: FxHashMap<(i32, i32), Vec<usize>>,
 }
@@ -76,7 +76,7 @@ impl Grid {
     }
 
     /// `mesh`'s faces.
-    pub(super) fn faces(mesh: &NavMesh, size: f32) -> Self {
+    pub(crate) fn faces(mesh: &NavMesh, size: f32) -> Self {
         Self::of(
             size,
             (0..mesh.faces.len()).map(|f| mesh.ring(f).iter().map(|e| &mesh.vertices[e.a])),
@@ -88,7 +88,7 @@ impl Grid {
     }
 
     /// The things in the cell (x, z) falls in, in order.
-    pub(super) fn at(&self, x: f32, z: f32) -> &[usize] {
+    pub(crate) fn at(&self, x: f32, z: f32) -> &[usize] {
         let key = (self.cell(x), self.cell(z));
         self.cells.get(&key).map_or(&[], Vec::as_slice)
     }
@@ -166,6 +166,13 @@ fn ray_hit(o: [f32; 3], d: [f32; 3], tri: &Tri) -> Option<(f32, bool)> {
 /// A corner as a key, so corners that meet compare equal.
 fn key(v: [f32; 3]) -> [i64; 3] {
     v.map(|c| (c / SAME).round() as i64)
+}
+
+/// Whether triangle `t`'s corners are three: none of them [`SAME`] as
+/// another, as [`joined`] reads them.
+pub(crate) fn whole(t: &Tri) -> bool {
+    let [a, b, c] = t.map(key);
+    a != b && b != c && a != c
 }
 
 /// The solid walls round a spot, to tell whether it is inside one: a
@@ -344,7 +351,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             let terrain = w.name.ends_with(super::terrain::SUFFIX);
             w.triangles.iter().map(move |t| (*t, terrain))
         })
-        .filter(|(t, _)| key(t[0]) != key(t[1]) && key(t[1]) != key(t[2]) && key(t[0]) != key(t[2]))
+        .filter(|(t, _)| whole(t))
         .filter(|(t, _)| floor_normal(t) && facing_up(t))
         .collect();
     // What's on, round and over each triangle is the slow part, and one

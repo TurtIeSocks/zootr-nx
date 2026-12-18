@@ -54,6 +54,8 @@ export function MapLayers() {
         ))}
       </ul>
       <LayerBox layer="mapGameRooms" label="Rooms (game)" />
+      <LayerBox layer="mapFloorZones" label="Floor zones (game)" />
+      <LayerBox layer="mapObjects" label="Objects (game)" />
       <DevLegend />
     </CornerPopover>
   );
@@ -93,7 +95,13 @@ function LayerBox({
   layer,
   label,
 }: {
-  layer: "mapGameRooms" | "mapRooms" | "mapKeyDoors" | "mapLandmarks";
+  layer:
+    | "mapGameRooms"
+    | "mapFloorZones"
+    | "mapObjects"
+    | "mapRooms"
+    | "mapKeyDoors"
+    | "mapLandmarks";
   label: string;
 }) {
   const shown = useUi((s) => s[layer]);

@@ -187,6 +187,12 @@ export interface Ui {
   /** The Rooms (game) layer: each dungeon floor's rooms as the game's map
    * draws them, tinted, outlined and named. For everyone, not dev mode's. */
   mapGameRooms: boolean;
+  /** The Floor zones (game) layer: each room's floor cut by surface
+   * (ground, water, poison, lava), on dungeons and areas alike. */
+  mapFloorZones: boolean;
+  /** The Objects (game) layer: what Link interacts with and every enemy
+   * spawn, by kind, on dungeons and areas alike. */
+  mapObjects: boolean;
   /** The spoiler's tab, its Way of the Hero filter, and its checks
    * search. */
   spoiler: { tab: SpoilerTab; heroOnly: boolean; query: string };
@@ -296,6 +302,8 @@ const INITIAL: Ui = {
   mapKeyDoors: false,
   mapLandmarks: false,
   mapGameRooms: false,
+  mapFloorZones: false,
+  mapObjects: false,
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
   timeline: { areas: true },

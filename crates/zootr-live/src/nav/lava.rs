@@ -34,11 +34,12 @@ pub fn lavas(romfs: &Romfs, game: &Path, placed: &[Placement]) -> Result<Vec<Wat
     )
 }
 
-/// Whether floor at `p` stands on one of `lava`: over its footprint, from
-/// its bottom to [`OVER`] over its top.
+/// Whether floor at `p` stands on one of `lava`: where it spreads (its
+/// box, or its model's triangles when it was read with them), from its
+/// bottom to [`OVER`] over its top.
 pub fn on_lava(lava: &[Water], p: [f32; 3]) -> bool {
     (lava.iter())
-        .any(|l| l.covers(p[0], p[2]) && (l.surface - l.depth..=l.surface + OVER).contains(&p[1]))
+        .any(|l| l.spreads(p[0], p[2]) && (l.surface - l.depth..=l.surface + OVER).contains(&p[1]))
 }
 
 #[cfg(test)]

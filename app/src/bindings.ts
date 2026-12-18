@@ -352,6 +352,13 @@ export const commands = {
 	 *  from its nav graph on each call: the page keeps them.
 	 */
 	mapGameLinks: (map: string) => typedError<GameLink[], string>(__TAURI_INVOKE("map_game_links", { map })),
+	/**
+	 *  Map `map`'s floor zones, kept on disk until the dump or the app
+	 *  changes.
+	 */
+	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
+	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
+	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1478,6 +1485,29 @@ export type Floor = {
 };
 
 /**
+ *  A stretch of floor of one surface in one room (derive from rooms spec,
+ *  step 3).
+ */
+export type FloorZone = {
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  Its room's name in logic's rooms, when logic has it. */
+	name: string | null,
+	/**  ground, water, poison water, poison bog or lava. */
+	surface: string,
+	/**  Its area seen from above, in m2. */
+	area: number | null,
+	/**  Its lowest and highest floor, in m. */
+	heights: [(number | null), (number | null)],
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**  Its outline: rings of x, z points in m, drawn even-odd. */
+	rings: (([(number | null), (number | null)])[])[],
+	/**  Under 1 m2: most likely a navmesh sliver. */
+	small: boolean,
+};
+
+/**
  *  A window's frame in the desktop's coordinates: from the top left of the
  *  main screen, in points on the Mac (what the app's windows are placed in,
  *  as logical pixels).
@@ -1893,6 +1923,37 @@ export type LogicError = {
 	path: string | null,
 	line: number | null,
 	message: string,
+};
+
+/**
+ *  One thing on a map Link interacts with, or an enemy spawn (derive from
+ *  rooms spec, step 4).
+ */
+export type MapObject = {
+	/**
+	 *  enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
+	 *  torch, platform, breakable, tree, soil, person, item, sign, wall or other.
+	 */
+	kind: string,
+	/**  Its actor's name. */
+	name: string,
+	/**  Its placement's own name, when it has one. */
+	label: string | null,
+	/**  Where it stands: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  The surface of the floor zone it stands on, none off any zone. */
+	surface: string | null,
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**
+	 *  A wall's outline seen from above: x, z points in m. None for the
+	 *  rest, which stand at a point.
+	 */
+	ring: ([(number | null), (number | null)])[] | null,
+	/**  What a wall stops: foot, climbing, unridable. */
+	stops: string | null,
 };
 
 /**  A part of the map dev mode warps to. */
