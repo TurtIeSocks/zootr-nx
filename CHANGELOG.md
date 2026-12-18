@@ -3,6 +3,149 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.37.0] - 2026-12-18
+
+### Added
+
+- Links between the game's dungeon rooms
+- Draw the links between the game's dungeon rooms
+- Label the game rooms' links where they cross
+- The game rooms' links as dots with a card
+- A link a place its rooms meet, and an icon a way
+- One dot a pit, lettered on both floors, and a click to the other
+- Frog Songs, the frogs' five song rewards are checks
+- One Frogs choice for all seven of their checks
+- Hold the prize at Link's next level
+- The dev panel's warps go by plain names
+- A Common menu for the dev panel's values and quests
+- A lens floor is a hole, so falls leave its edges
+- A fall off a lens hole's rim crosses to a clear drop
+- Floor zones, each room's floor cut by surface
+- The Floor zones (game) layer
+- Floor zones read their surface from the pause map's paint
+- Objects in zones, every placement Link interacts with
+- The Objects (game) layer
+- Invisible walls, placed as objects with their footprints
+- Invisible walls on the Objects layer
+- Hookshot reach, the floor Link fires at each target from
+- The Hookshot reach (game) layer
+- The hookshot sticks in convex hulls too
+- A hookshot target is whatever the tip sticks in
+- Pull to what the hookshot sticks in
+- A pull to an invisible chest pays the Lens
+- Shuffle the boss doors
+- Offer Boss Entrances
+- Zones take derive's collision floors and unmeshed water
+- One-hit KO, any health Link loses is all of it
+- A Difficulty section with damage, enemy health and speed
+- Scale Link's damage and each enemy's health and speed
+- Damage, enemy health and enemy speed as sliders
+- Enemies' legs keep pace with their speed
+- The Difficulty sliders go lower
+- Carry the hood's speed through hops and stops, as a slider
+- The Randomizer favorite runs the Bunny Hood at 150 too
+- Anju's Cucco Count, 1 to 7
+- Big Poe Count, 1 to 10
+- Mask Quest Done
+- Ruto in Jabu-Jabu, a start past her meeting
+- Skip Epona's Race starts with Epona won
+- Start with the Scarecrow's Song
+- A test course of stone blocks for measuring Link's limits
+- Great Fairy Prices, a price block for her offerings
+- Set a bone's rest translation
+- Songs show a glass note in place of a medallion
+- Thicker notes, tinted through both glass shells
+- Notes stand 1.4 times the medallion's size
+- Notes twice the medallion's size, brighter inner glass
+- Slimmer notes, lifted in the get window
+- Each note's heads etched with its songbook icon
+- Stone hints say more, and no two say the same
+- A read stone's check, and its hint under the check's area
+- Gossip stones say where a shuffled entrance leads
+- A read stone fills in its entrance
+- Course rungs up to 5 m, two blocks stacked past 2.5
+- Kaepora Always Flies (#1541)
+- The stone bird over the castle gate names the Sun's Song
+- Course gaps, lanes that end in a gap and a block past it
+- Course gaps past the arena's width run north
+- Course gaps rise to their landings, with steps for the child
+- The icon file a soul's icon is drawn from
+- Boss souls and Ganon's soul in the pool, and logic for them
+- A Souls section in the tracker
+- Repose and shrink a skinned model
+- Each soul shows its boss, small
+- A boss waits for its soul
+- 23 building keys, and logic that asks for them
+- Lock the buildings' doors in the game
+- Name the files Impa's front door needs
+- Hang doors in the open front of Impa's house
+
+### Fixed
+
+- A sold check slot puts up the Sold Out board
+- Give the score test's links a floor
+- The frogs say "Here, take this!" before they give it
+- Tick the checks given at the start
+- Start leaves out the drops No Pickup Texts marks
+- The controller's ring shows on every control it lands on
+- Start over when the pot's actor is remade
+- Set the prize down on the ground, not in it
+- A fall's wall test starts a step back on the floor
+- No step back off a climb's face
+- The X's drop is the hall's alone
+- A link dot lists each way once, counted
+- A gap across a fake wall is walked, not jumped
+- Leave jumps and swims out of the room links for now
+- Zones end where their surface does, and rock over lava is ground
+- Draw floor zones lowest first, one see-through layer
+- A target's housing is no hookshot target
+- A target isn't seen from under the floor it stands on
+- A pull lands Link under where it stops him
+- Goron City's Maze Chest 4 asks smash or silver gauntlets
+- Two chests take the hookshot pull derive found
+- A taken breakable stays gone until it would respawn
+- A break the hook copies is saved like the game's own
+- The warp out of a boss's room asks his dungeon's inside
+- A boss door takes Link however he goes through it
+- Barinade and the Iron Knuckle start for a shuffled door
+- A boss door takes only a Link who walks through it
+- The warp out of a boss's room asks the same, doors moved or not
+- The bridge to Volvagia waits for a Link who comes back
+- Saving goes on after a shuffled boss door
+- A boss left alive no longer stops the saving
+- Link no longer lands off Bongo Bongo's platform
+- Dodging Gohma no longer walks Link out of her room
+- The way out of Gohma's room can't be outrun
+- The Iron Knuckle's way out, nearer his door
+- A face crossing a surface is cut even when its corners agree
+- Cut a water's top only where its zone starts or ends
+- Regenerate the bindings for the kept map commands
+- Regenerate the bindings for the kept hooks command
+- Read the hook's new taken.rs
+- The mask salesman knows Link with the quest done
+- Let the spend sim pass a gate by its edge's own need
+- Her pen should hold as many cuccos as she wants
+- The Poe collector names the points his prizes come at
+- List the fountains' Pay among names under the 4-byte floor
+- A stone says "Ocarina of Time", not "Ocarina of Time Item"
+- A way moved to another door of its own area is never told
+- Bump the AP contract to 9 for the Stone Bird Hint option
+- The Stone Bird Hint needs Songs on
+- The contract goes to 10, past Kaepora Always Flies' 9
+- An added item placed by plando is dealt once, not twice
+- A credit's value is two bytes
+- The all-on preset turns on both soul shuffles
+- A soul sets nothing as it's found
+- Barinade's door stays shut without his soul
+- Hit a spider on a house's outside wall from the street
+- Size the lockable doors like the roomiest lender
+
+### Faster
+
+- Keep a map's zones and objects on disk
+- Keep a map's hook reach on disk
+- Ask a map's floors by where they lie when building its zones
+
 ## [0.36.0] - 2026-12-16
 
 ### Added
