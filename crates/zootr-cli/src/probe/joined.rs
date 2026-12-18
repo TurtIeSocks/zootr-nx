@@ -225,7 +225,12 @@ fn draw(parts: &Parts, drawn: Option<&Drawn>, near: Option<[f32; 3]>, out: &Path
         pic.fill(&square([x, z], 0.8), [255; 3]);
     }
     std::fs::write(out, pic.png()?)?;
-    println!("drew {}", out.display());
+    println!(
+        "drew {} (from {:.1},{:.1} at {scale} px a m)",
+        out.display(),
+        lo[0],
+        lo[1]
+    );
     Ok(())
 }
 
@@ -305,7 +310,7 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
     let part = |p: Option<usize>| p.map_or("none".to_owned(), |p| format!("p{p}"));
     println!("\ndrawn parts:");
     for (key, p) in &ours {
-        println!("{key}\t{}", part(*p));
+        println!("{key}\t{}\t{}", part(*p), xyz(drawn.spots[*key]));
     }
     let placed = placed_at(romfs, map)?;
     let (mut right, mut wrong) = (0, vec![]);
