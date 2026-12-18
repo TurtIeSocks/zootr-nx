@@ -2,6 +2,27 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
+    "Dive": {
+      "additionalProperties": false,
+      "description": "How deep Link dives with each scale, in m, keyed by its item word.",
+      "properties": {
+        "bronze-scale": {
+          "$ref": "#/definitions/Limit"
+        },
+        "gold-scale": {
+          "$ref": "#/definitions/Limit"
+        },
+        "silver-scale": {
+          "$ref": "#/definitions/Limit"
+        }
+      },
+      "required": [
+        "bronze-scale",
+        "silver-scale",
+        "gold-scale"
+      ],
+      "type": "object"
+    },
     "Limit": {
       "additionalProperties": false,
       "properties": {
@@ -66,6 +87,9 @@
   },
   "description": "`player/arsenal.toml`",
   "properties": {
+    "dive": {
+      "$ref": "#/definitions/Dive"
+    },
     "hook-past": {
       "allOf": [
         {
@@ -80,7 +104,8 @@
   },
   "required": [
     "range",
-    "hook-past"
+    "hook-past",
+    "dive"
   ],
   "title": "Link's gear",
   "type": "object"

@@ -11,6 +11,7 @@ use super::act::{self, Touch, Used};
 use super::drive::{Drive, Sense};
 use super::graph::Graph;
 use super::kinds::Act;
+use super::limits::limits;
 use crate::checks::flat;
 use crate::dev::Dev;
 use crate::gamedata::GameData;
@@ -31,11 +32,9 @@ const LANDED: f32 = 0.05;
 /// (Mac, 2026-11-18).
 const DRIFT: Duration = Duration::from_secs(6);
 
-/// How deep the Gold Scale dives, in m (its `DiveDepth`, the Silver
-/// Scale's is 6). Link is given it before a dive.
-const DIVE: f32 = 9.0;
-/// How long A is held to dive: down [`DIVE`] at the 2.1 m/s Link sinks at
-/// most, and a second to take what he lands on. From 4.9 m over Ruto's
+/// How long A is held to dive: down the Gold Scale's dive (`player/
+/// arsenal.toml`) at the 2.1 m/s Link sinks at most, and a second to take
+/// what he lands on. From 4.9 m over Ruto's
 /// bottle he dived and took it within the first read (Mac, 2026-11-18).
 const DIVING: u64 = 5500;
 /// Link floats over a spot he was warped to once he stands this much
@@ -66,7 +65,7 @@ pub fn touch_under<M: Memory, I: Input>(
     let link = drive.sense.link()?;
     let at = holder.pose.at;
     let deep = link[1] + graph.float - at[1];
-    if act::act_of(holder)? == Act::Over && deep <= DIVE {
+    if act::act_of(holder)? == Act::Over && deep <= limits().dive.gold_scale.value {
         drive.sense.give(gd, item::SCALE_GOLD, 1)?;
         drive.sense.warp([at[0], link[1], at[2]])?;
         let wait = std::mem::replace(&mut drive.wait, DRIFT);

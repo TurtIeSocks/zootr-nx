@@ -70,6 +70,14 @@
     "Reach": {
       "additionalProperties": false,
       "properties": {
+        "climb-out": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            }
+          ],
+          "description": "How far over the surface a shore may stand for him to climb out\nof the water onto it, in m."
+        },
         "drop": {
           "$ref": "#/definitions/Limit"
         },
@@ -82,6 +90,14 @@
               "type": "null"
             }
           ]
+        },
+        "float": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            }
+          ],
+          "description": "How deep water is before he floats in it, in m: shallower, he\nwades on the floor."
         },
         "hand": {
           "allOf": [
@@ -118,7 +134,9 @@
       },
       "required": [
         "step-up",
-        "drop"
+        "drop",
+        "float",
+        "climb-out"
       ],
       "type": "object"
     }

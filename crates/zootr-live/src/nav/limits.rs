@@ -27,6 +27,7 @@ pub struct Limits {
     pub range: Range,
     /// How far past its range the hook's tip still sticks, in m.
     pub hook_past: Limit,
+    pub dive: Dive,
 }
 
 /// What [`FILE`] holds: Link's body.
@@ -47,6 +48,26 @@ struct Arsenal {
     /// How far past its `Range` the Hookshot's or the Longshot's tip still
     /// sticks, from Link's hand to the nearest face of what it hits.
     hook_past: Limit,
+    dive: Dive,
+}
+
+/// How deep Link dives with each scale, in m, keyed by its item word.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields)]
+pub struct Dive {
+    pub bronze_scale: Limit,
+    pub silver_scale: Limit,
+    pub gold_scale: Limit,
+}
+
+impl Dive {
+    fn all(&self) -> [(&'static str, &Limit); 3] {
+        [
+            ("bronze-scale", &self.bronze_scale),
+            ("silver-scale", &self.silver_scale),
+            ("gold-scale", &self.gold_scale),
+        ]
+    }
 }
 
 /// How far each weapon reaches from Link, keyed by its ability word.
@@ -84,6 +105,12 @@ pub struct Reach {
     pub edge_jump: Option<Limit>,
     /// The widest level gap the Hover Boots carry him across, in m.
     pub hover: Option<Limit>,
+    /// How deep water is before he floats in it, in m: shallower, he
+    /// wades on the floor.
+    pub float: Limit,
+    /// How far over the surface a shore may stand for him to climb out
+    /// of the water onto it, in m.
+    pub climb_out: Limit,
     /// How far from each kind of holder he takes it by hand.
     #[serde(default)]
     pub hand: Hand,
@@ -163,13 +190,18 @@ impl Limits {
             child,
             adult,
         } = toml::from_str(text)?;
-        let Arsenal { range, hook_past } = toml::from_str(arsenal)?;
+        let Arsenal {
+            range,
+            hook_past,
+            dive,
+        } = toml::from_str(arsenal)?;
         let limits = Limits {
             margin,
             child,
             adult,
             range,
             hook_past,
+            dive,
         };
         ensure!(
             (0.0..=1.0).contains(&limits.margin),
@@ -180,6 +212,8 @@ impl Limits {
             let all = [
                 Some(&reach.step_up),
                 Some(&reach.drop),
+                Some(&reach.float),
+                Some(&reach.climb_out),
                 reach.level_jump.as_ref(),
                 reach.edge_jump.as_ref(),
                 reach.hover.as_ref(),
@@ -210,14 +244,32 @@ impl Limits {
         for (word, l) in limits.range.all() {
             ensure!(!l.evidence.is_empty(), "the {word} range has no evidence");
         }
+        for (word, l) in limits.dive.all() {
+            ensure!(!l.evidence.is_empty(), "the {word} dive has no evidence");
+        }
         Ok(limits)
     }
 
     /// How far from `holder` Link at his age takes it by hand, `None`
     /// until measured.
     pub fn hand(&self, child: bool, holder: Holder) -> Option<f32> {
-        let reach = if child { &self.child } else { &self.adult };
-        reach.hand.get(holder).map(|l| l.value)
+        self.reach(child).hand.get(holder).map(|l| l.value)
+    }
+
+    /// Link's reach at his age.
+    pub fn reach(&self, child: bool) -> &Reach {
+        if child { &self.child } else { &self.adult }
+    }
+
+    /// How deep water is before Link at his age floats in it.
+    pub fn float(&self, child: bool) -> f32 {
+        self.reach(child).float.value
+    }
+
+    /// The highest shore either age climbs out onto: the graph doesn't
+    /// know who swims, so it takes the lower.
+    pub fn climb_out(&self) -> f32 {
+        self.child.climb_out.value.min(self.adult.climb_out.value)
     }
 
     /// The highest ledge either age gets onto: the graph doesn't know who
