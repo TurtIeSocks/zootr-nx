@@ -467,7 +467,7 @@ pub(crate) struct MapReachPart {
 }
 
 /// Map `map`'s hookshot targets, each with the floor in each weapon's
-/// reach, built once per dump ([`kept_for`]).
+/// reach, kept on disk until the dump or the app changes.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {

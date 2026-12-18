@@ -361,7 +361,7 @@ export const commands = {
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
-	 *  reach. Read on each call: the page keeps them.
+	 *  reach, kept on disk until the dump or the app changes.
 	 */
 	mapHooks: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_hooks", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
