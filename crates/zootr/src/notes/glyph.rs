@@ -6,8 +6,8 @@
 //! and meet at the rim: one closed shell, with no outline to trace.
 //!
 //! The space is the medallion's: the face toward +z, centred on the
-//! origin, within its hull, so the poses that stand a medallion up stand
-//! a note up alike.
+//! origin, so the poses that stand a medallion up stand a note up alike.
+//! A glyph is drawn in the medallion's square, then grown by [`SCALE`].
 
 use std::collections::HashMap;
 
@@ -40,6 +40,9 @@ const MELT: f32 = 0.018;
 pub const SPAN: f32 = 0.18;
 const UV_LO: [f32; 2] = [0.02, 0.03];
 const UV_HI: [f32; 2] = [0.48, 0.46];
+/// How much larger than the medallion's square a note stands: the
+/// medallion's 0.36 made a note small beside other items (0.4 to 0.56).
+pub const SCALE: f32 = 1.4;
 
 /// A note head: an ellipse, its radii and its tilt up toward its stem.
 const HEAD: [f32; 2] = [0.078, 0.058];
@@ -113,6 +116,7 @@ impl Glyph {
             v.position[0] -= mid[0];
             v.position[1] -= mid[1];
             v.uv = uv(v.position);
+            v.position = scale(v.position, SCALE);
         }
         levels
     }
@@ -373,15 +377,16 @@ mod tests {
     }
 
     #[test]
-    fn every_glyph_fits_the_medallions_hull() {
+    fn every_glyph_fits_its_grown_square() {
+        let (span, depth) = (SPAN * SCALE, DEPTH * SCALE * (1.0 + 1e-6));
         for glyph in GLYPHS {
             for lod in glyph.lods() {
                 let (lo, hi) = bounds(&lod);
                 for k in 0..2 {
-                    assert!(lo[k] > -SPAN && hi[k] < SPAN, "{glyph:?}: {lo:?} {hi:?}");
+                    assert!(lo[k] > -span && hi[k] < span, "{glyph:?}: {lo:?} {hi:?}");
                 }
                 assert!(
-                    lo[2] >= -DEPTH && hi[2] <= DEPTH,
+                    lo[2] >= -depth && hi[2] <= depth,
                     "{glyph:?}: {lo:?} {hi:?}"
                 );
             }
