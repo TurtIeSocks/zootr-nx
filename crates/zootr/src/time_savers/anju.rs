@@ -6,9 +6,9 @@
 //! the clear fires, so the Bool keeps its true. A cucco that leaves
 //! un-counts at once, as in the game. Two cuccos landing in one tick can
 //! take the pen past the count: the Bool stays unset until one leaves and
-//! the pen holds the count again. Her English lines asking for all seven,
-//! and thanking for them, ask and thank for as many as she wants. She
-//! still says seven flew off.
+//! the pen holds the count again. Her English lines counting seven in
+//! her pen, asking for all of them and thanking for them, count, ask and
+//! thank for as many as she wants.
 
 use std::sync::LazyLock;
 
@@ -16,11 +16,11 @@ use anyhow::{Result, bail};
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_formats::{ModBuilder, Romfs};
 
-use super::{SET_INT, revalue};
+use super::{Runs, SET_INT, revalue, reworded};
 use crate::flows::{self, Rewrites};
 use crate::graphs::logic;
 use crate::known::{Name, actor, field, flag, flow, map};
-use crate::text::{Copies, CopyLine, Says};
+use crate::text::Copies;
 
 /// The game's count: every cucco of hers.
 pub(crate) const ALL: i32 = 7;
@@ -38,11 +38,14 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()>
 static FILE: LazyLock<String> =
     LazyLock::new(|| format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_049_CHILD));
 
-/// Runs of a line's words, as `(old, new)`.
-type Runs = &'static [(&'static str, &'static str)];
-
-/// Her lines about the seven: the offer, the second asking, the thanks.
-const LINES: [&Name; 3] = [field::TALK_21, field::TALK_21_1, field::TALK_40];
+/// Her lines about the seven: the offer, the second asking, the thanks,
+/// and the pen that should hold them.
+const LINES: [&Name; 4] = [
+    field::TALK_21,
+    field::TALK_21_1,
+    field::TALK_40,
+    field::TALK_19,
+];
 
 /// The offer, "If you bring back just two of my cuccos, I'll reward you
 /// with a nice empty bottle!", for the number `$n`.
@@ -82,6 +85,7 @@ macro_rules! several {
             offer!($n),
             asking!($n, "'em"),
             &[("All ", ""), ("seven", $start)],
+            &[("seven", $n)],
         ]
     };
 }
@@ -99,6 +103,13 @@ const REWORDED: [[Runs; LINES.len()]; ALL as usize - 1] = [
                 " of my darling cuccos is back! I was so\nworried about these feathery scamps!",
             ),
         ],
+        &[
+            ("seven", "one"),
+            (
+                " cuccos inside this pen, but\nthey all flitter-fluttered straight outta here without\neven sayin' goodbye!",
+                " cucco inside this pen, but\nit flitter-fluttered straight outta here without\neven sayin' goodbye!",
+            ),
+        ],
     ],
     several!("two", "Two"),
     several!("three", "Three"),
@@ -110,24 +121,8 @@ const REWORDED: [[Runs; LINES.len()]; ALL as usize - 1] = [
 /// Her lines asking for `n` cuccos and thanking for them.
 pub(super) fn captions(n: i32) -> Copies<'static> {
     let runs = REWORDED[n as usize - 1];
-    reworded(&std::array::from_fn::<_, 3, _>(|i| (LINES[i], runs[i])))
-}
-
-/// `lines` as her file's reworded lines, leaving out each whose label the
-/// dump's names lack: 1.0.0's text has no Talk_21_1 to reword.
-fn reworded(lines: &[(&Name, Runs)]) -> Copies<'static> {
-    let line = |&(label, runs): &(&Name, _)| {
-        let label = label.find()?;
-        Some(CopyLine {
-            label: label.into(),
-            sources: vec![label.into()],
-            says: Says::Reworded(runs),
-        })
-    };
-    Copies {
-        file: FILE.as_str(),
-        new: lines.iter().filter_map(line).collect(),
-    }
+    let lines = std::array::from_fn::<_, { LINES.len() }, _>(|i| (LINES[i], runs[i]));
+    reworded(&FILE, &lines)
 }
 
 /// Writes the pen's graph wanting `n` cuccos.
@@ -166,7 +161,7 @@ fn counter(g: &Graph) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, line, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::item;
@@ -266,29 +261,6 @@ mod tests {
         assert_eq!(fake.len(), 1);
     }
 
-    /// Her line `label` in the archive `rel` as a seed wanting `n` cuccos
-    /// writes it, and as the game has it: its words and its tags.
-    fn line(romfs: &ounce_formats::Romfs, rel: &str, label: &str, n: i32) -> [(String, usize); 2] {
-        let data = romfs.read(rel).unwrap();
-        let written = crate::text::copied(&data, rel, &captions(n)).unwrap();
-        let path = format!("{}.msbt", *FILE);
-        let read = |data: &[u8]| {
-            let sarc = roead::sarc::Sarc::new(data).unwrap();
-            let msbt = ounce_formats::Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
-            // A language without the line has nothing to keep.
-            let parts = msbt.get(label).unwrap().unwrap_or_default();
-            let words = (parts.iter()).filter_map(|p| match p {
-                ounce_formats::Part::Text(t) => Some(t.as_str()),
-                ounce_formats::Part::Tag(_) => None,
-            });
-            let tags = parts
-                .iter()
-                .filter(|p| matches!(p, ounce_formats::Part::Tag(_)));
-            (words.collect(), tags.count())
-        };
-        [read(&written), read(&data)]
-    }
-
     #[test]
     fn her_english_lines_ask_for_the_count_and_others_keep_theirs() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -306,17 +278,19 @@ mod tests {
                 "just one of my cuccos, I'll\nreward you",
                 "Think you\ncould catch just one and bring it back here?",
                 "One of my darling cuccos is back!",
+                "There should be one cucco inside this pen, but\nit flitter-fluttered",
             ),
             (
                 3,
                 "just three of my cuccos, I'll\nreward you",
                 "Think you\ncould catch just three and bring 'em back here?",
                 "Three of my darling cuccos are back!",
+                "There should be three cuccos inside this pen",
             ),
         ];
-        for (n, offer, asking, thanks) in want {
+        for (n, offer, asking, thanks, pen) in want {
             for rel in &archives {
-                let said = |label: &Name| line(&romfs, rel, label.get(), n);
+                let said = |label: &Name| line(&romfs, rel, &captions(n), label.get());
                 let [(asks, asks_tags), (was, was_tags)] = said(field::TALK_21);
                 assert_eq!(asks_tags, was_tags, "{rel}: her voice and colors stay");
                 if !english.contains(&rel) {
@@ -329,8 +303,8 @@ mod tests {
                 assert!(had.is_empty() || more.ends_with(asking), "{more}");
                 let [(thanked, _), _] = said(field::TALK_40);
                 assert!(thanked.starts_with(thanks), "{thanked}");
-                let [(flew, _), (was, _)] = said(field::TALK_19);
-                assert_eq!(flew, was, "seven did fly off");
+                let [(counted, _), _] = said(field::TALK_19);
+                assert!(counted.starts_with(pen), "{counted}");
             }
         }
     }
@@ -344,7 +318,7 @@ mod tests {
         let missing = Name(0x0123_4567_89ab_cdef);
         assert_eq!(missing.find(), None);
         let runs: Runs = &[("seven", "one")];
-        let copies = reworded(&[(&missing, runs), (field::TALK_21, runs)]);
+        let copies = reworded(&FILE, &[(&missing, runs), (field::TALK_21, runs)]);
         let labels: Vec<&str> = copies.new.iter().map(|l| l.label.as_str()).collect();
         assert_eq!(labels, [field::TALK_21.get()]);
     }

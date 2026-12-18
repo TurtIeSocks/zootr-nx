@@ -87,6 +87,26 @@ pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) ->
     starting::write_data(romfs, rewrites, [epona])
 }
 
+/// Runs of a line's words, as `(old, new)`.
+type Runs = &'static [(&'static str, &'static str)];
+
+/// `lines` as `file`'s reworded lines, leaving out each whose label the
+/// dump's names lack: 1.0.0's text has no Talk_21_1 to reword.
+fn reworded(file: &'static str, lines: &[(&Name, Runs)]) -> crate::text::Copies<'static> {
+    let line = |&(label, runs): &(&Name, _)| {
+        let label = label.find()?;
+        Some(crate::text::CopyLine {
+            label: label.into(),
+            sources: vec![label.into()],
+            says: crate::text::Says::Reworded(runs),
+        })
+    };
+    crate::text::Copies {
+        file,
+        new: lines.iter().filter_map(line).collect(),
+    }
+}
+
 /// Rewrite the flows of each time saver `game` has.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
     for (id, edit) in EDITS {
@@ -122,7 +142,11 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, game: &NewGame) -> Result<
 
 /// The lines the time savers `game` has reword.
 pub fn captions(game: &NewGame) -> Vec<crate::text::Copies<'static>> {
-    game.anju_cuccos.map(anju::captions).into_iter().collect()
+    let cuccos = game.anju_cuccos.map(anju::captions);
+    cuccos
+        .into_iter()
+        .chain(game.big_poes.map(poe::captions))
+        .collect()
 }
 
 /// The Bools the time savers `game` has set, which a new game adds to its
@@ -231,6 +255,34 @@ mod tests {
         )
         .unwrap();
         flows::current(romfs, &rewrites, gift.flow).unwrap()
+    }
+
+    /// The line `label` in the archive `rel` as `copies` writes it, and as
+    /// the game has it: its words and its tags.
+    pub(super) fn line(
+        romfs: &Romfs,
+        rel: &str,
+        copies: &crate::text::Copies,
+        label: &str,
+    ) -> [(String, usize); 2] {
+        let data = romfs.read(rel).unwrap();
+        let written = crate::text::copied(&data, rel, copies).unwrap();
+        let path = format!("{}.msbt", copies.file);
+        let read = |data: &[u8]| {
+            let sarc = roead::sarc::Sarc::new(data).unwrap();
+            let msbt = ounce_formats::Msbt::parse(sarc.get_data(&path).unwrap()).unwrap();
+            // A language without the line has nothing to keep.
+            let parts = msbt.get(label).unwrap().unwrap_or_default();
+            let words = (parts.iter()).filter_map(|p| match p {
+                ounce_formats::Part::Text(t) => Some(t.as_str()),
+                ounce_formats::Part::Tag(_) => None,
+            });
+            let tags = parts
+                .iter()
+                .filter(|p| matches!(p, ounce_formats::Part::Tag(_)));
+            (words.collect(), tags.count())
+        };
+        [read(&written), read(&data)]
     }
 
     /// The flow `name` as the time savers of `game` write it.

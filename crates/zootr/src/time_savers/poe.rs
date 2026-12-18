@@ -12,16 +12,21 @@
 //! gold's grant sets its gift's once-flag, and the question asks that flag
 //! first: set, the plain sale. The gold's path completes the Poe quest as
 //! in vanilla, and a sale after that adds no points.
+//!
+//! His English lines naming 500 points and 1,000 name the points the
+//! bottle and the gold now come at.
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
-use super::{LESS, case, revalue, valued};
+use super::{LESS, Runs, case, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, Rewrites};
 use crate::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flag, item};
+use crate::text::Copies;
 
 /// The game's count: the Big Poes the gold takes.
 pub(crate) const ALL: i32 = 10;
@@ -51,6 +56,116 @@ pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()>
             false => revalue(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD, before(n)),
         }
     })
+}
+
+/// His message file.
+static FILE: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "{}/{}",
+        field::EVENT_FLOW_MSG,
+        actor::NPC_HYLIA_048_BOTTLE_SHOP
+    )
+});
+
+/// His lines naming the bottle's 500 points: the two at the sale that
+/// reaches them, the promise and the thanks.
+const BOTTLE_LINES: [&Name; 4] = [
+    field::TALK_59,
+    field::TALK_62,
+    field::TALK_63,
+    field::TALK_64,
+];
+
+/// His lines naming the gold's 1,000 points: the thanks, the turning away
+/// after it, the two at the sale that reaches them, and the promise.
+const GOLD_LINES: [&Name; 5] = [
+    field::TALK_23,
+    field::TALK_27,
+    field::TALK_57,
+    field::TALK_58,
+    field::TALK_66,
+];
+
+/// "Sell it, and you'll finally `$verb` `$old` points!", at `$new`.
+macro_rules! finally {
+    ($verb:literal, $old:literal, $new:literal) => {
+        &[(
+            concat!(
+                " Sell it, and you'll finally\n",
+                $verb,
+                " ",
+                $old,
+                " points!"
+            ),
+            concat!(
+                " Sell it, and you'll finally\n",
+                $verb,
+                " ",
+                $new,
+                " points!"
+            ),
+        )]
+    };
+}
+
+/// [`BOTTLE_LINES`] at `$p` points.
+macro_rules! bottle {
+    ($p:literal) => {
+        [
+            finally!("have", "500", $p),
+            finally!("reach", "500", $p),
+            &[("500 points", concat!($p, " points"))],
+            &[("500 points", concat!($p, " points"))],
+        ]
+    };
+}
+
+/// [`GOLD_LINES`] at `$p` points.
+macro_rules! gold {
+    ($p:literal) => {
+        [
+            &[("1,000 points", concat!($p, " points"))],
+            &[("1,000", $p)],
+            finally!("reach", "1,000", $p),
+            finally!("reach", "1,000", $p),
+            &[("1,000 points", concat!($p, " points"))],
+        ]
+    };
+}
+
+/// [`BOTTLE_LINES`] by the Big Poes he wants, from one to one short of
+/// [`FIRST`]: from then on the bottle keeps its 500.
+const BOTTLE_AT: [[Runs; BOTTLE_LINES.len()]; FIRST as usize - 1] = [
+    bottle!("100"),
+    bottle!("200"),
+    bottle!("300"),
+    bottle!("400"),
+];
+
+/// [`GOLD_LINES`] by the Big Poes he wants, from one to one short of
+/// [`ALL`].
+const GOLD_AT: [[Runs; GOLD_LINES.len()]; ALL as usize - 1] = [
+    gold!("100"),
+    gold!("200"),
+    gold!("300"),
+    gold!("400"),
+    gold!("500"),
+    gold!("600"),
+    gold!("700"),
+    gold!("800"),
+    gold!("900"),
+];
+
+/// His lines naming the points the bottle and the gold come at, for `n`
+/// Big Poes.
+pub(super) fn captions(n: i32) -> Copies<'static> {
+    let at = n as usize - 1;
+    let gold = GOLD_LINES.into_iter().zip(GOLD_AT[at]);
+    let bottle = BOTTLE_AT
+        .get(at)
+        .map(|runs| BOTTLE_LINES.into_iter().zip(*runs));
+    let lines: Vec<_> = gold.chain(bottle.into_iter().flatten()).collect();
+    reworded(&FILE, &lines)
 }
 
 /// The Gold Rupee gift: its once-flag is the one asked.
@@ -136,7 +251,7 @@ fn grant(f: &Flowchart, what: &Name) -> Result<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, line, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::flow;
@@ -280,5 +395,35 @@ mod tests {
         given.ints.insert(points.into(), 900);
         given.bools.insert(gold_flag().unwrap());
         assert_eq!(sell(&mut given, &[gold]), (Vec::new(), 1000, true));
+    }
+
+    #[test]
+    fn his_english_lines_name_the_points_and_others_keep_theirs() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let archives = crate::text::archives(&romfs).unwrap();
+        // Big Poes wanted, the bottle's points, the gold's.
+        for (n, bottle, gold) in [(3, "300", "300"), (7, "500", "700")] {
+            let copies = captions(n);
+            for rel in &archives {
+                let said = |label: &Name| line(&romfs, rel, &copies, label.get());
+                for label in BOTTLE_LINES.iter().chain(&GOLD_LINES) {
+                    let [(says, tags), (was, was_tags)] = said(label);
+                    assert_eq!(tags, was_tags, "{rel}: his voice and colors stay");
+                    if !crate::text::is_english(rel) {
+                        assert_eq!(says, was, "{rel}");
+                        continue;
+                    }
+                    let points = match BOTTLE_LINES.contains(label) {
+                        true => bottle,
+                        false => gold,
+                    };
+                    let named = format!("{points} points");
+                    assert!(was.is_empty() || says.contains(&named), "{n}: {says}");
+                    assert!(!says.contains("1,000") || n == ALL, "{says}");
+                }
+            }
+        }
     }
 }
