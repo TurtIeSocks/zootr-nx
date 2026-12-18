@@ -154,6 +154,7 @@ starting-age = "child"
 rainbow-bridge = "six-medallions"
 ganons-trials = "all-six"
 king-zora-moved = true
+mask-quest-done = true
 adult-jabu-jabu = "always"
 day-skulltulas = true
 breakables-respawn = true

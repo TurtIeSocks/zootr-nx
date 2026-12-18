@@ -298,6 +298,7 @@ impl NewGame {
                 start.add(word, 1)?;
             }
         }
+        presets::give(&picked, &mut start)?;
         crate::gifts::egg::start_hatched(&mut start, on(super::NPC_GIFTS))?;
         if on(super::FULL_WALLETS) {
             crate::full_wallets::fill(&mut start, on(SHUFFLE_KOKIRI_WALLET));
@@ -426,14 +427,10 @@ impl NewGame {
             barren_hints: number_of(&schema, settings, BARREN_HINTS) as usize,
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
-            give: [
-                presets::gives(&picked)?,
-                (super::unshuffled(&toggles_on(settings)).iter())
-                    .filter(|_| super::randomized(settings))
-                    .map(|a| a.to_string())
-                    .collect(),
-            ]
-            .concat(),
+            give: (super::unshuffled(&toggles_on(settings)).iter())
+                .filter(|_| super::randomized(settings))
+                .map(|a| a.to_string())
+                .collect(),
             progress: [
                 presets::progress(&picked)?,
                 crate::carpenters::start::progress(&toggles_on(settings)),

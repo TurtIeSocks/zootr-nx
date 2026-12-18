@@ -970,21 +970,6 @@
     "name": "Deku Nut Bag (20)"
   },
   {
-    "class": "progression",
-    "id": 153,
-    "name": "Bombchu Bag (20)"
-  },
-  {
-    "class": "progression",
-    "id": 122,
-    "name": "Bombchu Bag (30)"
-  },
-  {
-    "class": "progression",
-    "id": 123,
-    "name": "Bombchu Bag (40)"
-  },
-  {
     "class": "filler",
     "id": 124,
     "name": "Keaton Mask"
@@ -1023,6 +1008,21 @@
     "class": "progression",
     "id": 131,
     "name": "Mask of Truth"
+  },
+  {
+    "class": "progression",
+    "id": 153,
+    "name": "Bombchu Bag (20)"
+  },
+  {
+    "class": "progression",
+    "id": 122,
+    "name": "Bombchu Bag (30)"
+  },
+  {
+    "class": "progression",
+    "id": 123,
+    "name": "Bombchu Bag (40)"
   },
   {
     "class": "progression",

@@ -309,8 +309,12 @@ mod tests {
 
     #[test]
     fn the_time_savers_are_on_in_both_favorites() {
+        // A preset moves a quest on and hands over items, which neither
+        // favorite does.
+        let preset = |id: &str| crate::presets::PRESETS.iter().any(|p| p.name == id);
         let savers = (schema().into_iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
+            .filter(|d| !preset(&d.id))
             .map(|d| d.id);
         let savers: Vec<String> = savers.collect();
         assert!(savers.len() > 1, "{savers:?}");

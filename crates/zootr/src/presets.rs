@@ -13,6 +13,7 @@ use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
 use crate::savefile;
 use crate::settings::{Place, place};
+use crate::starting::Start;
 use crate::value;
 
 /// Every flag in `names` set to `value`.
@@ -31,8 +32,10 @@ pub struct Preset {
     pub place: Place,
     /// Its `NAME=VALUE` edits.
     edits: fn() -> Vec<String>,
-    /// Pouch items a new game is handed, by actor. A save can't take these.
-    pub give: &'static [&'static Name],
+    /// What a new game starts with, by `--start` word: each joins the
+    /// starting inventory, so it leaves the pool as any start item does. A
+    /// save can't take these.
+    pub give: &'static [&'static str],
     /// Quest steps a new game's opening moves on, as `(challenge, step)`.
     /// A save edit can't: the challenge system keeps its own state.
     pub progress: &'static [(&'static Name, &'static str)],
@@ -292,7 +295,10 @@ fn deku_tree_clear() -> Vec<String> {
         .collect()
 }
 
-pub const PRESETS: [Preset; 9] = [
+/// The preset whose mask quest is over, Link holding every mask.
+pub const MASK_QUEST_DONE: &str = "mask-quest-done";
+
+pub const PRESETS: [Preset; 10] = [
     Preset {
         name: OPEN_FOREST,
         label: "Open Forest",
@@ -441,6 +447,17 @@ pub const PRESETS: [Preset; 9] = [
         progress: &[],
         fields: Vec::new,
     },
+    Preset {
+        name: MASK_QUEST_DONE,
+        label: "Mask Quest Done",
+        what: "Link has sold every mask for the Happy Mask Shop, and starts with all eight to keep",
+        place: place::TIME_SAVERS,
+        // Else the salesman explains a trade that's over, as on a first visit.
+        edits: || all([flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK], "true"),
+        give: &crate::masks::WORDS,
+        progress: &[(flow::SUB_EVENT_MASK_SALESMAN, "Complete")],
+        fields: Vec::new,
+    },
 ];
 
 /// For clap: each preset's name, with what it does as its help. An old
@@ -494,16 +511,16 @@ pub fn holding(on: &BTreeSet<String>, item: &str) -> Option<&'static str> {
     let held = format!("IsGet.{item}=true");
     (PRESETS.iter())
         .filter(|p| on.contains(p.name))
-        .find(|p| p.give.iter().any(|g| g.get() == item) || (p.edits)().contains(&held))
+        .find(|p| Start::of(p.give).owned().contains(&item) || (p.edits)().contains(&held))
         .map(|p| p.label)
 }
 
-/// Every item `presets` hand a new game.
-pub fn gives(presets: &[String]) -> Result<Vec<String>> {
-    Ok(find(presets)?
-        .iter()
-        .flat_map(|p| p.give.iter().map(|&g| g.to_string()))
-        .collect())
+/// Adds what `presets` hand a new game to `start`.
+pub fn give(presets: &[String], start: &mut Start) -> Result<()> {
+    (find(presets)?.iter().flat_map(|p| p.give)).try_for_each(|word| match start.holds(word) {
+        true => Ok(()),
+        false => start.add(word, 1),
+    })
 }
 
 /// Every quest step `presets` move on in a new game's opening.
@@ -526,14 +543,7 @@ pub fn for_save(presets: &[String], edits: &[String]) -> Result<Vec<String>> {
         let what = match p.give.is_empty() {
             true if p.progress.is_empty() => "edits the seed's maps".to_owned(),
             true => "moves a quest on".to_owned(),
-            false => format!(
-                "hands over {}",
-                p.give
-                    .iter()
-                    .map(|g| g.to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
+            false => format!("hands over {}", p.give.join(", ")),
         };
         bail!(
             "{} also {what}, which only a new game can. Start one with `shuffle --preset {}`",
@@ -706,7 +716,9 @@ mod tests {
                 edits.iter().map(|e| e.split_once('=').unwrap().0).collect();
             assert_eq!(names.len(), edits.len(), "{} sets a flag twice", p.name);
             apply(&gd, &mut doc.root, &edits).unwrap_or_else(|e| panic!("{}: {e:#}", p.name));
-            for g in p.give {
+            let mut start = Start::default();
+            give(&[p.name.into()], &mut start).unwrap();
+            for g in start.owned() {
                 assert!(pouch.iter().any(|i| i.actor == *g), "{}: {g}", p.name);
             }
         }
@@ -780,6 +792,27 @@ mod tests {
         for name in [KING_ZORA_MOVED, JABU_OPEN, "open-waterfall"] {
             assert_eq!(place(name), place::AREA_ACCESS, "{name}");
         }
+    }
+
+    #[test]
+    fn mask_quest_done_is_the_quest_over_with_every_mask_held() {
+        needs_names!();
+        let done = [MASK_QUEST_DONE.to_owned()];
+        let over = (flow::SUB_EVENT_MASK_SALESMAN.to_string(), "Complete".into());
+        assert_eq!(progress(&done).unwrap(), [over]);
+        let visited = format!("{}=true", flag::HAPPY_MASK_SHOP_FIRST_TIME_TALK);
+        assert_eq!(expand(&done, &[]).unwrap(), [visited]);
+        let mut start = Start::default();
+        give(&done, &mut start).unwrap();
+        assert_eq!(start, Start::of(&crate::masks::WORDS));
+        let on = BTreeSet::from(done);
+        let bunny = crate::known::item::MASK_BUNNY.get();
+        assert_eq!(holding(&on, bunny), Some("Mask Quest Done"));
+        let refused = for_save(&[MASK_QUEST_DONE.into()], &[]).unwrap_err();
+        assert!(
+            refused.to_string().contains("hands over keaton-mask"),
+            "{refused}"
+        );
     }
 
     #[test]

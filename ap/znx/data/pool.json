@@ -6134,6 +6134,214 @@
         {
           "count": 1,
           "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Keaton Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skull Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Spooky Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bunny Hood"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Goron Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Zora Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gerudo Mask"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-masks"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "shuffle-masks"
+              },
+              {
+                "setting": "mask-quest-done"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Mask of Truth"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "bombchus=bag"
           }
         }
@@ -6166,110 +6374,6 @@
       ],
       "count": 0,
       "item": "Bombchu Bag (40)"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Keaton Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Skull Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Spooky Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Bunny Hood"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Goron Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Zora Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Gerudo Mask"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "shuffle-masks"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Mask of Truth"
     },
     {
       "added": true,

@@ -556,7 +556,13 @@ pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
         .collect()
 }
 
-/// `def`'s [`SettingDef::gives`], from [`GIVES`] and [`ABILITIES`].
+/// The presets that hand a new game items.
+fn handed() -> impl Iterator<Item = &'static presets::Preset> {
+    PRESETS.iter().filter(|p| !p.give.is_empty())
+}
+
+/// `def`'s [`SettingDef::gives`], from [`GIVES`], [`ABILITIES`] and the
+/// presets.
 fn gives(def: &SettingDef) -> Vec<Given> {
     let values: Vec<String> = match &def.kind {
         Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
@@ -572,6 +578,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
     let all: Vec<_> = (GIVES.iter())
         .map(|&(w, words, unless)| (w.to_owned(), words.to_vec(), unless, false))
         .chain(ABILITIES.iter().map(off))
+        .chain(handed().map(|p| (p.name.to_owned(), p.give.to_vec(), None, false)))
         .collect();
     (values.into_iter())
         .filter_map(|value| {
@@ -636,7 +643,7 @@ mod tests {
         let lift = given("off", "power-bracelet", None, true);
         assert_eq!(gives(SHUFFLE_LIFT), lift);
         let total: usize = schema().iter().map(|d| d.gives.len()).sum();
-        assert_eq!(total, GIVES.len() + ABILITIES.len());
+        assert_eq!(total, GIVES.len() + ABILITIES.len() + handed().count());
         let words = GIVES.iter().flat_map(|(_, w, _)| w.iter());
         for w in words.chain(ABILITIES.iter().map(|(_, w, _)| w)) {
             assert!(starting::parse(w).is_ok(), "{w}");

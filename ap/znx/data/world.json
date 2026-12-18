@@ -9241,9 +9241,16 @@
           "rule": {
             "any": [
               {
-                "count": 1,
-                "items": [
-                  "Mask of Truth"
+                "any": [
+                  {
+                    "setting": "mask-quest-done"
+                  },
+                  {
+                    "count": 1,
+                    "items": [
+                      "Mask of Truth"
+                    ]
+                  }
                 ]
               },
               {
@@ -22924,9 +22931,16 @@
           "rule": {
             "any": [
               {
-                "count": 1,
-                "items": [
-                  "Skull Mask"
+                "any": [
+                  {
+                    "setting": "mask-quest-done"
+                  },
+                  {
+                    "count": 1,
+                    "items": [
+                      "Skull Mask"
+                    ]
+                  }
                 ]
               },
               {
