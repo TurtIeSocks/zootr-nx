@@ -338,6 +338,7 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
         LogicCommand::Explain {
             dungeon,
             at,
+            to,
             within,
             picture,
             rooms,
@@ -347,13 +348,15 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 at.is_some() || (picture.is_some() && !rooms.is_empty()),
                 "name a spot (`--at X,Y,Z`), or rooms to draw (`--picture PNG --rooms 5,6`)"
             );
-            let at = match at.as_deref() {
-                None => None,
-                Some(&[x, y, z]) => Some([x, y, z]),
-                Some(_) => anyhow::bail!("`--at` takes three numbers, `X,Y,Z`"),
+            let spot = |p: Option<Vec<f32>>, flag: &str| match p.as_deref() {
+                None => Ok(None),
+                Some(&[x, y, z]) => Ok(Some([x, y, z])),
+                Some(_) => Err(anyhow::anyhow!("`--{flag}` takes three numbers, `X,Y,Z`")),
             };
+            let (at, to) = (spot(at, "at")?, spot(to, "to")?);
             let ask = crate::derive::rooms::explain::Ask {
                 at,
+                to,
                 within,
                 picture,
                 rooms,

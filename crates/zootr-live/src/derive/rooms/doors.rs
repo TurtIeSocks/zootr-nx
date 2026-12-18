@@ -325,6 +325,7 @@ mod tests {
             room: vec![Some(3); 5],
             part: (0..5).collect(),
             walk: vec![0; 5],
+            near: vec![],
         };
         let walls = Walls::of(&g, &labels.room, doors);
         // Two of the room's placements stand on the hall's side, one on
@@ -383,6 +384,7 @@ mod tests {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let walls = Walls::of(&g, &labels.room, &locks);
         assert_eq!(walls.0.len(), 2);
@@ -422,6 +424,7 @@ mod tests {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let far: Vec<usize> = (0..n).filter(|&f| g.centers[f][0] > 30.0).collect();
         let walls = Walls::of(&g, &labels.room, doors);
@@ -460,6 +463,7 @@ mod tests {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         // A hand wall across the ring's top at x = 6.
         let wall = |way: &[[f32; 3]]| {

@@ -216,6 +216,10 @@ pub(super) enum LogicCommand {
         /// The spot to explain, as `X,Y,Z`.
         #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
         at: Option<Vec<f32>>,
+        /// A second spot, as `X,Y,Z`: the fewest joins, as derive joins a
+        /// part's faces, from the spot's floor to this one's.
+        #[arg(long, value_delimiter = ',', allow_negative_numbers = true)]
+        to: Option<Vec<f32>>,
         /// How far round the spot to look, in m.
         #[arg(long, default_value_t = 3.0)]
         within: f32,

@@ -1,8 +1,10 @@
 //! `zootr logic explain`: what derive sees around a spot or in some rooms.
 //! Each navmesh face near the spot with its room, part, walk floor (what
 //! a confirmed `[[part]]` cuts) and arcs out, the
-//! numbered placements there, and a top-down picture of the floor by room.
+//! numbered placements there, the chain of arcs that joins it to a second
+//! spot in one part, and a top-down picture of the floor by room.
 
+use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -11,7 +13,7 @@ use ounce_formats::Romfs;
 
 use super::{
     Floor, Scope, kinds_by_hash,
-    label::{GAP, path_of},
+    label::{GAP, Labels, path_of},
 };
 use crate::nav::graph::{Cross, Graph, Via, dist};
 use crate::nav::picture::{Picture, Rgb, cut};
@@ -21,6 +23,8 @@ use crate::rules::Book;
 pub struct Ask {
     /// The spot whose faces and placements to list.
     pub at: Option<[f32; 3]>,
+    /// A second spot: the chain of arcs joining it to `at` in one part.
+    pub to: Option<[f32; 3]>,
     /// How far round `at` to look, in m.
     pub within: f32,
     /// Where to write the picture.
@@ -163,6 +167,9 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
                     )?;
                 }
             }
+            if let Some(to) = ask.to {
+                out.push_str(&chain(&graph, &labels, at, to));
+            }
             for p in (floor.level.placed.iter()).filter(|p| dist(p.pose.at, at) <= ask.within) {
                 let Some(r) = p.hash.and_then(|h| floor.rooms_of.get(&h)) else {
                     continue;
@@ -195,6 +202,58 @@ pub fn explain(romfs: &Romfs, game: &std::path::Path, scope: &Scope, ask: &Ask) 
         ask.within
     );
     Ok(out)
+}
+
+/// The fewest joins from the face under `at` to the face under `to`, as
+/// [`Labels::near`] joins a part, each named by the arc or gap behind it
+/// (", against" when the arc runs the other way).
+fn chain(graph: &Graph, labels: &Labels, at: [f32; 3], to: [f32; 3]) -> String {
+    let face = |[x, y, z]: [f32; 3]| graph.nearest_floor([x, y + 0.5, z], 3.0, |_| true);
+    let (Some(a), Some(b)) = (face(at), face(to)) else {
+        return "chain: no floor under one of the spots\n".to_owned();
+    };
+    let (a, b, part) = (a.face, b.face, &labels.part);
+    if part[a] != part[b] {
+        return format!(
+            "chain: face {a} is in part {}, face {b} in part {}\n",
+            part[a], part[b]
+        );
+    }
+    let mut back: Vec<Option<usize>> = vec![None; part.len()];
+    let mut queue = VecDeque::from([a]);
+    while let Some(f) = queue.pop_front().filter(|&f| f != b) {
+        for &t in &labels.near[f] {
+            if t != a && back[t].is_none() && part[t] == part[a] {
+                back[t] = Some(f);
+                queue.push_back(t);
+            }
+        }
+    }
+    let arc = |f: usize, t: usize| {
+        (graph.arcs[f].iter().find(|arc| arc.to == t)).map(|arc| match arc.cross {
+            Cross::Edge(_) => "walk".to_owned(),
+            Cross::Link { via, .. } => via.to_string(),
+        })
+    };
+    let how = |f: usize, t: usize| {
+        (arc(f, t))
+            .or_else(|| arc(t, f).map(|how| format!("{how}, against")))
+            .unwrap_or_else(|| "gap".to_owned())
+    };
+    let mut steps = vec![];
+    let mut at_face = b;
+    while let Some(from) = back[at_face] {
+        let [x, y, z] = graph.centers[at_face];
+        let how = how(from, at_face);
+        steps.push(format!("  to face {at_face} at {x:.1}, {y:.2}, {z:.1}: {how}\n"));
+        at_face = from;
+    }
+    steps.reverse();
+    format!(
+        "chain from face {a} to face {b}, part {}:\n{}",
+        part[a],
+        steps.concat()
+    )
 }
 
 fn show(room: Option<u32>) -> String {
@@ -326,6 +385,7 @@ mod tests {
         let png = dir.join("door.png");
         let ask = Ask {
             at: Some([-17.9, 78.8, 30.1]),
+            to: None,
             within: 2.0,
             picture: Some(png.clone()),
             rooms: vec![5, 6],
