@@ -731,6 +731,10 @@ pub enum Probe {
         /// Every collision triangle over or under a point X,Y,Z instead.
         #[arg(long, value_parser = point, allow_hyphen_values = true)]
         at: Option<[f32; 3]>,
+        /// With `--at`, every triangle within this many m of the point
+        /// instead, walls included, each with its distance.
+        #[arg(long, requires = "at")]
+        near: Option<f32>,
         /// Every type one mesh's tagfile declares, by its name like
         /// `<piece>__Physical`, instead.
         #[arg(long)]

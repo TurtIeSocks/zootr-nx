@@ -199,9 +199,13 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Collision {
             tagged: Some(tag), ..
         } => collision::tagged(romfs, game, &tag),
-        Probe::Collision { map, under, at, .. } => {
-            collision::collision(romfs, game, &map, under, at)
-        }
+        Probe::Collision {
+            map,
+            under,
+            at,
+            near,
+            ..
+        } => collision::collision(romfs, game, &map, under, at, near),
         Probe::Nav {
             map,
             types,
