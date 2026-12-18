@@ -1,6 +1,6 @@
 //! Boss souls (boss souls spec): with souls shuffled, a boss waits for its
-//! soul, an item of our own in the pool. Each is a Poe's spirit in its
-//! boss's color, a copy made as another game's item is
+//! soul, an item of our own in the pool. Each shows its boss, small
+//! ([`mini`]), a copy made as another game's item is
 //! ([`crate::foreign`]): the small key's pouch content under its own name,
 //! so the game counts nothing. Its `IsGet`, which the credits set as it's
 //! found, says Link holds it.
@@ -10,9 +10,8 @@ use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture, redraw, top_lev
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, Sets, TEXT_PARTS};
-use crate::foreign::{self, Copied, STAND_IN};
+use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
-use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, hash};
 use crate::settings::{NewGame, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
@@ -20,6 +19,7 @@ use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
 mod look;
+mod mini;
 pub use look::FILES;
 use look::ICON;
 
@@ -90,9 +90,6 @@ pub const ACTORS: [&Name; SOULS.len()] = [
     GANON,
 ];
 
-/// Each soul's model: the spirit in its boss's color.
-pub(crate) static LOOK: Look = foreign::spirit("Obj_RndSoul_");
-
 /// The soul `item` is, with its number, counting from 1.
 fn numbered(item: &str) -> Option<(usize, &'static Soul)> {
     let at = SOULS.iter().position(|s| s.name == item)?;
@@ -145,7 +142,9 @@ pub fn copy_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
     let Some((n, soul)) = numbered(item) else {
         return Ok(None);
     };
-    copied(soul, &LOOK.name(n)).pack(romfs, modes).map(Some)
+    copied(soul, &mini::name(romfs, n)?)
+        .pack(romfs, modes)
+        .map(Some)
 }
 
 /// Writes the model, icon, pack and rows of each soul the seed has.
@@ -178,14 +177,14 @@ fn write_each(
     if souls.is_empty() {
         return Ok(());
     }
-    let host = Host::read(romfs, &LOOK)?;
     let key = ActorPack::load(romfs, SMALL)?;
     let art = romfs.read(ICON)?;
     let bottled = top_level(&art)?;
     for &(n, soul) in souls {
-        let model = LOOK.name(n);
-        foreign::write_spirit(builder, &host, &model, soul.color)?;
+        let model = mini::write(romfs, builder, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
+        // Heaps as big as the dictionary's for its boss's model.
+        tables.take(soul.name, mini::BOSSES[n - 1], &[] as &[&str])?;
         let icon = redraw(&art, &unbottled(&bottled, soul.color).rgba, |_, _| false)?;
         let path = format!("{}{}.bntx.zs", crate::sprites::ICONS, soul.name);
         builder.add(&path, &icon, ICON)?;
@@ -194,6 +193,13 @@ fn write_each(
     let plain = tables.plain_deal(&names)?;
     ensure!(plain == names.len(), "{plain} soul rows of {}", names.len());
     Ok(())
+}
+
+/// Every soul's model, as the seed writes it: its name and bytes.
+pub fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    (1..=SOULS.len())
+        .map(|n| mini::mini(romfs, n).map(|m| (m.name, m.data)))
+        .collect()
 }
 
 /// Each soul the seed has, saved as a small key's copy is: its `IsGet`.
@@ -402,12 +408,11 @@ mod tests {
     }
 
     #[test]
-    fn every_soul_is_ours_and_its_model_as_long_as_the_spirits() {
+    fn every_soul_is_ours() {
         needs_names!();
         for (at, soul) in SOULS.iter().enumerate() {
             assert!(is_ours(soul.name) && soul.name.starts_with(MADE));
             assert_eq!(ACTORS[at].get(), soul.name);
-            assert_eq!(LOOK.name(at + 1).len(), LOOK.host.get().len());
         }
     }
 
@@ -525,7 +530,10 @@ mod tests {
             let path = crate::standins::path_of(&pack, MODEL).unwrap();
             let info = crate::standins::resolved(&pack, &path).unwrap();
             let shown = info.get(crate::known::field::FMDB_NAME.get()).unwrap();
-            assert_eq!(*shown.as_string().unwrap(), LOOK.name(at + 1));
+            assert_eq!(
+                *shown.as_string().unwrap(),
+                mini::name(&romfs, at + 1).unwrap()
+            );
             let icon = icon(&romfs, soul.name).unwrap().unwrap();
             // Solid in the middle, clear in a corner.
             let alpha = |x: usize, y: usize| icon.rgba[(y * icon.width + x) * 4 + 3];
