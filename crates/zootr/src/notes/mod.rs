@@ -47,9 +47,9 @@ const ROOT: &Name = field::SKL_ROOT;
 const TINT: u64 = ounce_formats::BASE_COLOR;
 const TINT_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 const GLOW: u64 = 0xd005_3dae_af42_a587;
-/// How bright the inner tint is beside its lighter edge, as the host's
-/// teal is.
-const TINT_SHADE: f32 = 0.6;
+/// The outer glass's opacity, under the host's 0.91: less of its
+/// reflections over the tinted inner glass.
+const OUTER_ALPHA: f32 = 0.8;
 /// The host's model, the one file a note is made from.
 // Text: the extract runs before a dump is open, so no name can be read.
 pub const FILES: [&str; 1] = ["Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs"];
@@ -170,25 +170,24 @@ fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
 }
 
 /// `model` with its glass in `color`: both shells' tint and edge, and the
-/// outer glow. Each takes the color at full brightness, the inner tint
-/// shaded as the host's is beside its edge, each keeping the host's alpha.
-/// The outer glass's white tint, left as the host's, washed the color out
-/// under its reflections.
+/// outer glow, each the color at full brightness. Each keeps the host's
+/// alpha but the outer tint's, [`OUTER_ALPHA`]. The outer glass's white
+/// tint, left as the host's, washed the color out under its reflections,
+/// and the inner tint shaded as the host's read dim.
 fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
     let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
     let top = linear.iter().copied().fold(f32::MIN, f32::max).max(1e-3);
     let full = linear.map(|c| c / top);
-    let shaded = full.map(|c| c * TINT_SHADE);
     let mut model = model.to_vec();
-    for (material, hash, rgb) in [
-        (field::MT_HEART_PIECE_GLASS_INNER, TINT, shaded),
-        (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, full),
-        (field::MT_HEART_PIECE_GLASS, TINT, full),
-        (field::MT_HEART_PIECE_GLASS, TINT_LIGHT, full),
-        (field::MT_HEART_PIECE_GLASS, GLOW, full),
+    for (material, hash, alpha) in [
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT, None),
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, None),
+        (field::MT_HEART_PIECE_GLASS, TINT, Some(OUTER_ALPHA)),
+        (field::MT_HEART_PIECE_GLASS, TINT_LIGHT, None),
+        (field::MT_HEART_PIECE_GLASS, GLOW, None),
     ] {
-        let alpha = ounce_formats::material_param(&model, material.get(), hash)?[3];
-        let value = [rgb[0], rgb[1], rgb[2], alpha];
+        let was = ounce_formats::material_param(&model, material.get(), hash)?[3];
+        let value = [full[0], full[1], full[2], alpha.unwrap_or(was)];
         model = set_material_param(&model, material.get(), hash, value)?;
     }
     Ok(model)
@@ -319,26 +318,28 @@ mod tests {
     }
 
     #[test]
-    fn a_tint_is_its_songs_color_at_the_hosts_brightness() {
+    fn a_tint_is_its_songs_color_at_full_brightness() {
         let Some(romfs) = dev_dump() else { return };
         let host = romfs.read(&model_path(HOST)).unwrap();
         let red = tint(&host, [255, 0, 0]).unwrap();
         let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
         let outer = field::MT_HEART_PIECE_GLASS.get();
-        let was = material_param(&host, inner, TINT).unwrap();
-        assert_eq!(
-            material_param(&red, inner, TINT).unwrap(),
-            [TINT_SHADE, 0.0, 0.0, was[3]]
-        );
-        assert_eq!(
-            material_param(&red, inner, TINT_LIGHT).unwrap()[..3],
-            [1.0, 0.0, 0.0]
-        );
-        for hash in [TINT, TINT_LIGHT, GLOW] {
-            let was = material_param(&host, outer, hash).unwrap();
+        for (material, hash) in [
+            (inner, TINT),
+            (inner, TINT_LIGHT),
+            (outer, TINT),
+            (outer, TINT_LIGHT),
+            (outer, GLOW),
+        ] {
+            let was = material_param(&host, material, hash).unwrap()[3];
+            let alpha = if (material, hash) == (outer, TINT) {
+                OUTER_ALPHA
+            } else {
+                was
+            };
             assert_eq!(
-                material_param(&red, outer, hash).unwrap(),
-                [1.0, 0.0, 0.0, was[3]]
+                material_param(&red, material, hash).unwrap(),
+                [1.0, 0.0, 0.0, alpha]
             );
         }
     }

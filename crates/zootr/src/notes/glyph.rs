@@ -41,8 +41,9 @@ pub const SPAN: f32 = 0.18;
 const UV_LO: [f32; 2] = [0.02, 0.03];
 const UV_HI: [f32; 2] = [0.48, 0.46];
 /// How much larger than the medallion's square a note stands: the
-/// medallion's 0.36 made a note small beside other items (0.4 to 0.56).
-pub const SCALE: f32 = 1.4;
+/// medallion's 0.36 made a note small beside other items, and the
+/// maintainer's playtests settled on twice it.
+pub const SCALE: f32 = 2.0;
 
 /// A note head: an ellipse, its radii and its tilt up toward its stem.
 const HEAD: [f32; 2] = [0.078, 0.058];
