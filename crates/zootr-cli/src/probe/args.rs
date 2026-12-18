@@ -555,8 +555,9 @@ pub enum Probe {
         map: String,
     },
     /// A map's floor zones (derive from rooms, step 3): each stretch of
-    /// floor of one surface in one room the navmesh joins, counted by room
-    /// and surface, then each one under 1 m2.
+    /// floor of one surface in one room, on the navmesh, the collision
+    /// floors derive adds and the water Link swims, counted by room and
+    /// surface, then each one under 1 m2.
     Zones {
         /// A map, by its Banc param name.
         map: String,
