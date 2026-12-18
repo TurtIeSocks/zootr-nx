@@ -108,9 +108,9 @@ pub fn drawn(
     Ok(pick(&ways, new_game.entrance_hints, seed))
 }
 
-/// The ways of this seed a hint can tell of: moved, between areas both ages
-/// agree on, and the only way named by its two areas. `area_name` is an
-/// area's name as hints print it.
+/// The ways of this seed a hint can tell of: moved to another area, between
+/// areas both ages agree on, and the only way named by its two areas.
+/// `area_name` is an area's name as hints print it.
 pub fn hintable(
     table: &Table,
     entrances: &Entrances,
@@ -138,6 +138,11 @@ pub fn hintable(
         let Some(to) = lands(target, arrivals, |t, era| t.lands_at(era, era)) else {
             continue;
         };
+        // Moved to another door of the same area: the line would read as
+        // though nothing moved.
+        if area_name(&to) == area_name(&ends.vanilla) {
+            continue;
+        }
         let row = |i: usize| table.exit(i).row().to_owned();
         out.push(Way {
             exit: exit.row().to_owned(),
@@ -356,6 +361,19 @@ pub(super) mod tests {
         // One name for every area leaves nothing to tell two ways apart.
         let same = hintable(&table, &rolled, &BOTH, &arrivals, |_| "Fake".into()).unwrap();
         assert_eq!(same, []);
+    }
+
+    #[test]
+    fn a_way_landing_in_its_own_area_is_never_hinted() {
+        for seed in 0..20 {
+            let Some((table, rolled, arrivals, names)) = rolled(BOTH, seed) else {
+                return;
+            };
+            let ways = hintable(&table, &rolled, &BOTH, &arrivals, |a| names.area(a)).unwrap();
+            for w in ways {
+                assert_ne!(names.area(&w.to), names.area(&w.vanilla), "{w:?}");
+            }
+        }
     }
 
     #[test]
