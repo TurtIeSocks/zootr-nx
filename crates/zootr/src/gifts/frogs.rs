@@ -15,22 +15,25 @@ pub enum Song {
 
 /// Grants `item` once for `song`, between the frog's "Here, take this!" and
 /// its rupees. Every song shares that line, so `song` gets a copy of it.
+/// Returns the grant.
 pub(super) fn thank(
     flow: &mut Flowchart,
     flows: &Flows,
     song: Song,
     item: &str,
     given: &str,
-) -> Result<()> {
+) -> Result<u16> {
     let case = new_song(flow, song)?;
     let mut line = flow.events[goes_to(flow, case)? as usize].kind.clone();
     let EventKind::Action { next, .. } = &mut line else {
         bail!("{} doesn't thank Link for {song:?}", flow.name);
     };
     let pay = next.with_context(|| format!("{} pays nothing for {song:?}", flow.name))?;
-    *next = Some(rewards::once(flow, flows, pay, item, given)?);
+    let (first, grant) = rewards::once(flow, flows, pay, item, given)?;
+    *next = Some(first);
     let line = flow.push(line);
-    flow.link(case, Some(line))
+    flow.link(case, Some(line))?;
+    Ok(grant)
 }
 
 /// Where the frogs thank Link for `song`, the first time they hear it: they
@@ -188,5 +191,38 @@ mod tests {
             assert_eq!(held.iter().filter(|at| names(at)).count(), 1, "{song:?}");
             assert_eq!(grants(&after, item.get()), 1, "{song:?}");
         }
+    }
+
+    /// A song and a heart piece of the frogs, both dealt ammo, each give it
+    /// by what Link owns: the song's added grant is its own, so the heart's
+    /// chain still finds the heart's (seed 7 of the scrub drops test).
+    #[test]
+    fn a_song_and_a_heart_dealt_one_ammo_each_give_it_by_level() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let item = actor::OBJ_MAGIC_JAR_SMALL.get();
+        let ours = GIFTS
+            .iter()
+            .filter(|g| g.flow == flow::MINI_GAME_FROG_TENORS);
+        let heart = ours.clone().find(|g| g.item == HEART).unwrap();
+        let song = ours
+            .clone()
+            .find(|g| matches!(g.how, How::Frogs { .. }))
+            .unwrap();
+        let drops = [heart, song]
+            .map(|g| (g.hash(), Drop::from(item.to_string())))
+            .into();
+        let mut rewrites = Rewrites::default();
+        give_all(
+            &romfs,
+            &Flows::shared(&romfs).unwrap(),
+            &mut rewrites,
+            &drops,
+            crate::progressive::Lines::default(),
+            Rules::usual(&BTreeSet::from([FROGS_ALL.to_string()])),
+            crate::prices::Asking::vanilla(),
+        )
+        .unwrap();
     }
 }

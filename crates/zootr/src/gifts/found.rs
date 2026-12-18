@@ -91,7 +91,8 @@ impl Marks {
         took: &[u16],
         on: &BTreeSet<String>,
     ) -> Result<()> {
-        let Some(flag) = gift.added().filter(|_| gift.dealt(on)) else {
+        // A reward's own grant sets its Bool (`rewards::once`).
+        let Some(flag) = (gift.added()).filter(|_| gift.dealt(on) && !gift.is_reward()) else {
             return Ok(());
         };
         let set_bool = match &self.0 {

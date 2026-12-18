@@ -58,32 +58,35 @@ pub(super) fn hat_back(flow: &Flowchart) -> Result<u16> {
     }
 }
 
-/// Before event `at` finds, `item` once, as [`once`] gives it.
+/// Before event `at` finds, `item` once, as [`once`] gives it. Returns the
+/// grant.
 pub(super) fn reward(
     flow: &mut Flowchart,
     flows: &Flows,
     at: Find,
     item: &str,
     given: &str,
-) -> Result<()> {
+) -> Result<u16> {
     let at = at(flow)?;
     let callers = flow.links_to(at);
-    let first = once(flow, flows, at, item, given)?;
-    relink(flow, at, callers, first)
+    let (first, grant) = once(flow, flows, at, item, given)?;
+    relink(flow, at, callers, first)?;
+    Ok(grant)
 }
 
 /// New events that go on to `then`: unless Bool `given` is set, set it and
-/// grant `item` with its window. The first of them, which nothing runs yet.
+/// grant `item` with its window. The first of them, which nothing runs yet,
+/// and the grant.
 pub(super) fn once(
     flow: &mut Flowchart,
     flows: &Flows,
     then: u16,
     item: &str,
     given: &str,
-) -> Result<u16> {
+) -> Result<(u16, u16)> {
     let bools = flows::Bools::load(flow)?;
     let grant = models(flows)?.push(flow, string(item), Some(then))?;
-    bools.once(flow, string(given), then, grant)
+    Ok((bools.once(flow, string(given), then, grant)?, grant))
 }
 
 #[cfg(test)]
