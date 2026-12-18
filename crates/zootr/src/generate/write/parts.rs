@@ -180,7 +180,10 @@ impl<'a> Parts<'a> {
         if new_game.on.contains(TRADE_CHAIN) {
             trade_chain::by_pouch(root)?;
         }
-        let defaults = presets::apply(gd, root, edits)?;
+        // Each Great Fairy's lines show her price by an Int's default.
+        let fairies = new_game.asking(new_game.prices.fairies);
+        let edits = [crate::fountain::prices::defaults(&fairies), edits.to_vec()].concat();
+        let defaults = presets::apply(gd, root, &edits)?;
         let mut bools = self.bools(slots, shelves);
         bools.extend(crate::time_savers::flags(new_game)?);
         gamedata::add_bools(root, &bools)?;

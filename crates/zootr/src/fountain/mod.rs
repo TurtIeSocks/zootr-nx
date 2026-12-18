@@ -5,7 +5,10 @@
 //! scene goes: the fairy rising and leaving, the camera, effects, waits,
 //! Navi, and every line but the offering's prompt and the replies to a
 //! decline. The choice, the payment, the gift, the flags and the heal stay,
-//! in order. The fairy never shows.
+//! in order. The fairy never shows. What she asks is [`prices`]'s,
+//! whether the area is skipped or not.
+
+pub(crate) mod prices;
 
 use std::collections::BTreeSet;
 

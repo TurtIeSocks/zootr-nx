@@ -22,7 +22,7 @@ def drawn(seller: str, **parts) -> list[int]:
 
 class TestDraw(unittest.TestCase):
     def test_each_mode_asks_in_its_range(self) -> None:
-        for seller in ("shop", "scrub", "merchant"):
+        for seller in ("shop", "scrub", "merchant", "great-fairy"):
             with self.subTest(seller=seller):
                 self.assertEqual(set(drawn(seller, prices="vanilla")), {35})
                 self.assertEqual(set(drawn(seller, prices="fixed", price_fixed=40)), {40})

@@ -1,5 +1,6 @@
-//! What a shop slot, a Business Scrub or a merchant asks for its check:
-//! each seller's price block in Shops & Merchants. A rolled price comes
+//! What a shop slot, a Business Scrub or a merchant asks for its check,
+//! and what a Great Fairy asks as her offering: each seller's price block
+//! in Shops & Merchants. A rolled price comes
 //! from the seed and the check's hash, so writing and logic agree on it.
 
 use std::collections::BTreeMap;
@@ -63,20 +64,22 @@ const PICKS: [&str; 6] = [
 ];
 
 /// Who sells: each has its own block of settings, ids starting with its
-/// prefix.
+/// prefix. A Great Fairy asks her offering whether her gift is a check or
+/// her own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Seller {
     Shop,
     Scrub,
     Merchant,
+    Fairy,
 }
 
 impl Seller {
-    pub const ALL: [Seller; 3] = [Self::Shop, Self::Scrub, Self::Merchant];
+    pub const ALL: [Seller; 4] = [Self::Shop, Self::Scrub, Self::Merchant, Self::Fairy];
 
     /// Its settings' prefix, which the AP world names it by too.
     pub fn prefix(self) -> &'static str {
-        ["shop", "scrub", "merchant"][self as usize]
+        ["shop", "scrub", "merchant", "great-fairy"][self as usize]
     }
 
     /// The id of this seller's setting `part`: `scrub-price-fixed`.
@@ -273,6 +276,7 @@ pub struct Pricing {
     pub shops: Prices,
     pub scrubs: Prices,
     pub merchants: Prices,
+    pub fairies: Prices,
 }
 
 impl Pricing {
@@ -282,6 +286,7 @@ impl Pricing {
             Seller::Shop => self.shops,
             Seller::Scrub => self.scrubs,
             Seller::Merchant => self.merchants,
+            Seller::Fairy => self.fairies,
         }
     }
 
@@ -291,6 +296,7 @@ impl Pricing {
             shops: read(Seller::Shop),
             scrubs: read(Seller::Scrub),
             merchants: read(Seller::Merchant),
+            fairies: read(Seller::Fairy),
         }
     }
 }
@@ -377,6 +383,8 @@ mod tests {
             Seller::Merchant.id(Part::Affordable),
             "merchant-prices-affordable"
         );
+        assert_eq!(Seller::Fairy.id(Part::Mode), "great-fairy-prices");
+        assert_eq!(Seller::Fairy.id(Part::Fixed), "great-fairy-price-fixed");
     }
 
     #[test]
@@ -386,6 +394,9 @@ mod tests {
         assert_eq!(p.scrubs.mode, Mode::Fixed);
         assert_eq!(p.scrubs.of(7, 42, 100), 40);
         assert_eq!(p.merchants.of(7, 42, 10), 10);
+        // A Great Fairy asks her own offering.
+        assert_eq!(p.fairies.mode, Mode::Vanilla);
+        assert_eq!(p.fairies.of(7, 42, 300), 300);
     }
 
     #[test]

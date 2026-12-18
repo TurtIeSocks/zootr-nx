@@ -404,6 +404,128 @@
     "label": "Affordable"
   },
   {
+    "default": "vanilla",
+    "description": "What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees",
+    "id": "great-fairy-prices",
+    "kind": "choice",
+    "label": "Great Fairy Prices",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "cheap-balanced",
+        "label": "Cheap Balanced",
+        "name": "cheap_balanced"
+      },
+      {
+        "forces": [],
+        "id": "balanced",
+        "label": "Balanced",
+        "name": "balanced"
+      },
+      {
+        "forces": [],
+        "id": "fixed",
+        "label": "Fixed",
+        "name": "fixed"
+      },
+      {
+        "forces": [],
+        "id": "range",
+        "label": "Range",
+        "name": "range"
+      },
+      {
+        "forces": [],
+        "id": "by-wallet",
+        "label": "Set By Wallet",
+        "name": "by_wallet"
+      }
+    ]
+  },
+  {
+    "default": 40,
+    "description": "What every check asks",
+    "id": "great-fairy-price-fixed",
+    "kind": "number",
+    "label": "Fixed Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 0,
+    "description": "The cheapest a check can ask",
+    "id": "great-fairy-price-low",
+    "kind": "number",
+    "label": "Lowest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 100,
+    "description": "The dearest a check can ask. Either end can be the higher",
+    "id": "great-fairy-price-high",
+    "kind": "number",
+    "label": "Highest Price",
+    "max": 1000,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": 25,
+    "description": "How often Set By Wallet makes a check free",
+    "id": "great-fairy-price-weight-free",
+    "kind": "number",
+    "label": "Free Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    "id": "great-fairy-price-weight-kokiri",
+    "kind": "number",
+    "label": "Kokiri Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    "id": "great-fairy-price-weight-adult",
+    "kind": "number",
+    "label": "Adult's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 25,
+    "description": "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    "id": "great-fairy-price-weight-giant",
+    "kind": "number",
+    "label": "Giant's Wallet Weight",
+    "max": 100,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": false,
+    "description": "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+    "id": "great-fairy-prices-affordable",
+    "kind": "toggle",
+    "label": "Affordable"
+  },
+  {
     "default": false,
     "description": "The pedestal holds an item from the pool, and the Master Sword can turn up anywhere. Pulling or returning the sword still travels through time without it. Adult Link without it has no sword",
     "id": "master-sword-shuffle",

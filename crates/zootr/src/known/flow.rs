@@ -240,6 +240,7 @@ pub const NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL: &Name = &n!(0x3a14b6bf05a885d6);
 pub const NPC_KAEPORA_LAKE_HYLIA: &Name = &n!(0x9ac553a5b3a4a769);
 pub const OBJ_SMALL_KEY: &Name = &n!(0x24413f1128c89db5);
 pub const OPENING_EVENT: &Name = &n!(0xf87607ce40ecc835);
+pub const PAY: &Name = &n!(0x8dd38519f42fc289);
 pub const PAYMENT_MESSAGE_ID: &Name = &n!(0x9ae00d4939c05824);
 pub const PRESENT_DEKU_SHELD: &Name = &n!(0x6f93d924f5298ef0);
 pub const READY_NPC_HYLIA_049_CAGE_TALK: &Name = &n!(0xd395dc6cf3914b1c);

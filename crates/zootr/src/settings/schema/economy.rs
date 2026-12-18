@@ -1,4 +1,5 @@
-//! The economy panel: shops, scrubs and merchants, and their prices.
+//! The economy panel: shops, scrubs, merchants and Great Fairies, and their
+//! prices.
 
 use super::*;
 use crate::prices::{MOST, Mode, Part, Seller};
@@ -102,11 +103,13 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
         ),
     ];
     // Each seller's prices after its last row: Shop Slots, Business Scrubs
-    // and Plant Beans.
+    // and Plant Beans. The Great Fairies have no row of their own: theirs
+    // follow the merchants'.
     for (after, seller) in [
         (SHOP_SLOTS, Seller::Shop),
         (SCRUBS, Seller::Scrub),
         (PLANT_BEANS, Seller::Merchant),
+        (Seller::Merchant.id(Part::Affordable), Seller::Fairy),
     ] {
         let at = all
             .iter()
@@ -119,7 +122,8 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
 
 /// What each seller's checks ask while it sells them, and the mode each
 /// starts at: shops their roll from before the blocks, scrubs 40 each,
-/// merchants their own.
+/// merchants and Great Fairies their own. A Great Fairy asks hers whether
+/// her gift is a check or not, so her block needs no setting on.
 fn price_block(seller: Seller) -> Vec<SettingDef> {
     let (label, description, default, sells): (_, _, _, &[Requires]) = match seller {
         Seller::Shop => (
@@ -142,6 +146,12 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
                 Requires::on(MERCHANTS),
                 Requires::not(BEANS, BEANS_VANILLA_PICK),
             ],
+        ),
+        Seller::Fairy => (
+            "Great Fairy Prices",
+            "What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees",
+            Mode::Vanilla,
+            &[],
         ),
     };
     let id = |part| seller.id(part);

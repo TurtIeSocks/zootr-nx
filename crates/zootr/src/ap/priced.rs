@@ -1,5 +1,6 @@
-//! Each priced check's sale: a shop slot, a scrub or a merchant. Each
-//! player's world rolls a price for it, as the app rolls one from the seed.
+//! Each priced check's sale: a shop slot, a scrub, a merchant or a Great
+//! Fairy's offering. Each player's world rolls a price for it, as the app
+//! rolls one from the seed.
 
 use std::collections::BTreeMap;
 
@@ -10,18 +11,23 @@ use crate::checks::ItemCheck;
 use crate::logic::added::sale;
 use crate::prices::{Part, Seller, TIERS};
 use crate::settings::NewGame;
-use crate::shops::Slot;
+use crate::shops::{self, Slot};
 
 /// Each check of `checks` someone sells: its hash, seller and what its
-/// replaced sale asked.
+/// replaced sale asked. Every Great Fairy is there, her gift dealt or not:
+/// she asks her offering either way.
 fn sales<'a>(
     slots: &'a [Slot],
     checks: &'a [ItemCheck],
 ) -> impl Iterator<Item = (u64, Seller, i32)> + 'a {
-    checks.iter().filter_map(|check| {
+    let dealt = checks.iter().filter_map(|check| {
         let slot = slots.iter().find(|s| s.hash() == check.hash);
         sale(check, slot).map(|(seller, vanilla)| (check.hash, seller, vanilla))
-    })
+    });
+    let fairies = (shops::offerings())
+        .filter(|(hash, _)| !checks.iter().any(|c| c.hash == *hash))
+        .map(|(hash, vanilla)| (hash, Seller::Fairy, vanilla));
+    dealt.chain(fairies)
 }
 
 /// world.json's `priced`: each wallet tier ([`TIERS`]), each check any of

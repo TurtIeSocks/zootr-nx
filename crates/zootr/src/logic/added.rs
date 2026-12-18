@@ -11,7 +11,7 @@ use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::prices::{self, Seller};
-use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need};
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule};
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 /// One thing the solver adds to a check.
@@ -80,8 +80,8 @@ pub(super) fn keeper(book: &Book, ctx: &Ctx, slot: Option<&shops::Slot>) -> Resu
     )))
 }
 
-/// The wallet for what Link pays there: a Great Fairy's offering, or what
-/// a shop slot, a scrub or a merchant asks on this seed.
+/// The wallet for what Link pays there: what a shop slot, a scrub, a
+/// merchant or a Great Fairy asks on this seed.
 pub(super) fn cost(
     ctx: &Ctx,
     check: &ItemCheck,
@@ -92,26 +92,10 @@ pub(super) fn cost(
         "shop check {} has no slot",
         check.hash
     );
-    let need = match sale(check, slot) {
-        // Each player's world rolls the price: a word per check names its
-        // tier, and each tier asks its wallet.
-        Some(_) if ctx.carried_prices => Need::Any(
-            (prices::TIERS.iter().enumerate())
-                .map(|(tier, (_, high))| {
-                    let word = Need::Setting(price_word(check.hash, tier));
-                    Ok(Need::All(vec![word, ctx.wallet(*high)?]))
-                })
-                .collect::<Result<_>>()?,
-        ),
-        Some((seller, vanilla)) => {
-            let asking = ctx.prices_on(ctx.prices.of(seller));
-            ctx.wallet(asking.of(check.hash, vanilla))?
-        }
-        None => match shops::offering(check.hash) {
-            Some(rupees) => ctx.wallet(rupees)?,
-            None => return Ok(None),
-        },
+    let Some((seller, vanilla)) = sale(check, slot) else {
+        return Ok(None);
     };
+    let need = priced(ctx, check.hash, seller, vanilla)?;
     Ok(Some(added!(
         "a wallet for its price",
         "rules::Ctx::wallet",
@@ -120,14 +104,53 @@ pub(super) fn cost(
     )))
 }
 
+/// The wallet check `hash`'s price needs, `seller` asking it in place of
+/// `vanilla`.
+pub(super) fn priced(ctx: &Ctx, hash: u64, seller: Seller, vanilla: i32) -> Result<Need> {
+    if !ctx.carried_prices {
+        return ctx.wallet(ctx.prices_on(ctx.prices.of(seller)).of(hash, vanilla));
+    }
+    // Each player's world rolls the price: a word per check names its tier,
+    // and each tier asks its wallet.
+    let tiers = (prices::TIERS.iter().enumerate()).map(|(tier, (_, high))| {
+        let word = Need::Setting(price_word(hash, tier));
+        Ok(Need::All(vec![word, ctx.wallet(*high)?]))
+    });
+    Ok(Need::Any(tiers.collect::<Result<_>>()?))
+}
+
+/// The wallet a Great Fairy's fountain `source` asks for, when her gift
+/// isn't a check: she asks her offering all the same. `None` for any other
+/// source, and for a price Link's first wallet holds.
+pub(super) fn fairy_pay(book: &Book, ctx: &Ctx, source: &SourceRule) -> Result<Option<Need>> {
+    let Some((hash, vanilla)) = fairy_of(book, source) else {
+        return Ok(None);
+    };
+    let pay = priced(ctx, hash, Seller::Fairy, vanilla)?;
+    Ok((pay != Need::Always).then_some(pay))
+}
+
+/// The Great Fairy whose fountain `source` stands in, by its region: her
+/// check's hash and offering. A source in no region stands in none (the
+/// Requiem of Spirit beside the Colossus fountain).
+fn fairy_of(book: &Book, source: &SourceRule) -> Option<(u64, i32)> {
+    source.region.as_ref()?;
+    shops::offerings().find(|(hash, _)| {
+        book.check(*hash).is_some_and(|e| {
+            e.place.as_ref().is_some_and(|(p, _)| *p == source.place) && e.region == source.region
+        })
+    })
+}
+
 /// Who sells `check` and what its replaced sale asked: a shop slot, a
-/// scrub or a merchant. `None` for a check nobody prices.
+/// scrub, a merchant, or a Great Fairy's offering. `None` for a check
+/// nobody prices.
 pub(crate) fn sale(check: &ItemCheck, slot: Option<&shops::Slot>) -> Option<(Seller, i32)> {
     match (slot, scrubs::of(check), gifts::sale_price(check.hash)) {
         (Some(slot), ..) => Some((Seller::Shop, slot.vanilla)),
         (_, Some(scrub), _) => Some((Seller::Scrub, scrub.vanilla)),
         (.., Some(vanilla)) => Some((Seller::Merchant, vanilla)),
-        _ => None,
+        _ => shops::offering(check.hash).map(|rupees| (Seller::Fairy, rupees)),
     }
 }
 
@@ -208,4 +231,99 @@ pub(super) fn keys(
     let silver = silver::need_behind(|p| p.behind(check), ctx)
         .map(|n| added!("silver rupees", "silver::need_behind", None, n));
     Ok([small, carpenters, silver].into_iter().flatten().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::logic::World;
+    use crate::prices::{Part, Pricing};
+    use crate::settings::{self, NPC_GIFTS, NewGame, Settings};
+
+    /// A seed whose Great Fairies each ask 600 rupees, past the Adult's
+    /// Wallet, with NPC Gifts `gifts`.
+    fn dear(gifts: bool) -> NewGame {
+        let settings: Settings = [
+            (Seller::Fairy.id(Part::Mode).to_owned(), json!("fixed")),
+            (Seller::Fairy.id(Part::Fixed).to_owned(), json!(600)),
+        ]
+        .into_iter()
+        .collect();
+        NewGame {
+            prices: Pricing::read(&settings::schema(), &settings),
+            on: gifts.then(|| NPC_GIFTS.to_owned()).into_iter().collect(),
+            ..Default::default()
+        }
+    }
+
+    /// Din's Great Fairy asks her price for her gift's check with NPC Gifts
+    /// on, and for Din's Fire itself with it off.
+    #[test]
+    fn a_great_fairy_asks_her_price_whatever_her_gift_is() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let din = shops::OFFERINGS[1].hash();
+        for gifts in [true, false] {
+            let new_game = dear(gifts);
+            let ctx = Ctx::new(&new_game);
+            let giant = ctx.wallet(600).unwrap();
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+            let needs: Vec<&Need> = match gifts {
+                true => (world.locations.iter())
+                    .filter(|l| l.hash == din)
+                    .map(|l| &l.need)
+                    .collect(),
+                false => (world.sources.iter())
+                    .filter(|s| s.item == crate::known::item::DIN_FIRE.get())
+                    .map(|s| &s.need)
+                    .collect(),
+            };
+            assert!(!needs.is_empty(), "gifts {gifts}");
+            for need in needs {
+                let Need::All(parts) = need else {
+                    panic!("gifts {gifts}: {need}");
+                };
+                assert!(parts.contains(&giant), "gifts {gifts}: {need}");
+            }
+        }
+    }
+
+    /// Only a fountain's source asks a fairy's price: the Requiem of
+    /// Spirit, in the Colossus beside her fountain, asks none.
+    #[test]
+    fn only_a_fountain_asks_her_price() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = dear(false);
+        let ctx = Ctx::new(&new_game);
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
+        let requiem = (world.sources.iter())
+            .find(|s| s.item == crate::known::item::MELODY_SPIRIT_REQUIEM.get())
+            .unwrap();
+        assert!(requiem.words.is_some(), "{}", requiem.need);
+    }
+
+    /// At her own price, which the Kokiri Wallet holds, a fountain's rule
+    /// stays as its file writes it.
+    #[test]
+    fn a_fountain_at_her_own_price_keeps_its_rule() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let new_game = NewGame::default();
+        let ctx = Ctx::new(&new_game);
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let world = World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap();
+        let fire = (world.sources.iter())
+            .find(|s| s.item == crate::known::item::DIN_FIRE.get())
+            .unwrap();
+        assert!(fire.words.is_some(), "{}", fire.need);
+    }
 }

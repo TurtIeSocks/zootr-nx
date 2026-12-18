@@ -319,7 +319,8 @@ Which places and people give a check.
 
 #### Shops & Merchants
 
-What shops, scrubs and merchants sell, and what it costs.
+What shops, scrubs and merchants sell, and what they and the Great
+Fairies ask.
 
 | Setting | What it does |
 |---|---|
@@ -334,12 +335,14 @@ What shops, scrubs and merchants sell, and what it costs.
 | Shuffle Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
 | Plant Beans | Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his |
 | Merchant Prices | What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price |
+| Great Fairy Prices | What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees |
 | Shuffle the Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game |
 | Shuffle the Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game |
 | Shuffle the Kokiri Wallet | The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game |
 | Full Wallets | A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full |
 
-Shop Prices, Scrub Prices and Merchant Prices take the same picks.
+Shop Prices, Scrub Prices, Merchant Prices and Great Fairy Prices take
+the same picks.
 
 | Pick | What it asks |
 |---|---|

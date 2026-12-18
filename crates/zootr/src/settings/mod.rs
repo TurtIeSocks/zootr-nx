@@ -701,7 +701,7 @@ mod tests {
         );
         assert_eq!(rows(place::WIN_CONDITION), [BRIDGE, TRIALS]);
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
-        // then the wallet.
+        // the Great Fairies' prices, then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));
         let economy: Vec<&str> = [
             &[SHOPS, SHOP_SLOTS][..],
@@ -713,6 +713,7 @@ mod tests {
         .chain([
             &[MERCHANTS, EARLY_GRANNY, BEANS, PLANT_BEANS][..],
             &block(Seller::Merchant),
+            &block(Seller::Fairy),
         ])
         .chain([&[BEGGAR, FISHERMANS_HAT, SHUFFLE_KOKIRI_WALLET, FULL_WALLETS][..]])
         .flatten()
@@ -901,6 +902,7 @@ mod tests {
                 Requires::not(BEANS, BEANS_VANILLA_PICK)
             ]
         );
+        assert!(needs(mode(Seller::Fairy)).is_empty());
         let fixed = Seller::Shop.id(Part::Fixed);
         assert_eq!(needs(fixed), [Requires::is(mode(Seller::Shop), "fixed")]);
         let low = Seller::Scrub.id(Part::Low);
