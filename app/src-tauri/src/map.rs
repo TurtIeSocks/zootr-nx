@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
 use ounce_formats::Romfs;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -311,7 +312,7 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
 
 /// A stretch of floor of one surface in one room (derive from rooms spec,
 /// step 3).
-#[derive(Clone, Serialize, Type)]
+#[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct FloorZone {
     /// The game's room number, none on an area's map.
     room: Option<u32>,
@@ -331,34 +332,50 @@ pub(crate) struct FloorZone {
     small: bool,
 }
 
-/// Map `map`'s floor zones. Read from its navmesh on each call: the page
-/// keeps them.
+/// What `build` reads from the dump for map `map`, kept as
+/// `<what>/<map>.json` until the dump or the app changes ([`kept`]): a
+/// big area's zones take minutes to build.
+fn kept_for<T: Serialize + DeserializeOwned>(
+    what: &str,
+    map: &str,
+    build: impl FnOnce(&Romfs, &Path, &str) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
+    let plain = !map.is_empty() && map.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    anyhow::ensure!(plain, "{map} isn't a map name");
+    let config = Config::load()?;
+    let game = icon_dump(&config)?;
+    kept(&game, &format!("{what}/{map}"), || {
+        build(&romfs(&config)?, &game, map)
+    })
+}
+
+/// Map `map`'s floor zones, built once per dump ([`kept_for`]).
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
-    blocking(move || {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let zones = zootr_live::map::zones::zones(&romfs(&config)?, &game, &map)?;
-        Ok((zones.into_iter())
-            .map(|z| FloorZone {
-                room: z.room,
-                name: z.name,
-                surface: z.surface.name().to_string(),
-                area: z.area,
-                heights: z.heights,
-                floor: z.floor,
-                rings: z.rings,
-                small: z.small,
-            })
-            .collect())
-    })
-    .await
+    blocking(move || kept_for("zones", &map, floor_zones_of)).await
+}
+
+/// [`map_floor_zones`], built.
+fn floor_zones_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<FloorZone>> {
+    let zones = zootr_live::map::zones::zones(romfs, game, map)?;
+    Ok((zones.into_iter())
+        .map(|z| FloorZone {
+            room: z.room,
+            name: z.name,
+            surface: z.surface.name().to_string(),
+            area: z.area,
+            heights: z.heights,
+            floor: z.floor,
+            rings: z.rings,
+            small: z.small,
+        })
+        .collect())
 }
 
 /// One thing on a map Link interacts with, or an enemy spawn (derive from
 /// rooms spec, step 4).
-#[derive(Clone, Serialize, Type)]
+#[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapObject {
     /// enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
     /// torch, platform, breakable, tree, soil, person, item, sign, wall or other.
@@ -382,29 +399,29 @@ pub(crate) struct MapObject {
     stops: Option<String>,
 }
 
-/// Map `map`'s objects. Read on each call: the page keeps them.
+/// Map `map`'s objects, built once per dump ([`kept_for`]).
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {
-    blocking(move || {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let (objects, _) = zootr_live::map::objects::objects(&romfs(&config)?, &game, &map)?;
-        Ok((objects.into_iter())
-            .map(|o| MapObject {
-                kind: o.kind.name().to_string(),
-                name: o.name,
-                label: o.label,
-                at: o.at,
-                room: o.room,
-                surface: o.surface.map(|s| s.name().to_string()),
-                floor: o.floor,
-                stops: o.footprint.as_ref().map(|f| f.stops()),
-                ring: o.footprint.map(|f| f.ring),
-            })
-            .collect())
-    })
-    .await
+    blocking(move || kept_for("objects", &map, map_objects_of)).await
+}
+
+/// [`map_objects`], built.
+fn map_objects_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapObject>> {
+    let (objects, _) = zootr_live::map::objects::objects(romfs, game, map)?;
+    Ok((objects.into_iter())
+        .map(|o| MapObject {
+            kind: o.kind.name().to_string(),
+            name: o.name,
+            label: o.label,
+            at: o.at,
+            room: o.room,
+            surface: o.surface.map(|s| s.name().to_string()),
+            floor: o.floor,
+            stops: o.footprint.as_ref().map(|f| f.stops()),
+            ring: o.footprint.map(|f| f.ring),
+        })
+        .collect())
 }
 
 /// Every check a plando can pin, and where each stands on the map.
@@ -797,6 +814,16 @@ mod tests {
         spots.remove("FakeBridge");
         let sorted = nearest_first(child, &spots, [80.0, 0.0, 0.0]);
         assert_eq!(sorted[1], &place("FakeField_Child", "FakeBridge"));
+    }
+
+    #[test]
+    fn a_map_name_that_isnt_plain_is_refused_before_anything_builds() {
+        for map in ["", "../FakeMap", "Fake/Map", "Fake.Map"] {
+            let built = kept_for("zones", map, |_, _, _| -> anyhow::Result<u8> {
+                panic!("{map} built")
+            });
+            assert!(built.is_err(), "{map:?}");
+        }
     }
 
     #[test]
