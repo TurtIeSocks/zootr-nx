@@ -1,0 +1,545 @@
+//! Song notes: each song placed in the world shows a musical note of the
+//! heart piece's glass, tinted the song's color, where the game shows a
+//! rupee. A child song is a single note, a warp song a beamed pair
+//! ([`glyph`]), its songbook icon etched on each head ([`etch`]). The
+//! copies are built from the player's dump when a seed is written.
+//! Nothing from the game is committed.
+
+pub(crate) mod etch;
+pub(crate) mod glyph;
+
+use anyhow::{Context, Result};
+use ounce_formats::{
+    ActorPack, Byml, BymlDoc, Lod, ModBuilder, Romfs, Vertex, pack, par_map, redraw, rename,
+    replace_mesh, set_bone_translation, set_material_param, textures, textures_named,
+};
+
+use crate::colors::paint::Color;
+use crate::known::{Name, actor, field, item};
+use crate::model::model_path;
+use crate::sprites;
+use crate::standins::{self, ANIMATION, COMPONENTS, MODEL, Tables};
+use glyph::Glyph;
+
+/// The model every song's note is copied from: the heart piece, for its
+/// glass.
+pub const HOST: &Name = actor::OBJ_HEART_PIECE;
+/// The medallion a song's note stands in for: its table row, and so the
+/// size the game gives it. The note is drawn in its space, so the poses
+/// and spins it lends fit the note as they fit it.
+const LIKE: &Name = item::MEDAL_FOREST;
+/// A copy's name before its songbook icon's number: as long as the host's
+/// with it, so no offset in a copy moves, and `_Rando_` as every model a
+/// seed makes is.
+// Text: our own name, which no dump holds.
+const COPY: &str = "Obj_Rando_Sng";
+/// The host's glass, which draws the note, and the frame and red piece,
+/// which draw nothing.
+const OUTER: &Name = field::HEART_PIECE_GLASS_OUTER_MT_HEART_PIECE_GLASS;
+const INNER: &Name = field::HEART_PIECE_GLASS_INNER_MT_HEART_PIECE_GLASS_INNER;
+const EMPTIED: [&Name; 2] = [
+    field::HEART_PIECE_FRAME_MT_HEART_PIECE_FRAME,
+    field::HEART_PIECE_MT_HEART_PIECE,
+];
+/// The bone a shape's vertices sit under. The heart piece rests it 0.21
+/// up, the medallion at the origin: a copy rests it as the medallion does.
+const ROOT: &Name = field::SKL_ROOT;
+/// The glass's colors, by their names' hashes: each shell's tint and its
+/// lighter edge, and the outer glass's glow (`probe materials`).
+const TINT: u64 = ounce_formats::BASE_COLOR;
+const TINT_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
+const GLOW: u64 = 0xd005_3dae_af42_a587;
+/// The outer glass's opacity, under the host's 0.91: less of its
+/// reflections over the tinted inner glass.
+const OUTER_ALPHA: f32 = 0.8;
+/// The host's model, the one file a note is made from.
+// Text: the extract runs before a dump is open, so no name can be read.
+pub const FILES: [&str; 3] = [
+    "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
+    "Tex/Mt_Heart_Container_Nrm.bntx.zs",
+    sprites::LAYOUT,
+];
+/// The songbook icons' names, before each song's number.
+const ICON: &str = "OcarinaMelodyIcon_";
+/// Where a song's spin in the get window comes from: the Agony Stone's
+/// animation sequence, which turns its model's root bone there, and the
+/// animations the menu's copy of the medallion plays on its bones, which
+/// the heart piece's share by name.
+const SPINNER: &Name = item::AGONY_STONE;
+const SPINS: [&Name; 2] = [field::AS_REF, field::AS_INFO_REF];
+const MENU_HOST: &Name = item::MEDAL_FOREST_IMPORTANT_MENU;
+/// The model whose pose the menu's medallions play: it stands a medallion
+/// up, face to the camera, and a note alike.
+const POSER: &Name = item::MEDAL_LIGHT;
+/// The warp songs, each a beamed pair. Every other song is a single note.
+const WARPS: [&Name; 6] = [
+    item::MELODY_FOREST_MINUET,
+    item::MELODY_FIRE_BOLERO,
+    item::MELODY_WATER_SERENADE,
+    item::MELODY_SPIRIT_REQUIEM,
+    item::MELODY_SHADOW_NOCTURNE,
+    item::MELODY_LIGHT_PRELUDE,
+];
+/// Each song's color: a warp song its medallion's.
+const COLORS: [(&Name, Color); 12] = [
+    (item::MELODY_ZELDA_LULLABY, [170, 120, 255]),
+    (item::MELODY_EPONA_SONG, [255, 150, 60]),
+    (item::MELODY_SARIA_SONG, [90, 230, 90]),
+    (item::MELODY_SUN_SONG, [255, 220, 60]),
+    (item::MELODY_TIME_SONG, [90, 200, 255]),
+    (item::MELODY_STORM_SONG, [150, 170, 210]),
+    (item::MELODY_FOREST_MINUET, [60, 220, 60]),
+    (item::MELODY_FIRE_BOLERO, [255, 70, 40]),
+    (item::MELODY_WATER_SERENADE, [60, 120, 255]),
+    (item::MELODY_SPIRIT_REQUIEM, [255, 140, 30]),
+    (item::MELODY_SHADOW_NOCTURNE, [170, 60, 230]),
+    (item::MELODY_LIGHT_PRELUDE, [255, 240, 120]),
+];
+
+/// The note `item` shows, if it's a song: named by its songbook icon.
+pub fn note(item: &str) -> Option<String> {
+    sprites::songs()
+        .find(|(_, song)| *song == item)
+        .map(|(icon, _)| format!("{COPY}{icon}"))
+}
+
+/// The glyph `song` shows.
+fn glyph(song: &str) -> Glyph {
+    match WARPS.iter().any(|w| **w == *song) {
+        true => Glyph::Beamed,
+        false => Glyph::Single,
+    }
+}
+
+/// The pose that stands a song's note up, face to the camera, as the menu
+/// host plays it. A song lends it from the menu host at write time; a
+/// stand-in copying the song names it itself.
+pub(crate) fn pose() -> String {
+    standins::own_pose(POSER)
+}
+
+/// A song's model info path and contents naming its note, or `None` for
+/// any other pack. Every pack holding the path must carry these bytes,
+/// since whichever loads first serves it to all: the song's own and any
+/// stand-in copying it.
+pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> {
+    let Some(name) = note(&pack.name) else {
+        return Ok(None);
+    };
+    let path = standins::path_of(pack, MODEL)?;
+    let mut doc = BymlDoc::parse(&standins::raw(pack, &path)?)?;
+    let info = doc.root.as_mut_map()?;
+    for key in [field::FMDB_NAME, field::MODEL_PROJECT_NAME] {
+        info.insert((&**key).into(), Byml::String(name.as_str().into()));
+    }
+    Ok(Some((path, doc.to_binary())))
+}
+
+/// Each song's note, by name, as its model's bytes: every glyph built
+/// once, then copied for each song in its color.
+pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    let host = romfs.read(&model_path(HOST))?;
+    let normals = normals_name(&host)?;
+    let shaped = glyph::GLYPHS.map(|g| shape(&host, &g.lods()).map(|m| (g, m)));
+    let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
+    sprites::songs()
+        .map(|(_, song)| {
+            let name = note(song).with_context(|| format!("{song} has no note"))?;
+            let (_, model) = (shaped.iter())
+                .find(|(g, _)| *g == glyph(song))
+                .context("every glyph is shaped")?;
+            let color = color(song).with_context(|| format!("no color for {song}"))?;
+            let model = tint(&rename(model, HOST, &name)?, color)?;
+            Ok((name.clone(), rename(&model, &normals, &own_normals(&name))?))
+        })
+        .collect()
+}
+
+/// Each song's normal map, by path: the glass's, its songbook icon etched
+/// on its glyph's heads.
+pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    let normals = normals_name(&romfs.read(&model_path(HOST))?)?;
+    let data = romfs.read(&texture_file(&normals))?;
+    let map = textures(&data)?
+        .into_iter()
+        .next()
+        .context("a normal map")?;
+    let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
+    let songs: Vec<_> = sprites::songs().collect();
+    par_map(&songs, |(number, song)| {
+        let name = note(song).with_context(|| format!("{song} has no note"))?;
+        let icon_name = format!("{ICON}{number}");
+        let icon = (icons.iter().find(|t| t.name == icon_name))
+            .with_context(|| format!("no icon {icon_name}"))?;
+        let etches = glyph(song).etches();
+        let mut etched = map.clone();
+        etch::etch(&mut etched, icon, &etches);
+        let (w, h) = (map.width, map.height);
+        let own = own_normals(&name);
+        let copy = rename(&data, &normals, &own)?;
+        let drawn = redraw(&copy, &etched.rgba, |x, y| {
+            !etch::under(w, h, x, y, &etches)
+        })?;
+        Ok((texture_file(&own), drawn))
+    })
+    .into_iter()
+    .collect()
+}
+
+/// The glass's normal map, by name: the inner glass's one texture, which
+/// the outer glass reads too.
+fn normals_name(host: &[u8]) -> Result<String> {
+    let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
+    (ounce_formats::materials(host)?.into_iter())
+        .find(|m| m.name == inner)
+        .and_then(|m| m.textures.into_iter().next())
+        .context("the inner glass has a normal map")
+}
+
+/// A note's own normal map's name: as long as the host's, the note's name
+/// standing where the host's texture names its model.
+fn own_normals(name: &str) -> String {
+    format!("Mt_{name}_Nrm")
+}
+
+/// A texture's file.
+fn texture_file(texture: &str) -> String {
+    format!("Tex/{texture}.bntx.zs")
+}
+
+/// The host with its glass drawing `lods`, its frame and red piece
+/// drawing nothing, and its root resting as the medallion's does.
+fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
+    let mut model = host.to_vec();
+    for shell in [OUTER, INNER] {
+        model = replace_mesh(&model, shell, lods)?;
+    }
+    // One degenerate triangle at the origin a level: inside the glass, so
+    // the hull the heights read is the glass's alone.
+    let empty = Lod {
+        vertices: vec![Vertex {
+            position: [0.0; 3],
+            uv: [0.0; 2],
+            normal: pack([0.0, 0.0, 1.0, 1.0]),
+            tangent: pack([1.0, 0.0, 0.0, 1.0]),
+        }],
+        indices: vec![0, 0, 0],
+    };
+    for shape in EMPTIED {
+        model = replace_mesh(&model, shape, &vec![empty.clone(); lods.len()])?;
+    }
+    set_bone_translation(&model, ROOT, [0.0; 3])
+}
+
+/// `model` with its glass in `color`: both shells' tint and edge, and the
+/// outer glow, each the color at full brightness. Each keeps the host's
+/// alpha but the outer tint's, [`OUTER_ALPHA`]. The outer glass's white
+/// tint, left as the host's, washed the color out under its reflections,
+/// and the inner tint shaded as the host's read dim.
+fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
+    let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
+    let top = linear.iter().copied().fold(f32::MIN, f32::max).max(1e-3);
+    let full = linear.map(|c| c / top);
+    let mut model = model.to_vec();
+    for (material, hash, alpha) in [
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT, None),
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, None),
+        (field::MT_HEART_PIECE_GLASS, TINT, Some(OUTER_ALPHA)),
+        (field::MT_HEART_PIECE_GLASS, TINT_LIGHT, None),
+        (field::MT_HEART_PIECE_GLASS, GLOW, None),
+    ] {
+        let was = ounce_formats::material_param(&model, material.get(), hash)?[3];
+        let value = [full[0], full[1], full[2], alpha.unwrap_or(was)];
+        model = set_material_param(&model, material.get(), hash, value)?;
+    }
+    Ok(model)
+}
+
+/// Writes each song's note and points the song at it, when `items` holds a
+/// song.
+pub fn write<'a>(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    mut items: impl Iterator<Item = &'a str>,
+) -> Result<()> {
+    if !items.any(|i| note(i).is_some()) {
+        return Ok(());
+    }
+    let host_model = model_path(HOST);
+    let (spinner, menu_host) = (
+        ActorPack::load(romfs, SPINNER)?,
+        ActorPack::load(romfs, MENU_HOST)?,
+    );
+    let lenders = SPINS
+        .map(|key| (key.get(), &spinner))
+        .into_iter()
+        .chain([(ANIMATION.get(), &menu_host)])
+        .collect::<Vec<_>>();
+    let host_normals = texture_file(&normals_name(&romfs.read(&host_model)?)?);
+    for (path, data) in normal_maps(romfs)? {
+        builder.add(&path, &data, &host_normals)?;
+    }
+    let notes = models(romfs)?;
+    for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+        builder.add(&model_path(name), model, &host_model)?;
+        let pack = ActorPack::load(romfs, song)?;
+        rewrite_pack(builder, &pack, &lenders, &spinner)?;
+        tables.show(song, LIKE, name)?;
+        tables.take(song, MENU_HOST, &[field::ANIMATION_RESOURCES])?;
+        tables.add_heaps(song, SPINNER)?;
+    }
+    Ok(())
+}
+
+/// A song's pack showing its note, and taking each component of `lenders`
+/// from the pack lending it, the file it names too. Its actor file is
+/// sized like `spinner`'s.
+fn rewrite_pack(
+    builder: &mut ModBuilder,
+    pack: &ActorPack,
+    lenders: &[(&str, &ActorPack)],
+    spinner: &ActorPack,
+) -> Result<()> {
+    let mut writer = pack.writer();
+    let info = model_info(pack)?;
+    let (info_path, info) = info.with_context(|| format!("{} isn't a song", pack.name))?;
+    let old_info = standins::raw(pack, &info_path)?.len();
+    builder.resize(&info_path, old_info, info.len())?;
+    writer.add_file(info_path, info);
+    let actor_path = standins::actor_path(&pack.name);
+    let actor_raw = standins::raw(pack, &actor_path)?;
+    let mut actor = BymlDoc::parse(&actor_raw)?;
+    let mut refs = standins::components(actor.root.as_map()?)?;
+    for (key, lender) in lenders {
+        standins::lend(&mut writer, &mut refs, key, lender)?;
+    }
+    actor
+        .root
+        .as_mut_map()?
+        .insert(COMPONENTS.into(), Byml::Map(refs));
+    let new_actor = actor.to_binary();
+    let old_actor = actor_raw.len();
+    let like = standins::actor_path(&spinner.name);
+    let like_size = standins::raw(spinner, &like)?.len();
+    builder.resize_like(&actor_path, old_actor, new_actor.len(), &like, like_size)?;
+    writer.add_file(actor_path, new_actor);
+    builder.write(&ounce_formats::pack_file(&pack.name), &writer.to_binary())
+}
+
+pub(crate) fn color(song: &str) -> Option<Color> {
+    COLORS.iter().find(|(s, _)| *s == song).map(|(_, c)| *c)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::{dev_dump, packs_holding};
+    use crate::known::{field, item};
+    use ounce_formats::{lods, material_param, shapes_of, skeleton};
+
+    #[test]
+    fn the_menu_host_plays_the_pose_a_songs_stand_in_names() {
+        let Some(romfs) = dev_dump() else { return };
+        let menu_host = ActorPack::load(&romfs, MENU_HOST).unwrap();
+        let played = crate::heights::archives(&menu_host).unwrap();
+        assert!(played.contains(&pose()), "{played:?}");
+    }
+
+    #[test]
+    fn the_host_file_is_where_its_name_puts_it() {
+        needs_names!();
+        assert_eq!(FILES[0], model_path(HOST));
+        assert_eq!(FILES[2], sprites::LAYOUT);
+    }
+
+    /// The glass's normal map is the file extracted for it, and a note's
+    /// own is named as long, so renaming it moves no offset.
+    #[test]
+    fn a_notes_normal_map_is_named_as_long_as_the_glass_one() {
+        let Some(romfs) = dev_dump() else { return };
+        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        assert_eq!(FILES[1], texture_file(&normals));
+        for (_, song) in sprites::songs() {
+            assert_eq!(own_normals(&note(song).unwrap()).len(), normals.len());
+        }
+    }
+
+    /// The glass's normal map is ASTC in 5 by 5 blocks.
+    const ASTC_BLOCK: usize = 5;
+
+    /// Each song's map changes in the blocks its etches touch, and only
+    /// there.
+    #[test]
+    fn each_songs_normal_map_is_etched_on_its_heads_alone() {
+        let Some(romfs) = dev_dump() else { return };
+        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        let glass = textures(&romfs.read(&texture_file(&normals)).unwrap()).unwrap();
+        let maps = normal_maps(&romfs).unwrap();
+        assert_eq!(maps.len(), 12);
+        for ((path, data), (_, song)) in maps.iter().zip(sprites::songs()) {
+            let name = note(song).unwrap();
+            assert_eq!(*path, texture_file(&own_normals(&name)));
+            let etched = &textures(data).unwrap()[0];
+            let (w, h) = (etched.width, etched.height);
+            let etches = glyph(song).etches();
+            let mut changed = 0;
+            for y in 0..h {
+                for x in 0..w {
+                    let at = 4 * (y * w + x);
+                    if etched.rgba[at..at + 4] != glass[0].rgba[at..at + 4] {
+                        let block = |k: usize| {
+                            (k / ASTC_BLOCK * ASTC_BLOCK)..(k / ASTC_BLOCK + 1) * ASTC_BLOCK
+                        };
+                        let touched = (block(y).flat_map(|by| block(x).map(move |bx| (bx, by))))
+                            .any(|(bx, by)| etch::under(w, h, bx, by, &etches));
+                        assert!(touched, "{song} at {x},{y}");
+                        changed += 1;
+                    }
+                }
+            }
+            assert!(changed > 500, "{song}: {changed} texels etched");
+        }
+    }
+
+    #[test]
+    fn every_song_has_a_note_named_as_long_as_the_host() {
+        needs_names!();
+        let songs: Vec<_> = sprites::songs().collect();
+        assert_eq!(songs.len(), 12);
+        for (_, song) in songs {
+            assert_eq!(note(song).unwrap().len(), HOST.len(), "{song}");
+        }
+        assert_eq!(note("Item_A"), None);
+    }
+
+    #[test]
+    fn six_songs_are_single_notes_and_six_beamed_pairs() {
+        needs_names!();
+        let beamed = sprites::songs().filter(|(_, s)| glyph(s) == Glyph::Beamed);
+        let mut beamed: Vec<&str> = beamed.map(|(_, s)| s).collect();
+        let mut warps: Vec<&str> = WARPS.iter().map(|w| w.get()).collect();
+        beamed.sort();
+        warps.sort();
+        assert_eq!(beamed, warps);
+        assert_eq!(glyph(item::MELODY_SARIA_SONG), Glyph::Single);
+        assert_eq!(glyph(item::MELODY_FOREST_MINUET), Glyph::Beamed);
+    }
+
+    #[test]
+    fn every_song_has_a_color() {
+        for (_, song) in sprites::songs() {
+            assert!(color(song).is_some(), "{song}");
+        }
+    }
+
+    #[test]
+    fn a_tint_is_its_songs_color_at_full_brightness() {
+        let Some(romfs) = dev_dump() else { return };
+        let host = romfs.read(&model_path(HOST)).unwrap();
+        let red = tint(&host, [255, 0, 0]).unwrap();
+        let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
+        let outer = field::MT_HEART_PIECE_GLASS.get();
+        for (material, hash) in [
+            (inner, TINT),
+            (inner, TINT_LIGHT),
+            (outer, TINT),
+            (outer, TINT_LIGHT),
+            (outer, GLOW),
+        ] {
+            let was = material_param(&host, material, hash).unwrap()[3];
+            let alpha = if (material, hash) == (outer, TINT) {
+                OUTER_ALPHA
+            } else {
+                was
+            };
+            assert_eq!(
+                material_param(&red, material, hash).unwrap(),
+                [1.0, 0.0, 0.0, alpha]
+            );
+        }
+    }
+
+    /// Each song's note: its glyph in both glass shells, nothing in the
+    /// frame or the red piece, its root resting as the medallion's, and
+    /// its glass in its color.
+    #[test]
+    fn each_note_draws_its_glyph_in_its_color() {
+        let Some(romfs) = dev_dump() else { return };
+        let medal = skeleton(&romfs.read(&model_path(LIKE)).unwrap()).unwrap();
+        let notes = models(&romfs).unwrap();
+        assert_eq!(notes.len(), 12);
+        for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+            assert_eq!(Some(name.clone()), note(song));
+            let drawn = glyph(song).lods();
+            for shell in [OUTER, INNER] {
+                let got = lods(model, shell).unwrap();
+                assert_eq!(got.len(), drawn.len(), "{song}");
+                for (g, d) in got.iter().zip(&drawn) {
+                    assert_eq!(g.indices, d.indices, "{song} {shell}");
+                }
+            }
+            for shape in EMPTIED {
+                for lod in lods(model, shape).unwrap() {
+                    assert_eq!(lod.indices, [0, 0, 0], "{song} {shape}");
+                }
+            }
+            let own = skeleton(model).unwrap();
+            let root = |s: &ounce_formats::Skeleton| s.parts[s.bone(ROOT).unwrap()].translate;
+            assert_eq!(root(&own), root(&medal), "{song}");
+            let shells = shapes_of(model).unwrap().len();
+            assert_eq!(shells, 4, "{song}");
+            let light = material_param(model, field::MT_HEART_PIECE_GLASS_INNER.get(), TINT_LIGHT);
+            let [r, g, b, _] = light.unwrap();
+            let want = color(song).unwrap();
+            // Brightest channel full, the same channel as the color's.
+            let top = |c: [f32; 3]| (0..3).max_by(|a, b| c[*a].total_cmp(&c[*b])).unwrap();
+            assert_eq!(top([r, g, b]), top(want.map(f32::from)), "{song}");
+        }
+    }
+
+    #[test]
+    fn the_lenders_have_the_spins_parts() {
+        let Some(romfs) = dev_dump() else { return };
+        let spinner = ActorPack::load(&romfs, SPINNER).unwrap();
+        let param = spinner.actor_param().unwrap().unwrap();
+        for key in SPINS.iter() {
+            assert!(standins::component(&param, key).is_some(), "{key}");
+        }
+        let menu = ActorPack::load(&romfs, MENU_HOST).unwrap();
+        let param = menu.actor_param().unwrap().unwrap();
+        let animation = standins::component(&param, ANIMATION).unwrap();
+        let (_, data) = menu.find(&animation).unwrap();
+        let text = String::from_utf8_lossy(data);
+        assert!(text.contains(&**item::COMMON_ANIMATION));
+        // The menu's copy shows the medallion's own model.
+        let model = standins::component(&param, MODEL).unwrap();
+        assert!(model.contains(&**LIKE), "{model}");
+    }
+
+    /// The borrowed poses move the medallion's bones by name: the heart
+    /// piece has the same two.
+    #[test]
+    fn the_host_has_the_medallions_bones() {
+        let Some(romfs) = dev_dump() else { return };
+        let names = |n: &Name| {
+            skeleton(&romfs.read(&model_path(n)).unwrap())
+                .unwrap()
+                .names
+        };
+        assert_eq!(names(HOST), names(LIKE));
+    }
+
+    #[test]
+    fn only_its_own_pack_holds_a_songs_model_info() {
+        let Some(romfs) = dev_dump() else { return };
+        for (_, song) in sprites::songs() {
+            let pack = ActorPack::load(&romfs, song).unwrap();
+            let (path, info) = model_info(&pack).unwrap().unwrap();
+            assert_eq!(packs_holding(&romfs, &path), [song]);
+            let doc = BymlDoc::parse(&info).unwrap();
+            let fmdb = doc.root.as_map().unwrap().get(&**field::FMDB_NAME).cloned();
+            assert_eq!(fmdb, Some(Byml::String(note(song).unwrap().into())));
+        }
+    }
+}

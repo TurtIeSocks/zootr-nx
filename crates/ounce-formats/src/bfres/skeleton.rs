@@ -268,6 +268,26 @@ pub fn move_smooth_matrix(data: &[u8], slot: usize, bone: &str) -> Result<Vec<u8
     Ok(out)
 }
 
+/// `data` with the bone named `bone` resting at `translate` under its
+/// parent. A smooth matrix's inverse bind would still hold the old rest,
+/// so only a bone without one moves.
+pub fn set_bone_translation(data: &[u8], bone: &str, translate: [f32; 3]) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let at = (find_magic(data, b"FSKL", RIGID_COUNT + 2, 8).next()).context("no skeleton")?;
+    let s = skeleton(data)?;
+    let b = s.bone(bone).with_context(|| format!("no bone {bone}"))?;
+    ensure!(
+        !s.matrices[..s.smooth].contains(&b),
+        "{bone} has a smooth matrix"
+    );
+    let place = r.ptr(at + BONES)? + BONE_SIZE * b + BONE_TRANSLATION;
+    let mut out = data.to_vec();
+    for (k, f) in translate.iter().enumerate() {
+        out[place + 4 * k..place + 4 * k + 4].copy_from_slice(&f.to_le_bytes());
+    }
+    Ok(out)
+}
+
 /// The bits of a `bones` value that hold the first index of the shape
 /// named `shape`: its `_i0` format's component width, 8 or 16 bits.
 fn index_mask(data: &[u8], shape: &str) -> Result<u32> {

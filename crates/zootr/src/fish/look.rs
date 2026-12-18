@@ -19,7 +19,8 @@ use ounce_formats::{
 
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
-use crate::medallions::{self, model_file};
+use crate::model::model_file;
+use crate::notes;
 use crate::progressive;
 use crate::settings::NewGame;
 use crate::standins::{self, MODEL, path_of, resolved};
@@ -266,7 +267,7 @@ impl Shown {
     /// medallion, a worn item's own actor, a copy the seed makes (a key, a
     /// trap passing for something), else the item's pack.
     pub fn of_item(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<Self> {
-        if let Some(medal) = medallions::medallion(item) {
+        if let Some(medal) = notes::note(item) {
             return Ok(Self {
                 project: medal.to_owned(),
                 fmdb: medal.to_owned(),
@@ -354,7 +355,7 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
     items.extend(held.map(str::to_owned));
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| level.to_string()));
-    items.retain(|i| medallions::medallion(i).is_none());
+    items.retain(|i| notes::note(i).is_none());
     items.sort();
     items.dedup();
     Ok(items)
@@ -670,7 +671,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let items = items(&romfs).unwrap();
         let missing: Vec<&str> = (crate::ap::names::named())
-            .filter(|i| medallions::medallion(i).is_none() && *i != crate::ice_traps::POOLED)
+            .filter(|i| notes::note(i).is_none() && *i != crate::ice_traps::POOLED)
             .filter(|i| !items.iter().any(|have| have == i))
             .collect();
         assert!(missing.is_empty(), "no look for {missing:?}");

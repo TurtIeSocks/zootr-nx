@@ -205,6 +205,15 @@ pub enum Probe {
     /// colors Colors can write. Linear light, as the shader reads them.
     /// A path to a file on disk (a built mod's) reads that file instead.
     Materials { model: String },
+    /// Each texture in a texture file, by a piece of its path as for
+    /// `materials` (or a built file's path): its name, size, format word
+    /// and whether a redraw can write it. With `--out`, each as a PNG
+    /// there, named for its texture.
+    Textures {
+        file: String,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Each shape of a model, by a piece of its path as for `materials`:
     /// its material and that material's textures, the bone it hangs from,
     /// its skin count (0 or 1: its vertices sit in that bone's space) and

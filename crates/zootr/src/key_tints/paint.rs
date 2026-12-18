@@ -10,7 +10,7 @@ use ounce_formats::{
 use super::rings;
 use crate::colors::paint::{self, Color};
 use crate::known::Name;
-use crate::medallions::model_path;
+use crate::model::model_path;
 
 /// One model to copy: the actor it's named like, its textures by suffix,
 /// and the prefix of a copy, which with a two-digit number is as long as
