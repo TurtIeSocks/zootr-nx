@@ -426,7 +426,7 @@ fn map_objects_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<M
 
 /// A hookshot target and the floor Link can use it from (derive from rooms
 /// spec, step 6).
-#[derive(Clone, Serialize, Type)]
+#[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapHook {
     /// Its actor's name.
     name: String,
@@ -444,7 +444,7 @@ pub(crate) struct MapHook {
 }
 
 /// The floor one weapon reaches a target from.
-#[derive(Clone, Serialize, Type)]
+#[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapReach {
     /// hookshot or longshot.
     weapon: String,
@@ -457,7 +457,7 @@ pub(crate) struct MapReach {
 }
 
 /// The floor in a weapon's reach on one dungeon floor.
-#[derive(Clone, Serialize, Type)]
+#[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapReachPart {
     /// The dungeon floor, none on an area's map.
     floor: Option<String>,
@@ -466,47 +466,47 @@ pub(crate) struct MapReachPart {
 }
 
 /// Map `map`'s hookshot targets, each with the floor in each weapon's
-/// reach. Read on each call: the page keeps them.
+/// reach, built once per dump ([`kept_for`]).
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
-    blocking(move || {
-        let config = Config::load()?;
-        let game = icon_dump(&config)?;
-        let (hooks, zones) = zootr_live::map::hooks::hooks(&romfs(&config)?, &game, &map)?;
-        let said = |z: usize| {
-            let zone = &zones[z];
-            let surface = zone.surface.name();
-            match (zone.room, &zone.name) {
-                (Some(_), Some(name)) => format!("{surface} in {name}"),
-                (Some(room), None) => format!("{surface} in room {room}"),
-                (None, _) => surface.to_string(),
-            }
-        };
-        Ok((hooks.into_iter())
-            .map(|h| MapHook {
-                name: h.name,
-                label: h.label,
-                at: h.at,
-                floor: h.floor,
-                lands: h.lands.map(said),
-                reach: (h.reach.into_iter())
-                    .map(|r| MapReach {
-                        weapon: r.weapon.to_string(),
-                        range: r.range,
-                        zones: r.zones.len() as u32,
-                        parts: (r.parts.into_iter())
-                            .map(|p| MapReachPart {
-                                floor: p.floor,
-                                rings: p.rings,
-                            })
-                            .collect(),
-                    })
-                    .collect(),
-            })
-            .collect())
-    })
-    .await
+    blocking(move || kept_for("hooks", &map, map_hooks_of)).await
+}
+
+/// [`map_hooks`], built.
+fn map_hooks_of(romfs: &Romfs, game: &Path, map: &str) -> anyhow::Result<Vec<MapHook>> {
+    let (hooks, zones) = zootr_live::map::hooks::hooks(romfs, game, map)?;
+    let said = |z: usize| {
+        let zone = &zones[z];
+        let surface = zone.surface.name();
+        match (zone.room, &zone.name) {
+            (Some(_), Some(name)) => format!("{surface} in {name}"),
+            (Some(room), None) => format!("{surface} in room {room}"),
+            (None, _) => surface.to_string(),
+        }
+    };
+    Ok((hooks.into_iter())
+        .map(|h| MapHook {
+            name: h.name,
+            label: h.label,
+            at: h.at,
+            floor: h.floor,
+            lands: h.lands.map(said),
+            reach: (h.reach.into_iter())
+                .map(|r| MapReach {
+                    weapon: r.weapon.to_string(),
+                    range: r.range,
+                    zones: r.zones.len() as u32,
+                    parts: (r.parts.into_iter())
+                        .map(|p| MapReachPart {
+                            floor: p.floor,
+                            rings: p.rings,
+                        })
+                        .collect(),
+                })
+                .collect(),
+        })
+        .collect())
 }
 
 /// Every check a plando can pin, and where each stands on the map.
