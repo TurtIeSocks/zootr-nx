@@ -127,7 +127,7 @@ const THE: &[&Name] = &[
 /// Where something is in English: area `label`, named `name`, with the
 /// preposition and article its name takes. A name that says "Inside"
 /// already, and the Great Deku Tree, are gone inside.
-fn whereabouts(label: &str, name: &str) -> String {
+pub(crate) fn whereabouts(label: &str, name: &str) -> String {
     if let Some(rest) = name.strip_prefix("Inside ") {
         return format!("inside {rest}");
     }
@@ -161,7 +161,7 @@ fn reads(
         .or_else(|| (labels.get(hint.item.as_str())).and_then(|l| word(pouch, l)))
         .unwrap_or_else(|| pretty(&hint.item));
     let place = match (&hint.place, english) {
-        (Place::Area(id), english) => {
+        (Place::Area(id) | Place::Check { area: id, .. }, english) => {
             let area = word(areas, id).unwrap_or_else(|| pretty(id));
             if english {
                 whereabouts(id, &area)

@@ -110,6 +110,15 @@ pub fn prefixes(area: &str) -> Option<&'static [&'static str]> {
     PREFIXES.iter().find(|(a, _)| *a == area).map(|(_, p)| *p)
 }
 
+/// `name` without the area it starts with ([`PREFIXES`]): `KF Fake Chest`
+/// reads `Fake Chest`.
+pub fn within(name: &str) -> &str {
+    (PREFIXES.iter().flat_map(|(_, p)| *p))
+        .filter_map(|p| name.strip_prefix(p)?.strip_prefix(' '))
+        .min_by_key(|rest| rest.len())
+        .unwrap_or(name)
+}
+
 /// What a checks file says of names: each `[[check]]`'s hash and name.
 #[derive(Deserialize)]
 struct NamesPeek {

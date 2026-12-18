@@ -3206,7 +3206,9 @@ export type StonePin = {
 export type StoneRead = {
 	/**  The hinted area, by name. */
 	area: string,
-	/**  The item there, by name. */
+	/**  The check there, when the seed's hints name it, else empty. */
+	place: string,
+	/**  The item there, by name. Empty for an area with nothing Link needs. */
 	item: string,
 	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
 	hash: string | null,

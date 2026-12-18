@@ -703,6 +703,47 @@ impl StoneHints {
     }
 }
 
+/// Which checks the gossip stones' item hints are drawn from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum HintDistribution {
+    /// Every shuffled check, whatever it holds
+    Everything,
+    /// Every check holding an item some rule asks for
+    #[default]
+    Needed,
+    /// Every check on the Way of the Hero, the earliest first
+    TheWay,
+}
+
+impl HintDistribution {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Everything => "Everything",
+            Self::Needed => "Needed",
+            Self::TheWay => "Way of the Hero",
+        }
+    }
+}
+
+/// How closely a gossip stone says where an item is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum HintClarity {
+    /// The check itself, and its area
+    Place,
+    /// Its area alone
+    #[default]
+    Area,
+}
+
+impl HintClarity {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Place => "Check",
+            Self::Area => "Area",
+        }
+    }
+}
+
 /// Which enemy stands at each enemy placement.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Enemies {

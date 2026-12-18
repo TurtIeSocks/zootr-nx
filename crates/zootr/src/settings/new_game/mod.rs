@@ -171,6 +171,10 @@ pub struct NewGame {
     pub trials: Trials,
     /// What a gossip stone tells Link, if anything.
     pub stone_hints: StoneHints,
+    /// Which checks the stones' item hints are drawn from.
+    pub hint_distribution: HintDistribution,
+    /// How closely they say where an item is.
+    pub hint_clarity: HintClarity,
     /// How many of the stones name a barren area instead of an item.
     pub barren_hints: usize,
     pub logic: Logic,
@@ -283,6 +287,7 @@ impl NewGame {
             true => chosen::<MapsCompasses>(settings, MAPS_COMPASSES),
             false => MapsCompasses::Vanilla,
         };
+        let hint_distribution = chosen::<HintDistribution>(settings, HINT_DISTRIBUTION);
         let keys = chosen::<DungeonKeys>(settings, KEYS);
         let boss_keys = chosen::<BossKeys>(settings, BOSS_KEYS);
         let gerudo_fortress = chosen::<GerudoFortress>(settings, GERUDO_FORTRESS);
@@ -433,7 +438,12 @@ impl NewGame {
             bridge,
             trials,
             stone_hints: chosen::<StoneHints>(settings, HINTS),
-            barren_hints: number_of(&schema, settings, BARREN_HINTS) as usize,
+            hint_distribution,
+            hint_clarity: chosen(settings, HINT_CLARITY),
+            barren_hints: match hint_distribution {
+                HintDistribution::TheWay => 0,
+                _ => number_of(&schema, settings, BARREN_HINTS) as usize,
+            },
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
             give: (super::unshuffled(&toggles_on(settings)).iter())
@@ -643,6 +653,8 @@ mod tests {
                 bridge: Bridge::Vanilla,
                 trials: Trials::AllSix,
                 stone_hints: StoneHints::Off,
+                hint_distribution: HintDistribution::default(),
+                hint_clarity: HintClarity::default(),
                 barren_hints: 0,
                 spawn: None,
                 course: None,

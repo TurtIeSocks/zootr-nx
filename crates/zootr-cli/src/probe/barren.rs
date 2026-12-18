@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::hints::barren;
+use crate::hints::{area, barren};
 use crate::map::pins;
 use crate::map::regions::Regions;
 use crate::names::Names;
@@ -34,7 +34,7 @@ pub(super) fn barren(
         );
         let _ = std::fs::remove_dir_all(&dir);
         let report = report?;
-        let areas = barren::areas(romfs, &report.spots)?;
+        let areas = area::of_spots(romfs, &report.spots)?;
         let tallies = barren::tallies(&report.spots, &areas);
         let candidates = tallies.values().filter(|t| t.barren()).count();
         println!(

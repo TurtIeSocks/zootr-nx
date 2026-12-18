@@ -97,6 +97,11 @@ pub(super) const HINTS: &str = "hints";
 /// Gossip Stone Hints' pick that says nothing, which greys the hints that
 /// ride on the stones.
 pub(super) const HINTS_OFF_PICK: &str = "off";
+pub(crate) const HINT_DISTRIBUTION: &str = "hint-distribution";
+/// Hint Distribution's pick where every stone names an item on the Way of
+/// the Hero, which leaves none for a barren area.
+pub(super) const THE_WAY_PICK: &str = "the-way";
+pub(crate) const HINT_CLARITY: &str = "hint-clarity";
 pub(crate) const BARREN_HINTS: &str = "barren-hints";
 pub(crate) const DAMPES_DIARY: &str = "dampes-diary";
 pub(crate) const TOKEN_10: &str = "ten-token-hint";

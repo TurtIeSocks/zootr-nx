@@ -1,7 +1,7 @@
 //! Gossip stone hints: each stone names where an item Link needs is. See
 //! `docs/superpowers/specs/2026-11-12-hints-design.md`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::ainb::{self, Graph};
@@ -11,18 +11,20 @@ use ounce_formats::{
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
-use crate::generate::{Spot, StoneHint};
+use crate::generate::StoneHint;
 use crate::known::{Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
-use crate::rng::Rng;
 use crate::settings::StoneHints;
 use crate::text;
 
+pub mod area;
 pub mod barren;
 mod dedicated;
+mod pick;
 
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, answers, dedicated, levels, named};
-pub(crate) use dedicated::{article, spoken};
+pub(crate) use dedicated::{article, spoken, whereabouts};
+pub use pick::{Pick, given};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
@@ -87,35 +89,23 @@ pub struct Hint {
 /// Where a hinted item is.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Place {
-    /// A Banc folder, named in each language.
+    /// An area, named in each language: a stone's is the pause map's
+    /// ([`area`]), a dedicated hint's a Banc folder.
     Area(String),
+    /// A check inside such an area, by its own name.
+    Check { area: String, name: String },
     /// Words written as they are: another Archipelago slot's check.
     Words(String),
 }
 
-/// Up to `STONES` hints, each a different spot holding an item in
-/// `wanted` and not already named by a [`Dedicated`] hint in `named`,
-/// picked by `seed`. Stones repeat them when there are fewer.
-pub fn choose(
-    spots: &[Spot],
-    wanted: &BTreeSet<&str>,
-    named: &BTreeSet<&str>,
-    seed: u64,
-) -> Vec<Hint> {
-    let mut found: Vec<&Spot> = spots
-        .iter()
-        .filter(|s| wanted.contains(s.item.as_str()) && !named.contains(s.item.as_str()))
-        .collect();
-    found.sort_by_key(|s| s.hash);
-    Rng::new(seed ^ u64::from_le_bytes(*b"gossip!!")).shuffle(&mut found);
-    found.truncate(STONES);
-    let hint = |s: &&Spot| Hint {
-        kind: Kind::Item,
-        place: Place::Area(s.area.clone()),
-        item: s.item.clone(),
-        hash: Some(s.hash),
-    };
-    found.iter().map(hint).collect()
+impl Place {
+    /// The area it's in, of this world's.
+    pub fn area(&self) -> Option<&str> {
+        match self {
+            Place::Area(area) | Place::Check { area, .. } => Some(area),
+            Place::Words(_) => None,
+        }
+    }
 }
 
 /// Every stone's name, sorted: the order [`language`] hands hints out in.
@@ -144,7 +134,7 @@ pub fn on_stones(
     (names.iter().zip(hints.iter().cycle()))
         .map(|(name, hint)| {
             let (id, area_name) = match &hint.place {
-                Place::Area(a) => (a.clone(), area(a)),
+                Place::Area(a) | Place::Check { area: a, .. } => (a.clone(), area(a)),
                 Place::Words(words) => (words.clone(), words.clone()),
             };
             let item_name = match hint.kind {
@@ -156,6 +146,10 @@ pub fn on_stones(
                 name: name.clone(),
                 area: id,
                 area_name,
+                place: match &hint.place {
+                    Place::Check { name, .. } => name.clone(),
+                    _ => String::new(),
+                },
                 item: hint.item.clone(),
                 item_name,
                 hash: hint.hash,
@@ -339,17 +333,23 @@ pub(crate) fn language(
     let mut msbt = Msbt::parse(file)?;
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let area = match &hint.place {
-            Place::Area(a) => word(&areas, a).unwrap_or_else(|| pretty(a)),
+            Place::Area(a) | Place::Check { area: a, .. } => {
+                word(&areas, a).unwrap_or_else(|| pretty(a))
+            }
             Place::Words(words) => words.clone(),
         };
-        let said = match (hint.kind, &hint.place) {
-            (Kind::Barren, Place::Area(label)) => barren::line(rel, label, &area),
-            (Kind::Barren, Place::Words(words)) => barren::line(rel, "", words),
-            (Kind::Item, _) => {
+        let said = match hint.kind {
+            Kind::Barren => barren::line(rel, hint.place.area().unwrap_or_default(), &area),
+            Kind::Item => {
                 let item = (labels.get(hint.item.as_str()))
                     .and_then(|l| word(&pouch, l))
                     .unwrap_or_else(|| pretty(&hint.item));
-                line(rel, &area, &item)
+                match &hint.place {
+                    Place::Check { area: label, name } => {
+                        place_line(rel, (label, &area), name, &item)
+                    }
+                    _ => line(rel, &area, &item),
+                }
             }
         };
         let parts = paged(&msbt, &said);
@@ -368,6 +368,17 @@ fn line(rel: &str, area: &str, item: &str) -> String {
     match text::is_english(rel) {
         true => format!("They say that {area}\nhides {item}."),
         false => format!("{area}:\n{item}"),
+    }
+}
+
+/// [`line`] for a check `name` inside `area` (its label and its name).
+fn place_line(rel: &str, (label, area): (&str, &str), name: &str, item: &str) -> String {
+    match text::is_english(rel) {
+        true => format!(
+            "They say that {name}\n{} hides {item}.",
+            whereabouts(label, area)
+        ),
+        false => format!("{area}, {name}:\n{item}"),
     }
 }
 
@@ -731,31 +742,6 @@ mod tests {
         assert_eq!(names.len(), STONES);
         assert!(names.is_sorted());
         assert!(names.iter().all(|n| n.starts_with(STONE)), "{names:?}");
-    }
-
-    #[test]
-    fn hints_name_wanted_items_only_and_follow_the_seed() {
-        needs_names!();
-        let spot = |hash: u64, item: &str| Spot {
-            hash,
-            area: format!("Area{hash}"),
-            item: item.into(),
-            ..Default::default()
-        };
-        let spots: Vec<Spot> = (0..60)
-            .map(|h| spot(h, if h % 2 == 0 { item::HOOKSHOT } else { "Item_A" }))
-            .collect();
-        let wanted = BTreeSet::from([item::HOOKSHOT.get()]);
-        let none: BTreeSet<&str> = BTreeSet::new();
-        let hints = choose(&spots, &wanted, &none, 7);
-        assert_eq!(hints.len(), 30);
-        assert!(hints.iter().all(|h| h.item == item::HOOKSHOT));
-        assert!(hints.iter().all(|h| h.hash.is_some_and(|h| h % 2 == 0)));
-        assert_eq!(hints, choose(&spots, &wanted, &none, 7));
-        assert_ne!(hints, choose(&spots, &wanted, &none, 8));
-        // An item a dedicated hint already named stays off the stones.
-        let named = BTreeSet::from([item::HOOKSHOT.get()]);
-        assert!(choose(&spots, &wanted, &named, 7).is_empty());
     }
 
     #[test]
