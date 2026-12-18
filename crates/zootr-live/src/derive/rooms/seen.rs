@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
-use crate::nav::limits::limits;
+use crate::nav::limits::{CLIMB_HIGH, JUMP_FAR, limits};
 use crate::rules::kinds::Kind;
 use crate::rules::rooms;
 
@@ -52,6 +52,8 @@ pub(super) struct Seen<'k> {
     /// How many level jumps crossed a fake wall: the navmesh stops short
     /// of one as of a real wall, and Link walks through it.
     pub faked: usize,
+    /// How many sightings only the adult crosses ([`grown`]).
+    pub grown: usize,
     /// The confirmed link that stands in for every derived arc here.
     pub puzzle: Option<&'k rooms::SpotLink>,
     /// The parts of its room it leaves from.
@@ -69,7 +71,7 @@ pub(super) struct Inside<'k> {
     pub on: Vec<(u64, &'k Kind)>,
     /// The ways on it that take a tool (a crawl, a pull), each with the
     /// ways that do as well in its place.
-    pub by: Vec<Vec<rooms::Via>>,
+    pub by: Vec<Vec<super::hand::Way>>,
     pub needs: Vec<String>,
     pub guess: bool,
 }
@@ -148,9 +150,31 @@ pub(super) fn word(via: rooms::Via, s: &Seen) -> &'static str {
 }
 
 /// The ability word going `via` takes. A jump over a seam takes none:
-/// see [`seam`].
-pub(super) fn tool(via: rooms::Via, seam: bool) -> Option<&'static str> {
-    via.tool().filter(|_| !(via == rooms::Via::Jump && seam))
+/// see [`seam`]. One only the adult crosses, `grown`, takes his word.
+pub(super) fn tool(via: rooms::Via, seam: bool, grown: bool) -> Option<&'static str> {
+    match via {
+        rooms::Via::Jump if seam => None,
+        rooms::Via::Jump if grown => Some(JUMP_FAR),
+        rooms::Via::Step if grown => Some(CLIMB_HIGH),
+        _ => via.tool(),
+    }
+}
+
+/// Whether only the adult crosses a sighting going `via`, `metric` high
+/// or wide and falling `fall`: a step over the child's climb, a level gap
+/// past his jump. A leap falls along the child's arc.
+pub(super) fn grown(via: rooms::Via, metric: f32, fall: f32) -> bool {
+    let l = limits();
+    match via {
+        rooms::Via::Step => metric > l.step_up(true),
+        rooms::Via::Jump => fall == 0.0 && metric > l.level_jump(true),
+        _ => false,
+    }
+}
+
+/// Whether every sighting of `s` is one only the adult crosses.
+fn all_grown(s: &Seen) -> bool {
+    s.count > 0 && s.grown == s.count
 }
 
 /// Whether a gap is the seam the navmesh leaves under an obstacle (a
@@ -203,7 +227,18 @@ pub(super) fn link(
         ),
         rooms::Via::Drop if into_water => format!("drop {} into water", span("m")),
         rooms::Via::Drop => format!("drop {}", span("m")),
+        rooms::Via::Step if all_grown(s) => format!(
+            "step up {}: over the child's climb ({:.2} m)",
+            span("m"),
+            limits().step_up(true)
+        ),
         rooms::Via::Step => format!("step up {}", span("m")),
+        rooms::Via::Jump if all_grown(s) => format!(
+            "level gap {}: past the child's running jump ({:.1} m), within the adult's ({:.1} m)",
+            span("m"),
+            limits().level_jump(true),
+            limits().level_jump(false)
+        ),
         rooms::Via::Jump if s.fall > 0.0 => format!(
             "gap {}, falling up to {:.1} m: within a running jump off the edge ({:.1} m for that fall)",
             span("m"),
@@ -213,7 +248,7 @@ pub(super) fn link(
         rooms::Via::Jump => format!(
             "level gap {}: within a running jump ({:.1} m)",
             span("m"),
-            limits().level_jump()
+            limits().level_jump(true)
         ),
         rooms::Via::Hover => format!(
             "level gap {}: past a running jump, within the Hover Boots' float ({:.1} m)",
@@ -260,7 +295,8 @@ pub(super) fn link(
         )
         .unwrap();
     }
-    needs.extend(tool(via, seam).map(str::to_owned));
+    let own = tool(via, seam, all_grown(s));
+    needs.extend(own.map(str::to_owned));
     needs.extend(s.landed.and_then(|l| l.off.tool()).map(str::to_owned));
     needs.extend(
         into_water
@@ -372,14 +408,16 @@ pub(super) fn link(
     let mut by = inside.by.clone();
     by.sort_unstable();
     by.dedup();
-    // Any way the link's own tool goes is paid already.
-    for either in by.into_iter().filter(|e| !e.contains(&via)) {
-        let tools: Vec<String> = (either.iter())
-            .map(|v| v.tool().unwrap_or_default().to_owned())
-            .collect();
+    // Any way the link's own tool goes is paid already, but for one only
+    // the adult goes when the link isn't his.
+    let paid = |w: &super::hand::Way| {
+        w.0 == via && (Some(w.1) == own || ![CLIMB_HIGH, JUMP_FAR].contains(&w.1))
+    };
+    for either in by.into_iter().filter(|e| !e.iter().any(paid)) {
+        let tools: Vec<String> = either.iter().map(|w| w.1.to_owned()).collect();
         let ways: Vec<String> = either
             .iter()
-            .map(|&v| super::hand::Crossing::by(v))
+            .map(|w| super::hand::Crossing::by(w.0))
             .collect();
         write!(
             why,
@@ -617,7 +655,10 @@ mod tests {
     fn a_way_across_the_room_takes_any_tool_that_crosses_it() {
         let mut s = Seen::default();
         s.add(0.0, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
-        s.inside.by.push(vec![rooms::Via::Hover, rooms::Via::Swim]);
+        s.inside.by.push(vec![
+            (rooms::Via::Hover, "hover-boots"),
+            (rooms::Via::Swim, "swim"),
+        ]);
         let (needs, why, _) = link(rooms::Via::Walk, (1, 2), &s, &Traced::default());
         assert_eq!(needs, "(hover-boots) or (swim)");
         assert!(why.contains("by hover or by swim across the room"), "{why}");
@@ -735,6 +776,52 @@ mod tests {
     /// A gap with a door on it, over floor the navmesh leaves out, is the
     /// seam under the door: no jump word. A bare gap is a jump, and asks
     /// for one, and so does one with a door on it over a pit.
+    /// A step past the child's climb, or a level gap past his jump, is
+    /// the adult's only when every sighting of it is: one the child also
+    /// crosses keeps the plain word.
+    #[test]
+    fn a_way_only_the_adult_crosses_takes_his_word() {
+        let l = limits();
+        let (climb, jump) = (l.step_up(true), l.level_jump(true));
+        assert!(grown(rooms::Via::Step, climb + 0.1, 0.0));
+        assert!(!grown(rooms::Via::Step, climb, 0.0));
+        assert!(grown(rooms::Via::Jump, jump + 0.1, 0.0));
+        assert!(
+            !grown(rooms::Via::Jump, jump + 0.1, 1.0),
+            "a leap is the child's arc"
+        );
+        assert!(!grown(rooms::Via::Drop, 9.0, 0.0));
+        let at = ([0.0; 3], [1.0, 0.0, 0.0]);
+        for (via, high, word) in [
+            (rooms::Via::Step, climb + 0.1, CLIMB_HIGH),
+            (rooms::Via::Jump, jump + 0.1, JUMP_FAR),
+        ] {
+            let mut s = Seen::default();
+            s.add(high, None, at, false);
+            s.grown = 1;
+            let (needs, why, _) = link(via, (1, 2), &s, &Traced::default());
+            assert_eq!(needs, word);
+            assert!(why.contains("the child's"), "{why}");
+            s.add(0.5, None, at, false);
+            let (needs, ..) = link(via, (1, 2), &s, &Traced::default());
+            assert!(!needs.contains(word), "{needs}");
+        }
+    }
+
+    /// A way across the room only the adult goes is paid by a link of his
+    /// own, not by the same way the child takes.
+    #[test]
+    fn the_adults_way_across_the_room_is_paid_only_by_his_link() {
+        let mut s = Seen::default();
+        s.add(0.5, None, ([0.0; 3], [1.0, 0.0, 0.0]), false);
+        s.inside.by.push(vec![(rooms::Via::Step, CLIMB_HIGH)]);
+        let (needs, ..) = link(rooms::Via::Step, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, CLIMB_HIGH);
+        s.grown = 1;
+        let (needs, ..) = link(rooms::Via::Step, (1, 2), &s, &Traced::default());
+        assert_eq!(needs, CLIMB_HIGH);
+    }
+
     #[test]
     fn a_floored_gap_a_door_stands_on_takes_no_jump() {
         let door: Kind = toml::from_str(

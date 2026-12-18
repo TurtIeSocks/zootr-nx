@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 
 use anyhow::{Result, bail, ensure};
 
-use crate::nav::graph::{Cross, Graph, Snap, Via as NavVia};
+use crate::nav::graph::{self, Cross, Graph, Snap, Via as NavVia};
 use crate::rules::rooms::{Flag, FloorClaim, Key, MAIN, Part, Point, Room, SpotLink, Via, Wall};
 
 use super::Segment;
@@ -465,8 +465,10 @@ impl<'b> Confirmed<'b> {
 }
 
 /// Whether the way from `a` to `b` crosses the wall from `p` to `q`,
-/// seen from above, at a height the wall stands at: from a step under
-/// its foot to `tall` over it.
+/// seen from above, at a height the wall stands at: from [`graph::RISE`]
+/// under its foot to `tall` over it. A way that climbs to that height as
+/// it crosses (a step up onto the wall's floor, as high as the adult's)
+/// crosses it too; one passing lower, under the wall, doesn't.
 fn walls_off(a: [f32; 3], b: [f32; 3], p: [f32; 3], q: [f32; 3], tall: f32) -> bool {
     let cross = |o: [f32; 3], u: [f32; 3], v: [f32; 3]| {
         (u[0] - o[0]) * (v[2] - o[2]) - (u[2] - o[2]) * (v[0] - o[0])
@@ -479,7 +481,8 @@ fn walls_off(a: [f32; 3], b: [f32; 3], p: [f32; 3], q: [f32; 3], tall: f32) -> b
     let t = d1 / (d1 - d2);
     let y = a[1] + t * (b[1] - a[1]);
     let base = p[1].min(q[1]);
-    (base - crate::nav::graph::step_up()..base + tall).contains(&y)
+    let stands = base - graph::RISE..base + tall;
+    stands.contains(&y) || stands.contains(&a[1].max(b[1]))
 }
 
 /// Cuts every walk and step in `graph` whose way `cuts` says crosses a
@@ -541,6 +544,7 @@ mod tests {
             room: vec![Some(1), Some(1), Some(2), Some(2), None],
             part: vec![0, 1, 2, 2, 3],
             walk: vec![0, 1, 2, 2, 3],
+            near: vec![],
         };
         (m, labels)
     }
@@ -584,7 +588,7 @@ mod tests {
         assert_eq!(in_part(2, cut[1]), 2, "another room's part");
 
         let (m, mut labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let rooms = [room(
             1,
             "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n",
@@ -615,7 +619,7 @@ mod tests {
     #[test]
     fn a_spot_link_replaces_the_arcs_between_its_rooms_or_parts_by_its_via() {
         let (m, labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let rooms = [room(
             1,
             &[
@@ -638,7 +642,7 @@ mod tests {
     #[test]
     fn never_removes_an_arc_and_must_find_one() {
         let (m, labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let rooms = [room(1, &link("1,0,1", "5,0,1", "never", "jump"))];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         let here = c.locate(&g, &labels).unwrap();
@@ -651,7 +655,7 @@ mod tests {
     #[test]
     fn each_spot_stands_on_floor_in_its_files_room() {
         let (m, labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let locate = |r: Room| {
             let rooms = [r];
             let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
@@ -674,7 +678,7 @@ mod tests {
     #[test]
     fn a_link_skips_a_map_without_its_room() {
         let (m, labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let rooms = [room(3, &link("1,0,1", "5,0,1", "always", "walk"))];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
         assert!(c.locate(&g, &labels).unwrap().links.is_empty());
@@ -685,7 +689,7 @@ mod tests {
     #[test]
     fn a_part_skips_a_map_without_its_room() {
         let (m, mut labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let part = "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
         let rooms = [room(3, part)];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
@@ -697,7 +701,7 @@ mod tests {
     #[test]
     fn a_floor_claim_takes_only_floor_in_no_room() {
         let (m, mut labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let claim = "[[floor]]\nat = \"9,0,1\"\nwhy = \"fake\"\n";
         let rooms = [room(2, claim)];
         let c = Confirmed::of(&rooms, "fake-temple", |_| true).unwrap();
@@ -713,7 +717,7 @@ mod tests {
     #[test]
     fn a_wall_cuts_the_walks_across_it_and_must_cut_one() {
         let (m, _) = row();
-        let mut g = Graph::build(&m, &[], graph::step_up());
+        let mut g = Graph::build(&m, &[], graph::step_up(true));
         let crosses = |g: &Graph| {
             (0..g.arcs.len())
                 .flat_map(|f| g.arcs[f].iter().map(move |a| (f, a.to)))
@@ -729,7 +733,7 @@ mod tests {
         assert!(g.arcs[0].iter().any(|a| a.to == 1), "a walk beside it goes");
         c.finish().unwrap();
         // Two files' walls on one line each cut it: neither cuts nothing.
-        let mut g = Graph::build(&m, &[], graph::step_up());
+        let mut g = Graph::build(&m, &[], graph::step_up(true));
         let twice = [room(2, wall), room(3, wall)];
         let c = Confirmed::of(&twice, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
@@ -739,7 +743,7 @@ mod tests {
         c.wall(&mut g);
         assert!(err(c.finish()).contains("cuts no walk"));
         let high = [room(2, &wall.replace("6,0,", "6,5,"))];
-        let mut g = Graph::build(&m, &[], graph::step_up());
+        let mut g = Graph::build(&m, &[], graph::step_up(true));
         let c = Confirmed::of(&high, "fake-temple", |_| true).unwrap();
         c.wall(&mut g);
         assert!(crosses(&g), "a wall well above the floor stops nothing");
@@ -749,9 +753,18 @@ mod tests {
     /// level gaps stop at it as a walk does, and a wall that stops only a
     /// jump is found.
     #[test]
+    fn a_wall_stops_a_climb_onto_its_floor_and_not_a_walk_under_it() {
+        let (p, q) = ([1.0, 3.0, -1.0], [1.0, 3.0, 1.0]);
+        let climb = walls_off([0.0, 0.5, 0.0], [2.0, 3.0, 0.0], p, q, 2.0);
+        assert!(climb, "a step 2.5 m up onto the wall's floor");
+        let under = walls_off([0.0, 0.5, 0.0], [2.0, 0.5, 0.0], p, q, 2.0);
+        assert!(!under, "a walk 2.5 m under its foot");
+    }
+
+    #[test]
     fn a_wall_parts_floor_a_jump_across_it_would_join() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 0.0)]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let part = |blocked: &(dyn Fn(&[[f32; 3]]) -> InWay + Sync)| {
             super::super::label::label(&g, &[], &HashMap::new(), usize::MAX, blocked).part
         };
@@ -768,7 +781,7 @@ mod tests {
     #[test]
     fn a_placed_flag_is_in_game_data_and_its_files_room() {
         let (m, labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let flag = "[[flag]]\nhash = 0x1a2b3c4d\nname = \"Fake Room Cleared\"\nat = \"5,0,1\"\nneeds = \"always\"\nwhy = \"fake fight\"\n";
         let rooms = [room(2, flag)];
         assert!(err(Confirmed::of(&rooms, "fake-temple", |_| false)).contains("isn't in GameData"));
@@ -792,7 +805,7 @@ mod tests {
     #[test]
     fn a_placed_flag_is_set_in_its_spots_part() {
         let (m, mut labels) = row();
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let part = "[[part]]\nkey = \"b\"\nat = \"3,0,1\"\nwhy = \"fake\"\nevidence = [\"fake\"]\n";
         let flag = |at: &str, extra: &str| {
             format!(

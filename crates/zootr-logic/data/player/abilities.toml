@@ -46,6 +46,11 @@ bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potio
 
 bow = "(adult or setting:both-ages-bow) and item:bow"
 
+# A ledge over the child's clamber and under the adult's (2.08 to 2.96 m,
+# limits.toml's `step-up`, played 2026-12-17): derive builds a map both
+# ages walk at the adult's reach and marks a step past the child's so.
+climb-high = "adult"
+
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
 courtyard = "setting:met-zelda or item:cucco"
@@ -157,6 +162,10 @@ iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 # Feather. Jumping unshuffled, he jumps from the start. Running off a
 # ledge only drops him, so a drop needs no word.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
+
+# A level gap past the child's running jump and within the adult's
+# (limits.toml's `level-jump`, played 2026-12-17), marked as `climb-high`.
+jump-far = "adult and jump"
 
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
 # gate. The game reads it as one flag: it opens the Death Mountain trail,

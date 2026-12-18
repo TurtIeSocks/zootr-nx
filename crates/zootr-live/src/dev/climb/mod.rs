@@ -354,7 +354,7 @@ mod tests {
             ..rise(0, 1.0)
         });
         let floors = ledge();
-        let graph = Graph::build(&floors, &[], step_up());
+        let graph = Graph::build(&floors, &[], step_up(true));
         assert!(graph.climb_ends(&climbs[3]).is_ok());
         assert_eq!(graph.climb_ends(&climbs[7]).err(), Some(NoClimb::Foot));
         let near = nearest(&climbs, &graph, [0.0, 0.0, 4.0], 3);
@@ -383,7 +383,7 @@ mod tests {
             &pot,
             why_not(
                 &pot,
-                (&[], &Graph::build(&ledge(), &[], step_up())),
+                (&[], &Graph::build(&ledge(), &[], step_up(true))),
                 Some(NoClimb::Top),
             ),
             vec![],
@@ -401,7 +401,7 @@ mod tests {
     fn a_climb_kind_with_no_entry_is_part_of_a_linked_climb_or_has_none() {
         use crate::nav::fixture::turned;
         let floors = ledge();
-        let graph = Graph::build(&floors, &[], step_up());
+        let graph = Graph::build(&floors, &[], step_up(true));
         let upper = turned("Obj_FakeLadder", Some(8), [1.0, 4.0, 4.0], [0.0; 3]);
         let stack = [rise(9, 1.0)];
         let part = why_not(&upper, (&stack, &graph), None).unwrap();

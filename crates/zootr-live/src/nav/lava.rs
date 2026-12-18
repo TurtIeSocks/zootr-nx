@@ -79,9 +79,9 @@ mod tests {
     fn a_route_never_crosses_lava() {
         let m = banks();
         let (a, b) = ([-8.0, 0.0, 0.0], [8.0, 0.0, 0.0]);
-        assert!(plan(&Graph::build(&m, &[], step_up()), a, b).is_ok());
+        assert!(plan(&Graph::build(&m, &[], step_up(true)), a, b).is_ok());
         let lava = [pool([0.0, -0.7, 0.0])];
-        let g = Graph::build_without_floor(&m, &[], step_up(), &lava);
+        let g = Graph::build_without_floor(&m, &[], step_up(true), &lava);
         assert!(g.no_floor[1] && !g.no_floor[0] && !g.no_floor[2]);
         assert!(plan(&g, a, b).is_err());
         assert!(g.arcs[1].is_empty(), "{:?}", g.arcs[1]);
@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn a_hookshot_pulls_across_lava() {
         let m = banks();
-        let g = Graph::build_without_floor(&m, &[], step_up(), &[pool([0.0, -0.7, 0.0])]);
+        let g = Graph::build_without_floor(&m, &[], step_up(true), &[pool([0.0, -0.7, 0.0])]);
         let pulls = g.pulls([9.0, 1.5, 0.0], 15.0, false);
         assert!(
             pulls.iter().any(|(h, _)| (h.from, h.to) == (0, 2)),

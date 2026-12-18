@@ -354,7 +354,7 @@ pub(super) mod tests {
     #[test]
     fn a_holder_is_broken_by_what_reaches_it() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let at = |y: f32, max: f32, gyaml: &str| {
             break_reach(&g, |_| true, [2.0, y, 2.0], max, &grass(), gyaml)
         };
@@ -383,7 +383,7 @@ pub(super) mod tests {
     #[test]
     fn an_enemy_out_of_melee_reach_needs_what_kills_it_from_there() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let b = |word: &str, reach: f32| crate::damage::breaks::Breaker {
             word: word.into(),
             reach,
@@ -455,7 +455,7 @@ pub(super) mod tests {
     #[test]
     fn a_switch_past_a_blade_needs_a_weapon_that_reaches() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         assert_eq!(switch_reach(&g, |_| true, [2.0, 1.5, 2.0]), None);
         let high = switch_reach(&g, |_| true, [2.0, 6.7, 2.0]).unwrap();
         assert!(!high.guess && high.needs.contains("slingshot"));
@@ -468,7 +468,7 @@ pub(super) mod tests {
     #[test]
     fn a_loose_pickup_just_under_the_face_over_it_is_walked_into() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         assert_eq!(loose_reach(&g, |_| true, [2.0, -0.05, 2.0]), None);
         assert!(loose_reach(&g, |_| true, [2.0, 3.0, 2.0]).is_some());
     }
@@ -508,7 +508,7 @@ pub(super) mod tests {
     #[test]
     fn a_low_gold_skulltula_falls_to_a_blade_too() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let low = skulltula_reach(&g, |_| true, [2.0, 1.1, 2.0], Shows::Hangs, &gold_words());
         assert!(!low.guess);
         assert_eq!(low.needs, "kill-gold-skulltula");
@@ -520,7 +520,7 @@ pub(super) mod tests {
     #[test]
     fn a_high_gold_skulltula_needs_a_fetching_weapon() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let high = skulltula_reach(&g, |_| true, [2.0, 6.0, 2.0], Shows::Hangs, &gold_words());
         assert_eq!(high.needs, "kill-gold-skulltula-far");
         assert!(!high.guess);
@@ -533,7 +533,7 @@ pub(super) mod tests {
     #[test]
     fn a_gold_skulltula_that_pops_out_falls_to_a_blade() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let tree = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::PopsOut, &gold_words());
         assert_eq!(tree.needs, "kill-gold-skulltula");
         assert!(tree.why.contains("pops out"), "{}", tree.why);
@@ -547,7 +547,7 @@ pub(super) mod tests {
     #[test]
     fn a_gold_skulltula_on_a_climb_falls_to_what_reaches_it() {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let ladder = skulltula_reach(&g, |_| true, [2.0, 7.0, 2.0], Shows::OnClimb, &gold_words());
         assert!(ladder.needs.contains("slingshot"), "{}", ladder.needs);
         assert!(!ladder.needs.contains("melee"), "{}", ladder.needs);
@@ -563,7 +563,7 @@ pub(super) mod tests {
             quad(10.0, 0.0, 14.0, 4.0, 5.0),
             quad(0.0, 0.0, 4.0, 4.0, 5.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let part_c = 1 | 2 << 16;
         let room = [Some(part_c), Some(1), None];
         let at = [2.0, 6.0, 2.0];
@@ -591,7 +591,7 @@ pub(super) mod tests {
             quad(14.0, 0.0, 16.0, 4.0, 0.0),
             quad(4.5, 0.0, 5.5, 4.0, 4.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let (a, b, c) = (1, 1 | 2 << 16, 1 | 3 << 16);
         let room = [Some(b), Some(a), Some(c), Some(2)];
         let at = [2.0, 6.2, 2.0];

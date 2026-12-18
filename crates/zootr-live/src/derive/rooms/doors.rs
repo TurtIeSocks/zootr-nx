@@ -320,11 +320,12 @@ mod tests {
         needs_names!();
         let (m, lock) = corridor();
         let doors = std::slice::from_ref(&lock);
-        let mut g = Graph::build(&m, &[], graph::step_up()).with_doors(doors);
+        let mut g = Graph::build(&m, &[], graph::step_up(true)).with_doors(doors);
         let mut labels = Labels {
             room: vec![Some(3); 5],
             part: (0..5).collect(),
             walk: vec![0; 5],
+            near: vec![],
         };
         let walls = Walls::of(&g, &labels.room, doors);
         // Two of the room's placements stand on the hall's side, one on
@@ -377,12 +378,13 @@ mod tests {
     fn doors_in_a_row_cut_each_cell() {
         needs_names!();
         let (m, locks) = two_doors();
-        let g = Graph::build(&m, &[], graph::step_up()).with_doors(&locks);
+        let g = Graph::build(&m, &[], graph::step_up(true)).with_doors(&locks);
         let n = g.centers.len();
         let mut labels = Labels {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let walls = Walls::of(&g, &labels.room, &locks);
         assert_eq!(walls.0.len(), 2);
@@ -416,12 +418,13 @@ mod tests {
             quad(42.0, 0.0, 44.0, 2.0, 0.0),
         ]);
         let doors = std::slice::from_ref(&lock);
-        let g = Graph::build(&m, &[], graph::step_up()).with_doors(doors);
+        let g = Graph::build(&m, &[], graph::step_up(true)).with_doors(doors);
         let n = g.centers.len();
         let mut labels = Labels {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let far: Vec<usize> = (0..n).filter(|&f| g.centers[f][0] > 30.0).collect();
         let walls = Walls::of(&g, &labels.room, doors);
@@ -454,12 +457,13 @@ mod tests {
         quads.extend(row(6.0));
         let m = mesh(&quads);
         let doors = std::slice::from_ref(&lock);
-        let g = Graph::build(&m, &[], graph::step_up()).with_doors(doors);
+        let g = Graph::build(&m, &[], graph::step_up(true)).with_doors(doors);
         let n = g.centers.len();
         let mut labels = Labels {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         // A hand wall across the ring's top at x = 6.
         let wall = |way: &[[f32; 3]]| {
@@ -482,7 +486,7 @@ mod tests {
         needs_names!();
         let (m, lock) = corridor();
         let doors = std::slice::from_ref(&lock);
-        let g = Graph::build(&m, &[], graph::step_up()).with_doors(doors);
+        let g = Graph::build(&m, &[], graph::step_up(true)).with_doors(doors);
         let room: Vec<Option<u32>> = (0..5)
             .map(|f| Some(if g.centers[f][0] < 6.0 { 3 } else { 4 }))
             .collect();

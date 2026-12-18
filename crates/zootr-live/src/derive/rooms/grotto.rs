@@ -196,7 +196,7 @@ mod tests {
             quad(0.0, 0.0, 4.0, 4.0, 10.0),
             quad(3.0, 0.0, 8.0, 4.0, -7.5),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mouth = placed(
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
             Some(1),
@@ -223,7 +223,7 @@ mod tests {
             quad(0.0, 0.0, 4.0, 4.0, 10.0),
             quad(3.0, 0.0, 8.0, 4.0, -7.5),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mouth = placed(
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
             Some(1),
@@ -244,7 +244,7 @@ mod tests {
             quad(3.0, 0.0, 8.0, 4.0, 37.0),
             quad(3.0, 0.0, 8.0, 4.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mouth = placed(
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
             Some(1),
@@ -268,7 +268,7 @@ mod tests {
             quad(3.0, 0.0, 8.0, 4.0, 15.0),
             quad(3.0, 0.0, 8.0, 4.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mouth = placed(
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
             Some(1),
@@ -332,7 +332,7 @@ mod tests {
             quad(0.0, 0.0, 4.0, 4.0, 10.0),
             quad(3.0, 0.0, 8.0, 4.0, -7.5),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mouth = placed(
             actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE.get(),
             Some(1),

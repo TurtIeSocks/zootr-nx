@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use super::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use super::kinds;
+use super::limits::only_child;
 use crate::around::{self, clockwise, hour};
 use crate::checks::flat;
 use crate::dev::Dev;
@@ -129,7 +130,7 @@ pub fn scene(
         ];
         let (border, height) = match b.beyond {
             Some(h) if h <= -DROP_MIN => (BorderKind::Drop, h),
-            Some(h) if (STEP_MIN..=step_up()).contains(&h) => (BorderKind::Step, h),
+            Some(h) if (STEP_MIN..=step_up(only_child(map))).contains(&h) => (BorderKind::Step, h),
             Some(h) if h.abs() < STEP_MIN => continue,
             _ => (BorderKind::Wall, 0.0),
         };
@@ -361,9 +362,10 @@ mod tests {
 
     #[test]
     fn a_step_over_the_limit_is_a_wall_and_a_level_gap_is_nothing() {
+        // Past the adult's climb: "Test" is no child's map.
         let high = mesh(&[
             quad(-2.0, -2.0, 2.0, 2.0, 0.0),
-            quad(2.3, -2.0, 5.0, 2.0, 1.5),
+            quad(2.3, -2.0, 5.0, 2.0, step_up(false) + 0.5),
         ]);
         let s = scene("Test", &high, &[], [0.0; 3], 0.0, 4.0);
         assert!(s.entries.iter().all(|e| e.what == "wall"), "{s}");

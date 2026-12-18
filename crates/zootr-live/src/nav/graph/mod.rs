@@ -24,17 +24,29 @@ use crate::warp::{self, Placement, Side};
 
 mod doorways;
 mod hops;
-pub use hops::HAND;
+pub use hops::{HAND, RISE};
 mod walls;
 
-/// The highest ledge Link gets onto from below, in m, from
+/// The highest ledge Link at his age gets onto from below, in m, from
 /// `player/limits.toml`.
-pub fn step_up() -> f32 {
-    limits().step_up()
+pub fn step_up(child: bool) -> f32 {
+    limits().step_up(child)
 }
 /// A drop is a border with mesh past it at least `DROP_MIN` below, and at
 /// most the drop limit in `player/limits.toml`.
 pub(crate) const DROP_MIN: f32 = 0.5;
+/// How far under a border its own drop looks, in m: the game's
+/// LargeLandHeight, which play found no limit (limits.toml's `drop`).
+/// A deeper drop is found as a fall ([`Graph::with_long_drops`]), which
+/// walks over a lens hole to where its drop is clear and checks the walls
+/// on the way down.
+pub(crate) const BORDER_DROP: f32 = 5.0;
+
+/// How far under a border its own drop looks: [`BORDER_DROP`], or the
+/// drop limit when that is less.
+pub(crate) fn border_drop() -> f32 {
+    BORDER_DROP.min(limits().drop())
+}
 /// A step up starts at this height.
 pub(super) const STEP_MIN: f32 = 0.5;
 /// How far past a border to look for the mesh across it.
@@ -225,7 +237,7 @@ pub struct Graph<'a> {
     /// ([`super::lava::on_lava`]): no floor, in no arc and off the cells,
     /// their edges the mesh's border.
     pub no_floor: Vec<bool>,
-    /// The highest ledge it steps up, or jumps a gap onto, in m.
+    /// The highest ledge it steps up, in m.
     step_up: f32,
     /// The faces, by the cells their corners' bounds touch.
     cells: Grid,
@@ -638,7 +650,7 @@ impl<'a> Graph<'a> {
     /// A drop from each border with mesh 0.5 m to the drop limit below past
     /// it, a step up from each with mesh 0.5 m to its step up above.
     fn border_arcs(&mut self) {
-        let (drop, step_up) = (limits().drop(), self.step_up);
+        let (drop, step_up) = (border_drop(), self.step_up);
         for b in self.borders() {
             let (face, mid, past) = (b.face, b.mid, b.at(LOOK));
             let Some(g) = self.floor(past, FLOOR.max(step_up).max(drop)) else {
@@ -724,7 +736,7 @@ mod tests {
             quad(0.5, 2.0, 2.5, 9.0, 1.0),
             quad(40.0, 40.0, 47.0, 41.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let floored = |faces: Vec<usize>, x: f32, z: f32| -> Vec<usize> {
             let on = |f: &usize| m.height_on(*f, x, z).is_some();
             faces.into_iter().filter(on).collect()
@@ -748,7 +760,7 @@ mod tests {
     #[test]
     fn faces_that_share_an_edge_link_both_ways() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(2.0, 0.0, 4.0, 2.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         assert_eq!(g.arcs[0].iter().map(|a| a.to).collect::<Vec<_>>(), [1]);
         assert_eq!(g.arcs[1].iter().map(|a| a.to).collect::<Vec<_>>(), [0]);
         assert!(links(&g, 0).is_empty());
@@ -762,7 +774,7 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.5, 0.0),
             quad(0.0, 3.5, 2.0, 7.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[door([1.0, 0.0, 2.0])], step_up());
+        let g = Graph::build(&m, &[door([1.0, 0.0, 2.0])], step_up(true));
         assert_eq!(links(&g, 0), [(1, Via::Door(Some(7)))]);
         assert_eq!(links(&g, 1), [(0, Via::Door(Some(7)))]);
     }
@@ -786,7 +798,7 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.2, 0.0),
             quad(0.0, 0.6, 2.0, 4.0, 4.0),
         ]);
-        let g = Graph::build(&m, &[], step_up()).with_climbs(&[ladder()], None);
+        let g = Graph::build(&m, &[], step_up(true)).with_climbs(&[ladder()], None);
         assert_eq!(links(&g, 0), [(1, Via::Climb(Some(9)))]);
         // Down, the 4 m ledge is also within the drop limit.
         let down = links(&g, 1);
@@ -808,7 +820,7 @@ mod tests {
             quad(0.0, -0.5, 2.0, 0.2, 0.0),
         ]);
         let climb = |floors| {
-            Graph::build(&m, &[], step_up()).with_climbs(std::slice::from_ref(&vine), floors)
+            Graph::build(&m, &[], step_up(true)).with_climbs(std::slice::from_ref(&vine), floors)
         };
         let g = climb(Some(2));
         assert!(links(&g, 2).contains(&(1, Via::Climb(Some(9)))));
@@ -824,7 +836,7 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.2, 0.0),
             quad(0.0, 0.6, 2.0, 4.0, 9.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         assert_eq!(g.climb_ends(&ladder()), Err(NoClimb::Top));
         assert!(links(&g.with_climbs(&[ladder()], None), 0).is_empty());
     }
@@ -839,7 +851,7 @@ mod tests {
             quad(0.0, 3.5, 2.0, 7.0, 0.0),
         ]);
         let gate = placed(actor::OBJ_POT_A_01, Some(7), [1.0, 0.0, 2.0]);
-        let bare = Graph::build(&m, std::slice::from_ref(&gate), step_up());
+        let bare = Graph::build(&m, std::slice::from_ref(&gate), step_up(true));
         assert!(links(&bare, 0).is_empty());
         let g = bare.with_doors(&[gate]);
         assert_eq!(links(&g, 0), [(1, Via::Door(Some(7)))]);
@@ -858,8 +870,8 @@ mod tests {
             [2.2, 0.0, 1.0],
             [0.0; 3],
         );
-        let bare = Graph::build(&m, &[], step_up());
-        let mut plain = Graph::build(&m, &[], step_up());
+        let bare = Graph::build(&m, &[], step_up(true));
+        let mut plain = Graph::build(&m, &[], step_up(true));
         plain.door_arcs([&lock].into_iter(), false);
         assert_eq!(links(&plain, 0), links(&bare, 0), "no arc by its facing");
         let g = bare.with_doors(std::slice::from_ref(&lock));
@@ -873,7 +885,7 @@ mod tests {
             quad(0.0, -3.0, 2.0, 0.5, 0.0),
             quad(0.0, 5.5, 2.0, 9.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[door([1.0, 0.0, 2.0])], step_up());
+        let g = Graph::build(&m, &[door([1.0, 0.0, 2.0])], step_up(true));
         assert!(links(&g, 0).is_empty() && links(&g, 1).is_empty());
     }
 
@@ -890,36 +902,60 @@ mod tests {
 
     #[test]
     fn a_drop_goes_down_one_way() {
-        let [up, down] = ledge_links(-2.0, step_up());
+        let [up, down] = ledge_links(-(step_up(true) + 0.5), step_up(true));
         assert_eq!(up.first(), Some(&(1, Via::Drop)));
         assert!(down.is_empty(), "{down:?}");
     }
 
     #[test]
     fn a_step_goes_up_only_up_to_the_limit() {
-        let [low, high] = ledge_links(0.8, step_up());
+        let [low, high] = ledge_links(0.8, step_up(true));
         assert_eq!(low.first(), Some(&(1, Via::Step)));
         // The same ledge from above is a drop, so each way has its own kind.
         assert_eq!(high, [(0, Via::Drop)]);
         // Above the limit it is no link, and a drop of 0.3 is just a slope.
-        assert!(ledge_links(1.5, step_up())[0].is_empty());
-        assert_eq!(ledge_links(1.5, 2.0)[0].first(), Some(&(1, Via::Step)));
-        assert!(
-            ledge_links(0.3, step_up())[0].is_empty() && ledge_links(-0.3, step_up())[1].is_empty()
-        );
-        // Down to the measured drop limit it is a drop, past it a fall.
-        let drop = limits().drop();
+        let high = step_up(true) + 0.3;
+        assert!(ledge_links(high, step_up(true))[0].is_empty());
         assert_eq!(
-            ledge_links(-(drop - 0.5), step_up())[0].first(),
+            ledge_links(high, step_up(false))[0].first(),
+            Some(&(1, Via::Step))
+        );
+        assert!(
+            ledge_links(0.3, step_up(true))[0].is_empty()
+                && ledge_links(-0.3, step_up(true))[1].is_empty()
+        );
+        // A border's own drop looks down `BORDER_DROP`: a deeper one is
+        // the long drops' to find.
+        assert_eq!(
+            ledge_links(-(BORDER_DROP - 0.5), step_up(true))[0].first(),
             Some(&(1, Via::Drop))
         );
-        assert!(ledge_links(-(drop + 0.5), step_up())[0].is_empty());
+        assert!(ledge_links(-(BORDER_DROP + 0.5), step_up(true))[0].is_empty());
+    }
+
+    /// Past a border's own reach, a drop down to the measured limit is
+    /// found as a fall is, and past the limit it stays a fall.
+    #[test]
+    fn a_long_drop_goes_down_to_the_limit_and_past_it_falls() {
+        let drop = limits().drop();
+        let ledge = |rise: f32| {
+            let m = mesh(&[
+                quad(0.0, 0.0, 2.0, 2.0, 0.0),
+                quad(2.3, -1.0, 5.0, 3.0, rise),
+            ]);
+            let g = Graph::build(&m, &[], step_up(true)).with_long_drops(&[]);
+            (links(&g, 0), g.falls().len())
+        };
+        let (links, falls) = ledge(-(drop - 0.5));
+        assert_eq!((links.first(), falls), (Some(&(1, Via::Drop)), 0));
+        let (links, falls) = ledge(-(drop + 0.5));
+        assert!(links.is_empty() && falls > 0, "{links:?}");
     }
 
     #[test]
     fn a_spot_off_the_mesh_snaps_to_the_nearest_face_within_reach() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 5.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let on = g.locate([1.0, 5.2, 1.0]).unwrap();
         assert_eq!((on.face, on.at), (0, [1.0, 5.0, 1.0]));
         let off = g.locate([3.0, 5.0, 1.0]).unwrap();
@@ -930,7 +966,7 @@ mod tests {
     #[test]
     fn the_nearest_floor_is_straight_under_or_else_the_nearest_edge_of_a_kept_face() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(4.0, 0.0, 6.0, 2.0, 3.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let first = |f: usize| f == 0;
         assert_eq!(
             g.nearest_floor([1.0, 8.0, 1.0], 20.0, first).unwrap().at,

@@ -41,14 +41,19 @@ pub(super) struct Crossing<'k> {
     pub blind: bool,
     /// A jump over collision floor level with it: see [`super::seen::seam`].
     pub floored: bool,
+    /// Only the adult crosses it: see [`super::seen::grown`].
+    pub grown: bool,
 }
+
+/// A way across: how Link goes and the ability word that takes.
+pub(super) type Way = (rooms::Via, &'static str);
 
 impl Crossing<'_> {
     /// The ability word its way takes, when no confirmed link says what
     /// it needs instead.
     pub fn tool(&self) -> Option<&'static str> {
         let seam = super::seen::seam(!self.on.is_empty(), self.floored);
-        let tool = super::seen::tool(self.via, seam);
+        let tool = super::seen::tool(self.via, seam, self.grown);
         self.puzzle.is_none().then_some(tool).flatten()
     }
 
@@ -103,17 +108,18 @@ pub(super) fn cost(way: &[&Crossing]) -> usize {
 /// obstacles. A pool swum or hovered over takes either tool.
 pub(super) fn ways_across<'a, 'k>(
     crossings: &'a [Crossing<'k>],
-) -> impl Fn(&Crossing) -> Vec<rooms::Via> + 'a {
+) -> impl Fn(&Crossing) -> Vec<Way> + 'a {
     let mut between: HashMap<(usize, usize), Vec<&'a Crossing<'k>>> = HashMap::new();
     for c in crossings.iter().filter(|c| c.tool().is_some()) {
         between.entry((c.from, c.to)).or_default().push(c);
     }
     let hashes = |c: &Crossing| c.on.iter().map(|(h, _)| *h).collect::<Vec<_>>();
     move |c: &Crossing| {
-        let mut vias: Vec<rooms::Via> = (between.get(&(c.from, c.to)).into_iter().flatten())
+        let mut vias: Vec<Way> = (between.get(&(c.from, c.to)).into_iter().flatten())
             .filter(|o| o.cost() == c.cost() && hashes(o) == hashes(c))
-            .map(|o| o.via)
-            .chain([c.via])
+            .map(|o| (o.via, o.tool()))
+            .chain([(c.via, c.tool())])
+            .filter_map(|(v, t)| Some((v, t?)))
             .collect();
         vias.sort_unstable();
         vias.dedup();
@@ -284,7 +290,7 @@ impl<'k> TakenBy<'_, '_, 'k> {
         let (mut vias, mut blind) = (vec![], false);
         for c in way {
             blocking.extend(c.on.iter().filter(|(_, k)| k.needs != ALWAYS).cloned());
-            vias.extend(c.tool().map(|_| c.via));
+            vias.extend(c.tool().map(|t| (c.via, t)));
             blind |= c.blind;
             if let Some(p) = c.puzzle {
                 needs.push(p.needs.clone());
@@ -299,8 +305,7 @@ impl<'k> TakenBy<'_, '_, 'k> {
         }
         vias.sort_unstable();
         vias.dedup();
-        for via in vias {
-            let tool = via.tool().unwrap_or_default();
+        for (via, tool) in vias {
             why = format!("{why}; {}: {tool}", Crossing::by(via));
             needs.push(tool.to_owned());
         }
@@ -361,6 +366,7 @@ mod tests {
             puzzle: None,
             blind: false,
             floored: false,
+            grown: false,
         };
         // Main is part 1. Part 3 is behind one web by way of part 2, or two
         // webs straight.
@@ -388,6 +394,7 @@ mod tests {
             puzzle: None,
             blind: false,
             floored: false,
+            grown: false,
         };
         use rooms::Via::{Longshot, Walk};
         let crossings = [
@@ -415,6 +422,7 @@ mod tests {
             puzzle: None,
             blind: false,
             floored: false,
+            grown: false,
         };
         use rooms::Via::{Hover, Jump, Swim};
         // Part 1 to 2 by hover or swim; a jump past a web costs more; a
@@ -426,9 +434,12 @@ mod tests {
             cross(3, Swim, 0),
         ];
         let ways = ways_across(&crossings);
-        assert_eq!(ways(&crossings[0]), [Hover, Swim]);
-        assert_eq!(ways(&crossings[2]), [Jump]);
-        assert_eq!(ways(&crossings[3]), [Swim]);
+        assert_eq!(
+            ways(&crossings[0]),
+            [(Hover, "hover-boots"), (Swim, "swim")]
+        );
+        assert_eq!(ways(&crossings[2]), [(Jump, "jump")]);
+        assert_eq!(ways(&crossings[3]), [(Swim, "swim")]);
     }
 
     #[test]
@@ -439,7 +450,7 @@ mod tests {
             quad(0.0, 0.0, 4.0, 4.0, 0.0),
             quad(10.0, 0.0, 14.0, 4.0, 0.0),
         ]);
-        let graph = Graph::build(&m, &[], crate::nav::graph::step_up());
+        let graph = Graph::build(&m, &[], crate::nav::graph::step_up(true));
         // Main is part 1, the left quad; the right one, part 3, is behind
         // the web.
         let part: Vec<usize> = (graph.centers.iter())
@@ -454,6 +465,7 @@ mod tests {
             puzzle: None,
             blind: false,
             floored: false,
+            grown: false,
         }];
         let by = TakenBy {
             graph: &graph,

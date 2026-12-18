@@ -10,7 +10,7 @@ use ounce_formats::Romfs;
 
 use crate::beans::rides;
 use crate::nav::Level;
-use crate::nav::graph::{DROP_MIN, Graph, LOOK, dist};
+use crate::nav::graph::{self, DROP_MIN, Graph, LOOK, dist};
 use crate::nav::limits::limits;
 use crate::nav::shape::Solid;
 use crate::rails::{Rail, Rider};
@@ -269,10 +269,11 @@ pub(super) fn decks(leaf: &Leaf) -> Vec<[f32; 3]> {
 
 /// Each face Link gets off `leaf` onto, the easiest way: from its deck
 /// wherever it runs within its slowing distance of a stop, sampled every
-/// [`SAMPLE`] m along the rail as the game draws it.
+/// [`SAMPLE`] m along the rail as the game draws it. A lift carries both
+/// ages, so he climbs and jumps off it as the child does.
 pub(super) fn landings(graph: &Graph, leaf: &Leaf) -> Vec<Landing> {
     let l = limits();
-    let far = l.level_jump().max(l.hover()).max(l.leap(l.drop()));
+    let far = l.level_jump(true).max(l.hover()).max(l.leap(l.drop()));
     let deck = leaf.deck;
     let decks = decks(leaf);
     let mut best: std::collections::BTreeMap<usize, Landing> = Default::default();
@@ -310,11 +311,12 @@ fn off(graph: &Graph, on: [f32; 3], edge: f32, land: [f32; 3]) -> Option<([f32; 
     let out = edge.min(flat) / flat.max(1e-6);
     let leave = [on[0] + dx * out, on[1], on[2] + dz * out];
     let gap = (flat - edge).max(0.0);
-    let (fall, up) = (on[1] - land[1], l.step_up());
-    let level = fall.abs() <= up;
+    // A jump or a hover lands level as a gap's does.
+    let (fall, up) = (on[1] - land[1], l.step_up(true));
+    let level = fall.abs() <= graph::RISE;
     let way = if gap <= LOOK && -fall <= up && fall <= l.drop() {
         Off::Step
-    } else if level && gap <= l.level_jump() {
+    } else if level && gap <= l.level_jump(true) {
         Off::Jump(gap)
     } else if fall >= DROP_MIN && fall <= l.drop() && gap <= l.leap(fall) {
         Off::Leap(gap, fall)
@@ -374,7 +376,7 @@ mod tests {
             quad(2.5, 0.0, 4.5, 2.0, -1.5),
             quad(5.0, 0.0, 7.0, 2.0, 0.5),
         ]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let points = vec![[3.5, 9.0, 1.0], [3.5, -1.0, 1.0]];
         let rails = HashMap::from([(
             1,
@@ -403,7 +405,7 @@ mod tests {
             quad(0.0, 0.0, 2.0, 2.0, 10.0),
             quad(5.0, 0.0, 7.0, 2.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let points = vec![[3.5, 10.0, 1.0], [3.5, 0.0, 1.0]];
         let rails = HashMap::from([(
             1,
@@ -463,9 +465,9 @@ mod tests {
     fn a_stop_on_a_straight_rail_lets_link_off_within_its_span() {
         let m = mesh(&[
             quad(29.0, 1.5, 31.0, 4.0, FLOOR),
-            quad(15.0, 1.5, 17.0, 4.0, FLOOR),
+            quad(13.0, 1.5, 15.0, 4.0, FLOOR),
         ]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let rail = line();
         let ride = landings(&g, &leaf(&rail, &[[30.0, 1.0, 0.0]]));
         assert_eq!(
@@ -495,7 +497,7 @@ mod tests {
             ],
         };
         let m = mesh(&[quad(15.0, 4.0, 16.0, 5.2, FLOOR)]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         let ride = landings(&g, &leaf(&rail, &[[14.14, 1.0, 5.86]]));
         assert!(!ride.is_empty());
         assert!(ride.iter().all(|l| l.off == Off::Step), "{ride:?}");
@@ -534,7 +536,7 @@ mod tests {
         let leaf = Leaf::of(&ride, deck).unwrap();
         assert_eq!(leaf.stops, [[0.0, 1.0, 0.0], [20.0, 1.0, 0.0]]);
         let m = mesh(&[quad(19.0, 1.5, 21.0, 4.0, FLOOR)]);
-        let g = Graph::build(&m, &[], graph::step_up());
+        let g = Graph::build(&m, &[], graph::step_up(true));
         assert_eq!(offs(&g, &leaf), [(0, Off::Step)]);
         let still = rides::Ride { slow: None, ..ride };
         assert!(Leaf::of(&still, deck).is_none());
@@ -545,7 +547,7 @@ mod tests {
     /// float is out of reach.
     #[test]
     fn a_gap_past_a_level_jump_takes_the_hover_boots() {
-        let (jump, hover) = (limits().level_jump(), limits().hover());
+        let (jump, hover) = (limits().level_jump(true), limits().hover());
         assert!(hover > jump + 0.5);
         let ledge = |gap: f32| {
             let z = 1.0 + gap;
@@ -555,7 +557,7 @@ mod tests {
         let stop = [[20.0, 1.0, 0.0]];
         let off = |gap: f32| {
             let m = mesh(&[ledge(gap)]);
-            let g = Graph::build(&m, &[], graph::step_up());
+            let g = Graph::build(&m, &[], graph::step_up(true));
             offs(&g, &leaf(&rail, &stop)).first().map(|o| o.1)
         };
         let Some(Off::Jump(w)) = off(jump - 0.2) else {
@@ -582,7 +584,7 @@ mod tests {
         let off = |gap: f32| {
             let z = 1.0 + gap;
             let m = mesh(&[quad(19.0, z, 21.0, z + 2.0, FLOOR - fall)]);
-            let g = Graph::build(&m, &[], graph::step_up());
+            let g = Graph::build(&m, &[], graph::step_up(true));
             offs(&g, &leaf(&rail, &stop)).first().map(|o| o.1)
         };
         assert_eq!(off(0.2), Some(Off::Step));

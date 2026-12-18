@@ -12,7 +12,7 @@ use zootr::map::rooms::Lookup;
 use crate::derive::rooms::{exit_markers, key_doors, via_of};
 use crate::nav::Level;
 use crate::nav::graph::{Cross, Graph, Hop};
-use crate::nav::limits::limits;
+use crate::nav::limits::{limits, only_child};
 use crate::rules::Book;
 use crate::rules::rooms::{Via, folder};
 
@@ -77,7 +77,7 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     // come back once links are redone after those steps (maintainer,
     // 2026-12-17).
     let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Swim);
-    for c in crossings(&graph).into_iter().filter(shown) {
+    for c in crossings(&graph, only_child(map)).into_iter().filter(shown) {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
         };
@@ -246,8 +246,8 @@ struct Crossing {
 }
 
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
-/// each level jump and leap.
-fn crossings(graph: &Graph) -> Vec<Crossing> {
+/// each level jump and leap, Link a child if `child`.
+fn crossings(graph: &Graph, child: bool) -> Vec<Crossing> {
     let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
         arcs.iter().map(move |arc| {
             let (leave, land, via, by) = match arc.cross {
@@ -285,7 +285,10 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
         }
     };
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
-    let gaps = graph.gaps(limits().level_jump()).into_iter().filter(open);
+    let gaps = graph
+        .gaps(limits().level_jump(child))
+        .into_iter()
+        .filter(open);
     let level = gaps.map(|h| match graph.through_fake(&h) {
         true => hop(Via::Walk)(h),
         false => hop(Via::Jump)(h),

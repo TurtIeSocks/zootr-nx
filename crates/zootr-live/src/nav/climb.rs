@@ -237,7 +237,8 @@ mod tests {
         let route = crate::nav::route::plan(&graph, foot.at, top.at).unwrap();
         let vias: Vec<Via> = route.waypoints.iter().map(|w| w.via).collect();
         assert!(vias.contains(&Via::Climb(Some(hash))), "{route:?}");
-        let bare = Graph::build(&level.mesh, &level.placed, step_up()).with_solids(&level.solids);
+        let bare =
+            Graph::build(&level.mesh, &level.placed, step_up(true)).with_solids(&level.solids);
         if let Ok(round) = crate::nav::route::plan(&bare, foot.at, top.at) {
             assert!(round.length > route.length + 10.0, "{round:?}");
         }

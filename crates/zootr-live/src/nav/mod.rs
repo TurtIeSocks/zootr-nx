@@ -292,7 +292,8 @@ impl Level {
         // doorway's frame he could only drop off. This graph runs over every
         // patch, before the unreachable ones are cut, so it's worked out
         // fresh rather than kept with the level ([`Level::graph`]).
-        let reached = floors::reached(&self.worked(), first, limits::limits().level_jump());
+        let jump = limits::limits().level_jump(limits::only_child(&self.map));
+        let reached = floors::reached(&self.worked(), first, jump);
         // The patches' triangles are the faces from `first` on, in order.
         let mut faces = reached[first..].iter();
         let kept: Vec<Vec<floors::Tri>> = (patches.into_iter())
@@ -384,7 +385,7 @@ impl Level {
         let graph = graph::Graph::build_without_floor(
             &self.mesh,
             &self.placed,
-            graph::step_up(),
+            graph::step_up(limits::only_child(&self.map)),
             &self.gone(),
         )
         .with_doors(&self.soft);
@@ -398,6 +399,7 @@ impl Level {
             .with_climbs(&self.climbs, self.floors)
             .with_crawls(if self.child { &self.crawls } else { &[] })
             .with_walls(&self.walls)
+            .with_long_drops(&self.holes)
             .with_solids(&self.solids)
     }
 
@@ -604,7 +606,7 @@ mod tests {
     #[test]
     fn an_item_is_aloft_only_with_no_floor_a_step_under_it() {
         let floor = fixture::mesh(&[fixture::quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let graph = graph::Graph::build(&floor, &[], graph::step_up());
+        let graph = graph::Graph::build(&floor, &[], graph::step_up(true));
         // Made up: a `known` name reads as its hash without the dump.
         let at = |name: &str, y| fixture::placed(name, None, [2.0, y, 2.0]);
         assert!(
@@ -622,7 +624,7 @@ mod tests {
     fn a_landing_past_the_edge_moves_to_a_side_with_floor() {
         // A 4 by 4 m ledge, and a scrub at its +Z edge facing off it.
         let ledge = fixture::mesh(&[fixture::quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
-        let graph = graph::Graph::build(&ledge, &[], graph::step_up());
+        let graph = graph::Graph::build(&ledge, &[], graph::step_up(true));
         let scrub = fixture::placed(actor::ENEMY_SCRUB_BUSINESS, None, [2.0, 0.0, 3.5]);
         let front = warp::landing_at(&scrub.pose, warp::Side::Front, 1.2);
         assert!(graph.floor(front, UNDERFOOT).is_none(), "{front:?}");
