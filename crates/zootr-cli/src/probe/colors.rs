@@ -52,10 +52,19 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
 }
 
 /// `probe model`.
-pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>) -> Result<()> {
+pub(super) fn model(
+    romfs: &Romfs,
+    game: &Path,
+    model: &str,
+    raw: Option<&Path>,
+    obj: Option<&Path>,
+) -> Result<()> {
     let data = load(romfs, game, model, model, "model")?;
     if let Some(raw) = raw {
         std::fs::write(raw, &data)?;
+    }
+    if let Some(obj) = obj {
+        std::fs::write(obj, as_obj(&data)?)?;
     }
     let materials = ounce_formats::materials(&data)?;
     let skeleton = ounce_formats::skeleton(&data)?;
@@ -85,6 +94,10 @@ pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>)
             };
             let ((u0, u1), (v0, v1)) = (range(0), range(1));
             println!("  uv {u0:.2}..{u1:.2} x {v0:.2}..{v1:.2}");
+        }
+        match ounce_formats::triangles(&data, &s.name) {
+            Ok(t) => println!("  {} triangles", t.len() / 3),
+            Err(e) => println!("  triangles unread: {e}"),
         }
         match materials.get(s.material) {
             Some(m) => println!("  {} {}", m.name, m.textures.join(" ")),
@@ -292,4 +305,28 @@ pub(super) fn atlas(romfs: &Romfs, name: &str, out: Option<&Path>, hues: bool) -
         }
     }
     Ok(())
+}
+
+/// Each shape of the model `data` whose triangles read, as an OBJ group:
+/// its positions, then its triangles.
+fn as_obj(data: &[u8]) -> Result<String> {
+    let mut out = String::new();
+    let mut base = 1;
+    for shape in ounce_formats::shape_names(data) {
+        let (Ok(points), Ok(corners)) = (
+            ounce_formats::positions(data, &shape),
+            ounce_formats::triangles(data, &shape),
+        ) else {
+            continue;
+        };
+        out += &format!("g {shape}\n");
+        for [x, y, z] in &points {
+            out += &format!("v {x} {y} {z}\n");
+        }
+        for t in corners.chunks_exact(3) {
+            out += &format!("f {} {} {}\n", base + t[0], base + t[1], base + t[2]);
+        }
+        base += points.len();
+    }
+    Ok(out)
 }

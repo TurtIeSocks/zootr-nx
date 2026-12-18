@@ -223,6 +223,10 @@ pub enum Probe {
         /// Also write the decompressed model here.
         #[arg(long)]
         raw: Option<PathBuf>,
+        /// Also write each shape's triangles here as OBJ, one group a
+        /// shape, in the model's own space.
+        #[arg(long)]
+        obj: Option<PathBuf>,
     },
     /// A texture's average color, and the average of its texels in each
     /// hue band given (`LO-HI`, 0 to 1, wrapping past 1): the vanilla
@@ -581,6 +585,11 @@ pub enum Probe {
     Zones {
         /// A map, by its Banc param name.
         map: String,
+        /// Also write each zone to this TSV: its number, surface, lowest
+        /// and highest floor, then its outline's rings (`x,z` points, `;`
+        /// between points, `|` between rings).
+        #[arg(long)]
+        tsv: Option<std::path::PathBuf>,
     },
     /// A map's objects (derive from rooms, step 4): what Link interacts
     /// with and every enemy spawn, counted by kind and room, then each
