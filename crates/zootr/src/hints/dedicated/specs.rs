@@ -5,6 +5,20 @@
 use super::{At, DIARY, Line, Names, Spec};
 use crate::known::{actor, flow, item, scene};
 
+/// One of the stone bird's lines: the hour it tells at `label`, as the
+/// game's English says it, then where this seed's Sun's Song is. The hour
+/// is the game's first page word for word, so it keeps its colour.
+macro_rules! hour {
+    ($label:literal, $said:literal) => {
+        Line {
+            at: At::Label($label),
+            names: Names::Where(item::MELODY_SUN_SONG),
+            home: None,
+            frame: concat!($said, "\n\nThe {item} waits {where}."),
+        }
+    };
+}
+
 /// Every dedicated hint, each beside its own setting.
 ///
 /// The gold skulltula family is cured from the bottom up: the level module
@@ -16,6 +30,9 @@ use crate::known::{actor, flow, item, scene};
 /// The Temple of Time legend names each sage by where they woke, which says
 /// which medallion that line hints for. The Light Medallion is Rauru's and
 /// stays out of the legend.
+///
+/// The stone bird at Hyrule Castle tells the hour, one line for each of
+/// its eight, and each keeps the hour as its first page.
 pub const SPECS: &[Spec] = &[
     Spec {
         id: crate::settings::DAMPES_DIARY,
@@ -191,6 +208,20 @@ pub const SPECS: &[Spec] = &[
                 home: None,
                 frame: "Deku Theater prize for the Mask of Truth:\n{item}.",
             },
+        ],
+    },
+    Spec {
+        id: crate::settings::STONE_BIRD,
+        file: flow::STONE_BIRD_STATUE,
+        lines: &[
+            hour!("Talk_01", "Soon it will be morning."),
+            hour!("Talk_02", "It is now morning."),
+            hour!("Talk_03", "Soon it will be midday."),
+            hour!("Talk_04", "It is now midday."),
+            hour!("Talk_05", "Soon it will be evening."),
+            hour!("Talk_06", "It is now evening."),
+            hour!("Talk_07", "Soon it will be night."),
+            hour!("Talk_08", "It is now night."),
         ],
     },
 ];

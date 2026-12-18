@@ -728,12 +728,14 @@ mod tests {
     fn each_dedicated_hint_asks_for_its_item_by_every_name_a_pool_gives_it() {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
-        assert_eq!(asked.len(), 7);
+        assert_eq!(asked.len(), 8);
         let diary = &asked[crate::settings::DAMPES_DIARY];
         assert_eq!(diary.len(), 1);
         assert!(diary[0].contains("Hookshot") && diary[0].contains("Progressive Hookshot"));
         // Zelda's two lines both ask for the Light Arrows: one ask.
         assert_eq!(asked[crate::settings::ZELDA_ARROWS].len(), 1);
         assert_eq!(asked[crate::settings::ALTAR].len(), 5);
+        // The stone bird's eight hours all ask for the Sun's Song: one ask.
+        assert_eq!(asked[crate::settings::STONE_BIRD].len(), 1);
     }
 }

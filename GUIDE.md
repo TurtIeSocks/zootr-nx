@@ -423,6 +423,7 @@ What gossip stones tell Link.
 | Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game |
 | Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
 | Mask Shop Hint | The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game |
+| Stone Bird Hint | The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game |
 
 ### Enhancements
 
