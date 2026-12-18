@@ -61,9 +61,10 @@ pub struct SeedArgs {
     /// The arena's fight and its timer go. `spawns` lists the arena's spot.
     #[arg(long, value_name = "FROM:TO:STEP")]
     pub course: Option<String>,
-    /// Build the test course with gaps instead of a ladder: each of its 8
-    /// lanes a 5 m run-up, then a gap FROM to TO metres wide (at most 7.5),
-    /// STEP apart, south to north, and a block past it level with the deck.
+    /// Build the test course with gaps instead of a ladder: each lane a 5 m
+    /// run-up, then a gap FROM to TO metres wide, STEP apart, and a block
+    /// past it level with the deck. 8 lanes run east, south to north, up to
+    /// 7.5 m; wider, 6 lanes run north, west to east, up to 12.5 m.
     #[arg(long, value_name = "FROM:TO:STEP")]
     pub gaps: Option<String>,
     /// Hand a new game this pouch item, by actor from `items`. Chests keep
