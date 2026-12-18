@@ -14,6 +14,7 @@ use crate::platform::{Folder, user_dir};
 use crate::progress::{Run, Step};
 
 mod release;
+pub mod version;
 #[cfg(test)]
 pub(crate) use release::dumped_main;
 pub use release::{Release, main_image, main_nso};
@@ -417,17 +418,21 @@ fn extract_missing(
 }
 
 /// A cache folder for what's built from the dump at `path`, named so a
-/// different dump gets its own: the `.nup`'s uuid, or a folder's path.
+/// different dump gets its own ([`dump_id`]).
 pub fn cached(path: &Path, what: &str) -> Result<PathBuf> {
-    let id = match path.is_dir() {
+    Ok(cache()?.join(what).join(dump_id(path)?))
+}
+
+/// What names the dump at `path` in the cache: the `.nup`'s uuid, which
+/// its packages' ids, versions and kinds make, so a dump of another
+/// version gets another. A folder dump is named by its path.
+pub fn dump_id(path: &Path) -> Result<String> {
+    Ok(match path.is_dir() {
         true => format!("{:08x}", murmur3(path.to_string_lossy().as_bytes())),
-        false => open(path)?
-            .uuid()
-            .iter()
+        false => (open(path)?.uuid().iter())
             .map(|b| format!("{b:02x}"))
             .collect(),
-    };
-    Ok(cache()?.join(what).join(id))
+    })
 }
 
 /// The dump `romfs` was extracted from, opened, with its romfs folder.

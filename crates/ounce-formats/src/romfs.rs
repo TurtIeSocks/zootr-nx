@@ -107,6 +107,13 @@ fn split_stamp(name: &str) -> Option<(&str, &str)> {
     (digits > 0).then(|| (&name[..at], &rest[digits..]))
 }
 
+/// The version stamp in `name`, the digits after `.Product.`: `111` in
+/// `ResourceSizeTable.Product.111.rsizetable.zs`. `None` without one.
+pub fn stamp(name: &str) -> Option<&str> {
+    let (head, tail) = split_stamp(name)?;
+    Some(&name[head.len() + ".Product.".len()..name.len() - tail.len()])
+}
+
 /// Whether `name` is `want` but for its version stamp, which may be any.
 fn same_but_stamp(name: &str, want: &str) -> bool {
     split_stamp(name).is_some_and(|parts| split_stamp(want) == Some(parts))
@@ -115,12 +122,7 @@ fn same_but_stamp(name: &str, want: &str) -> bool {
 /// Of `names`, the one that is `want` but for its version stamp, the
 /// highest version if there are more (100 above 90).
 pub fn stamped_among<'a>(names: impl IntoIterator<Item = &'a str>, want: &str) -> Option<&'a str> {
-    let version = |n: &str| -> u32 {
-        let (head, tail) = split_stamp(n).unwrap_or_default();
-        n[head.len() + ".Product.".len()..n.len() - tail.len()]
-            .parse()
-            .unwrap_or_default()
-    };
+    let version = |n: &str| -> u32 { stamp(n).and_then(|s| s.parse().ok()).unwrap_or_default() };
     (names.into_iter())
         .filter(|n| same_but_stamp(n, want))
         .max_by_key(|n| version(n))
