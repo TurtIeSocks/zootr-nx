@@ -14,7 +14,7 @@ use zootr_hook::starts::{Arrival, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::{DUNGEONS, Spawns};
-use crate::flows::{self, Model, Rewrites, events, set, switch};
+use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, set, switch};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::rsdb;
 use crate::steps::{BANC, IS_BOOL, arg, when};
@@ -35,7 +35,6 @@ const REFUSED: [&Name; 2] = [map::CRUMBLING_GANON_CASTLE, map::FINAL_BATTLE_FIEL
 const OCARINA: &Name = scene::SY_OCARINA;
 const TALK: (&Name, &Name) = (field::SYSTEM_TEXT_NPC, flow::EVENT_TALK);
 const CHOICE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_QUERY_TALK_CHOICE2);
-const WARP: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 /// The prompt's file, and its line and choices there.
 pub(crate) static TEXT: LazyLock<String> =
     LazyLock::new(|| format!("EventFlowMsg/{}", OCARINA.get()));
@@ -213,7 +212,7 @@ impl Models {
             switch(ocarina, CHOICE).with_context(|| format!("{OCARINA} reads no choice"))?;
         let items =
             |(_, p): &(u16, &Params)| holds(p, field::IS_ITEM_WARP, Value::Bool(vec![true]));
-        let warp = events(ocarina, WARP).into_iter().find(items);
+        let warp = events(ocarina, BANC_CHANGE).into_iter().find(items);
         let warp = warp.with_context(|| format!("{OCARINA} has no warp"))?.0;
         let plain = |(_, p): &(u16, &Params)| {
             holds(p, field::CHOICE_NUMBER, Value::Int(vec![0]))
@@ -228,7 +227,7 @@ impl Models {
             talk: flows::model(ocarina, TALK, talk)?,
             plain: flows::model(ocarina, TALK, plain)?,
             choice: flows::model(ocarina, CHOICE, choice)?,
-            warp: flows::model(ocarina, WARP, warp)?,
+            warp: flows::model(ocarina, BANC_CHANGE, warp)?,
         })
     }
 }
