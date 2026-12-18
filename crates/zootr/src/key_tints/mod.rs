@@ -11,6 +11,7 @@
 //! shows one. The Gerudo
 //! Fortress's keys, their own actors already, show a model of their own.
 
+mod bosses;
 pub(crate) mod paint;
 mod rings;
 
@@ -32,6 +33,7 @@ use crate::known::{Name, actor, flag, flow, item};
 use crate::notes;
 use crate::standins::{Tables, raw};
 use crate::text::{Copies, CopyLine, Named, Says};
+pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};
 
 /// The small key's, named like the floor key that shows it.
@@ -422,53 +424,6 @@ pub fn write(
         copy(builder, tables, &chest, &self::fortress(), &model, true)?;
     }
     uncounted(tables, bosses, modes.copies(), fortress)
-}
-
-/// Ganon's Castle's boss key copy alone, for its goal to give
-/// (`goal_key`): its model and its pouch row, nothing else repainted.
-pub fn write_castle(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let n = crate::keys::castle();
-    let tint = color(dungeon(n).name).context("no color for Ganon's Castle")?;
-    let name = Host::read(romfs, &BOSS_LOOK)?.paint(builder, n, tint)?;
-    copy(
-        builder,
-        tables,
-        &ActorPack::load(romfs, BOSS)?,
-        &name,
-        &name,
-        true,
-    )?;
-    uncounted(tables, Bosses::Castle, false, false)
-}
-
-/// Which dungeons' boss key copies a seed makes: none, Ganon's Castle's
-/// alone where only its goal gives it, or every one.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Bosses {
-    None,
-    Castle,
-    All,
-}
-
-impl Bosses {
-    /// Whether dungeon `n`'s copy is made.
-    pub fn has(self, n: usize) -> bool {
-        has_boss(n)
-            && match self {
-                Self::None => false,
-                Self::Castle => n == crate::keys::castle(),
-                Self::All => true,
-            }
-    }
-}
-
-impl From<bool> for Bosses {
-    fn from(all: bool) -> Self {
-        match all {
-            true => Self::All,
-            false => Self::None,
-        }
-    }
 }
 
 /// Every credited copy's pouch row is a plain item. The template's deal
