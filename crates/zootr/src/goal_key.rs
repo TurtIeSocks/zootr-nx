@@ -6,6 +6,8 @@
 //! piece). Its event row binds the getting flows, which the map change's
 //! own never does: an inline grant there shows the get text alone.
 
+use std::collections::BTreeSet;
+
 use anyhow::{Context, Result};
 use ounce_formats::{EntryPoint, EventKind, Romfs};
 use zootr_hook::goal_key::{EVENT, GOAL};
@@ -33,8 +35,8 @@ pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)
 /// The giverless get, and the gift whose call to it [`entry`] copies.
 const GET: &crate::known::Name = flow::GET_IN_EVENT_NOT_TURN_NOT_NPC;
 const GIVER: &crate::known::Name = actor::NPC_SKULL_KID_CHILD;
-/// What a call to [`GET`] needs bound.
-const BINDS: [&crate::known::Name; 2] = [scene::SY_GET_IN_EVENT, flow::GET_POUCH_CONTENT];
+/// The flow [`GET`] lives in.
+const GETS: &crate::known::Name = scene::SY_GET_IN_EVENT;
 
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
 /// key copy, through [`GIVER`]'s call to [`GET`] naming the key.
@@ -65,10 +67,41 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// [`EVENT`]'s event row: the map change's own, binding [`BINDS`].
-pub(crate) fn event(events: &mut rsdb::Events) -> Result<()> {
-    let binds: Vec<String> = BINDS.iter().map(|b| b.to_string()).collect();
-    events.copy_binding(&arg(EVENT), BANC, &binds, &[])
+/// [`EVENT`]'s event row: the map change's own, binding [`binds`].
+pub(crate) fn event(romfs: &Romfs, events: &mut rsdb::Events) -> Result<()> {
+    events.copy_binding(&arg(EVENT), BANC, &binds(romfs)?, &[])
+}
+
+/// Every flow a call to [`GET`] runs, its own included: an event binds
+/// each flow it calls into, however deep.
+fn binds(romfs: &Romfs) -> Result<Vec<String>> {
+    let mut seen = BTreeSet::from([GETS.to_string()]);
+    let mut todo = vec![(GETS.to_string(), GET.to_string())];
+    let mut done = BTreeSet::new();
+    while let Some((name, entry)) = todo.pop() {
+        if !done.insert((name.clone(), entry.clone())) {
+            continue;
+        }
+        let chart = flows::load(romfs, &name)?.with_context(|| format!("no {name} flow"))?;
+        for e in flows::reachable(&chart, &entry)? {
+            if let EventKind::SubFlow {
+                flowchart,
+                entry_point,
+                ..
+            }
+            | EventKind::SubFlowSwitch {
+                flowchart,
+                entry_point,
+                ..
+            } = &chart.events[e as usize].kind
+                && !flows::is_local(&chart, flowchart)
+            {
+                seen.insert(flowchart.clone());
+                todo.push((flowchart.clone(), entry_point.clone()));
+            }
+        }
+    }
+    Ok(seen.into_iter().collect())
 }
 
 #[cfg(test)]
@@ -85,11 +118,12 @@ mod tests {
             return;
         };
         let mut events = rsdb::Events::load(&romfs).unwrap();
-        event(&mut events).unwrap();
-        let binds = events.sub_flows(&arg(EVENT)).unwrap();
+        event(&romfs, &mut events).unwrap();
+        let bound = events.sub_flows(&arg(EVENT)).unwrap();
+        let want = [GETS, flow::GET_POUCH_CONTENT, flow::ACTION_GUIDE];
         assert!(
-            BINDS.iter().all(|b| binds.contains(&b.to_string())),
-            "{binds:?}"
+            want.iter().all(|b| bound.contains(&b.to_string())),
+            "{bound:?}"
         );
     }
 

@@ -260,7 +260,7 @@ impl<'a> Parts<'a> {
         steps::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
         if new_game.key_goal().is_some() {
-            crate::goal_key::event(&mut events)?;
+            crate::goal_key::event(romfs, &mut events)?;
         }
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;
