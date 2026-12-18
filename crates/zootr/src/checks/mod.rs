@@ -481,6 +481,33 @@ fn presence(actor: &mut Byml, flag: &str, negated: bool, lazy: bool) -> Result<(
 /// game doesn't know stands (live, 2026-12-15).
 pub(crate) const NEVER: &str = "ZootrNever";
 
+/// A new placement of `gyaml` at `at`, turned by `turn`, with `more`
+/// fields beside. `hash`, which no placement of the game's has, is its
+/// Phive id and its SRT hash too.
+pub(crate) fn placement(
+    gyaml: &str,
+    hash: u64,
+    at: Byml,
+    turn: Byml,
+    more: Vec<(&str, Byml)>,
+) -> Byml {
+    let id = Byml::from_iter([("ID", Byml::U64(hash))]);
+    let own = [
+        (GYAML, Byml::from(gyaml)),
+        ("Hash", Byml::U64(hash)),
+        ("Phive", Byml::from_iter([("Placement", id)])),
+        ("SRTHash", Byml::U32(hash as u32)),
+        (TRANSLATE, at),
+        ("Rotate", turn),
+    ];
+    Byml::from_iter(own.into_iter().chain(more))
+}
+
+/// `[x, y, z]` as a placement's `Translate`, `Rotate` or `Scale`.
+pub(crate) fn triple(v: [f32; 3]) -> Byml {
+    Byml::Array(v.map(Byml::Float).to_vec())
+}
+
 /// Takes `actor` out of its map, whatever it stood on before. It stays
 /// placed, since logic graphs, groups and links name it by hash.
 pub(crate) fn take_out(actor: &mut Byml) -> Result<()> {

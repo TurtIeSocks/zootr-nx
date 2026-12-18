@@ -17,7 +17,7 @@ use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, blows, intros, leave};
-use crate::checks::{DYNAMIC, GYAML, SCALE, TRANSLATE};
+use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
 use crate::known::{actor, field, scene};
 use crate::start_pos;
 use crate::world::{Era, Exit, node_of};
@@ -278,10 +278,6 @@ fn sign(way: Role) -> f32 {
     }
 }
 
-fn triple(v: [f32; 3]) -> Byml {
-    Byml::Array(v.map(Byml::Float).to_vec())
-}
-
 /// How far behind each zone its horse would wait.
 const HORSE: f32 = 3.0;
 
@@ -337,17 +333,7 @@ fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
     let past = (from + to) / 2.0;
     let behind = past - sign(way) * HORSE;
     let placed = |piece, gyaml: &str, at: Byml, turn: Byml, more: Vec<(&str, Byml)>| {
-        let hash = hash(way, piece);
-        let placement = Byml::from_iter([("ID", Byml::U64(hash))]);
-        let own = [
-            (GYAML, Byml::from(gyaml)),
-            ("Hash", Byml::U64(hash)),
-            ("Phive", Byml::from_iter([("Placement", placement)])),
-            ("SRTHash", Byml::U32(hash as u32)),
-            (TRANSLATE, at),
-            ("Rotate", turn),
-        ];
-        Byml::from_iter(own.into_iter().chain(more))
+        placement(gyaml, hash(way, piece), at, turn, more)
     };
     let named = |name: &str| vec![("Name", Byml::from(name))];
     let name = name(way);
