@@ -1,5 +1,5 @@
 {
-  "compat": 9,
+  "compat": 10,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1146,6 +1146,7 @@
       "adult",
       "random"
     ],
+    "stone-bird-hint": "toggle",
     "talon-one-cucco": "toggle",
     "ten-token-hint": "toggle",
     "thirty-token-hint": "toggle",

@@ -120,6 +120,7 @@ pub(crate) const OCARINA_TIME: &str = "ocarina-of-time-hint";
 pub(crate) const MIDO: &str = "mido-hint";
 pub(crate) const BIGGORON: &str = "biggoron-hint";
 pub(crate) const MASK_SHOP: &str = "mask-shop-hint";
+pub(crate) const STONE_BIRD: &str = "stone-bird-hint";
 pub const MAPS_COMPASSES: &str = "maps-compasses";
 pub const SHOPS: &str = "shopsanity";
 pub(crate) const SHOP_SLOTS: &str = "shop-slots";

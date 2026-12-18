@@ -38913,7 +38913,7 @@
       }
     }
   ],
-  "compat": 9,
+  "compat": 10,
   "copies": {
     "Bottom of the Well Compass": "Bottom of the Well",
     "Bottom of the Well Map": "Bottom of the Well",
@@ -38981,6 +38981,11 @@
         "Fairy Ocarina",
         "Ocarina of Time",
         "Progressive Ocarina"
+      ]
+    ],
+    "stone-bird-hint": [
+      [
+        "Sun's Song"
       ]
     ],
     "zelda-light-arrows-hint": [

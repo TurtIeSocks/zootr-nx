@@ -273,6 +273,7 @@ pub const SIMPLE_SHOP_ROOT_3_CHOICES: &Name = &n!(0x11b427b0f8d6c57b);
 pub const SIMPLE_SHOP_ROOT_ENEMY_SCRUB_BUSINESS_POUCH: &Name = &n!(0x3aa9dce09d07543b);
 pub const SIMPLE_SHOP_ROOT_NPC_GORON_MEDIGORON_ADULT: &Name = &n!(0x57106bd21b80c3b3);
 pub const SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME: &Name = &n!(0xe0d1f262b474e438);
+pub const STONE_BIRD_STATUE: &Name = &n!(0xd01bf799cb4a2ce9);
 pub const SUB_EVENT_ALL_BOSS_BATTLE: &Name = &n!(0x58494a34f75fa168);
 pub const SUB_EVENT_FIND_RICHARD: &Name = &n!(0xf060153a48db419a);
 pub const SUB_EVENT_GET_FIRE_ARROW: &Name = &n!(0x5900fb390e2bd819);

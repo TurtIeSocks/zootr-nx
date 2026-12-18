@@ -551,6 +551,7 @@ mod tests {
             .chain(reveal())
             .chain(swords())
             .chain(theater())
+            .chain(sun())
             .collect::<Vec<_>>();
         let mut on = token_settings();
         for id in [
@@ -562,6 +563,7 @@ mod tests {
             crate::settings::MIDO,
             crate::settings::BIGGORON,
             crate::settings::MASK_SHOP,
+            crate::settings::STONE_BIRD,
         ] {
             on.insert(id.to_owned());
         }
@@ -676,6 +678,47 @@ mod tests {
                 assert!(both[1].contains("Mask of Truth"), "{both:?}");
             }
             assert_eq!(pages(&theater()[1..]).len(), 1, "{rel}");
+        }
+    }
+
+    /// Each of the stone bird's lines keeps the hour it tells as its first
+    /// page, its colour with it, in English. Every other language tells
+    /// the song's place alone.
+    #[test]
+    fn the_stone_bird_tells_the_hour_then_where_the_sun_s_song_is() {
+        let Some(romfs) = dev_dump() else { return };
+        let on = BTreeSet::from([crate::settings::STONE_BIRD.to_owned()]);
+        let answered = dedicated(&sun(), &on);
+        let bird = spec(crate::settings::STONE_BIRD);
+        let song = item::MELODY_SUN_SONG.get();
+        let name = crate::names::name_label(&romfs, song).unwrap();
+        let labels = HashMap::from([(song, name.unwrap())]);
+        let flat = |s: &str| s.replace(['\n', ' '], "");
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let after = spoken(&data, &rel, &answered, &labels).unwrap();
+            let parts = |data: &[u8], label: &str| {
+                let sarc = Sarc::new(data).unwrap();
+                let msbt = Msbt::parse(sarc.get_data(&message(bird.file)).unwrap()).unwrap();
+                let page = msbt.tag(PAGE.0, PAGE.1);
+                (msbt.get(label).unwrap().unwrap(), page)
+            };
+            for line in bird.lines {
+                let took = label(bird.file, line.at);
+                let (game, page) = parts(&data, &took);
+                let (now, _) = parts(&after, &took);
+                assert_ne!(now, game, "{rel} {took}");
+                if !text::is_english(&rel) {
+                    continue;
+                }
+                let tags = |p: &[Part]| p.iter().filter(|p| matches!(p, Part::Tag(_))).count();
+                assert!(tags(&game) > 0, "the game colours the hour");
+                let at = now.iter().position(|p| *p == page).unwrap();
+                assert_eq!(now[..at], game[..], "{took}");
+                let answer = flat(&said(&after, bird.file, &took));
+                let want = flat("The Sun's Song waits in the Fire Temple.");
+                assert!(answer.ends_with(&want), "{answer}");
+            }
         }
     }
 

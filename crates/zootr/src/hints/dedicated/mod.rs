@@ -355,6 +355,37 @@ mod tests {
         assert!(dedicated(&spots, &BTreeSet::new()).is_empty());
     }
 
+    /// A seed with the Sun's Song in the Fire Temple.
+    pub(super) fn sun() -> Vec<Spot> {
+        vec![Spot {
+            hash: 600,
+            area: flag::FIRE_TEMPLE.to_string(),
+            item: item::MELODY_SUN_SONG.to_string(),
+            ..Default::default()
+        }]
+    }
+
+    /// Whatever hour the bird tells, it names where the Sun's Song is, and
+    /// no stone names the song again.
+    #[test]
+    fn the_stone_bird_names_where_this_seeds_suns_song_is_at_every_hour() {
+        needs_names!();
+        let on = BTreeSet::from([crate::settings::STONE_BIRD.to_owned()]);
+        let answered = dedicated(&sun(), &on);
+        assert_eq!(answered.len(), 8);
+        for hint in &answered {
+            assert_eq!(hint.item, item::MELODY_SUN_SONG.get());
+            assert_eq!(hint.place, Place::Area(flag::FIRE_TEMPLE.to_string()));
+            assert_eq!(hint.hash, Some(600));
+        }
+        let song = BTreeSet::from([item::MELODY_SUN_SONG.get()]);
+        assert_eq!(named(&answered), song);
+        // Off, or with the song out of this seed, the bird only tells the
+        // hour.
+        assert!(dedicated(&sun(), &BTreeSet::new()).is_empty());
+        assert!(dedicated(&[], &on).is_empty());
+    }
+
     /// The altar's spec.
     pub(super) fn altar() -> &'static Spec {
         SPECS
