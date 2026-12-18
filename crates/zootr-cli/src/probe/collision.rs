@@ -5,6 +5,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
+use ounce_formats::vec3::{add, cross, dot, length, normalized, scale, sub};
 
 use super::tally;
 use crate::checks::xyz;
@@ -151,6 +152,7 @@ pub fn collision(
     map: &str,
     under: bool,
     at: Option<[f32; 3]>,
+    near: Option<f32>,
 ) -> Result<()> {
     let placed = warp::placements_in(romfs, map)?;
     let filter = Filter::get(romfs)?;
@@ -169,7 +171,7 @@ pub fn collision(
     let meshes = mesh::meshes(romfs, game, &wanted)?;
     if let Some(at) = at {
         let walls = mesh::walls(romfs, game, map, &placed)?;
-        return triangles_at(filter, &placed, &uses, &meshes, &walls, at);
+        return triangles_at(filter, &placed, &uses, &meshes, &walls, at, near);
     }
     for (actor, (count, uses)) in uses.iter().filter(|(_, (_, u))| !u.is_empty()) {
         for u in uses {
@@ -256,8 +258,10 @@ fn floors_under(
 
 /// Prints every collision triangle straight over or under `at` within
 /// [`LOOK`], highest first: its height, its piece and mesh, its material
-/// and what that does to Link, and whether it faces up gently enough to
-/// stand on (`floor`) or not (`steep`).
+/// and what that does to Link, whether it faces up gently enough to
+/// stand on (`floor`) or not (`steep`), and its [`lean`]. With `near`,
+/// every triangle within that many m of `at` instead, walls included, at
+/// the height of its point nearest `at`, with that point's distance.
 fn triangles_at(
     filter: &Filter,
     placed: &[warp::Placement],
@@ -265,6 +269,7 @@ fn triangles_at(
     meshes: &std::collections::HashMap<String, ounce_formats::ShapeMesh>,
     walls: &mesh::Walls,
     [x, y, z]: [f32; 3],
+    near: Option<f32>,
 ) -> Result<()> {
     let mut found = vec![];
     for p in placed {
@@ -275,7 +280,17 @@ fn triangles_at(
             let touches = mesh::touches(filter, u.body, m);
             let posed = mesh::Wall::posed(&u.name, m, &p.pose);
             for (i, t) in posed.triangles.iter().enumerate() {
-                let Some(h) = mesh::height_in(t, x, z).filter(|h| (h - y).abs() <= LOOK) else {
+                let hit = match near {
+                    Some(r) => {
+                        let c = closest(t, [x, y, z]);
+                        let d = length(sub(c, [x, y, z]));
+                        (d <= r).then(|| (c[1], format!(" d {d:.2}")))
+                    }
+                    None => (mesh::height_in(t, x, z))
+                        .filter(|h| (h - y).abs() <= LOOK)
+                        .map(|h| (h, String::new())),
+                };
+                let Some((h, far)) = hit else {
                     continue;
                 };
                 let k = usize::from(m.triangle_materials.get(i).copied().unwrap_or(0));
@@ -295,15 +310,20 @@ fn triangles_at(
                     (true, true) => "foot",
                 };
                 let kind = if u.air { "air" } else { "solid" };
+                let (rise, heading) = lean(t);
                 found.push((
                     h,
-                    format!("{} {} {kind} {up} {does} [{material}]", p.name, u.name),
+                    format!(
+                        "{} {} {kind} {up} {does} [{material}] lean {rise:+.0} to {heading:.0}{far}",
+                        p.name, u.name
+                    ),
                 ));
             }
         }
     }
     let round = crate::nav::floors::Round::of(walls);
-    for (h, _) in found.iter().filter(|(h, _)| (h - y).abs() <= 0.5) {
+    let rays_from = if near.is_some() { &[][..] } else { &found[..] };
+    for (h, _) in rays_from.iter().filter(|(h, _)| (h - y).abs() <= 0.5) {
         let rays = round.rays([x, *h, z]);
         let shown: Vec<String> = (rays.iter())
             .map(|r| {
@@ -322,4 +342,76 @@ fn triangles_at(
         println!("{h:>8.2} {line}");
     }
     Ok(())
+}
+
+/// How far triangle `t` faces up from level, in degrees (90 a level floor,
+/// 0 a sheer wall, below 0 an overhang), and the compass heading it faces
+/// (0 along +z, 90 along +x).
+fn lean(t: &[[f32; 3]; 3]) -> (f32, f32) {
+    let n = normalized(cross(sub(t[1], t[0]), sub(t[2], t[0])));
+    let rise = n[1].clamp(-1.0, 1.0).asin().to_degrees();
+    (rise, n[0].atan2(n[2]).to_degrees().rem_euclid(360.0))
+}
+
+/// The point on triangle `t` nearest `p` (Ericson, Real-Time Collision
+/// Detection, 5.1.5).
+fn closest(&[a, b, c]: &[[f32; 3]; 3], p: [f32; 3]) -> [f32; 3] {
+    let (ab, ac) = (sub(b, a), sub(c, a));
+    let ap = sub(p, a);
+    let (d1, d2) = (dot(ab, ap), dot(ac, ap));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return a;
+    }
+    let bp = sub(p, b);
+    let (d3, d4) = (dot(ab, bp), dot(ac, bp));
+    if d3 >= 0.0 && d4 <= d3 {
+        return b;
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return add(a, scale(ab, d1 / (d1 - d3)));
+    }
+    let cp = sub(p, c);
+    let (d5, d6) = (dot(ab, cp), dot(ac, cp));
+    if d6 >= 0.0 && d5 <= d6 {
+        return c;
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return add(a, scale(ac, d2 / (d2 - d6)));
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0 {
+        return add(b, scale(sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6))));
+    }
+    let w = 1.0 / (va + vb + vc);
+    add(a, add(scale(ab, vb * w), scale(ac, vc * w)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A wall in the x = 0 plane, wound to face +x.
+    const WALL: [[f32; 3]; 3] = [[0.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 2.0]];
+
+    #[test]
+    fn a_sheer_wall_leans_zero_and_faces_its_side() {
+        let (rise, heading) = lean(&WALL);
+        assert!(rise.abs() < 0.01, "{rise}");
+        assert!((heading - 90.0).abs() < 0.01, "{heading}");
+    }
+
+    #[test]
+    fn a_floor_leans_ninety() {
+        let floor = [[0.0, 0.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]];
+        assert!((lean(&floor).0 - 90.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_nearest_point_is_inside_the_face_or_on_its_rim() {
+        assert_eq!(closest(&WALL, [1.0, 0.5, 0.5]), [0.0, 0.5, 0.5]);
+        assert_eq!(closest(&WALL, [0.5, -1.0, -1.0]), [0.0, 0.0, 0.0]);
+        assert_eq!(closest(&WALL, [0.0, -1.0, 1.0]), [0.0, 0.0, 1.0]);
+    }
 }
