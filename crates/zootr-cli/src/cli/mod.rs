@@ -80,7 +80,7 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         // Its run reads the dump as its first step.
-        Command::Shuffle(args) => shuffle(&path()?, args),
+        Command::Shuffle(args) => shuffle(&path()?, *args),
         Command::Audio(AudioCommand::List { pool }) => {
             audio_list(pool);
             Ok(())

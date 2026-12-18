@@ -184,7 +184,8 @@ pub struct NewGame {
     pub on: BTreeSet<String>,
     /// Where a new game starts, as `MAP/SPOT`, instead of Link's house.
     pub spawn: Option<String>,
-    /// A test course's ladder of blocks, built in the Iron Knuckle's arena.
+    /// A test course's ladder or gaps of blocks, built in the Iron Knuckle's
+    /// arena.
     pub course: Option<crate::course::Course>,
     /// Placement fields set by hand for a test, as `HASH.PATH=VALUE`.
     pub fields: Vec<String>,

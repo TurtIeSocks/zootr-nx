@@ -277,7 +277,7 @@ pub(super) enum Command {
         named: bool,
     },
     /// Shuffle the items and write the seed as a mod.
-    Shuffle(Shuffle),
+    Shuffle(Box<Shuffle>),
     /// The palettes a seed can recolor with `shuffle --color`.
     #[command(subcommand)]
     Colors(ColorsCommand),

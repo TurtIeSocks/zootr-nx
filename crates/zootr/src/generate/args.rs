@@ -61,6 +61,11 @@ pub struct SeedArgs {
     /// The arena's fight and its timer go. `spawns` lists the arena's spot.
     #[arg(long, value_name = "FROM:TO:STEP")]
     pub course: Option<String>,
+    /// Build the test course with gaps instead of a ladder: each of its 8
+    /// lanes a 5 m run-up, then a gap FROM to TO metres wide (at most 7.5),
+    /// STEP apart, south to north, and a block past it level with the deck.
+    #[arg(long, value_name = "FROM:TO:STEP")]
+    pub gaps: Option<String>,
     /// Hand a new game this pouch item, by actor from `items`. Chests keep
     /// theirs. A line's id (`Rando_Progressive_Hookshot`) hands its next
     /// level each time it repeats. Repeatable.
@@ -154,6 +159,7 @@ impl SeedArgs {
             place: self.place.iter().cloned().collect(),
             spawn: self.spawn.clone(),
             course: self.course.clone(),
+            gaps: self.gaps.clone(),
             give: crate::progressive::leveled(&self.give),
             progress: self.progress.clone(),
             fields: self.field.clone(),
