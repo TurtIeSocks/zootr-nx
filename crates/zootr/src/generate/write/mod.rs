@@ -474,6 +474,7 @@ pub fn write_mod(
         look: look.as_ref(),
         starts: &crate::return_start::seed_starts(&new_game.entrances.spawns),
         dream: &crate::dream::table(&dealt),
+        bunny_hood: new_game.bunny_hood.0.unsigned_abs(),
         cycled,
         no_randomizer_tab: new_game.no_randomizer_tab,
     };

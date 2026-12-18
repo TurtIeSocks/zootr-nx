@@ -769,11 +769,13 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Biggoron Keeps No Clock",
             "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
         ),
-        toggle(
-            BUNNY_HOOD,
+        number(
+            BUNNY_HOOD_SPEED,
             place::GAMEPLAY,
-            "Bunny Hood Speed",
-            "Link runs half again as fast while he wears the Bunny Hood",
+            "Bunny Hood Speed %",
+            "How fast Link moves while he wears the Bunny Hood: his run, a hop out of it and the slide as he stops. 100 is his own speed, 150 half again as fast. Backflips and side hops keep theirs",
+            (100, 150, 10),
+            100,
         ),
         toggle(
             DAY_SKULLTULAS,

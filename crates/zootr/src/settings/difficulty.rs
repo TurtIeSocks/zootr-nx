@@ -46,6 +46,12 @@ impl Difficulty {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Percent(pub i32);
 
+impl Default for Percent {
+    fn default() -> Self {
+        Self::VANILLA
+    }
+}
+
 impl Percent {
     pub const VANILLA: Self = Self(100);
 

@@ -22,6 +22,8 @@ pub use files::{EXEFS, SeedTable, carries_table, exefs, install, remove, remove_
 /// value, settled by play. Table data, so tuning it regenerates the
 /// seed's table alone and never rebuilds the patch.
 const KNOWN_REACH_MM: u32 = 8000;
+/// The Bunny Hood's speed that changes nothing, in percent.
+pub const VANILLA_SPEED: u32 = 100;
 
 /// The hook as `build.rs` built it for one build of the game.
 pub struct Hook {
@@ -160,16 +162,16 @@ impl Hook {
             .chain(npad_calls(b))
             .chain(gear::sites(b));
         let calls = calls.map(|(at, entry)| (at, entry, true));
+        let hood = hood_calls(b).map(|(at, entry)| (at, entry, true));
         let hooks = (hooks(b).into_iter())
             .chain(leaves(b).map(|l| (l.function, l.entry)))
             .chain(znx::sites(b))
             .map(|(at, entry)| (at, entry, false));
-        let (run, run_entry) = run_call(b);
         calls
             .chain(hooks)
             .chain(wrapped)
             .chain(bodies)
-            .chain([(run, run_entry, true)])
+            .chain(hood)
             .map(move |(at, entry, link)| Patch {
                 at,
                 bytes: branch(at, cave + entry, link).to_vec(),
@@ -278,6 +280,7 @@ impl Hook {
             &[],
             &[],
             &menu_slots::Cycled::every(),
+            VANILLA_SPEED,
         )
     }
 
@@ -299,6 +302,7 @@ impl Hook {
         starts: &[StartSpec],
         dream: &[DreamSpec],
         cycled: &menu_slots::Cycled,
+        bunny: u32,
     ) -> Result<Vec<Patch>> {
         let owned: Vec<Vec<(&str, &str)>> = (lines.iter())
             .map(|l| l.iter().map(|(a, b)| (a.as_ref(), b.as_ref())).collect())
@@ -325,6 +329,7 @@ impl Hook {
             starts,
             dream,
             KNOWN_REACH_MM,
+            bunny,
         );
         let r = &self.build.regions;
         let table = fit(r.table, table, r.table_end, self.release, "table")?;
@@ -340,9 +345,9 @@ impl Hook {
 /// progressive lines writes (a seed's credits and ammo lines come on top,
 /// which `the_fullest_table_fits` counts).
 pub fn needs() -> crate::port::Needs {
-    use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, ICE_TRAPS};
+    use zootr_hook::{FREE_BOMBCHUS, ICE_TRAPS};
     let h = Hook::of(Release::V111);
-    let flags = BUNNY_HOOD | MENU_CYCLE | ICE_TRAPS | FREE_BOMBCHUS;
+    let flags = MENU_CYCLE | ICE_TRAPS | FREE_BOMBCHUS;
     let p = (h.plain(flags, &[])).expect("the table fits 1.1.1's room");
     let r = &h.build.regions;
     let table = p.iter().filter(|p| (r.table..r.table_end).contains(&p.at));
@@ -372,12 +377,12 @@ mod tests {
     use std::ops::Range;
 
     use crate::progressive;
-    use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
+    use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
 
     /// Every flag that adds a site.
-    pub(super) const ALL: u32 = BUNNY_HOOD | MENU_CYCLE;
+    pub(super) const ALL: u32 = MENU_CYCLE;
     /// A holder that stands until picked, which adds the take's site.
     pub(super) const SPOT: Spot = Spot {
         flag: 1,
@@ -510,6 +515,7 @@ mod tests {
                     &starts,
                     &every_dream_chest(),
                     &menu_slots::Cycled::every(),
+                    150,
                 );
                 assert!(
                     p.is_ok(),
@@ -679,10 +685,14 @@ mod tests {
                 0b000101,
                 "a hook is a b"
             );
-            let (run, entry) = run_call(b);
-            let run_patch = p.iter().find(|p| p.at == run).unwrap();
-            assert_eq!(run_patch.bytes, branch(run, b.regions.cave + entry, true));
             let site = |at: u32| p.iter().find(|p| p.at == at).unwrap().bytes.clone();
+            for (at, entry) in hood_calls(b) {
+                assert_eq!(
+                    site(at),
+                    branch(at, b.regions.cave + entry, true),
+                    "{at:#x}"
+                );
+            }
             for w in wraps(b, h.release) {
                 for c in w.calls {
                     let entry = b.regions.cave + w.entry;
@@ -724,7 +734,8 @@ mod tests {
                     None,
                     &[],
                     &[],
-                    &Default::default()
+                    &Default::default(),
+                    VANILLA_SPEED,
                 )
                 .is_err()
             );
@@ -759,6 +770,7 @@ mod tests {
             &[],
             &[],
             &menu_slots::Cycled::every(),
+            150,
         ))
         .unwrap();
         let flat = |p: &[Patch]| -> Vec<u8> {
@@ -860,9 +872,11 @@ mod tests {
             f.lift_target,
             f.lift_target,
             f.member_bool,
-            f.run_setter,
         ];
-        for ((at, _), to) in calls(b).into_iter().chain([run_call(b)]).zip(callees) {
+        assert_eq!(calls(b).len(), callees.len());
+        let hood = hood_calls(b).map(|(at, _)| (at, f.run_setter));
+        let called = (calls(b).into_iter().zip(callees)).map(|((at, _), to)| (at, to));
+        for (at, to) in called.chain(hood) {
             assert_eq!(word(at).to_le_bytes(), branch(at, to, true), "{at:#x}");
         }
         for ((at, _), stub) in npad_calls(b).into_iter().zip(npad_stubs(b)) {
@@ -965,7 +979,7 @@ mod tests {
             .chain(wrapped)
             .chain(bodies(b, h.release).map(|body| body.at))
             .chain(leaves(b).map(|l| l.function))
-            .chain([run_call(b).0])
+            .chain(hood_calls(b).map(|(at, _)| at))
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
             .chain([r.table, r.table + 4])

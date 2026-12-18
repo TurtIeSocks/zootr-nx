@@ -42,6 +42,8 @@ pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
+#[cfg(any(test, feature = "fixture"))]
+pub use upgrade::before_vanilla;
 pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
@@ -696,7 +698,7 @@ mod tests {
         assert_eq!(at(ICE_TRAPS), is(place::CHECKS));
         assert_eq!(at(PROGRESSIVE), is(place::ITEM_POOL));
         assert_eq!(at(HINTS), is(place::HINTS));
-        assert_eq!(at(BUNNY_HOOD), is(place::GAMEPLAY));
+        assert_eq!(at(BUNNY_HOOD_SPEED), is(place::GAMEPLAY));
         assert_eq!(at(BREAKABLES_RESPAWN), is(place::GAMEPLAY));
         assert_eq!(at(BLUE_FIRE_ARROWS), is(place::GAMEPLAY));
         assert_eq!(at(SKIP_ALL), is(place::CUTSCENES));

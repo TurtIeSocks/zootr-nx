@@ -3,11 +3,13 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::difficulty::Percent;
 use super::{
-    BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, Beans, Bombchus, BossKeys, Bridge, DOOR_OF_TIME,
-    DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs, GERUDO_FORTRESS,
-    GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, NPC_GIFTS,
-    SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
+    BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus, BossKeys, Bridge,
+    DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs,
+    GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA,
+    MapsCompasses, NPC_GIFTS, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS,
+    Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
@@ -76,6 +78,10 @@ const QUIET_ENEMIES: &str = "quiet-enemies";
 /// Magic Meter, and was the default.
 const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 
+/// The toggle that had Link run half again as fast in the Bunny Hood,
+/// before [`BUNNY_HOOD_SPEED`] said how fast.
+const BUNNY_HOOD: &str = "bunny-hood";
+
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
 const SPLIT: [(&str, &[&str]); 3] = [
@@ -125,11 +131,12 @@ pub(crate) const OLD_PRESETS: [&str; 8] = [
     CLAIM_CHECK,
     CLOCK,
 ];
-pub const OLD_TOGGLES: [&str; 7] = [
+pub const OLD_TOGGLES: [&str; 8] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
     MAGIC_WITH_FIRST_ITEM,
+    BUNNY_HOOD,
     SPLIT[0].0,
     SPLIT[1].0,
     SPLIT[2].0,
@@ -137,7 +144,7 @@ pub const OLD_TOGGLES: [&str; 7] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 15] = [
+const OLD: [&str; 16] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -153,6 +160,7 @@ const OLD: [&str; 15] = [
     MAPS_COMPASSES,
     QUIET_ENEMIES,
     MAGIC_WITH_FIRST_ITEM,
+    BUNNY_HOOD,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -199,6 +207,7 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
         (QUIET_ENEMIES, false) => chose(ENEMIES, choice_id(Enemies::Vanilla)),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((SHUFFLE_MAGIC_METER, (!on).into())),
+        (BUNNY_HOOD, on) => Some((BUNNY_HOOD_SPEED, if on { 150 } else { 100 }.into())),
         _ => None,
     }
 }
@@ -297,6 +306,15 @@ impl Default for SettingsVersion {
     fn default() -> Self {
         Self::CURRENT
     }
+}
+
+/// A settings map saved before the vanilla defaults that set nothing, as
+/// it loads now: the Randomizer favorite, at the hood speed it played at.
+#[cfg(any(test, feature = "fixture"))]
+pub fn before_vanilla() -> Settings {
+    let mut settings = Settings::new();
+    upgrade(&mut settings, SettingsVersion::RANDOMIZER);
+    settings
 }
 
 /// Brings saved `settings` (the config, a history entry, a share code),
@@ -398,8 +416,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             settings.entry(id.into()).or_insert(true.into());
         }
     }
-    // A setting left at the randomizer's default keeps it.
+    // A setting left at the randomizer's default keeps it. The hood ran at
+    // Link's own speed then, before the favorite sped it up.
     if from < SettingsVersion::VANILLA {
+        (settings.entry(BUNNY_HOOD_SPEED.into())).or_insert(Percent::VANILLA.0.into());
         for (id, value) in super::favorites::randomizer() {
             settings.entry(id).or_insert(value);
         }
@@ -518,6 +538,28 @@ mod tests {
             renamed_as(MAGIC_WITH_FIRST_ITEM, true).unwrap(),
             "--setting shuffle-magic-meter=false"
         );
+    }
+
+    /// On was half again as fast, so it reads as 150, and off as the
+    /// game's own speed.
+    #[test]
+    fn the_bunny_hood_toggle_becomes_its_speed() {
+        for (on, speed) in [(true, 150), (false, 100)] {
+            for from in [SettingsVersion::RANDOMIZER, SettingsVersion::CURRENT] {
+                let mut s = Settings::from([(BUNNY_HOOD.into(), on.into())]);
+                upgrade(&mut s, from);
+                assert_eq!(s[BUNNY_HOOD_SPEED], speed, "{on} {from:?}");
+                assert!(!s.contains_key(BUNNY_HOOD));
+            }
+        }
+        assert_eq!(
+            renamed(BUNNY_HOOD).unwrap(),
+            "--setting bunny-hood-speed=150"
+        );
+        // Silent, it ran at Link's own speed, whatever the favorite says now.
+        let mut s = Settings::new();
+        upgrade(&mut s, SettingsVersion::RANDOMIZER);
+        assert_eq!(s[BUNNY_HOOD_SPEED], 100);
     }
 
     /// Merchants on from before Beans deals the bean seller's check still,

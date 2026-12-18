@@ -151,8 +151,8 @@ pub struct NewGame {
     pub enemy_kinds: Vec<&'static str>,
     /// Pond fish bite at once, tire at once and never get loose.
     pub fast_fishing: bool,
-    /// Link runs faster in the Bunny Hood.
-    pub bunny_hood: bool,
+    /// How fast Link moves in the Bunny Hood.
+    pub bunny_hood: Percent,
     /// Night-only Gold Skulltulas show by day too.
     pub day_skulltulas: bool,
     /// Breakables come back on every map load.
@@ -407,7 +407,7 @@ impl NewGame {
                 .map(|f| f.id)
                 .collect(),
             fast_fishing: on(FAST_FISHING),
-            bunny_hood: on(BUNNY_HOOD),
+            bunny_hood: Percent(number_of(&schema, settings, BUNNY_HOOD_SPEED)),
             day_skulltulas: on(DAY_SKULLTULAS),
             breakables_respawn: on(BREAKABLES_RESPAWN),
             bridge,
@@ -650,7 +650,7 @@ mod tests {
                     .map(|f| f.id)
                     .collect(),
                 fast_fishing: false,
-                bunny_hood: false,
+                bunny_hood: Percent::VANILLA,
                 day_skulltulas: false,
                 breakables_respawn: false,
                 bridge: Bridge::Vanilla,

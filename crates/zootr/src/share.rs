@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(decode(&code).unwrap().settings, settings);
         let old = code.replacen("ZR2-", "ZR1-", 1);
         assert!(is_code(&old));
-        let mut want = crate::settings::favorites::randomizer();
+        let mut want = crate::settings::before_vanilla();
         want.insert("chests".into(), false.into());
         assert_eq!(decode(&old).unwrap().settings, want);
     }

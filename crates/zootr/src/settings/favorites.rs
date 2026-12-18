@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus,
+    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED, Bombchus,
     CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
     FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
     ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
@@ -86,6 +86,7 @@ pub fn randomizer() -> Settings {
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
         (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
         (SCRUBS.into(), choice_id(Scrubs::All).into()),
+        (BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into()),
         (
             starting::SETTING.into(),
             serde_json::to_value(start).expect("a map"),
@@ -102,6 +103,9 @@ pub fn randomizer_and(over: Settings) -> Settings {
     settings.extend(over);
     settings
 }
+
+/// The Bunny Hood's speed in both built-in favorites, in percent.
+const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver, on in both built-in favorites.
 const TIME_SAVERS: [&str; 10] = [
@@ -131,7 +135,6 @@ pub(crate) const COMFORTS: [&str; 5] = [
 fn vanilla_plus() -> Settings {
     let mut settings = on(&[
         SKIP_ALL,
-        BUNNY_HOOD,
         QUIET_NAVI,
         "menus",
         "no-tutorials",
@@ -139,6 +142,7 @@ fn vanilla_plus() -> Settings {
     ]);
     settings.extend(on(&TIME_SAVERS));
     settings.extend(on(&COMFORTS));
+    settings.insert(BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into());
     settings
 }
 

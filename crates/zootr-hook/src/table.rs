@@ -20,8 +20,6 @@ pub const MAGIC: &[u8; 4] = b"ZLTA";
 
 /// The header's flag for a seed whose bombchus need no bomb bag.
 pub const FREE_BOMBCHUS: u32 = 1;
-/// The header's flag for a seed where Link runs faster in the Bunny Hood.
-pub const BUNNY_HOOD: u32 = 2;
 /// The header's flag for a seed where Link picks what each shared menu
 /// slot (trade, masks, and the Hookshot with Hookshot Select) shows.
 pub const MENU_CYCLE: u32 = 4;
@@ -87,6 +85,9 @@ pub struct Header {
     /// How close Link must walk to a pickup lying in the open for the
     /// known poll to mark it known, in millimetres.
     pub reach: u32,
+    /// Link's speed in the Bunny Hood, in percent of his own: 100 or less
+    /// leaves it as it is.
+    pub bunny: u32,
 }
 
 const _: () = assert!(cfg!(target_endian = "little"));
@@ -151,6 +152,8 @@ pub struct Table<'a> {
     /// How close Link must walk to a pickup lying in the open for the
     /// known poll to mark it known, in millimetres.
     pub reach: u32,
+    /// Link's speed in the Bunny Hood, see [`Header::bunny`].
+    pub bunny: u32,
 }
 
 impl<'a> Table<'a> {
@@ -173,6 +176,7 @@ impl<'a> Table<'a> {
             starts,
             dream,
             reach: header.reach,
+            bunny: header.bunny,
         })
     }
 
@@ -503,6 +507,7 @@ pub fn encode(
     starts: &[StartSpec],
     dream: &[DreamSpec],
     reach: u32,
+    bunny: u32,
 ) -> Vec<u8> {
     let mut body = Vec::new();
     let marked = lines
@@ -553,7 +558,7 @@ pub fn encode(
     let words = [size, credits, slot, spots.len(), look, starts, dream]
         .map(|n| u32::try_from(n).expect("table under 4 GB"));
     let mut out = MAGIC.to_vec();
-    for v in [flags].into_iter().chain(words).chain([reach]) {
+    for v in [flags].into_iter().chain(words).chain([reach, bunny]) {
         out.extend(v.to_le_bytes());
     }
     out.extend(body);
@@ -570,6 +575,8 @@ mod tests {
     const HOOK: &[(&str, &str)] = &[("Hook", "Hook"), ("Long", "Long")];
     /// The known reach the seed writes, in millimetres.
     const REACH: u32 = 8000;
+    /// The Bunny Hood's speed the seed writes, in percent.
+    const BUNNY: u32 = 130;
     /// Owned under another name.
     const GLOVES: &[(&str, &str)] = &[("Glove_S", "Arm_S"), ("Glove_G", "Arm_G")];
     /// Keyed: a rupee only its holders drop, then seeds once Link owns any
@@ -600,11 +607,13 @@ mod tests {
             STARTS,
             DREAM,
             REACH,
+            BUNNY,
         );
         let header = Header::read(&bytes);
         assert_eq!(header.body(), bytes.len() - HEADER);
         assert_eq!(header.spots as usize, SPOTS.len());
         assert_eq!(header.reach, REACH);
+        assert_eq!(header.bunny, BUNNY);
         f(Table::parse(&header, &bytes[HEADER..]).unwrap())
     }
 
@@ -674,7 +683,8 @@ mod tests {
 
     #[test]
     fn a_pouch_name_the_same_as_its_drop_is_written_once() {
-        let size = |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[], REACH).len();
+        let size =
+            |line| encode(0, &[line], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY).len();
         // Two levels each: the gloves' write both names (a length byte,
         // the name, a NUL), the hook's its name and a [`SAME`] byte.
         let named = |n: &str| n.len() + 2;
@@ -794,7 +804,7 @@ mod tests {
 
     #[test]
     fn a_wrong_magic_is_no_table() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY);
         bytes[0] = b'X';
         assert!(Table::parse(&Header::read(&bytes), &bytes[HEADER..]).is_none());
     }
@@ -825,6 +835,7 @@ mod tests {
                 &[],
                 &[],
                 REACH,
+                BUNNY,
             );
             let header = Header::read(&bytes);
             let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
@@ -842,7 +853,7 @@ mod tests {
 
     #[test]
     fn a_zero_magic_is_nothing_ours_a_table_and_any_other_broken() {
-        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH);
+        let mut bytes = encode(0, &[HOOK], &[], &[], &[], &[], None, &[], &[], REACH, BUNNY);
         assert_eq!(Header::read(&bytes).found(), Found::Table);
         bytes[..4].copy_from_slice(&[0; 4]);
         assert_eq!(Header::read(&bytes).found(), Found::Nothing);
@@ -863,6 +874,7 @@ mod tests {
             &[],
             &[],
             REACH,
+            BUNNY,
         );
         let header = Header::read(&bytes);
         let cut = &bytes[HEADER..bytes.len() - 1];
@@ -940,7 +952,19 @@ mod tests {
 
     #[test]
     fn a_table_without_a_slot_has_none() {
-        let bytes = encode(0, &[HOOK], &[], CREDITS, &[], &[], None, &[], &[], REACH);
+        let bytes = encode(
+            0,
+            &[HOOK],
+            &[],
+            CREDITS,
+            &[],
+            &[],
+            None,
+            &[],
+            &[],
+            REACH,
+            BUNNY,
+        );
         let header = Header::read(&bytes);
         assert!(
             Table::parse(&header, &bytes[HEADER..])

@@ -590,15 +590,16 @@ pub(crate) mod tests {
 
     #[test]
     fn settings_saved_before_vanilla_defaults_keep_the_randomizers() {
-        use crate::settings::favorites::{COMFORTS, randomizer};
+        use crate::settings::before_vanilla;
+        use crate::settings::favorites::COMFORTS;
         let json = br#"{"settings": {"chests": false}, "favorites": [
             {"name": "F", "time": 0, "settings": {}}
         ]}"#;
         let old = Config::parse(json).unwrap();
-        let mut want = randomizer();
+        let mut want = before_vanilla();
         want.insert("chests".into(), false.into());
         assert_eq!(old.draft.settings, want);
-        assert_eq!(old.favorites[0].settings, randomizer());
+        assert_eq!(old.favorites[0].settings, before_vanilla());
         assert_eq!(old.settings_version, SettingsVersion::CURRENT);
         let saved = serde_json::to_vec(&old).unwrap();
         assert_eq!(Config::parse(&saved).unwrap(), old);

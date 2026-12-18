@@ -782,7 +782,7 @@ pub mod tests {
         assert_eq!(current.entries[0].settings, Settings::new());
         json.as_object_mut().unwrap().remove("settings_version");
         let old = History::parse(json.to_string().as_bytes()).unwrap();
-        let want = crate::settings::favorites::randomizer();
+        let want = crate::settings::before_vanilla();
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
     }

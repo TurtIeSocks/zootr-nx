@@ -1,15 +1,14 @@
-//! The Bunny Hood setting: Link runs half again as fast while he wears
-//! it. The run node asks the character controller for its speed each
-//! frame through one call, which the patch sends here in every seed, and
-//! only a seed with the setting changes the speed. Rolls, stops and the rest ask from other calls and
-//! stay as they are.
+//! The Bunny Hood's speed: Link moves faster while he wears it. The run
+//! node, a hop's takeoff (from over the hop's cap and from under it) and
+//! the stop ask the character controller for his speed through calls the
+//! patch sends here in every seed. Only a seed with a speed over 100%
+//! changes it, so a hop keeps the run's pace in the air and a stop slides
+//! as far as the run carries. Backflips and side hops ask from other calls
+//! and stay as they are.
 
 use super::{at, func, main, table};
+use crate::OFFSETS;
 use crate::traps::COMPONENTS;
-use crate::{BUNNY_HOOD, OFFSETS};
-
-/// How much faster, Ship of Harkinian's factor.
-const FAST: f32 = 1.5;
 
 /// The mask Player shows, which the game sets each frame from the head
 /// slot by the worn actor's name: 0 for none or a mask put away with the
@@ -22,15 +21,15 @@ const BUNNY: u32 = 5;
 /// metres a frame. It reads no other register.
 type Setter = unsafe extern "C" fn(usize, *const f32, f32);
 
-/// Called in place of the run node's speed request, with its arguments.
+/// Called in place of each of those speed requests, with its arguments.
 ///
 /// # Safety
-/// Only the game calls this, from the rewritten call site.
+/// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn run_speed(state: usize, dir: *const f32, speed: f32) {
-    let on = table().is_some_and(|(_, t)| t.flags & BUNNY_HOOD != 0);
-    let speed = match on && unsafe { wears_hood(state) } {
-        true => speed * FAST,
+pub unsafe extern "C" fn hood_speed(state: usize, dir: *const f32, speed: f32) {
+    let percent = table().map_or(100, |(_, t)| t.bunny);
+    let speed = match percent > 100 && unsafe { wears_hood(state) } {
+        true => speed * percent as f32 / 100.0,
         false => speed,
     };
     // SAFETY: the offset was found in this build of `main`.

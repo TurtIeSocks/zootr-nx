@@ -775,7 +775,11 @@
     "boss-rush-chests": "toggle",
     "bowling-all-prizes": "toggle",
     "breakables-respawn": "toggle",
-    "bunny-hood": "toggle",
+    "bunny-hood-speed": {
+      "max": 150,
+      "min": 100,
+      "step": 10
+    },
     "chest-game-sure-win": "toggle",
     "chest-looks": "toggle",
     "chest-size": [
