@@ -311,6 +311,13 @@ via = "walk"
 why = "walk, 3 edges"
 
 [[link]]
+from = "v"
+to = "u"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 6781536951709667179, 16881481538337649070 from 6.3 m, within its reach (11.4 m)"
+
+[[link]]
 from = "w"
 to = "e"
 needs = "always"
