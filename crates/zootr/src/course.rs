@@ -1,7 +1,9 @@
-//! A test course for measuring Link's limits (`shuffle --course`): a deck
-//! of stone blocks one block high over the Iron Knuckle's arena floor, a
-//! ladder of rungs lifted out of it, and a step up. The arena's fight and
-//! its Dream World timer go. Off, the arena plays vanilla.
+//! A test course for measuring Link's limits: a deck of stone blocks one
+//! block high over the Iron Knuckle's arena floor, and a step up. On it, a
+//! ladder of rungs lifted out of the deck (`shuffle --course`), or lanes
+//! that each end in a gap and a block past it (`shuffle --gaps`). The
+//! arena's fight and its Dream World timer go. Off, the arena plays
+//! vanilla.
 //!
 //! The block is the Song of Time block, the one actor of five tried whose
 //! new copy stops Link (2026-12-17): a new copy of a `Land_` piece draws but
@@ -34,6 +36,14 @@ pub const DECK: f32 = FLOOR + SIDE;
 
 /// The tallest rung over the deck: two blocks.
 const TALLEST: f32 = 2.0 * SIDE;
+
+/// A lane's run-up: the deck's west columns, 5 m, past the 3 m the child
+/// takes to reach his full speed (`dev leap`).
+const RUN: usize = 2;
+
+/// The widest gap: its landing block's far side still on the arena's
+/// stone.
+const WIDEST: f32 = 7.5;
 
 /// From one block's middle to the next: a centimetre between them, so no
 /// two overlap.
@@ -75,9 +85,32 @@ fn in_fight(a: &Byml) -> bool {
 /// The first block's hash, which no placement of the game's has.
 const BASE: u64 = 0x5a6f_6f74_436f_0000;
 
-/// A ladder of rung heights over the deck, in metres: `FROM:TO:STEP`.
+/// What a course measures: rungs to climb, or gaps to jump.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    /// Rungs whose tops stand their heights over the deck.
+    Ladder,
+    /// Lanes, each a run-up, a gap of its width and a block past it, level
+    /// with the deck.
+    Gaps,
+}
+
+impl Kind {
+    /// What one of its steps is called, the most one measures, in m, and
+    /// how many the arena holds.
+    fn bounds(self) -> (&'static str, f32, usize) {
+        match self {
+            Self::Ladder => ("rung", TALLEST, SLOTS),
+            Self::Gaps => ("gap", WIDEST, ROWS),
+        }
+    }
+}
+
+/// A course: its rungs' heights over the deck, or its gaps' widths, in
+/// metres, `FROM:TO:STEP`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Course {
+    kind: Kind,
     from: f32,
     to: f32,
     step: f32,
@@ -86,7 +119,26 @@ pub struct Course {
 impl FromStr for Course {
     type Err = Error;
 
+    /// A ladder.
     fn from_str(s: &str) -> Result<Self> {
+        Self::parse(Kind::Ladder, s)
+    }
+}
+
+impl Course {
+    /// A seed's course: its ladder (`--course`) or its gaps (`--gaps`),
+    /// which share the deck, so never both.
+    pub fn of(ladder: Option<&str>, gaps: Option<&str>) -> Result<Option<Self>> {
+        match (ladder, gaps) {
+            (Some(_), Some(_)) => anyhow::bail!("a course is a ladder or gaps, not both"),
+            (Some(s), None) => Self::parse(Kind::Ladder, s).map(Some),
+            (None, Some(s)) => Self::parse(Kind::Gaps, s).map(Some),
+            (None, None) => Ok(None),
+        }
+    }
+
+    /// A course of `kind` from `FROM:TO:STEP`.
+    pub fn parse(kind: Kind, s: &str) -> Result<Self> {
         let form = || format!("a course is FROM:TO:STEP in metres, like 0.90:1.50:0.05, not {s}");
         let parts: Vec<f32> = (s.split(':').map(|p| p.trim().parse::<f32>()))
             .collect::<Result<_, _>>()
@@ -94,21 +146,21 @@ impl FromStr for Course {
         let [from, to, step] = parts[..] else {
             anyhow::bail!(form());
         };
-        ensure!(step > 0.0, "{s}: its step is no climb");
-        ensure!(
-            0.0 < from && from <= to,
-            "{s}: it climbs from FROM up to TO"
-        );
-        ensure!(
-            to <= TALLEST,
-            "{s}: a rung stands at most {TALLEST} m over the deck"
-        );
+        let (noun, most, slots) = kind.bounds();
+        ensure!(step > 0.0, "{s}: its step adds nothing");
+        ensure!(0.0 < from && from <= to, "{s}: it runs from FROM up to TO");
+        ensure!(to <= most, "{s}: a {noun} is at most {most} m");
         let n = count(from, to, step);
         ensure!(
-            n <= SLOTS as f32,
-            "{s}: {n} blocks, and the arena holds {SLOTS}"
+            n <= slots as f32,
+            "{s}: {n} {noun}s, and the arena holds {slots}"
         );
-        Ok(Self { from, to, step })
+        Ok(Self {
+            kind,
+            from,
+            to,
+            step,
+        })
     }
 }
 
@@ -119,28 +171,51 @@ fn count(from: f32, to: f32, step: f32) -> f32 {
 }
 
 impl Course {
-    /// Each rung's height over the deck, lowest first, to the millimetre.
-    pub fn heights(&self) -> Vec<f32> {
+    /// Each rung's height over the deck or gap's width, least first, to the
+    /// millimetre.
+    pub fn sizes(&self) -> Vec<f32> {
         (0..count(self.from, self.to, self.step) as usize)
             .map(|i| ((self.from + i as f32 * self.step) * 1000.0).round() / 1000.0)
             .collect()
     }
 
-    /// The blocks: the deck, row by row, each rung lifted out of its hole
-    /// so its top stands its height over the deck, then the step.
+    /// The blocks: the deck's, row by row, then the step.
     fn blocks(&self) -> Vec<Byml> {
-        let heights = self.heights();
-        let lift = |c, r| rung(c, r).and_then(|n| heights.get(n)).map_or(0.0, |h| *h);
-        let deck = (0..ROWS).flat_map(|r| (0..COLUMNS).map(move |c| (c, r)));
-        let deck = deck.flat_map(|(c, r)| feet(lift(c, r)).map(move |y| [column(c), y, row(r)]));
+        let sizes = self.sizes();
+        let deck = match self.kind {
+            Kind::Ladder => ladder(&sizes),
+            Kind::Gaps => lanes(&sizes),
+        };
         let step = [column(1), FLOOR + STEP - SIDE, row(0) - PITCH];
-        (deck.chain([step]).enumerate())
+        (deck.into_iter().chain([step]).enumerate())
             .map(|(i, at)| {
                 let hash = BASE + i as u64;
                 placement(BLOCK.get(), hash, triple(at), triple([0.0; 3]), vec![])
             })
             .collect()
     }
+}
+
+/// The full deck, each rung lifted out of its hole so its top stands its
+/// height over the deck.
+fn ladder(heights: &[f32]) -> Vec<[f32; 3]> {
+    let lift = |c, r| rung(c, r).and_then(|n| heights.get(n)).map_or(0.0, |h| *h);
+    let deck = (0..ROWS).flat_map(|r| (0..COLUMNS).map(move |c| (c, r)));
+    let deck = deck.flat_map(|(c, r)| feet(lift(c, r)).map(move |y| [column(c), y, row(r)]));
+    deck.collect()
+}
+
+/// Each row a lane: the run-up's blocks, then for each gap, south to
+/// north, a block its width past them. A row with no gap is run-up alone.
+fn lanes(widths: &[f32]) -> Vec<[f32; 3]> {
+    let lane = |r: usize| {
+        let run = (0..RUN).map(move |c| [column(c), FLOOR, row(r)]);
+        let past = widths
+            .get(r)
+            .map(|w| [column(RUN - 1) + SIDE + w, FLOOR, row(r)]);
+        run.chain(past)
+    };
+    (0..ROWS).flat_map(lane).collect()
 }
 
 /// The feet of the blocks a deck cell holds, its rung `lift` m up: one
@@ -210,6 +285,13 @@ mod tests {
     /// A full ladder of rungs over a block's height.
     const TALL: &str = "2.60:5.0:0.16";
 
+    /// A gap in every lane, up to the widest.
+    const GAPS: &str = "0.50:7.50:1.0";
+
+    fn gaps(s: &str) -> Course {
+        Course::parse(Kind::Gaps, s).unwrap()
+    }
+
     fn arena(kind: &str) -> String {
         format!(
             "Banc/DreamWorld/{}_{kind}.bcett.byml.zs",
@@ -220,10 +302,10 @@ mod tests {
     #[test]
     fn a_ladder_reads_its_heights() {
         let course: Course = LADDER.parse().unwrap();
-        let heights = course.heights();
+        let heights = course.sizes();
         assert_eq!(heights.len(), 13);
         assert_eq!((heights[0], heights[1], heights[12]), (0.9, 0.95, 1.5));
-        let tall = TALL.parse::<Course>().unwrap().heights();
+        let tall = TALL.parse::<Course>().unwrap().sizes();
         assert_eq!((tall.len(), tall[0], tall[15]), (SLOTS, 2.6, 5.0));
     }
 
@@ -244,7 +326,60 @@ mod tests {
         }
         assert!(too_many.parse::<Course>().is_err(), "{too_many}");
         let full = format!("0.10:{}:0.10", 0.1 * SLOTS as f32);
-        assert_eq!(full.parse::<Course>().unwrap().heights().len(), SLOTS);
+        assert_eq!(full.parse::<Course>().unwrap().sizes().len(), SLOTS);
+    }
+
+    #[test]
+    fn gaps_read_their_widths() {
+        let widths = gaps(GAPS).sizes();
+        assert_eq!((widths.len(), widths[0], widths[7]), (ROWS, 0.5, 7.5));
+        for bad in ["1:8:1", "1:1.9:0.1", "0:1:0.5"] {
+            assert!(Course::parse(Kind::Gaps, bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_seed_builds_a_ladder_or_gaps_not_both() {
+        assert!(Course::of(Some(LADDER), Some(GAPS)).is_err());
+        assert_eq!(Course::of(None, None).unwrap(), None);
+        assert_eq!(
+            Course::of(Some(LADDER), None).unwrap(),
+            Some(LADDER.parse().unwrap())
+        );
+        assert_eq!(Course::of(None, Some(GAPS)).unwrap(), Some(gaps(GAPS)));
+    }
+
+    /// Each lane with a gap holds its run-up and a block the gap's width
+    /// past it, level with the deck. A lane past the last gap is run-up
+    /// alone.
+    #[test]
+    fn each_lane_ends_in_its_gap() {
+        let course = gaps("2.50:3.20:0.10");
+        let widths = course.sizes();
+        let blocks = built(&course);
+        assert_eq!(
+            blocks.len(),
+            ROWS * RUN + widths.len() + 1,
+            "the lanes and the step"
+        );
+        let near = column(RUN - 1) + SIDE / 2.0;
+        for r in 0..ROWS {
+            let mut lane: Vec<[f32; 3]> = (blocks.iter().map(|b| b.1))
+                .filter(|at| at[2] == row(r))
+                .collect();
+            lane.sort_by(|a, b| a[0].total_cmp(&b[0]));
+            assert!(lane.iter().all(|at| at[1] == FLOOR), "lane {r}: {lane:?}");
+            let run: Vec<f32> = (0..RUN).map(column).collect();
+            assert_eq!(lane[..RUN].iter().map(|at| at[0]).collect::<Vec<_>>(), run);
+            match widths.get(r) {
+                Some(w) => {
+                    assert_eq!(lane.len(), RUN + 1, "lane {r}");
+                    let gap = lane[RUN][0] - SIDE / 2.0 - near;
+                    assert!((gap - w).abs() < 1e-4, "lane {r}: {gap} for {w}");
+                }
+                None => assert_eq!(lane.len(), RUN, "lane {r}"),
+            }
+        }
     }
 
     /// Where each block of the course `course` stands, with its hash.
@@ -287,7 +422,7 @@ mod tests {
         assert_eq!(added.len(), blocks.len(), "a hash is taken twice");
         assert_rungs(&course, &blocks);
         let lifted = (blocks.iter()).filter(|(_, at)| (at[1] - FLOOR).abs() > 1e-3);
-        let rungs = course.heights().len();
+        let rungs = course.sizes().len();
         assert_eq!(lifted.count(), rungs + 1, "the rungs and the step");
     }
 
@@ -308,7 +443,7 @@ mod tests {
     /// make one wall from the deck up: the lowest reaches the deck, and
     /// each rests on the one under it.
     fn assert_rungs(course: &Course, blocks: &[(u64, [f32; 3])]) {
-        for (n, h) in course.heights().iter().enumerate() {
+        for (n, h) in course.sizes().iter().enumerate() {
             let feet = cell(blocks, n);
             let top = feet
                 .last()
@@ -345,8 +480,11 @@ mod tests {
     fn a_course_overlaps_nothing() {
         for ladder in [format!("0.10:{SIDE}:0.16"), TALL.into()] {
             let course: Course = ladder.parse().unwrap();
-            assert_eq!(course.heights().len(), SLOTS, "{ladder}");
+            assert_eq!(course.sizes().len(), SLOTS, "{ladder}");
             clear_of_each_other(&built(&course));
+        }
+        for lanes in [GAPS, "0.01:0.08:0.01"] {
+            clear_of_each_other(&built(&gaps(lanes)));
         }
     }
 
