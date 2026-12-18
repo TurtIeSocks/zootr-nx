@@ -1,0 +1,363 @@
+//! A test course for measuring Link's limits (`shuffle --course`): a deck
+//! of stone blocks one block high over the Iron Knuckle's arena floor, a
+//! ladder of rungs lifted out of it, and a step up. The arena's fight and
+//! its Dream World timer go. Off, the arena plays vanilla.
+//!
+//! The block is the Song of Time block, the one actor of five tried whose
+//! new copy stops Link (2026-12-17): a new copy of a `Land_` piece draws but
+//! never collides, since every `Land_` piece's collision is baked into its
+//! map's tiles, and a new placement isn't in them. A Song of Time block sunk
+//! past its middle into the floor stops nothing either, so nothing is sunk:
+//! the deck stands on the floor, and a rung is a deck block lifted out of
+//! its hole by its height (the maintainer's call, 2026-12-17).
+
+use std::str::FromStr;
+
+use anyhow::{Context, Error, Result, ensure};
+use ounce_formats::Byml;
+
+use crate::checks::{GYAML, actors_mut, placement, str_field, take_out, triple};
+use crate::known::{Name, actor, map};
+
+/// The arena's stone floor, off the carpets.
+const FLOOR: f32 = 132.1016;
+
+/// The block: a stone cube with its origin at its foot, its collision one
+/// box of the same size.
+const BLOCK: &Name = actor::OBJ_SONG_OF_TIME_BLOCK_A_01;
+
+/// The block's side, so the deck's top stands this over the floor.
+const SIDE: f32 = 2.5;
+
+/// The deck's top, where Link runs.
+pub const DECK: f32 = FLOOR + SIDE;
+
+/// From one block's middle to the next: a centimetre between them, so no
+/// two overlap.
+const PITCH: f32 = SIDE + 0.01;
+
+/// The deck's columns, west to east around the arena's middle line.
+const COLUMNS: usize = 6;
+const MIDDLE: f32 = -55.8;
+
+/// Its rows, south to north: the first row's middle, its south edge 2 m
+/// north of where Link starts (z 11.5), the last short of the north door.
+const ROWS: usize = 8;
+const SOUTH: f32 = 14.85;
+
+/// The step up from the floor: a block sunk to stand 1.5 m, as high as a
+/// child climbs unasked (played 2026-12-17), its middle still over the
+/// floor. It stands south of the deck's second column, off Link's start.
+const STEP: f32 = 1.5;
+
+/// The most rungs a course holds: one a row in each outer column.
+pub const SLOTS: usize = 2 * ROWS;
+
+/// What goes with a course on: the Iron Knuckle, his seat, the pillars he
+/// breaks (they stand where Link walks up to the blocks), the Dream World
+/// timer and the trigger that stops it.
+const FIGHT: [&Name; 5] = [
+    actor::ENEMY_IRON_KNUCKLE_SILVER,
+    actor::OBJ_IRON_KNUCKLE_CHAIR_A_02,
+    actor::OBJ_IRON_KNUCKLE_PILLAR_A_01,
+    actor::OBJ_DREAM_WORLD_TIMER_MANAGER,
+    actor::EVENT_REQUEST_ACTOR,
+];
+
+/// Whether `a` is one of the [`FIGHT`].
+fn in_fight(a: &Byml) -> bool {
+    str_field(a, GYAML).is_some_and(|g| FIGHT.iter().any(|f| f.get() == g))
+}
+
+/// The first block's hash, which no placement of the game's has.
+const BASE: u64 = 0x5a6f_6f74_436f_0000;
+
+/// A ladder of block heights over the floor, in metres: `FROM:TO:STEP`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Course {
+    from: f32,
+    to: f32,
+    step: f32,
+}
+
+impl FromStr for Course {
+    type Err = Error;
+
+    fn from_str(s: &str) -> Result<Self> {
+        let form = || format!("a course is FROM:TO:STEP in metres, like 0.90:1.50:0.05, not {s}");
+        let parts: Vec<f32> = (s.split(':').map(|p| p.trim().parse::<f32>()))
+            .collect::<Result<_, _>>()
+            .with_context(form)?;
+        let [from, to, step] = parts[..] else {
+            anyhow::bail!(form());
+        };
+        ensure!(step > 0.0, "{s}: its step is no climb");
+        ensure!(
+            0.0 < from && from <= to,
+            "{s}: it climbs from FROM up to TO"
+        );
+        ensure!(
+            to <= SIDE,
+            "{s}: a rung stands at most {SIDE} m over the deck"
+        );
+        let n = count(from, to, step);
+        ensure!(
+            n <= SLOTS as f32,
+            "{s}: {n} blocks, and the arena holds {SLOTS}"
+        );
+        Ok(Self { from, to, step })
+    }
+}
+
+/// How many blocks a ladder holds, counted before any is built: a tiny
+/// step counts too many to build.
+fn count(from: f32, to: f32, step: f32) -> f32 {
+    ((to - from) / step + 1e-3).floor() + 1.0
+}
+
+impl Course {
+    /// Each block's height over the floor, lowest first, to the millimetre.
+    pub fn heights(&self) -> Vec<f32> {
+        (0..count(self.from, self.to, self.step) as usize)
+            .map(|i| ((self.from + i as f32 * self.step) * 1000.0).round() / 1000.0)
+            .collect()
+    }
+
+    /// The blocks: the deck, row by row, each rung lifted out of its hole
+    /// so its top stands its height over the deck, then the step.
+    fn blocks(&self) -> Vec<Byml> {
+        let heights = self.heights();
+        let lift = |c, r| rung(c, r).and_then(|n| heights.get(n)).map_or(0.0, |h| *h);
+        let deck = (0..ROWS).flat_map(|r| (0..COLUMNS).map(move |c| (c, r)));
+        let deck = deck.map(|(c, r)| [column(c), FLOOR + lift(c, r), row(r)]);
+        let step = [column(1), FLOOR + STEP - SIDE, row(0) - PITCH];
+        (deck.chain([step]).enumerate())
+            .map(|(i, at)| {
+                let hash = BASE + i as u64;
+                placement(BLOCK.get(), hash, triple(at), triple([0.0; 3]), vec![])
+            })
+            .collect()
+    }
+}
+
+/// The middle of the deck's column `c`, west to east.
+fn column(c: usize) -> f32 {
+    MIDDLE + (c as f32 - (COLUMNS - 1) as f32 / 2.0) * PITCH
+}
+
+/// The middle of the deck's row `r`, south to north.
+fn row(r: usize) -> f32 {
+    SOUTH + r as f32 * PITCH
+}
+
+/// Which rung the deck's cell holds: the west column's, south to north,
+/// then the east column's. Link runs up to each over the two columns
+/// inside it.
+fn rung(c: usize, r: usize) -> Option<usize> {
+    match c {
+        0 => Some(r),
+        _ if c == COLUMNS - 1 => Some(ROWS + r),
+        _ => None,
+    }
+}
+
+/// With a course on, the arena in Banc `rel`'s `root` loses its fight, and
+/// its Dynamic file takes the blocks. Returns whether `root` changed.
+pub fn place(rel: &str, root: &mut Byml, course: Option<&Course>) -> Result<bool> {
+    let Some(course) = course else {
+        return Ok(false);
+    };
+    if crate::warp::map_of(rel) != map::IRON_KNUCKLE_WHITE_STAGE.get() {
+        return Ok(false);
+    }
+    let mut changed = false;
+    for a in actors_mut(root)?.iter_mut().filter(|a| in_fight(a)) {
+        take_out(a)?;
+        changed = true;
+    }
+    if rel.contains("_Dynamic") {
+        let actors = (root.as_mut_map()?.get_mut("Actors"))
+            .context("the arena's Dynamic file has no Actors")?;
+        actors.as_mut_array()?.extend(course.blocks());
+        changed = true;
+    }
+    Ok(changed)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use super::*;
+    use crate::checks::{TRANSLATE, actors, hash_of, load_banc};
+    use crate::game::dev_dump;
+
+    const LADDER: &str = "0.90:1.50:0.05";
+
+    fn arena(kind: &str) -> String {
+        format!(
+            "Banc/DreamWorld/{}_{kind}.bcett.byml.zs",
+            map::IRON_KNUCKLE_WHITE_STAGE.get()
+        )
+    }
+
+    #[test]
+    fn a_ladder_reads_its_heights() {
+        let course: Course = LADDER.parse().unwrap();
+        let heights = course.heights();
+        assert_eq!(heights.len(), 13);
+        assert_eq!((heights[0], heights[1], heights[12]), (0.9, 0.95, 1.5));
+    }
+
+    #[test]
+    fn a_ladder_it_cant_build_is_refused() {
+        let too_many = format!("0.10:{}:0.10", 0.1 * (SLOTS + 1) as f32);
+        for bad in [
+            "1.5:0.9:0.05",
+            "0.9:1.5:0",
+            "0:1:0.1",
+            "a:b:c",
+            "0.9:1.5",
+            "18:18:1",
+            "0.1:2:1e-30",
+        ] {
+            assert!(bad.parse::<Course>().is_err(), "{bad}");
+        }
+        assert!(too_many.parse::<Course>().is_err(), "{too_many}");
+        let full = format!("0.10:{}:0.10", 0.1 * SLOTS as f32);
+        assert_eq!(full.parse::<Course>().unwrap().heights().len(), SLOTS);
+    }
+
+    /// Where each block of the course `course` stands, with its hash.
+    fn built(course: &Course) -> Vec<(u64, [f32; 3])> {
+        (course.blocks().iter())
+            .map(|b| {
+                assert_eq!(str_field(b, GYAML), Some(BLOCK.get()));
+                let at = b.as_map().unwrap()[TRANSLATE].as_array().unwrap();
+                let at = at.iter().map(|v| match v {
+                    Byml::Float(f) => *f,
+                    v => panic!("{v:?}"),
+                });
+                (
+                    hash_of(b).unwrap(),
+                    at.collect::<Vec<_>>().try_into().unwrap(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_course_adds_its_blocks_at_their_heights() {
+        let Some(romfs) = dev_dump() else { return };
+        let rel = arena("Dynamic");
+        let mut root = load_banc(&romfs, &rel).unwrap().root;
+        let vanilla = actors(&root).unwrap();
+        let (count, before): (usize, HashSet<u64>) =
+            (vanilla.len(), vanilla.iter().filter_map(hash_of).collect());
+        let course: Course = LADDER.parse().unwrap();
+        assert!(place(&rel, &mut root, Some(&course)).unwrap());
+        let added: HashSet<u64> = actors(&root).unwrap()[count..]
+            .iter()
+            .filter_map(hash_of)
+            .collect();
+        let blocks = built(&course);
+        assert_eq!(blocks.len(), ROWS * COLUMNS + 1, "the deck and the step");
+        for (hash, _) in &blocks {
+            assert!(!before.contains(hash) && added.contains(hash), "{hash}");
+        }
+        assert_eq!(added.len(), blocks.len(), "a hash is taken twice");
+        let heights = course.heights();
+        for (n, h) in heights.iter().enumerate() {
+            let (c, r) = if n < ROWS {
+                (0, n)
+            } else {
+                (COLUMNS - 1, n - ROWS)
+            };
+            let top = |at: [f32; 3]| at[1] + SIDE - DECK;
+            let found = blocks
+                .iter()
+                .find(|(_, at)| at[0] == column(c) && at[2] == row(r));
+            let (_, at) = found.unwrap_or_else(|| panic!("no block holds rung {n}"));
+            assert!(
+                (top(*at) - h).abs() < 1e-3,
+                "rung {n}: {h} stands at {at:?}"
+            );
+        }
+        let lifted = (blocks.iter()).filter(|(_, at)| (at[1] - FLOOR).abs() > 1e-3);
+        assert_eq!(lifted.count(), heights.len() + 1, "the rungs and the step");
+    }
+
+    /// No block overlaps another, the floor holds every one's middle, and
+    /// all stand on the arena's free stone, off where Link starts.
+    #[test]
+    fn a_course_overlaps_nothing() {
+        let course: Course = format!("0.10:{SIDE}:0.16").parse().unwrap();
+        assert_eq!(course.heights().len(), SLOTS);
+        let blocks = built(&course);
+        let half = SIDE / 2.0;
+        for (i, (_, a)) in blocks.iter().enumerate() {
+            assert!(a[1] + half > FLOOR, "{a:?} is sunk past its middle");
+            assert!(-63.9 < a[0] - half && a[0] + half < -47.7, "{a:?}");
+            assert!(9.3 < a[2] - half && a[2] + half < 34.2, "{a:?}");
+            let start = [-55.7, 11.5];
+            let off = (a[0] - start[0]).abs().max((a[2] - start[1]).abs());
+            assert!(off > half + 0.5, "{a:?} stands where Link starts");
+            for (_, b) in &blocks[i + 1..] {
+                let apart = |k: usize, size: f32| (a[k] - b[k]).abs() >= size;
+                let tall = |y: f32| y..y + SIDE;
+                let (ya, yb) = (tall(a[1]), tall(b[1]));
+                let clear_y = ya.end <= yb.start || yb.end <= ya.start;
+                assert!(
+                    apart(0, SIDE) || apart(2, SIDE) || clear_y,
+                    "{a:?} and {b:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_course_takes_the_fight_out() {
+        let Some(romfs) = dev_dump() else { return };
+        let course: Course = LADDER.parse().unwrap();
+        let rel = arena("Static");
+        let mut root = load_banc(&romfs, &rel).unwrap().root;
+        let vanilla = root.clone();
+        assert!(place(&rel, &mut root, Some(&course)).unwrap());
+        let fight = actors(&root)
+            .unwrap()
+            .iter()
+            .filter(|a| in_fight(a))
+            .count();
+        assert_eq!(
+            fight, 10,
+            "the knight, his seat, six pillars, the timer, its trigger"
+        );
+        let mut taken = vanilla;
+        for a in actors_mut(&mut taken)
+            .unwrap()
+            .iter_mut()
+            .filter(|a| in_fight(a))
+        {
+            take_out(a).unwrap();
+        }
+        assert_eq!(root, taken, "the fight goes, and nothing else changes");
+    }
+
+    #[test]
+    fn no_course_changes_nothing() {
+        let Some(romfs) = dev_dump() else { return };
+        let course: Course = LADDER.parse().unwrap();
+        for rel in [arena("Static"), arena("Dynamic")] {
+            let mut root = load_banc(&romfs, &rel).unwrap().root;
+            let vanilla = root.clone();
+            assert!(!place(&rel, &mut root, None).unwrap());
+            assert_eq!(root, vanilla, "{rel}");
+        }
+        let other = "Banc/DreamWorld/FakeStage_Dynamic.bcett.byml.zs";
+        let mut root = load_banc(&romfs, &arena("Dynamic")).unwrap().root;
+        assert!(
+            !place(other, &mut root, Some(&course)).unwrap(),
+            "another map"
+        );
+    }
+}

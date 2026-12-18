@@ -51,6 +51,7 @@ pub const INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_75AF: &Name = &n!(0x69a6ac7fe
 pub const INSIDE_GANON_CASTLE_LEVEL_ROOM_01_PREFAB_E183: &Name = &n!(0x37188409a0d31386);
 pub const INSIDE_JABU_JABU_BELLY: &Name = &n!(0x22a5855b4b8f52bb);
 pub const INSIDE_THE_DEKU_TREE: &Name = &n!(0xcb9ca69e57d15e27);
+pub const IRON_KNUCKLE_WHITE_STAGE: &Name = &n!(0xa03f8b8f9d6c3bcd);
 pub const KAKARIKO_VILLAGE_ADULT: &Name = &n!(0x9a7b754cdb96d32d);
 pub const KAKARIKO_VILLAGE_ADULT_ALTERNATIVE: &Name = &n!(0x0f3c63385c15ada9);
 pub const KAKARIKO_VILLAGE_CHILD: &Name = &n!(0xcf101a9175e65887);

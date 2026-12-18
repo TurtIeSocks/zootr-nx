@@ -27,6 +27,74 @@ const FOOT: f32 = 0.5;
 /// or not (`solid`), what it does to Link (`foot`, `climb`, `unridable`,
 /// or `none`), and each of its materials with its tags. With `under`,
 /// the floor under each other placement instead: its height below the
+/// The least a box's every side measures, in m, for [`boxes`].
+const BOX_SIDE: f32 = 1.5;
+/// How much of a box's top its upward faces must cover.
+const BOX_TOP: f32 = 0.98;
+
+/// Every `__Physical` mesh in the dump that is a plain box: its top flat and
+/// whole, and every side at least [`BOX_SIDE`]. Prints its size, its
+/// vertex count and its top's material, widest top first.
+pub fn boxes(romfs: &Romfs, game: &Path) -> Result<()> {
+    let filter = Filter::get(romfs)?;
+    let name = |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
+    let mut found = Vec::new();
+    crate::game::each_where(
+        game,
+        |path| path.starts_with("Phive/Shape/Dcc/") && path.contains("__Physical."),
+        |path, data| {
+            let m = ounce_formats::ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
+            let Some((lo, hi)) = m.bounds() else {
+                return Ok(());
+            };
+            let size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+            if size.iter().any(|&s| s < BOX_SIDE) {
+                return Ok(());
+            }
+            let mut top = 0.0;
+            let mut material = None;
+            for (t, &mat) in m.triangles.iter().zip(&m.triangle_materials) {
+                let [a, b, c] = t.map(|v| m.vertices[v as usize]);
+                if [a, b, c].iter().any(|v| (v[1] - hi[1]).abs() > 0.01) {
+                    continue;
+                }
+                let cross = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
+                top += cross.abs() / 2.0;
+                material = m.materials.get(usize::from(mat));
+            }
+            if top < BOX_TOP * size[0] * size[2] {
+                return Ok(());
+            }
+            let surface = material.map_or_else(String::new, |mat| {
+                format!(
+                    "{} {:?}",
+                    name(&filter.materials, mat.material),
+                    filter.tag_names(mat.tags)
+                )
+            });
+            let piece = path
+                .trim_start_matches("Phive/Shape/Dcc/")
+                .split('.')
+                .next();
+            found.push((
+                size,
+                m.vertices.len(),
+                piece.unwrap_or_default().to_owned(),
+                surface,
+            ));
+            Ok(())
+        },
+    )?;
+    found.sort_by(|a, b| (b.0[0] * b.0[2]).total_cmp(&(a.0[0] * a.0[2])));
+    for (size, vertices, piece, surface) in &found {
+        println!(
+            "{piece}: {:.2} wide, {:.2} deep, {:.2} tall, {vertices} vertices, top {surface}",
+            size[0], size[2], size[1]
+        );
+    }
+    Ok(())
+}
+
 /// Every mesh in the dump whose material table carries shape tag `tag`,
 /// with how many of its triangles take such a material.
 pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {

@@ -118,7 +118,14 @@ pub enum Probe {
     /// A shape's Havok mesh by its name, like
     /// `<piece>__Airwall`: vertex and triangle counts and its
     /// bounds in the actor's space.
-    Mesh { name: String },
+    Mesh {
+        #[arg(required_unless_present = "boxes")]
+        name: Option<String>,
+        /// Every `__Physical` mesh that is a plain box at least 1.5 m every
+        /// way instead: its size and its top's material, widest first.
+        #[arg(long)]
+        boxes: bool,
+    },
     /// Writes the files whose path contains this to `--out`, decompressed
     /// and with SARC archives opened into folders, for `rg` and `ls`.
     Unpack {
