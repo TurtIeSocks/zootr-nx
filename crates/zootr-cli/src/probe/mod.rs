@@ -117,7 +117,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             out,
             length,
         } => files(romfs, game, &pattern, out.as_deref(), length),
-        Probe::Mesh { name } => {
+        Probe::Mesh { boxes: true, .. } => collision::boxes(romfs, game),
+        Probe::Mesh { name, .. } => {
+            let name = name.context("a mesh's name")?;
             let mesh = crate::nav::mesh::mesh(romfs, game, &name)?
                 .with_context(|| format!("the dump has no mesh {name}"))?;
             let xyz = |p: [f32; 3]| format!("{:.3},{:.3},{:.3}", p[0], p[1], p[2]);
