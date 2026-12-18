@@ -1525,6 +1525,20 @@
   },
   {
     "default": false,
+    "description": "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
+    "id": "shuffle-boss-souls",
+    "kind": "toggle",
+    "label": "Shuffle Boss Souls"
+  },
+  {
+    "default": false,
+    "description": "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
+    "id": "shuffle-ganons-soul",
+    "kind": "toggle",
+    "label": "Shuffle Ganon's Soul"
+  },
+  {
+    "default": false,
     "description": "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
     "id": "king-zora-moved",
     "joint": 1,

@@ -6387,6 +6387,123 @@
       ],
       "count": 0,
       "item": "Roc's Feather"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gohma's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "King Dodongo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Barinade's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Phantom Ganon's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Volvagia's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Morpha's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bongo Bongo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-boss-souls"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Twinrova's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-ganons-soul"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Ganon's Soul"
     }
   ],
   "shares": {
