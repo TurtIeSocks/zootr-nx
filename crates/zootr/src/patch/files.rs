@@ -201,6 +201,8 @@ pub struct SeedTable<'a> {
     pub look: Option<&'a LookSpec>,
     pub starts: &'a [StartSpec<'a>],
     pub dream: &'a [DreamSpec<'a>],
+    /// Link's speed in the Bunny Hood, in percent: 100 leaves it.
+    pub bunny_hood: u32,
     /// The shared menu slots the hook cycles.
     pub cycled: crate::menu_slots::Cycled,
     /// Leave the − menu's Randomizer tab out ([`Hook::without_tab`]).
@@ -228,6 +230,7 @@ pub fn install(mod_dir: &Path, release: Release, table: &SeedTable) -> Result<()
         table.starts,
         table.dream,
         &table.cycled,
+        table.bunny_hood,
     )?;
     let patches = match table.no_randomizer_tab {
         true => h.without_tab(patches),
@@ -349,9 +352,7 @@ fn take(path: &Path) -> Result<()> {
 mod tests {
     use std::collections::BTreeMap;
 
-    use zootr_hook::BUNNY_HOOD;
-
-    use super::super::run_call;
+    use super::super::hood_calls;
     use super::super::tests::{ALL, SITES_AT, SPOT, TABLE_AT, v111};
     use super::*;
 
@@ -587,16 +588,9 @@ mod tests {
                 .unwrap()
                 .contains(&format!("{update:08X} "))
         );
-        let hood = SeedTable {
-            flags: BUNNY_HOOD,
-            ..Default::default()
-        };
-        install(&dir, release, &hood).unwrap();
-        let hood = std::fs::read_to_string(h.path(&dir)).unwrap();
-        assert!(
-            hood.contains(&format!("{:08X}", run_call(&h.build).0)),
-            "{hood}"
-        );
+        for (at, _) in hood_calls(&h.build) {
+            assert!(dev.contains(&format!("{at:08X}")), "{at:#x} in {dev}");
+        }
         assert!(
             std::fs::read(h.ips_path(&dir))
                 .unwrap()
@@ -646,6 +640,7 @@ mod tests {
                     &[],
                     &[],
                     &Default::default(),
+                    table.bunny_hood,
                 )
                 .unwrap();
             split(&dir).unwrap();

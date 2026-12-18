@@ -53,7 +53,7 @@ const MAX: usize = 128;
 /// with the components and the placement record.
 const ACTOR: usize = 0x1f0;
 
-// The call sites `bl` to content_name, run_speed, the controller reads
+// The call sites `bl` to content_name, hood_speed, the controller reads
 // and seed_guide, and the hooked functions reach their entries, each at
 // its offset in `entry`, one word apart in the order the table below lays
 // them out. A hooked function comes in one of four ways: a `b` over its
@@ -168,7 +168,7 @@ global_asm!(
     "b chest_made_entry",
     "b granted_entry",
     "b link_update_entry",
-    "b run_speed",
+    "b hood_speed",
     "b picked_entry",
     "b npad_full_entry",
     "b npad_handheld_entry",

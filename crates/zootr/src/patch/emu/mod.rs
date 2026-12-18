@@ -85,7 +85,7 @@ fn reads(b: &Build, callee: u32) -> Reads {
         c if c == f.reader => Reads(4, 0, 64),
         // The child test: (link) -> a ushort.
         c if c == f.childhood => Reads(1, 0, 16),
-        // The run node's speed setter: (state, dir) and the speed in s0.
+        // The speed setter: (state, dir) and the speed in s0.
         c if c == f.run_setter => Reads(2, 1, 0),
         // The pouch count: (manager, name, two flags) -> an int.
         c if c == f.count => Reads(4, 0, 32),
@@ -307,10 +307,26 @@ fn without_a_table_each_call_site_calls_its_original_and_nothing_else() {
         let sites = calls(b)
             .into_iter()
             .chain(npad_calls(b))
-            .chain([run_call(b)]);
+            .chain(hood_calls(b));
         for (site, _) in sites {
             let original = m.callee(site);
             let what = format!("{} call at {site:#x}", m.h.release.name());
+            m.passes_through(site, original, at(site + 4), reads(b, original), &what);
+        }
+    }
+}
+
+/// At 100% the Bunny Hood changes nothing: each speed call reaches the
+/// setter with its own speed, whatever Link wears.
+#[test]
+fn at_vanilla_speed_each_hood_call_passes_its_speed_through() {
+    for mut m in machines() {
+        let b = &m.h.build;
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
+        m.uc.mem_write(at(b.regions.table), &header).unwrap();
+        for (site, _) in hood_calls(b) {
+            let original = m.callee(site);
+            let what = format!("{} hood call at {site:#x}", m.h.release.name());
             m.passes_through(site, original, at(site + 4), reads(b, original), &what);
         }
     }
@@ -439,7 +455,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
             let text = format!("{source}\0");
             m.uc.mem_write(name, text.as_bytes()).unwrap();
             for flags in [0, NUTS, STICKS, NUTS | STICKS] {
-                let header = encode(flags, &[], &[], &[], &[], &[], None, &[], &[], 8000);
+                let header = encode(flags, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
                 m.uc.mem_write(at(m.h.build.regions.table), &header)
                     .unwrap();
                 for owned in [0, NUTS, STICKS, NUTS | STICKS] {
@@ -504,7 +520,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             (RING, Credit::Int(counter, 8)),
             (KEY, Credit::Add(counter, 1)),
         ];
-        let header = encode(0, &[], &[], &credits, &[], &[], None, &[], &[], 8000);
+        let header = encode(0, &[], &[], &credits, &[], &[], None, &[], &[], 8000, 100);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
@@ -542,7 +558,7 @@ fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
             |address, value: u64| m.uc.mem_write(address, &value.to_le_bytes()).unwrap();
         write(at(b.got.gamedata), cell);
         write(cell, gd);
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000);
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         let site = b.calls.shop_select;
         let what = format!("{} shop cursor", m.h.release.name());
@@ -660,7 +676,7 @@ mod weapon_bags;
 fn with_a_table_the_first_zr_pick_asks_for_a_usable_item() {
     for mut m in machines() {
         let b = m.h.build;
-        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000);
+        let header = encode(0, &[], &[], &[], &[], &[], None, &[], &[], 8000, 100);
         m.uc.mem_write(at(b.regions.table), &header).unwrap();
         for site in [b.calls.zr_first1, b.calls.zr_first2] {
             let what = format!("{} first ZR pick at {site:#x}", m.h.release.name());

@@ -12,8 +12,8 @@ pub const MAP_LOADED: u32 = 8;
 pub const CHEST_MADE: u32 = 12;
 pub const GRANTED: u32 = 16;
 pub const LINK_UPDATE: u32 = 20;
-/// The run node's call to the speed setter.
-pub const RUN_SPEED: u32 = 24;
+/// The speed setter's calls from the run, the hop's takeoff and the stop.
+pub const HOOD_SPEED: u32 = 24;
 pub const PICKED: u32 = 28;
 /// The controller reads: full key, handheld, joy dual.
 pub const NPAD_FULL: u32 = 32;
@@ -95,7 +95,7 @@ mod tests {
         ("chest_made_entry", CHEST_MADE),
         ("granted_entry", GRANTED),
         ("link_update_entry", LINK_UPDATE),
-        ("run_speed", RUN_SPEED),
+        ("hood_speed", HOOD_SPEED),
         ("picked_entry", PICKED),
         ("npad_full_entry", NPAD_FULL),
         ("npad_handheld_entry", NPAD_HANDHELD),

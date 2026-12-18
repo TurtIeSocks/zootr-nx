@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD, Bombchus,
+    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED, Bombchus,
     CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
     FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
     ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
@@ -131,7 +131,6 @@ pub(crate) const COMFORTS: [&str; 5] = [
 fn vanilla_plus() -> Settings {
     let mut settings = on(&[
         SKIP_ALL,
-        BUNNY_HOOD,
         QUIET_NAVI,
         "menus",
         "no-tutorials",
@@ -139,6 +138,7 @@ fn vanilla_plus() -> Settings {
     ]);
     settings.extend(on(&TIME_SAVERS));
     settings.extend(on(&COMFORTS));
+    settings.insert(BUNNY_HOOD_SPEED.into(), 150.into());
     settings
 }
 

@@ -259,6 +259,13 @@ pub struct Calls {
     pub seed_guide: u32,
     /// The run node's call to the speed setter.
     pub run: u32,
+    /// A hop's takeoff calls to it: from over the hop's cap, which it sets
+    /// to the cap, and from under it, which it raises toward the cap.
+    pub hop: u32,
+    pub hop_slow: u32,
+    /// The standing state's call to it, with the speed its clip moves
+    /// Link: a stop's slide, nothing while he stands.
+    pub stop: u32,
     /// The controller device's three `GetNpadStates` calls: full key,
     /// handheld and joy dual.
     pub npad_full: u32,
@@ -773,6 +780,9 @@ pub const V131072: Build = Build {
         content2: 0x2ae_08cc,
         seed_guide: 0x4b_01a4,
         run: 0x93_4990,
+        hop: 0x93_b748,
+        hop_slow: 0x93_b608,
+        stop: 0x93_2be8,
         npad_full: 0x346_966c,
         npad_handheld: 0x346_9698,
         npad_dual: 0x346_94f8,

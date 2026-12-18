@@ -17,7 +17,6 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
         (new_game.shuffle_lift, zootr_hook::SHUFFLED_LIFT),
         (new_game.shuffle_swim, zootr_hook::SHUFFLED_SWIM),
         (new_game.shuffle_jump, zootr_hook::SHUFFLED_JUMP),
-        (new_game.bunny_hood, zootr_hook::BUNNY_HOOD),
         (ice_traps::springs(new_game), zootr_hook::ICE_TRAPS),
         (
             !crate::menu_slots::Cycled::of(new_game).is_empty(),
@@ -46,7 +45,7 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use zootr_hook::{BUNNY_HOOD, FREE_BOMBCHUS, MENU_CYCLE};
+    use zootr_hook::{FREE_BOMBCHUS, MENU_CYCLE};
 
     use crate::settings::Difficulty;
 
@@ -54,18 +53,15 @@ mod tests {
 
     #[test]
     fn each_hook_setting_sets_its_own_bit() {
-        assert_eq!(FREE_BOMBCHUS & BUNNY_HOOD & MENU_CYCLE, 0);
-        let flags = |free: bool, bunny_hood| {
+        assert_eq!(FREE_BOMBCHUS & MENU_CYCLE, 0);
+        let flags = |free: bool| {
             hook_flags(&NewGame {
                 bombchus: [Bombchus::BombBag, Bombchus::Free][usize::from(free)],
-                bunny_hood,
                 ..Default::default()
             })
         };
-        assert_eq!(flags(false, false), 0);
-        assert_eq!(flags(true, false), FREE_BOMBCHUS);
-        assert_eq!(flags(false, true), BUNNY_HOOD);
-        assert_eq!(flags(true, true), FREE_BOMBCHUS | BUNNY_HOOD);
+        assert_eq!(flags(false), 0);
+        assert_eq!(flags(true), FREE_BOMBCHUS);
         let plain = hook_flags(&NewGame::default());
         for (nuts, sticks, want) in [
             (false, false, 0),

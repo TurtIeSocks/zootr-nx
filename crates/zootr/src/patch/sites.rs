@@ -58,11 +58,12 @@ pub(super) const fn calls(b: &Build) -> [(u32, u32); 11] {
         (b.calls.bracelet_worn, entry::BRACELET_WORN),
     ]
 }
-/// The run node's call to the speed setter and the hook entry it goes to,
-/// `run_speed`, which scales the speed in the Bunny Hood in a seed with
-/// the setting.
-pub(super) const fn run_call(b: &Build) -> (u32, u32) {
-    (b.calls.run, entry::RUN_SPEED)
+/// The speed setter's calls from the run, a hop's takeoff and the stop,
+/// and the hook entry they go to, `hood_speed`, which scales the speed in
+/// the Bunny Hood by the seed's percent.
+pub(super) fn hood_calls(b: &Build) -> [(u32, u32); 4] {
+    let c = &b.calls;
+    [c.run, c.hop, c.hop_slow, c.stop].map(|at| (at, entry::HOOD_SPEED))
 }
 /// The controller device's three `GetNpadStates` calls (full key,
 /// handheld, joy dual) and their hook entries, which run the trade slot's

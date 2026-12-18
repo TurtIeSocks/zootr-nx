@@ -46,7 +46,7 @@ impl Pot {
             (first, item::HOOKSHOT.get()),
             (&second, item::LONGSHOT.get()),
         ];
-        let seed = encode(0, &[], &[line], &[], &[], &[], None, &[], &[], 8000);
+        let seed = encode(0, &[], &[line], &[], &[], &[], None, &[], &[], 8000, 100);
         let b = m.h.build;
         m.uc.mem_write(at(b.regions.table), &seed).unwrap();
         for (address, value) in [

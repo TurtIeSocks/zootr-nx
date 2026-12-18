@@ -23,7 +23,7 @@ pub(crate) const SHUFFLE_LIFT: &str = "shuffle-lift";
 pub(crate) const SHUFFLE_SWIM: &str = "shuffle-swim";
 pub(crate) const SHUFFLE_JUMP: &str = "shuffle-jump";
 pub const SHUFFLE_MASKS: &str = "shuffle-masks";
-pub(super) const BUNNY_HOOD: &str = "bunny-hood";
+pub(crate) const BUNNY_HOOD_SPEED: &str = "bunny-hood-speed";
 pub(super) const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the

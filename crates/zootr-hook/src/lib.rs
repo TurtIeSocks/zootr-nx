@@ -23,8 +23,9 @@
 //! held) skips that, so `taken_full` sets it where the pickup's update
 //! drops such a pickup.
 //!
-//! A seed with the Bunny Hood setting takes the run's speed request too:
-//! `run_speed` makes it half again as fast while Link wears the hood.
+//! Link's speed requests from a run, a hop's takeoff and a stop go through
+//! `hood_speed` too, which scales them by the seed's Bunny Hood speed while
+//! Link wears the hood.
 //!
 //! Link's update is hooked too. A seed with ice traps fits a trap's look
 //! there and freezes Link when one springs. Dev builds also run the request
@@ -109,10 +110,10 @@ pub use table::SlotSpec;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    ANY_MAGIC, BOMBCHU_BAG, BUNNY_HOOD, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
-    GORON_POT, HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
-    ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
-    SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Slot, Table, WARP, after_grant, fnv, pick, pick_with,
+    ANY_MAGIC, BOMBCHU_BAG, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, GORON_POT,
+    HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS,
+    RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
+    SHUFFLED_SWIM, Slot, Table, WARP, after_grant, fnv, pick, pick_with,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

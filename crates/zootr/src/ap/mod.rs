@@ -128,7 +128,7 @@ pub const OPTIONS: &[&str] = &[
     "chest-size",
     "chest-looks",
     "quiet-navi",
-    "bunny-hood",
+    crate::settings::BUNNY_HOOD_SPEED,
     "one-tap-songs",
     "keep-progress",
     "key-colors",
