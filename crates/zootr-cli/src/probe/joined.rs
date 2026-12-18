@@ -301,21 +301,56 @@ fn show_moves<'a>(parts: &Parts, links: impl Iterator<Item = &'a ZoneLink>) {
     }
 }
 
+/// How far from a drawn spot its part may lie, in m: the drawing is a
+/// guide to the parts, not to the metre (the maintainer, 2026-12-18).
+const LOOSE: f32 = 3.0;
+
+/// The part of a spot drawn at `at` whose drawn checks fall in `checks`:
+/// the part under it, unless that holds none of them and a part within
+/// [`LOOSE`] holds some, then the one of those that holds the most.
+fn spot_part(parts: &Parts, at: [f32; 3], checks: &[Option<usize>]) -> Option<usize> {
+    let under = parts.at(at);
+    if under.is_none_or(|p| checks.contains(&Some(p))) {
+        return under;
+    }
+    let near: BTreeSet<usize> = (parts.near(at, LOOSE).into_iter())
+        .map(|z| parts.part[z])
+        .collect();
+    let held = |p: &usize| checks.iter().filter(|&&c| c == Some(*p)).count();
+    (near.iter())
+        .filter(|p| held(p) > 0)
+        .max_by_key(|p| held(p))
+        .copied()
+        .or(under)
+}
+
 /// Prints which part each drawn part's spot and checks fall in, then each
 /// drawn link beside what the parts give.
 fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
+    let placed = placed_at(romfs, map)?;
+    let check_part = |hash: u64| placed.get(&hash).and_then(|&at| parts.at(at));
     let ours: BTreeMap<&str, Option<usize>> = (drawn.spots.iter())
-        .map(|(key, &at)| (key.as_str(), parts.at(at)))
+        .map(|(key, &at)| {
+            let checks: Vec<Option<usize>> = (drawn.checks.iter())
+                .filter(|c| c.part == *key)
+                .map(|c| check_part(c.hash))
+                .collect();
+            (key.as_str(), spot_part(parts, at, &checks))
+        })
         .collect();
     let part = |p: Option<usize>| p.map_or("none".to_owned(), |p| format!("p{p}"));
     println!("\ndrawn parts:");
     for (key, p) in &ours {
-        println!("{key}\t{}\t{}", part(*p), xyz(drawn.spots[*key]));
+        let at = drawn.spots[*key];
+        let moved = match parts.at(at) {
+            dot if dot != *p => format!("\t(its dot in {})", part(dot)),
+            _ => String::new(),
+        };
+        println!("{key}\t{}\t{}{moved}", part(*p), xyz(at));
     }
-    let placed = placed_at(romfs, map)?;
     let (mut right, mut wrong) = (0, vec![]);
     for c in &drawn.checks {
-        let got = placed.get(&c.hash).and_then(|&at| parts.at(at));
+        let got = check_part(c.hash);
         let want = ours.get(c.part.as_str()).copied().flatten();
         match got.is_some() && got == want {
             true => right += 1,
