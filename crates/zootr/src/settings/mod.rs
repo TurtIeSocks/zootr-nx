@@ -654,6 +654,7 @@ mod tests {
         assert_eq!(at(TALON_ONE_CUCCO), is(place::TIME_SAVERS));
         assert_eq!(at(SKIP_EPONA_RACE), is(place::TIME_SAVERS));
         assert_eq!(at(BIGGORON_NO_CLOCK), is(place::TIME_SAVERS));
+        assert_eq!(at(OWL_ALWAYS_FLIES), is(place::TIME_SAVERS));
         for id in rows(place::TIME_SAVERS) {
             let d = schema().into_iter().find(|d| d.id == id).unwrap();
             let off = match d.kind {

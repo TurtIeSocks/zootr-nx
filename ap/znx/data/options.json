@@ -1180,6 +1180,13 @@
     "label": "Biggoron Keeps No Clock"
   },
   {
+    "default": false,
+    "description": "Kaepora Gaebora on Death Mountain's summit offers his flight down to Kakariko whatever Link holds. Off, he offers it only once Link has Din's Fire",
+    "id": "owl-always-flies",
+    "kind": "toggle",
+    "label": "Kaepora Always Flies"
+  },
+  {
     "default": "off",
     "description": "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
     "id": "scrubs",

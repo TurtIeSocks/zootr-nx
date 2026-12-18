@@ -1,6 +1,6 @@
 //! Time Savers: each toggle takes the luck or the repeats out of one reward
 //! minigame, so its check comes on the first try. Logic doesn't change but
-//! for Skip Epona's Race, nor does the hook patch: every edit is a flow's, a
+//! for Skip Epona's Race and Kaepora Always Flies, nor does the hook patch: every edit is a flow's, a
 //! logic graph's or a write in the opening. See
 //! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
 
@@ -13,7 +13,7 @@ use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, actor, field, flow};
 use crate::settings::{
     BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, NewGame, SKIP_EPONA_RACE, TALON_ONE_CUCCO,
+    MEMORY_GAME_ONE_ROUND, NewGame, OWL_ALWAYS_FLIES, SKIP_EPONA_RACE, TALON_ONE_CUCCO,
 };
 use crate::starting;
 
@@ -23,6 +23,7 @@ mod chest;
 mod dampe;
 mod fishing;
 mod memory;
+mod owl;
 mod poe;
 mod talon;
 #[cfg(test)]
@@ -49,13 +50,14 @@ const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
-const EDITS: [(&str, Edit); 6] = [
+const EDITS: [(&str, Edit); 7] = [
     (DAMPE_FIRST_DIG, dampe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
     (MEMORY_GAME_ONE_ROUND, memory::flow),
     (FISHING_ANY_SIZE, fishing::flow),
     (TALON_ONE_CUCCO, talon::flow),
     (BIGGORON_NO_CLOCK, crate::gifts::biggoron_ready),
+    (OWL_ALWAYS_FLIES, owl::flow),
 ];
 
 /// The quest steps a new game with `on` moves, as `(challenge, step)`: Skip
@@ -353,6 +355,7 @@ mod tests {
             ),
             (FISHING_ANY_SIZE, flow::MINI_GAME_FISHING),
             (TALON_ONE_CUCCO, flow::MINIGAME_FIND_OUT_CUCCO),
+            (OWL_ALWAYS_FLIES, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL),
         ];
         for (id, name) in named {
             let mut rewrites = Rewrites::default();

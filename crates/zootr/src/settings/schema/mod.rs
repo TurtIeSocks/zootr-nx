@@ -675,6 +675,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Biggoron Keeps No Clock",
             "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
         ),
+        toggle(
+            OWL_ALWAYS_FLIES,
+            place::TIME_SAVERS,
+            "Kaepora Always Flies",
+            "Kaepora Gaebora on Death Mountain's summit offers his flight down to Kakariko whatever Link holds. Off, he offers it only once Link has Din's Fire",
+        ),
         number(
             BUNNY_HOOD_SPEED,
             place::GAMEPLAY,
