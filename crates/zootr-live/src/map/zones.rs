@@ -1,6 +1,6 @@
 //! A map's floor cut into zones (derive from rooms, step 3): each a
-//! stretch of floor of one surface in one room that the navmesh joins,
-//! by a shared edge or a seam between its tiles. Surfaces come from the
+//! stretch of floor of one surface in one room, joined by a shared edge,
+//! a seam between the navmesh's tiles or a walk derive links. Surfaces come from the
 //! pause map's paint ([`zootr::map::paint`]), the game's materials only
 //! where it has no say, and say nothing yet of what each does to Link:
 //! that's step 5. Floor the map's art leaves bare, and no room plan draws,
@@ -22,10 +22,12 @@ use super::room_links::{WIDEN, face_rooms};
 use super::sketch::{RoomFloor, room_floors};
 use crate::checks::dist;
 use crate::nav::Level;
+use crate::nav::floors::{self, Grid, Tri};
+use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::lava::on_lava;
-use crate::nav::mesh::Wall;
-use crate::nav::water::{Water, model_shape, planes};
-use crate::nav::{kinds, lens};
+use crate::nav::mesh::{Wall, facing_up};
+use crate::nav::water::{self, Water, model_shape, planes};
+use crate::nav::{kinds, lens, refine};
 
 /// Under this, in m², a zone is small: most likely a navmesh sliver, kept
 /// and listed rather than folded into a neighbour.
@@ -36,6 +38,14 @@ pub const SMALL: f32 = 1.0;
 const ON_BOG: f32 = 0.5;
 /// How near a floor Link sees a face stands to stand on it, in m.
 const ON_ROCK: f32 = 0.15;
+/// The size of the cells faces are looked up by, in m.
+const CELL: f32 = 2.0;
+/// How far round a spot of water its floor is looked for, in m: past the
+/// navmesh's keep off the walls, so the strip it leaves along a moat's
+/// wall stays with the moat's bed rather than a sheet over it.
+const ROUND: f32 = 0.5;
+/// How far over a water's surface floor still stands in it, in m.
+const ABOVE: f32 = 0.5;
 
 /// What a stretch of floor is, as the map paints it or by the material of
 /// what covers or carries it.
@@ -84,18 +94,21 @@ pub struct Zone {
     pub small: bool,
 }
 
-/// `map`'s floor zones, on its navmesh alone, its lens floors cut out.
-/// Collision floors the navmesh skips (a crater's steep terrain) join it
-/// only by a walk, so they wait for Link's limits (steps 4 and 5): as
-/// zones of their own they were slivers by the thousand (the maintainer,
+/// `map`'s floor zones: its navmesh, the collision floors derive adds
+/// ([`Level::with_floors`]) and the water Link swims where the navmesh
+/// lays no sheet ([`swum`]), its lens floors cut out. A zone with none of
+/// the navmesh in it is kept only from [`SMALL`] up: collision floors as
+/// zones of their own were slivers by the thousand (the maintainer,
 /// 2026-12-17).
 pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
     let rooms = Lookup::of(romfs, game, map)?;
-    let level = Level::of(romfs, game, map)?;
+    let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
     let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
+    let swum = swum(&level, &surfaces, rooms.as_ref());
     // A face across a surface's edge is cut, as a lens hole's is, so
     // the zones end where the surface does rather than a whole face on.
-    let level = level.refined(|c| surfaces.across(c), lens::FINE);
+    let level = (level.with_faces(swum)).refined(|c| surfaces.across(c), lens::FINE);
+    let navmesh = level.floors.unwrap_or(level.mesh.faces.len());
     let graph = level.graph();
     let room = match &rooms {
         Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
@@ -119,10 +132,16 @@ pub fn zones(romfs: &Romfs, game: &Path, map: &str) -> Result<Vec<Zone>> {
             None => heights.at(y),
         })
     };
-    let mut out: Vec<Zone> = (joined(&level.mesh, &groups).into_iter())
+    let mut out: Vec<Zone> = (joined(&level.mesh, &groups, &walks(&graph)).into_iter())
         .map(|faces| {
+            (
+                faces.iter().map(|&f| flat_area(&level.mesh, f)).sum(),
+                faces,
+            )
+        })
+        .filter(|(area, faces)| faces[0] < navmesh || *area >= SMALL)
+        .map(|(area, faces)| {
             let (room, surface) = groups[faces[0]].expect("a zone's faces are floor");
-            let area = faces.iter().map(|&f| flat_area(&level.mesh, f)).sum();
             let label = central(&graph.centers, &faces);
             Zone {
                 room,
@@ -261,10 +280,107 @@ impl Surfaces {
     /// miss a face from a moat into a channel, whose corners are all in
     /// water and whose middle covers the bank's corner between.
     fn across(&self, corners: &[[f32; 3]]) -> bool {
-        let mut points = over(corners, lens::FINE);
-        let first = points.next().map(|p| self.at(p));
-        points.any(|p| Some(self.at(p)) != first)
+        across_by(corners, |p| self.at(p))
     }
+}
+
+/// Whether a face with `corners` lies across an edge of what `key` says:
+/// the points [`over`] it don't all get one answer.
+fn across_by<K: PartialEq>(corners: &[[f32; 3]], key: impl Fn([f32; 3]) -> K) -> bool {
+    let mut points = over(corners, lens::FINE);
+    let first = points.next().map(&key);
+    points.any(|p| Some(key(p)) != first)
+}
+
+/// The water Link swims where nothing of `level` floors it (the Well's
+/// west pool, a channel's far side): the top of each water he floats in,
+/// cut to where the map paints water. A face floors a water when it lies
+/// in it within [`ROUND`], at most [`ABOVE`] over its surface, on the map
+/// floor its surface draws on: the Well's west pool runs down to its
+/// lower floor, whose face under it the upper floor's map doesn't draw.
+fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> {
+    let float = water::float(level.child);
+    let grid = Grid::faces(&level.mesh, CELL);
+    let drawn = |y: f32| rooms.map(|r| r.heights.at(y));
+    let floored = |w: &Water, [x, _, z]: [f32; 3]| {
+        let top = drawn(w.surface);
+        let within = |h: f32| (w.surface - w.depth - ROUND..=w.surface + ABOVE).contains(&h);
+        let round = [
+            [0.0, 0.0],
+            [ROUND, 0.0],
+            [-ROUND, 0.0],
+            [0.0, ROUND],
+            [0.0, -ROUND],
+        ];
+        round.iter().map(|[dx, dz]| (x + dx, z + dz)).any(|(x, z)| {
+            (grid.at(x, z).iter())
+                .filter_map(|&f| level.mesh.height_on(f, x, z))
+                .any(|h| within(h) && drawn(h) == top)
+        })
+    };
+    let wet = |p| matches!(surfaces.at(p), Some(Surface::Water | Surface::PoisonWater));
+    let mut out = vec![];
+    for (i, w) in level
+        .waters
+        .iter()
+        .enumerate()
+        .filter(|(_, w)| w.depth >= float)
+    {
+        // Two waters at one height over one spot are one water: the
+        // first's top is the one kept.
+        let before = &level.waters[..i];
+        let shared = |[x, _, z]: [f32; 3]| {
+            (before.iter()).any(|v| (v.surface - w.surface).abs() < ROUND && v.spreads(x, z))
+        };
+        let key = |p| (wet(p), floored(w, p) || shared(p));
+        let top = floors::joined(&NavMesh::default(), &[sheet(w, w.surface)]);
+        let (cut, _) = refine::refined(&top, |c| across_by(c, key), lens::FINE);
+        for f in 0..cut.faces.len() {
+            let corners: Vec<[f32; 3]> = cut.ring(f).iter().map(|e| cut.vertices[e.a]).collect();
+            let Ok(t) = Tri::try_from(corners) else {
+                continue;
+            };
+            if !floors::whole(&t) {
+                continue;
+            }
+            let middle = std::array::from_fn(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
+            if key(middle) == (true, false) {
+                out.push(t);
+            }
+        }
+    }
+    out
+}
+
+/// Water `w`'s top at height `y`, in triangles facing up: its model's, or
+/// its box's where it has none.
+fn sheet(w: &Water, y: f32) -> Vec<Tri> {
+    let [a, b, c, d] = w.corners;
+    let flat = match w.cover.is_empty() {
+        true => vec![[a, b, c], [a, c, d]],
+        false => w.cover.clone(),
+    };
+    (flat.into_iter())
+        .map(|t| t.map(|[x, z]| [x, y, z]))
+        .filter(floors::whole)
+        .map(|[p, q, r]| match facing_up(&[p, q, r]) {
+            true => [p, q, r],
+            false => [p, r, q],
+        })
+        .collect()
+}
+
+/// The faces each face of `graph` walks to by a link: a collision
+/// floor's edge to the floor past it ([`Graph::with_floors`]).
+fn walks(graph: &Graph) -> Vec<Vec<usize>> {
+    (graph.arcs.iter())
+        .map(|arcs| {
+            (arcs.iter())
+                .filter(|a| matches!(a.cross, Cross::Link { via: Via::Walk, .. }))
+                .map(|a| a.to)
+                .collect()
+        })
+        .collect()
 }
 
 /// Points over a face with `corners`, no point of it further than `step`
@@ -315,8 +431,13 @@ fn height_on(t: &[[f32; 3]; 3], p: [f32; 3]) -> Option<f32> {
 }
 
 /// The faces of each zone: faces of one group (room and surface) that
-/// the mesh's edges join, its tiles' seams among them.
-fn joined<G: PartialEq>(mesh: &NavMesh, groups: &[Option<G>]) -> Vec<Vec<usize>> {
+/// the mesh's edges join, its tiles' seams among them, or that `links`
+/// lists for a face (none past its end).
+fn joined<G: PartialEq>(
+    mesh: &NavMesh,
+    groups: &[Option<G>],
+    links: &[Vec<usize>],
+) -> Vec<Vec<usize>> {
     let mut seen = vec![false; groups.len()];
     let mut out = vec![];
     for start in 0..groups.len() {
@@ -328,7 +449,8 @@ fn joined<G: PartialEq>(mesh: &NavMesh, groups: &[Option<G>]) -> Vec<Vec<usize>>
         let mut next = VecDeque::from([start]);
         while let Some(f) = next.pop_front() {
             faces.push(f);
-            for g in mesh.ring(f).iter().filter_map(|e| e.across) {
+            let linked = links.get(f).into_iter().flatten().copied();
+            for g in mesh.ring(f).iter().filter_map(|e| e.across).chain(linked) {
                 if !seen[g] && groups[g] == groups[f] {
                     seen[g] = true;
                     next.push_back(g);
@@ -404,7 +526,7 @@ mod tests {
     fn faces_of_one_group_the_mesh_joins_are_one_zone() {
         let mesh = row(3, &[]);
         let groups = vec![Some(Surface::Ground); 3];
-        assert_eq!(joined(&mesh, &groups), vec![vec![0, 1, 2]]);
+        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0, 1, 2]]);
     }
 
     #[test]
@@ -427,7 +549,46 @@ mod tests {
         // A ledge beside the floor at one height, no edge between them.
         let mesh = row(4, &[1]);
         let groups = vec![Some(Surface::Ground); 4];
-        assert_eq!(joined(&mesh, &groups), vec![vec![0, 1], vec![2, 3]]);
+        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0, 1], vec![2, 3]]);
+    }
+
+    #[test]
+    fn a_walk_joins_what_no_edge_does_within_one_group() {
+        // A collision floor beside the navmesh, a walk across the gap.
+        let mesh = row(4, &[1]);
+        let walks = vec![vec![], vec![2], vec![1]];
+        let groups = vec![Some(Surface::Ground); 4];
+        assert_eq!(joined(&mesh, &groups, &walks), vec![vec![0, 1, 2, 3]]);
+        let groups = [
+            Surface::Ground,
+            Surface::Ground,
+            Surface::Water,
+            Surface::Water,
+        ];
+        let groups = groups.map(Some);
+        assert_eq!(joined(&mesh, &groups, &walks), vec![vec![0, 1], vec![2, 3]]);
+    }
+
+    #[test]
+    fn a_waters_top_faces_up_from_its_box_or_its_model() {
+        let water = |cover| Water {
+            name: "FakeWater".into(),
+            hash: None,
+            // Round the box clockwise seen from above.
+            corners: [[0.0, 0.0], [0.0, 2.0], [2.0, 2.0], [2.0, 0.0]],
+            cover,
+            surface: 3.0,
+            depth: 2.0,
+            presence: None,
+        };
+        let boxed = sheet(&water(vec![]), 3.0);
+        assert_eq!(boxed.len(), 2);
+        let modelled = sheet(&water(vec![[[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]]]), 3.0);
+        assert_eq!(modelled.len(), 1);
+        for t in boxed.iter().chain(&modelled) {
+            assert!(facing_up(t), "{t:?}");
+            assert!(t.iter().all(|c| c[1] == 3.0), "{t:?}");
+        }
     }
 
     #[test]
@@ -438,7 +599,7 @@ mod tests {
             Some(Surface::Water),
             Some(Surface::Ground),
         ];
-        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![1], vec![2]]);
+        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![1], vec![2]]);
     }
 
     #[test]
@@ -448,7 +609,7 @@ mod tests {
             Some((Some(1), Surface::Ground)),
             Some((Some(2), Surface::Ground)),
         ];
-        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![1]]);
+        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![1]]);
     }
 
     #[test]
@@ -456,7 +617,7 @@ mod tests {
         // A lens hole between two stretches of floor.
         let mesh = row(3, &[]);
         let groups = vec![Some(Surface::Ground), None, Some(Surface::Ground)];
-        assert_eq!(joined(&mesh, &groups), vec![vec![0], vec![2]]);
+        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![2]]);
     }
 
     #[test]
@@ -503,6 +664,26 @@ mod tests {
         for p in [[-3.4, 100.0, 2.8], [2.4, 100.0, 2.4], [-2.4, 98.8, -64.2]] {
             let zone = super::super::objects::zone_of(&zones, p).expect("a zone");
             assert_eq!(zones[zone].surface, Surface::Ground, "{p:?}");
+        }
+    }
+
+    #[test]
+    fn the_wells_ledges_and_unmeshed_water_are_zones() {
+        let Some(zones) = dumped(crate::known::map::BOTTOM_OF_THE_WELL) else {
+            return;
+        };
+        // What the maintainer found bare on the upper floor's map: ledges
+        // by the moat the navmesh skips, the west pool that runs down to
+        // the lower floor, the north channel's east side.
+        for (p, surface) in [
+            ([-18.8, 100.3, -8.0], Surface::Ground),
+            ([-11.0, 100.0, 2.5], Surface::Ground),
+            ([17.8, 97.35, -15.0], Surface::Ground),
+            ([-32.0, 99.9, -18.0], Surface::Water),
+            ([4.5, 101.37, -50.0], Surface::Water),
+        ] {
+            let zone = super::super::objects::zone_of(&zones, p).expect("a zone");
+            assert_eq!(zones[zone].surface, surface, "{p:?}");
         }
     }
 

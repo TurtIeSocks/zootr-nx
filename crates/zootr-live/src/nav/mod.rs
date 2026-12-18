@@ -309,6 +309,15 @@ impl Level {
         Ok(self)
     }
 
+    /// The level with `faces` added to its mesh after its own, as its
+    /// collision floors are ([`floors::joined`]): after
+    /// [`Level::with_floors`], the graph treats them as collision floors.
+    pub fn with_faces(mut self, faces: Vec<floors::Tri>) -> Self {
+        self.mesh = floors::joined(&self.mesh, &[faces]);
+        self.work.take();
+        self
+    }
+
     /// The level with each face `wants` asks for cut until no edge of it
     /// is longer than `size` ([`refine::refined`]).
     pub fn refined(mut self, wants: impl Fn(&[[f32; 3]]) -> bool, size: f32) -> Self {
