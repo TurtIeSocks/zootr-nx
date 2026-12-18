@@ -10,7 +10,7 @@ use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
     BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, NewGame, ONE_BIG_POE, TALON_ONE_CUCCO,
+    MEMORY_GAME_ONE_ROUND, NewGame, TALON_ONE_CUCCO,
 };
 
 mod anju;
@@ -25,6 +25,7 @@ mod talon;
 mod walk;
 
 pub(crate) use anju::ALL as CUCCOS;
+pub(crate) use poe::ALL as BIG_POES;
 
 /// The setter of a GameData Int.
 const SET_INT: (&Name, &Name) = (
@@ -41,9 +42,8 @@ const EQUAL: u32 = 1;
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
-const EDITS: [(&str, Edit); 7] = [
+const EDITS: [(&str, Edit); 6] = [
     (DAMPE_FIRST_DIG, dampe::flow),
-    (ONE_BIG_POE, poe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
     (MEMORY_GAME_ONE_ROUND, memory::flow),
     (FISHING_ANY_SIZE, fishing::flow),
@@ -60,6 +60,9 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<(
     }
     if let Some(n) = game.anju_cuccos {
         anju::flow(romfs, rewrites, n)?;
+    }
+    if let Some(n) = game.big_poes {
+        poe::flow(romfs, rewrites, n)?;
     }
     Ok(())
 }
@@ -89,9 +92,9 @@ pub fn captions(game: &NewGame) -> Vec<crate::text::Copies<'static>> {
 /// The Bools the time savers `game` has set, which a new game adds to its
 /// save data.
 pub fn flags(game: &NewGame) -> Result<Vec<String>> {
-    match game.on.contains(ONE_BIG_POE) {
-        true => poe::flags(&game.on),
-        false => Ok(Vec::new()),
+    match game.big_poes {
+        Some(_) => poe::flags(&game.on),
+        None => Ok(Vec::new()),
     }
 }
 
@@ -217,7 +220,6 @@ mod tests {
                 crate::known::actor::NPC_SKULL_KID_CHILD_02,
             ),
             (FISHING_ANY_SIZE, flow::MINI_GAME_FISHING),
-            (ONE_BIG_POE, crate::known::actor::NPC_HYLIA_048_BOTTLE_SHOP),
             (TALON_ONE_CUCCO, flow::MINIGAME_FIND_OUT_CUCCO),
         ];
         for (id, name) in named {

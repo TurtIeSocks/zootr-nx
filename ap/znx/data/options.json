@@ -1020,11 +1020,14 @@
     "label": "One Round of Skull Kid's Game"
   },
   {
-    "default": false,
-    "description": "The first Big Poe sold gives both rewards",
-    "id": "one-big-poe",
-    "kind": "toggle",
-    "label": "One Big Poe for Both"
+    "default": 10,
+    "description": "How many Big Poes the Poe collector buys before he gives his last check. At 10, his first comes with the fifth and his last with the tenth, as in the game. At 5 or fewer, both come at once",
+    "id": "big-poe-count",
+    "kind": "number",
+    "label": "Big Poe Count",
+    "max": 10,
+    "min": 1,
+    "step": 1
   },
   {
     "default": false,

@@ -154,6 +154,9 @@ pub struct NewGame {
     pub enemy_kinds: Vec<&'static str>,
     /// How many cuccos Anju wants in her pen, when not all of them.
     pub anju_cuccos: Option<i32>,
+    /// How many Big Poes the Poe collector's last check takes, when not the
+    /// game's.
+    pub big_poes: Option<i32>,
     /// Pond fish bite at once, tire at once and never get loose.
     pub fast_fishing: bool,
     /// How fast Link moves in the Bunny Hood.
@@ -412,6 +415,7 @@ impl NewGame {
                 .map(|f| f.id)
                 .collect(),
             anju_cuccos: number_moved(&schema, settings, ANJU_CUCCOS),
+            big_poes: number_moved(&schema, settings, BIG_POES),
             fast_fishing: on(FAST_FISHING),
             bunny_hood: Percent(number_of(&schema, settings, BUNNY_HOOD_SPEED)),
             day_skulltulas: on(DAY_SKULLTULAS),
@@ -628,6 +632,7 @@ mod tests {
                     .map(|f| f.id)
                     .collect(),
                 anju_cuccos: None,
+                big_poes: None,
                 fast_fishing: false,
                 bunny_hood: Percent::VANILLA,
                 day_skulltulas: false,

@@ -1,33 +1,55 @@
-//! One Big Poe for both. The Poe collector counts 100 points a Big Poe.
-//! Each sale asks whether the points are 400 (the bottle), then whether
-//! they're 900 or more (the Gold Rupee). The 400 questions ask for 0, so
-//! the first sale takes the bottle path, and the bottle's grant goes on to
-//! the gold's, which sets the gold gift's once-flag. The 900 question,
-//! which every later sale with the points for it would pass, first asks
-//! that flag: set, the plain sale. The gold's path completes the Poe quest
-//! as in vanilla, and a sale after that adds no points: they stay at 100.
+//! Fewer Big Poes for the Poe collector's checks. He counts 100 points a
+//! Big Poe. Each sale asks whether the points are 400 (the fifth: the
+//! bottle), then whether they're 900 or more (the tenth: the Gold Rupee).
+//!
+//! The count is the gold's. Past five, the bottle stays the fifth's and
+//! the 900 question asks for the count's points. At five or fewer both
+//! come at once: the 400 questions ask for the count's points, and the
+//! bottle's grant goes on to the gold's.
+//!
+//! The game has ten Big Poes, so he never buys one after the gold. With
+//! fewer to bring, the 900 question would pass every later sale. So the
+//! gold's grant sets its gift's once-flag, and the question asks that flag
+//! first: set, the plain sale. The gold's path completes the Poe quest as
+//! in vanilla, and a sale after that adds no points.
 
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
-use super::{LESS, case, valued};
+use super::{LESS, case, revalue, valued};
 use crate::flows::{self, IS_INT, Rewrites};
 use crate::gifts::{GIFTS, Gift};
 use crate::known::{Name, actor, field, flag, item};
 
+/// The game's count: the Big Poes the gold takes.
+pub(crate) const ALL: i32 = 10;
+
+/// The Big Poes the bottle takes, or fewer when the gold does.
+const FIRST: i32 = 5;
+
 /// The points the bottle comes at, and the gold.
-const BOTTLE: i32 = 400;
-const GOLD: i32 = 900;
+const BOTTLE: i32 = before(FIRST);
+const GOLD: i32 = before(ALL);
+
+/// The points he has when he's sold Big Poe `n`, counted once he pays.
+const fn before(n: i32) -> i32 {
+    100 * (n - 1)
+}
 
 /// How many times a sale asks whether the points are [`BOTTLE`].
 const BOTTLE_QUESTIONS: usize = 7;
 
-pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
-    let gold = gold_flag()?;
+/// The gold comes with Big Poe `n`, once, and the bottle no later.
+pub(super) fn flow(romfs: &Romfs, rewrites: &mut Rewrites, n: i32) -> Result<()> {
+    let gave = gold_flag()?;
     flows::edit(romfs, rewrites, actor::NPC_HYLIA_048_BOTTLE_SHOP, |f| {
-        both(f, &gold)
+        let gold = once(f, &gave)?;
+        match n <= FIRST {
+            true => both(f, gold, n),
+            false => revalue(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD, before(n)),
+        }
     })
 }
 
@@ -46,7 +68,7 @@ fn gold_flag() -> Result<String> {
 }
 
 /// The once-flag a new game with `on` adds to its save data, if the gift
-/// itself doesn't: the gold isn't dealt, yet this edit asks and sets it.
+/// itself doesn't: the gold isn't dealt, yet [`once`] asks and sets it.
 pub(super) fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
     match gold_gift()?.dealt(on) {
         true => Ok(Vec::new()),
@@ -54,9 +76,31 @@ pub(super) fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
     }
 }
 
-fn both(f: &mut Flowchart, gold_flag: &str) -> Result<()> {
-    let points = flag::GHOST_SHOP_COUPON_NUM;
-    let bottles = valued(f, IS_INT, points, BOTTLE);
+/// The gold comes once: its grant sets the flag `gave`, and a sale with it set
+/// is a plain one. Gives back the grant.
+fn once(f: &mut Flowchart, gave: &str) -> Result<u16> {
+    let [golds] = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, GOLD)[..] else {
+        bail!("{} doesn't ask once for {GOLD} points", f.name);
+    };
+    let plain = case(f, golds, LESS)?;
+    let gold = grant(f, actor::OBJ_RUPEE_GOLD)?;
+    let after = match &f.events[gold as usize].kind {
+        EventKind::SubFlow { next, .. } => *next,
+        _ => None,
+    };
+    let sets = flows::set_true(f, gave, after)?;
+    f.link(Link::Next(gold), Some(sets))?;
+    let before = f.links_to(golds);
+    let asks = flows::Bools::load(f)?.ask(f, flows::string(gave), plain, golds)?;
+    for link in before {
+        f.link(link, Some(asks))?;
+    }
+    Ok(gold)
+}
+
+/// Big Poe `n` gives the bottle, then goes on to the `gold` grant.
+fn both(f: &mut Flowchart, gold: u16, n: i32) -> Result<()> {
+    let bottles = valued(f, IS_INT, flag::GHOST_SHOP_COUPON_NUM, BOTTLE);
     ensure!(
         bottles.len() == BOTTLE_QUESTIONS,
         "{} asks for {BOTTLE} points {} times",
@@ -65,27 +109,10 @@ fn both(f: &mut Flowchart, gold_flag: &str) -> Result<()> {
     );
     for at in bottles {
         let params = flows::params_mut(&mut f.events[at as usize].kind);
-        flows::set(params, field::VALUE, Value::Int(vec![0]))?;
+        flows::set(params, field::VALUE, Value::Int(vec![before(n)]))?;
     }
-    let [golds] = valued(f, IS_INT, points, GOLD)[..] else {
-        bail!("{} doesn't ask once for {GOLD} points", f.name);
-    };
-    let plain = case(f, golds, LESS)?;
     let bottle = grant(f, item::BOTTLE)?;
-    let gold = grant(f, actor::OBJ_RUPEE_GOLD)?;
-    let after = match &f.events[gold as usize].kind {
-        EventKind::SubFlow { next, .. } => *next,
-        _ => None,
-    };
-    let sets = flows::set_true(f, gold_flag, after)?;
-    f.link(Link::Next(gold), Some(sets))?;
-    f.link(Link::Next(bottle), Some(gold))?;
-    let before = f.links_to(golds);
-    let asks = flows::Bools::load(f)?.ask(f, flows::string(gold_flag), plain, golds)?;
-    for link in before {
-        f.link(link, Some(asks))?;
-    }
-    Ok(())
+    f.link(Link::Next(bottle), Some(gold))
 }
 
 /// The one call that hands over `what`.
@@ -109,11 +136,18 @@ fn grant(f: &Flowchart, what: &Name) -> Result<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, on, written};
+    use super::super::tests::{FAKE, dealt, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::flow;
-    use crate::settings::ONE_BIG_POE;
+    use crate::settings::{BIG_POES, NewGame, Settings};
+
+    /// A new game whose collector's last check takes `n`, as the setting
+    /// reads.
+    fn takes(n: i32) -> NewGame {
+        let settings = Settings::from([(BIG_POES.into(), n.into())]);
+        NewGame::from_settings(&settings, &[]).unwrap()
+    }
 
     /// A walk of `flow` that sells him a Big Poe each run.
     fn walk(flow: &Flowchart) -> Walk<'_> {
@@ -170,44 +204,64 @@ mod tests {
     }
 
     #[test]
-    fn the_first_big_poe_gives_the_bottle_then_the_gold_and_later_ones_nothing() {
+    fn ten_writes_nothing() {
+        assert_eq!(takes(ALL).big_poes, None);
+        assert_eq!(takes(3).big_poes, Some(3));
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut rewrites = Rewrites::default();
+        super::super::flows(&romfs, &mut rewrites, &takes(ALL)).unwrap();
+        assert!(rewrites.is_empty());
+    }
+
+    #[test]
+    fn the_counts_big_poe_gives_the_gold_and_the_fifth_at_latest_the_bottle() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let (bottle, gold) = (item::BOTTLE.get(), actor::OBJ_RUPEE_GOLD.get());
         let items = [bottle, gold];
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
-        let flow = written(&romfs, &on(&[ONE_BIG_POE]), name);
-        let given = |sold: Vec<(Vec<String>, i32, bool)>| -> Vec<Vec<String>> {
-            sold.into_iter().map(|s| s.0).collect()
-        };
-        let none: Vec<String> = Vec::new();
-        let sales = sold(&flow, 4, &items);
-        // The quest done, later sales add no points, as after vanilla's
-        // tenth, but still pay.
-        assert_eq!(sales.iter().map(|s| s.1).collect::<Vec<_>>(), [100; 4]);
-        assert!(sales.iter().all(|s| s.2));
-        let mut both = vec![vec![bottle.to_owned(), gold.to_owned()]];
-        both.extend(vec![none.clone(); 3]);
-        assert_eq!(given(sales), both);
-        let vanilla = flows::timeline(&romfs, name).unwrap();
-        let mut ten = vec![none.clone(); 10];
-        ten[4] = vec![bottle.to_owned()];
-        ten[9] = vec![gold.to_owned()];
-        let plain = sold(&vanilla, 10, &items);
-        let points: Vec<i32> = plain.iter().map(|s| s.1).collect();
-        assert_eq!(points, [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
-        assert_eq!(given(plain), ten);
+        for n in 1..=ALL {
+            let flow = match n {
+                ALL => flows::timeline(&romfs, name).unwrap(),
+                _ => written(&romfs, &takes(n), name),
+            };
+            // The game has no Big Poe left to sell after the tenth.
+            let sales = (n + 2).min(ALL) as usize;
+            let mut want = vec![Vec::new(); sales];
+            want[n.min(FIRST) as usize - 1].push(bottle.to_owned());
+            want[n as usize - 1].push(gold.to_owned());
+            let sold = sold(&flow, sales, &items);
+            let given: Vec<_> = sold.iter().map(|s| s.0.clone()).collect();
+            assert_eq!(given, want, "{n}");
+            // The quest done, later sales add no points, but still pay.
+            let points: Vec<i32> = sold.iter().map(|s| s.1).collect();
+            let rises: Vec<i32> = (1..=sales as i32).map(|i| 100 * i.min(n)).collect();
+            assert_eq!(points, rises, "{n}");
+            assert!(sold[n as usize..].iter().all(|s| s.2), "{n}");
+        }
         for (giver, other) in [
             ("Poe collector", gold),
             ("Poe collector: 1000 points", bottle),
         ] {
-            let flow = dealt(&romfs, &on(&[ONE_BIG_POE]), giver);
-            let given = given(sold(&flow, 2, &[FAKE, other]));
-            assert_eq!(given[0].len(), 2, "{giver}: {given:?}");
-            assert!(given[0].contains(&FAKE.to_owned()), "{giver}");
-            assert!(given[1].is_empty(), "{giver}: {given:?}");
+            for n in [1, 3] {
+                let flow = dealt(&romfs, &takes(n), giver);
+                let sold = sold(&flow, n as usize + 1, &[FAKE, other]);
+                let given = &sold[n as usize - 1].0;
+                assert_eq!(given.len(), 2, "{giver} {n}: {given:?}");
+                assert!(given.contains(&FAKE.to_owned()), "{giver} {n}");
+                let others = sold.iter().filter(|s| !s.0.is_empty()).count();
+                assert_eq!(others, 1, "{giver} {n}");
+            }
         }
+        let flow = dealt(&romfs, &takes(7), "Poe collector: 1000 points");
+        let given: Vec<_> = (sold(&flow, 8, &[FAKE, bottle]).into_iter())
+            .map(|s| s.0)
+            .collect();
+        assert_eq!(given[4], [bottle]);
+        assert_eq!(given[6], [FAKE]);
     }
 
     #[test]
@@ -217,7 +271,7 @@ mod tests {
         };
         let gold = actor::OBJ_RUPEE_GOLD.get();
         let name = actor::NPC_HYLIA_048_BOTTLE_SHOP;
-        let flow = written(&romfs, &on(&[ONE_BIG_POE]), name);
+        let flow = written(&romfs, &takes(1), name);
         let points = flag::GHOST_SHOP_COUPON_NUM.get();
         let mut asked = walk(&flow);
         asked.ints.insert(points.into(), 900);

@@ -6,12 +6,11 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_CUCCOS, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED, Bombchus,
-    CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
+    ANJU_CUCCOS, BIG_POES, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED,
+    Bombchus, CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
     FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
-    ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
-    SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO,
-    choice_id,
+    PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS, SHUFFLE_MAGIC_METER,
+    SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -108,22 +107,24 @@ pub fn randomizer_and(over: Settings) -> Settings {
 const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver that's a toggle, on in both built-in favorites.
-const TIME_SAVERS: [&str; 9] = [
+const TIME_SAVERS: [&str; 8] = [
     FAST_FISHING,
     FISHING_ANY_SIZE,
     DAMPE_FIRST_DIG,
     BOWLING_ALL_PRIZES,
     MEMORY_GAME_ONE_ROUND,
-    ONE_BIG_POE,
     CHEST_GAME_SURE_WIN,
     TALON_ONE_CUCCO,
     BIGGORON_NO_CLOCK,
 ];
 
+/// Every time saver that counts, at its fewest in both.
+const COUNTS: [&str; 2] = [ANJU_CUCCOS, BIG_POES];
+
 /// Every time saver, as both built-in favorites have it.
 fn time_savers() -> Settings {
     let mut settings = on(&TIME_SAVERS);
-    settings.insert(ANJU_CUCCOS.into(), 1.into());
+    settings.extend(COUNTS.map(|id| (id.into(), 1.into())));
     settings
 }
 
@@ -315,7 +316,7 @@ mod tests {
         assert!(savers.len() > 1, "{savers:?}");
         for id in &savers {
             // A count is on at its fewest.
-            let want = match id == ANJU_CUCCOS {
+            let want = match COUNTS.contains(&id.as_str()) {
                 true => 1.into(),
                 false => true.into(),
             };
@@ -333,7 +334,7 @@ mod tests {
         upgrade(&mut current, SettingsVersion::CURRENT);
         for id in COMFORTS {
             // A count is on at its fewest.
-            let want = match id == ANJU_CUCCOS {
+            let want = match COUNTS.contains(&id) {
                 true => 1.into(),
                 false => true.into(),
             };
