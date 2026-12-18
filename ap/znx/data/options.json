@@ -996,11 +996,14 @@
     "label": "Dampe's First Dig"
   },
   {
-    "default": false,
-    "description": "One cucco in the pen is enough",
-    "id": "anju-one-cucco",
-    "kind": "toggle",
-    "label": "Anju Wants One Cucco"
+    "default": 7,
+    "description": "How many of her seven cuccos Anju needs in the pen before she gives her check. At 7, she wants them all, as in the game",
+    "id": "anju-cucco-count",
+    "kind": "number",
+    "label": "Anju's Cucco Count",
+    "max": 7,
+    "min": 1,
+    "step": 1
   },
   {
     "default": false,
