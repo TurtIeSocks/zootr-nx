@@ -42,7 +42,10 @@ pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path
         );
         if let Some(out) = out {
             std::fs::create_dir_all(out)?;
-            std::fs::write(out.join(format!("{}.png", t.name)), zootr::sprites::png(&t)?)?;
+            std::fs::write(
+                out.join(format!("{}.png", t.name)),
+                zootr::sprites::png(&t)?,
+            )?;
         }
     }
     Ok(())
