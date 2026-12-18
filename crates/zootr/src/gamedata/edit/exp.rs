@@ -13,6 +13,8 @@ pub enum Op {
     Bool(u32),
     /// Push another BoolExp, by hash.
     Exp(u32),
+    /// Push whether an Int, by hash, is above a number.
+    IntAbove(u32, i64),
     Not,
     And,
     Or,
@@ -48,27 +50,41 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .find(|i| i.len() == 2)
         .context("no BoolExp reads an entry")?
         .to_vec();
-    let reads = |code: i64, of: u32| -> Result<Byml> {
-        let arg = typed(template.get(1), of)?;
-        Ok(Byml::Array(vec![like(&template[0], code)?, arg]))
-    };
     for (name, program) in exps {
         let hash = murmur3(name.as_bytes());
         let taken = table.iter().any(|e| has_hash(e, hash));
         ensure!(!taken, "{} already has {name}", flag::GAME_DATA);
-        let values = program.iter().map(|op| match *op {
-            Op::Bool(of) => reads(op::BOOL, of),
-            Op::Exp(of) => reads(op::BOOL_EXP, of),
-            Op::Not => instruction(&template, op::NOT, None),
-            Op::And => instruction(&template, op::AND, None),
-            Op::Or => instruction(&template, op::OR, None),
-        });
         let mut entry = first.clone();
         entry.insert("Hash".into(), typed(first.get("Hash"), hash)?);
-        entry.insert("Values".into(), Byml::Array(values.collect::<Result<_>>()?));
+        let values = instructions(&template, program)?;
+        entry.insert("Values".into(), Byml::Array(values));
         table.push(Byml::Map(entry));
     }
     Ok(())
+}
+
+/// `program` as instructions, in the integer types of `template`, an
+/// instruction that reads an entry.
+pub(crate) fn instructions(template: &[Byml], program: &[Op]) -> Result<Vec<Byml>> {
+    let reads = |code: i64, of: u32| -> Result<Byml> {
+        let arg = typed(template.get(1), of)?;
+        Ok(Byml::Array(vec![like(&template[0], code)?, arg]))
+    };
+    let mut out = Vec::new();
+    for op in program {
+        match *op {
+            Op::Bool(of) => out.push(reads(op::BOOL, of)?),
+            Op::Exp(of) => out.push(reads(op::BOOL_EXP, of)?),
+            Op::IntAbove(of, n) => {
+                out.push(reads(op::INT_GREATER, of)?);
+                out.push(instruction(template, op::INT_CONSTANT, Some(n))?);
+            }
+            Op::Not => out.push(instruction(template, op::NOT, None)?),
+            Op::And => out.push(instruction(template, op::AND, None)?),
+            Op::Or => out.push(instruction(template, op::OR, None)?),
+        }
+    }
+    Ok(out)
 }
 
 /// BoolExp opcodes, as [`GameData::render`] reads them.

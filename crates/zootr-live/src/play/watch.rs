@@ -21,10 +21,10 @@ pub enum Wait {
     Stopped,
 }
 
-/// Each `NAME=VALUE` line as the game holds it now.
+/// Each goal line as the game holds it now.
 pub fn read(mem: &impl Memory, gd: &GameData, global: u64, lines: &[String]) -> Vec<Goal> {
     let read = |h| live::read(mem, gd, global, h);
-    lines.iter().map(|l| Goal::check(l, read)).collect()
+    lines.iter().map(|l| Goal::check(l, gd, read)).collect()
 }
 
 /// Look at `lines` every `tick` until they all hold, one can't be read or

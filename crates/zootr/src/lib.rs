@@ -73,6 +73,7 @@ mod ganon_refill;
 pub mod gates;
 pub mod generate;
 pub mod gifts;
+pub mod goals;
 mod goron_door;
 mod goron_pot;
 mod grant;

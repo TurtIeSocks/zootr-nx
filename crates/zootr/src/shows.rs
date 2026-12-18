@@ -245,6 +245,7 @@ mod tests {
         for &ins in program {
             let term = match ins {
                 Op::Bool(h) | Op::Exp(h) => name(h),
+                Op::IntAbove(h, n) => format!("{} > {n}", name(h)),
                 Op::Not => format!("!{}", stack.pop().unwrap()),
                 Op::And | Op::Or => {
                     let (b, a) = (stack.pop().unwrap(), stack.pop().unwrap());

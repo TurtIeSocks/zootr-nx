@@ -51,9 +51,10 @@ pub struct Applying {
     pub side: Option<Side>,
     /// The hour to set, 0 to 23. For example `21`.
     pub hour: Option<u32>,
-    /// `NAME=VALUE` goals: read before anything is written, and those that
-    /// already hold are said. Alone, only read. For example
-    /// `["NAME=true"]`.
+    /// Goal lines: read before anything is written, and those that already
+    /// hold are said. Alone, only read. `NAME=VALUE` (or `>`, `<`, `>=`,
+    /// `<=`), or a goal. For example `["NAME=true", "NAME>=3",
+    /// "beat:gohma"]`.
     #[serde(default)]
     pub goals: Vec<String>,
 }
