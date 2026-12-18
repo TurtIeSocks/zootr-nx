@@ -3,10 +3,11 @@
 [[check]]
 hash = 4128092231168513176
 name = "Ice Cavern Push Block Room Chest" # guess: new chest, on the Song of Time block
-needs = "song-of-time"
-why = "out of reach from the floor until the Song of Time raises its block"
+needs = "song-of-time or longshot"
+why = "out of reach from the floor until the Song of Time raises its block, or the Longshot pulls Link to the chest itself"
 evidence = [
     "playtest 2026-11-24, the maintainer: Song of Time and the Ocarina",
+    "playtest 2026-12-17, the maintainer: the Longshot to the chest, the pull derive finds once chests are hookshot targets",
 ]
 
 [[check]]
