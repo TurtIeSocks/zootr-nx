@@ -17,10 +17,13 @@ use super::objects::{edge, holds, zone_of};
 use super::room_links::crossings;
 use super::zones::{Floor, Surface};
 use crate::known::actor;
-use crate::nav::graph::{Cross, Graph};
+use crate::nav::climb::Climb;
+use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
+use crate::rules::Book;
 use crate::rules::kinds::Sets;
 use crate::rules::rooms::{UNDER, Via};
 use crate::warp::{Placement, placements_in};
+use zootr::damage::breaks::BLADE;
 use zootr::tools::words;
 
 /// One way from a zone to another, at one place.
@@ -55,24 +58,54 @@ struct Gate {
 const GATE_REACH: f32 = 2.0;
 const GATE_RISE: f32 = 1.5;
 
-/// Each obstacle placed in `map` whose kind opens a way with a need. A
-/// kind settled by its name alone (`guess`) is left out until play
-/// settles it.
-fn gates(placed: &[Placement]) -> Result<Vec<Gate>> {
-    let book = crate::rules::Book::load()?;
-    let opens: BTreeMap<u32, &str> = (book.kinds.iter())
-        .filter(|k| k.sets == Sets::Opens && !k.guess && k.needs != "always")
+/// Each of `placed` whose kind `sets` what it does with a need: an
+/// obstacle that opens a way, an enemy beaten. A kind settled by its name
+/// alone (`guess`) is left out until play settles it.
+fn gates(book: &Book, placed: &[Placement], sets: Sets) -> Vec<Gate> {
+    let needs: BTreeMap<u32, &str> = (book.kinds.iter())
+        .filter(|k| k.sets == sets && !k.guess && k.needs != "always")
         .map(|k| (k.hash, k.needs.as_str()))
         .collect();
-    Ok((placed.iter())
+    (placed.iter())
         .filter_map(|p| {
-            let needs = opens.get(&murmur3(p.name.as_bytes()))?;
+            let needs = needs.get(&murmur3(p.name.as_bytes()))?;
             Some(Gate {
                 at: p.pose.at,
                 needs: (*needs).to_owned(),
             })
         })
-        .collect())
+        .collect()
+}
+
+/// What climbing up `c` takes past the enemies on it, `foes`: each one it
+/// holds is killed from the floor at its foot before Link climbs into it,
+/// by its kind's `-far` word (where the book has one) once it hangs past
+/// a blade's reach over the foot.
+fn up_past(c: &Climb, foes: &[Gate], book: &Book) -> Vec<String> {
+    (foes.iter())
+        .filter(|f| c.holds(f.at))
+        .map(|f| {
+            let far = format!("{}-far", f.needs);
+            let high = f.at[1] - c.foot[1] > BLADE;
+            match high && book.ability_origin(&far).is_some() {
+                true => far,
+                false => f.needs.clone(),
+            }
+        })
+        .collect()
+}
+
+/// The climb a move up from `leave` to `land` goes by: of `climbs`, the
+/// one whose foot and top lie nearest them, flat, each within
+/// [`CLIMB_REACH`].
+fn climb_of(climbs: &[Climb], leave: [f32; 3], land: [f32; 3]) -> Option<&Climb> {
+    let flat = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
+    (climbs.iter())
+        .filter(|c| flat(c.foot, leave) <= CLIMB_REACH && flat(c.top, land) <= CLIMB_REACH)
+        .min_by(|a, b| {
+            let gap = |c: &Climb| flat(c.foot, leave) + flat(c.top, land);
+            gap(a).total_cmp(&gap(b))
+        })
 }
 
 /// A grotto: the floor down a hole, which the game enters with a fade
@@ -162,7 +195,9 @@ pub struct Parts {
 pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
     let floor = Floor::as_age(romfs, game, map, child)?;
     let placed = placements_in(romfs, map)?;
-    let gates = gates(&placed)?;
+    let book = Book::load()?;
+    let foes = gates(&book, &placed, Sets::Defeat);
+    let gates = gates(&book, &placed, Sets::Opens);
     // A crawl's `child` is no need in a child's map, nor `adult` in his.
     let age = if floor.level.child { "child" } else { "adult" };
     // The map paints it water: a water box also spans dry floor (the
@@ -191,7 +226,13 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             let past = (gates.iter())
                 .filter(|g| beside(g, c.leave))
                 .map(|g| g.needs.clone());
-            let needs: Needs = tool.into_iter().chain(past).collect();
+            let up = c.land[1] > c.leave[1];
+            let on = (c.via == Via::Climb && up)
+                .then(|| climb_of(&floor.level.climbs, c.leave, c.land))
+                .flatten()
+                .map(|climb| up_past(climb, &foes, &book))
+                .unwrap_or_default();
+            let needs: Needs = tool.into_iter().chain(past).chain(on).collect();
             if from != to && seen.insert((from, to, c.via, needs.clone())) {
                 links.push(ZoneLink {
                     from,
