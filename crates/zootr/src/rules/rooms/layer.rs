@@ -26,10 +26,17 @@ impl Found {
         self.0.entry(slot).or_insert((origin, key, false)).2 |= hit;
     }
 
-    /// One of yours that no leaf below it derives is a typo.
+    /// One of yours that no leaf below it derives is a typo, or a derived
+    /// entry a new derive dropped: each is named, one a line.
     pub(super) fn check(&self) -> Result<()> {
-        if let Some((origin, key, _)) = self.0.values().find(|(_, _, hit)| !hit) {
-            bail!("{origin}: {key} of yours matches no derived entry in any leaf below it");
+        let missed: Vec<String> = (self.0.values())
+            .filter(|(_, _, hit)| !hit)
+            .map(|(origin, key, _)| {
+                format!("{origin}: {key} of yours matches no derived entry in any leaf below it")
+            })
+            .collect();
+        if !missed.is_empty() {
+            bail!("{}", missed.join("\n"));
         }
         Ok(())
     }
