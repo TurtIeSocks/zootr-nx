@@ -332,12 +332,13 @@ mod tests {
     /// The walls and labels of `floor`, all one room, cut by `door`.
     fn parted(floor: &NavMesh, door: &Placement) -> (Walls, Labels, Parts) {
         let doors = doors(std::slice::from_ref(door));
-        let mut g = linked(Graph::build(floor, &[], graph::step_up()), &doors);
+        let mut g = linked(Graph::build(floor, &[], graph::step_up(true)), &doors);
         let n = floor.faces.len();
         let mut labels = Labels {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let (walls, parts) = wall_and_cut(&mut g, &mut labels, &doors, |_| false);
         (walls, labels, parts)
@@ -388,7 +389,7 @@ mod tests {
         let floor = street(false);
         let (walls, labels, _) = parted(&floor, &door(0.0));
         let closed = Closed::of(true, &walls, &labels.room);
-        let graph = Graph::build(&floor, &[], graph::step_up());
+        let graph = Graph::build(&floor, &[], graph::step_up(true));
         let inside = labels.room[3].expect("a part");
         let shelf = |under, at| closed.shop(&graph, &labels.room, under, at);
         assert_eq!(shelf(inside, [0.0; 3]), Some(inside));
@@ -409,7 +410,7 @@ mod tests {
         let (c, d) = ([9.0, 9.0, 0.1], [-9.0, 9.0, 0.1]);
         let wall = Wall::new("FakeHouse", vec![[a, b, c], [a, c, d]]);
         let walls = Solids::solid_only(vec![wall]);
-        let graph = Graph::build(&floor, &[], graph::step_up()).with_walls(&walls);
+        let graph = Graph::build(&floor, &[], graph::step_up(true)).with_walls(&walls);
         let hung = |turn: f32| {
             let pose = Pose {
                 at: [1.0, 2.0, 0.1],

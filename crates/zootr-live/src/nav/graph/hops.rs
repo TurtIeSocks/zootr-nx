@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use ounce_formats::closest;
 use ounce_formats::par_map;
 
-use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap, dist};
+use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap, border_drop, dist};
 use crate::nav::lens;
 use crate::nav::limits::limits;
 
@@ -21,6 +21,11 @@ const BLIND_SLOPE: f32 = 0.5;
 const BLIND_DEPTH: f32 = 3.0;
 /// How high over his floor Link fires the hookshot from, in m.
 pub const HAND: f32 = 1.2;
+/// How far a gap's far side may stand over or under its edge and still be
+/// a gap Link jumps, in m: the child's StartJumpClamberHeight, the graph's
+/// step before the climbs were played (2026-12-18). A jump onto a higher
+/// ledge, grabbing its edge, isn't played yet (step 5's open row).
+pub const RISE: f32 = 0.99;
 /// How far from a target the floor Link lands on is looked for, and how
 /// far over the target that floor may stand (a ledge he's pulled onto).
 const PULL_LAND: f32 = 3.0;
@@ -81,7 +86,7 @@ impl<'a> Graph<'a> {
 
     /// Each gap a border edge's midpoint looks straight out across.
     fn gaps_out(&self, reach: f32) -> Vec<Hop> {
-        let rise = self.step_up;
+        let rise = RISE;
         self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
             let mut d = LOOK;
@@ -109,13 +114,15 @@ impl<'a> Graph<'a> {
 
     /// Each gap Link clears by running off an edge onto floor below it,
     /// further out than a plain drop lands: the first floor under his path
-    /// within a drop's fall, no further out than a running jump carries
-    /// him for that fall ([`super::limits::Limits::leap`]). Both ends stand
+    /// within a border's own drop ([`border_drop`]: deeper floor just past
+    /// the edge is a long drop, and stops no leap over it), no further out
+    /// than a running jump carries him for that fall
+    /// ([`super::limits::Limits::leap`]). Both ends stand
     /// on the level's collision: floor with none under it (terrain, not read
     /// yet) has no walls to stop a leap either.
     pub fn leaps(&self) -> Vec<Hop> {
         let l = limits();
-        let (rise, fall) = (self.step_up, l.drop());
+        let (rise, fall) = (RISE, border_drop());
         let far = l.leap(fall);
         // The highest floor under `p`, from a step over it to a fall under.
         let under = |p: [f32; 3]| {
@@ -328,43 +335,77 @@ impl<'a> Graph<'a> {
     /// enough to float in, which breaks the fall: it lands on the floor
     /// under the water.
     pub fn plunges(&self) -> Vec<Hop> {
-        self.deep_falls(true)
+        self.deep_falls(true, border_drop())
     }
 
-    /// Each edge off which Link falls further than a drop, onto floor or
-    /// into water: a hard landing hurts him, but he lands.
+    /// Each edge off which Link falls further than a border's own drop
+    /// and that is no long drop ([`Graph::with_long_drops`]): into water,
+    /// or past the drop limit, where a hard landing hurts him, but he lands.
     pub fn falls(&self) -> Vec<Hop> {
-        self.deep_falls(false)
+        let falls = self.deep_falls(false, border_drop()).into_iter();
+        falls.filter(|h| !self.long_drop(h)).collect()
     }
 
-    /// Each edge off which Link falls further than a drop, into water deep
+    /// The graph with a drop down each fall past a border's own reach
+    /// ([`border_drop`]) onto dry floor within the drop limit: found as a
+    /// fall is, over a lens hole and clear of the walls, so it wants the
+    /// walls and the waters in.
+    pub fn with_long_drops(mut self, holes: &'a [crate::nav::water::Water]) -> Self {
+        let kept = std::mem::replace(&mut self.holes, holes);
+        let falls = self.deep_falls(false, border_drop()).into_iter();
+        for h in falls.filter(|h| self.long_drop(h)).collect::<Vec<_>>() {
+            self.link(h.from, h.to, super::Via::Drop, h.leave, h.land);
+        }
+        self.holes = kept;
+        self
+    }
+
+    /// Whether `fall` lands on dry floor within the drop limit.
+    fn long_drop(&self, fall: &Hop) -> bool {
+        let floats = self.floats_at(fall.leave[1], fall.land);
+        fall.leave[1] - fall.land[1] <= limits().drop() && !floats
+    }
+
+    /// Whether Link falling from `top` floats over the floor at `land`.
+    fn floats_at(&self, top: f32, land: [f32; 3]) -> bool {
+        (self.waters.iter()).any(|w| {
+            w.covers(land[0], land[2]) && w.surface < top && w.surface - land[1] >= self.float
+        })
+    }
+
+    /// Each edge off which Link falls further than `past`, into water deep
     /// enough to float in alone when `wet`. Off a lens hole's rim he falls
     /// from the nearest spot on the hole whose drop is clear, since he
     /// stands nowhere on it: under the Bottom of the Well's hole by the
     /// Compass Chest, a ledge rings the shaft he falls down.
-    fn deep_falls(&self, wet: bool) -> Vec<Hop> {
+    fn deep_falls(&self, wet: bool, past: f32) -> Vec<Hop> {
         self.hops_out(|b| {
             (0..)
                 .map(|i| LOOK + i as f32 * STEP)
                 .take_while(|&d| d == LOOK || lens::over(self.holes, b.at(d)))
                 // Floor level past the edge: he walks on, no fall.
                 .take_while(|&d| self.floor(b.at(d), DROP_MIN).is_none())
-                .find_map(|d| self.fall(b.face, b.mid, b.at(d), wet))
+                .find_map(|d| self.fall(b.face, b.mid, b.at(d), wet, past))
         })
     }
 
-    /// The fall off `face` at `mid` that passes over `past`, onto the
-    /// first floor under it, when that floor is further down than a drop.
-    fn fall(&self, face: usize, mid: [f32; 3], past: [f32; 3], wet: bool) -> Option<Hop> {
-        let under = (self.faces_over(past[0], past[2]))
-            .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
+    /// The fall off `face` at `mid` that passes over `over`, onto the
+    /// first floor under it, when that floor is further down than `past`.
+    fn fall(
+        &self,
+        face: usize,
+        mid: [f32; 3],
+        over: [f32; 3],
+        wet: bool,
+        past: f32,
+    ) -> Option<Hop> {
+        let under = (self.faces_over(over[0], over[2]))
+            .filter_map(|f| Some((f, self.mesh.height_on(f, over[0], over[2])?)))
             .filter(|&(_, h)| h < mid[1] - DROP_MIN)
             .max_by(|a, b| a.1.total_cmp(&b.1));
-        let (floor, h) = under.filter(|&(_, h)| h < mid[1] - limits().drop())?;
-        let floats = (self.waters.iter()).any(|w| {
-            w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
-        });
-        let land = [past[0], h, past[2]];
+        let (floor, h) = under.filter(|&(_, h)| h < mid[1] - past)?;
+        let land = [over[0], h, over[2]];
+        let floats = self.floats_at(mid[1], land);
         ((floats || !wet) && floor != face && !self.fall_walled(mid, land)).then_some(Hop {
             from: face,
             to: floor,
@@ -469,11 +510,11 @@ mod tests {
     #[test]
     fn a_level_gap_within_reach_is_a_gap() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.5, 0.0, 5.5, 2.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let gaps: Vec<(usize, usize)> = g.gaps(2.0).iter().map(|h| (h.from, h.to)).collect();
         assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
         let far = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(5.0, 0.0, 7.0, 2.0, 0.0)]);
-        assert!(Graph::build(&far, &[], step_up()).gaps(2.0).is_empty());
+        assert!(Graph::build(&far, &[], step_up(true)).gaps(2.0).is_empty());
     }
 
     /// A gap seen only from a short edge facing it is jumped back too: a
@@ -485,7 +526,7 @@ mod tests {
             quad(0.0, 0.0, 2.0, 1.0, 0.0),
             quad(3.5, -8.0, 5.5, 2.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let gaps: Vec<(usize, usize)> = g.gaps(2.0).iter().map(|h| (h.from, h.to)).collect();
         assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
         assert_eq!(g.gaps_out(2.0).iter().filter(|h| h.from == 1).count(), 0);
@@ -503,9 +544,9 @@ mod tests {
     fn a_solid_wall_cuts_a_level_gap_and_a_lip_does_not() {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.5, 0.0, 5.5, 2.0, 0.0)]);
         let (wall, lip) = (wall_at(2.75, 3.0), wall_at(2.75, 0.6));
-        let g = Graph::build(&m, &[], step_up()).with_walls(&wall);
+        let g = Graph::build(&m, &[], step_up(true)).with_walls(&wall);
         assert!(g.gaps(2.0).is_empty());
-        let g = Graph::build(&m, &[], step_up()).with_walls(&lip);
+        let g = Graph::build(&m, &[], step_up(true)).with_walls(&lip);
         assert!(!g.gaps(2.0).is_empty());
     }
 
@@ -531,7 +572,7 @@ mod tests {
             ];
             let floor = Wall::new("FakeSnow", vec![[p, q, r], [p, r, t]]);
             let walls = Walls::solid_only(vec![floor]);
-            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let g = Graph::build(&m, &[], step_up(true)).with_walls(&walls);
             let hops = g.gaps(2.5);
             assert_eq!(hops.len(), 2);
             hops.iter().filter(|h| !g.risen(h.leave, h.land)).count()
@@ -553,7 +594,7 @@ mod tests {
                 unread,
                 ..Walls::default()
             };
-            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let g = Graph::build(&m, &[], step_up(true)).with_walls(&walls);
             let hop = g.gaps(2.0)[0];
             g.floored(hop.leave, hop.land)
         };
@@ -594,7 +635,7 @@ mod tests {
                 unread,
                 ..Walls::default()
             };
-            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let g = Graph::build(&m, &[], step_up(true)).with_walls(&walls);
             let found: Vec<(usize, usize)> =
                 g.blind_gaps().iter().map(|h| (h.from, h.to)).collect();
             found
@@ -630,7 +671,7 @@ mod tests {
                 quad(0.0, 0.0, 2.0, 2.0, 2.0),
                 quad(far, 0.0, far + 2.0, 2.0, 0.0),
             ]);
-            let g = Graph::build(&m, &[], step_up());
+            let g = Graph::build(&m, &[], step_up(true));
             let g = match &walls {
                 Some(w) => g.with_walls(w),
                 None => g,
@@ -652,7 +693,7 @@ mod tests {
         ]);
         let target = [10.3, 1.5, 1.0];
         let pulls = |walls: &Walls, reach: f32| {
-            let g = Graph::build(&m, &[], step_up()).with_walls(walls);
+            let g = Graph::build(&m, &[], step_up(true)).with_walls(walls);
             g.pulls(target, reach, false)
                 .iter()
                 .map(|(h, _)| (h.from, h.to))
@@ -673,7 +714,7 @@ mod tests {
             quad(0.0, 0.0, 5.9, 2.0, 0.0),
             quad(6.6, 0.0, 10.0, 2.0, 1.5),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let chest = [6.9, 2.0, 1.0];
         let body = |hand: [f32; 3]| (dist(hand, chest) - 1.0).max(0.0);
         let pulls = |far: &dyn Fn([f32; 3]) -> f32| {
@@ -691,7 +732,7 @@ mod tests {
     #[test]
     fn a_target_is_not_seen_from_under_the_floor_it_stands_on() {
         let m = mesh(&[quad(5.0, 0.0, 10.0, 2.0, 3.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let on_floor = [7.0, 3.2, 1.0];
         assert!(!g.sees([3.0, 0.0, 1.0], on_floor), "from under it");
         assert!(g.sees([3.0, 3.0, 1.0], on_floor), "from its height");
@@ -706,7 +747,7 @@ mod tests {
             quad(0.0, 0.0, 2.0, 2.0, 0.0),
             quad(8.0, 0.0, 10.0, 2.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let lands = |y: f32| g.pull_land([9.0, y, 1.0], false).is_some();
         assert!(lands(3.6));
         assert!(!lands(4.4));
@@ -720,7 +761,7 @@ mod tests {
             quad(0.0, 0.0, 2.0, 2.0, 0.0),
             quad(8.0, 0.0, 10.0, 2.0, 5.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let pulls = |target| {
             (g.pulls(target, 15.0, true).iter())
                 .map(|(h, _)| (h.from, h.to))
@@ -748,16 +789,24 @@ mod tests {
         let plate = ([-2.0, -0.1, -1.0], [2.0, 0.0, 1.0]);
         let hole = [Water::of(&placed([4.0, 10.0, 1.0], 0.0, [1.0; 3]), plate)];
         let ledge = Walls::solid_only(vec![slab(2.0, 3.5, 7.0)]);
-        let mut g = Graph::build_without_floor(&m, &[], step_up(), &hole).with_walls(&ledge);
-        let lands = |g: &Graph| -> Vec<f32> {
-            (g.falls().iter())
-                .filter(|h| (h.from, h.to) == (0, 2))
-                .map(|h| h.land[0])
+        // A 10 m fall, within the drop: a long drop.
+        let lands = |holes: &[Water]| -> Vec<f32> {
+            let g = Graph::build_without_floor(&m, &[], step_up(true), &hole)
+                .with_walls(&ledge)
+                .with_long_drops(holes);
+            (g.arcs[0].iter())
+                .filter_map(|a| match a.cross {
+                    super::super::Cross::Link {
+                        via: super::super::Via::Drop,
+                        to,
+                        ..
+                    } if a.to == 2 => Some(to[0]),
+                    _ => None,
+                })
                 .collect()
         };
-        assert!(lands(&g).is_empty(), "straight down onto the ledge");
-        g.holes = &hole;
-        let past = lands(&g);
+        assert!(lands(&[]).is_empty(), "straight down onto the ledge");
+        let past = lands(&hole);
         assert!(
             !past.is_empty() && past.iter().all(|&x| x > 3.5),
             "{past:?}"
@@ -771,10 +820,10 @@ mod tests {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 5.0)]);
         let (from, to) = ([2.0, 5.0, 1.0], [2.5, 0.0, 1.0]);
         let ledge = Walls::solid_only(vec![slab(-1.0, 2.4, 5.0)]);
-        let g = Graph::build(&m, &[], step_up()).with_walls(&ledge);
+        let g = Graph::build(&m, &[], step_up(true)).with_walls(&ledge);
         assert!(!g.leap_walled(from, to));
         let under = Walls::solid_only(vec![slab(-1.0, 2.4, 5.0), slab(-1.0, 4.0, 2.0)]);
-        let g = Graph::build(&m, &[], step_up()).with_walls(&under);
+        let g = Graph::build(&m, &[], step_up(true)).with_walls(&under);
         assert!(g.leap_walled(from, to));
     }
 }

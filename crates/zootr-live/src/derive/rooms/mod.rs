@@ -13,7 +13,7 @@ use ounce_formats::{Romfs, murmur3, par_join};
 
 use crate::known::flag;
 use crate::nav::graph::{Cross, HAND, Hop, dist};
-use crate::nav::limits::limits;
+use crate::nav::limits::{limits, only_child};
 use crate::nav::{hook, lens};
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
@@ -103,7 +103,6 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
 ) -> Result<Derived> {
     let kind_of = kinds_by_hash(book);
     let kind_at = |p: &Placement| kind_of.get(&murmur3(p.name.as_bytes())).copied();
-    let jump = limits().level_jump();
     // A scope's floors are its own work. The flag map and the rest of what
     // it reads of the whole game are every scope's: read beside them.
     let floors = || Floor::each(romfs, game, &scope.maps, &kind_of);
@@ -150,6 +149,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     for (((map, seed), mut floor), flames) in scope.maps.iter().zip(floors).zip(&flames) {
         let map = map.as_str();
         let (level, rooms_of) = (&floor.level, &floor.rooms_of);
+        let jump = limits().level_jump(only_child(map));
         let gated = floor.obstacles.iter().map(|(h, ..)| *h);
         gates_paid.extend(gated.filter(|h| traced.gates.contains_key(h)));
         // A dungeon's small-key door joins its two sides as a door does,
@@ -273,6 +273,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 puzzle: None,
                 blind: false,
                 floored: via == rooms::Via::Jump && graph.floored(path.0, path.1),
+                grown: false,
             })
         };
         let starts = (level.placed.iter()).filter(|p| p.name == flag::START_POS.get());
@@ -347,6 +348,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 s.parts.insert(labels.part[a]);
                 s.add(metric, by, path, level.on_terrain(a) || level.on_terrain(b));
                 s.fall = s.fall.max(fall);
+                s.grown += usize::from(seen::grown(via, metric, fall));
                 s.floored |= via == rooms::Via::Jump && graph.floored(path.0, path.1);
                 // Only water breaks a fall past the safe drop.
                 let deep = metric > limits().drop() || graph.deep(path.1);
@@ -377,7 +379,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 };
                 let via = label::on_foot(via, &bottoms, from, arc.to);
                 note(from, arc.to, via, metric, by, path, 0.0);
-                crossings.extend(cross(from, arc.to, path, via));
+                let grown = seen::grown(via, metric, 0.0);
+                crossings
+                    .extend(cross(from, arc.to, path, via).map(|c| hand::Crossing { grown, ..c }));
             }
         }
         for Hop {
@@ -467,7 +471,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             let width = (from[0] - to[0]).hypot(from[2] - to[2]);
             let fall = if leap { from[1] - to[1] } else { 0.0 };
             note(a, b, rooms::Via::Jump, width, None, (from, to), fall);
-            crossings.extend(cross(a, b, (from, to), rooms::Via::Jump));
+            let grown = seen::grown(rooms::Via::Jump, width, fall);
+            let crossing = cross(a, b, (from, to), rooms::Via::Jump);
+            crossings.extend(crossing.map(|c| hand::Crossing { grown, ..c }));
         }
         // The Hover Boots carry Link level across a gap too wide to jump,
         // either way: the far edge may first meet floor in no room.
@@ -597,6 +603,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                     puzzle: Some(p.link),
                     blind: false,
                     floored: false,
+                    grown: false,
                 });
                 continue;
             }

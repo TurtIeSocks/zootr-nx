@@ -154,11 +154,12 @@ mod tests {
             quad(6.0, 0.0, 8.0, 2.0, 0.0),
             quad(20.0, 0.0, 22.0, 2.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let mut labels = Labels {
             room: vec![Some(1); 5],
             part: (0..5).collect(),
             walk: (0..5).collect(),
+            near: vec![],
         };
         let parts = cut(&g, &mut labels, &[[5.0, 0.0, 1.0]]);
         let b = confirmed::node(1, rooms::Key(1));
@@ -175,12 +176,13 @@ mod tests {
             quad(40.0, 0.0, 42.0, 2.0, 0.0),
             quad(50.0, 0.0, 52.0, 2.0, 0.0),
         ]);
-        let graph = Graph::build_without_floor(&mesh, &[], step_up(), &[]);
+        let graph = Graph::build_without_floor(&mesh, &[], step_up(true), &[]);
         let b = confirmed::node(2, rooms::Key(1));
         let mut labels = Labels {
             room: vec![Some(2), Some(2), Some(b)],
             part: vec![0, 1, 2],
             walk: vec![0, 1, 2],
+            near: vec![],
         };
         let parts = cut(&graph, &mut labels, &[[41.0, 0.0, 1.0]]);
         let c = confirmed::node(2, rooms::Key(2));

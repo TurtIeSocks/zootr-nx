@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn a_rupee_under_a_hookshot_target_takes_the_hookshot() {
         let m = mesh(&[quad(0.0, 0.0, 8.0, 8.0, 0.0)]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let hooks = [(7, [4.0, 6.5, 4.0])];
         let up = reach(&g, |_| true, [4.0, 4.0, 4.0], &hooks).unwrap();
         assert_eq!((up.needs.as_str(), up.guess), ("hookshot", false));

@@ -60,7 +60,7 @@ mod tests {
             quad(0.0, 3.5, 2.0, 7.0, 0.0),
             quad(0.0, 0.2, 2.0, 2.0, 0.0),
         ]);
-        let g = Graph::build(&m, &[door([1.0, 0.0, 2.8])], step_up());
+        let g = Graph::build(&m, &[door([1.0, 0.0, 2.8])], step_up(true));
         assert!(links(&g, 2).contains(&(1, Via::Door(Some(7)))));
         let g = g.with_doorways(&[door([1.0, 0.0, 0.1])], 0.7);
         assert!(links(&g, 0).contains(&(2, Via::Door(Some(7)))));

@@ -51,6 +51,20 @@ struct Arsenal {
     dive: Dive,
 }
 
+/// Whether only the child walks `map` (a `_Child` copy): the graph takes
+/// his limits there and the adult's anywhere else, where a way only the
+/// adult crosses takes [`CLIMB_HIGH`] or [`JUMP_FAR`].
+pub fn only_child(map: &str) -> bool {
+    crate::warp::era(map) == Some(true)
+}
+
+/// The ability word a step only the adult climbs takes: one over the
+/// child's [`Limits::step_up`].
+pub const CLIMB_HIGH: &str = "climb-high";
+/// The ability word a level gap only the adult jumps takes: one past the
+/// child's [`Limits::level_jump`].
+pub const JUMP_FAR: &str = "jump-far";
+
 /// How deep Link dives with each scale, in m, keyed by its item word.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
@@ -272,18 +286,19 @@ impl Limits {
         self.child.climb_out.value.min(self.adult.climb_out.value)
     }
 
-    /// The highest ledge either age gets onto: the graph doesn't know who
-    /// walks it, so it takes the lower.
-    pub fn step_up(&self) -> f32 {
-        self.child.step_up.value.min(self.adult.step_up.value)
+    /// The highest ledge Link at his age gets onto. A map both ages walk
+    /// is built at the adult's, and a way only he climbs takes
+    /// [`CLIMB_HIGH`].
+    pub fn step_up(&self, child: bool) -> f32 {
+        self.reach(child).step_up.value
     }
 
-    /// The widest level gap glitchless logic links: `margin` of the
-    /// lower age's level jump, of those measured. 0 with none.
-    pub fn level_jump(&self) -> f32 {
-        let both = [&self.child.level_jump, &self.adult.level_jump];
-        let least = both.into_iter().flatten().map(|l| l.value).reduce(f32::min);
-        least.map_or(0.0, |v| v * self.margin)
+    /// The widest level gap glitchless logic links for Link at his age:
+    /// `margin` of his level jump, 0 unmeasured. A way only the adult
+    /// jumps takes [`JUMP_FAR`].
+    pub fn level_jump(&self, child: bool) -> f32 {
+        let jump = self.reach(child).level_jump.as_ref();
+        jump.map_or(0.0, |l| l.value * self.margin)
     }
 
     /// The widest level gap glitchless logic links for the Hover Boots:
@@ -357,16 +372,29 @@ mod tests {
     }
 
     #[test]
-    fn the_file_loads_and_the_graph_takes_the_lower_age() {
+    fn the_file_loads_and_each_age_climbs_and_jumps_his_own() {
         assert!(
             limits().drop() >= 4.65,
             "a child lands a measured 4.65 m drop"
         );
         let mut l = Limits::parse(text(), arsenal()).unwrap();
-        for (child, adult) in [(1.0, 2.0), (2.0, 1.0)] {
-            (l.child.step_up.value, l.adult.step_up.value) = (child, adult);
-            assert_eq!(l.step_up(), 1.0, "child {child}, adult {adult}");
-        }
+        (l.child.step_up.value, l.adult.step_up.value) = (1.0, 2.0);
+        assert_eq!((l.step_up(true), l.step_up(false)), (1.0, 2.0));
+        // Drops take the lower age's: both ages land them.
+        (l.child.drop.value, l.adult.drop.value) = (3.0, 2.0);
+        assert_eq!(l.drop(), 2.0);
+        assert!(limits().level_jump(false) > limits().level_jump(true));
+        l.adult.level_jump = None;
+        assert_eq!(l.level_jump(false), 0.0);
+    }
+
+    /// A child map takes his limits. An adult map or a dungeon, which
+    /// both ages may walk, takes the adult's.
+    #[test]
+    fn only_a_child_map_takes_the_childs_limits() {
+        assert!(only_child("FakeHill_Child"));
+        assert!(!only_child("FakeHill_Adult"));
+        assert!(!only_child("FakeDungeon"));
     }
 
     #[test]
@@ -436,10 +464,11 @@ mod tests {
     #[test]
     fn a_limit_without_evidence_is_refused() {
         let bare = text().replacen(
-            "evidence = [\"static: StartJumpClamberHeight 0.99\"]",
+            "evidence = [\"measured: tops 6.4, hangs at 7.45 and 7.5, falls at 8.0\"]",
             "evidence = []",
             1,
         );
+        assert_ne!(bare, text());
         assert!(
             Limits::parse(&bare, arsenal())
                 .unwrap_err()

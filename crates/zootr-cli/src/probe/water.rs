@@ -10,6 +10,7 @@ use crate::checks::xyz;
 use crate::nav::Level;
 use crate::nav::disjoint::DisjointSet;
 use crate::nav::graph::{Graph, step_up};
+use crate::nav::limits::only_child;
 use crate::nav::water::{NoSwim, Water, bodies};
 
 /// Prints each body of water in `map`: its planes with their surface,
@@ -78,7 +79,8 @@ pub fn water(
     }
     let swum = crossings.iter().filter(|c| c.not.is_none()).count();
     println!("{swum} of {} crossings swim", crossings.len());
-    let dry = Graph::build(&level.mesh, &level.placed, step_up()).with_climbs(&level.climbs, None);
+    let dry = Graph::build(&level.mesh, &level.placed, step_up(only_child(map)))
+        .with_climbs(&level.climbs, None);
     println!(
         "islands of {ISLAND} faces or more: {} without swims, {} with",
         islands(&dry),

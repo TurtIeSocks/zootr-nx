@@ -271,7 +271,7 @@ mod tests {
     /// The route over a 10 by 4 m floor with `solids` on it.
     fn route(solids: &[Solid], from: [f32; 3], to: [f32; 3]) -> Route {
         let floor = mesh(&[quad(0.0, 0.0, 10.0, 4.0, 0.0)]);
-        let graph = Graph::build(&floor, &[], step_up()).with_solids(solids);
+        let graph = Graph::build(&floor, &[], step_up(true)).with_solids(solids);
         plan(&graph, from, to).unwrap()
     }
 
@@ -341,7 +341,8 @@ mod tests {
         // the walk, but it's in the way all the same.
         let fence = crate_at(4.8, 3.5, 5.2, 16.5, 0.0, 1.0);
         let floor = mesh(&[quad(0.0, 0.0, 10.0, 20.0, 0.0)]);
-        let graph = Graph::build(&floor, &[], step_up()).with_solids(std::slice::from_ref(&fence));
+        let graph =
+            Graph::build(&floor, &[], step_up(true)).with_solids(std::slice::from_ref(&fence));
         let r = plan(&graph, [4.0, 0.0, 10.0], [6.0, 0.0, 10.0]).unwrap();
         assert!(r.waypoints.len() > 2, "{r:?}");
         assert!(clear_of(&r, &fence, 0.39), "{r:?}");
@@ -371,7 +372,7 @@ mod tests {
         let n = sign.ring.len() as f32;
         let [x, z] = (sign.ring.iter()).fold([0.0, 0.0], |m, c| [m[0] + c[0] / n, m[1] + c[1] / n]);
         let girth = level.mesh.erosion;
-        let bare = Graph::build(&level.mesh, &level.placed, step_up());
+        let bare = Graph::build(&level.mesh, &level.placed, step_up(true));
         let graph = level.graph();
         for [dx, dz] in [[2.5, 0.0], [0.0, 2.5]] {
             let (from, to) = ([x - dx, sign.low, z - dz], [x + dx, sign.low, z + dz]);

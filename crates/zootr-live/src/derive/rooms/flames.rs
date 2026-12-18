@@ -271,7 +271,7 @@ mod tests {
     #[test]
     fn a_web_beside_a_lit_torch_takes_sticks() {
         let m = corridor();
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let web = [38.0, 0.0, 1.0];
         let flames = [flame(13.0, ALWAYS)];
         let lit = nearest(&g, web, &flames, 30.0).expect("a torch 25 m off");
@@ -285,7 +285,7 @@ mod tests {
     #[test]
     fn a_web_past_the_sticks_reach_takes_none() {
         let m = corridor();
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let web = [38.0, 0.0, 1.0];
         let flames = [flame(1.0, ALWAYS)];
         assert_eq!(nearest(&g, web, &flames, 30.0), None, "37 m off");
@@ -294,7 +294,7 @@ mod tests {
     #[test]
     fn the_nearest_flame_says_what_lighting_it_asks() {
         let m = corridor();
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let web = [38.0, 0.0, 1.0];
         let flames = [flame(20.0, ALWAYS), flame(33.0, "slingshot")];
         let lit = nearest(&g, web, &flames, 30.0).unwrap();

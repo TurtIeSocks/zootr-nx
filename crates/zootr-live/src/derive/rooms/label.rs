@@ -10,7 +10,7 @@ use super::Segment;
 use super::spots::flat;
 use crate::derive::ENEMY_COUNTER;
 use crate::known::actor;
-use crate::nav::graph::{Arc, Cross, Graph, Via, dist};
+use crate::nav::graph::{Arc, Cross, Graph, Via, border_drop, dist};
 use crate::rules::rooms;
 use crate::warp::Placement;
 
@@ -91,6 +91,9 @@ pub(super) struct Labels {
     /// A room's floor Link walks both ways with nothing in the way,
     /// numbered by a face: what a confirmed `[[part]]` cuts from its room.
     pub walk: Vec<usize>,
+    /// Each face's neighbours across what joins a part, both ways: `part`
+    /// numbers its pieces.
+    pub near: Vec<Vec<usize>>,
 }
 
 /// Each face's room. A room spreads across anything but a door or a path
@@ -131,7 +134,7 @@ pub(super) fn label(
     // Both ways, anything but a crawl; and each crawl's two ends.
     let mut beside: Vec<Vec<usize>> = vec![vec![]; n];
     let mut crawls: Vec<usize> = vec![];
-    let mut join = |a: usize, b: usize, way: InWay, walked: bool, crawl: bool| {
+    let mut join = |a: usize, b: usize, way: InWay, walked: bool, crawl: bool, long: bool| {
         all[a].push(b);
         all[b].push(a);
         if crawl {
@@ -141,7 +144,7 @@ pub(super) fn label(
             beside[b].push(a);
         }
         let open = !crawl && way == InWay::Clear;
-        if open && bottoms[a] == bottoms[b] {
+        if open && !long && bottoms[a] == bottoms[b] {
             near[a].push(b);
             near[b].push(a);
         }
@@ -182,14 +185,20 @@ pub(super) fn label(
                             ..
                         }
                 );
-                join(from, arc.to, shut, walked, crawl);
+                // A long drop is one way: the floor under it is a part of
+                // its own, as step 2's redo makes every drop's.
+                let long = matches!(
+                    arc.cross,
+                    Cross::Link { via: Via::Drop, from: top, to: foot } if top[1] - foot[1] > border_drop()
+                );
+                join(from, arc.to, shut, walked, crawl, long);
             }
         }
     }
     let gaps = graph.gaps(GAP);
     let shut = par_map(&gaps, |hop| blocked(&[hop.leave, hop.land]));
     for (hop, shut) in gaps.iter().zip(shut) {
-        join(hop.from, hop.to, shut, true, false);
+        join(hop.from, hop.to, shut, true, false, false);
     }
     let mut best: Vec<Option<(f32, u32)>> = vec![None; n];
     let mut heap = BinaryHeap::new();
@@ -271,7 +280,12 @@ pub(super) fn label(
         }
     }
     let walk = parts_where(&walk, |a, b| room[a] == room[b]);
-    Labels { room, part, walk }
+    Labels {
+        room,
+        part,
+        walk,
+        near,
+    }
 }
 
 /// Which faces lead Link back to their room's navmesh (the faces before
@@ -479,7 +493,7 @@ mod tests {
     #[test]
     fn each_floor_takes_the_room_of_the_nearest_tag_by_walking() {
         let (m, placed, rooms) = row();
-        let g = Graph::build(&m, &placed, graph::step_up());
+        let g = Graph::build(&m, &placed, graph::step_up(true));
         let labels = label(&g, &placed, &rooms, usize::MAX, |_| InWay::Clear).room;
         assert_eq!(labels, [Some(1), Some(1), Some(2), Some(2), None]);
     }
@@ -494,7 +508,7 @@ mod tests {
             &tests::placed([4.0, 5.0, 1.0], 0.0, [0.3, 1.0, 0.3]),
             tests::TILE,
         );
-        let g = Graph::build(&m, &placed, graph::step_up()).with_swims(&[pool], true);
+        let g = Graph::build(&m, &placed, graph::step_up(true)).with_swims(&[pool], true);
         let labels = label(&g, &placed, &rooms, usize::MAX, |_| InWay::Clear);
         assert_eq!(labels.room, [Some(1), Some(1), Some(2), Some(2), None]);
         assert_eq!(labels.part, [0, 1, 1, 3, 4]);
@@ -514,7 +528,7 @@ mod tests {
     #[test]
     fn a_room_stops_at_an_obstacle() {
         let (m, placed, rooms) = row();
-        let g = Graph::build(&m, &placed, graph::step_up());
+        let g = Graph::build(&m, &placed, graph::step_up(true));
         let at_two = |w: &[[f32; 3]]| {
             if crosses(w, 2.0) {
                 InWay::Shut
@@ -539,7 +553,7 @@ mod tests {
         ]);
         let placed = vec![tag(1, [1.0, 0.0, 1.0])];
         let rooms = HashMap::from([(1, 1)]);
-        let g = Graph::build(&m, &placed, graph::step_up());
+        let g = Graph::build(&m, &placed, graph::step_up(true));
         let labels = |stands| {
             let at_two = move |w: &[[f32; 3]]| {
                 if crosses(w, 2.0) {
@@ -560,7 +574,7 @@ mod tests {
     #[test]
     fn the_floor_between_two_obstacles_joins_a_room() {
         let (m, placed, rooms) = row();
-        let g = Graph::build(&m, &placed, graph::step_up());
+        let g = Graph::build(&m, &placed, graph::step_up(true));
         let between = |w: &[[f32; 3]]| {
             let shut = [2.0, 6.0].iter().any(|&x| crosses(w, x));
             if shut { InWay::Shut } else { InWay::Clear }
@@ -581,7 +595,7 @@ mod tests {
         ]);
         let placed = vec![tag(1, [1.0, 0.0, 1.0]), tag(2, [13.0, 0.0, 1.0])];
         let rooms = HashMap::from([(1, 1), (2, 2)]);
-        let mut g = Graph::build(&m, &placed, graph::step_up());
+        let mut g = Graph::build(&m, &placed, graph::step_up(true));
         for (from, to, at) in [
             (0, 2, [[2.0, 0.0, 1.0], [10.0, 0.0, 1.0]]),
             (2, 0, [[10.0, 0.0, 1.0], [2.0, 0.0, 1.0]]),

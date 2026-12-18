@@ -509,7 +509,7 @@ mod tests {
 
     /// Whether a jump or a fall joins the faces `island` holds to the rest.
     fn joined(graph: &super::super::graph::Graph, island: &[bool]) -> bool {
-        let jump = super::super::limits::limits().level_jump();
+        let jump = super::super::limits::limits().level_jump(false);
         (graph.gaps(jump).into_iter().chain(graph.plunges()))
             .any(|hop| island[hop.from] != island[hop.to])
     }

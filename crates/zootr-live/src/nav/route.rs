@@ -355,7 +355,7 @@ mod tests {
     use crate::warp::{Placement, Pose};
 
     fn route(m: &NavMesh, placed: &[Placement], from: [f32; 3], to: [f32; 3]) -> Route {
-        plan(&Graph::build(m, placed, step_up()), from, to).unwrap()
+        plan(&Graph::build(m, placed, step_up(true)), from, to).unwrap()
     }
 
     #[test]
@@ -448,22 +448,23 @@ mod tests {
             },
             presence: None,
         };
-        // Through the door, then down a 2 m ledge to the east.
+        // Through the door, then down a 3.5 m ledge to the east, past
+        // either age's climb.
         let m = mesh(&[
             quad(0.0, -3.0, 2.0, 0.5, 0.0),
             quad(0.0, 3.5, 2.0, 7.0, 0.0),
-            quad(2.3, 3.5, 5.0, 7.0, -2.0),
+            quad(2.3, 3.5, 5.0, 7.0, -3.5),
         ]);
-        let r = route(&m, &[door], [1.0, 0.0, -2.0], [4.0, -2.0, 5.0]);
+        let r = route(&m, &[door], [1.0, 0.0, -2.0], [4.0, -3.5, 5.0]);
         let vias: Vec<_> = r.waypoints.iter().map(|w| w.via).collect();
         assert_eq!(vias.first(), Some(&Via::Walk));
         let door_at = vias.iter().position(|v| *v == Via::Door(Some(7)));
         let drop_at = vias.iter().position(|v| *v == Via::Drop);
         assert!(door_at.is_some() && drop_at > door_at, "{vias:?}");
-        assert_eq!(r.waypoints.last().unwrap().at, [4.0, -2.0, 5.0]);
+        assert_eq!(r.waypoints.last().unwrap().at, [4.0, -3.5, 5.0]);
         // Back up the ledge there is no way.
-        let g = Graph::build(&m, &[], step_up());
-        let err = plan(&g, [4.0, -2.0, 5.0], [1.0, 0.0, 5.0]).unwrap_err();
+        let g = Graph::build(&m, &[], step_up(false));
+        let err = plan(&g, [4.0, -3.5, 5.0], [1.0, 0.0, 5.0]).unwrap_err();
         assert_eq!(err.to_string(), "no route");
     }
 
@@ -472,7 +473,7 @@ mod tests {
         let m = mesh(&[quad(0.0, 0.0, 4.0, 2.0, 0.0)]);
         let r = route(&m, &[], [1.0, 0.0, 1.0], [5.0, 0.0, 1.0]);
         assert_eq!(spots(&r), [[1.0, 1.0], [4.0, 1.0]]);
-        let g = Graph::build(&m, &[], step_up());
+        let g = Graph::build(&m, &[], step_up(true));
         let err = plan(&g, [1.0, 0.0, 1.0], [7.0, 0.0, 1.0]).unwrap_err();
         assert!(err.to_string().starts_with("no route: "), "{err}");
     }
