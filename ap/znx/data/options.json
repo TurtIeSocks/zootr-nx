@@ -930,11 +930,14 @@
     "label": "Quiet Navi"
   },
   {
-    "default": false,
-    "description": "Link runs half again as fast while he wears the Bunny Hood",
-    "id": "bunny-hood",
-    "kind": "toggle",
-    "label": "Bunny Hood Speed"
+    "default": 100,
+    "description": "How fast Link moves while he wears the Bunny Hood: his run, a hop out of it and the slide as he stops. 100 is his own speed, 150 half again as fast. Backflips and side hops keep theirs",
+    "id": "bunny-hood-speed",
+    "kind": "number",
+    "label": "Bunny Hood Speed %",
+    "max": 150,
+    "min": 100,
+    "step": 10
   },
   {
     "default": false,
