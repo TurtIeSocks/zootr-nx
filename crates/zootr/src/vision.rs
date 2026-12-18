@@ -44,6 +44,49 @@ const ANTHROPIC_VERSION: &str = "2026-10-21";
 /// counts against it.
 const ANTHROPIC_MAX_TOKENS: u32 = 16000;
 
+/// The vision model a command asks about frames. Each flag keeps its
+/// name before `vision-` as an alias.
+#[derive(Clone, Debug, clap::Args)]
+pub struct VisionArgs {
+    /// The vision model. Defaults to `claude-opus-5-5` on the Anthropic
+    /// API.
+    #[arg(long = "vision-model", alias = "model", env = "ZOOTR_VISION_MODEL")]
+    pub model: Option<String>,
+    /// Which shape the vision model's API speaks.
+    #[arg(long = "vision-api", alias = "api", env = "ZOOTR_VISION_API", value_enum, default_value_t = Api::Anthropic)]
+    pub api: Api,
+    /// The vision model's API, without `/v1/...`. Defaults to
+    /// `https://api.anthropic.com` on the Anthropic API and is required on
+    /// OpenAI's.
+    #[arg(long = "vision-url", alias = "url", env = "ZOOTR_VISION_URL")]
+    pub url: Option<String>,
+    /// A file holding the API's key, kept out of the command line.
+    #[arg(
+        long = "vision-key-file",
+        alias = "key-file",
+        env = "ZOOTR_VISION_KEY_FILE"
+    )]
+    pub key_file: Option<PathBuf>,
+    /// How hard an Anthropic model thinks.
+    #[arg(long = "vision-effort", alias = "effort", value_enum)]
+    pub effort: Option<Effort>,
+}
+
+impl VisionArgs {
+    /// The model, or why it can't be had.
+    pub fn vision(self) -> Result<Vision> {
+        let key_file =
+            (self.key_file).context("--vision-key-file or ZOOTR_VISION_KEY_FILE is required")?;
+        Vision::new(self.api, self.url, self.model, key_file, self.effort)
+    }
+
+    /// The model when a key file is given, none when not: for a server
+    /// that runs without one.
+    pub fn given(self) -> Result<Option<Vision>> {
+        (self.key_file.is_some()).then(|| self.vision()).transpose()
+    }
+}
+
 /// Where the model is and which one.
 pub struct Vision {
     pub api: Api,

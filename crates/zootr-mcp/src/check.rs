@@ -17,7 +17,7 @@ use zootr::world::Era;
 use zootr_live::dev::Switches;
 
 use crate::build::Build;
-use crate::start::{Question, Start, numbered};
+use crate::start::{Eyes, Question, Start, numbered};
 
 /// A start whose every name is real: what a run starts from.
 #[derive(Debug, Serialize)]
@@ -44,6 +44,7 @@ pub struct Checked {
     pub questions: Vec<Question>,
     /// The run's minutes.
     pub minutes: u32,
+    pub eyes: Eyes,
 }
 
 impl Checked {
@@ -118,6 +119,7 @@ impl Checked {
             switches,
             questions: start.questions.clone(),
             minutes: start.minutes,
+            eyes: start.eyes,
         })
     }
 }
@@ -176,6 +178,7 @@ impl fmt::Display for Checked {
             writeln!(f, "age: {age}")?;
         }
         writeln!(f, "switches: {}", self.switches)?;
+        writeln!(f, "eyes: {}", self.eyes)?;
         for (n, question) in self.questions.iter().enumerate() {
             let Question {
                 ask,

@@ -22,16 +22,20 @@ pub struct Called {
     pub outcome: String,
     pub why: String,
     pub frame: Option<String>,
+    /// What a vision model answered of the frame: `look`'s answers.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answers: Option<Value>,
 }
 
 impl Called {
     /// Its line in `log.txt`: time, tool, arguments, kind and outcome,
-    /// frame.
+    /// frame, then the answers when a vision model gave any.
     fn line(&self) -> String {
         let frame = self.frame.as_deref().unwrap_or("-");
         let (time, tool, args) = (&self.time, &self.tool, &self.args);
+        let answers = (self.answers.as_ref()).map_or(String::new(), |a| format!("\t{a}"));
         format!(
-            "{time}\t{tool}\t{args}\t{}: {}\t{frame}\n",
+            "{time}\t{tool}\t{args}\t{}: {}\t{frame}{answers}\n",
             self.kind, self.outcome
         )
     }
@@ -77,6 +81,7 @@ impl Log {
             outcome: said.outcome.clone(),
             why: said.why.clone(),
             frame: said.frame.clone(),
+            answers: (said.evidence.as_ref()).and_then(|e| e.get("answers").cloned()),
         };
         let mut all = self.called.lock().unwrap_or_else(|e| e.into_inner());
         let Some(dir) = to else {
