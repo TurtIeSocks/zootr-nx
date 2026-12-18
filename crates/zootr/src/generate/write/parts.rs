@@ -358,7 +358,7 @@ impl<'a> Parts<'a> {
         // Before the stand-ins, which copy a song's model as it's shown.
         let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
         let items = drops.values().map(|d| d.item.as_str()).chain(shown);
-        medallions::write(romfs, builder, tables, items)?;
+        notes::write(romfs, builder, tables, items)?;
         let fortress = new_game.fortress_keys.copies();
         if key_copies(new_game, drops) {
             let modes = new_game.key_modes();

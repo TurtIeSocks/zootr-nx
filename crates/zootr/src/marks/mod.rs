@@ -18,7 +18,7 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, rename,
 use crate::checks::{self, GYAML};
 use crate::copies::pointed_at;
 use crate::known::{Name, actor, field, texture};
-use crate::medallions::model_file;
+use crate::model::model_file;
 use crate::rsdb::Tags;
 use crate::standins::{Tables, write_clone};
 use paint::{Canvas, Mark, Upright};

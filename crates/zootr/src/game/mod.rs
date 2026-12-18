@@ -40,7 +40,7 @@ pub const POUCH_TABLE: &str = "UI/Pouch/PouchTable/PouchTable.game__ui__PouchTab
 /// archives' list. Each once, though features share some.
 pub fn files() -> impl Iterator<Item = &'static str> {
     let mut seen = std::collections::HashSet::new();
-    crate::medallions::FILES
+    crate::notes::FILES
         .into_iter()
         .chain(crate::key_tints::FILES)
         .chain(crate::bombchu_bags::FILES)

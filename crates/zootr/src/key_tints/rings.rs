@@ -400,7 +400,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::actor;
-    use crate::medallions::model_path;
+    use crate::model::model_path;
 
     fn key() -> Option<Vec<u8>> {
         let romfs = dev_dump()?;

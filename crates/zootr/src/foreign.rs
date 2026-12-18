@@ -13,12 +13,12 @@
 use anyhow::{Result, ensure};
 use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs, pack_file, set_param};
 
+use crate::colors::paint::Color;
 use crate::copies::{self, MADE, POUCH_TEXT, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, actor, field, item};
-use crate::medallions::Color;
 use crate::standins::{
     POUCH, POUCH_ACTOR, Tables, actor_path, doc, made_pack, path_of, pouch_actor, raw, renamed,
     resolved, with_ref,
@@ -414,7 +414,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::key_tints;
     use crate::known::{field, flag, item};
-    use crate::medallions::model_path;
+    use crate::model::model_path;
     use crate::standins::{PLAIN_DEAL, row};
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;

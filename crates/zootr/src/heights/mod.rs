@@ -15,7 +15,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, BymlDoc};
 
 use crate::known::{Name, field, hash};
-use crate::medallions;
+use crate::notes;
 use crate::standins::{self, ANIMATION, MODEL, SPIN};
 use table::{MODELS, PLANKS, POSES};
 
@@ -200,7 +200,7 @@ pub fn shown(
         let param = item.actor_param()?.context("no actor param")?;
         Ok(standins::component(&param, key).is_some())
     };
-    let model = match medallions::medallion(&item.name) {
+    let model = match notes::note(&item.name) {
         Some(medal) => format!("{medal}.{medal}"),
         None => {
             let pack = if names(MODEL)? { item } else { template };

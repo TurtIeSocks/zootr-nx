@@ -20,6 +20,7 @@ use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, pack_file};
 use zootr_hook::Credit;
 
 use crate::checks::{self, DROP_ACTOR, GYAML};
+use crate::colors::paint::Color;
 #[cfg(test)]
 use crate::copies::as_credits;
 use crate::copies::{self, MADE, POUCH_TEXT, Sets, TEXT_PARTS, copy, own_pack, pointed};
@@ -28,7 +29,7 @@ use crate::keys::{
     boss_flag, dungeon, dungeon_of, has_boss, small_flag,
 };
 use crate::known::{Name, actor, flag, flow, item};
-use crate::medallions::{self, Color};
+use crate::notes;
 use crate::standins::{Tables, raw};
 use crate::text::{Copies, CopyLine, Named, Says};
 use paint::{Host, Look};
@@ -133,7 +134,7 @@ pub(crate) fn key_dungeon(item: &str) -> Option<usize> {
 
 fn color(dungeon: &Name) -> Option<Color> {
     let song = SONGS.iter().find(|(d, _)| *d == dungeon);
-    song.and_then(|(_, s)| medallions::color(s))
+    song.and_then(|(_, s)| notes::color(s))
         .or_else(|| OWN.iter().find(|(d, _)| *d == dungeon).map(|(_, c)| *c))
 }
 
@@ -901,7 +902,8 @@ mod tests {
         };
         let key_vertices = |model: &str| {
             let shape = rings::SHAPE.replace(SMALL_LOOK.host.as_ref(), model);
-            let lods = ounce_formats::lods(&read(&medallions::model_path(model)), &shape).unwrap();
+            let lods =
+                ounce_formats::lods(&read(&crate::model::model_path(model)), &shape).unwrap();
             lods[0].vertices.len()
         };
         let one = key_vertices(&SMALL_LOOK.name(1));
@@ -928,7 +930,7 @@ mod tests {
                 assert!(key_vertices(&shown) < one * (rings + 2), "{shown}");
                 for kind in SMALL_LOOK.kinds {
                     assert!(
-                        !read(&medallions::texture_path(&shown, kind)).is_empty(),
+                        !read(&crate::model::texture_path(&shown, kind)).is_empty(),
                         "{shown} {kind}"
                     );
                 }
@@ -952,7 +954,10 @@ mod tests {
                 }
             }
             for (copy, template, model) in copies {
-                assert!(!read(&medallions::model_path(&model)).is_empty(), "{model}");
+                assert!(
+                    !read(&crate::model::model_path(&model)).is_empty(),
+                    "{model}"
+                );
                 assert_eq!(fmdb(&copy), Some(model), "{copy}");
                 crate::standins::row(&tables.pouch, &copy).unwrap();
                 let pack = read(&format!("Pack/Actor/{copy}.pack.zs"));

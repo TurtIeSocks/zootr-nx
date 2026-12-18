@@ -4,14 +4,14 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::{ActorPack, Base, ModBuilder, Romfs};
 
 use crate::foreign::{Foreign, Owner};
 use crate::heights::{self, Frame, Kind, Role, Shown};
 use crate::keys::KeyModes;
 use crate::known::{actor, field, hash};
-use crate::medallions;
+use crate::notes;
 use crate::progressive;
 use crate::settings::SilverRupees;
 use crate::standins::{self, Tables};
@@ -154,7 +154,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
         // A copy the seed makes shows as the build binds it: its own mesh
         // or its host's ([`crate::key_tints::paint::measured_as`]).
         let modes = KeyModes::default();
-        let made = match medallions::medallion(item) {
+        let made = match notes::note(item) {
             Some(_) => None,
             None => match standins::made_pack(romfs, item, &modes)? {
                 Some(pack) => Some(pack),
@@ -198,21 +198,11 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
 pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
     let mut tables = Tables::load(romfs)?;
     let shown = universe(romfs, &mut tables)?;
-    // Each model to read, by the file it reads: a song's medallion is the
-    // host's mesh.
-    let host = {
-        let pack = ActorPack::load(romfs, medallions::HOST)?;
-        let (project, model) = standins::model_file(&pack)?.context("the host shows no model")?;
-        format!("{project}.{model}")
-    };
+    // Each model to read, by the file it reads.
     let mut files: HashMap<String, Vec<(&str, &str)>> = HashMap::new();
     for (s, row) in &shown {
-        let file = match s.model.starts_with(medallions::HOST.stem()) && s.model.contains("Song") {
-            true => host.clone(),
-            false => s.model.clone(),
-        };
         files
-            .entry(format!("{file}{MODEL}"))
+            .entry(format!("{}{MODEL}", s.model))
             .or_default()
             .push((&s.model, row));
     }
@@ -246,8 +236,11 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
         }
         Ok(())
     };
-    for own in OWN_MODELS {
-        let (name, data) = own(romfs)?;
+    // A song's note is a model the seed makes, each as its glyph shapes it.
+    let notes = notes::models(romfs)?;
+    let own = OWN_MODELS.iter().map(|own| own(romfs));
+    for made in own.chain(notes.into_iter().map(Ok)) {
+        let (name, data) = made?;
         read(&format!("{name}.{name}{MODEL}"), &data)?;
     }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();

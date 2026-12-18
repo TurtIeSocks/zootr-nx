@@ -19,6 +19,7 @@ use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture};
 use ounce_formats::{materials, redraw, rename, textures_named, top_level};
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML};
+use crate::colors::paint::Color;
 use crate::copies::pointed_at;
 use crate::foreign::Owner;
 use crate::key_tints::{self, KEY_DUNGEONS};
@@ -26,7 +27,7 @@ use crate::keys;
 use crate::known::{Name, actor, field, item, texture};
 use crate::marks::paint::{Canvas, GOLD, sample};
 use crate::marks::{letter_of, lettered, texture_file};
-use crate::medallions::{Color, model_file};
+use crate::model::model_file;
 use crate::rsdb::Tags;
 use crate::settings::NewGame;
 use crate::standins::{Added, Tables};

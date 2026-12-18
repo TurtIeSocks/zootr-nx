@@ -10,7 +10,7 @@ use roead::sarc::SarcWriter;
 use crate::heights::{self, Role, UPRIGHT};
 use crate::keys::KeyModes;
 use crate::known::{Name, actor, field, flag, item};
-use crate::medallions;
+use crate::notes;
 use crate::settings::NewGame;
 
 pub mod chain;
@@ -581,7 +581,7 @@ impl StandIn<'_> {
         if !self.display {
             writer.remove_file(path_of(template, POUCH)?.as_str());
         }
-        let shown = medallions::model_info(item)?;
+        let shown = notes::model_info(item)?;
         for file in item.files() {
             let skip = file.starts_with("Actor/") || file == item_pouch;
             if !skip && writer.get_file(file.as_str()).is_none() {

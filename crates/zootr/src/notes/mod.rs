@@ -1,66 +1,77 @@
-//! Song medallions: each song placed in the world shows a copy of the Forest
-//! Medallion named for it, where the game shows a rupee. The copies are
-//! built from the player's dump when a seed is written. Nothing from the
-//! game is committed.
+//! Song notes: each song placed in the world shows a musical note of the
+//! heart piece's glass, tinted the song's color, where the game shows a
+//! rupee. A child song is a single note, a warp song a beamed pair
+//! ([`glyph`]). The copies are built from the player's dump when a seed
+//! is written. Nothing from the game is committed.
 
-pub(crate) mod paint;
+pub(crate) mod glyph;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, Byml, BymlDoc, ModBuilder, Romfs, Texture, Vertex, edit_vertices, par_map, redraw,
-    rename, textures_named, top_level, vertices,
+    ActorPack, Byml, BymlDoc, Lod, ModBuilder, Romfs, Vertex, pack, rename, replace_mesh,
+    set_bone_translation, set_material_param,
 };
 
-use crate::known::{Name, field, item};
+use crate::colors::paint::Color;
+use crate::known::{Name, actor, field, item};
+use crate::model::model_path;
 use crate::sprites;
 use crate::standins::{self, ANIMATION, COMPONENTS, MODEL, Tables};
-pub(crate) use paint::Color;
+use glyph::Glyph;
 
-/// The medallion every song's is copied from. Its name and a song's,
-/// a song medal's, are as long, so no offset in a copy moves.
-pub const HOST: &Name = item::MEDAL_FOREST;
-/// The host's own textures, each its own file.
-const KINDS: [Kind; 6] = [
-    Kind::Alb,
-    Kind::Emc,
-    Kind::Nrm,
-    Kind::Ao,
-    Kind::Mtl,
-    Kind::Rgh,
+/// The model every song's note is copied from: the heart piece, for its
+/// glass.
+pub const HOST: &Name = actor::OBJ_HEART_PIECE;
+/// The medallion a song's note stands in for: its table row, and so the
+/// size the game gives it. The note is drawn in its space, so the poses
+/// and spins it lends fit the note as they fit it.
+const LIKE: &Name = item::MEDAL_FOREST;
+/// A copy's name before its songbook icon's number: as long as the host's
+/// with it, so no offset in a copy moves, and `_Rando_` as every model a
+/// seed makes is.
+// Text: our own name, which no dump holds.
+const COPY: &str = "Obj_Rando_Sng";
+/// The host's glass, which draws the note, and the frame and red piece,
+/// which draw nothing.
+const OUTER: &Name = field::HEART_PIECE_GLASS_OUTER_MT_HEART_PIECE_GLASS;
+const INNER: &Name = field::HEART_PIECE_GLASS_INNER_MT_HEART_PIECE_GLASS_INNER;
+const EMPTIED: [&Name; 2] = [
+    field::HEART_PIECE_FRAME_MT_HEART_PIECE_FRAME,
+    field::HEART_PIECE_MT_HEART_PIECE,
 ];
-/// The host's body. Its front face is a shallow dish mapped flat onto
-/// the textures' face, with the Forest emblem modelled over it: grooves
-/// and ridges between `FACE_FLOOR` and its rim, `FACE_EDGE` out, drawn
-/// from elsewhere on the textures.
-const BODY: &Name = field::MEDAL_BASE_MT_ITEM_MEDAL_FOREST;
-const FACE_FLOOR: f32 = 0.0095;
-const FACE_EDGE: f32 = 0.106;
-/// The dish's height at its rim, which the emblem is laid flat at.
-const FACE_Z: f32 = 0.013;
-/// The host's files and the songbook's icons, which the dump's cache
-/// extracts besides its folders.
+/// The bone a shape's vertices sit under. The heart piece rests it 0.21
+/// up, the medallion at the origin: a copy rests it as the medallion does.
+const ROOT: &Name = field::SKL_ROOT;
+/// The glass's colors, by their names' hashes: the inner glass's tint and
+/// its lighter edge, and the outer glass's glow (`probe materials`).
+const TINT: u64 = ounce_formats::BASE_COLOR;
+const TINT_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
+const GLOW: u64 = 0xd005_3dae_af42_a587;
+/// How bright the inner tint is beside its lighter edge, as the host's
+/// teal is.
+const TINT_SHADE: f32 = 0.6;
+/// The host's model, the one file a note is made from.
 // Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 8] = [
-    "Model/Item_Medal_Forest.Item_Medal_Forest.bfres.zs",
-    "Tex/Mt_Item_Medal_Forest_Alb.bntx.zs",
-    "Tex/Mt_Item_Medal_Forest_Emc.bntx.zs",
-    "Tex/Mt_Item_Medal_Forest_Nrm.bntx.zs",
-    "Tex/Mt_Item_Medal_Forest_AO.bntx.zs",
-    "Tex/Mt_Item_Medal_Forest_Mtl.bntx.zs",
-    "Tex/Mt_Item_Medal_Forest_Rgh.bntx.zs",
-    sprites::LAYOUT,
-];
+pub const FILES: [&str; 1] = ["Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs"];
 /// Where a song's spin in the get window comes from: the Agony Stone's
 /// animation sequence, which turns its model's root bone there, and the
-/// animations the menu's copy of the host plays on the host's own bones.
+/// animations the menu's copy of the medallion plays on its bones, which
+/// the heart piece's share by name.
 const SPINNER: &Name = item::AGONY_STONE;
 const SPINS: [&Name; 2] = [field::AS_REF, field::AS_INFO_REF];
 const MENU_HOST: &Name = item::MEDAL_FOREST_IMPORTANT_MENU;
-/// The model whose pose the menu's medallions play, the Forest's copy
-/// too: it stands a medallion up, face to the camera.
+/// The model whose pose the menu's medallions play: it stands a medallion
+/// up, face to the camera, and a note alike.
 const POSER: &Name = item::MEDAL_LIGHT;
-/// The songbook icons' names, before each song's number.
-const ICON: &str = "OcarinaMelodyIcon_";
+/// The warp songs, each a beamed pair. Every other song is a single note.
+const WARPS: [&Name; 6] = [
+    item::MELODY_FOREST_MINUET,
+    item::MELODY_FIRE_BOLERO,
+    item::MELODY_WATER_SERENADE,
+    item::MELODY_SPIRIT_REQUIEM,
+    item::MELODY_SHADOW_NOCTURNE,
+    item::MELODY_LIGHT_PRELUDE,
+];
 /// Each song's color: a warp song its medallion's.
 const COLORS: [(&Name, Color); 12] = [
     (item::MELODY_ZELDA_LULLABY, [170, 120, 255]),
@@ -77,64 +88,34 @@ const COLORS: [(&Name, Color); 12] = [
     (item::MELODY_LIGHT_PRELUDE, [255, 240, 120]),
 ];
 
-pub(crate) fn model_path(name: &str) -> String {
-    model_file(name, name)
+/// The note `item` shows, if it's a song: named by its songbook icon.
+pub fn note(item: &str) -> Option<String> {
+    sprites::songs()
+        .find(|(_, song)| *song == item)
+        .map(|(icon, _)| format!("{COPY}{icon}"))
 }
 
-/// Model `fmdb`'s file in model project `project`.
-pub(crate) fn model_file(project: &str, fmdb: &str) -> String {
-    format!("Model/{project}.{fmdb}.bfres.zs")
-}
-
-pub(crate) fn texture_path(name: &str, kind: &str) -> String {
-    format!("Tex/Mt_{name}_{kind}.bntx.zs")
-}
-
-/// A kind of texture the host wears.
-#[derive(Clone, Copy)]
-enum Kind {
-    Alb,
-    Emc,
-    Nrm,
-    Ao,
-    Mtl,
-    Rgh,
-}
-
-impl Kind {
-    /// The suffix its file's name ends in.
-    fn suffix(self) -> &'static str {
-        match self {
-            Kind::Alb => "Alb",
-            Kind::Emc => "Emc",
-            Kind::Nrm => "Nrm",
-            Kind::Ao => "AO",
-            Kind::Mtl => "Mtl",
-            Kind::Rgh => "Rgh",
-        }
+/// The glyph `song` shows.
+fn glyph(song: &str) -> Glyph {
+    match WARPS.iter().any(|w| **w == *song) {
+        true => Glyph::Beamed,
+        false => Glyph::Single,
     }
 }
 
-/// The medallion `item` shows, if it's a song: named by its songbook icon.
-pub fn medallion(item: &str) -> Option<String> {
-    sprites::songs()
-        .find(|(_, song)| *song == item)
-        .map(|(icon, _)| format!("{}Song{icon}", HOST.stem()))
-}
-
-/// The pose that stands a song's medallion up, face to the camera, as the
-/// menu host plays it. A song lends it from the menu host at write time;
-/// a stand-in copying the song names it itself.
+/// The pose that stands a song's note up, face to the camera, as the menu
+/// host plays it. A song lends it from the menu host at write time; a
+/// stand-in copying the song names it itself.
 pub(crate) fn pose() -> String {
     standins::own_pose(POSER)
 }
 
-/// A song's model info path and contents naming its medallion, or `None`
-/// for any other pack. Every pack holding the path must carry these bytes,
+/// A song's model info path and contents naming its note, or `None` for
+/// any other pack. Every pack holding the path must carry these bytes,
 /// since whichever loads first serves it to all: the song's own and any
 /// stand-in copying it.
 pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> {
-    let Some(name) = medallion(&pack.name) else {
+    let Some(name) = note(&pack.name) else {
         return Ok(None);
     };
     let path = standins::path_of(pack, MODEL)?;
@@ -146,28 +127,81 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
     Ok(Some((path, doc.to_binary())))
 }
 
-/// Writes each song's medallion and points the song at it, when `items`
-/// holds a song.
+/// Each song's note, by name, as its model's bytes: every glyph built
+/// once, then copied for each song in its color.
+pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    let host = romfs.read(&model_path(HOST))?;
+    let shaped = glyph::GLYPHS.map(|g| shape(&host, &g.lods()).map(|m| (g, m)));
+    let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
+    sprites::songs()
+        .map(|(_, song)| {
+            let name = note(song).with_context(|| format!("{song} has no note"))?;
+            let (_, model) = (shaped.iter())
+                .find(|(g, _)| *g == glyph(song))
+                .context("every glyph is shaped")?;
+            let color = color(song).with_context(|| format!("no color for {song}"))?;
+            Ok((name.clone(), tint(&rename(model, HOST, &name)?, color)?))
+        })
+        .collect()
+}
+
+/// The host with its glass drawing `lods`, its frame and red piece
+/// drawing nothing, and its root resting as the medallion's does.
+fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
+    let mut model = host.to_vec();
+    for shell in [OUTER, INNER] {
+        model = replace_mesh(&model, shell, lods)?;
+    }
+    // One degenerate triangle at the origin a level: inside the glass, so
+    // the hull the heights read is the glass's alone.
+    let empty = Lod {
+        vertices: vec![Vertex {
+            position: [0.0; 3],
+            uv: [0.0; 2],
+            normal: pack([0.0, 0.0, 1.0, 1.0]),
+            tangent: pack([1.0, 0.0, 0.0, 1.0]),
+        }],
+        indices: vec![0, 0, 0],
+    };
+    for shape in EMPTIED {
+        model = replace_mesh(&model, shape, &vec![empty.clone(); lods.len()])?;
+    }
+    set_bone_translation(&model, ROOT, [0.0; 3])
+}
+
+/// `model` with its glass in `color`: the inner tint and its edge, and the
+/// outer glow. Each takes the color at full brightness, the tint shaded
+/// as the host's is beside its edge, each keeping the host's alpha.
+fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
+    let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
+    let top = linear.iter().copied().fold(f32::MIN, f32::max).max(1e-3);
+    let full = linear.map(|c| c / top);
+    let shaded = full.map(|c| c * TINT_SHADE);
+    let mut model = model.to_vec();
+    for (material, hash, rgb) in [
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT, shaded),
+        (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, full),
+        (field::MT_HEART_PIECE_GLASS, GLOW, full),
+    ] {
+        let alpha = ounce_formats::material_param(&model, material.get(), hash)?[3];
+        let value = [rgb[0], rgb[1], rgb[2], alpha];
+        model = set_material_param(&model, material.get(), hash, value)?;
+    }
+    Ok(model)
+}
+
+/// Writes each song's note and points the song at it, when `items` holds a
+/// song.
 pub fn write<'a>(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     mut items: impl Iterator<Item = &'a str>,
 ) -> Result<()> {
-    if !items.any(|i| medallion(i).is_some()) {
+    if !items.any(|i| note(i).is_some()) {
         return Ok(());
     }
     let host_model = model_path(HOST);
-    let model = flatten_face(&romfs.read(&host_model)?)?;
-    // Each with its first level decoded, once for every song: a copy's
-    // texels are the host's. They're big, so each is read on its own core.
-    let textures = par_map(&KINDS, |kind| {
-        let data = romfs.read(&texture_path(HOST, kind.suffix()))?;
-        let host = top_level(&data)?;
-        Ok((*kind, data, host))
-    });
-    let textures = textures.into_iter().collect::<Result<Vec<_>>>()?;
-    let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
     let (spinner, menu_host) = (
         ActorPack::load(romfs, SPINNER)?,
         ActorPack::load(romfs, MENU_HOST)?,
@@ -177,76 +211,21 @@ pub fn write<'a>(
         .into_iter()
         .chain([(ANIMATION.get(), &menu_host)])
         .collect::<Vec<_>>();
-    for (number, song) in sprites::songs() {
-        let name = medallion(song).with_context(|| format!("{song} has no medallion"))?;
-        builder.add(
-            &model_path(&name),
-            &rename(&model, HOST, &name)?,
-            &host_model,
-        )?;
-        let icon_name = format!("{ICON}{number}");
-        let icon = icons
-            .iter()
-            .find(|t| t.name == icon_name)
-            .with_context(|| format!("no icon {icon_name}"))?;
-        let color = color(song).with_context(|| format!("no color for {song}"))?;
-        for (kind, data, host) in &textures {
-            let like = texture_path(HOST, kind.suffix());
-            let drawn = draw(*kind, &rename(data, HOST, &name)?, host, icon, color)?;
-            builder.add(&texture_path(&name, kind.suffix()), &drawn, &like)?;
-        }
+    let notes = models(romfs)?;
+    for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+        builder.add(&model_path(name), model, &host_model)?;
         let pack = ActorPack::load(romfs, song)?;
         rewrite_pack(builder, &pack, &lenders, &spinner)?;
-        tables.show(song, HOST, &name)?;
+        tables.show(song, LIKE, name)?;
         tables.take(song, MENU_HOST, &[field::ANIMATION_RESOURCES])?;
         tables.add_heaps(song, SPINNER)?;
     }
     Ok(())
 }
 
-/// The host model with the Forest emblem laid flat on its face and drawn
-/// from the face's own texture, where the icon is painted, lit as the
-/// dish's middle is.
-fn flatten_face(model: &[u8]) -> Result<Vec<u8>> {
-    let middle = vertices(model, BODY)?
-        .into_iter()
-        .find(|v| radius(v) < 1e-3 && on_face_map(v))
-        .context("the face's middle")?;
-    edit_vertices(model, BODY, |v| {
-        if in_face(v) && !on_face_map(v) {
-            v.position[2] = FACE_Z;
-            v.uv = face_uv(v);
-            v.normal = middle.normal;
-            v.tangent = middle.tangent;
-        }
-    })
-}
-
-fn radius(v: &Vertex) -> f32 {
-    v.position[0].hypot(v.position[1])
-}
-
-fn in_face(v: &Vertex) -> bool {
-    v.position[2] > FACE_FLOOR && radius(v) < FACE_EDGE
-}
-
-/// Where the face's flat mapping puts `v` on the textures.
-fn face_uv(v: &Vertex) -> [f32; 2] {
-    let [x, y, _] = v.position;
-    [
-        paint::FACE.0 + paint::FACE_SCALE * x,
-        paint::FACE.1 - paint::FACE_SCALE * y,
-    ]
-}
-
-fn on_face_map(v: &Vertex) -> bool {
-    let uv = face_uv(v);
-    (uv[0] - v.uv[0]).abs() < 2e-3 && (uv[1] - v.uv[1]).abs() < 2e-3
-}
-
-/// A song's pack showing its medallion, and taking each component of
-/// `lenders` from the pack lending it, the file it names too. Its actor
-/// file is sized like `spinner`'s.
+/// A song's pack showing its note, and taking each component of `lenders`
+/// from the pack lending it, the file it names too. Its actor file is
+/// sized like `spinner`'s.
 fn rewrite_pack(
     builder: &mut ModBuilder,
     pack: &ActorPack,
@@ -283,39 +262,12 @@ pub(crate) fn color(song: &str) -> Option<Color> {
     COLORS.iter().find(|(s, _)| *s == song).map(|(_, c)| *c)
 }
 
-/// A host texture of `kind` as a song's medallion wears it: the albedo and
-/// glow in its color, the icon on the face, raised in the normal map and
-/// unshaded in the occlusion map. The rest are the host's. `data` is the
-/// song's copy of the file and `host` its first level, decoded.
-fn draw(kind: Kind, data: &[u8], host: &Texture, icon: &Texture, color: Color) -> Result<Vec<u8>> {
-    match kind {
-        Kind::Alb | Kind::Emc => {
-            let mut t = host.clone();
-            paint::recolor(&mut t, color);
-            if matches!(kind, Kind::Alb) {
-                paint::paint_icon(&mut t, icon, color);
-            }
-            redraw(data, &t.rgba, |_, _| false)
-        }
-        Kind::Nrm | Kind::Ao => {
-            let mut t = host.clone();
-            match kind {
-                Kind::Nrm => paint::emboss(&mut t, icon),
-                _ => paint::fill(&mut t, 255),
-            }
-            let (w, h) = (t.width, t.height);
-            redraw(data, &t.rgba, |x, y| !paint::on_face(w, h, x, y))
-        }
-        Kind::Mtl | Kind::Rgh => Ok(data.to_vec()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::{dev_dump, packs_holding};
     use crate::known::{field, item};
-    use ounce_formats::levels;
+    use ounce_formats::{lods, material_param, shapes_of, skeleton};
 
     #[test]
     fn the_menu_host_plays_the_pose_a_songs_stand_in_names() {
@@ -326,109 +278,100 @@ mod tests {
     }
 
     #[test]
-    fn the_host_files_are_where_its_name_puts_them() {
+    fn the_host_file_is_where_its_name_puts_it() {
         needs_names!();
-        let mut named = vec![model_path(HOST)];
-        named.extend(KINDS.iter().map(|k| texture_path(HOST, k.suffix())));
-        assert_eq!(named, FILES[..7]);
+        assert_eq!(FILES, [model_path(HOST)]);
     }
 
     #[test]
-    fn every_song_has_a_medallion_named_as_long_as_the_host() {
+    fn every_song_has_a_note_named_as_long_as_the_host() {
         needs_names!();
         let songs: Vec<_> = sprites::songs().collect();
         assert_eq!(songs.len(), 12);
         for (_, song) in songs {
-            assert_eq!(medallion(song).unwrap().len(), HOST.len(), "{song}");
+            assert_eq!(note(song).unwrap().len(), HOST.len(), "{song}");
         }
-        assert_eq!(medallion("Item_A"), None);
-    }
-
-    /// The mean difference per channel between two RGBA8 images.
-    fn mean_diff(a: &[u8], b: &[u8]) -> f64 {
-        let total: u64 = a.iter().zip(b).map(|(x, y)| x.abs_diff(*y) as u64).sum();
-        total as f64 / a.len() as f64
+        assert_eq!(note("Item_A"), None);
     }
 
     #[test]
-    fn each_host_mip_level_is_the_one_above_it_halved() {
-        let Some(romfs) = dev_dump() else { return };
-        for file in &FILES[1..7] {
-            let levels = levels(&romfs.read(file).unwrap()).unwrap();
-            for pair in levels.windows(2).take(4) {
-                let (big, small) = (&pair[0], &pair[1]);
-                let shrunk = ounce_formats::redraw_halve(&big.rgba, big.width, big.height);
-                let d = mean_diff(&shrunk, &small.rgba);
-                assert!(d < 12.0, "{file} at {}: {d}", small.width);
-            }
+    fn six_songs_are_single_notes_and_six_beamed_pairs() {
+        needs_names!();
+        let beamed = sprites::songs().filter(|(_, s)| glyph(s) == Glyph::Beamed);
+        let mut beamed: Vec<&str> = beamed.map(|(_, s)| s).collect();
+        let mut warps: Vec<&str> = WARPS.iter().map(|w| w.get()).collect();
+        beamed.sort();
+        warps.sort();
+        assert_eq!(beamed, warps);
+        assert_eq!(glyph(item::MELODY_SARIA_SONG), Glyph::Single);
+        assert_eq!(glyph(item::MELODY_FOREST_MINUET), Glyph::Beamed);
+    }
+
+    #[test]
+    fn every_song_has_a_color() {
+        for (_, song) in sprites::songs() {
+            assert!(color(song).is_some(), "{song}");
         }
     }
 
     #[test]
-    fn a_redrawn_host_texture_decodes_close_to_its_own() {
+    fn a_tint_is_its_songs_color_at_the_hosts_brightness() {
         let Some(romfs) = dev_dump() else { return };
-        for file in &FILES[1..7] {
-            let data = romfs.read(file).unwrap();
-            let own = &levels(&data).unwrap()[0];
-            assert!(redraw(&data, &own.rgba, |_, _| true).unwrap() == data);
-            let drawn = levels(&redraw(&data, &own.rgba, |_, _| false).unwrap()).unwrap();
-            let mut meant = own.rgba.clone();
-            // Deeper levels pack more detail into each two-color block.
-            for (i, level) in drawn.iter().enumerate().take(3) {
-                if i > 0 {
-                    let above = &drawn[i - 1];
-                    meant = ounce_formats::redraw_halve(&meant, above.width, above.height);
+        let host = romfs.read(&model_path(HOST)).unwrap();
+        let red = tint(&host, [255, 0, 0]).unwrap();
+        let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
+        let outer = field::MT_HEART_PIECE_GLASS.get();
+        let was = material_param(&host, inner, TINT).unwrap();
+        assert_eq!(
+            material_param(&red, inner, TINT).unwrap(),
+            [TINT_SHADE, 0.0, 0.0, was[3]]
+        );
+        assert_eq!(
+            material_param(&red, inner, TINT_LIGHT).unwrap()[..3],
+            [1.0, 0.0, 0.0]
+        );
+        let glow = material_param(&host, outer, GLOW).unwrap();
+        assert_eq!(
+            material_param(&red, outer, GLOW).unwrap(),
+            [1.0, 0.0, 0.0, glow[3]]
+        );
+    }
+
+    /// Each song's note: its glyph in both glass shells, nothing in the
+    /// frame or the red piece, its root resting as the medallion's, and
+    /// its glass in its color.
+    #[test]
+    fn each_note_draws_its_glyph_in_its_color() {
+        let Some(romfs) = dev_dump() else { return };
+        let medal = skeleton(&romfs.read(&model_path(LIKE)).unwrap()).unwrap();
+        let notes = models(&romfs).unwrap();
+        assert_eq!(notes.len(), 12);
+        for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
+            assert_eq!(Some(name.clone()), note(song));
+            let drawn = glyph(song).lods();
+            for shell in [OUTER, INNER] {
+                let got = lods(model, shell).unwrap();
+                assert_eq!(got.len(), drawn.len(), "{song}");
+                for (g, d) in got.iter().zip(&drawn) {
+                    assert_eq!(g.indices, d.indices, "{song} {shell}");
                 }
-                let d = mean_diff(&level.rgba, &meant);
-                assert!(d < 6.0, "{file} level {i}: {d}");
             }
-        }
-    }
-
-    /// A redraw is kept by its inputs: the same ones give the kept file,
-    /// other texels or another keep never do.
-    #[test]
-    fn a_kept_redraw_answers_only_its_own_inputs() {
-        let Some(romfs) = dev_dump() else { return };
-        let data = romfs.read(FILES[1]).unwrap();
-        let own = &levels(&data).unwrap()[0];
-        let drawn = redraw(&data, &own.rgba, |_, _| false).unwrap();
-        assert!(redraw(&data, &own.rgba, |_, _| false).unwrap() == drawn);
-        let mut dark = own.rgba.clone();
-        dark.iter_mut().for_each(|c| *c /= 2);
-        assert!(redraw(&data, &dark, |_, _| false).unwrap() != drawn);
-        assert!(redraw(&data, &own.rgba, |_, _| true).unwrap() == data);
-    }
-
-    #[test]
-    fn rebuilt_dictionaries_match_the_hosts_own() {
-        let Some(romfs) = dev_dump() else { return };
-        for file in &FILES[..7] {
-            let data = romfs.read(file).unwrap();
-            assert!(rename(&data, HOST, HOST).unwrap() == data, "{file}");
-        }
-    }
-
-    #[test]
-    fn the_flattened_face_is_drawn_from_the_painted_disc_alone() {
-        let Some(romfs) = dev_dump() else { return };
-        let data = romfs.read(&model_path(HOST)).unwrap();
-        let before = vertices(&data, BODY).unwrap();
-        // The dish: its middle and a ring at the rim, already on the map.
-        let dish = before
-            .iter()
-            .filter(|v| in_face(v) && on_face_map(v))
-            .count();
-        assert!(dish >= 11, "{dish}");
-        let after = vertices(&flatten_face(&data).unwrap(), BODY).unwrap();
-        let moved = before.iter().zip(&after).filter(|(b, a)| b != a).count();
-        assert!(moved > 900, "{moved}");
-        for (b, a) in before.iter().zip(&after) {
-            if in_face(b) {
-                assert!(on_face_map(a) && a.position[2] <= FACE_Z + 1e-3, "{b:?}");
-            } else {
-                assert_eq!(b, a);
+            for shape in EMPTIED {
+                for lod in lods(model, shape).unwrap() {
+                    assert_eq!(lod.indices, [0, 0, 0], "{song} {shape}");
+                }
             }
+            let own = skeleton(model).unwrap();
+            let root = |s: &ounce_formats::Skeleton| s.parts[s.bone(ROOT).unwrap()].translate;
+            assert_eq!(root(&own), root(&medal), "{song}");
+            let shells = shapes_of(model).unwrap().len();
+            assert_eq!(shells, 4, "{song}");
+            let light = material_param(model, field::MT_HEART_PIECE_GLASS_INNER.get(), TINT_LIGHT);
+            let [r, g, b, _] = light.unwrap();
+            let want = color(song).unwrap();
+            // Brightest channel full, the same channel as the color's.
+            let top = |c: [f32; 3]| (0..3).max_by(|a, b| c[*a].total_cmp(&c[*b])).unwrap();
+            assert_eq!(top([r, g, b]), top(want.map(f32::from)), "{song}");
         }
     }
 
@@ -446,27 +389,22 @@ mod tests {
         let (_, data) = menu.find(&animation).unwrap();
         let text = String::from_utf8_lossy(data);
         assert!(text.contains(&**item::COMMON_ANIMATION));
-        // The menu's copy shows the host's own model.
+        // The menu's copy shows the medallion's own model.
         let model = standins::component(&param, MODEL).unwrap();
-        assert!(model.contains(&**HOST), "{model}");
+        assert!(model.contains(&**LIKE), "{model}");
     }
 
+    /// The borrowed poses move the medallion's bones by name: the heart
+    /// piece has the same two.
     #[test]
-    fn every_song_has_a_color() {
-        for (_, song) in sprites::songs() {
-            assert!(color(song).is_some(), "{song}");
-        }
-    }
-
-    #[test]
-    fn every_song_has_a_songbook_icon() {
+    fn the_host_has_the_medallions_bones() {
         let Some(romfs) = dev_dump() else { return };
-        let data = romfs.read(sprites::LAYOUT).unwrap();
-        let icons = textures_named(&data, |n| n.starts_with(ICON)).unwrap();
-        for (number, song) in sprites::songs() {
-            let name = format!("{ICON}{number}");
-            assert!(icons.iter().any(|t| t.name == name), "{song}");
-        }
+        let names = |n: &Name| {
+            skeleton(&romfs.read(&model_path(n)).unwrap())
+                .unwrap()
+                .names
+        };
+        assert_eq!(names(HOST), names(LIKE));
     }
 
     #[test]
@@ -478,7 +416,7 @@ mod tests {
             assert_eq!(packs_holding(&romfs, &path), [song]);
             let doc = BymlDoc::parse(&info).unwrap();
             let fmdb = doc.root.as_map().unwrap().get(&**field::FMDB_NAME).cloned();
-            assert_eq!(fmdb, Some(Byml::String(medallion(song).unwrap().into())));
+            assert_eq!(fmdb, Some(Byml::String(note(song).unwrap().into())));
         }
     }
 }

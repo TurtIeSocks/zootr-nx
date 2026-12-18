@@ -8,7 +8,7 @@ use ounce_formats::{ActorPack, Byml, BymlDoc};
 use super::{ANIMATIONS, ARCHIVE, GOODS, SPIN, TOKEN_POSE, Tables, model, own_pose, row, row_id};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
 use crate::known::{Name, actor, item};
-use crate::medallions;
+use crate::notes;
 
 /// How a shelf item stands at a slot: the pose it plays, whether it
 /// spins, how far it rises, the turn its placement takes, its middle from
@@ -136,7 +136,7 @@ fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) 
 
 /// The pose a stand-in off the shelf plays beside the spin, built on
 /// `template`: its lean pose ([`lean_pose`]), a song its medallion's
-/// ([`medallions::pose`]), an ocarina its own ([`crate::held::pose`]),
+/// ([`notes::pose`]), an ocarina its own ([`crate::held::pose`]),
 /// else the first other archive `item` plays there, else the token's. It
 /// lies as that pose leaves it, spinning about up: a tipped spin would
 /// tumble (the maintainer, 2026-11-28).
@@ -146,8 +146,8 @@ pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Res
     }
     // The song's own pack names no animations: its medallion's are lent
     // at write time, so the token's would lay it flat.
-    if medallions::medallion(&item.name).is_some() {
-        return Ok(medallions::pose());
+    if notes::note(&item.name).is_some() {
+        return Ok(notes::pose());
     }
     if let Some(own) = crate::held::pose(actor, &item.name)? {
         return Ok(own);
@@ -501,7 +501,7 @@ mod tests {
         for template in crate::pickups::TEMPLATES {
             let template = ActorPack::load(&romfs, template).unwrap();
             let pose = rest_pose(&tables.actor, &template, &song).unwrap();
-            assert_eq!(pose, medallions::pose(), "on {}", template.name);
+            assert_eq!(pose, notes::pose(), "on {}", template.name);
         }
     }
 
