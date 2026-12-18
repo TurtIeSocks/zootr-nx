@@ -80,6 +80,11 @@ const ANCHORS: [(&Name, [f32; 3]); 2] = [
 const RIGHT: &Name = actor::OBJ_KAKARIKO_DOOR_A_03;
 const LEFT: &Name = actor::OBJ_LON_LON_DOOR_A_01;
 
+/// What every copy's param is sized like: the left door, whose five parts
+/// of its own are as many as any copy has. Sized by bytes like the right
+/// door's one part, the Market's crashed the Mac at load (`main+0x668f50`).
+const ROOMY: &Name = LEFT;
+
 /// The lockable copy of the door kind `kind`.
 fn lockable(kind: &str) -> String {
     format!("Obj_Rando_Locked{}", kind.trim_start_matches("Obj"))
@@ -92,6 +97,8 @@ pub(super) fn write(
     tables: &mut Tables,
     tags: &mut Tags,
 ) -> Result<()> {
+    let roomy = ActorPack::load(romfs, ROOMY.get())?;
+    let roomy = standins::raw(&roomy, &actor_path(ROOMY.get()))?.len();
     for (kind, like) in KINDS {
         let (kind, like) = (kind.get(), like.get());
         let name = lockable(kind);
@@ -107,10 +114,8 @@ pub(super) fn write(
             let data = standins::raw(&lender, &path)?;
             pack.add_file(path, data);
         }
-        // Sized as the lender's, whose parts it now has too.
-        let (path, theirs) = (actor_path(&name), actor_path(like));
-        let size = standins::raw(&lender, &theirs)?.len();
-        builder.add_entry(&path, &theirs, size, param.len().max(size))?;
+        let (path, theirs) = (actor_path(&name), actor_path(ROOMY.get()));
+        builder.add_entry(&path, &theirs, roomy, param.len().max(roomy))?;
         pack.add_file(path, param);
         let file = ounce_formats::pack_file;
         builder.add(&file(&name), &pack.to_binary(), &file(like))?;
@@ -465,6 +470,14 @@ mod tests {
             let base = param.get(PARENT).unwrap().as_string().unwrap().to_string();
             let mut named = vec![base];
             let parts = standins::components(param).unwrap();
+            let roomy = load(ROOMY);
+            let roomy = standins::raw(&roomy, &actor_path(ROOMY.get())).unwrap();
+            let roomy = BymlDoc::parse(&roomy).unwrap().root;
+            let room = standins::components(roomy.as_map().unwrap()).unwrap().len();
+            assert!(
+                parts.len() <= room,
+                "{kind} has more parts than its size allows"
+            );
             named.extend(parts.values().map(|v| v.as_string().unwrap().to_string()));
             for path in named {
                 let path = ounce_formats::pack_path(&path);
