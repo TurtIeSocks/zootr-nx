@@ -1,5 +1,5 @@
 {
-  "compat": 8,
+  "compat": 9,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -996,6 +996,7 @@
     "one-tap-songs": "toggle",
     "open-forest": "toggle",
     "open-waterfall": "toggle",
+    "owl-always-flies": "toggle",
     "plant-beans": "toggle",
     "pots": "toggle",
     "progressive-items": "toggle",

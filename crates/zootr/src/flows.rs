@@ -173,6 +173,9 @@ pub(crate) const IS_EXP: (&Name, &Name) = (
 /// The query comparing a GameData Int with its `Value`. Case 1 is equal.
 pub(crate) const IS_INT: (&Name, &Name) =
     (field::GAME_DATA_ACTOR, flow::EVENT_QUERY_IS_GAME_DATA_INT);
+/// A change of map, as a talk or a warp ends on it.
+pub(crate) const BANC_CHANGE: (&Name, &Name) =
+    (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 pub(crate) const SET_BOOL: (&Name, &Name) = (
     field::GAME_DATA_ACTOR,
     flow::EVENT_TRIGGER_SET_GAME_DATA_BOOL,

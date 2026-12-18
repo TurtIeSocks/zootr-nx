@@ -9,8 +9,9 @@ use super::{
     ANJU_CUCCOS, BIG_POES, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED,
     Bombchus, CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
     FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
-    PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS, SHUFFLE_MAGIC_METER,
-    SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO, choice_id,
+    OWL_ALWAYS_FLIES, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
+    SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO,
+    choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -107,7 +108,7 @@ pub fn randomizer_and(over: Settings) -> Settings {
 const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver that's a toggle, on in both built-in favorites.
-const TIME_SAVERS: [&str; 8] = [
+const TIME_SAVERS: [&str; 9] = [
     FAST_FISHING,
     FISHING_ANY_SIZE,
     DAMPE_FIRST_DIG,
@@ -116,6 +117,7 @@ const TIME_SAVERS: [&str; 8] = [
     CHEST_GAME_SURE_WIN,
     TALON_ONE_CUCCO,
     BIGGORON_NO_CLOCK,
+    OWL_ALWAYS_FLIES,
 ];
 
 /// Every time saver that counts, at its fewest in both.

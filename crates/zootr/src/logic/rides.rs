@@ -50,13 +50,15 @@ impl Build<'_> {
 #[cfg(test)]
 mod tests {
     use crate::known::{item, map};
+    use crate::logic::Edge;
     use crate::logic::tests::world;
     use crate::rules::Have;
+    use crate::settings::OWL_ALWAYS_FLIES;
     use crate::world::Era;
 
     /// Kaepora Gaebora on the trail's summit flies the child to Impa's roof
     /// once Link holds Din's Fire (playtest 2026-12-02, a slot), with his
-    /// rides skipped or not.
+    /// rides skipped or not, and with nothing under Kaepora Always Flies.
     #[test]
     fn the_summit_owl_flies_a_child_holding_dins_fire_to_kakariko() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -69,15 +71,28 @@ mod tests {
         };
         let mut din = Have::default();
         din.add(item::DIN_FIRE.get());
-        let flies = |on: &[&str]| {
+        // The owl's ride: the trail's one way down to the village whose
+        // rule names Din's Fire.
+        let ride = |on: &[&str]| {
             let world = world(&romfs, on);
-            (world.edges.iter())
+            let names_din = |e: &&Edge| {
+                (e.words.as_ref()).is_some_and(|w| w.to_string().contains(item::DIN_FIRE.get()))
+            };
+            let rides: Vec<&Edge> = (world.edges.iter())
                 .filter(|e| e.from.is_some_and(|f| world.places[f].0.starts_with(trail)))
                 .filter(|e| kakariko(&world.places[e.to]))
-                .filter(|e| !e.need.met(&Have::default(), Era::Child))
-                .any(|e| e.need.met(&din, Era::Child))
+                .filter(names_din)
+                .collect();
+            let [ride] = rides[..] else {
+                panic!("{} rides with {on:?}", rides.len());
+            };
+            ride.need.clone()
         };
-        assert!(flies(&[]));
-        assert!(flies(&["skip-owl", "skip-owl=on"]));
+        let nothing = Have::default();
+        for on in [&[][..], &["skip-owl", "skip-owl=on"]] {
+            let need = ride(on);
+            assert!(need.met(&din, Era::Child) && !need.met(&nothing, Era::Child));
+        }
+        assert!(ride(&[OWL_ALWAYS_FLIES]).met(&nothing, Era::Child));
     }
 }

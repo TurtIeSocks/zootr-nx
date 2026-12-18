@@ -17,7 +17,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3, relink};
 
 use crate::events::{self, Flows};
-use crate::flows::{self, Rewrites};
+use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::{arrivals, checks, cut, fountain, gifts};
@@ -147,9 +147,6 @@ pub(crate) const IMPA: [&Name; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0
 /// The area setting that skips `IMPA`: the one `scene::MELODY_GET_ZELDA` is in.
 const IMPA_AREA: &str = "songs";
 const IMPA_SCENE: &Name = IMPA[0];
-/// A change of map: the one her talk ends on, found by the boot event it
-/// names, and the summit owl's.
-const BANC_CHANGE: (&Name, &Name) = (field::GAME_SYSTEM_ACTOR, flow::EVENT_RESERVE_BANC_CHANGE);
 const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// The field's arrival, started by the flow that goes to the castle. It sets the
 /// clock, which the clock's start needs, so skipping it sets the time it ends

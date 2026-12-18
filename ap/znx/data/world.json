@@ -38913,7 +38913,7 @@
       }
     }
   ],
-  "compat": 8,
+  "compat": 9,
   "copies": {
     "Bottom of the Well Compass": "Bottom of the Well",
     "Bottom of the Well Map": "Bottom of the Well",
@@ -52192,9 +52192,16 @@
     {
       "from": "death-mountain-trail-child",
       "rule": {
-        "count": 1,
-        "items": [
-          "Din's Fire"
+        "any": [
+          {
+            "count": 1,
+            "items": [
+              "Din's Fire"
+            ]
+          },
+          {
+            "setting": "owl-always-flies"
+          }
         ]
       },
       "to": "kakariko-village-room-03r-child"
