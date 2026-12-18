@@ -40,6 +40,28 @@ pub fn rename_keeping(data: &[u8], from: &str, to: &str, keep: &[&str]) -> Resul
         }
         at += i + to.len();
     }
+    rebuilt(out)
+}
+
+/// [`rename`] of each name that is `from` whole (length-prefixed and
+/// zero-ended): one that only holds it, as `Fake_Root` holds `Root`, stays.
+pub fn rename_whole(data: &[u8], from: &str, to: &str) -> Result<Vec<u8>> {
+    let (from, to) = (from.as_bytes(), to.as_bytes());
+    ensure!(
+        from.len() == to.len() && !from.is_empty(),
+        "a rename keeps the length"
+    );
+    let mut out = data.to_vec();
+    let whole =
+        everywhere(data, from).filter(|&i| i >= 2 && key(data, i - 2) == Some(i..i + from.len()));
+    for i in whole {
+        out[i..i + to.len()].copy_from_slice(to);
+    }
+    rebuilt(out)
+}
+
+/// `out` with every dictionary rebuilt from its keys as they now read.
+fn rebuilt(mut out: Vec<u8>) -> Result<Vec<u8>> {
     for dict in dicts(&out) {
         let keys: Vec<&[u8]> = dict.keys.iter().map(|k| &out[k.clone()]).collect();
         let nodes = tree(&keys)?;
@@ -224,6 +246,15 @@ mod tests {
         assert_eq!(
             out,
             b"\x0d\0Mt_FakeItem_B\0\x11\0Mt_FakeItem_A_Mtl\0\x12\0Mt_FakeItem_B_Mtl2\0"
+        );
+    }
+
+    #[test]
+    fn a_whole_rename_leaves_names_that_only_hold_it() {
+        let out = rename_whole(&file(&["Root", "Fake_Root"]), "Root", "Soul").unwrap();
+        assert_eq!(
+            out,
+            rename(&file(&["Soul", "Fake_Root"]), "Soul", "Soul").unwrap()
         );
     }
 

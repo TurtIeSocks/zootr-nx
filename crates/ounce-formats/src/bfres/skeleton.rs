@@ -11,7 +11,7 @@ use anyhow::{Context, Result, ensure};
 
 use super::names::{find_magic, name_at};
 use super::shape::shapes_of;
-use super::{attribute, attributes, bones, raw_of};
+use super::{attribute, skin_of};
 use crate::fska::Base;
 use crate::reader::Reader;
 
@@ -108,29 +108,41 @@ impl Skeleton {
         self.names.iter().position(|n| n == name)
     }
 
-    /// Each bone's place in the model with a clip's first frame on it:
-    /// `moved` gives what the clip sets of a bone, by name, and a part it
-    /// leaves alone keeps the bind's.
+    /// Each bone's place under its parent with a clip's first frame on
+    /// it: `moved` gives what the clip sets of a bone, by name, and a part
+    /// it leaves alone keeps the bind's.
+    pub fn posed_parts(&self, moved: impl Fn(&str) -> Option<Base>) -> Vec<Parts> {
+        (self.parts.iter().zip(&self.names))
+            .map(|(rest, name)| {
+                let base = moved(name).unwrap_or_default();
+                Parts {
+                    scale: base.scale.unwrap_or(rest.scale),
+                    turn: base
+                        .rotate
+                        .map_or(rest.turn, |[x, y, z, _]| euler_xyz([x, y, z])),
+                    translate: base.translate.unwrap_or(rest.translate),
+                }
+            })
+            .collect()
+    }
+
+    /// Each bone's place in the model with a clip's first frame on it, as
+    /// [`Self::posed_parts`] reads the clip.
     pub fn posed(&self, moved: impl Fn(&str) -> Option<Base>) -> Vec<Affine> {
-        let mut world: Vec<Affine> = Vec::with_capacity(self.parts.len());
-        let mut scales: Vec<[f32; 3]> = Vec::with_capacity(self.parts.len());
-        for (i, rest) in self.parts.iter().enumerate() {
-            let base = moved(&self.names[i]).unwrap_or_default();
-            let parts = Parts {
-                scale: base.scale.unwrap_or(rest.scale),
-                turn: base
-                    .rotate
-                    .map_or(rest.turn, |[x, y, z, _]| euler_xyz([x, y, z])),
-                translate: base.translate.unwrap_or(rest.translate),
-            };
+        self.placed(&self.posed_parts(moved))
+    }
+
+    /// Each bone's place in the model, resting at `parts` under its parent.
+    pub fn placed(&self, all: &[Parts]) -> Vec<Affine> {
+        let mut world: Vec<Affine> = Vec::with_capacity(all.len());
+        for (i, parts) in all.iter().enumerate() {
             let local = parts.affine();
-            scales.push(parts.scale);
             world.push(match self.parents[i] {
                 // Maya's joint: moved within the parent, scale and all,
                 // then the parent's scale undone before its own turn and
                 // scale.
                 Some(p) if self.compensates[i] => {
-                    let [x, y, z] = scales[p].map(|c| 1.0 / c);
+                    let [x, y, z] = all[p].scale.map(|c| 1.0 / c);
                     let [tx, ty, tz] = parts.translate;
                     let moved = [
                         [1.0, 0.0, 0.0, tx],
@@ -140,7 +152,7 @@ impl Skeleton {
                     let undo = [[x, 0.0, 0.0, 0.0], [0.0, y, 0.0, 0.0], [0.0, 0.0, z, 0.0]];
                     let own = Parts {
                         translate: [0.0; 3],
-                        ..parts
+                        ..*parts
                     };
                     let within = multiply(&multiply(&world[p], &moved), &undo);
                     multiply(&within, &own.affine())
@@ -288,19 +300,49 @@ pub fn set_bone_translation(data: &[u8], bone: &str, translate: [f32; 3]) -> Res
     Ok(out)
 }
 
-/// The bits of a `bones` value that hold the first index of the shape
-/// named `shape`: its `_i0` format's component width, 8 or 16 bits.
-fn index_mask(data: &[u8], shape: &str) -> Result<u32> {
-    let format = (attributes(data, shape)?.into_iter())
-        .find(|a| a.name == "_i0")
-        .with_context(|| format!("{shape}: no _i0"))?
-        .format;
-    // One, two or four bytes, or one 16-bit index.
-    match format >> 8 {
-        0x02 | 0x09 | 0x0b => Ok(0xff),
-        0x0a => Ok(0xffff),
-        _ => anyhow::bail!("{shape}: _i0 in format {format:#x}"),
+/// `data` with each bone resting at `rest` under its parent, one part a
+/// bone in order, and each inverse bind's translation `by` times as far:
+/// the bind of a model whose positions are `by` times as big
+/// ([`super::scale_points`]). The binds keep the old rest's turns, so
+/// a skin follows its bones into the new rest.
+pub fn repose(data: &[u8], rest: &[Parts], by: f32) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let at = (find_magic(data, b"FSKL", RIGID_COUNT + 2, 8).next()).context("no skeleton")?;
+    let s = skeleton(data)?;
+    ensure!(
+        rest.len() == s.names.len(),
+        "{} parts for {} bones",
+        rest.len(),
+        s.names.len()
+    );
+    let euler = r.u32(at + FLAGS)? & ROTATION_MODE == EULER_XYZ;
+    let first = r.ptr(at + BONES)?;
+    let mut out = data.to_vec();
+    let mut put = |at: usize, values: &[f32]| {
+        for (k, f) in values.iter().enumerate() {
+            out[at + 4 * k..at + 4 * k + 4].copy_from_slice(&f.to_le_bytes());
+        }
+    };
+    for (b, part) in rest.iter().enumerate() {
+        let bone = first + BONE_SIZE * b;
+        let turn = match euler {
+            true => {
+                let [x, y, z] = angles(&part.turn);
+                [x, y, z, 1.0]
+            }
+            false => rotation(&part.turn),
+        };
+        put(bone + BONE_SCALE, &part.scale);
+        put(bone + BONE_ROTATION, &turn);
+        put(bone + BONE_TRANSLATION, &part.translate);
     }
+    let binds = r.ptr(at + INVERSE_BINDS)?;
+    for (i, bind) in s.inverse_binds.iter().enumerate() {
+        for (row, values) in bind.iter().enumerate() {
+            put(binds + 48 * i + 16 * row + 12, &[values[3] * by]);
+        }
+    }
+    Ok(out)
 }
 
 /// Each vertex of the shape named `shape`, in the model's space, with
@@ -373,18 +415,11 @@ fn carriers(
             Ok(vec![Some(*bone); count])
         }
         // The first index names each vertex's matrix.
-        1 => {
-            let mask = index_mask(data, shape)?;
-            (bones(data, shape)?.into_iter())
-                .map(|m| bone_of((m & mask) as usize).map(Some))
-                .collect()
-        }
+        1 => (skin_of(data, shape, "_i0")?.0.into_iter())
+            .map(|[m, ..]| bone_of(m as usize).map(Some))
+            .collect(),
         _ if pose.is_none() => Ok(vec![None; count]),
         _ => {
-            ensure!(
-                index_mask(data, shape)? == 0xff,
-                "{shape}: wide smooth indices"
-            );
             let moves = (0..skeleton.smooth)
                 .map(|m| {
                     let bind = skeleton
@@ -395,13 +430,13 @@ fn carriers(
                 })
                 .collect::<Result<Vec<Affine>>>()?;
             // Each vertex's first `skin` bones and weights, four to an
-            // attribute: `_i0` and `_w0`, then `_i1` and `_w1`. Bytes past
+            // attribute: `_i0` and `_w0`, then `_i1` and `_w1`. Values past
             // `skin` are padding.
             let skin = usize::from(info.skin);
             let sets = skin.div_ceil(4);
-            let read = |name: &str| -> Result<Vec<Vec<[u8; 4]>>> {
+            let read = |name: &str| -> Result<Vec<(Vec<[u32; 4]>, u32)>> {
                 (0..sets)
-                    .map(|k| raw_of(data, shape, &format!("{name}{k}")))
+                    .map(|k| skin_of(data, shape, &format!("{name}{k}")))
                     .collect()
             };
             let (indices, weighed) = (read("_i")?, read("_w")?);
@@ -410,11 +445,12 @@ fn carriers(
                     let mut out = [[0.0; 4]; 3];
                     for k in 0..skin {
                         let (set, byte) = (k / 4, k % 4);
-                        let w = f32::from(weighed[set][v][byte]) / 255.0;
+                        let (weights, whole) = &weighed[set];
+                        let w = weights[v][byte] as f32 / *whole as f32;
                         if w == 0.0 {
                             continue;
                         }
-                        let m = indices[set][v][byte] as usize;
+                        let m = indices[set].0[v][byte] as usize;
                         let moved = moves.get(m).context("a smooth matrix past the list")?;
                         for (o, row) in out.iter_mut().zip(moved) {
                             for (c, x) in o.iter_mut().zip(row) {
@@ -508,6 +544,45 @@ fn quaternion([x, y, z, w]: [f32; 4]) -> [[f32; 3]; 3] {
     ]
 }
 
+/// The Euler XYZ angles that [`euler_xyz`] turns into `turn`.
+fn angles(turn: &[[f32; 3]; 3]) -> [f32; 3] {
+    let y = (-turn[2][0]).clamp(-1.0, 1.0).asin();
+    // Straight up or down, X and Z turn about one axis: Z takes it all.
+    if turn[2][0].abs() > 0.9999 {
+        return [0.0, y, (-turn[0][1]).atan2(turn[1][1])];
+    }
+    [
+        turn[2][1].atan2(turn[2][2]),
+        y,
+        turn[1][0].atan2(turn[0][0]),
+    ]
+}
+
+/// The unit quaternion `x, y, z, w` of rotation `turn`.
+fn rotation(m: &[[f32; 3]; 3]) -> [f32; 4] {
+    let trace = m[0][0] + m[1][1] + m[2][2];
+    if trace > 0.0 {
+        let s = 2.0 * (trace + 1.0).sqrt();
+        return [
+            (m[2][1] - m[1][2]) / s,
+            (m[0][2] - m[2][0]) / s,
+            (m[1][0] - m[0][1]) / s,
+            s / 4.0,
+        ];
+    }
+    let big = (0..3)
+        .max_by(|&a, &b| m[a][a].total_cmp(&m[b][b]))
+        .unwrap_or(0);
+    let (j, k) = ((big + 1) % 3, (big + 2) % 3);
+    let s = 2.0 * (1.0 + m[big][big] - m[j][j] - m[k][k]).sqrt();
+    let mut q = [0.0; 4];
+    q[big] = s / 4.0;
+    q[j] = (m[j][big] + m[big][j]) / s;
+    q[k] = (m[k][big] + m[big][k]) / s;
+    q[3] = (m[k][j] - m[j][k]) / s;
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,5 +644,22 @@ mod tests {
         child[1][3] = 3.0;
         let both = multiply(&parent, &child);
         assert!(close(apply(&both, [0.0; 3], 1.0), [2.0, 3.0, 0.0]));
+    }
+    #[test]
+    fn angles_and_a_rotation_give_back_their_turn() {
+        for e in [
+            [0.3, -1.1, 0.7],
+            [2.9, 0.2, -2.5],
+            [0.0, 0.0, 0.0],
+            [-0.4, 1.4, 3.0],
+        ] {
+            let turn = euler_xyz(e);
+            let again = euler_xyz(angles(&turn));
+            let q = quaternion(rotation(&turn));
+            for row in 0..3 {
+                assert!(close(again[row], turn[row]), "{e:?}");
+                assert!(close(q[row], turn[row]), "{e:?}");
+            }
+        }
     }
 }
