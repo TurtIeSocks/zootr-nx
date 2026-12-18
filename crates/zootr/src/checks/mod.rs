@@ -8,15 +8,17 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches, par_map};
 
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
+mod fields;
 mod parsed;
 mod sizes;
+pub use fields::{FieldEdit, parse_field, set_fields};
 pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
@@ -561,115 +563,10 @@ fn clear_dynamic(root: &mut Byml, of: impl Fn(&u64) -> bool, key: &Name) -> Resu
     Ok(changed)
 }
 
-/// A hand-set placement field, `HASH.PATH=VALUE` or `HASH.PATH+=AMOUNT`.
-#[derive(Debug, PartialEq)]
-pub struct FieldEdit<'a> {
-    /// The placement.
-    pub hash: u64,
-    /// The field path under it, like `Gyaml` or `Dynamic.Drop__DropActor`.
-    pub path: Vec<&'a str>,
-    pub value: &'a str,
-    /// `+=`: raise the number there by `value` instead of setting it.
-    pub raise: bool,
-}
-
-/// Parse a hand-set placement field.
-pub fn parse_field(arg: &str) -> Result<FieldEdit<'_>> {
-    let (left, value) = arg
-        .split_once('=')
-        .context("fields look like HASH.PATH=VALUE")?;
-    let (left, raise) = match left.strip_suffix('+') {
-        Some(left) => (left, true),
-        None => (left, false),
-    };
-    let mut path = left.split('.');
-    let hash = path.next().unwrap_or_default();
-    let hash = hash
-        .parse()
-        .with_context(|| format!("{hash} isn't a placement hash"))?;
-    let path: Vec<&str> = path.collect();
-    ensure!(!path.is_empty(), "{arg} names no field after the hash");
-    Ok(FieldEdit {
-        hash,
-        path,
-        value,
-        raise,
-    })
-}
-
-/// Set each of `fields` on the actor it names, making any map on its path,
-/// or a missing [`SCALE`] as none, `[1, 1, 1]`.
-/// A number in an array goes by its index (`Translate.1` is the height).
-/// `HASH.PATH+=AMOUNT` raises a number already there instead. Returns the
-/// hashes changed in this document.
-pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
-    let fields = fields
-        .iter()
-        .map(|f| parse_field(f))
-        .collect::<Result<Vec<_>>>()?;
-    let mut changed = Vec::new();
-    for actor in actors_mut(root)? {
-        let Some(hash) = hash_of(actor) else {
-            continue;
-        };
-        for FieldEdit {
-            path, value, raise, ..
-        } in fields.iter().filter(|f| f.hash == hash)
-        {
-            if *raise {
-                let by = value
-                    .parse()
-                    .with_context(|| format!("{value} isn't a number"))?;
-                raised(actor, path, by).with_context(|| format!("{hash}.{}", path.join(".")))?;
-                changed.push(hash);
-                continue;
-            }
-            let (last, maps) = path.split_last().context("no field")?;
-            let mut at = &mut *actor;
-            for key in maps {
-                at = (at.as_mut_map()?.entry((*key).into())).or_insert_with(|| match *key {
-                    SCALE => Byml::Array(vec![1.0f32.into(); 3]),
-                    _ => Byml::Map(Default::default()),
-                });
-            }
-            match at {
-                Byml::Array(items) => {
-                    let slot = items.get_mut(last.parse::<usize>()?);
-                    let slot = slot.with_context(|| format!("{hash} has no {}", path.join(".")))?;
-                    let number = value.parse();
-                    *slot = Byml::Float(number.with_context(|| format!("{value} isn't a number"))?);
-                }
-                map => {
-                    map.as_mut_map()?
-                        .insert((*last).into(), Byml::String((*value).into()));
-                }
-            }
-            changed.push(hash);
-        }
-    }
-    Ok(changed)
-}
-
-/// Raise the number at `path` in `at` by `by`.
-fn raised(mut at: &mut Byml, path: &[&str], by: f32) -> Result<()> {
-    for key in path {
-        at = match at {
-            Byml::Array(items) => items.get_mut(key.parse::<usize>()?),
-            map => map.as_mut_map()?.get_mut(*key),
-        }
-        .with_context(|| format!("no {key}"))?;
-    }
-    match at {
-        Byml::Float(f) => *f += by,
-        other => bail!("{other:?} isn't a float"),
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::known::{actor, field};
+    use crate::known::actor;
 
     fn chest(item: &str, event: &str) -> Byml {
         chest_in(
@@ -728,84 +625,6 @@ mod tests {
         assert!(is_child(rel));
         assert_eq!(banc_area("loose"), None);
         assert_eq!(area_of("loose"), "?");
-    }
-
-    #[test]
-    fn set_fields_writes_top_level_and_nested_fields() {
-        needs_names!();
-        let mut root = Byml::from_iter([(
-            "Actors",
-            Byml::Array(vec![
-                Byml::from_iter([
-                    ("Hash", Byml::from(1u64)),
-                    (GYAML, actor::OBJ_HEART_PIECE.to_string().into()),
-                ]),
-                Byml::from_iter([
-                    ("Hash", Byml::from(2u64)),
-                    (GYAML, actor::ENEMY_SKULLTULA_GOLD.to_string().into()),
-                ]),
-            ]),
-        )]);
-        let fields = [
-            format!("1.Gyaml={}", actor::OBJ_SHIELD_HYLIAN),
-            format!(
-                "2.Dynamic.{}={}",
-                field::DROP_DROP_ACTOR,
-                actor::OBJ_HEART_PIECE
-            ),
-        ];
-        assert_eq!(set_fields(&mut root, &fields).unwrap(), [1, 2]);
-        let raise = ["1.Translate.1+=0.25".to_owned()];
-        assert!(set_fields(&mut root, &raise).is_err(), "1 has no Translate");
-        actors_mut(&mut root).unwrap()[0]
-            .as_mut_map()
-            .unwrap()
-            .insert(
-                TRANSLATE.into(),
-                Byml::Array(vec![1.0f32.into(), 2.0f32.into(), 3.0f32.into()]),
-            );
-        assert_eq!(set_fields(&mut root, &raise).unwrap(), [1]);
-        assert_eq!(
-            vec3(&actors_mut(&mut root).unwrap()[0], TRANSLATE),
-            Some([1.0, 2.25, 3.0])
-        );
-        let put = ["1.Translate.0=-4.5".to_owned()];
-        assert_eq!(set_fields(&mut root, &put).unwrap(), [1]);
-        assert_eq!(
-            vec3(&actors_mut(&mut root).unwrap()[0], TRANSLATE),
-            Some([-4.5, 2.25, 3.0])
-        );
-        // A missing scale starts as none, [1, 1, 1].
-        let shrink = ["1.Scale.1=0.5".to_owned()];
-        assert_eq!(set_fields(&mut root, &shrink).unwrap(), [1]);
-        assert_eq!(
-            vec3(&actors_mut(&mut root).unwrap()[0], SCALE),
-            Some([1.0, 0.5, 1.0])
-        );
-        assert_eq!(
-            gyamls(&root),
-            [actor::OBJ_SHIELD_HYLIAN, actor::ENEMY_SKULLTULA_GOLD]
-        );
-        let dynamic = &actors_mut(&mut root).unwrap()[1].as_map().unwrap()[DYNAMIC];
-        assert_eq!(
-            str_field(dynamic, DROP_ACTOR),
-            Some(&**actor::OBJ_HEART_PIECE)
-        );
-    }
-
-    #[test]
-    fn field_needs_a_hash_and_a_path() {
-        assert!(parse_field("Gyaml=X").is_err());
-        assert!(parse_field("1=X").is_err());
-        assert_eq!(
-            parse_field("1.Dynamic.A=B").unwrap(),
-            FieldEdit {
-                hash: 1,
-                path: vec![DYNAMIC, "A"],
-                value: "B",
-                raise: false,
-            }
-        );
     }
 
     #[test]
