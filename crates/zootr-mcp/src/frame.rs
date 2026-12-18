@@ -48,7 +48,8 @@ pub trait Play: Send {
     /// A PNG of the game's picture, written to `to`.
     fn shot(&mut self, to: &Path) -> Result<()>;
 
-    /// `lines`, `NAME=VALUE` goals, as the game holds them now.
+    /// `lines`, goal lines (`zootr_live::dev::GoalLine`), as the game holds
+    /// them now.
     fn goals(&mut self, lines: &[String]) -> Result<Vec<Goal>>;
 
     /// The spot beside `setup`'s `near`, on its spawn's map or Link's.

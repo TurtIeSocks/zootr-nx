@@ -110,7 +110,8 @@ pub struct Question {
     pub ask: String,
     /// Its minutes, from the answer before it.
     pub minutes: u32,
-    /// `NAME=VALUE` goal lines read beside a yes.
+    /// Goal lines read beside a yes: `NAME=VALUE` (or `>`, `<`, `>=`,
+    /// `<=`), or a goal such as `3 of medallions`.
     #[serde(default)]
     pub yes: Vec<String>,
     /// The guide's lines the lead quoted, with their file and lines.

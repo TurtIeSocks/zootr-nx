@@ -256,6 +256,18 @@ impl GameData {
         self
     }
 
+    /// It with an Enum `name` of `values`, in order, for a fake game.
+    #[cfg(any(test, feature = "fixture"))]
+    pub fn with_enum(mut self, name: &str, values: &[&str]) -> Self {
+        let raw = values.iter().map(|v| Byml::String((*v).into()));
+        let raw = [((&**field::RAW_VALUES).into(), Byml::Array(raw.collect()))];
+        let hash = murmur3(name.as_bytes());
+        let entry = Byml::Map(raw.into_iter().collect());
+        self.entries.insert(hash, ("Enum".into(), entry));
+        self.names.insert(hash, name.into());
+        self
+    }
+
     /// It with a Struct `name` whose members, named `members`, are values
     /// it has no entry for, for a fake game.
     #[cfg(any(test, feature = "fixture"))]

@@ -15,6 +15,9 @@ use crate::gamedata::{GameData, Info};
 use crate::live::{self, Game, Memory};
 use crate::{nearest, steps, warp};
 
+mod goals;
+pub use goals::{Goal, goal_line};
+
 /// How long an [`Dev::apply`] takes at most: each grant's and quest
 /// step's settle, the teleport's land, and the warp beside `near`.
 pub const APPLY: Duration = Duration::from_secs(120);
@@ -106,7 +109,11 @@ impl<M: Memory> Dev<M> {
     /// A test setup's goals as the game holds them now.
     pub fn goals(&self, gd: &GameData, setup: &TestSetup) -> Vec<Goal> {
         let read = |hash| live::read(&self.game, gd, self.global, hash);
-        setup.goals.iter().map(|g| Goal::check(g, read)).collect()
+        setup
+            .goals
+            .iter()
+            .map(|g| Goal::check(g, gd, read))
+            .collect()
     }
 }
 
@@ -307,7 +314,7 @@ pub fn refused(
         let (name, value) = name_value(line)?;
         gd.info(name)?.check(name, value)
     };
-    let goals = setup.goals.iter().filter_map(|g| named(g).err());
+    let goals = (setup.goals.iter()).filter_map(|g| goal_line(g).and_then(|l| l.check(gd)).err());
     // A value's line that doesn't read is refused above already.
     let values = (setup.defaults.iter())
         .filter(|line| name_value(line).is_ok())
@@ -454,34 +461,6 @@ fn valued(gd: &GameData, name: &str, game: Option<&Game>, strict: bool) -> Resul
     })
 }
 
-/// One of a test setup's goals, read from the game.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Goal {
-    pub name: String,
-    pub want: String,
-    /// The value it holds, as the Live tab shows it.
-    pub now: Option<String>,
-    pub met: bool,
-    /// Why it couldn't be read. The other goals still are.
-    pub error: Option<String>,
-}
-
-impl Goal {
-    pub(crate) fn check(line: &str, read: impl FnOnce(u32) -> Result<String>) -> Self {
-        let parsed = name_value(line);
-        let (name, want) = parsed.as_ref().map_or((line.trim(), ""), |p| *p);
-        let now = parsed.and_then(|(name, _)| read(live::hash(name)?));
-        Goal {
-            name: name.into(),
-            want: want.into(),
-            met: now.as_deref().is_ok_and(|now| now == want),
-            error: now.as_ref().err().map(|e| format!("{e:#}")),
-            now: now.ok(),
-        }
-    }
-}
-
 /// A `NAME=VALUE` line, as `defaults` and `goals` write them.
 fn name_value(line: &str) -> Result<(&str, &str)> {
     let (name, value) =
@@ -551,24 +530,6 @@ mod tests {
             value(true, None, Some("a && b"))
                 .ends_with("\nthe game keeps no value\nworks out: a && b")
         );
-    }
-
-    #[test]
-    fn a_goal_holds_when_the_game_shows_its_value() {
-        needs_names!();
-        let shows = |text: &'static str| move |_| Ok(text.to_string());
-        let met = Goal::check(&format!(" IsGet.{} = true", item::HOOKSHOT), shows("true"));
-        assert_eq!(met.name, flag::IS_GET_ITEM_HOOKSHOT);
-        assert_eq!(met.want, "true");
-        assert!(met.met && met.error.is_none());
-        assert!(!Goal::check("Step=Step05", shows("Step03")).met);
-        let missing = Goal::check("Nope=1", |_| Err(anyhow!("no entry")));
-        assert_eq!(
-            (missing.now, missing.error),
-            (None, Some("no entry".into()))
-        );
-        let bad = Goal::check("Nope", shows("true"));
-        assert!(!bad.met && bad.error.unwrap().contains("NAME=VALUE"));
     }
 
     fn full() -> TestSetup {

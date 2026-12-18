@@ -10,6 +10,7 @@ use toml::Spanned;
 
 use super::input::{check_buttons, stick};
 use crate::config::TestSetup;
+use crate::dev::goal_line;
 
 /// How long `until` and `expect` wait when the step doesn't say.
 const WITHIN: f64 = 10.0;
@@ -66,9 +67,9 @@ pub enum Kind {
     /// A stick direction, held for milliseconds.
     Stick(String, u64),
     Wait(Duration),
-    /// Wait for a `NAME=VALUE` line to hold.
+    /// Wait for a goal line (`dev::GoalLine`) to hold.
     Until(String, Duration),
-    /// Each `NAME=VALUE` line holds by the deadline.
+    /// Each goal line holds by the deadline.
     Expect(Vec<String>, Duration),
     /// Only the screenshot.
     Shot,
@@ -183,12 +184,12 @@ impl Raw {
         }
         kinds.extend(self.wait.map(secs).transpose()?.map(Kind::Wait));
         if let Some(goal) = self.until {
-            name_value(&goal)?;
+            goal_line(&goal)?;
             kinds.push(Kind::Until(goal, within()?));
         }
         if let Some(goals) = self.expect {
             ensure!(!goals.is_empty(), "expect lists no lines");
-            goals.iter().try_for_each(|g| name_value(g).map(drop))?;
+            goals.iter().try_for_each(|g| goal_line(g).map(drop))?;
             kinds.push(Kind::Expect(goals, within()?));
         }
         if kinds.is_empty() && self.shot {
@@ -208,12 +209,6 @@ impl Raw {
 
 fn secs(s: f64) -> Result<Duration> {
     Duration::try_from_secs_f64(s).with_context(|| format!("{s} isn't a time in seconds"))
-}
-
-fn name_value(line: &str) -> Result<(&str, &str)> {
-    line.split_once('=')
-        .filter(|(n, _)| !n.trim().is_empty())
-        .with_context(|| format!("{line} isn't NAME=VALUE"))
 }
 
 #[cfg(test)]
@@ -323,7 +318,7 @@ expect = ["{}.{}=true"]
         let goal = "name = \"x\"\n[[step]]\nuntil = \"Flag\"\n";
         let err = error(goal);
         assert!(
-            err.contains("line 2") && err.contains("NAME=VALUE"),
+            err.contains("line 2") && err.contains("`Flag` isn't a goal word"),
             "{err}"
         );
         let unknown = "name = \"x\"\n[[step]]\npress = \"A\"\npres = \"B\"\n";
