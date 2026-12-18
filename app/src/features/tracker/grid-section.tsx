@@ -22,6 +22,7 @@ import {
   missingColor,
   PIXELS,
   TITLES,
+  unused,
 } from "@/lib/items/layout";
 import { cn } from "@/lib/utils";
 import { useItems } from "@/stores/items";
@@ -47,7 +48,12 @@ interface GridSectionProps {
  * matches the pop out at rest. */
 export function GridSection({ placement, edit }: GridSectionProps) {
   const { section } = placement;
+
+  const none = useItems((s) => unused(s.cells, section));
+
   const title = TITLES[section];
+
+  if (none) return null;
 
   return (
     <section

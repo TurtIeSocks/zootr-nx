@@ -287,7 +287,7 @@ mod tests {
     use crate::rules::{Book, Ctx, vocab};
     use crate::settings::{
         BOMBCHUS, CHESTS, CRATES, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS,
-        NPC_GIFTS, PROGRESSIVE, ROCKS, SONGS, Settings,
+        NPC_GIFTS, PROGRESSIVE, ROCKS, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL, SONGS, Settings,
     };
     use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
@@ -405,6 +405,9 @@ mod tests {
                     (PROGRESSIVE.into(), progressive.into()),
                     // So a starting Bombchu Bag stays in the seed.
                     (BOMBCHUS.into(), "bag".into()),
+                    // And a starting soul.
+                    (SHUFFLE_BOSS_SOULS.into(), true.into()),
+                    (SHUFFLE_GANONS_SOUL.into(), true.into()),
                 ]);
                 let new_game = starting_with(&romfs, &[word], settings);
                 let id = vocab::id(&format!("item:{rule}")).unwrap();

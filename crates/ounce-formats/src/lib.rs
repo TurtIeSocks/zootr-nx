@@ -51,8 +51,9 @@ pub use bfres::{
     Affine, AnimParam, Attribute, Lod, Parts, Shape, Skeleton, SkinnedLod, SkinnedVertex, Vertex,
     attribute, attributes, bone_visibility, bones, edit_vertices, hide_shape, invert, lods,
     material_anim, model_vertices, move_smooth_matrix, multiply, pack, pointers, posed_vertices,
-    positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, set_bone_translation,
-    shape_names, shapes_of, skeleton, skinned_lods, triangles, unpack, vertices, weights,
+    positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, repose, scale_points,
+    set_bone_translation, shape_names, shapes_of, skeleton, skinned_lods, triangles, unpack,
+    vertices, weights,
 };
 pub use bntx::{
     Texture, format, levels, redraw, redraw_halve, redraw_named, redraws, texture_named, textures,
@@ -72,7 +73,7 @@ pub use murmur3::murmur3;
 pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
 pub use pack::{ActorPack, pack_file, pack_path};
 pub use par::{par_batches, par_few, par_join, par_map, threads};
-pub use rename::{rename, rename_keeping};
+pub use rename::{rename, rename_keeping, rename_whole};
 pub use restbl::Restbl;
 pub use roead::byml::{Byml, Map as BymlMap};
 pub use romfs::{ModBuilder, Romfs, copy_mod, is_generated, stamp, stamped, stamped_among};

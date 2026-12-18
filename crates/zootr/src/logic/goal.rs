@@ -6,7 +6,7 @@ use anyhow::{Result, ensure};
 
 use super::{Scan, World, eras_of};
 use crate::known::{Name, map};
-use crate::rules::{Book, Ctx, Have, Need};
+use crate::rules::{Book, Ctx, Have, Need, parse};
 use crate::world::Era;
 
 /// Where the seed is beaten: Ganondorf's stage.
@@ -23,7 +23,9 @@ pub(super) fn exits(
 ) -> Result<Vec<(usize, Need)>> {
     let mut goal = Vec::new();
     for rule in book.exits.iter().filter(|r| r.to == GOAL) {
-        let need = book.need(&rule.expr, ctx)?;
+        // He waits past it once his soul is found.
+        let soul = book.need(&parse("soul-ganon")?, ctx)?;
+        let need = Need::All(vec![book.need(&rule.expr, ctx)?, soul]);
         for era in eras_of(&scan.places, &rule.from) {
             // The tower's boss key door, as on the exit's own edge.
             let need = match super::worst::boss_door_need(book, rooms, &rule.to, era, ctx)? {
@@ -214,6 +216,37 @@ mod tests {
             (0..crate::silver::PER_PUZZLE).for_each(|_| have.add(&crate::silver::rupee(nn)));
         }
         assert!(beaten(&have));
+    }
+
+    /// With Ganon's soul shuffled, the same climb is no win without it.
+    #[test]
+    fn ganondorf_waits_for_his_soul_only_when_its_shuffled() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = crate::rules::Book::load().unwrap();
+        let done = crate::settings::value_word(crate::settings::TRIALS, "done");
+        let mut have = holding(&CLIMB);
+        let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
+        have.add(&crate::key_tints::boss(n));
+        let beaten = |setting: &str, have: &Have| {
+            let mut settings = crate::settings::Settings::from([(setting.into(), true.into())]);
+            settings.insert(crate::settings::TRIALS.into(), "done".into());
+            let shuffled = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
+            assert!(shuffled.on.contains(&done));
+            let new_game = crate::settings::NewGame {
+                on: shuffled.on,
+                ..crate::settings::NewGame::rings()
+            };
+            let checks = checks::dealt(&romfs, &new_game).unwrap();
+            let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+            world.goal().iter().any(|(_, n)| n.met(have, Era::Adult))
+        };
+        let soul = crate::settings::SHUFFLE_GANONS_SOUL;
+        assert!(beaten(crate::settings::SHUFFLE_BOSS_SOULS, &have));
+        assert!(!beaten(soul, &have), "without his soul");
+        have.add(crate::souls::GANON);
+        assert!(beaten(soul, &have));
     }
 
     #[test]

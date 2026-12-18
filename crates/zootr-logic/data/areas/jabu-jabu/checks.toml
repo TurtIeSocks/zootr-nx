@@ -9,7 +9,7 @@ hash = 1756007200646888751
 name = "Jabu 2F Barinade"
 place = "barinade-room"
 era = "child"
-needs = "kill-barinade"
+needs = "kill-barinade and soul-barinade"
 
 # Jabu Jabus Belly. OoTR's name wherever the remake keeps the spot: the
 # remake keeps the original's rooms, so pots, chests and Gold Skulltulas

@@ -54,10 +54,10 @@ pub fn materials(data: &[u8]) -> Result<Vec<ModelMaterial>> {
     starts(data).map(|at| read(data, at)).collect()
 }
 
-/// Each material's offset. At any byte: whether one is aligned isn't
-/// checked.
+/// Each material's offset, on an 8-byte boundary as every header is: at any
+/// byte, Bongo Bongo's model held five `FMAT`s in its buffers.
 fn starts(data: &[u8]) -> impl Iterator<Item = usize> + '_ {
-    find_magic(data, MAGIC, MAGIC.len(), 1)
+    find_magic(data, MAGIC, MAGIC.len(), 8)
 }
 
 fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {

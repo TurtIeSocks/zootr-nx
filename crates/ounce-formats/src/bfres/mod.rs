@@ -28,7 +28,7 @@ use relocate::{Pool, grow_blocks, pad, put, relocate};
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
     Affine, Parts, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, posed_vertices,
-    set_bone_translation, skeleton,
+    repose, set_bone_translation, skeleton,
 };
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
@@ -112,6 +112,24 @@ pub fn positions(data: &[u8], shape: &str) -> Result<Vec<[f32; 3]>> {
     (0..buffer.count)
         .map(|i| position.read3(&r, buffer.start + buffer.stride * i))
         .collect()
+}
+
+/// `data` with each point of attribute `name` (`_p0`, or a pivot a
+/// shader reads beside it) of the shape named `shape` times `by`,
+/// whatever its other attributes' formats. A half-float point's fourth
+/// value stays.
+pub fn scale_points(data: &[u8], shape: &str, name: &str, by: f32) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let buffer = Buffer::find(data, shape)?;
+    let position = buffer.field(data, (name, POSITION.1))?;
+    let mut out = data.to_vec();
+    for i in 0..buffer.count {
+        let at = buffer.start + buffer.stride * i;
+        let p = position.read3(&r, at)?.map(|c| c * by);
+        let bytes = position.bytes(p)?;
+        out[at + position.offset..at + position.offset + bytes.len()].copy_from_slice(&bytes);
+    }
+    Ok(out)
 }
 
 /// `data` with `edit` run over each vertex of the shape named `shape`.
@@ -284,6 +302,41 @@ pub fn bones(data: &[u8], shape: &str) -> Result<Vec<u32>> {
 /// share of each bone `_i0` names, out of 255.
 pub fn weights(data: &[u8], shape: &str) -> Result<Vec<[u8; 4]>> {
     raw_of(data, shape, "_w0")
+}
+
+/// Each vertex's skin attribute `name` (`_i0`, `_w1`): up to four bytes
+/// or 16-bit values, as its format holds, the rest 0, and the largest one
+/// can be (a weight's whole).
+pub(super) fn skin_of(data: &[u8], shape: &str, name: &str) -> Result<(Vec<[u32; 4]>, u32)> {
+    let buffer = Buffer::find(data, shape)?;
+    let found = (attributes(data, shape)?.into_iter())
+        .find(|a| a.name == name)
+        .with_context(|| format!("{shape}: no {name}"))?;
+    // How many values, and how wide each.
+    let (count, wide) = match found.format >> 8 {
+        0x02 => (1, false),
+        0x09 => (2, false),
+        0x0b => (4, false),
+        0x0a => (1, true),
+        0x12 => (2, true),
+        0x15 => (4, true),
+        _ => bail!("{shape}: {name} in format {:#x}", found.format),
+    };
+    let r = Reader(data);
+    let each = (0..buffer.count)
+        .map(|i| {
+            let at = buffer.start + buffer.stride * i + found.offset;
+            let mut out = [0; 4];
+            for (k, v) in out.iter_mut().enumerate().take(count) {
+                *v = match wide {
+                    true => u32::from(r.u16(at + 2 * k)?),
+                    false => u32::from(r.u8(at + k)?),
+                };
+            }
+            Ok(out)
+        })
+        .collect::<Result<_>>()?;
+    Ok((each, if wide { 0xffff } else { 0xff }))
 }
 
 /// Each vertex's first four bytes of attribute `name`, fewer where the

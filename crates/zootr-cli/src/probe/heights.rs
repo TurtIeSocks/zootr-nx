@@ -31,12 +31,13 @@ const RUPEES: [&crate::known::Name; 3] = [
 const SAME: f32 = 1e-4;
 
 /// The copies whose mesh no dump holds, as the seed writes them: their
-/// model's name and its bytes. Every other copy keeps its host's mesh and
+/// models' names and bytes. Every other copy keeps its host's mesh and
 /// measures as it ([`crate::key_tints::paint::measured_as`]).
-type OwnModel = fn(&Romfs) -> Result<(String, Vec<u8>)>;
-const OWN_MODELS: [OwnModel; 2] = [
-    crate::rocs_feather::own_model,
-    crate::bombchu_bags::own_model,
+type OwnModels = fn(&Romfs) -> Result<Vec<(String, Vec<u8>)>>;
+const OWN_MODELS: [OwnModels; 3] = [
+    |romfs| Ok(vec![crate::rocs_feather::own_model(romfs)?]),
+    |romfs| Ok(vec![crate::bombchu_bags::own_model(romfs)?]),
+    crate::souls::own_models,
 ];
 
 /// Writes an item the seed makes, and its rows.
@@ -57,11 +58,12 @@ fn another_game() -> Foreign {
 }
 
 /// Every writer of [`made`]'s items.
-const WRITERS: [Writer; 10] = [
+const WRITERS: [Writer; 11] = [
     crate::starter_bags::wallet_write,
     crate::power_bracelet::write,
     crate::bronze_scale::write,
     crate::rocs_feather::write,
+    crate::souls::write_all,
     crate::bombchu_bags::write,
     crate::beans::write,
     crate::magic::meter::write,
@@ -238,9 +240,11 @@ pub(super) fn heights(romfs: &Romfs, game: &Path) -> Result<()> {
     };
     // A song's note is a model the seed makes, each as its glyph shapes it.
     let notes = notes::models(romfs)?;
-    let own = OWN_MODELS.iter().map(|own| own(romfs));
-    for made in own.chain(notes.into_iter().map(Ok)) {
-        let (name, data) = made?;
+    let mut own = notes;
+    for models in OWN_MODELS {
+        own.extend(models(romfs)?);
+    }
+    for (name, data) in own {
         read(&format!("{name}.{name}{MODEL}"), &data)?;
     }
     let mut clips: HashMap<String, Vec<u8>> = HashMap::new();

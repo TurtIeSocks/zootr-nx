@@ -1031,6 +1031,51 @@
   },
   {
     "class": "progression",
+    "id": 221,
+    "name": "Gohma's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 222,
+    "name": "King Dodongo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 223,
+    "name": "Barinade's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 224,
+    "name": "Phantom Ganon's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 225,
+    "name": "Volvagia's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 226,
+    "name": "Morpha's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 227,
+    "name": "Bongo Bongo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 228,
+    "name": "Twinrova's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 229,
+    "name": "Ganon's Soul"
+  },
+  {
+    "class": "progression",
     "id": 23,
     "name": "Progressive Bomb Bag"
   },

@@ -230,6 +230,7 @@ impl<'a> Parts<'a> {
         crate::znx_menu::game_data(root)?;
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
+        crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
@@ -262,6 +263,7 @@ impl<'a> Parts<'a> {
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
+        fields.extend(crate::souls::gate::fields(new_game));
         fields.extend(crate::time_savers::fields(romfs, new_game)?);
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
@@ -359,9 +361,8 @@ impl<'a> Parts<'a> {
         crate::magic::write(romfs, builder, tables, new_game.shuffle_magic_meter)?;
         Enabled::of(&new_game.on).write(romfs, builder, tables, &new_game.colors)?;
         // Before the stand-ins, which copy a song's model as it's shown.
-        let shown = new_game.foreign.iter().map(|f| f.shows.as_str());
-        let items = drops.values().map(|d| d.item.as_str()).chain(shown);
-        notes::write(romfs, builder, tables, items)?;
+        notes::write(romfs, builder, tables, given(new_game, drops))?;
+        crate::souls::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
         if key_copies(new_game, drops) {
             let modes = new_game.key_modes();

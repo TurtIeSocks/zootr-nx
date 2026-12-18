@@ -152,6 +152,7 @@ pub mod shops;
 mod shows;
 pub mod shuffle;
 pub mod silver;
+pub mod souls;
 pub mod spawn;
 pub mod sprites;
 pub mod standing;

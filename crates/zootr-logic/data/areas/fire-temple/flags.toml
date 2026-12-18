@@ -6,7 +6,7 @@ name = "Beat Volvagia"
 place = "volvagia-room"
 era = "adult"
 item = "beat:volvagia"
-needs = "kill-volvagia"
+needs = "kill-volvagia and soul-volvagia"
 
 # Spiritual Stones and medallions, given once the boss is beaten. Boss doors are in each dungeon's
 # `links.toml`.

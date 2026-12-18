@@ -118,6 +118,18 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             Trials::AllSix,
         ),
+        toggle(
+            SHUFFLE_BOSS_SOULS,
+            place::WIN_CONDITION,
+            "Shuffle Boss Souls",
+            "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
+        ),
+        toggle(
+            SHUFFLE_GANONS_SOUL,
+            place::WIN_CONDITION,
+            "Shuffle Ganon's Soul",
+            "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
+        ),
         base(
             choice(
                 ADULT_JABU,

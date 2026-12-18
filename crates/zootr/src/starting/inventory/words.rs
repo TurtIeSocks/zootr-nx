@@ -69,6 +69,9 @@ pub const WORDS: &[(&str, &Name)] = &[
     ("kokiri-emerald", item::STONE_FOREST), ("goron-ruby", item::STONE_FIRE), ("zora-sapphire", item::STONE_WATER),
     ("forest-medallion", item::MEDAL_FOREST), ("fire-medallion", item::MEDAL_FIRE), ("water-medallion", item::MEDAL_WATER),
     ("spirit-medallion", item::MEDAL_SPIRIT), ("shadow-medallion", item::MEDAL_SHADOW), ("light-medallion", item::MEDAL_LIGHT),
+    ("gohma-soul", crate::souls::GOHMA), ("king-dodongo-soul", crate::souls::KING_DODONGO), ("barinade-soul", crate::souls::BARINADE),
+    ("phantom-ganon-soul", crate::souls::PHANTOM_GANON), ("volvagia-soul", crate::souls::VOLVAGIA), ("morpha-soul", crate::souls::MORPHA),
+    ("bongo-bongo-soul", crate::souls::BONGO_BONGO), ("twinrova-soul", crate::souls::TWINROVA), ("ganon-soul", crate::souls::GANON),
 ];
 
 /// Grid sections a new game can't start holding: too much of the game

@@ -8,6 +8,7 @@ import {
   move,
   sectionOf,
   slotsIn,
+  unused,
 } from "@/lib/items/layout";
 
 vi.mock("@/bindings", () => ({ TRACKER_COLUMNS: 10 }));
@@ -97,6 +98,16 @@ test("missing items follow the background at 72% until given a color", () => {
   // A see-through background fades from its own opacity.
   expect(fadedHex("#18181b80")).toBe("#18181b5c");
   expect(fadedHex("#18181b00")).toBe("#18181b00");
+});
+
+test("a section is unused while the seed hides all of it", () => {
+  const cell = (section: Cell["section"], hidden: boolean) =>
+    ({ section, hidden }) as Cell;
+  const cells = [cell("Souls", true), cell("Souls", true), cell("Quest", true)];
+  expect(unused(cells, "Souls")).toBe(true);
+  // Before the cells are read, a section still draws its title.
+  expect(unused(cells, "Songs")).toBe(false);
+  expect(unused([...cells, cell("Quest", false)], "Quest")).toBe(false);
 });
 
 test("slotsIn counts what inSection lists, hidden cells and other sections left out", () => {

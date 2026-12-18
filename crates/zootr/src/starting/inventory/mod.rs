@@ -59,6 +59,8 @@ const KIT: &[(&str, i32)] = &[
     ("zeldas-lullaby", 1), ("eponas-song", 1), ("sarias-song", 1), ("suns-song", 1),
     ("song-of-time", 1), ("song-of-storms", 1), ("scarecrows-song", 1), ("minuet-of-forest", 1), ("bolero-of-fire", 1),
     ("serenade-of-water", 1), ("requiem-of-spirit", 1), ("nocturne-of-shadow", 1), ("prelude-of-light", 1),
+    ("gohma-soul", 1), ("king-dodongo-soul", 1), ("barinade-soul", 1), ("phantom-ganon-soul", 1), ("volvagia-soul", 1),
+    ("morpha-soul", 1), ("bongo-bongo-soul", 1), ("twinrova-soul", 1), ("ganon-soul", 1),
 ];
 
 /// The ammo a weapon's grant brings with it, which no remove takes back.
@@ -388,7 +390,7 @@ impl Start {
     /// Fit it to a seed whose pouch table is `pouch` (`Pouch::seeded`):
     /// hold each smallest bag the seed's new games do, and each the ammo
     /// it holds brings,
-    /// drop a Bombchu Bag the seed doesn't have, and bring each ammo
+    /// drop a Bombchu Bag or a boss's soul the seed doesn't have, and bring each ammo
     /// down to the room its bags leave. Returns what came down or went, as
     /// `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
@@ -403,7 +405,8 @@ impl Start {
         let mut notes = Vec::new();
         let mut note = |w: &str, was: i32, now: i32| notes.push(format!("{w}: {was} -> {now}"));
         for (w, a) in WORDS {
-            let lacked = bombchu_bags::BAGS.contains(&a.get()) && pouch.bag_cap(a.get()).is_none();
+            let lacked = (bombchu_bags::BAGS.contains(&a.get()) || crate::souls::is_soul(a.get()))
+                && !pouch.deals(a.get());
             if lacked && let Some(was) = self.0.remove(*w) {
                 note(w, was, 0);
             }

@@ -232,12 +232,23 @@ pub(crate) struct Variation {
     pub(crate) project: String,
     pub(crate) anim: String,
     pub(crate) frame: f32,
-    /// A material animation (`.fmab`), else a bone visibility one (`.fvbb`).
-    pub(crate) material: bool,
+    pub(crate) kind: Anim,
+}
+
+/// What a variation's animation sets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Anim {
+    /// Material parameters (`.fmab`).
+    Material,
+    /// Which bones show (`.fvbb`).
+    Visibility,
+    /// Where the bones stand (`.fskb`): a pose held, as the enemy
+    /// dictionary holds each boss.
+    Pose,
 }
 
 impl Variation {
-    fn archive(&self) -> String {
+    pub(crate) fn archive(&self) -> String {
         format!("Model/{}.anim.bfres.zs", self.project)
     }
 }
@@ -312,16 +323,20 @@ impl Shown {
     /// What the variations set each of the item's material parameters to.
     fn varied(&self, read: Read) -> Result<Vec<AnimParam>> {
         let mut out = Vec::new();
-        for v in self.variations.iter().filter(|v| v.material) {
+        for v in self.variations.iter().filter(|v| v.kind == Anim::Material) {
             out.extend(material_anim(&read(&v.archive())?, &v.anim, v.frame)?);
         }
         Ok(out)
     }
 
     /// The bones the variations hide, by name.
-    fn hidden(&self, read: Read) -> Result<BTreeSet<String>> {
+    pub(crate) fn hidden(&self, read: Read) -> Result<BTreeSet<String>> {
         let mut out = BTreeSet::new();
-        for v in self.variations.iter().filter(|v| !v.material) {
+        for v in self
+            .variations
+            .iter()
+            .filter(|v| v.kind == Anim::Visibility)
+        {
             let bones = bone_visibility(&read(&v.archive())?, &v.anim)?;
             out.extend(
                 bones
@@ -374,9 +389,10 @@ fn variation(entry: &Byml) -> Option<Variation> {
     let map = entry.as_map().ok()?;
     let path = map.get(field::FMAB.get())?.as_string().ok()?;
     let (dir, file) = path.rsplit_once("/output/")?;
-    let (anim, material) = match file.rsplit_once('.')? {
-        (anim, "fmab") => (anim, true),
-        (anim, "fvbb") => (anim, false),
+    let (anim, kind) = match file.rsplit_once('.')? {
+        (anim, "fmab") => (anim, Anim::Material),
+        (anim, "fvbb") => (anim, Anim::Visibility),
+        (anim, "fskb") => (anim, Anim::Pose),
         _ => return None,
     };
     let frame = match map.get(field::FRAME.get()) {
@@ -389,7 +405,7 @@ fn variation(entry: &Byml) -> Option<Variation> {
         project: dir.rsplit('/').next()?.to_owned(),
         anim: anim.to_owned(),
         frame,
-        material,
+        kind,
     })
 }
 
@@ -714,7 +730,7 @@ mod tests {
             project: field::OBJ_RUPEE.get().to_owned(),
             anim: field::OBJ_RUPEE_COLOR.get().to_owned(),
             frame: 1.0,
-            material: true,
+            kind: Anim::Material,
         };
         assert_eq!(shown.variations, [color]);
         let varied = shown.varied(&|p| romfs.read(p)).unwrap();

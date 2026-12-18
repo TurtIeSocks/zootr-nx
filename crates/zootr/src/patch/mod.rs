@@ -499,7 +499,7 @@ mod tests {
             .flat_map(|k| [SilverRupees::Shuffled, SilverRupees::Pouches].map(|s| (k, s)))
             {
                 // Every credit a seed can write: keys, maps and compasses
-                // moved, and silver rupees as items.
+                // moved and silver rupees as items.
                 let mut credits =
                     crate::key_tints::credits(true, &crate::keys::KeyModes::fixed(keys), true);
                 credits.extend(as_credits(crate::map_copies::sets()));
