@@ -97,10 +97,12 @@ pub enum Sets {
 /// `sets` as the hook's table names it.
 pub fn as_credits(sets: Vec<(String, Sets)>) -> Vec<(String, Credit)> {
     let hash = |name: &str| murmur3(name.as_bytes());
+    // The counts credits set (keys, silver rupees) are small.
+    let small = |n: i32| i16::try_from(n).expect("a credit's value fits in two bytes");
     let credit = |s: Sets| match s {
         Sets::Bool(name) => Credit::Bool(hash(&name)),
-        Sets::Int(name, value) => Credit::Int(hash(&name), value),
-        Sets::Add(name, n) => Credit::Add(hash(&name), n),
+        Sets::Int(name, value) => Credit::Int(hash(&name), small(value)),
+        Sets::Add(name, n) => Credit::Add(hash(&name), small(n)),
     };
     (sets.into_iter())
         .map(|(item, s)| (item, credit(s)))

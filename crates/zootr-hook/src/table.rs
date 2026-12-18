@@ -240,16 +240,18 @@ pub const ANY_MAGIC: &str = "Rando_AnyMagic";
 pub const GORON_POT: &str = "Obj_Rando_GoronPot";
 
 /// What finding an item sets in GameData, by name hash. In the table: a
-/// kind byte, the hash, then the value, little endian.
+/// kind byte, the hash, then the value, little endian. A value is two
+/// bytes, room enough for the counts credits set: the 1.0.0 table had
+/// none to spare once the boss souls were credited.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Credit {
     /// A Bool, set true.
     Bool(u32),
     /// An Int and its saved copy, set to the value.
-    Int(u32, i32),
+    Int(u32, i16),
     /// An Int and its saved copy, the value added: a single small key
     /// counts one more for its own dungeon, wherever Link is.
-    Add(u32, i32),
+    Add(u32, i16),
     /// An ice trap: Link freezes once he's free to.
     Freeze,
 }
@@ -258,14 +260,14 @@ pub enum Credit {
 const CREDIT_SIZE: usize = 4 + Credit::SIZE;
 
 impl Credit {
-    const SIZE: usize = 9;
+    const SIZE: usize = 7;
 
-    fn read(&[kind, h0, h1, h2, h3, v0, v1, v2, v3]: &[u8; Self::SIZE]) -> Option<Self> {
+    fn read(&[kind, h0, h1, h2, h3, v0, v1]: &[u8; Self::SIZE]) -> Option<Self> {
         let hash = u32::from_le_bytes([h0, h1, h2, h3]);
         match kind {
             0 => Some(Self::Bool(hash)),
-            1 => Some(Self::Int(hash, i32::from_le_bytes([v0, v1, v2, v3]))),
-            2 => Some(Self::Add(hash, i32::from_le_bytes([v0, v1, v2, v3]))),
+            1 => Some(Self::Int(hash, i16::from_le_bytes([v0, v1]))),
+            2 => Some(Self::Add(hash, i16::from_le_bytes([v0, v1]))),
             3 => Some(Self::Freeze),
             _ => None,
         }
