@@ -1,0 +1,590 @@
+//! A map's floor zones joined by Link's moves (the clean slate, the
+//! maintainer, 2026-12-18). Each way the nav graph finds from one zone to
+//! another is a [`ZoneLink`], with the need its move takes
+//! ([`Via::tool`]). Zones joined both ways by moves that need nothing are
+//! one part: a stretch Link walks freely once inside, as the maintainer
+//! draws them.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound::{Excluded, Unbounded};
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use ounce_formats::{Romfs, murmur3};
+use serde::Deserialize;
+
+use super::objects::{edge, holds, zone_of};
+use super::room_links::crossings;
+use super::zones::{Floor, Surface};
+use crate::known::actor;
+use crate::nav::graph::{Cross, Graph};
+use crate::rules::kinds::Sets;
+use crate::rules::rooms::{UNDER, Via};
+use crate::warp::{Placement, placements_in};
+
+/// One way from a zone to another, at one place.
+#[derive(Clone, Debug)]
+pub struct ZoneLink {
+    pub from: usize,
+    pub to: usize,
+    pub via: Via,
+    pub leave: [f32; 3],
+    pub land: [f32; 3],
+    /// The door, climb, crawl or water it goes by, by hash.
+    pub by: Option<u64>,
+    /// What taking it needs, every word at once: its way's ability word
+    /// (none for the map's own age) and the need of each obstacle beside
+    /// where it sets off.
+    pub needs: Needs,
+}
+
+/// Ability words, all needed at once: empty needs nothing.
+pub type Needs = BTreeSet<String>;
+
+/// An obstacle that opens a way (its kind's `sets = "opens"`): a move
+/// setting off within [`GATE_REACH`] of it needs what it needs.
+struct Gate {
+    at: [f32; 3],
+    needs: String,
+}
+
+/// How far from an obstacle, across and up or down, a move sets off past
+/// it, in m: a crawl hole's rock stands half a metre from its anchor, a
+/// grotto's cover over its mouth.
+const GATE_REACH: f32 = 2.0;
+const GATE_RISE: f32 = 1.5;
+
+/// Each obstacle placed in `map` whose kind opens a way with a need. A
+/// kind settled by its name alone (`guess`) is left out until play
+/// settles it.
+fn gates(placed: &[Placement]) -> Result<Vec<Gate>> {
+    let book = crate::rules::Book::load()?;
+    let opens: BTreeMap<u32, &str> = (book.kinds.iter())
+        .filter(|k| k.sets == Sets::Opens && !k.guess && k.needs != "always")
+        .map(|k| (k.hash, k.needs.as_str()))
+        .collect();
+    Ok((placed.iter())
+        .filter_map(|p| {
+            let needs = opens.get(&murmur3(p.name.as_bytes()))?;
+            Some(Gate {
+                at: p.pose.at,
+                needs: (*needs).to_owned(),
+            })
+        })
+        .collect())
+}
+
+/// A grotto: the floor down a hole, which the game enters with a fade
+/// and not through open air (Hyrule Castle's lies under a gap in the
+/// moat's ground). Link gets in only down its mouth, and out only back
+/// up to it.
+struct Grotto {
+    /// Its mouth's marker, [`actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE`].
+    hash: Option<u64>,
+    mouth: [f32; 3],
+    /// The zone round the mouth he steps in from and comes back to.
+    rim: usize,
+    /// The zone he lands in, and where.
+    land: usize,
+    landing: [f32; 3],
+    /// Its zones: the landing's, and those its moves reach that lie all
+    /// more than [`UNDER`] under the mouth.
+    zones: BTreeSet<usize>,
+}
+
+/// How far round a grotto's mouth its rim is looked for, and how far
+/// under the mouth's marker, in m: Hyrule Castle's marker stands on the
+/// rim, 0.9 m from the tree beside it.
+const RIM: f32 = 3.0;
+const RIM_BELOW: f32 = 1.0;
+/// How far under its mouth a grotto's floor is looked for, in m: Death
+/// Mountain Trail's lie 49 and 61 m down.
+const DEPTH: f32 = 80.0;
+
+/// Each grotto in `placed` with a rim and a floor under its mouth.
+fn grottos(
+    graph: &Graph,
+    zone: &[Option<usize>],
+    placed: &[Placement],
+    links: &[ZoneLink],
+) -> Vec<Grotto> {
+    let mouths =
+        (placed.iter()).filter(|p| p.name == **actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE);
+    mouths
+        .filter_map(|p| {
+            let at = p.pose.at;
+            let high = |f: usize| zone[f].is_some() && graph.centers[f][1] >= at[1] - RIM_BELOW;
+            let rim = zone[graph.nearest_floor(at, RIM, high)?.face]?;
+            let under = [at[0], at[1] - UNDER, at[2]];
+            let landing = graph.floor_under(under, DEPTH, |f| zone[f].is_some())?;
+            let land = zone[landing.face]?;
+            let deep = |z: usize| z != rim;
+            let mut zones = BTreeSet::from([land]);
+            let mut todo = vec![land];
+            while let Some(z) = todo.pop() {
+                for l in links.iter().filter(|l| l.from == z || l.to == z) {
+                    let other = if l.from == z { l.to } else { l.from };
+                    let low = l.leave[1].max(l.land[1]) < at[1] - UNDER;
+                    if low && deep(other) && zones.insert(other) {
+                        todo.push(other);
+                    }
+                }
+            }
+            (rim != land).then_some(Grotto {
+                hash: p.hash,
+                mouth: at,
+                rim,
+                land,
+                landing: landing.at,
+                zones,
+            })
+        })
+        .collect()
+}
+
+/// Whether a move setting off at `leave` goes past `gate`.
+fn beside(gate: &Gate, leave: [f32; 3]) -> bool {
+    let across = (gate.at[0] - leave[0]).hypot(gate.at[2] - leave[2]);
+    across <= GATE_REACH && (gate.at[1] - leave[1]).abs() <= GATE_RISE
+}
+
+/// A map's zones, the links between them and the parts they make.
+pub struct Parts {
+    pub floor: Floor,
+    pub links: Vec<ZoneLink>,
+    /// Each zone's part.
+    pub part: Vec<usize>,
+    pub count: usize,
+}
+
+/// `map`'s [`Parts`], Link a child or not where `child` says.
+pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
+    let floor = Floor::as_age(romfs, game, map, child)?;
+    let placed = placements_in(romfs, map)?;
+    let gates = gates(&placed)?;
+    // A crawl's `child` is no need in a child's map, nor `adult` in his.
+    let age = if floor.level.child { "child" } else { "adult" };
+    // The map paints it water: a water box also spans dry floor (the
+    // Great Fairy's fountain, the moat's over the road in).
+    let painted_wet = |z: usize| floor.zones[z].surface == Surface::Water;
+    let links = {
+        let graph = floor.level.graph();
+        let mut seen = BTreeSet::new();
+        let mut links: Vec<ZoneLink> = vec![];
+        let zone = |f: usize, at: [f32; 3]| {
+            (floor.zone[f])
+                .or_else(|| walked_zone(&graph, &floor.zone, f))
+                .or_else(|| level_zone(&graph, &floor.zone, at))
+        };
+        for c in crossings(&graph) {
+            let (Some(from), Some(to)) = (zone(c.from, c.leave), zone(c.to, c.land)) else {
+                continue;
+            };
+            // Landing afloat is a swim, whatever way he went in.
+            let tool = match c.via {
+                Via::Swim | Via::Dive | Via::Sink => c.via.tool(),
+                _ if painted_wet(to) && graph.deep(c.land) => Via::Swim.tool(),
+                _ => c.via.tool(),
+            };
+            let tool = tool.filter(|&t| t != age).map(str::to_owned);
+            let past = (gates.iter())
+                .filter(|g| beside(g, c.leave))
+                .map(|g| g.needs.clone());
+            let needs: Needs = tool.into_iter().chain(past).collect();
+            if from != to && seen.insert((from, to, c.via, needs.clone())) {
+                links.push(ZoneLink {
+                    from,
+                    to,
+                    via: c.via,
+                    leave: c.leave,
+                    land: c.land,
+                    by: c.by,
+                    needs,
+                });
+            }
+        }
+        for g in grottos(&graph, &floor.zone, &placed, &links) {
+            links.retain(|l| g.zones.contains(&l.from) == g.zones.contains(&l.to));
+            let down = (gates.iter()).filter(|gate| beside(gate, g.mouth));
+            let way = |from, to, via, leave, land, needs: Needs| ZoneLink {
+                from,
+                to,
+                via,
+                leave,
+                land,
+                by: g.hash,
+                needs,
+            };
+            let needs = down.map(|gate| gate.needs.clone()).collect();
+            links.push(way(g.rim, g.land, Via::Drop, g.mouth, g.landing, needs));
+            links.push(way(
+                g.land,
+                g.rim,
+                Via::Climb,
+                g.landing,
+                g.mouth,
+                Needs::new(),
+            ));
+        }
+        links
+    };
+    let free: Vec<_> = (links.iter())
+        .filter(|l| l.needs.is_empty())
+        .map(|l| (l.from, l.to))
+        .collect();
+    let part = strong(floor.zones.len(), &free);
+    let count = part.iter().max().map_or(0, |m| m + 1);
+    Ok(Parts {
+        floor,
+        links,
+        part,
+        count,
+    })
+}
+
+/// The faces walked through at most, looking for a zone from a face
+/// with none.
+const WALK_FACES: usize = 64;
+
+/// The zone first reached walking the floor from face `from`, which has
+/// none: a scrap of floor too small for a zone, like the collision floor
+/// in a crawl hole's mouth, belongs to the zone it walks into.
+pub fn walked_zone(graph: &Graph, zone: &[Option<usize>], from: usize) -> Option<usize> {
+    let mut seen = BTreeSet::from([from]);
+    let mut todo = std::collections::VecDeque::from([from]);
+    while let Some(f) = todo.pop_front() {
+        if let Some(z) = zone[f] {
+            return Some(z);
+        }
+        for arc in &graph.arcs[f] {
+            if matches!(arc.cross, Cross::Edge(_)) && seen.len() < WALK_FACES && seen.insert(arc.to)
+            {
+                todo.push_back(arc.to);
+            }
+        }
+    }
+    None
+}
+
+/// How far from a spot on a zoneless scrap its zone is looked for, and
+/// how far above or below, in m: a crawl hole's mouth stands half a metre
+/// past the floor before it, behind the rock that fills it.
+const LEVEL_REACH: f32 = 3.0;
+const LEVEL_RISE: f32 = 1.0;
+
+/// The zone of the floor nearest `at`, within [`LEVEL_REACH`] and level
+/// with it: for a scrap [`walked_zone`] walks out of to none.
+pub fn level_zone(graph: &Graph, zone: &[Option<usize>], at: [f32; 3]) -> Option<usize> {
+    let level = |f: usize, q: [f32; 3]| zone[f].is_some() && (q[1] - at[1]).abs() < LEVEL_RISE;
+    graph
+        .nearest(at, LEVEL_REACH, level)
+        .and_then(|s| zone[s.face])
+}
+
+impl Parts {
+    /// The part at `at`: the zone of the nav face under it, else the zone
+    /// whose outline holds it ([`zone_of`]: big sloped zones overlap there).
+    pub fn at(&self, at: [f32; 3]) -> Option<usize> {
+        let graph = self.floor.level.graph();
+        let face = graph.locate(at).and_then(|s| self.floor.zone[s.face]);
+        face.or_else(|| zone_of(&self.floor.zones, at))
+            .map(|z| self.part[z])
+    }
+
+    /// The zones within `reach` m of `at` across, and 4 m up or down.
+    pub fn near(&self, at: [f32; 3], reach: f32) -> Vec<usize> {
+        let [x, y, z] = at;
+        (self.floor.zones.iter().enumerate())
+            .filter(|(_, zone)| y >= zone.heights[0] - 4.0 && y <= zone.heights[1] + 4.0)
+            .filter(|(_, zone)| holds(&zone.rings, x, z) || edge(&zone.rings, x, z) <= reach)
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    /// Each part's floor area, in m².
+    pub fn areas(&self) -> Vec<f32> {
+        let mut out = vec![0.0; self.count];
+        for (z, zone) in self.floor.zones.iter().enumerate() {
+            out[self.part[z]] += zone.area;
+        }
+        out
+    }
+
+    /// What going from part `a` to part `b` takes, through any parts:
+    /// `always` when moves that need nothing get there, else the fewest
+    /// words that do (one, or else two at once), joined by `or`; none
+    /// when no two words do.
+    pub fn path_need(&self, a: usize, b: usize) -> Option<String> {
+        reach_need(&self.between(), a, b)
+    }
+
+    /// The ways from one part to another, by what each needs.
+    pub fn between(&self) -> BTreeMap<(usize, usize), BTreeSet<Needs>> {
+        let mut out: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+        for l in &self.links {
+            let (a, b) = (self.part[l.from], self.part[l.to]);
+            if a != b {
+                out.entry((a, b)).or_default().insert(l.needs.clone());
+            }
+        }
+        out
+    }
+}
+
+/// What a path from `a` to `b` needs over `ways` (each pair of nodes
+/// joined, by what each way between them needs): `always` when ways that
+/// need nothing reach it, else each word that alone opens a path, else
+/// each pair of words; `None` when no pair does.
+pub fn reach_need(
+    ways: &BTreeMap<(usize, usize), BTreeSet<Needs>>,
+    a: usize,
+    b: usize,
+) -> Option<String> {
+    let reaches = |have: &[&str]| {
+        let mut seen = BTreeSet::from([a]);
+        let mut todo = vec![a];
+        while let Some(p) = todo.pop() {
+            for ((_, to), needs) in ways.range((p, 0)..(p + 1, 0)) {
+                let open = |n: &Needs| n.iter().all(|w| have.contains(&w.as_str()));
+                if needs.iter().any(open) && seen.insert(*to) {
+                    todo.push(*to);
+                }
+            }
+        }
+        seen.contains(&b)
+    };
+    if reaches(&[]) {
+        return Some("always".to_owned());
+    }
+    let words: BTreeSet<&str> = (ways.values().flatten().flatten())
+        .map(String::as_str)
+        .collect();
+    let ones: Vec<&str> = words.iter().copied().filter(|w| reaches(&[w])).collect();
+    if !ones.is_empty() {
+        return Some(ones.join(" or "));
+    }
+    let pairs: Vec<String> = (words.iter())
+        .flat_map(|&x| {
+            words
+                .range::<&str, _>((Excluded(x), Unbounded))
+                .map(move |&y| (x, y))
+        })
+        .filter(|&(x, y)| reaches(&[x, y]))
+        .map(|(x, y)| format!("{x} and {y}"))
+        .collect();
+    (!pairs.is_empty()).then(|| pairs.join(" or "))
+}
+
+/// A drawn need as the ways it allows: `always` is one way needing
+/// nothing, `x or y` two ways, `x and y` one way needing both.
+pub fn ways_of(need: &str) -> BTreeSet<Needs> {
+    (need.split(" or "))
+        .map(|way| {
+            (way.split(" and "))
+                .map(str::trim)
+                .filter(|w| *w != "always")
+                .map(str::to_owned)
+                .collect()
+        })
+        .collect()
+}
+
+/// The maintainer's drawn parts for a map (`spots.drawn.toml`,
+/// `links.drawn.toml`, `checks.drawn.toml`): what the parts are scored
+/// against.
+#[derive(Debug, Default)]
+pub struct Drawn {
+    /// Each part's spot, by key. Part `a` has none in the file: it's where
+    /// Link comes in ([`Drawn::read`] puts the map's entrance there).
+    pub spots: BTreeMap<String, [f32; 3]>,
+    pub links: Vec<DrawnLink>,
+    pub checks: Vec<DrawnCheck>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DrawnLink {
+    #[serde(default = "first")]
+    pub from: String,
+    pub to: String,
+    pub needs: String,
+    pub via: String,
+    #[serde(default)]
+    pub guess: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DrawnCheck {
+    pub hash: u64,
+    pub part: String,
+    pub needs: String,
+}
+
+fn first() -> String {
+    "a".to_owned()
+}
+
+impl Drawn {
+    /// The drawn files in `dir`, part `a` at `map`'s entrance.
+    pub fn read(romfs: &Romfs, map: &str, dir: &Path) -> Result<Self> {
+        #[derive(Deserialize)]
+        struct Spots {
+            #[serde(default)]
+            part: Vec<Spot>,
+        }
+        #[derive(Deserialize)]
+        struct Spot {
+            key: String,
+            at: String,
+        }
+        #[derive(Deserialize)]
+        struct Links {
+            #[serde(default)]
+            link: Vec<DrawnLink>,
+        }
+        #[derive(Deserialize)]
+        struct Checks {
+            #[serde(default)]
+            check: Vec<DrawnCheck>,
+        }
+        let read = |name: &str| {
+            let path = dir.join(name);
+            std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+        };
+        let spots: Spots = toml::from_str(&read("spots.drawn.toml")?)?;
+        let links: Links = toml::from_str(&read("links.drawn.toml")?)?;
+        let checks: Checks = toml::from_str(&read("checks.drawn.toml")?)?;
+        let mut out = Drawn {
+            links: links.link,
+            checks: checks.check,
+            ..Drawn::default()
+        };
+        for s in spots.part {
+            let p: Vec<f32> =
+                s.at.split(',')
+                    .map(|n| n.trim().parse())
+                    .collect::<Result<_, _>>()?;
+            out.spots.insert(s.key, [p[0], p[1], p[2]]);
+        }
+        if let Some(at) = entrance(romfs, map)? {
+            out.spots.entry(first()).or_insert(at);
+        }
+        Ok(out)
+    }
+}
+
+/// Where Link starts coming into `map` its main way: its start marker
+/// labelled as an entrance.
+fn entrance(romfs: &Romfs, map: &str) -> Result<Option<[f32; 3]>> {
+    let placed = placements_in(romfs, map)?;
+    Ok((placed.iter())
+        .filter(|p| p.name == actor::START_POS.get())
+        .find(|p| p.label.as_deref().is_some_and(|l| l.ends_with("Entrance")))
+        .map(|p| p.pose.at))
+}
+
+/// Where each placement in `map` stands, by hash.
+pub fn placed_at(romfs: &Romfs, map: &str) -> Result<BTreeMap<u64, [f32; 3]>> {
+    Ok((placements_in(romfs, map)?.into_iter())
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
+        .collect())
+}
+
+/// What going between two parts takes: `always` when one of `ways` needs
+/// nothing, else each way's words joined by `and`, the ways by `or`,
+/// leaving out a way that needs more than another.
+pub fn need(ways: &BTreeSet<Needs>) -> String {
+    if ways.iter().any(BTreeSet::is_empty) {
+        return "always".to_owned();
+    }
+    let least = |w: &&Needs| !ways.iter().any(|o| o != *w && o.is_subset(w));
+    let words: Vec<String> = (ways.iter().filter(least))
+        .map(|w| {
+            w.iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(" and ")
+        })
+        .collect();
+    words.join(" or ")
+}
+
+/// Each of `n` nodes' strongly connected component under `edges`,
+/// numbered from 0 (Kosaraju's, without recursion).
+fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
+    let mut out = vec![vec![]; n];
+    let mut into = vec![vec![]; n];
+    for &(a, b) in edges {
+        out[a].push(b);
+        into[b].push(a);
+    }
+    let mut seen = vec![false; n];
+    let mut order = Vec::with_capacity(n);
+    for s in 0..n {
+        if seen[s] {
+            continue;
+        }
+        seen[s] = true;
+        let mut stack = vec![(s, 0)];
+        while let Some(top) = stack.last_mut() {
+            let v = top.0;
+            if let Some(&w) = out[v].get(top.1) {
+                top.1 += 1;
+                if !seen[w] {
+                    seen[w] = true;
+                    stack.push((w, 0));
+                }
+            } else {
+                order.push(v);
+                stack.pop();
+            }
+        }
+    }
+    let mut comp = vec![usize::MAX; n];
+    let mut count = 0;
+    for &s in order.iter().rev() {
+        if comp[s] != usize::MAX {
+            continue;
+        }
+        comp[s] = count;
+        let mut stack = vec![s];
+        while let Some(v) = stack.pop() {
+            for &w in &into[v] {
+                if comp[w] == usize::MAX {
+                    comp[w] = count;
+                    stack.push(w);
+                }
+            }
+        }
+        count += 1;
+    }
+    comp
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_one_way_drop_keeps_two_parts_and_a_loop_makes_one() {
+        // 0 <-> 1 walk both ways, 1 -> 2 a drop only.
+        let comp = strong(3, &[(0, 1), (1, 0), (1, 2)]);
+        assert_eq!(comp[0], comp[1]);
+        assert_ne!(comp[1], comp[2]);
+        let comp = strong(3, &[(0, 1), (1, 2), (2, 0)]);
+        assert!(comp.iter().all(|&c| c == comp[0]));
+    }
+
+    #[test]
+    fn a_need_is_always_once_any_way_needs_nothing() {
+        let ways = |w: &[&[&str]]| -> BTreeSet<Needs> {
+            (w.iter())
+                .map(|n| n.iter().map(|s| (*s).to_owned()).collect())
+                .collect()
+        };
+        assert_eq!(need(&ways(&[&["swim"], &[]])), "always");
+        assert_eq!(need(&ways(&[&["swim"], &["jump"]])), "jump or swim");
+        // A way needing more than another adds nothing.
+        assert_eq!(need(&ways(&[&["smash"], &["smash", "child"]])), "smash");
+        assert_eq!(need(&ways(&[&["smash", "child"]])), "child and smash");
+    }
+}

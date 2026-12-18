@@ -17,4 +17,5 @@ pub mod rooms;
 pub mod sketch;
 pub mod walked;
 pub mod with_plans;
+pub mod zone_links;
 pub mod zones;

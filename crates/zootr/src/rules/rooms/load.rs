@@ -150,13 +150,12 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
     for leaf in &tree.leaves {
         let at = || leaf.path.clone();
         let derived = tree.derived(&leaf.path);
-        ensure!(
-            derived.iter().any(|(_, _, kind)| *kind == "spots"),
-            "{}: no baseline spots ({}, or {} in a drawn place), which every room has",
-            leaf.path,
-            tree::DERIVED,
-            tree::DRAWN
-        );
+        // The clean slate (the maintainer, 2026-12-18): a room whose
+        // baseline spots aren't rebuilt yet isn't loaded, its hand files
+        // with it.
+        if !derived.iter().any(|(_, _, kind)| *kind == "spots") {
+            continue;
+        }
         let (_, mut file) = tree::room(leaf.number, &derived).with_context(at)?;
         file.name = tree::room_name(&leaf.path, Some(&leaf.node));
         // Derive never writes a name: it's in a checks.toml, or a label.

@@ -600,6 +600,33 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// A map's floor zones joined by Link's moves (the clean slate): the
+    /// parts zones joined both ways by moves that need nothing make, and
+    /// the links between parts by need. With `--drawn`, scored against
+    /// that folder's drawn files.
+    Joined {
+        /// A map, by its Banc param name.
+        map: String,
+        /// Read the map as a child.
+        #[arg(long, conflicts_with = "adult")]
+        child: bool,
+        /// Read the map as an adult.
+        #[arg(long)]
+        adult: bool,
+        /// A folder holding `spots.drawn.toml`, `links.drawn.toml` and
+        /// `checks.drawn.toml` to score against.
+        #[arg(long)]
+        drawn: Option<std::path::PathBuf>,
+        /// Show only the zones round this spot (`X,Y,Z`) and their moves.
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        near: Option<[f32; 3]>,
+        /// Draw the parts from above to this PNG.
+        #[arg(long)]
+        png: Option<std::path::PathBuf>,
+        /// Every move into or out of this part instead.
+        #[arg(long)]
+        part: Option<usize>,
+    },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.

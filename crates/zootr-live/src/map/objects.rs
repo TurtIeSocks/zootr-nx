@@ -145,6 +145,11 @@ const NEAR_ZONE: f32 = 2.0;
 /// `map`'s objects and its floor zones, the objects' `zone` indexing them.
 pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Vec<Zone>)> {
     let zones = zones(romfs, game, map)?;
+    Ok((objects_on(romfs, game, map, &zones)?, zones))
+}
+
+/// `map`'s objects, their `zone` indexing `zones`.
+pub fn objects_on(romfs: &Romfs, game: &Path, map: &str, zones: &[Zone]) -> Result<Vec<Object>> {
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let rooms = rooms_in(romfs, map)?;
@@ -156,7 +161,7 @@ pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Ve
     };
     let object = |kind, p: &Placement, footprint| {
         let at = p.pose.at;
-        let zone = zone_of(&zones, at);
+        let zone = zone_of(zones, at);
         Object {
             kind,
             name: p.name.clone(),
@@ -187,7 +192,7 @@ pub fn objects(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Object>, Ve
         };
         out.push(object(Kind::Wall, &placed[wall.placed], Some(footprint)));
     }
-    Ok((out, zones))
+    Ok(out)
 }
 
 /// What a placement named `name` is, `derived` its actor's derived kind;
@@ -269,7 +274,7 @@ pub(super) fn zone_of(zones: &[Zone], at: [f32; 3]) -> Option<usize> {
 }
 
 /// Whether `rings`, drawn even-odd, hold `x`, `z`.
-fn holds(rings: &[Vec<[f32; 2]>], x: f32, z: f32) -> bool {
+pub(super) fn holds(rings: &[Vec<[f32; 2]>], x: f32, z: f32) -> bool {
     let mut inside = false;
     for ring in rings {
         for (i, a) in ring.iter().enumerate() {
@@ -283,7 +288,7 @@ fn holds(rings: &[Vec<[f32; 2]>], x: f32, z: f32) -> bool {
 }
 
 /// How far `x`, `z` lies from the nearest edge of `rings`, in m.
-fn edge(rings: &[Vec<[f32; 2]>], x: f32, z: f32) -> f32 {
+pub(super) fn edge(rings: &[Vec<[f32; 2]>], x: f32, z: f32) -> f32 {
     let segment = |a: [f32; 2], b: [f32; 2]| {
         let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
         let len = dx * dx + dz * dz;

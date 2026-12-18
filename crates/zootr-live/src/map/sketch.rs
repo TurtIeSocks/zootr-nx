@@ -312,8 +312,9 @@ fn rooms(romfs: &Romfs, game: &Path) -> Result<Vec<Sketch>> {
             })
         }))
         .collect();
-    let book = crate::rules::Book::load()?;
-    let region = |hash: u64| book.check(hash).and_then(|c| c.region.clone());
+    // Names only: the clean slate's book may not load yet.
+    let book = crate::rules::Book::load().ok();
+    let region = |hash: u64| book.as_ref()?.check(hash).and_then(|c| c.region.clone());
     let rooms = room_plans::rooms(&areas, &regions, &held)?;
     let mut named: Vec<room_names::Named> = (rooms.iter())
         .filter_map(|room| {

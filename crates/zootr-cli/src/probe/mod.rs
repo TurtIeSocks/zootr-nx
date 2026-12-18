@@ -28,6 +28,7 @@ mod guard;
 mod heights;
 mod hooks;
 mod hurts;
+mod joined;
 mod landmarks;
 mod logic;
 mod looks;
@@ -143,6 +144,19 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
+        Probe::Joined {
+            map,
+            child,
+            adult,
+            drawn,
+            near,
+            png,
+            part,
+        } => {
+            let age = (child || adult).then_some(child);
+            let (drawn, png) = (drawn.as_deref(), png.as_deref());
+            joined::joined(romfs, game, &map, age, drawn, near, png, part)
+        }
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
         Probe::DoorHints => doors::run(romfs),

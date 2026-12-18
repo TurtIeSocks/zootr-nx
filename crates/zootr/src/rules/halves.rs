@@ -134,7 +134,13 @@ fn keep(lines: &[&str], blocks: &[(Side, &Block)], side: Side) -> (String, bool)
 pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result<Halves> {
     let mut derived_places = BTreeMap::new();
     let mut derived_checks: BTreeMap<&str, BTreeSet<u64>> = BTreeMap::new();
+    // The folders holding a baseline file: the clean slate (the
+    // maintainer, 2026-12-18) leaves a place unbuilt until it's rebuilt.
+    let mut built: BTreeSet<&str> = BTreeSet::new();
     for &(path, text) in tree.iter().filter(|(p, _)| p.starts_with(AREAS)) {
+        if let Some((dir, _)) = path.rsplit_once('/').filter(|_| baseline(path).is_some()) {
+            built.insert(dir);
+        }
         if let Some(folder) = path.strip_suffix(&format!("/{PLACE}")) {
             let place: PlacePeek = toml::from_str(text).with_context(|| path.to_owned())?;
             derived_places.insert(folder, place.derived);
@@ -182,6 +188,8 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
                 .filter(|(d, _)| **d == dir || d.starts_with(&format!("{dir}/")))
                 .any(|(_, hashes)| hashes.contains(&hash))
         };
+        let is_built =
+            |dir: &str| (built.iter()).any(|d| *d == dir || d.starts_with(&format!("{dir}/")));
         let hand_tables = (HAND_TABLES.iter())
             .find(|(k, _)| *k == kind)
             .map_or(&[][..], |(_, t)| *t);
@@ -194,7 +202,7 @@ pub(super) fn split(tree: &[(&str, &str)], real: impl Fn(u64) -> bool) -> Result
                     let hand = match (&c.needs, derived) {
                         (None, _) => true,
                         (Some(_), false) => dir == root,
-                        (Some(_), true) => !below(c.hash) && real(c.hash),
+                        (Some(_), true) => !below(c.hash) && real(c.hash) && is_built(dir),
                     };
                     if hand { Side::Hand } else { Side::Rooms }
                 }

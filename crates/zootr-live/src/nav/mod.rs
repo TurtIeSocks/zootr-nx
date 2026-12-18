@@ -191,6 +191,9 @@ pub struct Level {
     pub fake_walls: Vec<water::Water>,
     /// Whether Link is a child there, which sets how deep he wades.
     pub child: bool,
+    /// The highest ledge he steps up, in m, in place of
+    /// [`graph::step_up`]: the clean slate reads it from his age's row.
+    pub step_up: Option<f32>,
     /// The first of the mesh's faces that are collision floor, not
     /// navmesh: none until [`Level::with_floors`] adds them.
     pub floors: Option<usize>,
@@ -252,6 +255,7 @@ impl Level {
             waters: water::waters(romfs, game, &placed, |_| false)?,
             lava: lava::lavas(romfs, game, &placed)?,
             child: map.ends_with(warp::CHILD),
+            step_up: None,
             floors: None,
             terrain: vec![],
             placed,
@@ -358,6 +362,7 @@ impl Level {
             holes: vec![],
             fake_walls: vec![],
             child: false,
+            step_up: None,
             floors: None,
             terrain: vec![],
             work: OnceLock::new(),
@@ -384,7 +389,7 @@ impl Level {
         let graph = graph::Graph::build_without_floor(
             &self.mesh,
             &self.placed,
-            graph::step_up(),
+            self.step_up.unwrap_or_else(graph::step_up),
             &self.gone(),
         )
         .with_doors(&self.soft);
