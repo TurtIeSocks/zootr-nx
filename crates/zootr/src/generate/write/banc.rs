@@ -9,9 +9,11 @@ use zootr_hook::Spot;
 use super::{Parts, key_copies};
 use crate::checks::{self, Drop, Watched};
 use crate::events::Flows;
+use crate::settings::AdultJabu;
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
-    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, twins, water_temple,
+    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
+    water_temple,
 };
 
 /// The map pass's inputs, worked out once, and what it gathers map by map.
@@ -207,6 +209,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             false => 0,
         };
         self.valley += bridged;
+        // The game has no loading zone at a boss door, so the doors are made
+        // first, for the rewrite to point.
+        let bossed = entrances::Shuffle::of(new_game).bosses && entrances::boss::place(&rel, root)?;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
@@ -224,6 +229,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || tinted
             || levelled
             || looked
+            || bossed
             || doors
             || mouth
             || masks_gone
@@ -253,7 +259,16 @@ impl<'p, 'a> Banc<'p, 'a> {
             carpenters::valley::check_banc(self.valley)?;
             carpenters::write(romfs, builder)?;
         }
-        adult_jabu::arrival(romfs, builder, adult_jabu)?;
+        let bosses = entrances::Shuffle::of(parts.new_game).bosses;
+        if bosses || adult_jabu != AdultJabu::Off {
+            start_pos::edit(romfs, builder, |root| {
+                adult_jabu::arrival(root, adult_jabu)?;
+                match bosses {
+                    true => entrances::boss::arrivals(root),
+                    false => Ok(()),
+                }
+            })?;
+        }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;

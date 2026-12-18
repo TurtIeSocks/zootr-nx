@@ -18,10 +18,10 @@ use crate::logic::{Data, Got, Play, World};
 use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
-    BOMBCHUS, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES, DungeonEntrances, IceTraps, Kind,
-    MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE, SCRUBS, SHUFFLE_KOKIRI_WALLET,
-    SHUFFLE_LIFT, SHUFFLE_MAGIC_METER, SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS,
-    Scrubs, Settings, choice_id, part, schema, value_word,
+    BOMBCHUS, BOSS_ENTRANCES, BossEntrances, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES,
+    DungeonEntrances, IceTraps, Kind, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE,
+    SCRUBS, SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_MAGIC_METER, SHUFFLE_NUT_BAG,
+    SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS, Scrubs, Settings, choice_id, part, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -377,11 +377,12 @@ pub(super) fn pinned() -> Settings {
     ])
 }
 
-/// The base with `dungeons` picked for the dungeon doors, and each of
-/// `pools`' entrance toggles on.
-fn doors_at(dungeons: DungeonEntrances, pools: &[&str]) -> Settings {
+/// The base with `dungeons` picked for the dungeon doors, `bosses` for the
+/// boss doors, and each of `pools`' entrance toggles on.
+fn doors_at(dungeons: DungeonEntrances, bosses: BossEntrances, pools: &[&str]) -> Settings {
     let mut s = base();
     s.insert(DUNGEON_ENTRANCES.into(), choice_id(dungeons).into());
+    s.insert(BOSS_ENTRANCES.into(), choice_id(bosses).into());
     s.extend(pools.iter().map(|id| ((*id).to_owned(), Value::Bool(true))));
     s
 }
@@ -391,6 +392,7 @@ fn doors_at(dungeons: DungeonEntrances, pools: &[&str]) -> Settings {
 pub(super) fn every_door() -> Settings {
     doors_at(
         DungeonEntrances::OnGanon,
+        BossEntrances::On,
         &[OVERWORLD_ENTRANCES, MIXED_ENTRANCES],
     )
 }
@@ -400,15 +402,18 @@ pub(super) fn every_door() -> Settings {
 /// not, and the starts alone and with every door moved.
 pub(super) fn door_cases() -> Vec<Settings> {
     use DungeonEntrances::{Off, On, OnGanon};
+    let (home, bosses) = (BossEntrances::Off, BossEntrances::On);
     let (over, mixed, decoupled) = (OVERWORLD_ENTRANCES, MIXED_ENTRANCES, DECOUPLED_ENTRANCES);
     vec![
-        doors_at(Off, &[over]),
-        doors_at(Off, &[over, decoupled]),
-        doors_at(On, &[decoupled]),
-        doors_at(On, &[over, mixed]),
-        doors_at(OnGanon, &[over, mixed, decoupled]),
-        doors_at(Off, &[SPAWNS]),
-        doors_at(OnGanon, &[over, mixed, decoupled, SPAWNS]),
+        doors_at(Off, home, &[over]),
+        doors_at(Off, home, &[over, decoupled]),
+        doors_at(On, home, &[decoupled]),
+        doors_at(On, home, &[over, mixed]),
+        doors_at(Off, bosses, &[]),
+        doors_at(Off, bosses, &[decoupled]),
+        doors_at(OnGanon, bosses, &[over, mixed, decoupled]),
+        doors_at(Off, home, &[SPAWNS]),
+        doors_at(OnGanon, bosses, &[over, mixed, decoupled, SPAWNS]),
     ]
 }
 
@@ -717,8 +722,9 @@ mod tests {
                     }
                 }
             }
+            // A pair's pairs are its every combination.
             assert!(
-                cases.len() * 4 < combos.len(),
+                group.len() == 2 || cases.len() * 4 < combos.len(),
                 "{group:?}: {} cases",
                 cases.len()
             );

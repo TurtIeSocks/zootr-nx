@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{BymlDoc, EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Params, Romfs, Value};
 use zootr_hook::{
     ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
 };
@@ -23,6 +23,7 @@ use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, scene};
 use crate::notice::Shows;
 use crate::rsdb;
+use crate::standins::row_id;
 use crate::starting;
 
 /// The flow with the quest's own progress event, to copy.
@@ -137,7 +138,17 @@ fn challenge_of(id: &str) -> Option<&str> {
 }
 
 /// The table of quests, a row each, its id the quest's file name under `Work/Challenge`.
-const CHALLENGES: &str = "Challenge";
+pub(crate) const CHALLENGES: &str = "Challenge";
+
+/// `quest`'s steps in the quest `table`.
+pub(crate) fn of<'a>(table: &'a mut Byml, quest: &Name) -> Result<&'a mut Vec<Byml>> {
+    let row = (table.as_mut_array()?.iter_mut())
+        .find(|r| row_id(r).contains(&format!("/{quest}.")))
+        .with_context(|| format!("the quest table has no {quest}"))?;
+    let steps = row.as_mut_map()?.get_mut(field::STEPS.get());
+    let steps = steps.with_context(|| format!("{quest} has no steps"))?;
+    Ok(steps.as_mut_array()?)
+}
 
 /// [`parse`] and [`check`] each of `lines`, in order.
 pub fn parse_all(gd: &GameData, lines: &[String]) -> Result<Vec<(String, String)>> {

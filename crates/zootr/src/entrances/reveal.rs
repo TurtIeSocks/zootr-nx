@@ -29,11 +29,15 @@ pub fn flag(i: usize) -> String {
 }
 
 /// The Bool set once Link arrives at target `i` of the table: a dungeon's
-/// front door keeps its dungeon's, any other its own past them.
+/// front door keeps its dungeon's, a boss door its arrival point's, any
+/// other its own past them.
 pub fn flag_of(table: &Table, i: usize) -> String {
+    let boss = |i: usize| matches!(table.exit(i).kind, Kind::Boss(_));
     match table.exit(i).kind {
         Kind::Dungeon(Role::Into(d)) => flag(d),
-        _ => format!("Rando_Door_{}", 100 + i),
+        Kind::Boss(_) => format!("{}_Seen", table.exit(i).start()),
+        // Numbered as before the boss doors joined the table.
+        _ => format!("Rando_Door_{}", 100 + (0..i).filter(|&n| !boss(n)).count()),
     }
 }
 
@@ -209,15 +213,14 @@ mod tests {
     use crate::settings::DungeonEntrances;
     use crate::world::node_of;
 
-    /// Dungeon doors with Ganon's Castle, and the overworld.
+    /// Dungeon doors with Ganon's Castle, the overworld and the boss doors.
     fn arrivals(romfs: &Romfs) -> (Table, Vec<usize>, Vec<Arrival>) {
         let table = Table::read(romfs).unwrap();
         let shuffle = Shuffle {
             dungeons: DungeonEntrances::OnGanon,
             overworld: true,
-            mixed: false,
-            decoupled: false,
-            spawns: false,
+            bosses: true,
+            ..Shuffle::default()
         };
         let targets = shuffle.listed(&table).unwrap();
         let plan = plan(&table, &targets).unwrap();
@@ -333,6 +336,7 @@ mod tests {
         let mut named: BTreeMap<usize, BTreeSet<String>> = BTreeMap::new();
         for (file, doc) in bancs(&romfs).unwrap() {
             let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
+            super::super::boss::place(&file, &mut root).unwrap();
             rewrite(&file, &mut root, &Entrances::default(), &table).unwrap();
             let node = node_of(&file).0;
             for a in actors(&root).unwrap() {

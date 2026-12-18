@@ -50,10 +50,10 @@ impl Build<'_> {
         let bosses: HashMap<&str, &str> = bosses.collect();
         // Each place with its era and its map, read once for every start,
         // in place order: the index is a hash map.
-        let mut mapped: Vec<(usize, Era, &str)> = (self.index.iter())
+        let mut mapped: Vec<(usize, Era, &str, &str)> = (self.index.iter())
             .map(|((place, era), &i)| {
                 let of = maps.get(place).map_or(place.as_str(), String::as_str);
-                (i, *era, bosses.get(of).copied().unwrap_or(of))
+                (i, *era, bosses.get(of).copied().unwrap_or(of), &**place)
             })
             .collect();
         mapped.sort_unstable_by_key(|&(i, ..)| i);
@@ -79,7 +79,16 @@ impl Build<'_> {
                     });
                 }
                 From::Map(map) => {
-                    for &(i, era, _) in mapped.iter().filter(|(.., of)| *of == map) {
+                    // Another dungeon's door may have led to a boss's room.
+                    // At home he came by this entrance, so it asks nothing
+                    // new. It's asked either way because the AP export keeps
+                    // one set of edges for both.
+                    let boss = DUNGEONS.iter().any(|d| d.node == map && d.boss.is_some());
+                    let inside = match boss {
+                        true => self.book.inside(map, self.ctx)?,
+                        false => Need::Always,
+                    };
+                    for &(i, era, _, place) in mapped.iter().filter(|(.., of, _)| *of == map) {
                         // A dungeon's copy for an era its entrance lacks.
                         let Ok(lands) = self.lands(&to, era) else {
                             continue;
@@ -87,7 +96,10 @@ impl Build<'_> {
                         edges.push(Edge {
                             from: Some(i),
                             to: lands,
-                            need: Need::Always,
+                            need: match super::doorways::past(&self.rooms, place) {
+                                true => inside.clone(),
+                                false => Need::Always,
+                            },
                             words: None,
                         });
                     }
@@ -153,10 +165,10 @@ impl super::World {
 mod tests {
     use crate::entrances::DUNGEONS;
     use crate::known::map;
-    use crate::logic::start_of;
     use crate::logic::tests::world;
-    use crate::rules::Have;
-    use crate::settings::RETURN_TO_START;
+    use crate::logic::{doorways, start_of};
+    use crate::rules::{Book, Ctx, Have};
+    use crate::settings::{NewGame, RETURN_TO_START};
 
     /// Whether `place` stands in `map`: the map itself, or one of its rooms.
     fn in_map(place: &str, map: &str) -> bool {
@@ -197,8 +209,6 @@ mod tests {
     fn every_start_a_spawn_rolls_lands_in_logic() {
         use crate::entrances::{Entrances, SpawnPool, Spawns, Table};
         use crate::logic::{Data, World};
-        use crate::rules::{Book, Ctx};
-        use crate::settings::NewGame;
         use crate::world::Era;
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -247,10 +257,19 @@ mod tests {
             return;
         };
         let world = world(&romfs, &[RETURN_TO_START]);
+        let (book, new_game) = (Book::load().unwrap(), NewGame::default());
         for d in &DUNGEONS {
             let ours = |p: usize| in_map(&world.places[p].0, d.node);
+            // The way back from a boss's room asks what his dungeon does of
+            // Link inside: another dungeon's door may have led there.
+            let inside = book.inside(d.node, &Ctx::new(&new_game)).unwrap();
+            let refused = |node: &str, era| {
+                let room = node.split_once('#').map(|(_, part)| part.split('~').next());
+                let past = |r: &u32| room == Some(Some(&*r.to_string()));
+                doorways::rooms(d.node).iter().any(past) && !inside.met(&Have::default(), era)
+            };
             for (i, (node, era)) in world.places.iter().enumerate() {
-                if !ours(i) {
+                if !ours(i) || refused(node, *era) {
                     continue;
                 }
                 let entrance = (world.places.iter())

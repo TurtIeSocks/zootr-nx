@@ -301,6 +301,8 @@ pub enum DoorKind {
     #[default]
     Dungeon,
     Overworld,
+    /// A door into a dungeon boss's room, or the way back out.
+    Boss,
 }
 
 /// A shuffled door and what's behind it: a dungeon door and its dungeon,
@@ -334,7 +336,9 @@ impl Door {
     pub fn name(&self) -> String {
         match self.kind {
             DoorKind::Dungeon => format!("{}, {} door", self.area, self.vanilla),
-            DoorKind::Overworld => format!("{} to {}", self.area, self.vanilla),
+            DoorKind::Overworld | DoorKind::Boss => {
+                format!("{} to {}", self.area, self.vanilla)
+            }
         }
     }
 }

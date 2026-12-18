@@ -14,20 +14,17 @@
 //! actors: the vanilla rescue runs as it did.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc, ModBuilder};
 
 use super::CELLS;
 use crate::known::{field, flow};
 use crate::rsdb;
-use crate::standins::row_id;
-
-/// The quest table.
-const TABLE: &str = "Challenge";
+use crate::steps::{self, CHALLENGES};
 
 /// The quest table with the four carpenters in every Spirit step.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let rel = rsdb::path(TABLE);
-    let mut doc = BymlDoc::parse(&romfs.read(&rel)?)?;
+pub fn write(builder: &mut ModBuilder) -> Result<()> {
+    let rel = rsdb::path(CHALLENGES);
+    let mut doc = BymlDoc::parse(&builder.read(&rel)?)?;
     every_step(&mut doc.root)?;
     builder.write(&rel, &doc.to_binary())
 }
@@ -35,7 +32,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// Copies the carpenters' participant entries into each step of the Spirit
 /// row of `table` that lacks them.
 fn every_step(table: &mut Byml) -> Result<()> {
-    let steps = steps(table)?;
+    let steps = steps::of(table, flow::SAGE_OF_SPIRIT)?;
     // The step that lists them: the game's one.
     let mut theirs = Vec::new();
     for step in steps.iter() {
@@ -60,17 +57,6 @@ fn every_step(table: &mut Byml) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// The Spirit quest's steps in `table`.
-fn steps(table: &mut Byml) -> Result<&mut Vec<Byml>> {
-    let row = (table.as_mut_array()?.iter_mut())
-        .find(|r| row_id(r).contains(&format!("/{}.", flow::SAGE_OF_SPIRIT)))
-        .with_context(|| format!("the quest table has no {}", flow::SAGE_OF_SPIRIT))?;
-    let steps = row.as_mut_map()?.get_mut(field::STEPS.get());
-    Ok(steps
-        .context("the Spirit quest has no steps")?
-        .as_mut_array()?)
 }
 
 fn participants(step: &Byml) -> Result<&[Byml]> {
@@ -102,6 +88,10 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
 
+    fn spirit(table: &mut Byml) -> Result<&mut Vec<Byml>> {
+        steps::of(table, flow::SAGE_OF_SPIRIT)
+    }
+
     /// The schedule each carpenter entry gives, by carpenter.
     fn schedules(step: &Byml) -> Vec<String> {
         let mut out: Vec<String> = (participants(step).unwrap().iter())
@@ -118,8 +108,8 @@ mod tests {
     #[test]
     fn every_spirit_step_lists_each_carpenter_once_with_his_rescue() {
         let Some(romfs) = dev_dump() else { return };
-        let mut doc = BymlDoc::parse(&romfs.read(&rsdb::path(TABLE)).unwrap()).unwrap();
-        let before: Vec<Vec<String>> = steps(&mut doc.root)
+        let mut doc = BymlDoc::parse(&romfs.read(&rsdb::path(CHALLENGES)).unwrap()).unwrap();
+        let before: Vec<Vec<String>> = spirit(&mut doc.root)
             .unwrap()
             .iter()
             .map(schedules)
@@ -132,14 +122,14 @@ mod tests {
             "the game lists them at one step"
         );
         every_step(&mut doc.root).unwrap();
-        let after = steps(&mut doc.root).unwrap();
+        let after = spirit(&mut doc.root).unwrap();
         assert_eq!(after.len(), before.len());
         for step in after.iter() {
             assert_eq!(schedules(step), rescue);
         }
         // Run twice, nothing doubles.
         every_step(&mut doc.root).unwrap();
-        for step in steps(&mut doc.root).unwrap().iter() {
+        for step in spirit(&mut doc.root).unwrap().iter() {
             assert_eq!(schedules(step).len(), CELLS.len());
         }
     }

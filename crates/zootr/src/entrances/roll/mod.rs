@@ -7,15 +7,17 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Spawns, Table, pool, public};
+use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, boss, pool, public};
 use crate::rng::Rng;
-use crate::settings::{DungeonEntrances, NewGame};
+use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
 
 /// Which exits shuffle, and how.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Shuffle {
     pub dungeons: DungeonEntrances,
     pub overworld: bool,
+    /// The boss doors ([`super::boss`]).
+    pub bosses: bool,
     /// Every shuffled kind in one pool.
     pub mixed: bool,
     /// Each exit rolls on its own, instead of with its way back.
@@ -29,6 +31,7 @@ impl Shuffle {
         Self {
             dungeons: new_game.dungeon_entrances,
             overworld: new_game.overworld_entrances,
+            bosses: new_game.boss_entrances == BossEntrances::On,
             mixed: new_game.mixed_entrances,
             decoupled: new_game.decoupled_entrances,
             spawns: new_game.shuffle_spawns,
@@ -44,16 +47,19 @@ impl Shuffle {
     }
 
     /// The exits the spoiler lists and the tracker reveals: dungeon doors
-    /// first, then every other shuffled exit. A dungeon's way out only
-    /// leads back to its door unless pools mix or exits decouple, so it's
-    /// listed only then. Each is also a target exactly one exit takes.
+    /// first, then every other shuffled exit. The way out of a dungeon or a
+    /// boss room only leads back to its door unless pools mix or exits
+    /// decouple, so it's listed only then. Each is also a target exactly one exit takes.
     pub fn listed(&self, table: &Table) -> Result<Vec<usize>> {
         let lone = self.mixed || self.decoupled;
         let mut out: Vec<usize> = (pool(self.dungeons))
             .map(|d| table.front_of(d))
             .collect::<Result<_>>()?;
         for i in self.shuffled(table)? {
-            let way_out = matches!(table.exit(i).kind, Kind::Dungeon(super::Role::OutOf(_)));
+            let way_out = matches!(
+                table.exit(i).kind,
+                Kind::Dungeon(Role::OutOf(_)) | Kind::Boss(Role::OutOf(_))
+            );
             if !out.contains(&i) && (lone || !way_out) {
                 out.push(i);
             }
@@ -63,7 +69,7 @@ impl Shuffle {
 
     /// Whether any exit moves.
     pub fn any(&self) -> bool {
-        self.dungeons != DungeonEntrances::Off || self.overworld
+        self.dungeons != DungeonEntrances::Off || self.overworld || self.bosses
     }
 
     /// Whether anything rolls: an exit or a start. A seed rolls again
@@ -86,12 +92,23 @@ impl Shuffle {
             },
             ..Pool::default()
         };
+        let mut bosses = Pool::default();
+        for way in boss::ways().filter(|_| self.bosses) {
+            let exit = table.boss(way).context("a boss door not in the table")?;
+            match way {
+                Role::Into(_) => bosses.outside.push(exit),
+                Role::OutOf(_) => bosses.inside.push(exit),
+            }
+        }
+        let pools = vec![dungeons, overworld, bosses];
         Ok(match self.mixed {
             true => vec![Pool {
-                outside: [dungeons.outside, dungeons.inside, overworld.outside].concat(),
+                outside: (pools.into_iter())
+                    .flat_map(|p| [p.outside, p.inside].concat())
+                    .collect(),
                 inside: vec![],
             }],
-            false => vec![dungeons, overworld],
+            false => pools,
         })
     }
 }

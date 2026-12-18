@@ -21,6 +21,7 @@ pub mod always;
 pub mod benchmark;
 pub mod bypass;
 mod data;
+mod doorways;
 mod exits;
 mod fewest;
 pub use data::Data;
@@ -222,6 +223,7 @@ impl World {
             table,
             &b.rooms,
             &b.regions,
+            &b.waters,
             &at,
         )?;
         vias.iter_mut().for_each(|v| v.edge += edges.len());
@@ -259,6 +261,14 @@ impl World {
 
     pub fn start(&self) -> usize {
         self.start
+    }
+
+    /// The room link behind each boss door's edge through its own doorway,
+    /// its keys aside, by the edge's index.
+    pub(crate) fn boss_links(&self) -> HashMap<usize, &Expr> {
+        (self.vias.iter())
+            .filter_map(|v| Some((v.edge, v.link.as_ref()?)))
+            .collect()
     }
 
     /// Every item actor any rule here mentions.
@@ -379,7 +389,8 @@ impl Build<'_> {
         let eras = |room: &crate::rules::rooms::Room| eras_of(&self.scan.places, &room.node);
         for room in self.book.rooms.iter().filter(|r| r.live) {
             let levels = self.rooms.levels(&room.node);
-            for link in &room.file.link {
+            // A boss doorway's links are doors of the entrance table.
+            for link in (room.file.link.iter()).filter(|l| !doorways::crosses(room, l)) {
                 for &level in &levels {
                     let from = (room.file.room, link.from);
                     let from = self.rooms.node_at(&room.node, from, level);

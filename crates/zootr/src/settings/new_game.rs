@@ -91,6 +91,8 @@ pub struct NewGame {
     pub dungeon_entrances: DungeonEntrances,
     /// The ways between overworld areas swap.
     pub overworld_entrances: bool,
+    /// Whether the boss doors swap rooms.
+    pub boss_entrances: BossEntrances,
     /// Each age starts at a rolled arrival point, not Link's house or the
     /// Temple of Time.
     pub shuffle_spawns: bool,
@@ -256,6 +258,7 @@ impl NewGame {
         let schema = schema();
         let settings = &super::with_picks(&schema, settings);
         let dungeon_entrances = chosen::<DungeonEntrances>(settings, DUNGEON_ENTRANCES);
+        let boss_entrances = chosen::<BossEntrances>(settings, BOSS_ENTRANCES);
         let on = |id: &str| is_on(&schema, settings, id);
         let picked: Vec<String> = PRESETS
             .iter()
@@ -298,6 +301,7 @@ impl NewGame {
         let elsewhere = chosen::<StartingAge>(settings, STARTING_AGE) != StartingAge::Child
             || dungeon_entrances != DungeonEntrances::Off
             || on(OVERWORLD_ENTRANCES)
+            || boss_entrances != BossEntrances::Off
             || on(SPAWNS);
         let defaults = [
             presets::navi(on(presets::OPEN_FOREST) || elsewhere),
@@ -365,6 +369,7 @@ impl NewGame {
             gerudo_fortress,
             dungeon_entrances,
             overworld_entrances: on(OVERWORLD_ENTRANCES),
+            boss_entrances,
             shuffle_spawns: on(SPAWNS),
             mixed_entrances: on(MIXED_ENTRANCES),
             decoupled_entrances: on(DECOUPLED_ENTRANCES),
@@ -612,6 +617,7 @@ mod tests {
                 ice_trap_names: IceTrapNames::Similar,
                 dungeon_entrances: DungeonEntrances::Off,
                 overworld_entrances: false,
+                boss_entrances: BossEntrances::Off,
                 shuffle_spawns: false,
                 mixed_entrances: false,
                 decoupled_entrances: false,
@@ -898,11 +904,15 @@ mod tests {
         let off = NewGame::from_settings(&Settings::new(), &[]).unwrap();
         assert!(!off.on.contains(ADULT_DEKU_TREE));
         assert!(!preset.iter().all(|f| off.fields.contains(f)));
-        for mode in ["on", "on-ganon"] {
-            let settings = Settings::from([(DUNGEON_ENTRANCES.into(), mode.into())]);
+        for (id, mode) in [
+            (DUNGEON_ENTRANCES, "on"),
+            (DUNGEON_ENTRANCES, "on-ganon"),
+            (BOSS_ENTRANCES, "on"),
+        ] {
+            let settings = Settings::from([(id.into(), mode.into())]);
             let on = NewGame::from_settings(&settings, &[]).unwrap();
-            assert!(on.on.contains(ADULT_DEKU_TREE), "{mode}");
-            assert!(preset.iter().all(|f| on.fields.contains(f)), "{mode}");
+            assert!(on.on.contains(ADULT_DEKU_TREE), "{id} {mode}");
+            assert!(preset.iter().all(|f| on.fields.contains(f)), "{id} {mode}");
         }
     }
 

@@ -277,13 +277,14 @@ pub(super) fn graph(
         }
     };
     let mut arcs = Vec::new();
-    for e in &world.edges {
+    let links = world.boss_links();
+    for (i, e) in world.edges.iter().enumerate() {
         let Some(from) = e.from else { continue };
         let (Some(&f), Some(&t)) = (at.get(&from), at.get(&e.to)) else {
             continue;
         };
         let (to, era) = (&world.places[e.to].0, world.places[from].1);
-        let need = match &e.words {
+        let need = match e.words.as_ref().or(links.get(&i).copied()) {
             Some(words) => b.form(words, era)?,
             None if Some(to.as_str()) == boss => b.form(boss_rule(to)?, era)?,
             // A door between maps that asks nothing.
@@ -502,15 +503,25 @@ pub(super) fn boss_door_need(
     era: Era,
     ctx: &Ctx,
 ) -> Result<Option<Need>> {
+    door_need(book, rooms, room, &(room.to_owned(), era), ctx)
+}
+
+/// [`boss_door_need`] by the small key rule of `place`, the first past the
+/// door.
+pub(super) fn door_need(
+    book: &Book,
+    rooms: &RoomPlaces,
+    room: &str,
+    place: &Place,
+    ctx: &Ctx,
+) -> Result<Option<Need>> {
     let Some(n) = crate::keys::boss_room_of(room) else {
         return Ok(None);
     };
-    Ok(Some(
-        match small_keys(book, rooms, &(room.to_owned(), era), ctx)? {
-            Some(small) => crate::keys::boss_door(n, small),
-            None => crate::keys::boss_door_need(room, ctx).context("a boss room")?,
-        },
-    ))
+    Ok(Some(match small_keys(book, rooms, place, ctx)? {
+        Some(small) => crate::keys::boss_door(n, small),
+        None => crate::keys::boss_door_need(room, ctx).context("a boss room")?,
+    }))
 }
 
 /// Each [`counted`] dungeon's rules; only `only`'s when it names one by

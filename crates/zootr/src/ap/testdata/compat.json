@@ -1056,6 +1056,10 @@
       "random"
     ],
     "shopsanity": "toggle",
+    "shuffle-boss-entrances": [
+      "off",
+      "on"
+    ],
     "shuffle-dungeon-entrances": [
       "off",
       "on",

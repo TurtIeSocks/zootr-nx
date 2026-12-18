@@ -492,6 +492,33 @@ impl DungeonEntrances {
     }
 }
 
+/// Whether the boss doors lead to each other's rooms.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum BossEntrances {
+    /// Every boss door leads to its own boss
+    #[default]
+    Off,
+    /// The eight boss doors swap rooms
+    On,
+}
+
+impl BossEntrances {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::On => "On",
+        }
+    }
+
+    /// As [`DungeonEntrances::forces`]: adult Link may need Gohma's door.
+    pub(super) fn forces(self) -> Forces {
+        match self {
+            Self::Off => NOTHING,
+            Self::On => (&[crate::presets::ADULT_DEKU_TREE], &[]),
+        }
+    }
+}
+
 /// What a choice's pick turns on: toggles and other choices' picks (as
 /// `id=option`), then start inventory words.
 pub(super) type Forces = (&'static [&'static str], &'static [&'static str]);
