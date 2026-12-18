@@ -46,6 +46,9 @@ pub struct Extras {
     /// A test course's gaps, as `FROM:TO:STEP`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gaps: Option<String>,
+    /// How far its gaps' landings stand over the deck, in metres.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rise: Option<String>,
     /// Pouch items a new game is handed, by actor.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub give: Vec<String>,

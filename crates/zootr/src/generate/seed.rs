@@ -449,7 +449,11 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
             .map(|ap| ap.rolls.prices.clone().into())
             .unwrap_or_default(),
         spawn: extras.spawn.clone(),
-        course: crate::course::Course::of(extras.course.as_deref(), extras.gaps.as_deref())?,
+        course: crate::course::Course::of(
+            extras.course.as_deref(),
+            extras.gaps.as_deref(),
+            extras.rise.as_deref(),
+        )?,
         randomized,
         // An AP seed's doors are its world's.
         door_pins: match &extras.ap {

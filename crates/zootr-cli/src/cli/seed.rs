@@ -80,6 +80,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         spawn,
         course,
         gaps,
+        rise,
         give,
         progress,
         fields,
@@ -100,6 +101,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
     spawn.iter().for_each(|s| flag("spawn", Some(s.clone())));
     course.iter().for_each(|c| flag("course", Some(c.clone())));
     gaps.iter().for_each(|g| flag("gaps", Some(g.clone())));
+    rise.iter().for_each(|r| flag("rise", Some(r.clone())));
     give.iter().for_each(|g| flag("give", Some(g.clone())));
     progress
         .iter()
@@ -252,6 +254,7 @@ mod tests {
             )),
             course: Some("0.90:1.50:0.05".into()),
             gaps: Some("2.50:3.20:0.10".into()),
+            rise: Some("-1.0".into()),
             give: vec![item::GLASS_TRUTH.to_string()],
             progress: vec![
                 format!("{}=Step02", flow::SAGE_OF_SPIRIT),
@@ -289,7 +292,7 @@ mod tests {
             --preset kakariko-gate --start kokiri-sword --start bombs=20 \
             --keep-intro --skip all --skip owl --chest-size small \
             --setting chests=false --default FakeFlag=1 \
-            --spawn FakeMap_Child/FakeSpot --course 0.90:1.50:0.05 --gaps 2.50:3.20:0.10 \
+            --spawn FakeMap_Child/FakeSpot --course 0.90:1.50:0.05 --gaps 2.50:3.20:0.10 --rise -1.0 \
             --give Item_FakeHammer \
             --progress FakeQuest=Step02 --vanilla --overlay fake-mod --no-randomizer-tab \
             --seed 7 --place 7=Item_FakeHammer --field 7.Gyaml=FakeActor \
@@ -308,7 +311,7 @@ mod tests {
         let read = (s.asked.settings(), s.asked.extras(), s.asked.seed, drafts);
         let read = serde_json::to_string(&read).unwrap();
         let settings = r#"{"anju-cucco-count":1,"big-poe-count":1,"biggoron-no-clock":true,"bombchus":"free","bowling-all-prizes":true,"bunny-hood-speed":150,"chest-game-sure-win":true,"chest-size":"small","chests":false,"dampe-first-dig":true,"door-of-time":"open","early-granny":true,"fast-fishing":true,"fishing-any-size":true,"kakariko-gate":true,"keep-progress":true,"key-colors":true,"memory-game-one-round":true,"menu-cycling":true,"menus":true,"no-pickup-texts":true,"no-tutorials":true,"open-forest":true,"owl-always-flies":true,"progressive-items":true,"quiet-navi":true,"randomizer-tab":true,"return-to-start":true,"scrubs":"all","shuffle-magic-meter":true,"skip-arrivals":true,"skip-cutscenes":true,"skip-intro":false,"skip-owl":true,"start-inventory":{"bombs":20,"kokiri-sword":1},"talon-one-cucco":true}"#;
-        let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","course":"0.90:1.50:0.05","gaps":"2.50:3.20:0.10","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"],"no_randomizer_tab":true}"#;
+        let extras = r#"{"defaults":["FakeFlag=1"],"place":{"7":"Item_FakeHammer"},"spawn":"FakeMap_Child/FakeSpot","course":"0.90:1.50:0.05","gaps":"2.50:3.20:0.10","rise":"-1.0","give":["Item_FakeHammer"],"progress":["FakeQuest=Step02"],"fields":["7.Gyaml=FakeActor"],"doors":["FakeDoor=FakeDungeon"],"release":"1.0.0","vanilla":true,"overlays":["fake-mod"],"no_randomizer_tab":true}"#;
         let drafts = r##"{"colors":{"kokiri-tunic":{"hex":"#123456"}},"audio":{"pools":{"area":"shuffle"},"tracks":{"market":"vanilla"}}}"##;
         assert_eq!(read, format!("[{settings},{extras},7,{drafts}]"));
     }

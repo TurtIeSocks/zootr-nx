@@ -108,20 +108,22 @@ impl Kind {
     fn bounds(self, to: f32) -> (&'static str, f32, usize) {
         match self {
             Self::Ladder => ("rung", TALLEST, SLOTS),
-            Self::Gaps if to > WIDEST => ("gap", LONGEST, COLUMNS),
-            Self::Gaps => ("gap", WIDEST, ROWS),
+            Self::Gaps if to > WIDEST => ("gap", LONGEST, lines(COLUMNS).count()),
+            Self::Gaps => ("gap", WIDEST, lines(ROWS).count()),
         }
     }
 }
 
 /// A course: its rungs' heights over the deck, or its gaps' widths, in
-/// metres, `FROM:TO:STEP`.
+/// metres, `FROM:TO:STEP`, and how far the gaps' landings stand over the
+/// deck (under it when less than 0).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Course {
     kind: Kind,
     from: f32,
     to: f32,
     step: f32,
+    rise: f32,
 }
 
 impl FromStr for Course {
@@ -135,14 +137,37 @@ impl FromStr for Course {
 
 impl Course {
     /// A seed's course: its ladder (`--course`) or its gaps (`--gaps`),
-    /// which share the deck, so never both.
-    pub fn of(ladder: Option<&str>, gaps: Option<&str>) -> Result<Option<Self>> {
-        match (ladder, gaps) {
+    /// which share the deck, so never both, and the gaps' landings' rise
+    /// (`--rise`).
+    pub fn of(
+        ladder: Option<&str>,
+        gaps: Option<&str>,
+        rise: Option<&str>,
+    ) -> Result<Option<Self>> {
+        let course = match (ladder, gaps) {
             (Some(_), Some(_)) => anyhow::bail!("a course is a ladder or gaps, not both"),
-            (Some(s), None) => Self::parse(Kind::Ladder, s).map(Some),
-            (None, Some(s)) => Self::parse(Kind::Gaps, s).map(Some),
-            (None, None) => Ok(None),
-        }
+            (Some(s), None) => Self::parse(Kind::Ladder, s)?,
+            (None, Some(s)) => Self::parse(Kind::Gaps, s)?,
+            (None, None) if rise.is_some() => anyhow::bail!("a rise lifts the landings of gaps"),
+            (None, None) => return Ok(None),
+        };
+        let Some(rise) = rise else {
+            return Ok(Some(course));
+        };
+        ensure!(
+            course.kind == Kind::Gaps,
+            "a rise lifts the landings of gaps, and a ladder has none"
+        );
+        let rise: f32 = (rise.trim().parse()).with_context(|| {
+            format!("a rise is metres over the deck, like 1.0 or -0.5, not {rise}")
+        })?;
+        // Sunk, a landing keeps its middle over the floor, as the step does.
+        ensure!(
+            -SIDE / 2.0 < rise && rise <= TALLEST,
+            "{rise}: a landing stands from {} m under the deck to {TALLEST} m over it",
+            SIDE / 2.0
+        );
+        Ok(Some(Self { rise, ..course }))
     }
 
     /// A course of `kind` from `FROM:TO:STEP`.
@@ -168,6 +193,7 @@ impl Course {
             from,
             to,
             step,
+            rise: 0.0,
         })
     }
 }
@@ -192,7 +218,7 @@ impl Course {
         let sizes = self.sizes();
         let deck = match self.kind {
             Kind::Ladder => ladder(&sizes),
-            Kind::Gaps => lanes(&sizes),
+            Kind::Gaps => lanes(&sizes, self.rise),
         };
         let step = [column(1), FLOOR + STEP - SIDE, row(0) - PITCH];
         (deck.into_iter().chain([step]).enumerate())
@@ -214,31 +240,45 @@ fn ladder(heights: &[f32]) -> Vec<[f32; 3]> {
 }
 
 /// Each row a lane running east: the run-up's blocks, then for each gap,
-/// south to north, a block its width past them. A row with no gap is
-/// run-up alone. Past the arena's width, each column is a lane running
-/// north instead, its gaps west to east.
-fn lanes(widths: &[f32]) -> Vec<[f32; 3]> {
+/// south to north, a block its width past them, `rise` m over the deck.
+/// Past the arena's width, each column is a lane running north instead,
+/// its gaps west to east. Every third line holds a step past its run-up
+/// instead, so a child who falls short climbs back a line over, not at the
+/// deck's far end.
+fn lanes(widths: &[f32], rise: f32) -> Vec<[f32; 3]> {
     let north = widths.last().is_some_and(|w| *w > WIDEST);
     let (along, across, count): (Line, Line, _) = match north {
         true => (row, column, COLUMNS),
         false => (column, row, ROWS),
     };
-    let cell = move |a: f32, l: usize| match north {
-        true => [across(l), FLOOR, a],
-        false => [a, FLOOR, across(l)],
+    let cell = move |a: f32, y: f32, l: usize| match north {
+        true => [across(l), y, a],
+        false => [a, y, across(l)],
     };
-    let lane = |l: usize| {
-        let run = (0..RUN).map(move |k| cell(along(k), l));
-        let past = widths.get(l).map(|w| cell(along(RUN - 1) + SIDE + w, l));
-        run.chain(past)
-    };
-    (0..count).flat_map(lane).collect()
+    let run = (0..count).flat_map(|l| (0..RUN).map(move |k| cell(along(k), FLOOR, l)));
+    let steps = (0..count)
+        .filter(|l| !lane(l))
+        .map(|l| cell(along(RUN), FLOOR + STEP - SIDE, l));
+    let past = (lines(count).zip(widths))
+        .flat_map(|(l, w)| feet(rise).map(move |y| cell(along(RUN - 1) + SIDE + w, y, l)));
+    run.chain(steps).chain(past).collect()
 }
 
-/// The feet of the blocks a deck cell holds, its rung `lift` m up: one
-/// block lifted out of its hole, or for a rung over a block's height, the
-/// lower lifted by the rest and the upper resting on it, so Link meets one
-/// wall from the deck to the top.
+/// Whether a line is a lane: all but every third, whose step is never
+/// more than a line from a lane.
+fn lane(l: &usize) -> bool {
+    l % 3 != 2
+}
+
+/// The lanes of `count` lines, in order.
+fn lines(count: usize) -> impl Iterator<Item = usize> {
+    (0..count).filter(lane)
+}
+
+/// The feet of the blocks a deck cell or a landing holds, its top `lift` m
+/// over the deck: one block lifted (sunk, under 0), or past a block's
+/// height, the lower lifted by the rest and the upper resting on it, so
+/// Link meets one wall from the deck to the top.
 fn feet(lift: f32) -> impl Iterator<Item = f32> {
     let top = FLOOR + lift;
     let lower = (lift > SIDE).then_some(top - SIDE);
@@ -306,7 +346,7 @@ mod tests {
     const TALL: &str = "2.60:5.0:0.16";
 
     /// A gap in every lane, up to the widest.
-    const GAPS: &str = "0.50:7.50:1.0";
+    const GAPS: &str = "0.50:7.50:1.4";
 
     fn gaps(s: &str) -> Course {
         Course::parse(Kind::Gaps, s).unwrap()
@@ -352,30 +392,72 @@ mod tests {
     #[test]
     fn gaps_read_their_widths() {
         let widths = gaps(GAPS).sizes();
-        assert_eq!((widths.len(), widths[0], widths[7]), (ROWS, 0.5, 7.5));
-        for bad in ["1:8:1", "1:1.9:0.1", "0:1:0.5", "8:13:1", "7:12:0.5"] {
+        assert_eq!((widths.len(), widths[0], widths[5]), (6, 0.5, 7.5));
+        for bad in [
+            "1:8:1",
+            "1:1.9:0.1",
+            "0:1:0.5",
+            "8:13:1",
+            "8:12:1",
+            "1:1.6:0.1",
+        ] {
             assert!(Course::parse(Kind::Gaps, bad).is_err(), "{bad}");
         }
     }
 
     #[test]
     fn a_seed_builds_a_ladder_or_gaps_not_both() {
-        assert!(Course::of(Some(LADDER), Some(GAPS)).is_err());
-        assert_eq!(Course::of(None, None).unwrap(), None);
+        assert!(Course::of(Some(LADDER), Some(GAPS), None).is_err());
+        assert_eq!(Course::of(None, None, None).unwrap(), None);
         assert_eq!(
-            Course::of(Some(LADDER), None).unwrap(),
+            Course::of(Some(LADDER), None, None).unwrap(),
             Some(LADDER.parse().unwrap())
         );
-        assert_eq!(Course::of(None, Some(GAPS)).unwrap(), Some(gaps(GAPS)));
+        assert_eq!(
+            Course::of(None, Some(GAPS), None).unwrap(),
+            Some(gaps(GAPS))
+        );
     }
 
-    /// Each lane with a gap holds its run-up and a block the gap's width
-    /// past it, level with the deck. A lane past the last gap is run-up
-    /// alone. Lanes run east, or north past the arena's width.
+    /// A rise lifts the gaps' landings, from under half a block below the
+    /// deck to two blocks over it, and nothing else.
+    #[test]
+    fn a_rise_lifts_gaps_alone() {
+        let risen = |r: &str| Course::of(None, Some(GAPS), Some(r));
+        assert_eq!(
+            risen("1.2").unwrap(),
+            Some(Course {
+                rise: 1.2,
+                ..gaps(GAPS)
+            })
+        );
+        assert_eq!(risen("-1.2").unwrap().unwrap().rise, -1.2);
+        assert_eq!(risen("5").unwrap().unwrap().rise, TALLEST);
+        for bad in ["-1.25", "5.1", "up"] {
+            assert!(risen(bad).is_err(), "{bad}");
+        }
+        assert!(Course::of(Some(LADDER), None, Some("1")).is_err());
+        assert!(Course::of(None, None, Some("1")).is_err());
+    }
+
+    /// Each lane with a gap holds its run-up and a landing the gap's width
+    /// past it, its top the rise over the deck. A lane past the last gap is
+    /// run-up alone, and every third line holds a step past its run-up
+    /// instead. Lanes run east, or north past the arena's width.
     #[test]
     fn each_lane_ends_in_its_gap() {
-        for (lanes, north) in [("2.50:3.20:0.10", false), ("7.60:12.50:1.0", true)] {
-            let course = gaps(lanes);
+        let courses = [
+            ("2.50:3.00:0.10", 0.0, false),
+            ("1.00:3.00:0.50", 1.2, false),
+            ("1.00:2.00:0.50", -1.0, false),
+            ("1.00:2.00:0.50", 3.0, false),
+            ("7.60:10.60:1.0", 0.0, true),
+        ];
+        for (lanes, rise, north) in courses {
+            let course = Course {
+                rise,
+                ..gaps(lanes)
+            };
             let widths = course.sizes();
             let blocks = built(&course);
             // Where a block stands along its lane, and which lane.
@@ -384,30 +466,49 @@ mod tests {
                 false => (0, row, ROWS),
             };
             let first = if north { row } else { column };
-            assert_eq!(blocks.len(), count * RUN + widths.len() + 1, "{lanes}");
+            let (stack, steps) = (feet(rise).count(), count - lines(count).count());
+            let all = count * RUN + steps + widths.len() * stack + 1;
+            assert_eq!(blocks.len(), all, "{lanes}");
             let near = first(RUN - 1) + SIDE / 2.0;
+            let mut widths = widths.iter();
+            // The step up from the floor, last, stands south of a north
+            // lane: not part of it.
+            let deck = &blocks[..blocks.len() - 1];
             for l in 0..count {
-                // The step, last, stands south of a north lane: not part of it.
-                let deck = &blocks[..blocks.len() - 1];
-                let mut lane: Vec<[f32; 3]> = (deck.iter().map(|b| b.1))
+                let mut line: Vec<[f32; 3]> = (deck.iter().map(|b| b.1))
                     .filter(|at| at[2 - along] == across(l))
                     .collect();
-                lane.sort_by(|a, b| a[along].total_cmp(&b[along]));
-                assert!(lane.iter().all(|at| at[1] == FLOOR), "lane {l}: {lane:?}");
+                line.sort_by(|a, b| a[along].total_cmp(&b[along]).then(a[1].total_cmp(&b[1])));
                 let run: Vec<f32> = (0..RUN).map(first).collect();
                 assert_eq!(
-                    lane[..RUN].iter().map(|at| at[along]).collect::<Vec<_>>(),
+                    line[..RUN].iter().map(|at| at[along]).collect::<Vec<_>>(),
                     run
                 );
-                match widths.get(l) {
-                    Some(w) => {
-                        assert_eq!(lane.len(), RUN + 1, "{lanes} lane {l}");
-                        let gap = lane[RUN][along] - SIDE / 2.0 - near;
-                        assert!((gap - w).abs() < 1e-4, "lane {l}: {gap} for {w}");
-                    }
-                    None => assert_eq!(lane.len(), RUN, "{lanes} lane {l}"),
+                assert!(
+                    line[..RUN].iter().all(|at| at[1] == FLOOR),
+                    "line {l}: {line:?}"
+                );
+                let past = &line[RUN..];
+                if !lane(&l) {
+                    let step = [first(RUN), FLOOR + STEP - SIDE];
+                    assert_eq!(past.len(), 1, "{lanes} line {l}");
+                    assert_eq!([past[0][along], past[0][1]], step, "{lanes} line {l}");
+                    continue;
                 }
+                let Some(w) = widths.next() else {
+                    assert!(past.is_empty(), "{lanes} lane {l}: {past:?}");
+                    continue;
+                };
+                assert_eq!(past.len(), stack, "{lanes} lane {l}");
+                let gap = past[0][along] - SIDE / 2.0 - near;
+                assert!((gap - w).abs() < 1e-4, "lane {l}: {gap} for {w}");
+                let top = past[stack - 1][1] + SIDE;
+                assert!(
+                    (top - DECK - rise).abs() < 1e-4,
+                    "lane {l}: {top} for {rise}"
+                );
             }
+            assert_eq!(widths.next(), None, "{lanes}: a gap left over");
         }
     }
 
@@ -512,8 +613,19 @@ mod tests {
             assert_eq!(course.sizes().len(), SLOTS, "{ladder}");
             clear_of_each_other(&built(&course));
         }
-        for lanes in [GAPS, "0.01:0.08:0.01", "7.60:12.50:0.98"] {
-            clear_of_each_other(&built(&gaps(lanes)));
+        let lanes = [
+            (GAPS, 0.0),
+            ("0.01:0.06:0.01", 0.0),
+            ("7.60:12.50:1.6", 0.0),
+            (GAPS, -1.2),
+            (GAPS, 2.5),
+            (GAPS, 3.0),
+        ];
+        for (lanes, rise) in lanes {
+            clear_of_each_other(&built(&Course {
+                rise,
+                ..gaps(lanes)
+            }));
         }
     }
 
