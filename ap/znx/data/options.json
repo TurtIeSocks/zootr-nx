@@ -1045,6 +1045,13 @@
   },
   {
     "default": false,
+    "description": "Epona is already won from Ingo, so Link rides her once he has Epona's Song. Malon still teaches her song",
+    "id": "skip-epona-race",
+    "kind": "toggle",
+    "label": "Skip Epona's Race"
+  },
+  {
+    "default": false,
     "description": "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
     "id": "biggoron-no-clock",
     "kind": "toggle",
