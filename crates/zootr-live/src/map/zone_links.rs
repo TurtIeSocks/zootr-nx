@@ -176,10 +176,22 @@ fn grottos(
         .collect()
 }
 
-/// Whether a move setting off at `leave` goes past `gate`.
-fn beside(gate: &Gate, leave: [f32; 3]) -> bool {
-    let across = (gate.at[0] - leave[0]).hypot(gate.at[2] - leave[2]);
-    across <= GATE_REACH && (gate.at[1] - leave[1]).abs() <= GATE_RISE
+/// Whether a move from `leave` to `land` goes past `gate`: its way,
+/// flat, passes within [`GATE_REACH`] of it, at its height give or take
+/// [`GATE_RISE`]. A jump that sets off further from a cracked wall still
+/// lands through it.
+fn past(gate: &Gate, leave: [f32; 3], land: [f32; 3]) -> bool {
+    let (dx, dz) = (land[0] - leave[0], land[2] - leave[2]);
+    let long = dx * dx + dz * dz;
+    let t = match long > 0.0 {
+        true => {
+            (((gate.at[0] - leave[0]) * dx + (gate.at[2] - leave[2]) * dz) / long).clamp(0.0, 1.0)
+        }
+        false => 0.0,
+    };
+    let across = (gate.at[0] - leave[0] - t * dx).hypot(gate.at[2] - leave[2] - t * dz);
+    let (lo, hi) = (leave[1].min(land[1]), leave[1].max(land[1]));
+    across <= GATE_REACH && (lo - GATE_RISE..=hi + GATE_RISE).contains(&gate.at[1])
 }
 
 /// A map's zones, the links between them and the parts they make.
@@ -224,7 +236,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             };
             let tool = tool.filter(|&t| t != age).map(str::to_owned);
             let past = (gates.iter())
-                .filter(|g| beside(g, c.leave))
+                .filter(|g| past(g, c.leave, c.land))
                 .map(|g| g.needs.clone());
             let up = c.land[1] > c.leave[1];
             let on = (c.via == Via::Climb && up)
@@ -247,7 +259,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         }
         for g in grottos(&graph, &floor.zone, &placed, &links) {
             links.retain(|l| g.zones.contains(&l.from) == g.zones.contains(&l.to));
-            let down = (gates.iter()).filter(|gate| beside(gate, g.mouth));
+            let down = (gates.iter()).filter(|gate| past(gate, g.mouth, g.mouth));
             let way = |from, to, via, leave, land, needs: Needs| ZoneLink {
                 from,
                 to,
@@ -270,11 +282,28 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         }
         links
     };
-    let free: Vec<_> = (links.iter())
-        .filter(|l| l.needs.is_empty())
-        .map(|l| (l.from, l.to))
-        .collect();
-    let part = strong(floor.zones.len(), &free);
+    let mut links = links;
+    let starts: Vec<usize> = {
+        let graph = floor.level.graph();
+        (placed.iter())
+            .filter(|p| p.name == actor::START_POS.get())
+            .filter_map(|p| {
+                let face = graph.locate(p.pose.at).and_then(|s| floor.zone[s.face]);
+                face.or_else(|| level_zone(&graph, &floor.zone, p.pose.at))
+            })
+            .collect()
+    };
+    let parted = |links: &[ZoneLink]| {
+        let free: Vec<_> = (links.iter())
+            .filter(|l| l.needs.is_empty())
+            .map(|l| (l.from, l.to))
+            .collect();
+        strong(floor.zones.len(), &free)
+    };
+    let mut part = parted(&links);
+    while drop_held(&mut links, &part, &starts) {
+        part = parted(&links);
+    }
     let count = part.iter().max().map_or(0, |m| m + 1);
     Ok(Parts {
         floor,
@@ -282,6 +311,57 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         part,
         count,
     })
+}
+
+/// Drops from each way out of a part the words Link holds in it, and says
+/// whether any went. He holds in a part what every way into it gives:
+/// the way's own words and what he held where it starts, none in a part
+/// a start marker (of `starts`, by zone) stands in. Leaving the room
+/// behind a cracked wall, or the Great Fairy's nook past its pool, needs
+/// no explosive again.
+fn drop_held(links: &mut [ZoneLink], part: &[usize], starts: &[usize]) -> bool {
+    let count = part.iter().max().map_or(0, |m| m + 1);
+    let open: BTreeSet<usize> = starts.iter().map(|&z| part[z]).collect();
+    // `None` until a way in from a part reached is seen.
+    let mut held: Vec<Option<Needs>> = (0..count)
+        .map(|p| open.contains(&p).then(Needs::new))
+        .collect();
+    let ways: Vec<(usize, usize, &Needs)> = (links.iter())
+        .map(|l| (part[l.from], part[l.to], &l.needs))
+        .filter(|&(a, b, _)| a != b && !open.contains(&b))
+        .collect();
+    loop {
+        let mut changed = false;
+        for &(a, b, needs) in &ways {
+            let Some(came) = &held[a] else {
+                continue;
+            };
+            let with: Needs = needs.union(came).cloned().collect();
+            let next = match &held[b] {
+                None => with,
+                Some(h) => h.intersection(&with).cloned().collect(),
+            };
+            if held[b].as_ref() != Some(&next) {
+                held[b] = Some(next);
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    let mut dropped = false;
+    for l in links.iter_mut() {
+        let (from, to) = (part[l.from], part[l.to]);
+        let Some(words) = held[from].as_ref().filter(|_| from != to) else {
+            continue;
+        };
+        if l.needs.iter().any(|w| words.contains(w)) {
+            l.needs.retain(|w| !words.contains(w));
+            dropped = true;
+        }
+    }
+    dropped
 }
 
 /// The faces walked through at most, looking for a zone from a face
@@ -651,5 +731,61 @@ mod tests {
         // A way needing more than another adds nothing.
         assert_eq!(need(&ways(&[&["smash"], &["smash", "child"]])), "smash");
         assert_eq!(need(&ways(&[&["smash", "child"]])), "child and smash");
+    }
+
+    fn way(from: usize, to: usize, needs: &[&str]) -> ZoneLink {
+        ZoneLink {
+            from,
+            to,
+            via: Via::Walk,
+            leave: [0.0; 3],
+            land: [0.0; 3],
+            by: None,
+            needs: needs.iter().map(|s| (*s).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn a_jump_landing_through_a_gate_goes_past_it_and_one_wide_of_it_does_not() {
+        let wall = Gate {
+            at: [0.0, 0.0, 0.0],
+            needs: "smash".into(),
+        };
+        // Sets off 2.3 m out and lands 1.3 m past it, as by the trail's
+        // cracked wall.
+        assert!(past(&wall, [-2.2, 0.0, 0.5], [-0.6, 0.6, 1.1]));
+        assert!(!past(&wall, [-3.0, 0.0, 3.0], [3.0, 0.0, 3.0]));
+        assert!(
+            !past(&wall, [-1.0, 5.0, 0.0], [1.0, 5.0, 0.0]),
+            "far over it"
+        );
+    }
+
+    #[test]
+    fn a_way_out_drops_what_every_way_in_needs() {
+        // Zones 0 (the start), 1 behind a wall, 2 a pool off 1 stepped
+        // back out of for free.
+        let mut links = vec![
+            way(0, 1, &["smash"]),
+            way(1, 0, &["smash"]),
+            way(1, 2, &["swim"]),
+            way(2, 1, &[]),
+            way(2, 0, &["smash", "jump"]),
+        ];
+        let part = vec![0, 1, 2];
+        assert!(drop_held(&mut links, &part, &[0]));
+        let needs: Vec<Vec<&str>> = (links.iter())
+            .map(|l| l.needs.iter().map(String::as_str).collect())
+            .collect();
+        assert_eq!(
+            needs,
+            vec![vec!["smash"], vec![], vec!["swim"], vec![], vec!["jump"]]
+        );
+    }
+
+    #[test]
+    fn a_start_part_holds_nothing() {
+        let mut links = vec![way(0, 1, &["smash"]), way(1, 0, &["smash"])];
+        assert!(!drop_held(&mut links, &[0, 1], &[0, 1]));
     }
 }
