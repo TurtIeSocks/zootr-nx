@@ -6,7 +6,7 @@
 //! apart from the counts: a calculator bug can't ship a seed the worst
 //! player locks himself out of.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 
@@ -52,6 +52,27 @@ pub struct Sim {
     at: Vec<Option<(usize, usize)>>,
 }
 
+/// The places among `kept`, a dungeon's, past a boss door that another
+/// dungeon's door leads into.
+fn led_to(world: &World, kept: &[bool]) -> HashSet<usize> {
+    let doors: HashSet<usize> = world.vias.iter().map(|v| v.edge).collect();
+    let mut grew: Vec<usize> = (world.vias.iter())
+        .filter(|v| v.boss_room && v.target != v.door)
+        .map(|v| world.edges[v.edge].to)
+        .filter(|&p| kept[p])
+        .collect();
+    let mut out: HashSet<usize> = grew.iter().copied().collect();
+    while let Some(p) = grew.pop() {
+        for (i, e) in world.edges.iter().enumerate() {
+            let on = e.from == Some(p) && kept[e.to] && !doors.contains(&i);
+            if on && out.insert(e.to) {
+                grew.push(e.to);
+            }
+        }
+    }
+    out
+}
+
 impl Sim {
     /// The sim over `world`, built for `ctx`'s seed.
     pub fn new(world: &World, book: &Book, ctx: &Ctx) -> Result<Self> {
@@ -68,8 +89,11 @@ impl Sim {
             let counts = (1..=keys)
                 .map(|k| crate::keys::smalls(n, k, ctx).context("a count of keys"))
                 .collect::<Result<_>>()?;
+            // A boss's room another door leads into is past none of this
+            // dungeon's locks.
+            let free = led_to(world, &scope.kept);
             for (node, &p) in built.places.iter().enumerate() {
-                at[p] = Some((dungeons.len(), node));
+                at[p] = (!free.contains(&p)).then_some((dungeons.len(), node));
             }
             dungeons.push(Dungeon {
                 graph: built.graph,

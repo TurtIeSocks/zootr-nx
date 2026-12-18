@@ -1,0 +1,105 @@
+//! The boss quests' fight steps, once boss doors are shuffled (boss
+//! entrances spec). The game marks them as it marks a minigame: while the
+//! quest stands on one, the game doesn't save. Every load reads the step again.
+//!
+//! Vanilla never shows it, since Link can't leave a boss alive. A shuffled
+//! boss door lets him, or takes him to another boss with his own quest at
+//! the hall before its door: the game then stopped saving at the next load,
+//! wherever he stood, until that boss was beaten (live, 2026-12-17). So the
+//! steps lose the mark. What guards the fight itself is the boss door's
+//! shutter, which [`super::leave`] ends.
+
+use anyhow::{Context, Result, ensure};
+use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
+
+use crate::known::{Name, field, flow};
+use crate::rsdb;
+use crate::steps::{self, CHALLENGES};
+
+/// The eight dungeon bosses' quests.
+const QUESTS: [&Name; 8] = [
+    flow::GET_STONE_OF_FOREST,
+    flow::GET_STONE_OF_FIRE,
+    flow::GET_STONE_OF_WATER,
+    flow::SAGE_OF_FOREST,
+    flow::SAGE_OF_FIRE,
+    flow::SAGE_OF_WATER,
+    flow::SAGE_OF_SHADOW,
+    flow::SAGE_OF_SPIRIT,
+];
+
+/// The safety setting a step names in its quest's place, empty for none.
+const SETTING: &Name = field::REPLACE_GAME_SAFETY_SETTING;
+
+/// The settings a marked step names in its quest's place at a boss: the
+/// blue warp's, and the hall's before Bongo Bongo. The others are the
+/// minibosses' and the Shadow Temple's ship, which no boss door leads to.
+const AT_THE_BOSS: [&Name; 2] = [
+    field::COMMON_DISABLE_WARP,
+    field::SAGE_OF_SHADOW_BEFORE_BOSS_ROOM,
+];
+
+/// The quest table with no boss step marked.
+pub fn write(builder: &mut ModBuilder) -> Result<()> {
+    let rel = rsdb::path(CHALLENGES);
+    let mut doc = BymlDoc::parse(&builder.read(&rel)?)?;
+    unmark(&mut doc.root)?;
+    builder.write(&rel, &doc.to_binary())
+}
+
+fn unmark(table: &mut Byml) -> Result<()> {
+    for quest in QUESTS {
+        let mut found = false;
+        for step in steps::of(table, quest)? {
+            let step = step.as_mut_map()?;
+            if at_the_boss(step)? {
+                step.insert(field::IS_MINI_GAME.get().into(), Byml::Bool(false));
+                step.insert(SETTING.get().into(), Byml::String("".into()));
+                found = true;
+            }
+        }
+        ensure!(found, "{quest} marks no step at its boss");
+    }
+    Ok(())
+}
+
+/// Whether `step` is marked as a minigame for its quest's boss.
+fn at_the_boss(step: &BymlMap) -> Result<bool> {
+    let marked = step.get(field::IS_MINI_GAME.get());
+    let marked = marked.context("a step doesn't say if it's a minigame")?;
+    let setting = step.get(SETTING.get()).context("a step names no setting")?;
+    let setting = setting.as_string()?;
+    let named = |name: &&Name| setting.contains(&format!("/{name}."));
+    Ok(marked.as_bool()? && (setting.is_empty() || AT_THE_BOSS.iter().any(named)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each quest's marked steps, by name.
+    fn marked(table: &mut Byml) -> Vec<Vec<String>> {
+        let names = |quest| {
+            let steps = steps::of(table, quest).unwrap().iter();
+            let marked = steps.filter(|s| s[field::IS_MINI_GAME.get()].as_bool().unwrap());
+            marked
+                .map(|s| s["Name"].as_string().unwrap().to_string())
+                .collect()
+        };
+        QUESTS.map(names).into()
+    }
+
+    #[test]
+    fn no_boss_step_stops_the_saving_and_the_minibosses_keep_theirs() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let rel = rsdb::path(CHALLENGES);
+        let mut doc = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap();
+        let counts = |m: Vec<Vec<String>>| m.iter().map(Vec::len).collect::<Vec<_>>();
+        assert_eq!(counts(marked(&mut doc.root)), [3, 2, 3, 4, 2, 4, 4, 4]);
+        unmark(&mut doc.root).unwrap();
+        // Jabu's miniboss, the Poe sisters, Dark Link and the ship.
+        assert_eq!(counts(marked(&mut doc.root)), [0, 0, 1, 1, 0, 1, 1, 0]);
+    }
+}

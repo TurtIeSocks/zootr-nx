@@ -5,12 +5,12 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
 use crate::world::{self, Era};
-use crate::{checks, foliage, warp};
+use crate::{checks, foliage, start_pos, warp};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
 /// any of them come too, with everything those name: without the group the
@@ -107,12 +107,6 @@ const LANDING: ([f32; 3], f32) = (
 
 /// Link's arrival from the belly, among [`PIECES`].
 const ARRIVAL: u64 = PIECES[4];
-
-/// The arrival lists every map's spots, in the base game and the DLC.
-const START_POS: [&str; 2] = [
-    "Banc/BancBasedResource/StartPos.byml.zs",
-    "AoC1/Banc/BancBasedResource/StartPos.byml.zs",
-];
 
 /// Copies Jabu's pieces into `rel` when it's one of the adult fountain's
 /// files. After Morpha, each copy without a gate of its own stands only
@@ -340,28 +334,13 @@ fn gated(actor: &Byml) -> bool {
     actor.as_map().is_ok_and(|m| m.contains_key("Presence"))
 }
 
-/// Adds the arrival from Jabu's belly to the adult fountain, or walking out
-/// lands at the arrival from Zora's Domain.
-pub fn arrival(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -> Result<()> {
+/// Copies the child fountain's spot out of Jabu to the adult fountain's,
+/// at [`LANDING`], in `root`, the arrival points by map.
+pub fn arrival(root: &mut Byml, mode: AdultJabu) -> Result<()> {
     if mode == AdultJabu::Off {
         return Ok(());
     }
     let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
-    let mut written = 0;
-    for rel in START_POS {
-        let Ok(bytes) = romfs.read(rel) else { continue };
-        let mut doc = BymlDoc::parse(&bytes).with_context(|| format!("parsing {rel}"))?;
-        add_arrival(&mut doc.root, spot).with_context(|| rel.to_owned())?;
-        builder.write(rel, &doc.to_binary())?;
-        written += 1;
-    }
-    ensure!(written > 0, "no {} in the dump", START_POS[0]);
-    Ok(())
-}
-
-/// Copies the child fountain's `spot` to the adult fountain's, at
-/// [`LANDING`].
-fn add_arrival(root: &mut Byml, spot: &str) -> Result<()> {
     let maps = root.as_mut_map()?;
     let child = map::ZORA_FOUNTAIN_CHILD.get();
     let mut pos = (maps
@@ -369,7 +348,7 @@ fn add_arrival(root: &mut Byml, spot: &str) -> Result<()> {
         .and_then(|m| m.as_map().ok()?.get(spot))
         .cloned())
     .with_context(|| format!("no {spot} under {child}"))?;
-    land(&mut pos, "Trans", "Rot")?;
+    land(&mut pos, start_pos::TRANS, start_pos::ROT)?;
     let adult = map::ZORA_FOUNTAIN_ADULT.get();
     (maps.get_mut(adult).with_context(|| format!("no {adult}"))?)
         .as_mut_map()?
@@ -416,6 +395,8 @@ fn foliage_files(romfs: &Romfs) -> Result<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
+
+    use ounce_formats::BymlDoc;
 
     use super::*;
 
@@ -539,7 +520,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut doc = BymlDoc::parse(&romfs.read(START_POS[0]).unwrap()).unwrap();
+        let mut doc = BymlDoc::parse(&romfs.read(start_pos::FILES[0]).unwrap()).unwrap();
         let spot = field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get();
         let of = |root: &Byml, map: &crate::known::Name| {
             let maps = root.as_map().unwrap();
@@ -552,7 +533,7 @@ mod tests {
         };
         assert!(of(&doc.root, map::ZORA_FOUNTAIN_ADULT).is_none());
         let child = of(&doc.root, map::ZORA_FOUNTAIN_CHILD);
-        add_arrival(&mut doc.root, spot).unwrap();
+        arrival(&mut doc.root, AdultJabu::Always).unwrap();
         let adult = of(&doc.root, map::ZORA_FOUNTAIN_ADULT).unwrap();
         assert_eq!(checks::vec3(&adult, "Trans").unwrap(), LANDING.0);
         assert_eq!(checks::vec3(&adult, "Rot").unwrap(), [0.0, LANDING.1, 0.0]);

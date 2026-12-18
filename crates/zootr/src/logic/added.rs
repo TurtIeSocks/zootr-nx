@@ -187,7 +187,10 @@ pub(super) fn keys(
     at: Option<(&super::rooms::RoomPlaces, &super::Place)>,
 ) -> Result<Vec<Added>> {
     let derived = at.map(|(rooms, place)| super::worst::small_keys(book, rooms, place, ctx));
+    // Past a boss door, the door asked them.
+    let past = at.is_some_and(|(rooms, (place, _))| super::doorways::past(rooms, place));
     let small = match derived.transpose()?.flatten() {
+        _ if past => None,
         Some(_) if keys::keeps_own_key(check, ctx) => None,
         Some(rule) => rule.map(|n| added!("small keys", "logic::worst::small_keys", None, n)),
         None => keys::dungeon_need(check, ctx)

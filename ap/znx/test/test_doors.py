@@ -18,7 +18,7 @@ class TestLayout(unittest.TestCase):
     def test_on_leaves_ganons_castle_and_on_ganon_moves_it(self) -> None:
         on = Layout.of({doors.DUNGEONS: "on"}).moved
         every = Layout.of({doors.DUNGEONS: "on-ganon"}).moved
-        self.assertEqual(set(every), {d for d in DOORS if kind(d) != "overworld"})
+        self.assertEqual(set(every), {d for d in DOORS if kind(d) in ("into", "out")})
         self.assertEqual(set(every) - set(on), {d for d, row in DOORS.items() if row["ganon"]})
         self.assertEqual(Layout.of({}).moved, ())
 
@@ -26,8 +26,13 @@ class TestLayout(unittest.TestCase):
         moved = Layout.of({doors.OVERWORLD: True}).moved
         self.assertEqual(set(moved), {d for d in DOORS if kind(d) == "overworld"})
 
+    def test_bosses_move_the_boss_doors_alone(self) -> None:
+        moved = Layout.of({doors.BOSSES: "on"}).moved
+        self.assertEqual(set(moved), {d for d in DOORS if kind(d) in ("boss-into", "boss-out")})
+        self.assertEqual(len(moved), 16)
+
     def test_a_door_keeps_to_its_kind_unless_mixed(self) -> None:
-        every = {doors.DUNGEONS: "on-ganon", doors.OVERWORLD: True}
+        every = {doors.DUNGEONS: "on-ganon", doors.OVERWORLD: True, doors.BOSSES: "on"}
         split, mixed = Layout.of(every), Layout.of({**every, doors.MIXED: True})
         for door in split.moved:
             self.assertEqual({kind(t) for t in split.group(door)}, {kind(door)}, door)
@@ -97,9 +102,23 @@ class TestRolledOverworld(TestRolled):
     options = {"shuffle_overworld_entrances": True}
 
 
+class TestRolledBosses(TestRolled):
+    options = {"shuffle_boss_entrances": "on"}
+
+
 class TestRolledDecoupled(TestRolled):
-    options = {"shuffle_dungeon_entrances": "on", "shuffle_overworld_entrances": True, "decoupled_entrances": True}
+    options = {
+        "shuffle_dungeon_entrances": "on",
+        "shuffle_overworld_entrances": True,
+        "shuffle_boss_entrances": "on",
+        "decoupled_entrances": True,
+    }
 
 
 class TestRolledMixed(TestRolled):
-    options = {"shuffle_dungeon_entrances": "on_ganon", "shuffle_overworld_entrances": True, "mixed_entrance_pools": True}
+    options = {
+        "shuffle_dungeon_entrances": "on_ganon",
+        "shuffle_overworld_entrances": True,
+        "shuffle_boss_entrances": "on",
+        "mixed_entrance_pools": True,
+    }

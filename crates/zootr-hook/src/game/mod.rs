@@ -5,7 +5,7 @@ use core::{arch::asm, arch::global_asm, slice};
 
 use crate::{
     CAVE, Credit, Credited, DEV, Found, HEADER, Header, ICE_TRAPS, LIST, List, OFFSETS, Shared,
-    TABLE, Table, fnv, keys, nearest,
+    Spot, TABLE, Table, fnv, keys, nearest,
 };
 
 mod arrows;
@@ -851,6 +851,8 @@ const WINDOW_TOOK: u32 = 1 << 26;
 /// During an event (a get window) it waits for the event's end
 /// ([`mark_due`]): a step copy's gate reads the flag, and lazily, so it
 /// would take the pickup away under its own get, which then never ends.
+/// Its twin is held at once ([`hold_twin`]): a stand-in's own Bool, which
+/// the get sets, would stand the twin up before the event ends.
 ///
 /// # Safety
 /// `pouched` is a live pickup's pouch content.
@@ -873,9 +875,10 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         // were asked.
         let whole = |placed| key_entries(gd).and_then(|e| keys::value(e, placed)) == Some(0);
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
-        let Some((i, _)) = nearest(spots, name, lies, picked, whole) else {
+        let Some((i, spot)) = nearest(spots, name, lies, picked, whole) else {
             return;
         };
+        hold_twin(main, table, gd, &spot);
         let now = match dev::playing(main, table.offsets) {
             Some(true) => shared(main).with(|l| l.defer(i)),
             _ => Some(i),
@@ -900,26 +903,30 @@ unsafe fn mark_due(main: usize, table: &Table) {
     }
 }
 
-/// Set spot `i`'s flag, hold back its twin if it's keyless, and break its
-/// twin as it is.
+/// Set spot `i`'s flag.
 ///
 /// # Safety
 /// `gd` is the GameData manager and the table's offsets are this build's.
 unsafe fn mark(main: usize, table: &Table, gd: usize, i: u32) {
     unsafe {
-        let Some(spot) = dev::spot(main, table.offsets, gd, i) else {
-            return;
-        };
-        dev::set_bool(main, table.offsets, gd, spot.flag, true);
-        if spot.held != 0 {
-            // A keyless holder's twin waits for the next map load,
-            // which clears this.
-            dev::set_bool(main, table.offsets, gd, spot.held, true);
+        if let Some(spot) = dev::spot(main, table.offsets, gd, i) {
+            dev::set_bool(main, table.offsets, gd, spot.flag, true);
         }
-        if spot.twin != 0
-            && let Some(entries) = key_entries(gd)
-        {
-            // Breaks the twin as the holder is.
+    }
+}
+
+/// Hold back `spot`'s twin, if it has one, until the next map load, which
+/// clears this, and break it as its holder is, so it resets as that would.
+///
+/// # Safety
+/// `gd` is the GameData manager and the table's offsets are this build's.
+unsafe fn hold_twin(main: usize, table: &Table, gd: usize, spot: &Spot) {
+    if spot.held == 0 {
+        return;
+    }
+    unsafe {
+        dev::set_bool(main, table.offsets, gd, spot.held, true);
+        if let Some(entries) = key_entries(gd) {
             keys::follow(entries, spot.placed, spot.twin);
         }
     }

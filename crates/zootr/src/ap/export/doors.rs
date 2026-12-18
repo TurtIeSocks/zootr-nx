@@ -1,7 +1,7 @@
 //! The doors the world rolls itself: where each one is left from at each
 //! age, where Link lands when another door takes it as its target, and its
 //! own edges while nothing moves. Every shuffle's doors: each dungeon's,
-//! and the overworld's.
+//! the overworld's and each boss's.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,23 +10,24 @@ use serde_json::{Value, json};
 
 use super::Ctx;
 use super::rule::Rules;
-use crate::entrances::{DUNGEONS, Kind, Table, pool, public};
+use crate::entrances::{DUNGEONS, Kind, Role, Table, boss, pool, public};
 use crate::logic::World;
 use crate::settings::DungeonEntrances;
 
 /// The doors any entrance option moves: each dungeon's door and its way
-/// out, Ganon's Castle's last, then the overworld's.
+/// out, Ganon's Castle's last, then the overworld's, then each boss's.
 pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     let mut out = Vec::new();
     for d in pool(DungeonEntrances::OnGanon) {
         out.extend([table.front_of(d)?, table.out_of(d)?]);
     }
     out.extend(table.of_kind(Kind::Overworld));
+    out.extend(boss::ways().filter_map(|way| table.boss(way)));
     Ok(out)
 }
 
 /// Each moved door by id: its pair, its kind (`into` a dungeon, `out` of
-/// one, or `overworld`), whether it's Ganon's Castle's, and by age the places it's left from
+/// one, `overworld`, or `boss-into` and `boss-out` for a boss's room), whether it's Ganon's Castle's, and by age the places it's left from
 /// (`leaves`, with the door's own rule) and lands in as a target (`lands`,
 /// with what that target adds), from `shuffled`, whose doors lead to any
 /// target. `vanilla` is its edges in `base`, where nothing moves.
@@ -102,6 +103,8 @@ pub(super) fn doors(
                 "pair": public(&table.exit(pair).id),
                 "kind": match exit.kind {
                     Kind::Overworld => "overworld",
+                    Kind::Boss(Role::Into(_)) => "boss-into",
+                    Kind::Boss(Role::OutOf(_)) => "boss-out",
                     _ if fronts.contains(&door) => "into",
                     _ => "out",
                 },

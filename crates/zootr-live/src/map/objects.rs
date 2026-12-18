@@ -247,7 +247,7 @@ const SIGNS: &[&str] = &["SignBoard", "Signboard", "GuidePost", "GossipStone"];
 /// The zone under `at`: one whose outline holds it and whose floor lies
 /// within [`ON_ZONE`] of it, the nearest in height first, else the one
 /// whose outline passes nearest, within [`NEAR_ZONE`].
-fn zone_of(zones: &[Zone], at: [f32; 3]) -> Option<usize> {
+pub(super) fn zone_of(zones: &[Zone], at: [f32; 3]) -> Option<usize> {
     let [x, y, z] = at;
     let level = |zone: &Zone| y >= zone.heights[0] - ON_ZONE && y <= zone.heights[1] + ON_ZONE;
     let off = |zone: &Zone| {

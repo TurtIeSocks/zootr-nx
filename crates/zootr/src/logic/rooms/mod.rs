@@ -116,9 +116,14 @@ impl RoomPlaces {
                     (ins.into_iter()).find_map(|e| arrivals.get(&spot(node, &e.to_start)).copied())
                 })
                 .with_context(|| format!("no exit into {node} lands in one of its rooms"))?;
-            let every = (rooms.iter())
+            let every: BTreeSet<Part> = (rooms.iter())
                 .flat_map(|r| r.file.parts().into_iter().map(|p| (r.file.room, p)))
                 .collect();
+            arrivals.extend(
+                super::doorways::arrivals(node)
+                    .filter(|(_, part)| every.contains(part))
+                    .map(|(name, part)| (spot(node, name), part)),
+            );
             let dungeon = Rooms {
                 entrance,
                 area: DUNGEONS.iter().all(|d| d.node.get() != node),

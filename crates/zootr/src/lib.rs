@@ -155,6 +155,7 @@ pub mod sprites;
 pub mod standing;
 pub mod standins;
 mod start_card;
+mod start_pos;
 pub mod starter_bags;
 pub mod starting;
 pub mod steps;

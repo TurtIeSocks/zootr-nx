@@ -3,8 +3,6 @@
 //! each way, and a target one age's maps lack lends that age a
 //! counterpart's landing.
 
-use std::collections::BTreeMap;
-
 use anyhow::{Result, bail};
 
 use super::{Exit, Table};
@@ -104,10 +102,7 @@ impl Table {
                 (None, _) => bail!("no exit lands at {start}"),
             }
         };
-        // Pairs by id, so they survive the merge.
-        let mut pairs: BTreeMap<String, String> = (self.exits.iter())
-            .filter_map(|e| Some((e.id.clone(), self.exits[e.pair?].id.clone())))
-            .collect();
+        let mut pairs = self.pairs();
         for &(child, adult, id) in merged {
             let (c, a) = (one(&self.exits, child)?, one(&self.exits, adult)?);
             let adult = self.exits[a].clone();
@@ -127,11 +122,7 @@ impl Table {
                 }
             }
         }
-        self.exits.sort_by(|a, b| a.id.cmp(&b.id));
-        for i in 0..self.exits.len() {
-            let pair = pairs.get(&self.exits[i].id);
-            self.exits[i].pair = pair.and_then(|p| self.index(p));
-        }
+        self.resort(&pairs);
         for &(target, era, by) in borrowed {
             let (t, by) = (one(&self.exits, target)?, one(&self.exits, by)?);
             let (lands, lent) = (self.exits[by].block(era).clone(), self.exits[by].id.clone());

@@ -70,8 +70,7 @@ impl<'a> Parts<'a> {
         gd: &GameData,
     ) -> Result<Self> {
         let pieces = &reads.pieces;
-        let mut picked = picked::holders(pieces, drops);
-        picked::hold(&mut picked, gd);
+        let picked = picked::holders(pieces, drops);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps =
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
@@ -254,6 +253,9 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
+        if entrances::Shuffle::of(new_game).bosses {
+            entrances::leave::event(&mut events)?;
+        }
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows));
@@ -297,6 +299,11 @@ impl<'a> Parts<'a> {
             woods_tunnel::write(romfs, builder)?;
         }
         jabu_mouth::write(romfs, builder, new_game)?;
+        if entrances::Shuffle::of(new_game).bosses {
+            entrances::blows::write(romfs, builder)?;
+            entrances::bridge::write(romfs, builder)?;
+            entrances::quests::write(builder)?;
+        }
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }

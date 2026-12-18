@@ -132,11 +132,14 @@ pub(crate) const ICE_TRAP_NAMES: &str = "ice-trap-names";
 pub(super) const ICE_TRAPS_OFF_PICK: &str = "off";
 pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
+pub const BOSS_ENTRANCES: &str = "shuffle-boss-entrances";
 pub const SPAWNS: &str = "shuffle-spawns";
 pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
 pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 /// Dungeon Entrances' pick that shuffles nothing.
 pub(super) const DUNGEON_ENTRANCES_OFF_PICK: &str = "off";
+/// Boss Entrances' pick that shuffles nothing.
+pub(super) const BOSS_ENTRANCES_OFF_PICK: &str = "off";
 pub(crate) const ADULT_JABU: &str = "adult-jabu-jabu";
 pub const MERCHANTS: &str = "merchants";
 pub(crate) const EARLY_GRANNY: &str = "early-granny";

@@ -278,8 +278,10 @@ fn link_edges(bare: &Bare, book: &Book) -> HashMap<(usize, usize), Vec<usize>> {
         .map(|(i, (n, era))| ((n.as_str(), *era), i))
         .collect();
     let mut by_ends: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+    let links = world.boss_links();
+    let words = |i: usize| world.edges[i].words.as_ref().or(links.get(&i).copied());
     for (i, e) in world.edges.iter().enumerate() {
-        if let (Some(from), Some(_)) = (e.from, &e.words) {
+        if let (Some(from), Some(_)) = (e.from, words(i)) {
             by_ends.entry((from, e.to)).or_default().push(i);
         }
     }
@@ -300,11 +302,7 @@ fn link_edges(bare: &Bare, book: &Book) -> HashMap<(usize, usize), Vec<usize>> {
                     let Some(edges) = by_ends.get_mut(&(f, t)) else {
                         continue;
                     };
-                    let words = Some(&link.expr);
-                    if let Some(at) = edges
-                        .iter()
-                        .position(|&i| world.edges[i].words.as_ref() == words)
-                    {
+                    if let Some(at) = (edges.iter()).position(|&i| words(i) == Some(&link.expr)) {
                         out.entry((r, l)).or_default().push(edges.remove(at));
                     }
                 }

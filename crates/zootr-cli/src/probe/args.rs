@@ -555,8 +555,9 @@ pub enum Probe {
         map: String,
     },
     /// A map's floor zones (derive from rooms, step 3): each stretch of
-    /// floor of one surface in one room the navmesh joins, counted by room
-    /// and surface, then each one under 1 m2.
+    /// floor of one surface in one room, on the navmesh, the collision
+    /// floors derive adds and the water Link swims, counted by room and
+    /// surface, then each one under 1 m2.
     Zones {
         /// A map, by its Banc param name.
         map: String,
@@ -656,6 +657,10 @@ pub enum Probe {
         #[arg(required = true)]
         addrs: Vec<String>,
     },
+    /// The version of the game the dump holds, as its romfs's size table
+    /// names it (`Product.111` is 1.1.1), then the dump's cache key and
+    /// each of its packages of the game with its NCM version.
+    Version,
     /// One build's code, `main`, decoded from the dump and written flat to
     /// `--out` as it lies in memory (text, rodata and data at their
     /// offsets, bss zeroed), with its build ID, segments and MOD0.
