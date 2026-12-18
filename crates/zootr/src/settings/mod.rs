@@ -18,6 +18,7 @@ use crate::starting;
 mod archipelago;
 mod asked;
 mod choices;
+mod difficulty;
 pub mod favorites;
 mod fit;
 mod ids;
@@ -34,6 +35,7 @@ pub use choices::{
     IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
     StartingAge, StoneHints, Trials, part,
 };
+pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};

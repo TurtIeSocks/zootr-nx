@@ -446,6 +446,7 @@ pub fn write_mod(
         crate::znx_menu::write(&mut builder)?;
     }
     dig::write(romfs, &mut builder, drops, new_game)?;
+    crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;

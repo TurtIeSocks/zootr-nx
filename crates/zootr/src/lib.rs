@@ -47,6 +47,7 @@ pub mod cutscenes;
 pub mod damage;
 mod dampe;
 mod day_skulltulas;
+mod difficulty;
 mod dig;
 mod door;
 mod dream;

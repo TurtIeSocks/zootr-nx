@@ -305,6 +305,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
+    (crate::settings::DAMAGE_MULTIPLIER, Later(DIFFICULTY)),
+    (crate::settings::ENEMY_HEALTH, Later(DIFFICULTY)),
+    (crate::settings::ENEMY_SPEED, Later(DIFFICULTY)),
     (
         crate::settings::RETURN_TO_START,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
@@ -322,6 +326,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
+/// Difficulty: no rule reads it, so it waits only to be played.
+const DIFFICULTY: &str = "difficulty";
 /// Barren hints: the Python world would add the areas to `seed["hints"]`.
 const BARREN_HINTS: &str = "barren hints";
 

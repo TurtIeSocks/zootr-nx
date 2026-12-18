@@ -3,7 +3,7 @@
 //! store under a lock of its own.
 
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 
 use crate::Mailbox;
 use crate::ground::Ground;
@@ -278,7 +278,10 @@ pub struct Shared {
     pub sensing: AtomicU32,
     /// 1 while the ice's shells hold child Link's size, see
     /// [`crate::look`].
-    pub child_ice: AtomicU32,
+    pub child_ice: AtomicU16,
+    /// Link's life on his last update, in quarter hearts, with One-Hit KO
+    /// on: 0 before his first on a map. See [`crate::switches::hurt`].
+    pub life: AtomicU16,
     /// The resident actor manager, as the game last made residents with it
     /// (every area load), 0 before.
     pub resident: AtomicUsize,

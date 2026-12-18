@@ -57,6 +57,9 @@ pub const RANDOMIZER_TAB: u32 = 16384;
 /// The header's flag for a seed with Return to Start: the System page's
 /// Warp (N64), and the card that tells a new file about it.
 pub const WARP: u32 = 32768;
+/// The header's flag for a seed with One-Hit KO: any life Link loses is
+/// all of it.
+pub const ONE_HIT_KO: u32 = 65536;
 pub const HEADER: usize = size_of::<Header>();
 
 /// The table's start, little endian like the game.

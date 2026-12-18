@@ -1,6 +1,6 @@
 //! ASB animation graphs, version 0x41b: the node tree an actor's animation
 //! state walks to pick each clip, choosing at each selector by a blackboard
-//! value. Only what an edit of the selectors needs is read.
+//! value. Only what an edit of the selectors or a clip's pace needs is read.
 
 use std::collections::HashSet;
 
@@ -21,6 +21,18 @@ const INT_SELECTOR_FLAGS: u32 = 0xa000_0000;
 const CLIP: u16 = 3;
 const INT_SELECTOR: u16 = 8;
 const BOOL_SELECTOR: u16 = 21;
+/// A clip's helper that says how it plays: its rate, where it starts and
+/// ends, whether it loops.
+const PACE: u16 = 12;
+/// Which of a clip's four plug lists holds its helpers, the last.
+const HELPERS: usize = 3;
+/// A pace's params, the same size in every graph.
+const PACE_SIZE: usize = 132;
+/// Where its rate sits in them.
+const PACE_RATE: usize = 4;
+/// What each node costs the game besides its bytes in the file: over every
+/// graph, the RESTBL entry less the file's size grows by this much a node.
+pub const NODE_COST: u32 = 40;
 /// An int selector's plug size, and where it keeps the value its case
 /// matches.
 const INT_PLUG: usize = 12;
@@ -179,6 +191,56 @@ impl<'a> Asb<'a> {
         })
     }
 
+    /// Every plug of the plug table at `table`, over its four lists.
+    fn plug_pointers(&self, table: usize) -> Result<Vec<u32>> {
+        let mut total = 0;
+        for list in 0..4 {
+            let (count, base) = (
+                self.r.u8(table + 4 + list * 2)?,
+                self.r.u8(table + 5 + list * 2)?,
+            );
+            ensure!(count == 0 || base == total, "plug list {list} at {base}");
+            total += count;
+        }
+        (0..total as usize)
+            .map(|k| self.r.u32(table + 0xc + 4 * k))
+            .collect()
+    }
+
+    /// The pace clip `i` plays at: its plug's index over every list, and
+    /// where its params sit. `None` for a clip without one.
+    fn pace(&self, i: usize) -> Result<Option<(usize, usize)>> {
+        let Plugs { table, .. } = Self::plugs(CLIP).expect("a clip has plugs");
+        let table = self.header(i)?.1 + table;
+        let plugs = self.plug_pointers(table)?;
+        let helpers = self.r.u8(table + 4 + HELPERS * 2)? as usize;
+        for (k, plug) in (plugs.iter().enumerate()).skip(plugs.len() - helpers) {
+            let (kind, params) = self.header(self.r.u32(*plug as usize)? as usize)?;
+            if kind == PACE {
+                return Ok(Some((k, params)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Each clip node's name, and the rate it plays at: 1 without a pace,
+    /// `None` when a blackboard value feeds it.
+    pub fn rates(&self) -> Result<Vec<(String, Option<f32>)>> {
+        let mut out = vec![];
+        for i in 0..self.count {
+            let Node::Clip(name) = self.node(i)? else {
+                continue;
+            };
+            let rate = match self.pace(i)? {
+                None => Some(1.0),
+                Some((_, at)) if self.r.u32(at)? & FROM_BLACKBOARD != 0 => None,
+                Some((_, at)) => Some(self.r.f32(at + PACE_RATE)?),
+            };
+            out.push((name, rate));
+        }
+        Ok(out)
+    }
+
     /// Every clip node `i` can reach.
     pub fn clips(&self, i: u32) -> Result<Vec<String>> {
         let (mut found, mut seen, mut todo) = (vec![], HashSet::new(), vec![i]);
@@ -194,6 +256,96 @@ impl<'a> Asb<'a> {
         }
         Ok(found)
     }
+}
+
+/// A pace that leaves its clip as it plays without one: the params of the
+/// game's own slowed walks, at rate 1.
+fn own_pace() -> [u8; PACE_SIZE] {
+    let mut words = [0u32; PACE_SIZE / 4];
+    words[PACE_RATE / 4] = 1f32.to_bits();
+    for unset in [5, 18, 20, 22, 25] {
+        words[unset] = (-1f32).to_bits();
+    }
+    for none in [12, 14] {
+        words[none] = u32::MAX;
+    }
+    let mut out = [0; PACE_SIZE];
+    for (at, w) in out.as_chunks_mut::<4>().0.iter_mut().zip(words) {
+        *at = w.to_le_bytes();
+    }
+    out
+}
+
+/// Play each clip of the graph in `bytes` whose name `moves` picks `n`
+/// times as fast, and say how many nodes that added ([`NODE_COST`]). Each
+/// gets a pace of its own, so a pace it shared with another clip stays. A
+/// clip whose rate a blackboard value feeds is left to it.
+///
+/// The node table grows, so it moves to the end, with the new params after
+/// it. The old ones stay, unread.
+pub fn retime(bytes: &mut Vec<u8>, n: f32, moves: impl Fn(&str) -> bool) -> Result<u32> {
+    let asb = Asb::parse(bytes)?;
+    let mut paces = vec![];
+    for i in 0..asb.count {
+        if !matches!(asb.node(i)?, Node::Clip(name) if moves(&name)) {
+            continue;
+        }
+        let mut params = own_pace();
+        let held = asb.pace(i)?;
+        if let Some((_, at)) = held {
+            if asb.r.u32(at)? & FROM_BLACKBOARD != 0 {
+                continue;
+            }
+            params = asb.r.bytes(at, PACE_SIZE)?.try_into()?;
+        }
+        let rate = f32::from_le_bytes(params[PACE_RATE..][..4].try_into()?) * n;
+        params[PACE_RATE..][..4].copy_from_slice(&rate.to_le_bytes());
+        paces.push((i, held.map(|(k, _)| k), params));
+    }
+    if paces.is_empty() {
+        return Ok(0);
+    }
+    let Plugs { table, .. } = Asb::plugs(CLIP).expect("a clip has plugs");
+    let mut nodes = asb.r.bytes(asb.nodes, asb.count * NODE_SIZE)?.to_vec();
+    let start = bytes.len().next_multiple_of(8);
+    let mut tail = vec![];
+    let params_at = start + nodes.len() + paces.len() * NODE_SIZE;
+    for (k, (i, held, pace)) in paces.iter().enumerate() {
+        let (_, clip) = asb.header(*i)?;
+        let id = (asb.count + k) as u32;
+        // The new node: the clip's entry with no tags, its id's bits
+        // flipped so it's nobody else's.
+        let mut node: [u8; NODE_SIZE] = nodes[i * NODE_SIZE..][..NODE_SIZE].try_into()?;
+        node[..8].copy_from_slice(&[PACE as u8, 0, 0, 1, 0, 0, 0, 0]);
+        let at = (params_at + tail.len()) as u32;
+        node[8..12].copy_from_slice(&at.to_le_bytes());
+        node[0x14..].iter_mut().for_each(|b| *b = !*b);
+        nodes.extend(node);
+        tail.extend(pace);
+        // The clip's params again, with a plug to the new node.
+        let mut plugs = asb.plug_pointers(clip + table)?;
+        let mut lists: [u8; 8] = asb.r.bytes(clip + table + 4, 8)?.try_into()?;
+        let at = params_at + tail.len();
+        let slot = held.unwrap_or(plugs.len());
+        if held.is_none() {
+            plugs.push(0);
+            lists[HELPERS * 2] += 1;
+            lists[HELPERS * 2 + 1] = plugs.len() as u8 - lists[HELPERS * 2];
+        }
+        plugs[slot] = (at + table + 0xc + plugs.len() * 4) as u32;
+        tail.extend(asb.r.bytes(clip, table + 4)?);
+        tail.extend(lists);
+        tail.extend(plugs.iter().flat_map(|p| p.to_le_bytes()));
+        tail.extend(id.to_le_bytes());
+        nodes[i * NODE_SIZE + 8..][..4].copy_from_slice(&(at as u32).to_le_bytes());
+    }
+    let count = (asb.count + paces.len()) as u32;
+    bytes.resize(start, 0);
+    bytes.extend(nodes);
+    bytes.extend(tail);
+    bytes[0x14..0x18].copy_from_slice(&count.to_le_bytes());
+    bytes[0x18..0x1c].copy_from_slice(&(start as u32).to_le_bytes());
+    Ok(paces.len() as u32)
 }
 
 /// Make node `i` of the graph in `bytes` an int selector on blackboard
@@ -272,5 +424,57 @@ mod tests {
         );
         assert_eq!(asb.node(0).unwrap(), Node::Other(vec![]));
         assert!(select_int(&mut bytes, 2, 2, &[], 3).is_err());
+    }
+
+    #[test]
+    fn a_clip_s_pace_is_its_own_and_a_fed_one_stays() {
+        // Nodes: a walk with no pace, a walk and an attack sharing one at
+        // 0.5, a walk whose rate is fed, and the two paces.
+        let mut bytes = graph(6);
+        let pool = bytes.len();
+        bytes[0x3c..0x40].copy_from_slice(&(pool as u32).to_le_bytes());
+        bytes.extend(b"Walk\0Attack\0\0\0\0\0");
+        let node = |bytes: &mut Vec<u8>, i: usize, kind: u16, params: &[u8]| {
+            let at = bytes.len() as u32;
+            let node = 0x40 + i * NODE_SIZE;
+            bytes[node..node + 2].copy_from_slice(&kind.to_le_bytes());
+            bytes[node + 8..node + 12].copy_from_slice(&at.to_le_bytes());
+            bytes.extend(params);
+        };
+        for (i, name, helper) in [
+            (0, 0, None),
+            (1, 0, Some(4)),
+            (2, 5, Some(4)),
+            (3, 0, Some(5)),
+        ] {
+            let mut params = vec![0; 0x2c];
+            params[4] = name;
+            if let Some(helper) = helper {
+                params[0x2a] = 1;
+                let plug = bytes.len() as u32 + 0x30;
+                params.extend(plug.to_le_bytes());
+                params.extend(u32::to_le_bytes(helper));
+            }
+            node(&mut bytes, i, CLIP, &params);
+        }
+        let mut pace = own_pace();
+        pace[PACE_RATE..][..4].copy_from_slice(&0.5f32.to_le_bytes());
+        node(&mut bytes, 4, PACE, &pace);
+        pace[3] = 0x80;
+        node(&mut bytes, 5, PACE, &pace);
+
+        let rates = |bytes: &[u8]| {
+            let rates = Asb::parse(bytes).unwrap().rates().unwrap();
+            rates.into_iter().map(|(_, r)| r).collect::<Vec<_>>()
+        };
+        assert_eq!(rates(&bytes), [Some(1.0), Some(0.5), Some(0.5), None]);
+        let walks = |name: &str| name == "Walk";
+        assert_eq!(retime(&mut bytes, 3.0, walks).unwrap(), 2);
+        assert_eq!(rates(&bytes), [Some(3.0), Some(1.5), Some(0.5), None]);
+        assert_eq!(Asb::parse(&bytes).unwrap().len(), 8);
+
+        let before = bytes.clone();
+        assert_eq!(retime(&mut bytes, 3.0, |_| false).unwrap(), 0);
+        assert_eq!(bytes, before);
     }
 }

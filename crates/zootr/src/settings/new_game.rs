@@ -144,6 +144,8 @@ pub struct NewGame {
     pub enemies: Enemies,
     /// How Shuffled enemies weigh the kinds they draw.
     pub enemy_odds: EnemyOdds,
+    /// How hard Link is hit, and how tough and fast enemies are.
+    pub difficulty: Difficulty,
     /// The enemy families Shuffled draws, by id
     /// ([`crate::enemies::shuffle::FAMILIES`]).
     pub enemy_kinds: Vec<&'static str>,
@@ -399,6 +401,7 @@ impl NewGame {
             quiet_navi: on(QUIET_NAVI),
             enemies: chosen(settings, ENEMIES),
             enemy_odds: chosen(settings, ENEMY_ODDS),
+            difficulty: Difficulty::of(&schema, settings),
             enemy_kinds: (crate::enemies::shuffle::FAMILIES.iter())
                 .filter(|f| on(&f.toggle()))
                 .map(|f| f.id)
@@ -641,6 +644,7 @@ mod tests {
                 quiet_navi: false,
                 enemies: Enemies::Vanilla,
                 enemy_odds: EnemyOdds::Weighted,
+                difficulty: Difficulty::default(),
                 enemy_kinds: crate::enemies::shuffle::FAMILIES
                     .iter()
                     .map(|f| f.id)
