@@ -30,6 +30,24 @@ pub(super) fn materials(romfs: &Romfs, game: &Path, model: &str) -> Result<()> {
     Ok(())
 }
 
+/// `probe textures`.
+pub(super) fn textures(romfs: &Romfs, game: &Path, file: &str, out: Option<&Path>) -> Result<()> {
+    let data = load(romfs, game, file, file, "texture file")?;
+    let format = ounce_formats::format(&data)?;
+    let redraws = ounce_formats::redraws(format);
+    for t in ounce_formats::textures(&data)? {
+        println!(
+            "{}  {}x{}  format {format:#06x}  redraws {redraws}",
+            t.name, t.width, t.height
+        );
+        if let Some(out) = out {
+            std::fs::create_dir_all(out)?;
+            std::fs::write(out.join(format!("{}.png", t.name)), zootr::sprites::png(&t)?)?;
+        }
+    }
+    Ok(())
+}
+
 /// `probe model`.
 pub(super) fn model(romfs: &Romfs, game: &Path, model: &str, raw: Option<&Path>) -> Result<()> {
     let data = load(romfs, game, model, model, "model")?;

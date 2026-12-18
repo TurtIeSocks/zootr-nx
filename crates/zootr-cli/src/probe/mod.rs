@@ -226,6 +226,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::ChuBagIcons { out } => crate::bombchu_bags::preview(romfs, &out),
         Probe::Chests { out } => crate::chest_looks::preview(romfs, &out),
         Probe::Materials { model } => colors::materials(romfs, game, &model),
+        Probe::Textures { file, out } => colors::textures(romfs, game, &file, out.as_deref()),
         Probe::Model { model, raw } => colors::model(romfs, game, &model, raw.as_deref()),
         Probe::Band {
             texture,
