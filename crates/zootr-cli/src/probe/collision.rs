@@ -117,23 +117,7 @@ pub fn collision(
                 (true, _, true) => "foot",
             };
             let kind = if u.air { "air" } else { "solid" };
-            let materials: Vec<String> = (m.materials.iter())
-                .map(|m| {
-                    let name = |list: &[String], i: u32| {
-                        list.get(i as usize)
-                            .cloned()
-                            .unwrap_or_else(|| i.to_string())
-                    };
-                    let tags = filter.tag_names(m.tags).join("+");
-                    format!(
-                        "{}/{}{}{}",
-                        name(&filter.materials, m.material),
-                        name(&filter.sub_materials, m.sub),
-                        if tags.is_empty() { "" } else { " " },
-                        tags,
-                    )
-                })
-                .collect();
+            let materials: Vec<String> = m.materials.iter().map(|m| material(filter, m)).collect();
             println!(
                 "{count:>4} {actor} {} {kind} {does} {} tris [{}]",
                 u.name,
@@ -143,6 +127,24 @@ pub fn collision(
         }
     }
     Ok(())
+}
+
+/// A mesh material as `Material/Sub` and its shape tags, as `Stone/Hot`
+/// or `Stone/Undefined Slip+NoStick`.
+pub(super) fn material(filter: &Filter, m: &ounce_formats::Material) -> String {
+    let name = |list: &[String], i: u32| {
+        list.get(i as usize)
+            .cloned()
+            .unwrap_or_else(|| i.to_string())
+    };
+    let tags = filter.tag_names(m.tags).join("+");
+    format!(
+        "{}/{}{}{}",
+        name(&filter.materials, m.material),
+        name(&filter.sub_materials, m.sub),
+        if tags.is_empty() { "" } else { " " },
+        tags,
+    )
 }
 
 /// Prints the floor under each chest, pot and start spot: the highest
@@ -210,14 +212,10 @@ fn triangles_at(
                 };
                 let k = usize::from(m.triangle_materials.get(i).copied().unwrap_or(0));
                 let touch = touches.get(k).copied().unwrap_or_default();
-                let material = m.materials.get(k).map_or(String::new(), |mat| {
-                    let name = filter
-                        .materials
-                        .get(mat.material as usize)
-                        .cloned()
-                        .unwrap_or_default();
-                    format!("{name} {}", filter.tag_names(mat.tags).join("+"))
-                });
+                let material = m
+                    .materials
+                    .get(k)
+                    .map_or(String::new(), |m| material(filter, m));
                 let up = match (mesh::floor_normal(t), mesh::facing_up(t)) {
                     (true, true) => "floor",
                     (true, false) => "ceiling",
