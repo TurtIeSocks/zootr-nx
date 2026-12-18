@@ -1,12 +1,14 @@
 //! Goals: what Link has done, written once in the rule language and read
 //! three ways. The game reads a goal as a BoolExp program, logic as a
-//! [`Need`], and the app and the test setups as [`Progress`]. See
+//! [`Need`], and the app and the test setups as [`GoalProgress`]. See
 //! `docs/superpowers/specs/2026-11-24-goals-engine-design.md`.
 //!
 //! A goal takes `item:` words (`item:gold-skulltula-token*50`), `beat:`
 //! words, `and`, `or`, brackets and `N of` a group or a bracketed list
 //! (`4 of medallions`, `2 of (beat:gohma, item:lens-of-truth)`). Any other
 //! word is refused: each needs a reading in all three.
+
+mod strip;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -19,6 +21,10 @@ use zootr_logic::lang::{self, Tree};
 use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need, vocab};
+
+pub use strip::{Gate, GoalLine, SeedGoal, Strip};
+/// The most words a goal may make ([`Goal::size`]).
+pub use zootr_logic::lang::MOST_WORDS;
 
 /// A goal, parsed.
 #[derive(Clone, Debug, PartialEq)]
@@ -96,6 +102,36 @@ impl fmt::Display for Part {
 }
 
 impl Part {
+    /// The part in plain words, as the app shows it: `4 of the 6
+    /// medallions, and Bongo Bongo beaten`.
+    fn reads(&self) -> String {
+        let list = |parts: &[Part], last: &str| {
+            let each: Vec<String> = (parts.iter())
+                .map(|p| match p {
+                    Part::All(_) | Part::Any(_) => format!("({})", p.reads()),
+                    _ => p.reads(),
+                })
+                .collect();
+            match each.split_last() {
+                Some((end, rest)) if !rest.is_empty() => {
+                    format!("{}, {last} {end}", rest.join(", "))
+                }
+                _ => each.concat(),
+            }
+        };
+        match self {
+            Part::Word(w) => reads(w),
+            Part::All(parts) => list(parts, "and"),
+            Part::Any(parts) => list(parts, "or"),
+            Part::AtLeast {
+                n,
+                parts,
+                group: Some(g),
+            } => format!("{n} of the {} {g}", parts.len()),
+            Part::AtLeast { n, parts, .. } => format!("{n} of: {}", list(parts, "and")),
+        }
+    }
+
     fn words<'a>(&'a self, out: &mut Vec<&'a str>) {
         match self {
             Part::Word(w) => out.push(w),
@@ -180,17 +216,19 @@ const DEFEATS: [(&str, &Name); 8] = [
 /// The goal's progress, read from the game or a save.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Progress {
+pub struct GoalProgress {
     pub met: bool,
     /// Each part the goal's top `and` joins, or the goal as one part.
-    pub parts: Vec<Mark>,
+    pub parts: Vec<GoalMark>,
 }
 
-/// One part of a goal's [`Progress`].
+/// One part of a goal's [`GoalProgress`].
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct Mark {
+pub struct GoalMark {
     pub label: String,
+    /// The label in plain words ([`Goal::reads`]).
+    pub reads: String,
     /// The value it holds: an item's count, `true`, or how many of an `N
     /// of` hold. None for an `or` or an `and` inside a part.
     pub now: Option<String>,
@@ -221,6 +259,18 @@ impl Goal {
         &self.text
     }
 
+    /// The goal in plain words: `4 of the 6 medallions, and Bongo Bongo
+    /// beaten`.
+    pub fn reads(&self) -> String {
+        self.part.reads()
+    }
+
+    /// The words the goal makes with each `N of` made into its ways, which
+    /// may be at most [`lang::MOST_WORDS`].
+    pub fn size(&self) -> u64 {
+        Tree::words(&self.part)
+    }
+
     /// The goal as a BoolExp program over what the game stores.
     pub fn program(&self, gd: &GameData) -> Result<Vec<Op>> {
         let mut out = Vec::new();
@@ -236,7 +286,7 @@ impl Goal {
     }
 
     /// The goal's progress, each value read with `read(hash)`.
-    pub fn eval(&self, gd: &GameData, read: impl FnMut(u32) -> Result<String>) -> Progress {
+    pub fn eval(&self, gd: &GameData, read: impl FnMut(u32) -> Result<String>) -> GoalProgress {
         self.progress(|w| term(gd, w), read)
     }
 
@@ -245,7 +295,7 @@ impl Goal {
         &self,
         term: impl Fn(&str) -> Result<Term>,
         mut read: impl FnMut(u32) -> Result<String>,
-    ) -> Progress {
+    ) -> GoalProgress {
         let mut seen: HashMap<String, Result<(Term, String)>> = HashMap::new();
         let mut look = |word: &str| -> Result<(Term, String)> {
             let found = seen.entry(word.into()).or_insert_with(|| {
@@ -259,11 +309,46 @@ impl Goal {
             Part::All(parts) => parts.iter().collect(),
             part => vec![part],
         };
-        let parts: Vec<Mark> = (tops.into_iter()).map(|p| mark(p, &mut look)).collect();
-        Progress {
+        let parts: Vec<GoalMark> = (tops.into_iter()).map(|p| mark(p, &mut look)).collect();
+        GoalProgress {
             met: parts.iter().all(|m| m.met),
             parts,
         }
+    }
+}
+
+/// The words an item's id spells without their apostrophe.
+const POSSESSIVE: [&str; 8] = [
+    "zeldas", "eponas", "sarias", "suns", "ganons", "dins", "farores", "nayrus",
+];
+
+/// Goal word `word` in plain words: `item:gold-skulltula-token*50` is
+/// `50 Gold Skulltula Tokens`, `beat:gohma` is `Gohma beaten`.
+fn reads(word: &str) -> String {
+    let title = |id: &str| {
+        let each = id.split('-').enumerate().map(|(i, w)| match w {
+            "of" | "the" | "and" if i > 0 => w.to_string(),
+            _ if POSSESSIVE.contains(&w) => {
+                format!("{}{}'s", w[..1].to_uppercase(), &w[1..w.len() - 1])
+            }
+            _ => w[..1].to_uppercase() + &w[1..],
+        });
+        each.collect::<Vec<_>>().join(" ")
+    };
+    match word.split_once(':') {
+        Some(("beat", boss)) => format!("{} beaten", title(boss)),
+        Some((_, id)) => match id.split_once('*') {
+            Some((id, n)) if n != "1" => {
+                let many = title(id);
+                match many.ends_with('s') {
+                    true => format!("{n} {many}"),
+                    false => format!("{n} {many}s"),
+                }
+            }
+            Some((id, _)) => title(id),
+            None => title(id),
+        },
+        None => word.into(),
     }
 }
 
@@ -358,7 +443,7 @@ fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<O
 type Look<'a> = dyn FnMut(&str) -> Result<(Term, String)> + 'a;
 
 /// `part`'s mark: a word shows its value, an `N of` how many hold.
-fn mark(part: &Part, look: &mut Look) -> Mark {
+fn mark(part: &Part, look: &mut Look) -> GoalMark {
     let read = match part {
         Part::Word(w) => look(w).and_then(|(t, now)| Ok((t.met(&now)?, Some(now), Some(t.want())))),
         Part::AtLeast { n, parts, .. } => each(parts, look).map(|each| {
@@ -367,17 +452,19 @@ fn mark(part: &Part, look: &mut Look) -> Mark {
         }),
         _ => held(part, look).map(|met| (met, None, None)),
     };
-    let label = part.to_string();
+    let (label, reads) = (part.to_string(), part.reads());
     match read {
-        Ok((met, now, want)) => Mark {
+        Ok((met, now, want)) => GoalMark {
             label,
+            reads,
             now,
             want,
             met,
             error: None,
         },
-        Err(e) => Mark {
+        Err(e) => GoalMark {
             label,
+            reads,
             now: None,
             want: None,
             met: false,
@@ -421,7 +508,7 @@ mod tests {
         "beat:gohma and 2 of (beat:morpha, beat:twinrova or beat:volvagia, beat:barinade)";
 
     /// Each word an Int at its own hash, held at `beaten`'s words.
-    fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> Progress {
+    fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> GoalProgress {
         let hash = |w: &str| murmur3(w.as_bytes());
         let term = |w: &str| {
             Ok(Term {
@@ -479,6 +566,27 @@ mod tests {
         let err = format!("{:#}", Goal::parse("item:hookshot").unwrap_err());
         assert!(err.contains("upgrade line"), "{err}");
         Goal::parse("3 of stones and item:gold-skulltula-token*50").unwrap();
+    }
+
+    #[test]
+    fn a_goal_reads_in_plain_words() {
+        let reads = |t: &str| Goal::parse(t).unwrap().reads();
+        assert_eq!(
+            reads("4 of medallions and beat:bongo-bongo"),
+            "4 of the 6 medallions, and Bongo Bongo beaten"
+        );
+        assert_eq!(
+            reads("item:gold-skulltula-token*50"),
+            "50 Gold Skulltula Tokens"
+        );
+        assert_eq!(
+            reads("item:zeldas-lullaby or item:song-of-time or beat:gohma"),
+            "Zelda's Lullaby, Song of Time, or Gohma beaten"
+        );
+        assert_eq!(
+            reads("2 of (beat:gohma, beat:barinade, item:light-arrows)"),
+            "2 of: Gohma beaten, Barinade beaten, and Light Arrows"
+        );
     }
 
     #[test]

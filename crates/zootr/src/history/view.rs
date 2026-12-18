@@ -64,6 +64,8 @@ pub struct Summary {
     pub(super) rescues: Vec<Note>,
     /// What its mods lost to the seed or each other.
     pub(super) custom_files: Vec<crate::overlay::ModNote>,
+    /// Each gate's goal, Random's as rolled.
+    pub(super) goals: Vec<crate::goals::SeedGoal>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -120,6 +122,7 @@ impl From<&Entry> for Summary {
             exclude: e.extras.exclude.clone(),
             starred: e.starred,
             custom_files: e.brief.custom_files.clone(),
+            goals: e.brief.goals.clone(),
         }
     }
 }
