@@ -12,6 +12,7 @@ use ounce_formats::{ActorPack, Romfs, par_map};
 use super::disjoint::DisjointSet;
 use super::graph::{Border, Cross, Graph, Snap, Via, dist};
 use super::kinds;
+use super::limits::limits;
 use super::shape::{cached, place, turn};
 use crate::checks::flat;
 use crate::warp::Placement;
@@ -43,18 +44,11 @@ pub const SWIM_SPEED: f32 = 3.3;
 /// shore 8 m off (Mac, 2026-11-18).
 pub const DASH: &str = "X";
 pub const DASH_SPEED: f32 = 4.0;
-/// How far above the surface a shore may stand for Link to climb out onto
-/// it, in m: `SwimStartClamberHeight`, both ages.
-const CLIMB_OUT: f32 = 0.6;
-/// How deep water is before Link floats in it, in m, child and adult:
-/// `FloatEffectiveHeight`. Shallower, he wades on the floor. Swimming,
-/// he stands that far under the surface (Zora's River and Fountain, Mac,
-/// 2026-11-18), so a floor that deep is water.
-const FLOAT: [f32; 2] = [0.8, 1.3];
-
-/// How deep water is before Link floats in it, at his age.
+/// How deep water is before Link floats in it, at his age, from
+/// `player/limits.toml`. Swimming, he stands that far under the surface,
+/// so a floor that deep is water.
 pub fn float(child: bool) -> f32 {
-    FLOAT[usize::from(!child)]
+    limits().float(child)
 }
 /// How far past a shore its water is looked for, in m.
 const OFF_SHORE: f32 = 1.0;
@@ -412,16 +406,19 @@ impl Graph<'_> {
     }
 
     /// Whether `p` stands on land Link walks: mesh under it from
-    /// above his [`float`] depth under `surface` to [`CLIMB_OUT`] over it.
+    /// above his [`float`] depth under `surface` to his climb out of the
+    /// water over it.
     fn land(&self, p: [f32; 3], surface: f32) -> bool {
-        (self.floor([p[0], surface, p[2]], self.float.max(CLIMB_OUT)))
-            .is_some_and(|f| f.height > surface - self.float && f.height <= surface + CLIMB_OUT)
+        let up = limits().climb_out();
+        (self.floor([p[0], surface, p[2]], self.float.max(up)))
+            .is_some_and(|f| f.height > surface - self.float && f.height <= surface + up)
     }
 
     /// The shores of each water: each border edge's middle from Link's
-    /// [`float`] depth under its surface to [`CLIMB_OUT`] over it, with that water and no
-    /// land [`OFF_SHORE`] past it.
+    /// [`float`] depth under its surface to his climb out of the water
+    /// over it, with that water and no land [`OFF_SHORE`] past it.
     pub fn find_shores(&self, waters: &[Water]) -> Vec<Shore> {
+        let up = limits().climb_out();
         let mut found = vec![];
         for Border { face, mid, out } in self.borders() {
             let past = [
@@ -430,7 +427,7 @@ impl Graph<'_> {
                 mid[2] + out[1] * OFF_SHORE,
             ];
             let water = waters.iter().position(|w| {
-                (w.surface - self.float..=w.surface + CLIMB_OUT).contains(&mid[1])
+                (w.surface - self.float..=w.surface + up).contains(&mid[1])
                     && w.covers(past[0], past[2])
                     && !self.land(past, w.surface)
             });

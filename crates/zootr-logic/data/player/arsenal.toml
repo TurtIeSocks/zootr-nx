@@ -38,3 +38,24 @@ evidence = [
     "static: DinFireParam FirstFireScale 3, SecondAddScale 4, on a 1 m sphere",
     "playtest 2026-11-22, the maintainer: misses the Deku basement vine gold skulltula 7.7 m up",
 ]
+
+# How deep Link dives with each scale, in m, holding A from the surface:
+# the deepest he reaches every time. Played in Lake Hylia (child, surface
+# 130.78), the maintainer, 2026-12-18.
+[dive.bronze-scale]
+value = 3.1
+evidence = ["measured: five dives, 3.1 to 3.3 m under the surface, 2.5 to 3 s each"]
+
+[dive.silver-scale]
+value = 6.2
+evidence = [
+    "static: DiveDepth 6",
+    "measured: ten dives, 6.2 to 6.4 m under the surface, 5 to 5.8 s each",
+]
+
+[dive.gold-scale]
+value = 9.2
+evidence = [
+    "static: DiveDepth 9",
+    "measured: eight dives, 9.2 to 9.4 m under the surface, 8.3 to 9.2 s each, near the Silver Scale's spot, so its dives weren't stopped by the floor",
+]

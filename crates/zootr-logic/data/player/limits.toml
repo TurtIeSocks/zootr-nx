@@ -31,6 +31,39 @@ evidence = [
 value = 5.0
 evidence = ["static: LargeLandHeight 5"]
 
+# How deep water is before Link floats in it, in m: shallower, he wades on
+# the floor. Played on Lake Hylia's shores, the maintainer, 2026-12-18
+# (seed "Water wade and swim").
+[child.float]
+value = 0.8
+evidence = [
+    "static: FloatEffectiveHeight 0.8",
+    "measured: walks down the shore at x -196, z 410 to 413 to 0.8 deep (0.78 read wading, 0.88 swimming), four crossings alike, then swims 0.92 under the surface",
+]
+
+[adult.float]
+value = 1.3
+evidence = [
+    "static: FloatEffectiveHeight 1.3",
+    "measured: walks down the low lake's shore at x -192, z 473 to 477 to 1.30 deep, two crossings alike, then swims 1.38 under the surface",
+]
+
+# How far over the surface a shore may stand for Link to climb out of the
+# water onto it, in m. Some shores refuse him whatever their height: every
+# one played so far has a JumpField top (Lake Hylia's CliffEdge boulders),
+# a rule for derive once it's settled.
+[child.climb-out]
+value = 0.6
+evidence = [
+    "static: SwimStartClamberHeight 0.6",
+    "measured: climbs out onto Lake Hylia's Island_E_05 (0.26 over) and Island_A_01 (0.43 over), and onto a round rock in Zora's River (Cliff_B_17, 0.17 to 0.35 over), the maintainer, 2026-12-18",
+    "measured: refused by Lake Hylia's CliffEdge_A_01 and A_02 boulders, 0.42 to 0.9 over, along their whole edge, the maintainer, 2026-12-18",
+]
+
+[adult.climb-out]
+value = 0.6
+evidence = ["static: SwimStartClamberHeight 0.6, both ages"]
+
 # The widest gap at one height a running jump (X) crosses, in m: its
 # run speed times its 0.70 s in the air. Glitchless logic links a gap up
 # to `margin` of it.
