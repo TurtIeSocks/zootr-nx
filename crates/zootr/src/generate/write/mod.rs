@@ -166,7 +166,7 @@ fn opening(
         navi::quiet(romfs, &mut rewrites)?;
     }
     // Before the gifts, which rename the grants these rewire.
-    crate::time_savers::flows(romfs, &mut rewrites, &new_game.on)?;
+    crate::time_savers::flows(romfs, &mut rewrites, new_game)?;
     if new_game.bridge == Bridge::SixMedallions {
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
@@ -439,7 +439,7 @@ pub fn write_mod(
     if new_game.fast_fishing {
         crate::fishing::write_fast(&mut builder)?;
     }
-    crate::time_savers::write(romfs, &mut builder, &new_game.on)?;
+    crate::time_savers::write(romfs, &mut builder, new_game)?;
     let cycled = crate::menu_slots::Cycled::of(new_game);
     crate::menu_slots::write(&mut builder, &cycled)?;
     if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
@@ -562,7 +562,7 @@ fn write_text(
     if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
         copies.push(crate::znx_menu::captions());
     }
-    copies.extend(crate::time_savers::captions(&new_game.on));
+    copies.extend(crate::time_savers::captions(new_game));
     let files: Vec<_> = page.into_iter().collect();
     text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
 }

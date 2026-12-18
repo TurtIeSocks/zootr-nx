@@ -5,14 +5,15 @@ use serde_json::Value;
 
 use super::difficulty::Percent;
 use super::{
-    BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus, BossKeys, Bridge,
-    DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs,
+    ANJU_CUCCOS, BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus, BossKeys,
+    Bridge, DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs,
     GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA,
     MapsCompasses, NPC_GIFTS, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS,
     Trials, choice_id,
 };
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
+use crate::time_savers::CUCCOS;
 
 /// The one price every Business Scrub asked, and every merchant check
 /// (or `vanilla`, each his own), before each seller's price block.
@@ -82,6 +83,10 @@ const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 /// before [`BUNNY_HOOD_SPEED`] said how fast.
 const BUNNY_HOOD: &str = "bunny-hood";
 
+/// The toggle that had Anju want one cucco, before [`ANJU_CUCCOS`] counted
+/// them.
+const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
+
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
 const SPLIT: [(&str, &[&str]); 3] = [
@@ -131,12 +136,13 @@ pub(crate) const OLD_PRESETS: [&str; 8] = [
     CLAIM_CHECK,
     CLOCK,
 ];
-pub const OLD_TOGGLES: [&str; 8] = [
+pub const OLD_TOGGLES: [&str; 9] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
     MAGIC_WITH_FIRST_ITEM,
     BUNNY_HOOD,
+    ANJU_ONE_CUCCO,
     SPLIT[0].0,
     SPLIT[1].0,
     SPLIT[2].0,
@@ -144,7 +150,7 @@ pub const OLD_TOGGLES: [&str; 8] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 16] = [
+const OLD: [&str; 17] = [
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -161,6 +167,7 @@ const OLD: [&str; 16] = [
     QUIET_ENEMIES,
     MAGIC_WITH_FIRST_ITEM,
     BUNNY_HOOD,
+    ANJU_ONE_CUCCO,
 ];
 
 /// The setting old preset or toggle `old` became, as setting id and value,
@@ -208,6 +215,7 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         (QUIET_ENEMIES, false) => chose(ENEMIES, choice_id(Enemies::Vanilla)),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((SHUFFLE_MAGIC_METER, (!on).into())),
         (BUNNY_HOOD, on) => Some((BUNNY_HOOD_SPEED, if on { 150 } else { 100 }.into())),
+        (ANJU_ONE_CUCCO, on) => Some((ANJU_CUCCOS, if on { 1 } else { CUCCOS }.into())),
         _ => None,
     }
 }
@@ -446,6 +454,24 @@ mod tests {
             upgrade(&mut s, SettingsVersion::CURRENT);
             assert_eq!(s, Settings::from([(SCRUBS.into(), choice_id(pick).into())]));
         }
+    }
+
+    /// Off says so, or a file from before the defaults went vanilla would
+    /// take the Randomizer favorite's count.
+    #[test]
+    fn anju_wanting_one_cucco_becomes_her_count() {
+        for (on, count) in [(true, 1), (false, 7)] {
+            for from in [SettingsVersion::RANDOMIZER, SettingsVersion::CURRENT] {
+                let mut s = Settings::from([(ANJU_ONE_CUCCO.into(), on.into())]);
+                upgrade(&mut s, from);
+                assert_eq!(s[ANJU_CUCCOS], count, "{on} {from:?}");
+                assert!(!s.contains_key(ANJU_ONE_CUCCO));
+            }
+        }
+        assert_eq!(
+            renamed(ANJU_ONE_CUCCO).unwrap(),
+            "--setting anju-cucco-count=1"
+        );
     }
 
     #[test]

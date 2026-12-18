@@ -137,7 +137,7 @@ pub const OPTIONS: &[&str] = &[
     "fast-fishing",
     "fishing-any-size",
     "dampe-first-dig",
-    "anju-one-cucco",
+    crate::settings::ANJU_CUCCOS,
     "bowling-all-prizes",
     "memory-game-one-round",
     "one-big-poe",

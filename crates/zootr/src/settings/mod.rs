@@ -24,6 +24,7 @@ mod fit;
 mod ids;
 mod layout;
 mod new_game;
+mod number;
 mod schema;
 mod upgrade;
 mod words;
@@ -40,6 +41,8 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
+pub use number::snap;
+pub(crate) use number::{number_moved, number_of};
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
@@ -201,34 +204,6 @@ impl Kind {
             Kind::Number { default, .. } => (*default).into(),
         }
     }
-}
-
-/// `value` on its number setting's steps: the nearest one from `min`, or
-/// `None` outside `min..=max`.
-pub fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
-    let (min, max, step) = (i64::from(min), i64::from(max), i64::from(step));
-    if !(min..=max).contains(&value) {
-        return None;
-    }
-    let steps = (value - min + step / 2) / step;
-    i32::try_from((min + steps * step).min(max)).ok()
-}
-
-/// Number setting `id`'s value in `settings`, on its steps, or its default
-/// when unset or out of range. Zero for an id that isn't a number setting.
-pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: &str) -> i32 {
-    let Some(Kind::Number {
-        default,
-        min,
-        max,
-        step,
-    }) = schema.iter().find(|d| d.id == id).map(|d| &d.kind)
-    else {
-        return 0;
-    };
-    (settings.get(id).and_then(Value::as_i64))
-        .and_then(|v| snap(v, *min, *max, *step))
-        .unwrap_or(*default)
 }
 
 /// Choice `id`'s pick in `settings`, else its default in `schema`: for a
@@ -644,20 +619,6 @@ mod tests {
     }
 
     #[test]
-    fn a_number_snaps_to_its_nearest_step_inside_its_range() {
-        let snap = |v| snap(v, 0, 1000, 5);
-        assert_eq!(snap(0), Some(0));
-        assert_eq!(snap(42), Some(40));
-        assert_eq!(snap(43), Some(45));
-        assert_eq!(snap(1000), Some(1000));
-        assert_eq!(snap(-1), None);
-        assert_eq!(snap(1001), None);
-        // Steps count from the minimum, and the top stays the maximum.
-        assert_eq!(super::snap(7, 1, 10, 3), Some(7));
-        assert_eq!(super::snap(10, 1, 10, 3), Some(10));
-    }
-
-    #[test]
     fn settings_give_their_items_locked() {
         let gives = |id: &str| schema().into_iter().find(|d| d.id == id).unwrap().gives;
         let given = |value: &str, word, unless, randomizer| {
@@ -770,7 +731,7 @@ mod tests {
         assert_eq!(place::TIME_SAVERS.group, group::ENHANCEMENTS);
         assert_eq!(at(FAST_FISHING), is(place::TIME_SAVERS));
         assert_eq!(at(DAMPE_FIRST_DIG), is(place::TIME_SAVERS));
-        assert_eq!(at(ANJU_ONE_CUCCO), is(place::TIME_SAVERS));
+        assert_eq!(at(ANJU_CUCCOS), is(place::TIME_SAVERS));
         assert_eq!(at(BOWLING_ALL_PRIZES), is(place::TIME_SAVERS));
         assert_eq!(at(MEMORY_GAME_ONE_ROUND), is(place::TIME_SAVERS));
         assert_eq!(at(FISHING_ANY_SIZE), is(place::TIME_SAVERS));
@@ -780,7 +741,11 @@ mod tests {
         assert_eq!(at(BIGGORON_NO_CLOCK), is(place::TIME_SAVERS));
         for id in rows(place::TIME_SAVERS) {
             let d = schema().into_iter().find(|d| d.id == id).unwrap();
-            assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+            let off = match d.kind {
+                Kind::Number { default, max, .. } => default == max,
+                kind => matches!(kind, Kind::Toggle { default: false }),
+            };
+            assert!(off, "{id}");
         }
         // Pro: every trick off, so default logic stays strict.
         for id in rows(place::TRICKS) {

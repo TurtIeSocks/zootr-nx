@@ -69,7 +69,7 @@ fn asks(f: &Flowchart) -> Result<(u16, u16)> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::flows;
@@ -91,13 +91,13 @@ mod tests {
             return;
         };
         let name = flow::MINIGAME_FIND_OUT_CUCCO;
-        let (milk, _, _) = first_find(&written(&romfs, &[TALON_ONE_CUCCO], name));
+        let (milk, _, _) = first_find(&written(&romfs, &on(&[TALON_ONE_CUCCO]), name));
         assert_eq!(milk.len(), 1);
         let vanilla = flows::timeline(&romfs, name).unwrap();
         let (milk, _, _) = first_find(&vanilla);
         assert!(milk.is_empty(), "the game's first find counts one");
         // The gift still finds its grant.
-        let (milk, fake, _) = first_find(&dealt(&romfs, &[TALON_ONE_CUCCO], "Talon's cuccos"));
+        let (milk, fake, _) = first_find(&dealt(&romfs, &on(&[TALON_ONE_CUCCO]), "Talon's cuccos"));
         assert!(milk.is_empty());
         assert_eq!(fake.len(), 1);
     }
@@ -116,7 +116,7 @@ mod tests {
         );
         let (_, _, ran) = first_find(&vanilla);
         assert!(ran.contains(&first) && !ran.contains(&last));
-        let (_, _, ran) = first_find(&written(&romfs, &[TALON_ONE_CUCCO], name));
+        let (_, _, ran) = first_find(&written(&romfs, &on(&[TALON_ONE_CUCCO]), name));
         assert!(ran.contains(&last) && !ran.contains(&first));
     }
 }

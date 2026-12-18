@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED, Bombchus,
+    ANJU_CUCCOS, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED, Bombchus,
     CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
     FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
     ONE_BIG_POE, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
@@ -80,7 +80,7 @@ pub fn randomizer() -> Settings {
         "no-tutorials",
         "no-pickup-texts",
     ]);
-    settings.extend(on(&TIME_SAVERS));
+    settings.extend(time_savers());
     settings.extend(on(&COMFORTS));
     settings.extend([
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
@@ -107,12 +107,11 @@ pub fn randomizer_and(over: Settings) -> Settings {
 /// The Bunny Hood's speed in both built-in favorites, in percent.
 const FAVORITE_HOOD_SPEED: u32 = 150;
 
-/// Every time saver, on in both built-in favorites.
-const TIME_SAVERS: [&str; 10] = [
+/// Every time saver that's a toggle, on in both built-in favorites.
+const TIME_SAVERS: [&str; 9] = [
     FAST_FISHING,
     FISHING_ANY_SIZE,
     DAMPE_FIRST_DIG,
-    ANJU_ONE_CUCCO,
     BOWLING_ALL_PRIZES,
     MEMORY_GAME_ONE_ROUND,
     ONE_BIG_POE,
@@ -120,6 +119,13 @@ const TIME_SAVERS: [&str; 10] = [
     TALON_ONE_CUCCO,
     BIGGORON_NO_CLOCK,
 ];
+
+/// Every time saver, as both built-in favorites have it.
+fn time_savers() -> Settings {
+    let mut settings = on(&TIME_SAVERS);
+    settings.insert(ANJU_CUCCOS.into(), 1.into());
+    settings
+}
 
 /// What every seed did before each had a setting, on in both built-in
 /// favorites and in settings saved before then ([`super::upgrade`]).
@@ -140,7 +146,7 @@ fn vanilla_plus() -> Settings {
         "no-tutorials",
         "no-pickup-texts",
     ]);
-    settings.extend(on(&TIME_SAVERS));
+    settings.extend(time_savers());
     settings.extend(on(&COMFORTS));
     settings.insert(BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into());
     settings
@@ -308,8 +314,13 @@ mod tests {
         let savers: Vec<String> = savers.collect();
         assert!(savers.len() > 1, "{savers:?}");
         for id in &savers {
-            assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
-            assert_eq!(vanilla_plus().get(id), Some(&true.into()), "{id}");
+            // A count is on at its fewest.
+            let want = match id == ANJU_CUCCOS {
+                true => 1.into(),
+                false => true.into(),
+            };
+            assert_eq!(randomizer().get(id), Some(&want), "{id}");
+            assert_eq!(vanilla_plus().get(id), Some(&want), "{id}");
         }
     }
 
@@ -321,8 +332,13 @@ mod tests {
         let mut current = Settings::new();
         upgrade(&mut current, SettingsVersion::CURRENT);
         for id in COMFORTS {
-            assert_eq!(randomizer().get(id), Some(&true.into()), "{id}");
-            assert_eq!(vanilla_plus().get(id), Some(&true.into()), "{id}");
+            // A count is on at its fewest.
+            let want = match id == ANJU_CUCCOS {
+                true => 1.into(),
+                false => true.into(),
+            };
+            assert_eq!(randomizer().get(id), Some(&want), "{id}");
+            assert_eq!(vanilla_plus().get(id), Some(&want), "{id}");
             let kept = id != KEY_COLORS;
             assert_eq!(older.get(id), Some(&kept.into()), "{id}");
             assert_eq!(current.get(id), None, "{id}");

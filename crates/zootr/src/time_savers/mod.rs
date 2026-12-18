@@ -3,16 +3,14 @@
 //! does the hook patch: every edit is a flow's or a logic graph's. See
 //! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
 
-use std::collections::BTreeSet;
-
 use anyhow::{Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, field, flow};
 use crate::settings::{
-    ANJU_ONE_CUCCO, BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG,
-    FISHING_ANY_SIZE, MEMORY_GAME_ONE_ROUND, ONE_BIG_POE, TALON_ONE_CUCCO,
+    BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
+    MEMORY_GAME_ONE_ROUND, NewGame, ONE_BIG_POE, TALON_ONE_CUCCO,
 };
 
 mod anju;
@@ -25,6 +23,8 @@ mod poe;
 mod talon;
 #[cfg(test)]
 mod walk;
+
+pub(crate) use anju::ALL as CUCCOS;
 
 /// The setter of a GameData Int.
 const SET_INT: (&Name, &Name) = (
@@ -40,10 +40,9 @@ const EQUAL: u32 = 1;
 /// A flow edit, by the toggle that turns it on.
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
-/// Each time saver's flow edit.
-const EDITS: [(&str, Edit); 8] = [
+/// Each toggle's flow edit.
+const EDITS: [(&str, Edit); 7] = [
     (DAMPE_FIRST_DIG, dampe::flow),
-    (ANJU_ONE_CUCCO, anju::flow),
     (ONE_BIG_POE, poe::flow),
     (BOWLING_ALL_PRIZES, bowling::flow),
     (MEMORY_GAME_ONE_ROUND, memory::flow),
@@ -52,46 +51,46 @@ const EDITS: [(&str, Edit); 8] = [
     (BIGGORON_NO_CLOCK, crate::gifts::biggoron_ready),
 ];
 
-/// Rewrite the flows of each time saver `on` holds.
-pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
+/// Rewrite the flows of each time saver `game` has.
+pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
     for (id, edit) in EDITS {
-        if on.contains(id) {
+        if game.on.contains(id) {
             edit(romfs, rewrites)?;
         }
+    }
+    if let Some(n) = game.anju_cuccos {
+        anju::flow(romfs, rewrites, n)?;
     }
     Ok(())
 }
 
-/// The placement fields of each time saver `on` holds, as
+/// The placement fields of each time saver `game` has, as
 /// `HASH.PATH=VALUE` ([`crate::checks::set_fields`]).
-pub fn fields(romfs: &Romfs, on: &BTreeSet<String>) -> Result<Vec<String>> {
-    match on.contains(CHEST_GAME_SURE_WIN) {
+pub fn fields(romfs: &Romfs, game: &NewGame) -> Result<Vec<String>> {
+    match game.on.contains(CHEST_GAME_SURE_WIN) {
         true => chest::fields(romfs),
         false => Ok(vec![]),
     }
 }
 
-/// Write the logic graphs of each time saver `on` holds.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, on: &BTreeSet<String>) -> Result<()> {
-    if on.contains(ANJU_ONE_CUCCO) {
-        anju::write(romfs, builder)?;
+/// Write the logic graphs of each time saver `game` has.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, game: &NewGame) -> Result<()> {
+    if let Some(n) = game.anju_cuccos {
+        anju::write(romfs, builder, n)?;
     }
     Ok(())
 }
 
-/// The lines the time savers `on` holds reword.
-pub fn captions(on: &BTreeSet<String>) -> Vec<crate::text::Copies<'static>> {
-    match on.contains(ANJU_ONE_CUCCO) {
-        true => vec![anju::captions()],
-        false => Vec::new(),
-    }
+/// The lines the time savers `game` has reword.
+pub fn captions(game: &NewGame) -> Vec<crate::text::Copies<'static>> {
+    game.anju_cuccos.map(anju::captions).into_iter().collect()
 }
 
-/// The Bools the time savers `on` holds set, which a new game adds to its
+/// The Bools the time savers `game` has set, which a new game adds to its
 /// save data.
-pub fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
-    match on.contains(ONE_BIG_POE) {
-        true => poe::flags(on),
+pub fn flags(game: &NewGame) -> Result<Vec<String>> {
+    match game.on.contains(ONE_BIG_POE) {
+        true => poe::flags(&game.on),
         false => Ok(Vec::new()),
     }
 }
@@ -165,19 +164,21 @@ mod tests {
     /// A made-up item, to mark where a gift's grant is.
     pub(super) const FAKE: &str = "Item_FakePrize";
 
-    /// `ids`, as the seed's toggles.
-    pub(super) fn on(ids: &[&str]) -> BTreeSet<String> {
-        ids.iter().map(|id| (*id).to_owned()).collect()
+    /// A new game with the toggles `ids` on.
+    pub(super) fn on(ids: &[&str]) -> NewGame {
+        NewGame {
+            on: ids.iter().map(|id| (*id).to_owned()).collect(),
+            ..NewGame::default()
+        }
     }
 
-    /// The flow of the gift `giver` as a seed writes it with the toggles
-    /// `ids` on, after them the gifts, with [`FAKE`] dealt to that gift.
-    pub(super) fn dealt(romfs: &Romfs, ids: &[&str], giver: &str) -> Flowchart {
+    /// The flow of the gift `giver` as a seed writes it for `game`, the
+    /// time savers then the gifts, with [`FAKE`] dealt to that gift.
+    pub(super) fn dealt(romfs: &Romfs, game: &NewGame, giver: &str) -> Flowchart {
         let gift =
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
-        let on = on(ids);
         let mut rewrites = Rewrites::default();
-        flows(romfs, &mut rewrites, &on).unwrap();
+        flows(romfs, &mut rewrites, game).unwrap();
         let all = Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(FAKE.to_owned()))]);
         give_all(
@@ -186,17 +187,17 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            crate::gifts::Rules::usual(&on),
+            crate::gifts::Rules::usual(&game.on),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
         flows::current(romfs, &rewrites, gift.flow).unwrap()
     }
 
-    /// The flow `name` as the toggles `ids` write it.
-    pub(super) fn written(romfs: &Romfs, ids: &[&str], name: &Name) -> Flowchart {
+    /// The flow `name` as the time savers of `game` write it.
+    pub(super) fn written(romfs: &Romfs, game: &NewGame, name: &Name) -> Flowchart {
         let mut rewrites = Rewrites::default();
-        flows(romfs, &mut rewrites, &on(ids)).unwrap();
+        flows(romfs, &mut rewrites, game).unwrap();
         flows::current(romfs, &rewrites, name).unwrap()
     }
 
@@ -210,7 +211,6 @@ mod tests {
         assert!(rewrites.is_empty());
         let named = [
             (DAMPE_FIRST_DIG, crate::known::actor::NPC_HYLIA_DAMPE_001),
-            (ANJU_ONE_CUCCO, flow::MINIGAME_CATCH_CUCCO),
             (BOWLING_ALL_PRIZES, flow::MINI_GAME_BOMBCHU_BOWLING),
             (
                 MEMORY_GAME_ONE_ROUND,

@@ -87,7 +87,7 @@ fn all_prizes(f: &mut Flowchart) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{FAKE, dealt, written};
+    use super::super::tests::{FAKE, dealt, on, written};
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{actor, item};
@@ -145,7 +145,7 @@ mod tests {
         let red = names(&[actor::OBJ_RUPEE_RED]);
         let flow = written(
             &romfs,
-            &[BOWLING_ALL_PRIZES],
+            &on(&[BOWLING_ALL_PRIZES]),
             flow::MINI_GAME_BOMBCHU_BOWLING,
         );
         assert_eq!(
@@ -167,7 +167,7 @@ mod tests {
         items.push(large.get());
         let flow = written(
             &romfs,
-            &[BOWLING_ALL_PRIZES],
+            &on(&[BOWLING_ALL_PRIZES]),
             flow::MINI_GAME_BOMBCHU_BOWLING,
         );
         let [chus, _, heart] = PRIZES;
@@ -187,7 +187,7 @@ mod tests {
             "Bombchu bowling: second prize",
             "Bombchu bowling: third prize",
         ] {
-            let flow = dealt(&romfs, &[BOWLING_ALL_PRIZES], giver);
+            let flow = dealt(&romfs, &on(&[BOWLING_ALL_PRIZES]), giver);
             assert_eq!(prizes(&flow, 1, &[FAKE]), [[FAKE]], "{giver}");
         }
     }
