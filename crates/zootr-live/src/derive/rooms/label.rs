@@ -91,6 +91,9 @@ pub(super) struct Labels {
     /// A room's floor Link walks both ways with nothing in the way,
     /// numbered by a face: what a confirmed `[[part]]` cuts from its room.
     pub walk: Vec<usize>,
+    /// Each face's neighbours across what joins a part, both ways: `part`
+    /// numbers its pieces.
+    pub near: Vec<Vec<usize>>,
 }
 
 /// Each face's room. A room spreads across anything but a door or a path
@@ -271,7 +274,12 @@ pub(super) fn label(
         }
     }
     let walk = parts_where(&walk, |a, b| room[a] == room[b]);
-    Labels { room, part, walk }
+    Labels {
+        room,
+        part,
+        walk,
+        near,
+    }
 }
 
 /// Which faces lead Link back to their room's navmesh (the faces before

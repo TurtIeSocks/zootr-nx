@@ -541,6 +541,7 @@ mod tests {
             room: vec![Some(1), Some(1), Some(2), Some(2), None],
             part: vec![0, 1, 2, 2, 3],
             walk: vec![0, 1, 2, 2, 3],
+            near: vec![],
         };
         (m, labels)
     }

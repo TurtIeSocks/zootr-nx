@@ -338,6 +338,7 @@ mod tests {
             room: vec![Some(3); n],
             part: (0..n).collect(),
             walk: vec![0; n],
+            near: vec![],
         };
         let (walls, parts) = wall_and_cut(&mut g, &mut labels, &doors, |_| false);
         (walls, labels, parts)

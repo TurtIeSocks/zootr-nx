@@ -8,28 +8,46 @@
 # Moves past it are knowledge routes.
 margin = 0.85
 
-# The highest ledge Link gets onto from the floor below, in m.
+# The highest ledge Link gets onto from the floor below, walking into it
+# with the stick alone, in m. A hop with X gets no higher. Played on the
+# test course's ladders, the maintainer, 2026-12-18 (seeds "Course ladder
+# 0.80 to 1.55", "1.60 to 2.50", "2.60 to 3.05"), each top read under his
+# feet. The game's switches between his moves (StartJumpClamberHeight,
+# StartJumpCliffHoldHeight) are where the animation changes, not limits.
 [child.step-up]
-value = 0.99
-evidence = ["static: StartJumpClamberHeight 0.99"]
-
-[adult.step-up]
-value = 1.29
+value = 2.08
 evidence = [
-    "measured: runs onto a 1.29 m block without A (adult-cal2, adult-edge-pilot4), a lower bound",
+    "static: StartJumpCliffHoldLimitHeight 2.01",
+    "measured: gets onto 2.08 and not 2.14, walking in or hopping with X",
+    "measured: hangs (\"Let Go\") before pulling up from 1.40, StartJumpCliffHoldHeight 1.39; climbs 1.35 and under with no hang",
 ]
 
-# The deepest drop that lands without a hard landing, in m.
-[child.drop]
-value = 5.0
+[adult.step-up]
+value = 2.96
 evidence = [
-    "static: LargeLandHeight 5",
+    "static: StartJumpCliffHoldLimitHeight 2.81",
+    "measured: gets onto 2.96 on the tall rungs, two blocks each",
+    "measured: hangs before pulling up from 2.20 and not 2.14, StartJumpCliffHoldHeight 2.19",
+    "measured: in the Iron Boots, hangs from 2.02 (not 1.96) and gets onto 2.50, StartJumpCliffHoldHeavy 2.01 and StartJumpCliffHoldLimitHeavy 2.51",
+]
+
+# The deepest drop that costs Link no hearts, in m. A hard landing costs
+# nothing in play (the maintainer's call, 2026-12-18): damage starts
+# past these. Played letting go of Kakariko's watchtower ladder, ground
+# y 101.5. No value of Link's own says it.
+[child.drop]
+value = 10.2
+evidence = [
+    "measured: lets go at 10.2 m with no damage, at 10.5 m loses half a heart (Kakariko Village, child)",
     "measured: runs off a 4.65 m ledge and lands running (child-edge-run1, child-edge-run2)",
 ]
 
 [adult.drop]
-value = 5.0
-evidence = ["static: LargeLandHeight 5"]
+value = 10.6
+evidence = [
+    "measured: lets go at 10.6 m with no damage, at 10.9 m loses half a heart; from the tower's top, three quarters",
+    "measured: no hard landing and no hearts lost off the course's rungs, 2.75 to 5.00 m, nor its south ends, 5.25 and 6.45 m: LargeLandHeight 5 is no threshold in play",
+]
 
 # How deep water is before Link floats in it, in m: shallower, he wades on
 # the floor. Played on Lake Hylia's shores, the maintainer, 2026-12-18
@@ -67,23 +85,40 @@ evidence = ["static: SwimStartClamberHeight 0.6, both ages"]
 # The widest gap at one height a running jump (X) crosses, in m: its
 # run speed times its 0.70 s in the air. Glitchless logic links a gap up
 # to `margin` of it.
+# Landing on top: past it he grabs the far edge and hangs, played up to
+# 3.9 (child) and 4.8 (adult), which these rows don't count yet. Played
+# on the test course's gaps, the maintainer, 2026-12-18 (seeds "Course
+# gaps 2.5 to 6.0", "3.1 to 3.8", "3.9 to 4.95").
 [child.level-jump]
-value = 3.15
+value = 3.2
 evidence = [
     "static: JumpMaxInitSpeed 4.5 m/s, and a jump is 0.70 s in the air (JumpHeight 0.7, measured every time)",
+    "measured: tops 3.2, hangs at 3.3 to 3.9, falls at 4.0",
     "measured: 3.04, 3.05, 3.13, 3.15 m in the air at full speed (deku-leap4-1-0, deku-leap5-1-0 tries 2 and 4, deku-leap-1-0-p-0.4)",
     "measured: crosses the Deku Tree Lobby's 2.5 m gap both ways (deku-leap*-0-1, deku-leap*-1-0)",
 ]
 
-# The widest gap at one height the Hover Boots carry the adult across, in
-# m: from the edge he runs off to where he starts to sink. X doesn't jump
-# with them on.
+[adult.level-jump]
+value = 3.9
+evidence = [
+    "measured: tops 3.9 every time (4.05 once, 4.0 only frame perfect), hangs at 4.8 far more often than at 4.95 or 5.0, falls at 5.5",
+]
+
+# The widest gap at one height the Hover Boots carry Link across, landing
+# on top, in m. X doesn't jump with them on. Played on the test course
+# with both-ages-hover-boots on, the maintainer, 2026-12-18 (seeds
+# "Course gaps hover both ages", "Course wide gaps hover"). Logic reads
+# the adult's: `margin` of it is under the child's row too.
+[child.hover]
+value = 6.4
+evidence = ["measured: tops 6.4, hangs at 7.45 and 7.5, falls at 8.0"]
+
 [adult.hover]
-value = 5.8
+value = 7.5
 evidence = [
     "static: HoverBootsFloatingTime 84 frames, 1.4 s at 60 fps (probe arsenal)",
-    "measured: Shadow Temple first pit, run off its edge at x 17.4 at the boots' 4.5 m/s, level to x 23.2, then down (a slot, 2026-11-29, four runs, two with X at the edge)",
-    "measured: the same run without the boots drops at x 17.4, the edge",
+    "measured: tops 7.45 and 7.5, hangs at 9.0, falls at 9.5",
+    "measured: Shadow Temple first pit, run off its edge at x 17.4 at the boots' 4.5 m/s, level to x 23.2, then starts to sink (a slot, 2026-11-29, four runs, two with X at the edge)",
 ]
 
 # How far past a ledge's edge a running jump lands, in m, for a drop of

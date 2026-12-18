@@ -272,27 +272,21 @@ impl Limits {
         self.child.climb_out.value.min(self.adult.climb_out.value)
     }
 
-    /// The highest ledge either age gets onto: the graph doesn't know who
-    /// walks it, so it takes the lower.
+    /// The highest ledge the graph steps onto, either age: [`today`]'s.
     pub fn step_up(&self) -> f32 {
-        self.child.step_up.value.min(self.adult.step_up.value)
+        today::STEP_UP
     }
 
-    /// The widest level gap glitchless logic links: `margin` of the
-    /// lower age's level jump, of those measured. 0 with none.
+    /// The widest level gap glitchless logic links: `margin` of
+    /// [`today`]'s level jump.
     pub fn level_jump(&self) -> f32 {
-        let both = [&self.child.level_jump, &self.adult.level_jump];
-        let least = both.into_iter().flatten().map(|l| l.value).reduce(f32::min);
-        least.map_or(0.0, |v| v * self.margin)
+        today::LEVEL_JUMP * self.margin
     }
 
     /// The widest level gap glitchless logic links for the Hover Boots:
-    /// `margin` of the adult's hover. 0 unmeasured.
+    /// `margin` of [`today`]'s hover.
     pub fn hover(&self) -> f32 {
-        self.adult
-            .hover
-            .as_ref()
-            .map_or(0.0, |l| l.value * self.margin)
+        today::HOVER * self.margin
     }
 
     /// How far from Link's hand the Hookshot (or with `long`, the
@@ -318,26 +312,42 @@ impl Limits {
             .collect()
     }
 
-    /// The deepest drop either age lands well.
+    /// The deepest drop the graph links, either age: [`today`]'s.
     pub fn drop(&self) -> f32 {
-        self.child.drop.value.min(self.adult.drop.value)
+        today::DROP
     }
 
     /// How far past an edge a running jump lands for a fall of `h` m,
-    /// within `margin`: the arc d(h) = L/2 (1 + sqrt(1 + h/u)) through the
-    /// child's measured level jump (L at h = 0) and edge jump (at its
-    /// drop), the only ages measured. 0 without both.
+    /// within `margin`: the arc d(h) = L/2 (1 + sqrt(1 + h/u)) through
+    /// [`today`]'s level jump (L at h = 0) and the child's edge jump (at
+    /// its drop). 0 without the edge jump.
     pub fn leap(&self, h: f32) -> f32 {
-        let (Some(level), Some(edge)) = (&self.child.level_jump, &self.child.edge_jump) else {
+        let level = today::LEVEL_JUMP;
+        let Some(edge) = &self.child.edge_jump else {
             return 0.0;
         };
         let Some(drop) = edge.drop.filter(|d| *d > 0.0) else {
             return 0.0;
         };
-        let ratio = 2.0 * edge.value / level.value - 1.0;
+        let ratio = 2.0 * edge.value / level - 1.0;
         let apex = drop / (ratio * ratio - 1.0);
-        level.value / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.margin
+        level / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.margin
     }
+}
+
+/// What derive and nav read today in place of the rows that moved when
+/// they were played by age (2026-12-18): the numbers derive was built on,
+/// so no derived file moves until derive itself moves onto the rows.
+mod today {
+    /// The highest ledge, in m: the child's clamber, StartJumpClamberHeight.
+    pub const STEP_UP: f32 = 0.99;
+    /// The deepest drop either age lands, in m.
+    pub const DROP: f32 = 5.0;
+    /// The child's level jump, in m, before `margin`.
+    pub const LEVEL_JUMP: f32 = 3.15;
+    /// The adult's Hover Boots float across a level gap, in m, before
+    /// `margin`.
+    pub const HOVER: f32 = 5.8;
 }
 
 /// The limits, read once.
@@ -357,16 +367,26 @@ mod tests {
     }
 
     #[test]
-    fn the_file_loads_and_the_graph_takes_the_lower_age() {
-        assert!(
-            limits().drop() >= 4.65,
-            "a child lands a measured 4.65 m drop"
-        );
+    fn the_graph_keeps_today_s_numbers_whatever_the_rows_say() {
         let mut l = Limits::parse(text(), arsenal()).unwrap();
-        for (child, adult) in [(1.0, 2.0), (2.0, 1.0)] {
-            (l.child.step_up.value, l.adult.step_up.value) = (child, adult);
-            assert_eq!(l.step_up(), 1.0, "child {child}, adult {adult}");
+        let graph = |l: &Limits| {
+            (
+                l.step_up(),
+                l.drop(),
+                l.level_jump(),
+                l.hover(),
+                l.leap(2.1),
+            )
+        };
+        let before = graph(&l);
+        for r in [&mut l.child, &mut l.adult] {
+            (r.step_up.value, r.drop.value) = (9.0, 9.0);
+            for jump in [&mut r.level_jump, &mut r.hover].into_iter().flatten() {
+                jump.value = 9.0;
+            }
         }
+        assert_eq!(graph(&l), before);
+        assert!(l.drop() >= 4.65, "a child lands a measured 4.65 m drop");
     }
 
     #[test]
@@ -407,7 +427,7 @@ mod tests {
     #[test]
     fn a_leap_runs_through_both_measured_jumps() {
         let l = limits();
-        let level = l.child.level_jump.as_ref().unwrap().value;
+        let level = today::LEVEL_JUMP;
         let edge = l.child.edge_jump.as_ref().unwrap();
         assert!((l.leap(0.0) - level * l.margin).abs() < 1e-4);
         assert!((l.leap(edge.drop.unwrap()) - edge.value * l.margin).abs() < 1e-4);
@@ -436,10 +456,11 @@ mod tests {
     #[test]
     fn a_limit_without_evidence_is_refused() {
         let bare = text().replacen(
-            "evidence = [\"static: StartJumpClamberHeight 0.99\"]",
+            "evidence = [\"measured: tops 6.4, hangs at 7.45 and 7.5, falls at 8.0\"]",
             "evidence = []",
             1,
         );
+        assert_ne!(bare, text());
         assert!(
             Limits::parse(&bare, arsenal())
                 .unwrap_err()
