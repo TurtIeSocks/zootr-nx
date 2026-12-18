@@ -56,9 +56,9 @@ pub struct SeedArgs {
     pub spawn: Option<String>,
     /// Build a test course in the Iron Knuckle's arena for measuring
     /// Link's limits: a deck of stone blocks one block over its floor, with
-    /// a ladder of rungs whose tops stand FROM to TO metres (at most 2.5)
-    /// over the deck, STEP apart, at most 16. The arena's fight and its
-    /// timer go. `spawns` lists the arena's spot.
+    /// a ladder of rungs whose tops stand FROM to TO metres over the deck
+    /// (at most 5: two blocks stacked past 2.5), STEP apart, at most 16.
+    /// The arena's fight and its timer go. `spawns` lists the arena's spot.
     #[arg(long, value_name = "FROM:TO:STEP")]
     pub course: Option<String>,
     /// Hand a new game this pouch item, by actor from `items`. Chests keep

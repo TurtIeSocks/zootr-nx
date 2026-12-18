@@ -6,10 +6,10 @@
 //! The block is the Song of Time block, the one actor of five tried whose
 //! new copy stops Link (2026-12-17): a new copy of a `Land_` piece draws but
 //! never collides, since every `Land_` piece's collision is baked into its
-//! map's tiles, and a new placement isn't in them. A Song of Time block sunk
-//! past its middle into the floor stops nothing either, so nothing is sunk:
-//! the deck stands on the floor, and a rung is a deck block lifted out of
-//! its hole by its height (the maintainer's call, 2026-12-17).
+//! map's tiles, and a new placement isn't in them. Nothing is sunk: the
+//! deck stands on the floor, and a rung is a deck block lifted out of its
+//! hole by its height (the maintainer's call, 2026-12-17), with a second
+//! block resting on it for a rung over a block's height (2026-12-18).
 
 use std::str::FromStr;
 
@@ -32,6 +32,9 @@ const SIDE: f32 = 2.5;
 /// The deck's top, where Link runs.
 pub const DECK: f32 = FLOOR + SIDE;
 
+/// The tallest rung over the deck: two blocks.
+const TALLEST: f32 = 2.0 * SIDE;
+
 /// From one block's middle to the next: a centimetre between them, so no
 /// two overlap.
 const PITCH: f32 = SIDE + 0.01;
@@ -45,9 +48,9 @@ const MIDDLE: f32 = -55.8;
 const ROWS: usize = 8;
 const SOUTH: f32 = 14.85;
 
-/// The step up from the floor: a block sunk to stand 1.5 m, as high as a
-/// child climbs unasked (played 2026-12-17), its middle still over the
-/// floor. It stands south of the deck's second column, off Link's start.
+/// The step up from the floor: a block sunk to stand 1.5 m, under what
+/// either age climbs (the child 2.08 m, played 2026-12-18), its middle
+/// still over the floor. It stands south of the deck's second column, off Link's start.
 const STEP: f32 = 1.5;
 
 /// The most rungs a course holds: one a row in each outer column.
@@ -72,7 +75,7 @@ fn in_fight(a: &Byml) -> bool {
 /// The first block's hash, which no placement of the game's has.
 const BASE: u64 = 0x5a6f_6f74_436f_0000;
 
-/// A ladder of block heights over the floor, in metres: `FROM:TO:STEP`.
+/// A ladder of rung heights over the deck, in metres: `FROM:TO:STEP`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Course {
     from: f32,
@@ -97,8 +100,8 @@ impl FromStr for Course {
             "{s}: it climbs from FROM up to TO"
         );
         ensure!(
-            to <= SIDE,
-            "{s}: a rung stands at most {SIDE} m over the deck"
+            to <= TALLEST,
+            "{s}: a rung stands at most {TALLEST} m over the deck"
         );
         let n = count(from, to, step);
         ensure!(
@@ -116,7 +119,7 @@ fn count(from: f32, to: f32, step: f32) -> f32 {
 }
 
 impl Course {
-    /// Each block's height over the floor, lowest first, to the millimetre.
+    /// Each rung's height over the deck, lowest first, to the millimetre.
     pub fn heights(&self) -> Vec<f32> {
         (0..count(self.from, self.to, self.step) as usize)
             .map(|i| ((self.from + i as f32 * self.step) * 1000.0).round() / 1000.0)
@@ -129,7 +132,7 @@ impl Course {
         let heights = self.heights();
         let lift = |c, r| rung(c, r).and_then(|n| heights.get(n)).map_or(0.0, |h| *h);
         let deck = (0..ROWS).flat_map(|r| (0..COLUMNS).map(move |c| (c, r)));
-        let deck = deck.map(|(c, r)| [column(c), FLOOR + lift(c, r), row(r)]);
+        let deck = deck.flat_map(|(c, r)| feet(lift(c, r)).map(move |y| [column(c), y, row(r)]));
         let step = [column(1), FLOOR + STEP - SIDE, row(0) - PITCH];
         (deck.chain([step]).enumerate())
             .map(|(i, at)| {
@@ -138,6 +141,16 @@ impl Course {
             })
             .collect()
     }
+}
+
+/// The feet of the blocks a deck cell holds, its rung `lift` m up: one
+/// block lifted out of its hole, or for a rung over a block's height, the
+/// lower lifted by the rest and the upper resting on it, so Link meets one
+/// wall from the deck to the top.
+fn feet(lift: f32) -> impl Iterator<Item = f32> {
+    let top = FLOOR + lift;
+    let lower = (lift > SIDE).then_some(top - SIDE);
+    lower.into_iter().chain([top])
 }
 
 /// The middle of the deck's column `c`, west to east.
@@ -194,6 +207,9 @@ mod tests {
 
     const LADDER: &str = "0.90:1.50:0.05";
 
+    /// A full ladder of rungs over a block's height.
+    const TALL: &str = "2.60:5.0:0.16";
+
     fn arena(kind: &str) -> String {
         format!(
             "Banc/DreamWorld/{}_{kind}.bcett.byml.zs",
@@ -207,6 +223,8 @@ mod tests {
         let heights = course.heights();
         assert_eq!(heights.len(), 13);
         assert_eq!((heights[0], heights[1], heights[12]), (0.9, 0.95, 1.5));
+        let tall = TALL.parse::<Course>().unwrap().heights();
+        assert_eq!((tall.len(), tall[0], tall[15]), (SLOTS, 2.6, 5.0));
     }
 
     #[test]
@@ -220,6 +238,7 @@ mod tests {
             "0.9:1.5",
             "18:18:1",
             "0.1:2:1e-30",
+            "4.9:5.1:0.1",
         ] {
             assert!(bad.parse::<Course>().is_err(), "{bad}");
         }
@@ -266,34 +285,72 @@ mod tests {
             assert!(!before.contains(hash) && added.contains(hash), "{hash}");
         }
         assert_eq!(added.len(), blocks.len(), "a hash is taken twice");
-        let heights = course.heights();
-        for (n, h) in heights.iter().enumerate() {
-            let (c, r) = if n < ROWS {
-                (0, n)
-            } else {
-                (COLUMNS - 1, n - ROWS)
-            };
-            let top = |at: [f32; 3]| at[1] + SIDE - DECK;
-            let found = blocks
-                .iter()
-                .find(|(_, at)| at[0] == column(c) && at[2] == row(r));
-            let (_, at) = found.unwrap_or_else(|| panic!("no block holds rung {n}"));
-            assert!(
-                (top(*at) - h).abs() < 1e-3,
-                "rung {n}: {h} stands at {at:?}"
-            );
-        }
+        assert_rungs(&course, &blocks);
         let lifted = (blocks.iter()).filter(|(_, at)| (at[1] - FLOOR).abs() > 1e-3);
-        assert_eq!(lifted.count(), heights.len() + 1, "the rungs and the step");
+        let rungs = course.heights().len();
+        assert_eq!(lifted.count(), rungs + 1, "the rungs and the step");
+    }
+
+    /// The feet of the blocks in rung `n`'s cell, lowest first.
+    fn cell(blocks: &[(u64, [f32; 3])], n: usize) -> Vec<f32> {
+        let (c, r) = if n < ROWS {
+            (0, n)
+        } else {
+            (COLUMNS - 1, n - ROWS)
+        };
+        let at = |b: &&(u64, [f32; 3])| b.1[0] == column(c) && b.1[2] == row(r);
+        let mut feet: Vec<f32> = blocks.iter().filter(at).map(|b| b.1[1]).collect();
+        feet.sort_by(f32::total_cmp);
+        feet
+    }
+
+    /// Each rung's top stands its height over the deck, and its blocks
+    /// make one wall from the deck up: the lowest reaches the deck, and
+    /// each rests on the one under it.
+    fn assert_rungs(course: &Course, blocks: &[(u64, [f32; 3])]) {
+        for (n, h) in course.heights().iter().enumerate() {
+            let feet = cell(blocks, n);
+            let top = feet
+                .last()
+                .unwrap_or_else(|| panic!("no block holds rung {n}"));
+            assert!(
+                (top + SIDE - DECK - h).abs() < 1e-3,
+                "rung {n}: {h} has {feet:?}"
+            );
+            assert!(
+                feet[0] <= DECK,
+                "rung {n}: {feet:?} leaves a gap over the deck"
+            );
+            for pair in feet.windows(2) {
+                let rests = (pair[0] + SIDE - pair[1]).abs() < 1e-4;
+                assert!(rests, "rung {n}: {feet:?} isn't one stack");
+            }
+        }
+    }
+
+    #[test]
+    fn a_tall_rung_is_two_blocks_one_on_the_other() {
+        let course: Course = TALL.parse().unwrap();
+        let blocks = built(&course);
+        assert_rungs(&course, &blocks);
+        for n in 0..SLOTS {
+            assert_eq!(cell(&blocks, n).len(), 2, "rung {n}");
+        }
+        assert_eq!(blocks.len(), ROWS * COLUMNS + SLOTS + 1);
     }
 
     /// No block overlaps another, the floor holds every one's middle, and
     /// all stand on the arena's free stone, off where Link starts.
     #[test]
     fn a_course_overlaps_nothing() {
-        let course: Course = format!("0.10:{SIDE}:0.16").parse().unwrap();
-        assert_eq!(course.heights().len(), SLOTS);
-        let blocks = built(&course);
+        for ladder in [format!("0.10:{SIDE}:0.16"), TALL.into()] {
+            let course: Course = ladder.parse().unwrap();
+            assert_eq!(course.heights().len(), SLOTS, "{ladder}");
+            clear_of_each_other(&built(&course));
+        }
+    }
+
+    fn clear_of_each_other(blocks: &[(u64, [f32; 3])]) {
         let half = SIDE / 2.0;
         for (i, (_, a)) in blocks.iter().enumerate() {
             assert!(a[1] + half > FLOOR, "{a:?} is sunk past its middle");
@@ -306,7 +363,7 @@ mod tests {
                 let apart = |k: usize, size: f32| (a[k] - b[k]).abs() >= size;
                 let tall = |y: f32| y..y + SIDE;
                 let (ya, yb) = (tall(a[1]), tall(b[1]));
-                let clear_y = ya.end <= yb.start || yb.end <= ya.start;
+                let clear_y = ya.end <= yb.start + 1e-4 || yb.end <= ya.start + 1e-4;
                 assert!(
                     apart(0, SIDE) || apart(2, SIDE) || clear_y,
                     "{a:?} and {b:?}"
