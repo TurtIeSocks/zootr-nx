@@ -1,0 +1,597 @@
+//! Goals: what Link has done, written once in the rule language and read
+//! three ways. The game reads a goal as a BoolExp program, logic as a
+//! [`Need`], and the app and the test setups as [`Progress`]. See
+//! `docs/superpowers/specs/2026-11-24-goals-engine-design.md`.
+//!
+//! A goal takes `item:` words (`item:gold-skulltula-token*50`), `beat:`
+//! words, `and`, `or`, brackets and `N of` a group or a bracketed list
+//! (`4 of medallions`, `2 of (beat:gohma, item:lens-of-truth)`). Any other
+//! word is refused: each needs a reading in all three.
+
+use std::collections::HashMap;
+use std::fmt;
+
+use anyhow::{Context, Result, bail, ensure};
+use ounce_formats::murmur3;
+use serde::Serialize;
+use zootr_logic::lang::{self, Tree};
+
+use crate::gamedata::{GameData, Op};
+use crate::known::{Name, flag};
+use crate::rules::{Book, Ctx, Expr, Need, vocab};
+
+/// A goal, parsed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Goal {
+    text: String,
+    part: Part,
+    /// The goal with each `N of` as every way to pick `N`, as the game's
+    /// program and logic read it.
+    expr: Expr,
+}
+
+/// A goal as written, `N of` kept whole for its progress.
+#[derive(Clone, Debug, PartialEq)]
+enum Part {
+    Word(String),
+    All(Vec<Part>),
+    Any(Vec<Part>),
+    AtLeast {
+        n: usize,
+        parts: Vec<Part>,
+        group: Option<String>,
+    },
+}
+
+impl Tree for Part {
+    fn word(word: &str) -> Self {
+        Part::Word(word.into())
+    }
+
+    fn all(parts: Vec<Self>) -> Self {
+        Part::All(parts)
+    }
+
+    fn any(parts: Vec<Self>) -> Self {
+        Part::Any(parts)
+    }
+
+    fn at_least(n: usize, parts: Vec<Self>, group: Option<&str>) -> Self {
+        let group = group.map(String::from);
+        Part::AtLeast { n, parts, group }
+    }
+
+    fn words(&self) -> u64 {
+        match self {
+            Part::Word(_) => 1,
+            Part::All(parts) | Part::Any(parts) => parts.iter().map(Tree::words).sum(),
+            Part::AtLeast { n, parts, .. } => {
+                let words = parts.iter().map(Tree::words).sum();
+                lang::ways_words(*n, parts.len(), words)
+            }
+        }
+    }
+}
+
+/// The part as a goal writes it, a group by its name.
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let list = |parts: &[Part], between: &str| {
+            let each = parts.iter().map(|p| match p {
+                Part::Word(_) | Part::AtLeast { .. } => p.to_string(),
+                _ => format!("({p})"),
+            });
+            each.collect::<Vec<_>>().join(between)
+        };
+        match self {
+            Part::Word(w) => write!(f, "{w}"),
+            Part::All(parts) => write!(f, "{}", list(parts, " and ")),
+            Part::Any(parts) => write!(f, "{}", list(parts, " or ")),
+            Part::AtLeast {
+                n, group: Some(g), ..
+            } => write!(f, "{n} of {g}"),
+            Part::AtLeast { n, parts, .. } => write!(f, "{n} of ({})", list(parts, ", ")),
+        }
+    }
+}
+
+impl Part {
+    fn words<'a>(&'a self, out: &mut Vec<&'a str>) {
+        match self {
+            Part::Word(w) => out.push(w),
+            Part::All(parts) | Part::Any(parts) | Part::AtLeast { parts, .. } => {
+                parts.iter().for_each(|p| p.words(out))
+            }
+        }
+    }
+}
+
+/// What a word reads in the game: a Bool that holds when true, or an Int
+/// that holds above a number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Term {
+    pub hash: u32,
+    /// The Int must be above this, or none for a Bool.
+    pub above: Option<i64>,
+}
+
+impl Term {
+    fn op(self) -> Op {
+        match self.above {
+            Some(n) => Op::IntAbove(self.hash, n),
+            None => Op::Bool(self.hash),
+        }
+    }
+
+    /// Whether `now`, the value the game holds, meets the term.
+    fn met(self, now: &str) -> Result<bool> {
+        Ok(match self.above {
+            Some(n) => {
+                now.parse::<i64>()
+                    .with_context(|| format!("`{now}` isn't a number"))?
+                    > n
+            }
+            None => now == "true",
+        })
+    }
+
+    /// What the term asks for, as a player counts it.
+    fn want(self) -> String {
+        match self.above {
+            Some(n) => (n + 1).to_string(),
+            None => "true".into(),
+        }
+    }
+}
+
+/// Each boss word's defeat, which the game keeps as `count > 0`.
+const DEFEATS: [(&str, &Name); 8] = [
+    ("gohma", flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_GOHMA),
+    (
+        "king-dodongo",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_DODONGO,
+    ),
+    (
+        "barinade",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BARINADE,
+    ),
+    (
+        "phantom-ganon",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_PHANTOM_GANON,
+    ),
+    (
+        "volvagia",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_VOLVAGIA,
+    ),
+    (
+        "morpha",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_MORPHA,
+    ),
+    (
+        "bongo-bongo",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BONGO_BONGO,
+    ),
+    (
+        "twinrova",
+        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_TWINROVA,
+    ),
+];
+
+/// The goal's progress, read from the game or a save.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Progress {
+    pub met: bool,
+    /// Each part the goal's top `and` joins, or the goal as one part.
+    pub parts: Vec<Mark>,
+}
+
+/// One part of a goal's [`Progress`].
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Mark {
+    pub label: String,
+    /// The value it holds: an item's count, `true`, or how many of an `N
+    /// of` hold. None for an `or` or an `and` inside a part.
+    pub now: Option<String>,
+    /// What it asks for: the count, `true`, or the `N` of an `N of`.
+    pub want: Option<String>,
+    pub met: bool,
+    /// Why it couldn't be read. The other parts still are.
+    pub error: Option<String>,
+}
+
+impl Goal {
+    /// `text` as a goal, or the first thing wrong with it.
+    pub fn parse(text: &str) -> Result<Self> {
+        let part: Part = lang::parse_as(text)?;
+        let mut words = Vec::new();
+        part.words(&mut words);
+        for word in words {
+            check(word).with_context(|| format!("goal `{text}`"))?;
+        }
+        Ok(Goal {
+            text: text.trim().into(),
+            part,
+            expr: lang::parse(text)?,
+        })
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// The goal as a BoolExp program over what the game stores.
+    pub fn program(&self, gd: &GameData) -> Result<Vec<Op>> {
+        let mut out = Vec::new();
+        ops(&self.expr, &mut |w| term(gd, w), &mut out)?;
+        Ok(out)
+    }
+
+    /// What logic asks of Link for the goal.
+    pub fn need(&self, book: &Book, ctx: &Ctx) -> Result<Need> {
+        let mut ids = self.expr.clone();
+        vocab::words(&mut ids)?;
+        book.need(&ids, ctx)
+    }
+
+    /// The goal's progress, each value read with `read(hash)`.
+    pub fn eval(&self, gd: &GameData, read: impl FnMut(u32) -> Result<String>) -> Progress {
+        self.progress(|w| term(gd, w), read)
+    }
+
+    /// [`Self::eval`] with each word's term from `term`.
+    fn progress(
+        &self,
+        term: impl Fn(&str) -> Result<Term>,
+        mut read: impl FnMut(u32) -> Result<String>,
+    ) -> Progress {
+        let mut seen: HashMap<String, Result<(Term, String)>> = HashMap::new();
+        let mut look = |word: &str| -> Result<(Term, String)> {
+            let found = seen.entry(word.into()).or_insert_with(|| {
+                let t = term(word)?;
+                Ok((t, read(t.hash)?))
+            });
+            let found = found.as_mut().map_err(|e| format!("{word}: {e:#}"));
+            found.map(|f| f.clone()).map_err(anyhow::Error::msg)
+        };
+        let tops = match &self.part {
+            Part::All(parts) => parts.iter().collect(),
+            part => vec![part],
+        };
+        let parts: Vec<Mark> = (tops.into_iter()).map(|p| mark(p, &mut look)).collect();
+        Progress {
+            met: parts.iter().all(|m| m.met),
+            parts,
+        }
+    }
+}
+
+/// Why `word` can't be a goal's, if it can't.
+fn check(word: &str) -> Result<()> {
+    if lang::group(word).is_some() {
+        bail!("`{word}` is a group: count it, as `N of {word}`");
+    }
+    match word.split_once(':') {
+        Some(("item", _)) => {
+            let id = vocab::id(word)?;
+            let actor = id.split_once('*').map_or(id.as_str(), |(a, _)| a);
+            ensure!(
+                crate::progressive::named(actor).is_none(),
+                "`{word}` is one level of an upgrade line, which a goal can't count"
+            );
+            Ok(())
+        }
+        Some(("beat", boss)) => defeat(boss).map(drop),
+        _ => bail!("`{word}` isn't a goal word: a goal takes `item:` and `beat:` words"),
+    }
+}
+
+/// Boss word `boss`'s defeat.
+fn defeat(boss: &str) -> Result<&'static Name> {
+    let found = DEFEATS.iter().find(|(w, _)| *w == boss);
+    found
+        .map(|(_, name)| *name)
+        .with_context(|| format!("no boss `beat:{boss}`"))
+}
+
+/// What `word`, which [`check`] passed, reads in the game.
+fn term(gd: &GameData, word: &str) -> Result<Term> {
+    if let Some(boss) = word.strip_prefix("beat:") {
+        let name = defeat(boss)?;
+        let hash = murmur3(name.get().as_bytes());
+        let [count] = gd.exp_inputs(hash)[..] else {
+            bail!("{name} doesn't read one count");
+        };
+        let want = format!("{} > 0", gd.name(count));
+        ensure!(
+            gd.expr_of(hash)?.as_deref() == Some(want.as_str()),
+            "{name} isn't `{want}`"
+        );
+        return Ok(Term {
+            hash: count,
+            above: Some(0),
+        });
+    }
+    let id = vocab::id(word)?;
+    let (actor, n) = match id.split_once('*') {
+        Some((actor, n)) => (actor, n.parse::<i64>()?),
+        None => (id.as_str(), 1),
+    };
+    if let Some(hash) = crate::inventory::stock(gd, actor)? {
+        return Ok(Term {
+            hash,
+            above: Some(n - 1),
+        });
+    }
+    ensure!(
+        crate::inventory::has_flag(gd, actor),
+        "`{word}` has no count and no get flag in the game's data"
+    );
+    ensure!(n == 1, "`{word}`: the game only says whether Link has it");
+    Ok(Term {
+        hash: murmur3(format!("IsGet.{actor}").as_bytes()),
+        above: None,
+    })
+}
+
+/// `expr`'s program, appended to `out`, each word's term from `term`.
+fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<Op>) -> Result<()> {
+    let (parts, join) = match expr {
+        Expr::Word(w) => {
+            out.push(term(w)?.op());
+            return Ok(());
+        }
+        Expr::All(parts) => (parts, Op::And),
+        Expr::Any(parts) => (parts, Op::Or),
+    };
+    for (i, part) in parts.iter().enumerate() {
+        ops(part, term, out)?;
+        if i > 0 {
+            out.push(join);
+        }
+    }
+    Ok(())
+}
+
+/// A word's term and the value the game holds for it.
+type Look<'a> = dyn FnMut(&str) -> Result<(Term, String)> + 'a;
+
+/// `part`'s mark: a word shows its value, an `N of` how many hold.
+fn mark(part: &Part, look: &mut Look) -> Mark {
+    let read = match part {
+        Part::Word(w) => look(w).and_then(|(t, now)| Ok((t.met(&now)?, Some(now), Some(t.want())))),
+        Part::AtLeast { n, parts, .. } => each(parts, look).map(|each| {
+            let have = each.iter().filter(|&&h| h).count();
+            (have >= *n, Some(have.to_string()), Some(n.to_string()))
+        }),
+        _ => held(part, look).map(|met| (met, None, None)),
+    };
+    let label = part.to_string();
+    match read {
+        Ok((met, now, want)) => Mark {
+            label,
+            now,
+            want,
+            met,
+            error: None,
+        },
+        Err(e) => Mark {
+            label,
+            now: None,
+            want: None,
+            met: false,
+            error: Some(format!("{e:#}")),
+        },
+    }
+}
+
+/// Whether `part` holds.
+fn held(part: &Part, look: &mut Look) -> Result<bool> {
+    Ok(match part {
+        Part::Word(w) => {
+            let (t, now) = look(w)?;
+            t.met(&now)?
+        }
+        Part::All(parts) => each(parts, look)?.into_iter().all(|h| h),
+        Part::Any(parts) => each(parts, look)?.into_iter().any(|h| h),
+        Part::AtLeast { n, parts, .. } => {
+            each(parts, look)?.into_iter().filter(|&h| h).count() >= *n
+        }
+    })
+}
+
+/// Whether each of `parts` holds.
+fn each(parts: &[Part], look: &mut Look) -> Result<Vec<bool>> {
+    parts.iter().map(|p| held(p, look)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use ounce_formats::BymlDoc;
+
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::gamedata::{self, add_exps};
+    use crate::rules::Have;
+    use crate::settings::{NewGame, Settings};
+    use crate::world::Era;
+
+    const BOSSES: &str =
+        "beat:gohma and 2 of (beat:morpha, beat:twinrova or beat:volvagia, beat:barinade)";
+
+    /// Each word an Int at its own hash, held at `beaten`'s words.
+    fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> Progress {
+        let hash = |w: &str| murmur3(w.as_bytes());
+        let term = |w: &str| {
+            Ok(Term {
+                hash: hash(w),
+                above: Some(0),
+            })
+        };
+        let read = |h: u32| {
+            if unread.iter().any(|w| hash(w) == h) {
+                bail!("FakeConnection lost");
+            }
+            Ok(u8::from(beaten.iter().any(|w| hash(w) == h)).to_string())
+        };
+        Goal::parse(goal).unwrap().progress(term, read)
+    }
+
+    #[test]
+    fn each_form_parses_and_a_group_keeps_its_name() {
+        let goal = Goal::parse(" 2 of (beat:gohma, beat:morpha) and 1 of bosses ").unwrap();
+        assert_eq!(
+            goal.text(),
+            "2 of (beat:gohma, beat:morpha) and 1 of bosses"
+        );
+        assert_eq!(
+            goal.part.to_string(),
+            "2 of (beat:gohma, beat:morpha) and 1 of bosses"
+        );
+        assert_eq!(
+            Goal::parse("beat:gohma or beat:morpha")
+                .unwrap()
+                .part
+                .to_string(),
+            "beat:gohma or beat:morpha"
+        );
+    }
+
+    #[test]
+    fn a_word_without_a_game_reading_is_refused_by_name() {
+        let err = |t: &str| format!("{:#}", Goal::parse(t).unwrap_err());
+        assert!(
+            err("bow").contains("`bow` isn't a goal word"),
+            "{}",
+            err("bow")
+        );
+        assert!(err("beat:gohma and adult").contains("`adult`"));
+        assert!(err("setting:open-forest").contains("`setting:open-forest`"));
+        assert!(err("medallions").contains("count it, as `N of medallions`"));
+        assert!(err("beat:ganon").contains("no boss `beat:ganon`"));
+        assert!(err("6 of songs").contains("924 ways"));
+    }
+
+    #[test]
+    fn an_item_in_an_upgrade_line_is_refused() {
+        needs_names!();
+        let err = format!("{:#}", Goal::parse("item:hookshot").unwrap_err());
+        assert!(err.contains("upgrade line"), "{err}");
+        Goal::parse("3 of stones and item:gold-skulltula-token*50").unwrap();
+    }
+
+    #[test]
+    fn progress_shows_each_part_and_an_n_of_as_have_of_n() {
+        let p = progress(BOSSES, &["beat:gohma", "beat:volvagia"], &[]);
+        assert!(!p.met);
+        assert_eq!(p.parts.len(), 2);
+        let (gohma, two) = (&p.parts[0], &p.parts[1]);
+        assert_eq!(gohma.label, "beat:gohma");
+        assert!(gohma.met);
+        assert_eq!(
+            (gohma.now.as_deref(), gohma.want.as_deref()),
+            (Some("1"), Some("1"))
+        );
+        assert_eq!(
+            two.label,
+            "2 of (beat:morpha, (beat:twinrova or beat:volvagia), beat:barinade)"
+        );
+        assert_eq!(
+            (two.now.as_deref(), two.want.as_deref()),
+            (Some("1"), Some("2"))
+        );
+        assert!(!two.met);
+        let all = ["beat:gohma", "beat:volvagia", "beat:barinade"];
+        assert!(progress(BOSSES, &all, &[]).met);
+    }
+
+    #[test]
+    fn an_unreadable_word_marks_its_part_not_the_whole_goal() {
+        let p = progress(BOSSES, &["beat:gohma"], &["beat:barinade"]);
+        assert!(!p.met);
+        assert!(p.parts[0].met && p.parts[0].error.is_none());
+        let err = p.parts[1].error.as_deref().unwrap();
+        assert!(err.contains("beat:barinade: FakeConnection lost"), "{err}");
+    }
+
+    #[test]
+    fn a_goal_of_one_part_is_one_mark() {
+        let p = progress("beat:gohma or beat:morpha", &["beat:morpha"], &[]);
+        assert!(p.met);
+        assert_eq!(p.parts.len(), 1);
+        assert_eq!(p.parts[0].now, None);
+    }
+
+    #[test]
+    fn the_program_joins_every_way_of_an_n_of() {
+        let goal =
+            Goal::parse("beat:gohma and 2 of (beat:morpha, beat:twinrova, beat:barinade)").unwrap();
+        let mut out = Vec::new();
+        let mut term = |w: &str| {
+            Ok(Term {
+                hash: murmur3(w.as_bytes()),
+                above: None,
+            })
+        };
+        ops(&goal.expr, &mut term, &mut out).unwrap();
+        let count = |op: Op| out.iter().filter(|&&o| o == op).count();
+        // Three ways of two under an or, beside Gohma under an and.
+        assert_eq!((count(Op::Or), count(Op::And)), (2, 4));
+        assert_eq!(out.len(), 1 + 6 + 2 + 4);
+        assert_eq!(out[0], Op::Bool(murmur3(b"beat:gohma")));
+    }
+
+    #[test]
+    fn the_program_renders_back_from_the_game_data() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let goal = Goal::parse("2 of medallions and beat:gohma and item:zeldas-lullaby").unwrap();
+        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
+        let name = "ZootrFakeGoal".to_string();
+        add_exps(&mut doc.root, &[(name.clone(), goal.program(&gd).unwrap())]).unwrap();
+        let mut edited = GameData::parse(&doc.to_binary()).unwrap();
+        let medal = crate::bridge::MEDALLIONS[0];
+        let stock = format!("PouchData.{medal}.{}", flag::STOCK_NUM);
+        let song = format!("IsGet.{}", vocab::id("item:zeldas-lullaby").unwrap());
+        [&stock, &song].iter().for_each(|n| edited.learn(n));
+        let text = edited.expr(&name).unwrap().unwrap();
+        assert!(text.contains(&format!("{stock} > 0")), "{text}");
+        let gohma = term(&gd, "beat:gohma").unwrap();
+        assert!(text.contains(&format!("#{:08x} > 0", gohma.hash)), "{text}");
+        assert!(text.ends_with(&song), "{text}");
+        assert_eq!(text.matches("||").count(), 14, "15 ways: {text}");
+    }
+
+    #[test]
+    fn a_token_count_reads_its_stock_above_one_less() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let t = term(&gd, "item:gold-skulltula-token*50").unwrap();
+        assert_eq!(t.above, Some(49));
+        assert_eq!(t.want(), "50");
+        assert!(t.met("50").unwrap() && !t.met("49").unwrap());
+        let song = term(&gd, "item:zeldas-lullaby").unwrap();
+        assert_eq!(song.above, None);
+        let err = format!("{:#}", term(&gd, "item:zeldas-lullaby*2").unwrap_err());
+        assert!(err.contains("only says whether"), "{err}");
+    }
+
+    #[test]
+    fn logic_needs_the_goal_as_written() {
+        let Some(_) = dev_dump() else { return };
+        let book = Book::load().unwrap();
+        let ctx = Ctx::new(&NewGame::from_settings(&Settings::default(), &[]).unwrap());
+        let need = Goal::parse("2 of (beat:gohma, beat:morpha, beat:twinrova)")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let have = |words: &[&str]| {
+            let mut have = Have::default();
+            words.iter().for_each(|w| have.add(&vocab::id(w).unwrap()));
+            have
+        };
+        assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
+        assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
+    }
+}
