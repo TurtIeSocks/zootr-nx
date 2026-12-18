@@ -1,15 +1,17 @@
 //! Song notes: each song placed in the world shows a musical note of the
 //! heart piece's glass, tinted the song's color, where the game shows a
 //! rupee. A child song is a single note, a warp song a beamed pair
-//! ([`glyph`]). The copies are built from the player's dump when a seed
-//! is written. Nothing from the game is committed.
+//! ([`glyph`]), its songbook icon etched on each head ([`etch`]). The
+//! copies are built from the player's dump when a seed is written.
+//! Nothing from the game is committed.
 
+pub(crate) mod etch;
 pub(crate) mod glyph;
 
 use anyhow::{Context, Result};
 use ounce_formats::{
-    ActorPack, Byml, BymlDoc, Lod, ModBuilder, Romfs, Vertex, pack, rename, replace_mesh,
-    set_bone_translation, set_material_param,
+    ActorPack, Byml, BymlDoc, Lod, ModBuilder, Romfs, Vertex, pack, par_map, redraw, rename,
+    replace_mesh, set_bone_translation, set_material_param, textures, textures_named,
 };
 
 use crate::colors::paint::Color;
@@ -52,7 +54,13 @@ const GLOW: u64 = 0xd005_3dae_af42_a587;
 const OUTER_ALPHA: f32 = 0.8;
 /// The host's model, the one file a note is made from.
 // Text: the extract runs before a dump is open, so no name can be read.
-pub const FILES: [&str; 1] = ["Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs"];
+pub const FILES: [&str; 3] = [
+    "Model/Obj_Heart_Piece.Obj_Heart_Piece.bfres.zs",
+    "Tex/Mt_Heart_Container_Nrm.bntx.zs",
+    sprites::LAYOUT,
+];
+/// The songbook icons' names, before each song's number.
+const ICON: &str = "OcarinaMelodyIcon_";
 /// Where a song's spin in the get window comes from: the Agony Stone's
 /// animation sequence, which turns its model's root bone there, and the
 /// animations the menu's copy of the medallion plays on its bones, which
@@ -131,6 +139,7 @@ pub(crate) fn model_info(pack: &ActorPack) -> Result<Option<(String, Vec<u8>)>> 
 /// once, then copied for each song in its color.
 pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     let host = romfs.read(&model_path(HOST))?;
+    let normals = normals_name(&host)?;
     let shaped = glyph::GLYPHS.map(|g| shape(&host, &g.lods()).map(|m| (g, m)));
     let shaped = shaped.into_iter().collect::<Result<Vec<_>>>()?;
     sprites::songs()
@@ -140,9 +149,62 @@ pub fn models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
                 .find(|(g, _)| *g == glyph(song))
                 .context("every glyph is shaped")?;
             let color = color(song).with_context(|| format!("no color for {song}"))?;
-            Ok((name.clone(), tint(&rename(model, HOST, &name)?, color)?))
+            let model = tint(&rename(model, HOST, &name)?, color)?;
+            Ok((name.clone(), rename(&model, &normals, &own_normals(&name))?))
         })
         .collect()
+}
+
+/// Each song's normal map, by path: the glass's, its songbook icon etched
+/// on its glyph's heads.
+pub fn normal_maps(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
+    let normals = normals_name(&romfs.read(&model_path(HOST))?)?;
+    let data = romfs.read(&texture_file(&normals))?;
+    let map = textures(&data)?
+        .into_iter()
+        .next()
+        .context("a normal map")?;
+    let icons = textures_named(&romfs.read(sprites::LAYOUT)?, |n| n.starts_with(ICON))?;
+    let songs: Vec<_> = sprites::songs().collect();
+    par_map(&songs, |(number, song)| {
+        let name = note(song).with_context(|| format!("{song} has no note"))?;
+        let icon_name = format!("{ICON}{number}");
+        let icon = (icons.iter().find(|t| t.name == icon_name))
+            .with_context(|| format!("no icon {icon_name}"))?;
+        let etches = glyph(song).etches();
+        let mut etched = map.clone();
+        etch::etch(&mut etched, icon, &etches);
+        let (w, h) = (map.width, map.height);
+        let own = own_normals(&name);
+        let copy = rename(&data, &normals, &own)?;
+        let drawn = redraw(&copy, &etched.rgba, |x, y| {
+            !etch::under(w, h, x, y, &etches)
+        })?;
+        Ok((texture_file(&own), drawn))
+    })
+    .into_iter()
+    .collect()
+}
+
+/// The glass's normal map, by name: the inner glass's one texture, which
+/// the outer glass reads too.
+fn normals_name(host: &[u8]) -> Result<String> {
+    let inner = field::MT_HEART_PIECE_GLASS_INNER.get();
+    (ounce_formats::materials(host)?.into_iter())
+        .find(|m| m.name == inner)
+        .and_then(|m| m.textures.into_iter().next())
+        .context("the inner glass has a normal map")
+}
+
+/// A note's own normal map's name: as long as the host's, the note's name
+/// standing where the host's texture names its model.
+fn own_normals(name: &str) -> String {
+    format!("Mt_{name}_Nrm")
+}
+
+/// A texture's file.
+fn texture_file(texture: &str) -> String {
+    format!("Tex/{texture}.bntx.zs")
 }
 
 /// The host with its glass drawing `lods`, its frame and red piece
@@ -214,6 +276,10 @@ pub fn write<'a>(
         .into_iter()
         .chain([(ANIMATION.get(), &menu_host)])
         .collect::<Vec<_>>();
+    let host_normals = texture_file(&normals_name(&romfs.read(&host_model)?)?);
+    for (path, data) in normal_maps(romfs)? {
+        builder.add(&path, &data, &host_normals)?;
+    }
     let notes = models(romfs)?;
     for ((name, model), (_, song)) in notes.iter().zip(sprites::songs()) {
         builder.add(&model_path(name), model, &host_model)?;
@@ -283,7 +349,57 @@ mod tests {
     #[test]
     fn the_host_file_is_where_its_name_puts_it() {
         needs_names!();
-        assert_eq!(FILES, [model_path(HOST)]);
+        assert_eq!(FILES[0], model_path(HOST));
+        assert_eq!(FILES[2], sprites::LAYOUT);
+    }
+
+    /// The glass's normal map is the file extracted for it, and a note's
+    /// own is named as long, so renaming it moves no offset.
+    #[test]
+    fn a_notes_normal_map_is_named_as_long_as_the_glass_one() {
+        let Some(romfs) = dev_dump() else { return };
+        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        assert_eq!(FILES[1], texture_file(&normals));
+        for (_, song) in sprites::songs() {
+            assert_eq!(own_normals(&note(song).unwrap()).len(), normals.len());
+        }
+    }
+
+    /// The glass's normal map is ASTC in 5 by 5 blocks.
+    const ASTC_BLOCK: usize = 5;
+
+    /// Each song's map changes in the blocks its etches touch, and only
+    /// there.
+    #[test]
+    fn each_songs_normal_map_is_etched_on_its_heads_alone() {
+        let Some(romfs) = dev_dump() else { return };
+        let normals = normals_name(&romfs.read(&model_path(HOST)).unwrap()).unwrap();
+        let glass = textures(&romfs.read(&texture_file(&normals)).unwrap()).unwrap();
+        let maps = normal_maps(&romfs).unwrap();
+        assert_eq!(maps.len(), 12);
+        for ((path, data), (_, song)) in maps.iter().zip(sprites::songs()) {
+            let name = note(song).unwrap();
+            assert_eq!(*path, texture_file(&own_normals(&name)));
+            let etched = &textures(data).unwrap()[0];
+            let (w, h) = (etched.width, etched.height);
+            let etches = glyph(song).etches();
+            let mut changed = 0;
+            for y in 0..h {
+                for x in 0..w {
+                    let at = 4 * (y * w + x);
+                    if etched.rgba[at..at + 4] != glass[0].rgba[at..at + 4] {
+                        let block = |k: usize| {
+                            (k / ASTC_BLOCK * ASTC_BLOCK)..(k / ASTC_BLOCK + 1) * ASTC_BLOCK
+                        };
+                        let touched = (block(y).flat_map(|by| block(x).map(move |bx| (bx, by))))
+                            .any(|(bx, by)| etch::under(w, h, bx, by, &etches));
+                        assert!(touched, "{song} at {x},{y}");
+                        changed += 1;
+                    }
+                }
+            }
+            assert!(changed > 500, "{song}: {changed} texels etched");
+        }
     }
 
     #[test]

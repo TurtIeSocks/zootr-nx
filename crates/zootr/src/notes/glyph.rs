@@ -54,6 +54,11 @@ pub const LIFT: f32 = 0.06;
 const HEAD: [f32; 2] = [0.078, 0.058];
 const SMALL_HEAD: [f32; 2] = [0.068, 0.050];
 const TILT: f32 = 25.0 * std::f32::consts::PI / 180.0;
+/// Where each glyph's heads sit.
+const SINGLE_HEAD: [f32; 2] = [-0.045, -0.105];
+const BEAMED_HEADS: [[f32; 2]; 2] = [[-0.100, -0.115], [0.075, -0.085]];
+/// How much of a head's shorter radius half the icon etched on it spans.
+const ICON: f32 = 0.95;
 const STEM: f32 = 0.037;
 /// Half the beam's width.
 const BEAM: f32 = 0.029;
@@ -64,7 +69,7 @@ impl Glyph {
     fn field(self, p: [f32; 2]) -> f32 {
         match self {
             Glyph::Single => {
-                let head = [-0.045, -0.105];
+                let head = SINGLE_HEAD;
                 let right = head[0] + reach(HEAD);
                 let top = 0.165;
                 let flag = bezier(
@@ -86,7 +91,7 @@ impl Glyph {
                 .unwrap_or(f32::MAX)
             }
             Glyph::Beamed => {
-                let heads = [[-0.100, -0.115], [0.075, -0.085]];
+                let heads = BEAMED_HEADS;
                 let tops = [0.125, 0.155];
                 let rights = heads.map(|h| h[0] + reach(SMALL_HEAD));
                 let beam = band(
@@ -116,8 +121,7 @@ impl Glyph {
     /// origin as the finest level's bounds put it.
     pub fn lods(self) -> Vec<Lod> {
         let mut levels: Vec<Lod> = STEPS.iter().map(|&s| shell(|p| self.field(p), s)).collect();
-        let (lo, hi) = bounds(&levels[0]);
-        let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let mid = mid(&levels[0]);
         for v in levels.iter_mut().flat_map(|l| l.vertices.iter_mut()) {
             v.position[0] -= mid[0];
             v.position[1] -= mid[1];
@@ -127,6 +131,39 @@ impl Glyph {
         }
         levels
     }
+
+    /// Where the songbook icon is etched on the glass's maps: one square
+    /// on each head.
+    pub fn etches(self) -> Vec<Etch> {
+        let mid = mid(&shell(|p| self.field(p), STEPS[0]));
+        let heads = match self {
+            Glyph::Single => vec![(SINGLE_HEAD, HEAD)],
+            Glyph::Beamed => BEAMED_HEADS.map(|h| (h, SMALL_HEAD)).to_vec(),
+        };
+        let units = [0, 1].map(|k| (UV_HI[k] - UV_LO[k]) / (2.0 * SPAN));
+        heads
+            .into_iter()
+            .map(|(head, radii)| Etch {
+                centre: uv([head[0] - mid[0], head[1] - mid[1], 0.0]),
+                half: units.map(|u| ICON * radii[1] * u),
+            })
+            .collect()
+    }
+}
+
+/// A square on the glass's maps where an icon is etched: its centre and
+/// half its width and height, in texture units.
+#[derive(Clone, Copy, Debug)]
+pub struct Etch {
+    pub centre: [f32; 2],
+    pub half: [f32; 2],
+}
+
+/// The middle of the finest level's outline, which every level is
+/// centred on.
+fn mid(lod: &Lod) -> [f32; 2] {
+    let (lo, hi) = bounds(lod);
+    [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
 }
 
 /// How far a tilted head reaches right of its centre.
@@ -469,6 +506,21 @@ mod tests {
                     .fold([0.0; 3], |s, n| [s[0] + n[0], s[1] + n[1], s[2] + n[2]]);
                 if dot(face, face) > 1e-12 {
                     assert!(dot(face, normal) > 0.0, "{glyph:?}: {p:?}");
+                }
+            }
+        }
+    }
+
+    /// Each icon sits on its head, within the glass's maps.
+    #[test]
+    fn each_etch_sits_on_a_head_within_the_maps() {
+        for glyph in GLYPHS {
+            let etches = glyph.etches();
+            assert_eq!(etches.len(), if glyph == Glyph::Beamed { 2 } else { 1 });
+            for e in etches {
+                for k in 0..2 {
+                    let (lo, hi) = (e.centre[k] - e.half[k], e.centre[k] + e.half[k]);
+                    assert!(UV_LO[k] <= lo && hi <= UV_HI[k], "{glyph:?}: {e:?}");
                 }
             }
         }
