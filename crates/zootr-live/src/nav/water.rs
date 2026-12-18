@@ -13,6 +13,7 @@ use super::disjoint::DisjointSet;
 use super::graph::{Border, Cross, Graph, Snap, Via, dist};
 use super::kinds;
 use super::limits::limits;
+use super::mesh::height_in;
 use super::shape::{cached, place, turn};
 use crate::checks::flat;
 use crate::warp::Placement;
@@ -64,6 +65,9 @@ const TRIES: usize = 64;
 const IN: f32 = 1.0;
 /// How far off Link's float depth the navmesh's swim sheet may lie, in m.
 const SHEET: f32 = 0.05;
+/// How far under another triangle of its model a triangle of a water's
+/// top may lie, in m: two halves of one surface meet at their edges.
+const TOP: f32 = 0.01;
 
 /// A placed water plane, in the world.
 #[derive(Clone, Debug, PartialEq)]
@@ -72,8 +76,11 @@ pub struct Water {
     pub hash: Option<u64>,
     /// Its box's corners in x, z, in turn round it.
     pub corners: [[f32; 2]; 4],
-    /// Its model's triangles in x, z, which [`Water::spreads`] reads.
-    pub cover: Vec<[[f32; 2]; 3]>,
+    /// Its model's top, placed: the triangles nothing of it lies over,
+    /// which say where it spreads and how high its surface stands there
+    /// ([`Water::surface_at`]).
+    pub cover: Vec<[[f32; 3]; 3]>,
+    /// Its box's top: its highest surface.
     pub surface: f32,
     /// How far under the surface it reaches, in m.
     pub depth: f32,
@@ -106,16 +113,39 @@ impl Water {
         }
     }
 
-    /// [`Water::of`], with the `triangles` its model draws.
+    /// [`Water::of`], with the `triangles` its model draws: their top.
     pub fn shaped(placed: &Placement, bounds: Bounds, triangles: &Triangles) -> Self {
-        let flat = |c: [f32; 3]| {
-            let p = place(c, &placed.pose);
-            [p[0], p[2]]
+        let all: Triangles = (triangles.iter())
+            .map(|t| t.map(|c| place(c, &placed.pose)))
+            .collect();
+        let top = |t: &&[[f32; 3]; 3]| {
+            let [x, z] = [0, 2].map(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
+            height_in(t, x, z).is_some_and(|h| {
+                (all.iter())
+                    .filter_map(|o| height_in(o, x, z))
+                    .all(|o| o <= h + TOP)
+            })
         };
         Self {
-            cover: (triangles.iter()).map(|t| t.map(flat)).collect(),
+            cover: all.iter().filter(top).copied().collect(),
             ..Self::of(placed, bounds)
         }
+    }
+
+    /// Its surface's height over (x, z): its model's highest triangle
+    /// there, or its box's top when it has no triangles. `None` off it.
+    /// Hyrule Castle's river steps down 20 m along its triangles: its box's
+    /// top stood 1.8 m over the riverbed Link wades.
+    pub fn surface_at(&self, x: f32, z: f32) -> Option<f32> {
+        if !self.covers(x, z) {
+            return None;
+        }
+        if self.cover.is_empty() {
+            return Some(self.surface);
+        }
+        (self.cover.iter())
+            .filter_map(|t| height_in(t, x, z))
+            .max_by(f32::total_cmp)
     }
 
     /// Whether its box covers (x, z), edges included.
@@ -127,21 +157,25 @@ impl Water {
     /// model's triangles when it has any. The Hyrule Castle moat's box
     /// spans the dry road Link enters by, its triangles don't.
     pub fn spreads(&self, x: f32, z: f32) -> bool {
-        self.covers(x, z) && (self.cover.is_empty() || self.cover.iter().any(|t| inside(t, [x, z])))
+        self.surface_at(x, z).is_some()
     }
 
-    /// Whether Link at `p` is in it: over its footprint, from its depth
+    /// Whether `y` over (x, z) lies from `under` m under its surface there
+    /// to `over` m over it.
+    fn spans(&self, [x, y, z]: [f32; 3], under: f32, over: f32) -> bool {
+        (self.surface_at(x, z)).is_some_and(|s| (s - under..=s + over).contains(&y))
+    }
+
+    /// Whether Link at `p` is in it: where it spreads, from its depth
     /// under the surface to [`IN`] over it.
     pub fn holds(&self, p: [f32; 3]) -> bool {
-        self.covers(p[0], p[2])
-            && (self.surface - self.depth - IN..=self.surface + IN).contains(&p[1])
+        self.spans(p, self.depth + IN, IN)
     }
 
     /// Whether floor at `p` lies in it: where it spreads, from its
     /// bottom (and [`IN`] under it) up to its surface, at any depth.
     pub fn floors(&self, p: [f32; 3]) -> bool {
-        self.spreads(p[0], p[2])
-            && (self.surface - self.depth - IN..=self.surface + SHEET).contains(&p[1])
+        self.spans(p, self.depth + IN, SHEET)
     }
 
     /// Whether it's there, with `set` saying which flags are set.
@@ -332,6 +366,8 @@ pub struct Shore {
     pub at: [f32; 3],
     /// The water past it, as an index into the waters.
     pub water: usize,
+    /// That water's surface past it.
+    pub surface: f32,
 }
 
 /// Two stretches of one water's shore, and the swim between them or why
@@ -365,7 +401,7 @@ impl Graph<'_> {
             let via = Via::Swim(waters[c.from.water].hash);
             let weight = super::drive::SPEED / SWIM_SPEED;
             for (a, b) in [(c.from, c.to), (c.to, c.from)] {
-                if waters[b.water].surface - waters[a.water].surface <= UPSTREAM {
+                if b.surface - a.surface <= UPSTREAM {
                     self.link_weighted(a.face, b.face, via, [a.at, b.at], weight);
                 }
             }
@@ -426,16 +462,17 @@ impl Graph<'_> {
                 mid[1],
                 mid[2] + out[1] * OFF_SHORE,
             ];
-            let water = waters.iter().position(|w| {
-                (w.surface - self.float..=w.surface + up).contains(&mid[1])
-                    && w.covers(past[0], past[2])
-                    && !self.land(past, w.surface)
+            let water = waters.iter().enumerate().find_map(|(i, w)| {
+                let s = w.surface_at(past[0], past[2])?;
+                ((s - self.float..=s + up).contains(&mid[1]) && !self.land(past, s))
+                    .then_some((i, s))
             });
-            if let Some(water) = water {
+            if let Some((water, surface)) = water {
                 found.push(Shore {
                     face,
                     at: mid,
                     water,
+                    surface,
                 });
             }
         }
@@ -453,12 +490,12 @@ impl Graph<'_> {
             .filter(|t| t * far >= OFF_SHORE && (1.0 - t) * far >= OFF_SHORE)
             .find_map(|t| {
                 let p: [f32; 3] = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
-                let over: Vec<&Water> = (body.iter().map(|&w| &waters[w]))
-                    .filter(|w| w.covers(p[0], p[2]))
+                let over: Vec<f32> = (body.iter())
+                    .filter_map(|&w| waters[w].surface_at(p[0], p[2]))
                     .collect();
                 if over.is_empty() {
                     Some(NoSwim::Dry(p))
-                } else if over.iter().all(|w| self.land(p, w.surface)) {
+                } else if over.iter().all(|&s| self.land(p, s)) {
                     Some(NoSwim::Land(p))
                 } else {
                     None
@@ -471,7 +508,7 @@ impl Graph<'_> {
     /// that depth (the Deku Tree basement pool: 0.80 m under its surface,
     /// with no floor under it within 1 m).
     pub fn deep(&self, p: [f32; 3]) -> bool {
-        self.under(p, self.float - SHEET, Water::covers)
+        self.under(p, self.float - SHEET).is_some()
     }
 
     /// Which faces lie on a water's bed, under the sheet Link swims on
@@ -485,16 +522,16 @@ impl Graph<'_> {
     /// without diving: under a water's surface ([`Water::spreads`]), not
     /// just its box.
     pub fn sunk(&self, p: [f32; 3]) -> bool {
-        self.under(p, self.float + SHEET, Water::spreads)
+        self.under(p, self.float + SHEET).is_some()
     }
 
-    /// Whether `p` lies at least `depth` under a water's surface, where
-    /// `over` says the water lies over it.
-    fn under(&self, p: [f32; 3], depth: f32, over: fn(&Water, f32, f32) -> bool) -> bool {
-        (self.waters.iter()).any(|w| {
-            over(w, p[0], p[2])
-                && (w.surface - w.depth - IN..w.surface).contains(&p[1])
-                && w.surface - p[1] >= depth
+    /// The surface over `p` of the first water it lies in, at least
+    /// `depth` under that surface and within the water's depth (and
+    /// [`IN`]) under it.
+    fn under(&self, p: [f32; 3], depth: f32) -> Option<f32> {
+        self.waters.iter().find_map(|w| {
+            let s = w.surface_at(p[0], p[2])?;
+            (s - w.depth - IN..=s - depth).contains(&p[1]).then_some(s)
         })
     }
 
@@ -502,26 +539,21 @@ impl Graph<'_> {
     /// graph swims, deeper than Link floats and within its depth: where he
     /// sinks from to reach it.
     pub fn above(&self, p: [f32; 3]) -> Option<[f32; 3]> {
-        let under = |w: &&Water| {
-            w.covers(p[0], p[2])
-                && (w.surface - w.depth - IN..w.surface - self.float).contains(&p[1])
-        };
-        let w = self.waters.iter().find(under)?;
-        Some([p[0], w.surface, p[2]])
+        (self.under(p, self.float)).map(|s| [p[0], s, p[2]])
     }
 
     /// The spot on the surface of the water `p` lies in.
     fn surface_over(&self, p: [f32; 3]) -> Option<[f32; 3]> {
-        let w = (self.waters.iter()).find(|w| {
-            w.covers(p[0], p[2]) && (w.surface - w.depth - IN..w.surface).contains(&p[1])
-        })?;
-        Some([p[0], w.surface, p[2]])
+        (self.under(p, 0.0)).map(|s| [p[0], s, p[2]])
     }
 
     /// Whether Link at `p` swims: a water holds him, with no land under him
     /// near its surface.
     pub fn in_water(&self, p: [f32; 3]) -> bool {
-        (self.waters.iter()).any(|w| w.holds(p) && !self.land(p, w.surface))
+        (self.waters.iter())
+            .filter(|w| w.holds(p))
+            .filter_map(|w| w.surface_at(p[0], p[2]))
+            .any(|s| !self.land(p, s))
     }
 
     /// Where Link, in water at `p` off the mesh, swims ashore: the nearest

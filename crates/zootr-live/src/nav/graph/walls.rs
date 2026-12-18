@@ -123,11 +123,8 @@ impl<'a> Graph<'a> {
             return false;
         }
         let at = |t: f32| {
-            [
-                a[0] + (b[0] - a[0]) * t,
-                w.surface + HEAD,
-                a[2] + (b[2] - a[2]) * t,
-            ]
+            let (x, z) = (a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t);
+            [x, w.surface_at(x, z).unwrap_or(w.surface) + HEAD, z]
         };
         let (s, e) = (at(SHORE_OFF / len), at(1.0 - SHORE_OFF / len));
         self.walls.crosses(s, e) || self.solid.crosses(s, e)
