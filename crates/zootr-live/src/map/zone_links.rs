@@ -21,6 +21,7 @@ use crate::nav::graph::{Cross, Graph};
 use crate::rules::kinds::Sets;
 use crate::rules::rooms::{UNDER, Via};
 use crate::warp::{Placement, placements_in};
+use zootr::tools::words;
 
 /// One way from a zone to another, at one place.
 #[derive(Clone, Debug)]
@@ -415,6 +416,8 @@ pub struct DrawnLink {
 #[derive(Debug, Deserialize)]
 pub struct DrawnCheck {
     pub hash: u64,
+    /// Part `a` when not named, as logic's rooms read a check.
+    #[serde(default = "first")]
     pub part: String,
     pub needs: String,
 }
@@ -424,12 +427,20 @@ fn first() -> String {
 }
 
 impl Drawn {
-    /// The drawn files in `dir`, part `a` at `map`'s entrance.
+    /// The drawn files in `dir`, part `a` where Link lands at an arrival
+    /// they name no part for.
     pub fn read(romfs: &Romfs, map: &str, dir: &Path) -> Result<Self> {
         #[derive(Deserialize)]
         struct Spots {
             #[serde(default)]
             part: Vec<Spot>,
+            #[serde(default)]
+            arrival: Vec<Arrival>,
+        }
+        #[derive(Deserialize)]
+        struct Arrival {
+            name: String,
+            part: Option<String>,
         }
         #[derive(Deserialize)]
         struct Spot {
@@ -465,21 +476,34 @@ impl Drawn {
                     .collect::<Result<_, _>>()?;
             out.spots.insert(s.key, [p[0], p[1], p[2]]);
         }
-        if let Some(at) = entrance(romfs, map)? {
+        let placed = placements_in(romfs, map)?;
+        let starts: Vec<(String, [f32; 3])> = (placed.into_iter())
+            .filter(|p| p.name == actor::START_POS.get())
+            .filter_map(|p| Some((words(p.label.as_deref()?), p.pose.at)))
+            .collect();
+        let main = (spots.arrival.iter())
+            .filter(|a| a.part.is_none())
+            .find_map(|a| landing(&starts, &a.name));
+        if let Some(at) = main {
             out.spots.entry(first()).or_insert(at);
         }
         Ok(out)
     }
 }
 
-/// Where Link starts coming into `map` its main way: its start marker
-/// labelled as an entrance.
-fn entrance(romfs: &Romfs, map: &str) -> Result<Option<[f32; 3]>> {
-    let placed = placements_in(romfs, map)?;
-    Ok((placed.iter())
-        .filter(|p| p.name == actor::START_POS.get())
-        .find(|p| p.label.as_deref().is_some_and(|l| l.ends_with("Entrance")))
-        .map(|p| p.pose.at))
+/// Where the arrival `name` lands Link: the start marker of `starts`
+/// (each its label in words) whose label ends `name`, when one alone
+/// does. Every way into the trail has an `EntrancePos` marker beside its
+/// own, so that label names none of them.
+fn landing(starts: &[(String, [f32; 3])], name: &str) -> Option<[f32; 3]> {
+    let named: Vec<[f32; 3]> = (starts.iter())
+        .filter(|(label, _)| name.ends_with(&format!(" {label}")))
+        .map(|&(_, at)| at)
+        .collect();
+    match named[..] {
+        [at] => Some(at),
+        _ => None,
+    }
 }
 
 /// Where each placement in `map` stands, by hash.
