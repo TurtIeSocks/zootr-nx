@@ -42,8 +42,8 @@ const EMPTIED: [&Name; 2] = [
 /// The bone a shape's vertices sit under. The heart piece rests it 0.21
 /// up, the medallion at the origin: a copy rests it as the medallion does.
 const ROOT: &Name = field::SKL_ROOT;
-/// The glass's colors, by their names' hashes: the inner glass's tint and
-/// its lighter edge, and the outer glass's glow (`probe materials`).
+/// The glass's colors, by their names' hashes: each shell's tint and its
+/// lighter edge, and the outer glass's glow (`probe materials`).
 const TINT: u64 = ounce_formats::BASE_COLOR;
 const TINT_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
 const GLOW: u64 = 0xd005_3dae_af42_a587;
@@ -169,9 +169,11 @@ fn shape(host: &[u8], lods: &[Lod]) -> Result<Vec<u8>> {
     set_bone_translation(&model, ROOT, [0.0; 3])
 }
 
-/// `model` with its glass in `color`: the inner tint and its edge, and the
-/// outer glow. Each takes the color at full brightness, the tint shaded
-/// as the host's is beside its edge, each keeping the host's alpha.
+/// `model` with its glass in `color`: both shells' tint and edge, and the
+/// outer glow. Each takes the color at full brightness, the inner tint
+/// shaded as the host's is beside its edge, each keeping the host's alpha.
+/// The outer glass's white tint, left as the host's, washed the color out
+/// under its reflections.
 fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
     let linear = color.map(|c| (c as f32 / 255.0).powf(2.2));
     let top = linear.iter().copied().fold(f32::MIN, f32::max).max(1e-3);
@@ -181,6 +183,8 @@ fn tint(model: &[u8], color: Color) -> Result<Vec<u8>> {
     for (material, hash, rgb) in [
         (field::MT_HEART_PIECE_GLASS_INNER, TINT, shaded),
         (field::MT_HEART_PIECE_GLASS_INNER, TINT_LIGHT, full),
+        (field::MT_HEART_PIECE_GLASS, TINT, full),
+        (field::MT_HEART_PIECE_GLASS, TINT_LIGHT, full),
         (field::MT_HEART_PIECE_GLASS, GLOW, full),
     ] {
         let alpha = ounce_formats::material_param(&model, material.get(), hash)?[3];
@@ -330,11 +334,13 @@ mod tests {
             material_param(&red, inner, TINT_LIGHT).unwrap()[..3],
             [1.0, 0.0, 0.0]
         );
-        let glow = material_param(&host, outer, GLOW).unwrap();
-        assert_eq!(
-            material_param(&red, outer, GLOW).unwrap(),
-            [1.0, 0.0, 0.0, glow[3]]
-        );
+        for hash in [TINT, TINT_LIGHT, GLOW] {
+            let was = material_param(&host, outer, hash).unwrap();
+            assert_eq!(
+                material_param(&red, outer, hash).unwrap(),
+                [1.0, 0.0, 0.0, was[3]]
+            );
+        }
     }
 
     /// Each song's note: its glyph in both glass shells, nothing in the

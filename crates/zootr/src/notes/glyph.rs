@@ -26,15 +26,15 @@ pub const GLYPHS: [Glyph; 2] = [Glyph::Single, Glyph::Beamed];
 
 /// Half the glass's thickness where it's flat, and how far in from the
 /// rim it rounds to that.
-const DEPTH: f32 = 0.035;
-const ROUND: f32 = 0.03;
+const DEPTH: f32 = 0.055;
+const ROUND: f32 = 0.045;
 /// The grid's step at each level of detail, finest first: three, as the
 /// heart piece's glass has.
 const STEPS: [f32; 3] = [0.006, 0.010, 0.016];
 /// How far the grid reaches from the origin each way: past any glyph.
 const REACH: f32 = 0.21;
 /// How far the parts melt into one another where they meet.
-const MELT: f32 = 0.012;
+const MELT: f32 = 0.018;
 /// The half width of the space the glass's maps span, and the part of
 /// them the heart piece's glass maps onto (`probe model`).
 pub const SPAN: f32 = 0.18;
@@ -42,10 +42,12 @@ const UV_LO: [f32; 2] = [0.02, 0.03];
 const UV_HI: [f32; 2] = [0.48, 0.46];
 
 /// A note head: an ellipse, its radii and its tilt up toward its stem.
-const HEAD: [f32; 2] = [0.064, 0.045];
-const SMALL_HEAD: [f32; 2] = [0.056, 0.040];
+const HEAD: [f32; 2] = [0.078, 0.058];
+const SMALL_HEAD: [f32; 2] = [0.068, 0.050];
 const TILT: f32 = 25.0 * std::f32::consts::PI / 180.0;
-const STEM: f32 = 0.026;
+const STEM: f32 = 0.044;
+/// Half the beam's width.
+const BEAM: f32 = 0.034;
 
 impl Glyph {
     /// The signed distance from `p` to the glyph's edge, less than zero
@@ -60,10 +62,10 @@ impl Glyph {
                     [
                         [right - STEM / 2.0, top],
                         [right + 0.004, 0.100],
-                        [right + 0.090, 0.090],
-                        [right + 0.065, -0.005],
+                        [right + 0.080, 0.085],
+                        [right + 0.060, -0.005],
                     ],
-                    [0.017, 0.006],
+                    [0.028, 0.012],
                 );
                 [
                     ellipse(p, head, HEAD),
@@ -75,14 +77,14 @@ impl Glyph {
                 .unwrap_or(f32::MAX)
             }
             Glyph::Beamed => {
-                let heads = [[-0.085, -0.120], [0.060, -0.090]];
-                let tops = [0.120, 0.150];
+                let heads = [[-0.100, -0.115], [0.075, -0.085]];
+                let tops = [0.125, 0.155];
                 let rights = heads.map(|h| h[0] + reach(SMALL_HEAD));
                 let beam = band(
                     p,
-                    [rights[0] - STEM, tops[0] - 0.021],
-                    [rights[1], tops[1] - 0.021],
-                    0.021,
+                    [rights[0] - STEM, tops[0] - BEAM],
+                    [rights[1], tops[1] - BEAM],
+                    BEAM,
                 );
                 let parts = (0..2).flat_map(|k| {
                     [
@@ -92,7 +94,7 @@ impl Glyph {
                         rect(
                             p,
                             [rights[k] - STEM, heads[k][1]],
-                            [rights[k], tops[k] - 0.012],
+                            [rights[k], tops[k] - BEAM],
                         ),
                     ]
                 });
