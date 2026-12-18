@@ -349,7 +349,8 @@ fn kept_for<T: Serialize + DeserializeOwned>(
     })
 }
 
-/// Map `map`'s floor zones, built once per dump ([`kept_for`]).
+/// Map `map`'s floor zones, kept on disk until the dump or the app
+/// changes.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_floor_zones(map: String) -> Res<Vec<FloorZone>> {
@@ -399,7 +400,7 @@ pub(crate) struct MapObject {
     stops: Option<String>,
 }
 
-/// Map `map`'s objects, built once per dump ([`kept_for`]).
+/// Map `map`'s objects, kept on disk until the dump or the app changes.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_objects(map: String) -> Res<Vec<MapObject>> {

@@ -353,11 +353,11 @@ export const commands = {
 	 */
 	mapGameLinks: (map: string) => typedError<GameLink[], string>(__TAURI_INVOKE("map_game_links", { map })),
 	/**
-	 *  Map `map`'s floor zones. Read from its navmesh on each call: the page
-	 *  keeps them.
+	 *  Map `map`'s floor zones, kept on disk until the dump or the app
+	 *  changes.
 	 */
 	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
-	/**  Map `map`'s objects. Read on each call: the page keeps them. */
+	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
