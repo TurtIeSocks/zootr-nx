@@ -15,12 +15,13 @@ use ounce_formats::vec3::{cross, dot, sub};
 use ounce_formats::{ActorPack, BymlMap, Romfs, ShapeMesh};
 
 use super::filter::{Filter, Touch};
+use super::kinds;
 use super::near::Near;
 use super::shape::{
     BODY_SHAPE, ENTRY_NAME, FILE, Physics, RIGID_BODIES, SHAPES, Solid, cached, maps, parts_of,
     physics_of, place, text,
 };
-use crate::known::field;
+use crate::known::{Name, field};
 use crate::warp::Placement;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
@@ -377,6 +378,10 @@ pub struct Walls {
     /// The triangles of poison bog, by their material: the Shadow
     /// Temple's, which its waterfall's mesh carries.
     pub bog: Vec<Wall>,
+    /// The triangles of climbing net, by their material: a climb wall in
+    /// a piece's own collision, like the Death Mountain Trail's. A placed
+    /// climb's is left out: [`super::climb::climbs`] reads it.
+    pub climb: Vec<Wall>,
 }
 
 impl Walls {
@@ -411,13 +416,10 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
             let Some(mesh) = meshes.get(&u.name) else {
                 continue;
             };
-            let bog = bog_materials(filter, mesh);
-            if !bog.is_empty() {
-                let of = |i: usize| mesh.triangle_materials.get(i).copied().unwrap_or(0);
-                let wall = Wall::posed_where(&u.name, mesh, &p.pose, |i| bog.contains(&of(i)));
-                walls
-                    .bog
-                    .extend(Some(wall).filter(|w| !w.triangles.is_empty()));
+            let posed = |name: &Name| of_material(filter, mesh, &u.name, &p.pose, name);
+            walls.bog.extend(posed(field::POISON_BOG));
+            if !kinds::climbs(&p.name) {
+                walls.climb.extend(posed(field::WIRE_NET));
             }
             // Each triangle goes by its own material: one that never
             // touches Link on foot (a camera's, an animal's, a climbing
@@ -452,15 +454,27 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
     Ok(walls)
 }
 
-/// Which of `mesh`'s materials, by index, are poison bog.
-fn bog_materials(filter: &Filter, mesh: &ShapeMesh) -> Vec<u16> {
-    let bog = |m: &ounce_formats::Material| {
-        (filter.materials.get(m.material as usize)).is_some_and(|n| n == field::POISON_BOG.get())
-    };
-    (mesh.materials.iter().enumerate())
-        .filter(|(_, m)| bog(m))
+/// The triangles of `mesh` (named `mesh_name`) whose material is `name`,
+/// moved into the world by `pose`, or `None` when it has none.
+fn of_material(
+    filter: &Filter,
+    mesh: &ShapeMesh,
+    mesh_name: &str,
+    pose: &crate::warp::Pose,
+    name: &Name,
+) -> Option<Wall> {
+    let named: Vec<u16> = (mesh.materials.iter().enumerate())
+        .filter(|(_, m)| {
+            (filter.materials.get(m.material as usize)).is_some_and(|n| n == name.get())
+        })
         .map(|(i, _)| i as u16)
-        .collect()
+        .collect();
+    if named.is_empty() {
+        return None;
+    }
+    let of = |i: usize| mesh.triangle_materials.get(i).copied().unwrap_or(0);
+    let wall = Wall::posed_where(mesh_name, mesh, pose, |i| named.contains(&of(i)));
+    Some(wall).filter(|w| !w.triangles.is_empty())
 }
 
 /// The meshes named in `wanted`, by name, from one walk of the dump.

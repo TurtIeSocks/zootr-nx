@@ -882,6 +882,7 @@ pub const WELL_KAKARIKO_SIDE: &Name = &n!(0xe862c36d86fe97de);
 pub const WINDOWHINT: &Name = &n!(0xbff63688005418c0);
 pub const WINDOWHINT_1: &Name = &n!(0x49859dbad08ad194);
 pub const WINDOWHINT_4: &Name = &n!(0x49859abad08acc7b);
+pub const WIRE_NET: &Name = &n!(0xeaaff0c513981863);
 pub const W_STRING16: &Name = &n!(0x999ce00526e0de9c);
 pub const W_STRING16_ARRAY: &Name = &n!(0xc0ec50248790a2b1);
 pub const X: &Name = &n!(0xaf64154c86024d67);
