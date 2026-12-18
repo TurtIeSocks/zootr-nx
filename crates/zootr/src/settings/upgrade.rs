@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::difficulty::Percent;
 use super::{
     BEANS, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus, BossKeys, Bridge,
     DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs,
@@ -406,8 +407,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             settings.entry(id.into()).or_insert(true.into());
         }
     }
-    // A setting left at the randomizer's default keeps it.
+    // A setting left at the randomizer's default keeps it. The hood ran at
+    // Link's own speed then, before the favorite sped it up.
     if from < SettingsVersion::VANILLA {
+        (settings.entry(BUNNY_HOOD_SPEED.into())).or_insert(Percent::VANILLA.0.into());
         for (id, value) in super::favorites::randomizer() {
             settings.entry(id).or_insert(value);
         }
@@ -544,6 +547,10 @@ mod tests {
             renamed(BUNNY_HOOD).unwrap(),
             "--setting bunny-hood-speed=150"
         );
+        // Silent, it ran at Link's own speed, whatever the favorite says now.
+        let mut s = Settings::new();
+        upgrade(&mut s, SettingsVersion::RANDOMIZER);
+        assert_eq!(s[BUNNY_HOOD_SPEED], 100);
     }
 
     /// Merchants on from before Beans deals the bean seller's check still,

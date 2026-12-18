@@ -267,6 +267,8 @@ mod tests {
         assert!(is_code(&old));
         let mut want = crate::settings::favorites::randomizer();
         want.insert("chests".into(), false.into());
+        // The hood ran at Link's own speed then.
+        want.insert(crate::settings::BUNNY_HOOD_SPEED.into(), 100.into());
         assert_eq!(decode(&old).unwrap().settings, want);
     }
 

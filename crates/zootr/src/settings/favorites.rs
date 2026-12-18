@@ -86,6 +86,7 @@ pub fn randomizer() -> Settings {
         (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
         (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
         (SCRUBS.into(), choice_id(Scrubs::All).into()),
+        (BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into()),
         (
             starting::SETTING.into(),
             serde_json::to_value(start).expect("a map"),
@@ -102,6 +103,9 @@ pub fn randomizer_and(over: Settings) -> Settings {
     settings.extend(over);
     settings
 }
+
+/// The Bunny Hood's speed in both built-in favorites, in percent.
+const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver, on in both built-in favorites.
 const TIME_SAVERS: [&str; 10] = [
@@ -138,7 +142,7 @@ fn vanilla_plus() -> Settings {
     ]);
     settings.extend(on(&TIME_SAVERS));
     settings.extend(on(&COMFORTS));
-    settings.insert(BUNNY_HOOD_SPEED.into(), 150.into());
+    settings.insert(BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into());
     settings
 }
 
