@@ -126,7 +126,16 @@ impl Pick<'_> {
 fn place_of(s: &Spot) -> &str {
     match s.custom.as_str() {
         "" => &s.place,
-        name => check_names::within(name),
+        name => spoken(check_names::within(name)),
+    }
+}
+
+/// `name` as a stone says it: "Ocarina of Time Item" reads "Ocarina of
+/// Time". A one-word rest keeps its "Item" ("Underwater Item").
+fn spoken(name: &str) -> &str {
+    match name.strip_suffix(" Item") {
+        Some(rest) if rest.contains(' ') => rest,
+        _ => name,
     }
 }
 
@@ -184,6 +193,13 @@ pub(super) mod tests {
     use crate::known::item;
     use crate::settings::{HINT_CLARITY, HINT_DISTRIBUTION, NewGame, favorites};
     use scratch::Scratch;
+
+    #[test]
+    fn a_stone_drops_item_from_a_name_that_reads_without_it() {
+        assert_eq!(spoken("Ocarina of Time Item"), "Ocarina of Time");
+        assert_eq!(spoken("Underwater Item"), "Underwater Item");
+        assert_eq!(spoken("Fake Chest"), "Fake Chest");
+    }
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
         Spot {
