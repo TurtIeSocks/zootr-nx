@@ -146,7 +146,8 @@ mod tests {
     fn each_shuffled_boss_waits_on_its_soul() {
         let bosses = fields(&with(&[SHUFFLE_BOSS_SOULS]));
         let gohma = format!(
-            "15302759724049838417.Presence.FlagName={}",
+            "15302759724049838417.Presence.{}={}",
+            field::FLAG_NAME,
             flag(SOULS[0].name)
         );
         assert!(bosses.contains(&gohma), "{bosses:?}");
