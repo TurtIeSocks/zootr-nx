@@ -202,6 +202,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             at,
             within,
         } => nav(romfs, game, &map, types, at, within),
+        Probe::Version => exefs::version(romfs, game),
         Probe::Main { build, out } => exefs::print_main(game, build, &out),
         Probe::PlainMain { release, out } => exefs::plain_main(game, release, &out),
         Probe::Port { to, report, out } => exefs::port(game, to, report.as_deref(), &out),

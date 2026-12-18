@@ -1,4 +1,5 @@
-//! `zootr probe main`: a build's code, decoded from the dump. `zootr probe
+//! `zootr probe version`: which build the dump holds. `zootr probe main`:
+//! a build's code, decoded from the dump. `zootr probe
 //! plain-main`: that code as an NSO stored plain. `zootr probe port`:
 //! 1.1.1's table mapped into another build. `zootr probe addr`: code
 //! addresses mapped between the builds.
@@ -9,11 +10,29 @@ use anyhow::{Context, Result, bail};
 use nup_format::nso::{Nso, SEGMENTS, build_id_hex};
 use zootr_hook::V131072;
 
-use crate::game::{Release, main_image, main_nso};
+use ounce_formats::Romfs;
+
+use crate::game::{Release, dump_id, main_image, main_nso, version};
 use crate::port::{
     CONFIRMED, Image, LIKE, Matcher, SOLE_CALLS, base_source, hand, liked, port as map, sole_calls,
     usual,
 };
+
+/// The version of the game zootr reads from the dump, its cache key,
+/// then each of its packages of the game.
+pub(super) fn version(romfs: &Romfs, game: &Path) -> Result<()> {
+    println!("{}", version::of(romfs)?);
+    println!("cache key {}", dump_id(game)?);
+    if game.is_dir() {
+        return Ok(());
+    }
+    for p in version::packages(game)? {
+        let kind = format!("{:?}", p.kind).to_lowercase();
+        let named = p.version.as_deref().unwrap_or("no romfs");
+        println!("{kind:<6} {:016x} ncm {:<6} {named}", p.title, p.ncm);
+    }
+    Ok(())
+}
 
 /// Writes `build`'s `main` flat to `out` and prints its build ID, where
 /// each segment lies and how it was stored, and MOD0.
