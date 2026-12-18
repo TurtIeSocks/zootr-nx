@@ -59,6 +59,7 @@ mod tests {
 
     #[test]
     fn the_hook_reads_the_goal_and_the_castle_key_by_their_hashes() {
+        needs_names!();
         assert_eq!(murmur3(GOAL.0.as_bytes()), GOAL.1);
         let held = crate::keys::boss_flag(flag::INSIDE_GANON_CASTLE);
         assert_eq!(murmur3(held.as_bytes()), HELD, "{held}");
