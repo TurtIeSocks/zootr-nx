@@ -212,6 +212,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
         let bossed = entrances::Shuffle::of(new_game).bosses && entrances::boss::place(&rel, root)?;
+        let coursed = crate::course::place(&rel, root, new_game.course.as_ref())?;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
@@ -230,6 +231,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || levelled
             || looked
             || bossed
+            || coursed
             || doors
             || mouth
             || masks_gone

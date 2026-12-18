@@ -41,6 +41,7 @@ mod chest_twins;
 pub mod colors;
 pub mod config;
 mod copies;
+pub mod course;
 pub mod cows;
 pub mod cut;
 pub mod cutscenes;

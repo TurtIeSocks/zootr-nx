@@ -54,6 +54,13 @@ pub struct SeedArgs {
     /// `spawns`, adult on an `_Adult` map. For setting up a test.
     #[arg(long, value_name = "MAP/SPOT")]
     pub spawn: Option<String>,
+    /// Build a test course in the Iron Knuckle's arena for measuring
+    /// Link's limits: a deck of stone blocks one block over its floor, with
+    /// a ladder of rungs whose tops stand FROM to TO metres (at most 2.5)
+    /// over the deck, STEP apart, at most 16. The arena's fight and its
+    /// timer go. `spawns` lists the arena's spot.
+    #[arg(long, value_name = "FROM:TO:STEP")]
+    pub course: Option<String>,
     /// Hand a new game this pouch item, by actor from `items`. Chests keep
     /// theirs. A line's id (`Rando_Progressive_Hookshot`) hands its next
     /// level each time it repeats. Repeatable.
@@ -146,6 +153,7 @@ impl SeedArgs {
             defaults: self.new_game.edits.clone(),
             place: self.place.iter().cloned().collect(),
             spawn: self.spawn.clone(),
+            course: self.course.clone(),
             give: crate::progressive::leveled(&self.give),
             progress: self.progress.clone(),
             fields: self.field.clone(),
