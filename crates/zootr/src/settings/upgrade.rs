@@ -308,6 +308,15 @@ impl Default for SettingsVersion {
     }
 }
 
+/// A settings map saved before the vanilla defaults that set nothing, as
+/// it loads now: the Randomizer favorite, at the hood speed it played at.
+#[cfg(any(test, feature = "fixture"))]
+pub fn before_vanilla() -> Settings {
+    let mut settings = Settings::new();
+    upgrade(&mut settings, SettingsVersion::RANDOMIZER);
+    settings
+}
+
 /// Brings saved `settings` (the config, a history entry, a share code),
 /// saved under `from`'s defaults, up to date, so an old seed builds as it
 /// did. True when they shuffled nothing ([`SHUFFLE_ITEMS`] off), which a

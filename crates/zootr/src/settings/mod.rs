@@ -42,6 +42,8 @@ pub use layout::{GROUPS, Place, group, place};
 pub use new_game::NewGame;
 pub use schema::schema;
 pub use upgrade::SettingsVersion;
+#[cfg(any(test, feature = "fixture"))]
+pub use upgrade::before_vanilla;
 pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
