@@ -384,11 +384,14 @@ pub struct RoomFloor {
 impl RoomFloor {
     /// Whether Link at `at` stands on it.
     pub fn holds(&self, at: [f32; 3]) -> bool {
-        self.faces.iter().any(|ring| {
-            let height = ring.iter().map(|v| v[1]).sum::<f32>() / ring.len() as f32;
-            (height - at[1]).abs() <= ON_FLOOR && room_plans::holds(ring, at)
-        })
+        self.faces.iter().any(|ring| on_face(ring, at))
     }
+}
+
+/// Whether Link at `at` stands on a room plan's face with corners `ring`.
+pub fn on_face(ring: &[[f32; 3]], at: [f32; 3]) -> bool {
+    let height = ring.iter().map(|v| v[1]).sum::<f32>() / ring.len() as f32;
+    (height - at[1]).abs() <= ON_FLOOR && room_plans::holds(ring, at)
 }
 
 /// Each room plan's floor.

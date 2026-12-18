@@ -56,7 +56,7 @@ pub(crate) struct Grid {
 }
 
 impl Grid {
-    pub(super) fn of<'p>(
+    pub(crate) fn of<'p>(
         size: f32,
         each: impl Iterator<Item = impl Iterator<Item = &'p [f32; 3]>>,
     ) -> Self {

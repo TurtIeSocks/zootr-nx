@@ -56,7 +56,7 @@ pub mod leap;
 pub mod lens;
 pub mod limits;
 pub mod mesh;
-mod near;
+pub(crate) mod near;
 pub mod picture;
 pub mod reach;
 pub mod refine;
