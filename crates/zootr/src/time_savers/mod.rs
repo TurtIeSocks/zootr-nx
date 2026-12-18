@@ -1,17 +1,21 @@
 //! Time Savers: each toggle takes the luck or the repeats out of one reward
-//! minigame, so its check comes on the first try. Logic doesn't change, nor
-//! does the hook patch: every edit is a flow's or a logic graph's. See
+//! minigame, so its check comes on the first try. Logic doesn't change but
+//! for Skip Epona's Race, nor does the hook patch: every edit is a flow's, a
+//! logic graph's or a write in the opening. See
 //! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
+
+use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
-use crate::known::{Name, field, flow};
+use crate::known::{Name, actor, field, flow};
 use crate::settings::{
     BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, NewGame, TALON_ONE_CUCCO,
+    MEMORY_GAME_ONE_ROUND, NewGame, SKIP_EPONA_RACE, TALON_ONE_CUCCO,
 };
+use crate::starting;
 
 mod anju;
 mod bowling;
@@ -38,6 +42,9 @@ const SET_INT: (&Name, &Name) = (
 const LESS: u32 = 0;
 const EQUAL: u32 = 1;
 
+/// The actors of the horses Link owns, a list of ten in the save.
+const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
+
 /// A flow edit, by the toggle that turns it on.
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
@@ -50,6 +57,35 @@ const EDITS: [(&str, Edit); 6] = [
     (TALON_ONE_CUCCO, talon::flow),
     (BIGGORON_NO_CLOCK, crate::gifts::biggoron_ready),
 ];
+
+/// The quest steps a new game with `on` moves, as `(challenge, step)`: Skip
+/// Epona's Race starts with Epona won, and [`opening`] makes her Link's.
+/// Malon's song moves the quest back, so [`crate::steps::hold`] steps over
+/// that move.
+pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
+    match on.contains(SKIP_EPONA_RACE) {
+        true => vec![(flow::GET_EPONA.to_string(), "Complete".to_owned())],
+        false => Vec::new(),
+    }
+}
+
+/// Skip Epona's Race: name Epona first in the save's list of Link's horses,
+/// as her jump out of the ranch does, the one value it was seen to change
+/// (live, 2026-12-17). With the quest over and the list empty, she hides at
+/// the ranch and her song calls no horse. The game reads the list as a map
+/// loads, so she comes from the first map after the opening.
+pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
+    if !on.contains(SKIP_EPONA_RACE) {
+        return Ok(());
+    }
+    let epona = (
+        flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64.get(),
+        LINKS_HORSES.to_owned(),
+        0,
+        flows::string(actor::ANIMAL_EPONA_ADULT.get()),
+    );
+    starting::write_data(romfs, rewrites, [epona])
+}
 
 /// Rewrite the flows of each time saver `game` has.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
@@ -202,6 +238,50 @@ mod tests {
         let mut rewrites = Rewrites::default();
         flows(romfs, &mut rewrites, game).unwrap();
         flows::current(romfs, &rewrites, name).unwrap()
+    }
+
+    #[test]
+    fn skip_eponas_race_starts_with_her_quest_over() {
+        needs_names!();
+        assert!(progress(&on(&[]).on).is_empty());
+        let over = (flow::GET_EPONA.to_string(), "Complete".to_owned());
+        assert_eq!(progress(&on(&[SKIP_EPONA_RACE]).on), [over]);
+    }
+
+    #[test]
+    fn skip_eponas_race_gives_link_epona_before_the_first_save() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+        let list = ounce_formats::murmur3(LINKS_HORSES.as_bytes());
+        assert_eq!(gd.kind(list), Some("String64Array"));
+        let mut rewrites = Rewrites::default();
+        opening(&romfs, &mut rewrites, &on(&[]).on).unwrap();
+        assert!(rewrites.is_empty());
+        opening(&romfs, &mut rewrites, &on(&[SKIP_EPONA_RACE]).on).unwrap();
+        let flow = flows::current(&romfs, &rewrites, starting::OPENING).unwrap();
+        let set = (
+            field::GAME_DATA_ACTOR,
+            flow::EVENT_TRIGGER_SET_GAME_DATA_STRING64,
+        );
+        let save = flows::only(&flow, starting::AUTOSAVE).unwrap();
+        let written = flows::running(&flow, set).into_iter().find_map(|e| {
+            let EventKind::Action { params, next, .. } = &flow.events[e as usize].kind else {
+                return None;
+            };
+            (*next == Some(save)).then(|| params.clone())
+        });
+        let want = [
+            (field::GAME_DATA_NAME, flows::string(LINKS_HORSES)),
+            (field::VALUE, flows::string(actor::ANIMAL_EPONA_ADULT.get())),
+            (field::INDEX, Value::Int(vec![0])),
+        ];
+        let written = written.unwrap();
+        for (key, value) in want {
+            let got = written.iter().find(|(k, _)| k == key.get());
+            assert_eq!(got.map(|(_, v)| v), Some(&value), "{key}");
+        }
     }
 
     #[test]

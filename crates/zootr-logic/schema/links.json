@@ -903,7 +903,7 @@
                 "always",
                 "magic and item:dins-fire",
                 "swim or iron-boots",
-                "eponas-song and wallet",
+                "eponas-song and (wallet or setting:skip-epona-race)",
                 "ocarina and item:eponas-song",
                 "bombs or bombchus",
                 "explosives or projectile",

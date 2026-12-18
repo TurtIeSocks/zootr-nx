@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::bombchu_bags;
 use crate::inventory::{self, Held, Pouch};
-use crate::known::{Name, actor, field, item};
+use crate::known::{Name, actor, field, flag, flow, item};
 use crate::progressive;
 use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
 use crate::savefile::Edit;
@@ -57,7 +57,7 @@ const KIT: &[(&str, i32)] = &[
     ("stone-of-agony", 1), ("gerudo-card", 1), ("double-defense", 1), ("gold-skulltula-tokens", 100),
     ("giants-wallet", 1), ("rupees", 1000), (HEARTS, CONTAINERS), (PIECES, MAX_PIECES),
     ("zeldas-lullaby", 1), ("eponas-song", 1), ("sarias-song", 1), ("suns-song", 1),
-    ("song-of-time", 1), ("song-of-storms", 1), ("minuet-of-forest", 1), ("bolero-of-fire", 1),
+    ("song-of-time", 1), ("song-of-storms", 1), ("scarecrows-song", 1), ("minuet-of-forest", 1), ("bolero-of-fire", 1),
     ("serenade-of-water", 1), ("requiem-of-spirit", 1), ("nocturne-of-shadow", 1), ("prelude-of-light", 1),
 ];
 
@@ -133,6 +133,12 @@ const BAGGED: [(&Name, [&Name; 3]); 2] = [
         ],
     ),
 ];
+
+/// Set as the child plays for Bonooru. Until then the adult's playing is
+/// free play to him.
+const LISTENS: &Name = flag::ASK_BONOORU_LISTENTOTHESONG;
+/// The Scarecrow's quest with the child's half done.
+const RECORDED: &str = "IntoTheFuture";
 
 /// Granted equipped: the sword and shield a child carries.
 const EQUIPPED: [&Name; 2] = [item::SWORD_KOKIRI, actor::T_BOX_SHIELD_DEKU];
@@ -440,7 +446,29 @@ impl Start {
         (rupees.iter())
             .map(|n| format!("#{RUPEES:08x}={n}"))
             .chain(self.bagged())
+            .chain(self.plays_for_pierre().then(|| format!("{LISTENS}=true")))
             .collect()
+    }
+
+    /// The quest steps it moves, as `(challenge, step)`: the Scarecrow's
+    /// Song starts with the child's half done, one step before the adult
+    /// plays for Bonooru. Past that step Bonooru gives nothing.
+    pub fn progress(&self) -> Vec<(String, String)> {
+        (self.plays_for_pierre())
+            .then(|| {
+                (
+                    flow::SUB_EVENT_GET_SCARECROW.to_string(),
+                    RECORDED.to_owned(),
+                )
+            })
+            .into_iter()
+            .collect()
+    }
+
+    /// Whether it holds the Scarecrow's Song. The hook teaches its melody
+    /// the first time the ocarina comes out (`songs::GIVEN_MELODY`).
+    fn plays_for_pierre(&self) -> bool {
+        self.count(item::MELODY_SCARECROW_SONG) > 0
     }
 
     /// The ammo a held bag marks got (`BAGGED`), as default edits.
@@ -578,6 +606,25 @@ mod tests {
             .filter(|w| !kept(w) && !s.holds(w))
             .collect();
         assert_eq!(missing, Vec::<String>::new());
+    }
+
+    /// The song alone calls Pierre, but Bonooru needs the child's half done
+    /// and the quest short of its end to teach it (live, 2026-12-17).
+    #[test]
+    fn the_scarecrows_song_starts_with_the_childs_half_done() {
+        needs_names!();
+        let with = Start::of(&["scarecrows-song"]);
+        assert_eq!(with.owned(), [item::MELODY_SCARECROW_SONG.get()]);
+        assert_eq!(with.defaults(), [format!("{LISTENS}=true")]);
+        assert_eq!(
+            with.progress(),
+            [(
+                flow::SUB_EVENT_GET_SCARECROW.to_string(),
+                RECORDED.to_owned()
+            )]
+        );
+        let without = Start::of(&["song-of-storms"]);
+        assert!(without.defaults().is_empty() && without.progress().is_empty());
     }
 
     #[test]

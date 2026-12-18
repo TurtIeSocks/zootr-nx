@@ -143,6 +143,7 @@ pub const OPTIONS: &[&str] = &[
     crate::settings::BIG_POES,
     "chest-game-sure-win",
     "talon-one-cucco",
+    "skip-epona-race",
     "biggoron-no-clock",
     "scrubs",
     "running-race",

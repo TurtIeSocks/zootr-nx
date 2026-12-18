@@ -56,7 +56,7 @@ function RewardsStat({ row }: { row: RunRow }) {
 
 /** The songs tile. Subscribes to the songs held. */
 function SongsStat({ row }: { row: RunRow }) {
-  return <PipsStat label="Songs" of={12} value={useRunSongs(row)} />;
+  return <PipsStat label="Songs" of={13} value={useRunSongs(row)} />;
 }
 
 /** The time played tile, with the run's sessions under it. Subscribes to

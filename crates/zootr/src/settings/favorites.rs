@@ -226,7 +226,7 @@ mod tests {
     use crate::audio::Draft as AudioDraft;
     use crate::colors::{Draft as PaletteDraft, Mode, Pick};
     use crate::known::item;
-    use crate::settings::{Kind, schema};
+    use crate::settings::{Kind, SKIP_EPONA_RACE, schema};
 
     fn mine(name: &str, settings: Settings) -> Favorite {
         Favorite {
@@ -309,12 +309,13 @@ mod tests {
 
     #[test]
     fn the_time_savers_are_on_in_both_favorites() {
-        // A preset moves a quest on and hands over items, which neither
-        // favorite does.
-        let preset = |id: &str| crate::presets::PRESETS.iter().any(|p| p.name == id);
+        // A quest moved on at the start is neither favorite's.
+        let moves = |id: &str| {
+            id == SKIP_EPONA_RACE || crate::presets::PRESETS.iter().any(|p| p.name == id)
+        };
         let savers = (schema().into_iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
-            .filter(|d| !preset(&d.id))
+            .filter(|d| !moves(&d.id))
             .map(|d| d.id);
         let savers: Vec<String> = savers.collect();
         assert!(savers.len() > 1, "{savers:?}");

@@ -20,6 +20,7 @@ use crate::checks::str_field;
 use crate::events::Flows;
 use crate::flows::{self, Model, Rewrites, running, set, switch};
 use crate::gamedata::GameData;
+use crate::grant;
 use crate::known::{Name, field, flag, flow, scene};
 use crate::notice::Shows;
 use crate::rsdb;
@@ -255,6 +256,7 @@ pub fn hold(
         return Ok(());
     }
     let gd = GameData::load(romfs)?;
+    let wait = grant::frame(&flows::timeline(romfs, grant::POUCH)?)?;
     for (challenge, step) in progress {
         let steps = (gd.enum_values(&saved(challenge)))
             .with_context(|| format!("{challenge} isn't a quest"))?;
@@ -268,6 +270,7 @@ pub fn hold(
         names.sort();
         for name in names {
             flows::edit(romfs, rewrites, name, |flow| {
+                quiet_end(flow, &wait);
                 rewinds(flow)
                     .into_iter()
                     .try_for_each(|e| flows::step_over(flow, e))
@@ -275,6 +278,21 @@ pub fn hold(
         }
     }
     Ok(())
+}
+
+/// Give `flow` a one-frame `wait` to end on when it has no quiet end: a
+/// case can't end a flow, so a case's stepped over move goes there.
+fn quiet_end(flow: &mut Flowchart, wait: &Model) {
+    if flows::ending(flow).is_some() {
+        return;
+    }
+    let (actor, action) = flow.action(&wait.actor, wait.name);
+    flow.push(EventKind::Action {
+        next: None,
+        actor,
+        action,
+        params: wait.params.clone(),
+    });
 }
 
 /// `flow`'s events moving `challenge` to one of `earlier`.
@@ -403,6 +421,32 @@ mod tests {
         // The trail's arrival still moves it on.
         let trail = ["DeathMtTrailNpc".to_owned()];
         assert!(sets(&after(&fire), &trail));
+    }
+
+    #[test]
+    fn epona_won_at_the_start_stays_won() {
+        let Some(romfs) = dev_dump() else { return };
+        let all = Flows::shared(&romfs).unwrap();
+        let epona = flow::GET_EPONA.to_string();
+        let gd = GameData::load(&romfs).unwrap();
+        let steps = gd.enum_values(&saved(&epona)).unwrap();
+        let (last, earlier) = steps.split_last().unwrap();
+        assert_eq!(last, "Complete");
+        let mut rewrites = Rewrites::new();
+        let done = [(epona.clone(), last.clone())];
+        hold(&romfs, &mut rewrites, &all, &done).unwrap();
+        let moves = |flow: &Flowchart| {
+            let reached = reached(flow);
+            (rewinds(flow, &epona, earlier).iter()).any(|e| reached.contains(e))
+        };
+        // Malon's song, and the grown Malon, whose flow has no quiet end.
+        for name in [scene::MELODY_GET_EPONA, actor::NPC_HYLIA_MALON_ADULT] {
+            assert!(moves(&all.charts[&**name]), "{name}");
+        }
+        for name in all.charts.keys() {
+            let flow = flows::current(&romfs, &rewrites, name).unwrap();
+            assert!(!moves(&flow), "{name} still moves her back");
+        }
     }
 
     #[test]

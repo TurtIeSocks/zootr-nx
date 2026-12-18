@@ -23,13 +23,14 @@ pub(crate) const KOKIRI_WALLET_ICON: &str = "UI/Tex/Icon/Item_Wallet_Small.bntx.
 /// Holds what `ICONS` lacks: the songbook and file select art.
 pub const LAYOUT: &str = "UI/Layout2Archive/Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
 /// Layout textures and the grid icon each one is, matched by eye.
-const RENAMES: [(&Name, &Name); 24] = [
+const RENAMES: [(&Name, &Name); 25] = [
     (field::OCARINA_MELODY_ICON_00, item::MELODY_ZELDA_LULLABY),
     (field::OCARINA_MELODY_ICON_01, item::MELODY_EPONA_SONG),
     (field::OCARINA_MELODY_ICON_02, item::MELODY_SARIA_SONG),
     (field::OCARINA_MELODY_ICON_03, item::MELODY_SUN_SONG),
     (field::OCARINA_MELODY_ICON_04, item::MELODY_TIME_SONG),
     (field::OCARINA_MELODY_ICON_05, item::MELODY_STORM_SONG),
+    (field::OCARINA_MELODY_ICON_06, item::MELODY_SCARECROW_SONG),
     (field::OCARINA_MELODY_ICON_07, item::MELODY_FOREST_MINUET),
     (field::OCARINA_MELODY_ICON_08, item::MELODY_FIRE_BOLERO),
     (field::OCARINA_MELODY_ICON_09, item::MELODY_WATER_SERENADE),
@@ -51,11 +52,12 @@ const RENAMES: [(&Name, &Name); 24] = [
     (field::HUD_NAVI_ICON_BODY_00, actor::OBJ_FAIRY),
 ];
 
-/// Each song's songbook icon number, `NN` of `OcarinaMelodyIcon_NN`, and
-/// its item.
+/// Each song a check can hold, by its songbook icon number, `NN` of
+/// `OcarinaMelodyIcon_NN`, and its item. The Scarecrow's Song stays with
+/// Bonooru, so it isn't one.
 pub(crate) fn songs() -> impl Iterator<Item = (&'static str, &'static str)> {
-    RENAMES
-        .iter()
+    (RENAMES.iter())
+        .filter(|(_, item)| *item != item::MELODY_SCARECROW_SONG)
         .filter_map(|(tex, item)| Some((tex.get().strip_prefix("OcarinaMelodyIcon_")?, item.get())))
 }
 

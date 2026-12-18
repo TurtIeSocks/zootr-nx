@@ -134,6 +134,7 @@ mod tests {
     use super::super::tests::{beat, ctx, have};
     use super::*;
     use crate::known::item;
+    use crate::progressive::Lines;
     use crate::settings::SilverRupees;
 
     #[test]
@@ -358,6 +359,28 @@ mod tests {
             book.resolve("setting:no-such-toggle", &ctx(true, &[]))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn epona_takes_the_race_until_it_is_skipped() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let rides = |skip: &str, items: &[&str]| {
+            let shuffled = Ctx {
+                lines: Lines {
+                    kokiri_wallet: true,
+                    ..Default::default()
+                },
+                ..ctx(true, &["shuffle-kokiri-wallet=on", skip])
+            };
+            let need = book.resolve("epona", &shuffled).unwrap();
+            need.met(&have(items), Era::Adult)
+        };
+        let song = [item::OCARINA_FAIRY.get(), item::MELODY_EPONA_SONG.get()];
+        assert!(!rides("skip-epona-race=off", &song));
+        assert!(rides("skip-epona-race", &song));
+        // The skip gives no song.
+        assert!(!rides("skip-epona-race", &song[..1]));
     }
 
     #[test]

@@ -125,6 +125,7 @@ memory-game-one-round = true
 big-poe-count = 1
 chest-game-sure-win = true
 talon-one-cucco = true
+skip-epona-race = true
 biggoron-no-clock = true
 scrubs = "all"
 running-race = true

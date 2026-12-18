@@ -75,8 +75,9 @@ dins-fire = "magic and item:dins-fire"
 # Down into deep water: a scale or the Iron Boots.
 dive = "swim or iron-boots"
 
-# Epona, won from Ingo in a race he asks 20 rupees to ride first.
-epona = { needs = "eponas-song and wallet", root = true }
+# Epona, won from Ingo in a race he asks 20 rupees to ride first. Skip
+# Epona's Race starts with her won.
+epona = { needs = "eponas-song and (wallet or setting:skip-epona-race)", root = true }
 
 eponas-song = "ocarina and item:eponas-song"
 explosives = { needs = "bombs or bombchus", root = true }

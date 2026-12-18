@@ -1094,6 +1094,7 @@
       "pouches"
     ],
     "skip-cutscenes": "toggle",
+    "skip-epona-race": "toggle",
     "songs": "toggle",
     "starting-age": [
       "child",
