@@ -14,7 +14,7 @@ use ounce_formats::{NavMesh, Romfs, murmur3};
 use serde::Serialize;
 
 use super::outlines::rings;
-use super::zones::{Floor, Zone, members};
+use super::zones::{Floor, Zone, which};
 use crate::nav::graph::{HAND, dist};
 use crate::nav::limits::limits;
 use crate::nav::{hook, lens, refine};
@@ -123,6 +123,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
                     let shown = floor.zones[zone_of(f)].floor.clone();
                     by_floor.entry(shown).or_default().push(f);
                 }
+                let part = which(mesh.faces.len(), by_floor.values());
                 Reach {
                     weapon,
                     range,
@@ -130,7 +131,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
                     parts: (by_floor.into_iter())
                         .map(|(shown, faces)| Part {
                             floor: shown,
-                            rings: rings(&mesh, &members(mesh.faces.len(), &faces), &faces),
+                            rings: rings(&mesh, &part, &faces),
                         })
                         .collect(),
                 }

@@ -19,13 +19,14 @@ use zootr::shape::materials;
 
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
-use super::sketch::{RoomFloor, room_floors};
+use super::sketch::{self, room_floors};
 use crate::checks::dist;
 use crate::nav::Level;
 use crate::nav::floors::{self, Grid, Tri};
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::lava::on_lava;
-use crate::nav::mesh::{Wall, facing_up};
+use crate::nav::mesh::{Wall, facing_up, floor_normal, height_in};
+use crate::nav::near::Near;
 use crate::nav::water::{self, Water, model_shape, planes};
 use crate::nav::{kinds, lens, refine};
 
@@ -149,8 +150,9 @@ impl Floor {
                 None => heights.at(y),
             })
         };
-        let mut out: Vec<(Zone, Vec<usize>)> = (joined(&level.mesh, &groups, &walks(&graph)))
-            .into_iter()
+        let parts = joined(&level.mesh, &groups, &walks(&graph));
+        let part = which(groups.len(), &parts);
+        let mut out: Vec<(Zone, Vec<usize>)> = (parts.into_iter())
             .map(|faces| {
                 (
                     faces.iter().map(|&f| flat_area(&level.mesh, f)).sum(),
@@ -168,7 +170,7 @@ impl Floor {
                     area,
                     heights: heights(&level.mesh, &faces),
                     floor: floor(room, label[1]),
-                    rings: rings(&level.mesh, &members(groups.len(), &faces), &faces),
+                    rings: rings(&level.mesh, &part, &faces),
                     label,
                     small: area < SMALL,
                 };
@@ -180,12 +182,7 @@ impl Floor {
                 .cmp(&(b.room, b.surface))
                 .then(b.area.total_cmp(&a.area))
         });
-        let mut zone = vec![None; level.mesh.faces.len()];
-        for (z, (_, faces)) in out.iter().enumerate() {
-            for &f in faces {
-                zone[f] = Some(z);
-            }
-        }
+        let zone = which(level.mesh.faces.len(), out.iter().map(|(_, faces)| faces));
         let zones = out.into_iter().map(|(z, _)| z).collect();
         Ok(Floor {
             level,
@@ -208,9 +205,10 @@ struct Surfaces {
     bog: Vec<Water>,
     /// The collision triangles of bog.
     bog_walls: Vec<Wall>,
-    /// The floors Link sees: a face standing on one is on rock, even
-    /// over a lava plane.
-    solid: Vec<Wall>,
+    /// The floors Link sees, in a tree: a face standing on one is on
+    /// rock, even over a lava plane. Scanning every wall was most of a
+    /// map's build once the room plans were gridded.
+    rock: Near,
     waters: Vec<Water>,
     /// Of `waters`, which are poison.
     poison: Vec<bool>,
@@ -218,7 +216,27 @@ struct Surfaces {
     paints: Option<Paintings>,
     /// The room plans' floors on this map: drawn from the navmesh, off its
     /// art, so the art's bare canvas doesn't drop them.
-    planned: Vec<RoomFloor>,
+    planned: Planned,
+}
+
+/// The faces of a map's room plans, by where they lie: a point asks the
+/// faces over its cell alone. Asking each face was most of a map's build
+/// (Hyrule Field's).
+struct Planned {
+    faces: Vec<Vec<[f32; 3]>>,
+    grid: Grid,
+}
+
+impl Planned {
+    fn of(faces: Vec<Vec<[f32; 3]>>) -> Self {
+        let grid = Grid::of(CELL, faces.iter().map(|f| f.iter()));
+        Self { faces, grid }
+    }
+
+    /// Whether a room plan's floor holds `p` ([`sketch::on_face`]).
+    fn holds(&self, p: [f32; 3]) -> bool {
+        (self.grid.at(p[0], p[2]).iter()).any(|&f| sketch::on_face(&self.faces[f], p))
+    }
 }
 
 impl Surfaces {
@@ -236,7 +254,11 @@ impl Surfaces {
             lava: planes(&level.placed, kinds::lava, shaped, |_| false)?,
             bog: planes(&level.placed, bog, shaped, |_| false)?,
             bog_walls: level.walls.bog.clone(),
-            solid: level.walls.solid.to_vec(),
+            rock: Near::of(
+                (level.walls.solid.iter())
+                    .flat_map(|w| w.triangles.iter().copied())
+                    .filter(|t| floor_normal(t) && facing_up(t)),
+            ),
             poison: (level.waters.iter())
                 .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
                 .collect(),
@@ -245,9 +267,12 @@ impl Surfaces {
                 Some(r) => Paintings::dungeon(romfs, game, r)?,
                 None => Paintings::area(romfs, game, &level.map)?,
             },
-            planned: (room_floors(romfs, game)?.into_iter())
-                .filter(|f| f.map == level.map)
-                .collect(),
+            planned: Planned::of(
+                (room_floors(romfs, game)?.into_iter())
+                    .filter(|f| f.map == level.map)
+                    .flat_map(|f| f.faces)
+                    .collect(),
+            ),
         })
     }
 
@@ -280,7 +305,7 @@ impl Surfaces {
         let Some(paints) = &self.paints else {
             return true;
         };
-        paints.painted(p) || self.planned.iter().any(|f| f.holds(p))
+        paints.painted(p) || self.planned.holds(p)
     }
 
     /// The surface of floor at `p` by what covers or carries it, where
@@ -301,10 +326,11 @@ impl Surfaces {
     /// lava's visible top, its floor 0.7 m under (every pool face of the
     /// Fire Temple and Gerudo Training Ground). The crater's one lava plane
     /// spans the whole crater, so its walkways stand over it on rock.
-    fn on_rock(&self, p: [f32; 3]) -> bool {
-        (self.solid.iter())
-            .flat_map(|w| w.floors_at(p[0], p[2]))
-            .any(|h| (h - p[1]).abs() < ON_ROCK)
+    fn on_rock(&self, [x, y, z]: [f32; 3]) -> bool {
+        let (under, over) = ([x, y - ON_ROCK, z], [x, y + ON_ROCK, z]);
+        (self.rock).any(under, over, |_, t| {
+            height_in(t, x, z).is_some_and(|h| (h - y).abs() < ON_ROCK)
+        })
     }
 
     /// Whether a face with `corners` lies across a surface's edge: the
@@ -495,12 +521,16 @@ fn joined<G: PartialEq>(
     out
 }
 
-/// `faces` as a group of their own, among `n` faces: what [`rings`]
-/// outlines them by.
-pub(super) fn members(n: usize, faces: &[usize]) -> Vec<Option<()>> {
+/// Each of `n` faces' part among `parts`, none in no part.
+pub(super) fn which<P: AsRef<[usize]>>(
+    n: usize,
+    parts: impl IntoIterator<Item = P>,
+) -> Vec<Option<usize>> {
     let mut out = vec![None; n];
-    for &f in faces {
-        out[f] = Some(());
+    for (i, faces) in parts.into_iter().enumerate() {
+        for &f in faces.as_ref() {
+            out[f] = Some(i);
+        }
     }
     out
 }
