@@ -352,6 +352,18 @@ export const commands = {
 	 *  from its nav graph on each call: the page keeps them.
 	 */
 	mapGameLinks: (map: string) => typedError<GameLink[], string>(__TAURI_INVOKE("map_game_links", { map })),
+	/**
+	 *  Map `map`'s floor zones, kept on disk until the dump or the app
+	 *  changes.
+	 */
+	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
+	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
+	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
+	/**
+	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
+	 *  reach, kept on disk until the dump or the app changes.
+	 */
+	mapHooks: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_hooks", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -605,7 +617,7 @@ export const FLOAT_BAR = 28.0 as const;
 
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
-export const TRACKER_COLUMNS = 11 as const;
+export const TRACKER_COLUMNS = 12 as const;
 
 export const TRACKER_MAX_GAP = 24 as const;
 
@@ -1236,6 +1248,11 @@ export type DoorRow = {
 	 *  it.
 	 */
 	behind: string,
+	/**
+	 *  What a gossip stone the player read says is behind it, by id, until
+	 *  the door is revealed.
+	 */
+	hinted: string | null,
 	/**  The player's guess, by id, until the door is revealed. */
 	pick: string | null,
 };
@@ -1260,7 +1277,10 @@ export type DoorWay = {
 	found: string | null,
 };
 
-/**  The playing seed's doors, once one is revealed or hidden again. */
+/**
+ *  A seed's doors, once one is revealed or hidden again, or a gossip stone
+ *  says where one leads.
+ */
 export type DoorsEvent = {
 	seed: number,
 	doors: DoorRow[],
@@ -1478,6 +1498,29 @@ export type Floor = {
 };
 
 /**
+ *  A stretch of floor of one surface in one room (derive from rooms spec,
+ *  step 3).
+ */
+export type FloorZone = {
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  Its room's name in logic's rooms, when logic has it. */
+	name: string | null,
+	/**  ground, water, poison water, poison bog or lava. */
+	surface: string,
+	/**  Its area seen from above, in m2. */
+	area: number | null,
+	/**  Its lowest and highest floor, in m. */
+	heights: [(number | null), (number | null)],
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**  Its outline: rings of x, z points in m, drawn even-odd. */
+	rings: (([(number | null), (number | null)])[])[],
+	/**  Under 1 m2: most likely a navmesh sliver. */
+	small: boolean,
+};
+
+/**
  *  A window's frame in the desktop's coordinates: from the top left of the
  *  main screen, in points on the Mac (what the app's windows are placed in,
  *  as logical pixels).
@@ -1577,7 +1620,7 @@ export type Given = {
  *  What a cell draws when the game's art is off. Tiers share one, as the
  *  swords and the three wallets do.
  */
-export type Glyph = "sticks" | "nuts" | "bombs" | "bombchus" | "bow" | "slingshot" | "ocarina" | "hookshot" | "boomerang" | "beans" | "scrub-seeds" | "lens" | "hammer" | "fire-arrow" | "fire-medallion" | "ice-arrow" | "light-arrow" | "light-medallion" | "dins-fire" | "farores-wind" | "nayrus-love" | "bottle" | "egg" | "cucco" | "letter" | "mask" | "truth-mask" | "mushroom" | "saw" | "sword" | "prescription" | "frog" | "eye-drops" | "claim-check" | "shield" | "tunic" | "iron-boots" | "hover-boots" | "rocs-feather" | "gauntlets" | "scale" | "wallet" | "bomb-bag" | "quiver" | "bullet-bag" | "heart-piece" | "heart" | "rupee" | "magic" | "spin" | "defense" | "gerudo-card" | "agony-stone" | "skulltula" | "song" | "stone" | "forest-medallion" | "water-medallion" | "spirit-medallion" | "shadow-medallion" | "small-key" | "boss-key" | "map" | "compass" | "unknown";
+export type Glyph = "sticks" | "nuts" | "bombs" | "bombchus" | "bow" | "slingshot" | "ocarina" | "hookshot" | "boomerang" | "beans" | "scrub-seeds" | "lens" | "hammer" | "fire-arrow" | "fire-medallion" | "ice-arrow" | "light-arrow" | "light-medallion" | "dins-fire" | "farores-wind" | "nayrus-love" | "bottle" | "egg" | "cucco" | "letter" | "mask" | "truth-mask" | "mushroom" | "saw" | "sword" | "prescription" | "frog" | "eye-drops" | "claim-check" | "shield" | "tunic" | "iron-boots" | "hover-boots" | "rocs-feather" | "gauntlets" | "scale" | "wallet" | "bomb-bag" | "quiver" | "bullet-bag" | "heart-piece" | "heart" | "rupee" | "magic" | "spin" | "defense" | "gerudo-card" | "agony-stone" | "skulltula" | "song" | "stone" | "soul" | "forest-medallion" | "water-medallion" | "spirit-medallion" | "shadow-medallion" | "small-key" | "boss-key" | "map" | "compass" | "unknown";
 
 /**  One of a test setup's goals, read from the game. */
 export type Goal = {
@@ -1895,6 +1938,59 @@ export type LogicError = {
 	message: string,
 };
 
+/**
+ *  A hookshot target and the floor Link can use it from (derive from rooms
+ *  spec, step 6).
+ */
+export type MapHook = {
+	/**  Its actor's name. */
+	name: string,
+	/**  Its placement's own name, when it has one. */
+	label: string | null,
+	/**  Where a pull is aimed: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**
+	 *  The floor zone its pull lands Link in, in words, none where no
+	 *  floor is under it.
+	 */
+	lands: string | null,
+	/**  The Hookshot's reach, then the Longshot's. */
+	reach: MapReach[],
+};
+
+/**
+ *  One thing on a map Link interacts with, or an enemy spawn (derive from
+ *  rooms spec, step 4).
+ */
+export type MapObject = {
+	/**
+	 *  enemy, hookshot, climb, crawl, door, chest, obstacle, switch,
+	 *  torch, platform, breakable, tree, soil, person, item, sign, wall or other.
+	 */
+	kind: string,
+	/**  Its actor's name. */
+	name: string,
+	/**  Its placement's own name, when it has one. */
+	label: string | null,
+	/**  Where it stands: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  The game's room number, none on an area's map. */
+	room: number | null,
+	/**  The surface of the floor zone it stands on, none off any zone. */
+	surface: string | null,
+	/**  The dungeon floor it draws on, none on an area's map. */
+	floor: string | null,
+	/**
+	 *  A wall's outline seen from above: x, z points in m. None for the
+	 *  rest, which stand at a point.
+	 */
+	ring: ([(number | null), (number | null)])[] | null,
+	/**  What a wall stops: foot, climbing, unridable. */
+	stops: string | null,
+};
+
 /**  A part of the map dev mode warps to. */
 export type MapPart = {
 	/**  The pause map's area it's in, by name. */
@@ -1906,6 +2002,26 @@ export type MapPart = {
 	label: string,
 	/**  Where a warp lands, the nearest its middle first. Never empty. */
 	landings: Landing[],
+};
+
+/**  The floor one weapon reaches a target from. */
+export type MapReach = {
+	/**  hookshot or longshot. */
+	weapon: string,
+	/**  How far from Link's hand its tip sticks, in m. */
+	range: number | null,
+	/**  How many floor zones that floor lies in. */
+	zones: number,
+	/**  Its outline on each dungeon floor. */
+	parts: MapReachPart[],
+};
+
+/**  The floor in a weapon's reach on one dungeon floor. */
+export type MapReachPart = {
+	/**  The dungeon floor, none on an area's map. */
+	floor: string | null,
+	/**  Rings of x, z points in m, drawn even-odd. */
+	rings: (([(number | null), (number | null)])[])[],
 };
 
 /**  A shortcut as the menu lists it. */
@@ -2379,7 +2495,7 @@ export type Progress = {
 	total: number,
 	/**  Stones and medallions held, of nine. */
 	rewards: number,
-	/**  Songs held, of twelve. */
+	/**  Songs held, of thirteen. */
 	songs: number,
 	/**  Time played in seconds, when the save holds it. */
 	played: number | null,
@@ -2675,7 +2791,7 @@ export type Scope =
 /**  The draft of the run with this id. */
 { Run: string };
 
-export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "DoorKeys" | "Dungeons";
+export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons";
 
 /**  The installed seed, as a card names it. */
 export type SeedLabel = {
@@ -2725,6 +2841,11 @@ export type SettingDef = {
 	 *  this one out.
 	 */
 	requires: Requires[],
+	/**
+	 *  A second list held to the same rule: it waits unless one of these
+	 *  is met too.
+	 */
+	also: Requires[],
 	/**  The section of its panel it sits in. */
 	section: string,
 	/**  The line under that section's title: see [`Place::about`]. */
@@ -3098,10 +3219,14 @@ export type StonePin = {
 export type StoneRead = {
 	/**  The hinted area, by name. */
 	area: string,
-	/**  The item there, by name. */
+	/**  The check there, when the seed's hints name it, else empty. */
+	place: string,
+	/**  The item there, by name. Empty for an area with nothing Link needs. */
 	item: string,
 	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
 	hash: string | null,
+	/**  The way an entrance hint tells of, which stands in `area`. */
+	way: WayRead | null,
 };
 
 /**  A gossip stone of the playing seed read in the game, and its hint. */
@@ -3403,6 +3528,15 @@ export type Waterfall = {
 	/**  Its hand rule, when that's what drives it. */
 	hand: RuleLine | null,
 	mark: MarkLine | null,
+};
+
+/**
+ *  A way a read stone tells of: where it led in the game and where it
+ *  leads in this seed, by name.
+ */
+export type WayRead = {
+	vanilla: string,
+	to: string,
 };
 
 /**  What a [`Moment`] was. */
