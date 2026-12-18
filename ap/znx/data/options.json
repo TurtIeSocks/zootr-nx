@@ -1884,6 +1884,13 @@
   },
   {
     "default": false,
+    "description": "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",
+    "id": "stone-bird-hint",
+    "kind": "toggle",
+    "label": "Stone Bird Hint"
+  },
+  {
+    "default": false,
     "description": "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
     "id": "trick-no-lens",
     "kind": "toggle",
