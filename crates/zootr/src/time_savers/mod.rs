@@ -142,7 +142,11 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, game: &NewGame) -> Result<
 
 /// The lines the time savers `game` has reword.
 pub fn captions(game: &NewGame) -> Vec<crate::text::Copies<'static>> {
-    game.anju_cuccos.map(anju::captions).into_iter().collect()
+    let cuccos = game.anju_cuccos.map(anju::captions);
+    cuccos
+        .into_iter()
+        .chain(game.big_poes.map(poe::captions))
+        .collect()
 }
 
 /// The Bools the time savers `game` has set, which a new game adds to its
