@@ -1,5 +1,5 @@
 {
-  "compat": 10,
+  "compat": 11,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -929,6 +929,15 @@
     ],
     "full-wallets": "toggle",
     "ganondorf-hint": "toggle",
+    "ganons-boss-key": [
+      "keys",
+      "six-medallions",
+      "stones-and-medallions",
+      "every-boss",
+      "skulltula-hunt",
+      "custom",
+      "random"
+    ],
     "ganons-trials": [
       "all-six",
       "done"
@@ -1100,8 +1109,13 @@
     "quiet-navi": "toggle",
     "rainbow-bridge": [
       "vanilla",
+      "open",
       "six-medallions",
-      "open"
+      "stones-and-medallions",
+      "every-boss",
+      "skulltula-hunt",
+      "custom",
+      "random"
     ],
     "randomizer-tab": "toggle",
     "rocks": "toggle",

@@ -115,6 +115,7 @@ maps-compasses = "anywhere"
 keys = "singles"
 lock-overworld-doors = true
 boss-keys = "shuffled"
+ganons-boss-key = "every-boss"
 fortress-keys = "singles"
 silver-rupees = "pouches"
 bombchus = "bag"

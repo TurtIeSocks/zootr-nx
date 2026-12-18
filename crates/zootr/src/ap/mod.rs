@@ -44,7 +44,7 @@ pub const GAME: &str = "Ocarina of Time (znx)";
 /// across an update (`compat`). A seed or room carries it, and this app
 /// continues any whose version matches. Bump it whenever the contract
 /// changes, then `zootr ap compat --write`.
-pub const AP_COMPAT: u32 = 10;
+pub const AP_COMPAT: u32 = 11;
 
 /// The Int an AP seed adds, counting the received items the client has
 /// given Link. It's kept in the save, so the count and the items Link holds
@@ -423,7 +423,8 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// Magic Meter pooled): which levels a line's name stands for depends on
 /// all four. And Dungeon Entrances with Boss Entrances: either lets both
 /// ages beat a boss. And Shuffle Masks with Mask Quest Done, whose masks
-/// then leave the pool.
+/// then leave the pool. And Dungeon Keys with Ganon's Boss Key: either
+/// frees the castle's boss key chest.
 pub const JOINT: &[&[&str]] = &[
     &[
         crate::settings::DUNGEON_ENTRANCES,
@@ -448,6 +449,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-magic-meter",
     ],
     &["shuffle-masks", crate::presets::MASK_QUEST_DONE],
+    &[crate::settings::KEYS, crate::settings::GANONS_BOSS_KEY],
 ];
 
 /// Choice options the world leaves out, each as setting id, option, a
@@ -465,13 +467,13 @@ const HELD: &[(&str, &str, &str, &str)] = &[
     (
         crate::settings::BRIDGE,
         "custom",
-        " With Custom, the bridge waits on a goal of your own",
+        ". With Custom, the bridge waits on a goal of your own",
         CUSTOM_GOALS,
     ),
     (
         crate::settings::GANONS_BOSS_KEY,
         "custom",
-        " With Custom, the key waits on a goal of your own",
+        ". With Custom, the key waits on a goal of your own",
         CUSTOM_GOALS,
     ),
 ];

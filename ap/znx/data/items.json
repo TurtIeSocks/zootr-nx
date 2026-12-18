@@ -505,7 +505,7 @@
     "name": "Goron's Bracelet"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 96,
     "name": "Goron's Ruby"
   },
@@ -595,7 +595,7 @@
     "name": "Kokiri Sword"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 101,
     "name": "Kokiri's Emerald"
   },
@@ -935,7 +935,7 @@
     "name": "Zora Tunic"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 112,
     "name": "Zora's Sapphire"
   },
