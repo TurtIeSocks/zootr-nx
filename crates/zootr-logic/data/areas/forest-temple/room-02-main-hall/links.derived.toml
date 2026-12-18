@@ -138,3 +138,10 @@ to = 14
 needs = "swim"
 via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
+
+[[link]]
+from = "b"
+to = "14c"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 7861713398700387905 from 13.9 to 19.4 m, within its reach (21.4 m)"

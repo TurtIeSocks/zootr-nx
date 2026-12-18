@@ -17,7 +17,7 @@ why = "Eye Switch Glass Truth A 02 sets it (1): projectile"
 rupee = 9877205116342061532
 puzzle = "gerudo-training-ground-boulder-room-stalfos-door"
 needs = "hookshot"
-why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room; 7.9 m from its room's floor, 3.2 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+why = "it appears coming in from room 3, by part c of it: taken from there; in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
 part = "c"
 
 [[rupee]]

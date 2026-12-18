@@ -29,12 +29,12 @@ guess = true
 rupee = 16183969571895848375
 puzzle = "shadow-temple-invisible-spikes"
 needs = "always"
-why = "in reach from its room; 3.6 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 2.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true
 
 [[rupee]]
 rupee = 18152506944143638672
 puzzle = "shadow-temple-invisible-spikes"
 needs = "lens"
-why = "it stands in a part of its room closed off, but no way there from where Link enters the room; 3.8 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "it stands in a part of its room closed off; Shadow Temple Glass Truth A 16 8589045983142644252 in front: lens"
 guess = true

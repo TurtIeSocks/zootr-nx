@@ -103,8 +103,8 @@ why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "14c"
-needs = "keys:forest-temple:5"
-why = "the door from 0 to 1, the door from 5 to 5b, the door from 9 to 10, the door from 17 to 18 first, then out of reach"
+needs = "(keys:forest-temple:1 and song-of-time and longshot and iron-boots) or (keys:forest-temple:1 and song-of-time and iron-boots and hookshot) or (keys:forest-temple:1 and song-of-time and jump and longshot and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and swim and longshot and item:silver-scale*2) or (keys:forest-temple:1 and song-of-time and jump and item:silver-scale*2 and hookshot) or (keys:forest-temple:1 and song-of-time and swim and item:silver-scale*2 and hookshot) or (keys:forest-temple:3 and shoot and longshot and iron-boots) or (keys:forest-temple:3 and shoot and iron-boots and hookshot) or (keys:forest-temple:3 and shoot and jump and longshot and item:silver-scale*2) or (keys:forest-temple:3 and shoot and swim and longshot and item:silver-scale*2) or (keys:forest-temple:3 and shoot and jump and item:silver-scale*2 and hookshot) or (keys:forest-temple:3 and shoot and swim and item:silver-scale*2 and hookshot) or keys:forest-temple:5"
+why = "no order spends a key before it's out of reach"
 
 [[part]]
 part = "14d"

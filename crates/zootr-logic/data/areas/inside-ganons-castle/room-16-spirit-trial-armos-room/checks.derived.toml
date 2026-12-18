@@ -18,7 +18,7 @@ why = "in reach from its room"
 [[check]]
 hash = 9510815178971007288
 needs = "hookshot"
-why = "in reach from its room; 3.0 m from its room's floor, 2.2 m under hookshot target 15807087930812391182: the pull to it carries Link through it"
+why = "in reach from its room; 3.0 m from its room's floor, 2.1 m under hookshot target 15807087930812391182: the pull to it carries Link through it"
 
 [[check]]
 hash = 11205014499152212935

@@ -525,6 +525,13 @@ why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
+from = "s"
+to = "g"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 12343753510713797715 from 11.7 to 14.7 m, within its reach (21.4 m)"
+
+[[link]]
 from = "t"
 to = "i"
 needs = "always"

@@ -22,7 +22,7 @@ why = "in reach from its room"
 rupee = 14789842768175616537
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
 needs = "hookshot"
-why = "in reach from its room; 3.0 m from its room's floor, 2.2 m under hookshot target 15807087930812391182: the pull to it carries Link through it"
+why = "in reach from its room; 3.0 m from its room's floor, 2.1 m under hookshot target 15807087930812391182: the pull to it carries Link through it"
 
 [[rupee]]
 rupee = 17115775210154037982

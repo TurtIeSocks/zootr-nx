@@ -80,6 +80,12 @@ via = "drop"
 why = "drop 12.8 to 12.9 m into water"
 
 [[link]]
+to = 21
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 8279863298774551055 from 8.0 m, within its reach (11.4 m)"
+
+[[link]]
 to = "b"
 needs = "lock:8668424997716871402"
 via = "door"
@@ -128,7 +134,7 @@ from = "c"
 to = 1
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 16717503271093479163 from 6.3 to 9.6 m, within its reach (11.4 m)"
+why = "hookshot to target 16717503271093479163 from 6.1 to 9.6 m, within its reach (11.4 m)"
 
 [[link]]
 from = "c"

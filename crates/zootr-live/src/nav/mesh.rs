@@ -314,6 +314,13 @@ impl WallSet {
         })
     }
 
+    /// Whether the segment from `a` to `b` rises through a floor: passes up
+    /// through a triangle Link could stand on, from under it.
+    pub fn rises_through_floor(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let floor = |t: &[[f32; 3]; 3]| floor_normal(t) && facing_up(t);
+        b[1] > a[1] && self.any_near(a, b, |_, t| floor(t) && through(a, b, t))
+    }
+
     /// Whether the segment from `a` to `b` passes through a triangle of
     /// any wall whose bounds it reaches.
     pub fn crosses(&self, a: [f32; 3], b: [f32; 3]) -> bool {
@@ -664,5 +671,22 @@ mod tests {
             let kept = walls.air.iter().chain(&walls.solid).any(|w| w.name == name);
             assert!(!kept, "{name} touches nothing on foot but stays a wall");
         }
+    }
+
+    /// A line rising through a floor from under it passes through it; one
+    /// coming down onto it, or rising past its edge, doesn't.
+    #[test]
+    fn a_line_rises_through_a_floor_only_from_under_it() {
+        let (p, q, r, t) = (
+            [0.0, 3.0, 0.0],
+            [0.0, 3.0, 2.0],
+            [2.0, 3.0, 2.0],
+            [2.0, 3.0, 0.0],
+        );
+        let walls = Walls::solid_only(vec![Wall::new("FakeFloor", vec![[p, q, r], [p, r, t]])]);
+        let rises = |a, b| walls.solid.rises_through_floor(a, b);
+        assert!(rises([1.0, 2.5, 1.0], [1.0, 3.5, 1.0]));
+        assert!(!rises([1.0, 3.5, 1.0], [1.0, 2.5, 1.0]), "down onto it");
+        assert!(!rises([3.0, 2.5, 1.0], [3.0, 3.5, 1.0]), "past its edge");
     }
 }

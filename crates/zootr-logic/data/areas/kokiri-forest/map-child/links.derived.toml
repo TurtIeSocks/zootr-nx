@@ -49,6 +49,18 @@ via = "jump"
 why = "gap 0.8 to 2.3 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
 
 [[link]]
+to = "t"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16757992849254467386 from 9.9 to 11.3 m, within its reach (11.4 m)"
+
+[[link]]
+to = "t"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16757992849254467386 from 13.2 to 21.4 m, within its reach (21.4 m)"
+
+[[link]]
 from = "c"
 to = "d"
 needs = "always"
@@ -298,11 +310,39 @@ via = "climb"
 why = "confirmed: the ladder at the boulder maze's south wall, from the maze floor up to its rim: the navmesh has no edge for it"
 
 [[link]]
+from = "g"
+to = "t"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16757992849254467386 from 9.1 to 11.1 m, within its reach (11.4 m)"
+
+[[link]]
+from = "g"
+to = "t"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16757992849254467386 from 11.6 to 15.8 m, within its reach (21.4 m)"
+
+[[link]]
 from = "k"
 to = "t"
 needs = "jump"
 via = "jump"
 why = "gap 3.0 to 3.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
+
+[[link]]
+from = "k"
+to = "t"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 16757992849254467386 from 8.0 to 11.4 m, within its reach (11.4 m)"
+
+[[link]]
+from = "k"
+to = "t"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16757992849254467386 from 12.0 to 21.3 m, within its reach (21.4 m)"
 
 [[link]]
 from = "l"

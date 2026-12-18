@@ -7,6 +7,12 @@ via = "walk"
 why = "walk, 5 edges"
 
 [[link]]
+to = 1
+needs = "(hookshot) and (lens)"
+via = "hookshot"
+why = "hookshot to target 14911602953212243797 from 5.0 to 6.7 m, within its reach (11.4 m); Well Glass Truth A 12 18270961741431518995: lens"
+
+[[link]]
 to = 9
 needs = "flag:#05fc1b60"
 via = "walk"

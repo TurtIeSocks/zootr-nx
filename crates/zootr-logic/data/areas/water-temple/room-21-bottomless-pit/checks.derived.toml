@@ -21,7 +21,7 @@ guess = true
 [[check]]
 hash = 15506432733081566465
 needs = "kill-gold-skulltula-far"
-why = "no floor of its room within 30 m"
+why = "Water Temple Switch Shutter A 02 2718064807300499919 in front: always; Water Temple Switch Shutter A 02 15105207714565039175 in front: always; 26.0 m from its room's floor, past every fetching weapon"
 guess = true
 
 [[check]]

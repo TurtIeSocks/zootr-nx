@@ -125,8 +125,7 @@ why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 [[check]]
 hash = 14911602953212243797
 needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but no way there from where Link enters the room"
-guess = true
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 15945446340598299551

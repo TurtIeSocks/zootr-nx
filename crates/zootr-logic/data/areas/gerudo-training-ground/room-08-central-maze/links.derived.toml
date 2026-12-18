@@ -92,6 +92,14 @@ why = "walk, 16 edges"
 
 [[link]]
 from = "f"
+to = 0
+needs = "(longshot) and (lens)"
+via = "longshot"
+why = "longshot to target 11182647876438515984 from 11.4 to 20.3 m, within its reach (21.4 m); TBox Glass Truth A 01 11182647876438515984: lens"
+guess = true
+
+[[link]]
+from = "f"
 to = "c"
 needs = "lock:4729034710058592315"
 via = "door"

@@ -55,6 +55,18 @@ via = "swim"
 why = "swim 4365440801167259198, 6526670197347426122"
 
 [[link]]
+to = "c"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 7861713398700387905 from 9.4 to 11.3 m, within its reach (11.4 m)"
+
+[[link]]
+to = "c"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 7861713398700387905 from 16.2 to 21.2 m, within its reach (21.4 m)"
+
+[[link]]
 from = "c"
 to = 2
 needs = "swim"

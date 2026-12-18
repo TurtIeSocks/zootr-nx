@@ -8,13 +8,13 @@ why = "in reach from its room"
 [[check]]
 hash = 6358261996912177550
 needs = "lens"
-why = "it stands in a part of its room closed off, but no way there from where Link enters the room; 3.8 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "it stands in a part of its room closed off; Shadow Temple Glass Truth A 16 8589045983142644252 in front: lens"
 guess = true
 
 [[check]]
 hash = 11857371665618878460
 needs = "always"
-why = "in reach from its room; 3.6 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+why = "in reach from its room; 2.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
 guess = true
 
 [[check]]
