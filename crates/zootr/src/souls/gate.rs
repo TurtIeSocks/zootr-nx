@@ -2,10 +2,11 @@
 //! placements, and the box on the floor that starts its intro, stand only
 //! while the soul's owned flag is on: without it the arena is quiet and
 //! Link walks in and out. Found with Link inside, the boss comes at once.
-//! Barinade and Ganondorf have no box: their door's event asks the soul.
+//! Barinade and Ganondorf have no box: their door's event asks the soul,
+//! and without it the door stays shut.
 
-use anyhow::{Context, Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use anyhow::{Context, Result};
+use ounce_formats::{Flowchart, Link, Romfs};
 
 use super::{SOULS, Soul, flag};
 use crate::flows::{self, Bools, Rewrites};
@@ -60,29 +61,41 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
         .collect()
 }
 
-/// Make Barinade's and Ganondorf's door events ask their soul, when it's
-/// shuffled.
+/// The doors whose event starts a boss's intro: the soul, and the door's
+/// flow and entry. Barinade's opens and plays his intro, Ganondorf's
+/// unlocks, walks Link in and plays his. Either room bars Link in behind
+/// the door, so without the soul the event does none of it: the door stays
+/// shut, and Ganondorf's key stays Link's.
+const DOORS: [(usize, &Name, &Name); 2] = [
+    (
+        BARINADE,
+        flow::GET_STONE_OF_WATER,
+        flow::STONE_OF_WATER_BOSS_APPEAR,
+    ),
+    (
+        GANON,
+        flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE,
+        flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0,
+    ),
+];
+
+/// Make each door's event ask its soul first, when it's shuffled.
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
-    let on = |at: usize| new_game.on.contains(SOULS[at].setting);
-    if !on(BARINADE) && !on(GANON) {
+    let on = DOORS
+        .iter()
+        .filter(|(at, ..)| new_game.on.contains(SOULS[*at].setting));
+    let mut on = on.peekable();
+    if on.peek().is_none() {
         return Ok(());
     }
+    // The shutter's flow asks no Bool: borrow the water flow's question.
     let water = flows::current(romfs, rewrites, flow::GET_STONE_OF_WATER.get())?;
     let bools = Bools::load(&water)?;
-    if on(BARINADE) {
-        let soul = flag(SOULS[BARINADE].name);
-        flows::edit(romfs, rewrites, flow::GET_STONE_OF_WATER.get(), |f| {
-            barinade(f, &bools, &soul)
+    for (at, name, door) in on {
+        let soul = flag(SOULS[*at].name);
+        flows::edit(romfs, rewrites, name.get(), |f| {
+            asks_first(f, &bools, door, &soul)
         })?;
-    }
-    if on(GANON) {
-        let soul = flag(SOULS[GANON].name);
-        flows::edit(
-            romfs,
-            rewrites,
-            flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE.get(),
-            |f| ganondorf(f, &bools, &soul),
-        )?;
     }
     Ok(())
 }
@@ -95,30 +108,10 @@ fn entry(f: &Flowchart, entry: &Name) -> Result<(usize, u16)> {
     Ok((at, main.with_context(|| format!("{entry} runs nothing"))?))
 }
 
-/// Barinade's door first asks whether he's beaten: if so it only opens,
-/// else it plays his intro. Without his soul it goes the beaten way, into
-/// a quiet room.
-fn barinade(f: &mut Flowchart, bools: &Bools, soul: &str) -> Result<()> {
-    let (_, mut at) = entry(f, flow::STONE_OF_WATER_BOSS_APPEAR)?;
-    let (plain, intro) = loop {
-        match &f.events[at as usize].kind {
-            EventKind::Action { next: Some(n), .. } => at = *n,
-            EventKind::Switch { cases, .. } => match cases[..] {
-                [(0, plain), (1, intro)] => break (plain, intro),
-                _ => bail!("{} asks something else first", f.name),
-            },
-            _ => bail!("{} asks nothing before the intro", f.name),
-        }
-    };
-    let ask = bools.ask(f, flows::string(soul), intro, plain)?;
-    f.link(Link::Branch(at, 1), Some(ask))
-}
-
-/// Ganondorf's door unlocks, walks Link in, shuts behind him and plays the
-/// intro. Without his soul it does none of it: the door stays locked and
-/// Link keeps the key.
-fn ganondorf(f: &mut Flowchart, bools: &Bools, soul: &str) -> Result<()> {
-    let (at, main) = entry(f, flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0)?;
+/// `door` asks `soul` before anything: owned, it runs as it did, else it
+/// ends quietly.
+fn asks_first(f: &mut Flowchart, bools: &Bools, door: &Name, soul: &str) -> Result<()> {
+    let (at, main) = entry(f, door)?;
     let end = flows::ending(f).with_context(|| format!("{} has no quiet end", f.name))?;
     let ask = bools.ask(f, flows::string(soul), main, end)?;
     f.link(Link::Entry(at), Some(ask))
@@ -130,6 +123,7 @@ mod tests {
     use crate::flows::{GAME_DATA, IS_BOOL, param};
     use crate::game::dev_dump;
     use crate::settings::{SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
+    use ounce_formats::EventKind;
 
     fn with(on: &[&str]) -> NewGame {
         let mut new_game = NewGame::default();
@@ -177,53 +171,25 @@ mod tests {
     }
 
     #[test]
-    fn barinades_door_asks_his_soul_before_the_intro() {
+    fn each_door_asks_its_soul_first() {
         let Some(romfs) = dev_dump() else {
             return;
         };
-        let mut rewrites = Rewrites::default();
-        let before = flows::current(&romfs, &rewrites, flow::GET_STONE_OF_WATER.get()).unwrap();
-        doors(&romfs, &mut rewrites, &with(&[SHUFFLE_BOSS_SOULS])).unwrap();
-        let after = flows::current(&romfs, &rewrites, flow::GET_STONE_OF_WATER.get()).unwrap();
-        let (_, mut at) = entry(&after, flow::STONE_OF_WATER_BOSS_APPEAR).unwrap();
-        while let EventKind::Action { next: Some(n), .. } = after.events[at as usize].kind {
-            at = n;
+        for (at, name, door) in DOORS {
+            let soul = SOULS[at].setting;
+            let mut rewrites = Rewrites::default();
+            let before = flows::current(&romfs, &rewrites, name.get()).unwrap();
+            doors(&romfs, &mut rewrites, &with(&[soul])).unwrap();
+            let after = flows::current(&romfs, &rewrites, name.get()).unwrap();
+            let (_, start) = entry(&before, door).unwrap();
+            let (_, ask) = entry(&after, door).unwrap();
+            let (asked_for, answers) = asked(&after, ask);
+            assert_eq!(asked_for, flag(SOULS[at].name), "{door}");
+            assert_eq!(answers[0], (0, start), "{door}: owned runs as it did");
+            let EventKind::Action { next, .. } = after.events[answers[1].1 as usize].kind else {
+                panic!("{door}: not owned is no call");
+            };
+            assert_eq!(next, None, "{door}: not owned ends the event");
         }
-        let EventKind::Switch { cases, .. } = &before.events[at as usize].kind else {
-            panic!("no first question");
-        };
-        let [(0, plain), (1, intro)] = cases[..] else {
-            panic!("{cases:?}")
-        };
-        let EventKind::Switch { cases, .. } = &after.events[at as usize].kind else {
-            panic!("no first question");
-        };
-        let (name, answers) = asked(&after, cases[1].1);
-        assert_eq!(name, flag(SOULS[BARINADE].name));
-        assert_eq!(answers, vec![(0, intro), (1, plain)]);
-        // Ganon's soul is off: his door is untouched.
-        let shutter = flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE.get();
-        assert!(!rewrites.contains_key(&flows::rel(shutter)));
-    }
-
-    #[test]
-    fn ganondorfs_door_asks_his_soul_first() {
-        let Some(romfs) = dev_dump() else {
-            return;
-        };
-        let mut rewrites = Rewrites::default();
-        let shutter = flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE.get();
-        let before = flows::current(&romfs, &rewrites, shutter).unwrap();
-        doors(&romfs, &mut rewrites, &with(&[SHUFFLE_GANONS_SOUL])).unwrap();
-        let after = flows::current(&romfs, &rewrites, shutter).unwrap();
-        let (_, unlock) = entry(&before, flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0).unwrap();
-        let (_, ask) = entry(&after, flow::UNLOCK_GANON_BOSS_ROOM_MOVE_TO0).unwrap();
-        let (name, answers) = asked(&after, ask);
-        assert_eq!(name, flag(SOULS[GANON].name));
-        assert_eq!(answers[0], (0, unlock));
-        let EventKind::Action { next, .. } = after.events[answers[1].1 as usize].kind else {
-            panic!("no is a call");
-        };
-        assert_eq!(next, None, "no ends the event");
     }
 }
