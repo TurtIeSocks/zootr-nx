@@ -8,11 +8,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 
 use super::scope::Scope;
 use super::{Play, World};
-use crate::keys::worst::{Graph, Words};
+use crate::keys::worst::{Form, Graph, MAX_WORDS, Words};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::DungeonKeys;
 use crate::world::Era;
@@ -23,8 +23,8 @@ const NAMED: usize = 8;
 /// A dungeon the sim plays.
 struct Dungeon {
     graph: Graph,
-    /// Each word's need and the age it's met at: `None` for a gate's,
-    /// which no rule credits Link with.
+    /// Each word's need and the age it's met at: `None` for the gates'
+    /// shared word, which no arc names here: each gate has its own.
     words: Vec<Option<(Need, Era)>>,
     /// What holding each count of its small keys asks, from one up.
     counts: Vec<Need>,
@@ -84,7 +84,19 @@ impl Sim {
             let need = |(w, era): &(String, Option<Era>)| {
                 (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
             };
-            let words = built.words.iter().map(|a| a.as_ref().map(need)).collect();
+            let mut words: Vec<_> = built.words.iter().map(|a| a.as_ref().map(need)).collect();
+            // Link passes a gate as logic does, by its edge's own need.
+            let mut graph = built.graph;
+            for (arc, need, era) in built.gates {
+                let gate = Some((need, era));
+                let w = words.iter().position(|x| *x == gate).unwrap_or_else(|| {
+                    words.push(gate);
+                    words.len() - 1
+                });
+                graph.arcs[arc].need = Form::Word(w);
+            }
+            ensure!(words.len() <= MAX_WORDS, "{}: {} words", d.id, words.len());
+            graph.words = words.len();
             let keys = crate::keys::copies_of(n);
             let counts = (1..=keys)
                 .map(|k| crate::keys::smalls(n, k, ctx).context("a count of keys"))
@@ -96,7 +108,7 @@ impl Sim {
                 at[p] = (!free.contains(&p)).then_some((dungeons.len(), node));
             }
             dungeons.push(Dungeon {
-                graph: built.graph,
+                graph,
                 words,
                 counts,
             });
@@ -181,11 +193,59 @@ pub fn refuses(keys: DungeonKeys) -> bool {
 mod tests {
     use super::*;
     use crate::known::map::BOTTOM_OF_THE_WELL;
-    use crate::settings::{KEYS, NewGame, Settings};
+    use crate::settings::{KEYS, NewGame, SILVER_RUPEES, Settings};
 
     /// A Bottom of the Well token in room 5, the skulltula cell, behind
     /// one of the well's three locks.
     const CELL_TOKEN: u64 = 7460556442932201772;
+
+    /// With the silver rupees in pouches, the way from the Spirit Temple's
+    /// hand room out to the Silver Gauntlets ledge asks the sun block
+    /// room's pouch, a need code adds with no words: a gate. Holding every
+    /// item and each count of every dungeon's keys, the sim lets Link
+    /// stand wherever logic gives him a check, through such a gate too.
+    #[test]
+    fn the_sim_lets_link_through_a_gate_he_meets() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let settings = Settings::from([
+            (KEYS.into(), "singles".into()),
+            (SILVER_RUPEES.into(), "pouches".into()),
+        ]);
+        let settings = crate::settings::favorites::randomizer_and(settings);
+        let new_game = NewGame::from_settings(&settings, &[]).unwrap();
+        let ctx = Ctx::new(&new_game);
+        let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+        let book = Book::load().unwrap();
+        let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+        let sim = Sim::new(&world, &book, &ctx).unwrap();
+        let fixed = crate::shuffle::Fixed::new();
+        let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
+        let pool = deal.items.iter().copied();
+        let all = crate::fill::everything(&crate::fill::start(&new_game), pool);
+        let dungeons = 1..=crate::keys::DUNGEONS.len();
+        let most = dungeons.clone().map(crate::keys::copies_of).max().unwrap();
+        let mut lost = Vec::new();
+        for k in 0..=most {
+            let mut have = all.clone();
+            for n in dungeons.clone() {
+                let ring = crate::key_tints::ring(n);
+                have.items.insert(ring, k.min(crate::keys::copies_of(n)));
+            }
+            let have = world.play(&have, &HashMap::new()).have;
+            let (seen, gate) = (world.seen(&have), sim.gate(&have));
+            for l in &world.locations {
+                let era = world.places[l.place].1;
+                if seen[l.place] && l.need.met(&have, era) && !gate[l.place] {
+                    let name = Book::name(l.hash).unwrap_or("?");
+                    lost.push(format!("{k} keys: {name} at {:?}", world.places[l.place]));
+                }
+            }
+        }
+        lost.dedup();
+        assert!(lost.is_empty(), "{}", lost.join("\n"));
+    }
 
     /// With one key, the worst player can spend it on the main hall's
     /// side door and leave the skulltula cell locked. A seed whose logic

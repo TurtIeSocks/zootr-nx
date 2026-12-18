@@ -221,6 +221,9 @@ pub(super) struct Built {
     pub words: Vec<Atom>,
     /// Each word's need, resolved.
     pub resolved: HashMap<String, Need>,
+    /// Each gate's arc, with the need and age of the edge it stands for:
+    /// the gates share one word, which no rule credits Link with.
+    pub gates: Vec<(usize, Need, Era)>,
 }
 
 /// The graph of the dungeon `scope` holds in `world`, whose small keys
@@ -277,6 +280,7 @@ pub(super) fn graph(
         }
     };
     let mut arcs = Vec::new();
+    let mut gates = Vec::new();
     let links = world.boss_links();
     for (i, e) in world.edges.iter().enumerate() {
         let Some(from) = e.from else { continue };
@@ -289,7 +293,10 @@ pub(super) fn graph(
             None if Some(to.as_str()) == boss => b.form(boss_rule(to)?, era)?,
             // A door between maps that asks nothing.
             None if e.need == Need::Always => Form::True,
-            None => b.atom(None),
+            None => {
+                gates.push((arcs.len(), e.need.clone(), era));
+                b.atom(None)
+            }
         };
         if need != Form::False {
             arcs.push(worst::Arc {
@@ -321,6 +328,7 @@ pub(super) fn graph(
         places: b.places,
         words: b.words,
         resolved: b.resolved,
+        gates,
     })
 }
 
