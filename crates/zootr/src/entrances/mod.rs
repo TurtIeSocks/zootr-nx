@@ -401,9 +401,14 @@ mod tests {
             let doors = doors_in(&romfs, node, &led, &table);
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
         }
-        let plain = Table::read(&romfs).unwrap();
-        let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
-        assert!(!doors.iter().any(|d| first(d) == want), "{doors:?}");
+        // Without the preset no door boots it, nor with Ruto met already.
+        let met = [crate::presets::JABU_OPEN, crate::presets::RUTO_IN_JABU];
+        for on in [vec![], met.map(String::from).to_vec()] {
+            let mut plain = Table::read(&romfs).unwrap();
+            crate::presets::doors(&on.iter().cloned().collect(), &mut plain).unwrap();
+            let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
+            assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
+        }
     }
 
     #[test]

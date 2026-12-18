@@ -315,6 +315,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
     ),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
+    (crate::presets::RUTO_IN_JABU, Later(TURNS_ON)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -329,6 +330,10 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
+
+/// Ruto in Jabu-Jabu turns two options on, which the Python world does for a
+/// choice's pick alone.
+const TURNS_ON: &str = "options that turn others on";
 /// Barren hints: the Python world would add the areas to `seed["hints"]`.
 const BARREN_HINTS: &str = "barren hints";
 
