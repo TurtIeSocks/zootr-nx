@@ -8,18 +8,51 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use super::Parts;
 use super::confirmed::{node, split, wall_off, walls_off_way};
 use super::floor::Floor;
 use super::label::{GAP, Labels, parts_where};
+use super::{Parts, buildings};
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::rules::rooms::{Key, Point};
 use crate::warp::Placement;
 
+/// The doors among `placed` whose lock parts their map: an `area`'s
+/// lockable buildings', or a dungeon's small-key doors.
+pub(super) fn parting(area: bool, placed: &[Placement]) -> Vec<Placement> {
+    match area {
+        true => buildings::doors(placed),
+        false => super::key_doors(placed),
+    }
+}
+
+/// `graph` with a link through each of `doors`, its map's [`parting`].
+pub(super) fn linked<'a>(area: bool, graph: Graph<'a>, doors: &[Placement]) -> Graph<'a> {
+    match area {
+        true => buildings::linked(graph, doors),
+        false => graph.with_doors(doors),
+    }
+}
+
+/// Walls the doorways of `doors`, [`linked`] in `graph`, and cuts the rooms
+/// they part: the walls, and the parts they cut off.
+pub(super) fn part(
+    area: bool,
+    graph: &mut Graph,
+    labels: &mut Labels,
+    floor: &Floor,
+    doors: &[Placement],
+    shut: impl Fn(&[[f32; 3]]) -> bool,
+) -> (Walls, Parts) {
+    match area {
+        true => buildings::wall_and_cut(graph, labels, doors, shut),
+        false => wall_and_cut(graph, labels, floor, doors, shut),
+    }
+}
+
 /// Walls the doorway of each of `doors` (small-key doors) whose two sides
 /// `labels` puts in one room, and cuts each such room into its cells: the
 /// walls, and the parts they cut off.
-pub(super) fn wall_and_cut(
+fn wall_and_cut(
     graph: &mut Graph,
     labels: &mut Labels,
     floor: &Floor,
@@ -38,21 +71,32 @@ pub(super) fn wall_and_cut(
 
 /// How far a doorway's wall runs each way from the door's middle, in m:
 /// past the doorway's sides, into the wall it stands in.
-const HALF_WIDTH: f32 = 2.0;
+pub(super) const HALF_WIDTH: f32 = 2.0;
 
 /// How tall a doorway's wall stands over its floor, in m.
-const TALL: f32 = 3.0;
+pub(super) const TALL: f32 = 3.0;
 
 /// A walled doorway: its door (the arc's hash), the two faces the arc
 /// joins, and the wall's ends.
-struct Door {
-    hash: u64,
-    ends: [usize; 2],
-    wall: [[f32; 3]; 2],
+pub(super) struct Door {
+    pub hash: u64,
+    pub ends: [usize; 2],
+    pub wall: [[f32; 3]; 2],
 }
 
 /// A map's walled doorways.
-pub(super) struct Walls(Vec<Door>);
+pub(super) struct Walls(pub Vec<Door>);
+
+/// A part of room `r` none of `taken` is yet, taken.
+pub(super) fn spare(taken: &mut BTreeSet<u32>, r: u32) -> u32 {
+    let key = (1..=u16::MAX)
+        .map(Key)
+        .find(|&k| !taken.contains(&node(r, k)))
+        .unwrap_or(Key(u16::MAX));
+    let part = node(r, key);
+    taken.insert(part);
+    part
+}
 
 impl Walls {
     /// Each of `doors` whose arc in `graph` joins two faces `room` puts in
@@ -158,12 +202,7 @@ impl Walls {
                     continue;
                 };
                 let r = split(room[spot].expect("a walled room")).0;
-                let key = (1..=u16::MAX)
-                    .map(Key)
-                    .find(|&k| !taken.contains(&node(r, k)))
-                    .unwrap_or(Key(u16::MAX));
-                let past = node(r, key);
-                taken.insert(past);
+                let past = spare(&mut taken, r);
                 for &f in faces {
                     labels.room[f] = Some(past);
                 }
@@ -186,10 +225,25 @@ impl Walls {
         shut: &dyn Fn(&[[f32; 3]]) -> bool,
     ) -> Vec<Vec<usize>> {
         let mut near: Vec<Vec<usize>> = vec![vec![]; graph.centers.len()];
+        for (a, b) in self.ways(graph, walled, shut) {
+            near[a].push(b);
+            near[b].push(a);
+        }
+        near
+    }
+
+    /// Each way of `graph` [`Walls::near`] joins faces by, from one face to
+    /// the other.
+    pub fn ways(
+        &self,
+        graph: &Graph,
+        walled: bool,
+        shut: &dyn Fn(&[[f32; 3]]) -> bool,
+    ) -> Vec<(usize, usize)> {
+        let mut ways = vec![];
         let mut join = |a: usize, b: usize, way: &[[f32; 3]]| {
             if !shut(way) && !(walled && self.cuts(way, None)) {
-                near[a].push(b);
-                near[b].push(a);
+                ways.push((a, b));
             }
         };
         for (f, out) in graph.arcs.iter().enumerate() {
@@ -204,7 +258,7 @@ impl Walls {
         for hop in graph.gaps(GAP) {
             join(hop.from, hop.to, &[hop.leave, hop.land]);
         }
-        near
+        ways
     }
 }
 

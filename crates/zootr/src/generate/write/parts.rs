@@ -231,6 +231,7 @@ impl<'a> Parts<'a> {
         crate::bronze_scale::game_data(root)?;
         crate::rocs_feather::game_data(root)?;
         crate::souls::game_data(root, new_game, given(new_game, self.drops))?;
+        crate::door_keys::game_data(root, new_game, given(new_game, self.drops))?;
         let names: Vec<String> = new_game.foreign.iter().map(|f| f.actor.clone()).collect();
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
@@ -309,6 +310,7 @@ impl<'a> Parts<'a> {
             entrances::bridge::write(romfs, builder)?;
             entrances::quests::write(builder)?;
         }
+        crate::door_keys::write_logic(romfs, builder, new_game)?;
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }
@@ -363,6 +365,7 @@ impl<'a> Parts<'a> {
         // Before the stand-ins, which copy a song's model as it's shown.
         notes::write(romfs, builder, tables, given(new_game, drops))?;
         crate::souls::write(romfs, builder, tables, new_game, given(new_game, drops))?;
+        crate::door_keys::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
         if key_copies(new_game, drops) {
             let modes = new_game.key_modes();
@@ -372,10 +375,11 @@ impl<'a> Parts<'a> {
             map_copies::write(romfs, builder, tables)?;
         }
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
-        // One tag table for both: each adds its copies' rows.
+        // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
+        crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         tags.write(builder)?;
         foreign::write(
             romfs,

@@ -77,11 +77,15 @@ impl File {
             ],
             pool: Vec::new(),
         };
-        let at = f.intern(name);
-        set_word(&mut f.header, slot::FILENAME, at);
-        // A blackboard id no game graph shares.
-        set_word(&mut f.rest[2], 0, murmur3(name.as_bytes()));
+        f.rename(name);
         Ok(f)
+    }
+
+    /// Names the graph `name`, under a blackboard id no game graph shares.
+    pub fn rename(&mut self, name: &str) {
+        let at = self.intern(name);
+        set_word(&mut self.header, slot::FILENAME, at);
+        set_word(&mut self.rest[2], 0, murmur3(name.as_bytes()));
     }
 
     /// Adds the command `name`, starting at `root`.

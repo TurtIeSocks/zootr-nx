@@ -267,7 +267,7 @@ why = "in reach from its room; 25.5 m from its room's floor: what breaks it from
 [[check]]
 hash = 13944703896577680014
 needs = "kill-gold-skulltula-far"
-why = "6.1 m from this part's floor: its token stays there, in each one's range"
+why = "7.8 m from this part's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 14012747169982643998
@@ -296,8 +296,8 @@ why = "broken from the floor beside it; Broken Rock A 01 15605814217953065995 in
 
 [[check]]
 hash = 15889002414176907668
-needs = "kill-gold-skulltula"
-why = "1.8 m from its room's floor, within a blade's reach (2 m)"
+needs = "kill-gold-skulltula-far"
+why = "5.8 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 15914819269763159469
@@ -346,145 +346,145 @@ guess = true
 hash = 1388311011907432964
 needs = "break-pot-high"
 why = "0.8 m from its room's floor, within a pot's reach (1.04 m); 0.8 m from its room's floor: what breaks it from there"
-part = "j"
+part = "k"
 
 [[check]]
 hash = 8977808724731648233
 needs = "always"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.2 m from its room's floor: what breaks it from there"
-part = "j"
+part = "k"
 
 [[check]]
 hash = 16400245230574378269
 needs = "always"
 why = "0.5 m from its room's floor, within a pot's reach (1.04 m); 0.5 m from its room's floor: what breaks it from there"
-part = "j"
+part = "k"
 
 [[check]]
 hash = 2314514470754031061
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 5620885265123329978
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 7268667473541116466
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 13785854691967032815
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 14398093248612909712
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 15135356131305809944
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 16437715071442568790
 needs = "always"
 why = "in reach from its room"
-part = "ac"
+part = "ad"
 
 [[check]]
 hash = 10364468093017215295
 needs = "always"
 why = "in reach from its room"
-part = "ad"
+part = "ae"
 
 [[check]]
 hash = 13944703896577680014
 needs = "kill-gold-skulltula-far"
 why = "2.4 m from its room's floor: its token stays there, in each one's range"
-part = "al"
+part = "am"
 
 [[check]]
 hash = 1003681645323701836
 needs = "always"
 why = "0.4 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 3747825875636115828
 needs = "always"
 why = "0.9 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 5236682125833187881
 needs = "always"
 why = "0.8 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 7629603093975129142
 needs = "always"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 12901354557574090016
 needs = "always"
 why = "in reach from its room"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 16672855544778411393
 needs = "always"
 why = "in reach from its room"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 17418042722045679657
 needs = "always"
 why = "in reach from its room"
-part = "an"
+part = "ao"
 
 [[check]]
 hash = 5755485285664292988
 needs = "(flag:#f3f1f35e) and (flag:#016e6bba) and (flag:#bdbf9ba5)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f3f1f35e; its graph waits on flag #016e6bba; its graph waits on flag #bdbf9ba5"
-part = "as"
+part = "at"
 
 [[check]]
 hash = 1439274781043171114
 needs = "always"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "aw"
+part = "av"
 
 [[check]]
 hash = 8132480728943356272
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
-part = "aw"
+part = "av"
 
 [[check]]
 hash = 12007978132755687032
 needs = "kill-gold-skulltula-far"
 why = "6.2 m from its room's floor: its token stays there, in each one's range"
-part = "bg"
+part = "bf"
 
 [[check]]
 hash = 8655370827943125875
 needs = "kill-gold-skulltula"
 why = "0.9 m from its room's floor, within a blade's reach (2 m)"
-part = "br"
+part = "bq"
 
 [[check]]
 hash = 2570611913323957485

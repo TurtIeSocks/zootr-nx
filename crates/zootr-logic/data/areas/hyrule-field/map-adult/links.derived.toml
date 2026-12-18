@@ -8,15 +8,9 @@ why = "drop 2.5 to 5.0 m"
 
 [[link]]
 to = "g"
-needs = "always"
+needs = "door-stables"
 via = "door"
-why = "door 15341868844277447527, 16540593206569982076"
-
-[[link]]
-to = "g"
-needs = "jump"
-via = "jump"
-why = "gap 2.3 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
+why = "door 6481219552606739363"
 
 [[link]]
 to = "h"
@@ -159,13 +153,6 @@ why = "drop 1.6 to 3.9 m"
 
 [[link]]
 to = "al"
-needs = "hookshot and scarecrows-song"
-via = "hookshot"
-why = "confirmed: the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
-guess = true
-
-[[link]]
-to = "al"
 needs = "(longshot) and (scarecrows-song)"
 via = "longshot"
 why = "longshot to target 18226589955205701662 from 18.0 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 18226589955205701662: scarecrows-song"
@@ -197,104 +184,104 @@ via = "drop"
 why = "drop 1.6 to 4.4 m"
 
 [[link]]
-to = "at"
+to = "as"
 needs = "always"
 via = "drop"
 why = "drop 2.8 m"
 
 [[link]]
-to = "at"
+to = "as"
 needs = "jump"
 via = "jump"
 why = "gap 1.2 m, falling up to 2.5 m: within a running jump off the edge (3.8 m for that fall)"
 
 [[link]]
-to = "av"
+to = "au"
 needs = "always"
 via = "drop"
 why = "drop 2.8 to 4.9 m"
 
 [[link]]
-to = "aw"
+to = "av"
 needs = "always"
 via = "drop"
 why = "drop 2.6 to 3.2 m"
 
 [[link]]
-to = "ax"
+to = "aw"
 needs = "smash"
 via = "walk"
 why = "walk, 85 edges; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
 
 [[link]]
-to = "ay"
+to = "ax"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
 
 [[link]]
-to = "az"
+to = "ay"
 needs = "smash"
 via = "walk"
 why = "walk, 78 edges; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
 
 [[link]]
-to = "ba"
+to = "az"
 needs = "smash"
 via = "walk"
 why = "walk, 63 edges; Broken Rock A 01 5127423624846795718: smash"
 
 [[link]]
-to = "bb"
+to = "ba"
 needs = "always"
 via = "drop"
 why = "drop 4.7 m"
 
 [[link]]
-to = "bc"
+to = "bb"
 needs = "always"
 via = "drop"
 why = "drop 3.2 m"
 
 [[link]]
-to = "be"
+to = "bd"
 needs = "always"
 via = "drop"
 why = "drop 2.6 to 3.6 m"
 
 [[link]]
-to = "bg"
+to = "bf"
 needs = "always"
 via = "drop"
 why = "drop 3.6 to 4.3 m"
 
 [[link]]
-to = "bh"
+to = "bg"
 needs = "smash"
 via = "walk"
 why = "walk, 65 edges; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
 
 [[link]]
-to = "bj"
+to = "bi"
 needs = "jump"
 via = "jump"
 why = "level gap 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
 guess = true
 
 [[link]]
-to = "bl"
+to = "bk"
 needs = "smash"
 via = "walk"
 why = "walk, 61 edges; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
 
 [[link]]
-to = "bm"
+to = "bl"
 needs = "smash"
 via = "walk"
 why = "walk, 69 edges; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
 
 [[link]]
-to = "bn"
+to = "bm"
 needs = "always"
 via = "drop"
 why = "drop 0.9 m"
@@ -467,18 +454,29 @@ via = "walk"
 why = "walk, 23 edges; Lift Rock A 03 9149464054892125753: break-rock"
 
 [[link]]
-to = "cx"
-needs = "iron-boots"
-via = "sink"
-why = "confirmed: the lab's pool is 9 m deep (its floor 137.8, the bottom 128.4); the Iron Boots sink the adult to the crate and the rupees on its bottom"
-guess = true
+to = "cy"
+needs = "door-hylia-lab"
+via = "door"
+why = "door 15284459180299991776"
+
+[[link]]
+to = "cz"
+needs = "door-talons-house"
+via = "door"
+why = "door 16529011223855641236"
+
+[[link]]
+to = "da"
+needs = "door-fishing-hole"
+via = "door"
+why = "door 15341868844277447527"
 
 [[link]]
 from = "g"
 to = 1
 needs = "always"
 via = "door"
-why = "door 15341868844277447527, 16540593206569982076"
+why = "door 6481219552606739363"
 
 [[link]]
 from = "j"
@@ -496,7 +494,7 @@ why = "gap 0.8 to 2.5 m, falling up to 4.5 m: within a running jump off the edge
 
 [[link]]
 from = "q"
-to = "au"
+to = "at"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
@@ -538,7 +536,7 @@ why = "drop 5.0 m"
 
 [[link]]
 from = "v"
-to = "bc"
+to = "bb"
 needs = "always"
 via = "drop"
 why = "drop 2.5 to 4.2 m"
@@ -573,91 +571,91 @@ why = "confirmed: from the lab's roof Link climbs the building to its top and th
 guess = true
 
 [[link]]
-from = "au"
+from = "at"
 to = "q"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "au"
+from = "at"
 to = "cw"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 19 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "au"
+from = "at"
 to = "cw"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
-from = "ax"
+from = "aw"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 85 edges; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
 
 [[link]]
-from = "ax"
+from = "aw"
 to = "y"
 needs = "smash"
 via = "fall"
 why = "fall; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
 
 [[link]]
-from = "az"
+from = "ay"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 78 edges; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
 
 [[link]]
-from = "az"
+from = "ay"
 to = "ao"
 needs = "smash"
 via = "fall"
 why = "fall; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
 
 [[link]]
-from = "ba"
+from = "az"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 63 edges; Broken Rock A 01 5127423624846795718: smash"
 
 [[link]]
-from = "bf"
+from = "be"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 2.6 to 3.9 m"
 
 [[link]]
-from = "bh"
+from = "bg"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 65 edges; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
 
 [[link]]
-from = "bh"
+from = "bg"
 to = "z"
 needs = "smash"
 via = "fall"
 why = "fall; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
 
 [[link]]
-from = "bj"
+from = "bi"
 to = 1
 needs = "always"
 via = "drop"
 why = "drop 1.4 m"
 
 [[link]]
-from = "bj"
+from = "bi"
 to = 1
 needs = "jump"
 via = "jump"
@@ -665,36 +663,36 @@ why = "level gap 2.5 m: within a running jump (2.7 m); on terrain floor no live 
 guess = true
 
 [[link]]
-from = "bk"
+from = "bj"
 to = "cv"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
 
 [[link]]
-from = "bl"
+from = "bk"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 61 edges; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
 
 [[link]]
-from = "bl"
+from = "bk"
 to = "cf"
 needs = "smash"
 via = "fall"
 why = "fall; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
 
 [[link]]
-from = "bm"
+from = "bl"
 to = 1
 needs = "smash"
 via = "walk"
 why = "walk, 69 edges; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
 
 [[link]]
-from = "bm"
-to = "bi"
+from = "bl"
+to = "bh"
 needs = "smash"
 via = "fall"
 why = "fall; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
@@ -771,7 +769,7 @@ why = "walk, 62 edges; Land Kokiri Hiding Hole Cover A 01 18359593268860138712: 
 
 [[link]]
 from = "bz"
-to = "bd"
+to = "bc"
 needs = "song-of-storms"
 via = "fall"
 why = "fall; Land Kokiri Hiding Hole Cover A 01 18359593268860138712: song-of-storms"
@@ -922,7 +920,7 @@ why = "walk, 21 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963:
 
 [[link]]
 from = "cv"
-to = "bk"
+to = "bj"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 3042276317597490963: explosives or fire"
@@ -936,22 +934,94 @@ why = "walk, 12 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162:
 
 [[link]]
 from = "cw"
-to = "au"
+to = "at"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 19 edges; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "cw"
-to = "au"
+to = "at"
 needs = "explosives or fire"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 2312213223948005162; Inside The Deku Tree Spider Web A 02 2312213223948005162: explosives or fire"
 
 [[link]]
 from = "cx"
-to = 1
+to = "cy"
 needs = "swim"
 via = "swim"
 why = "confirmed: with the boots off Link floats up the 9 m to the surface and swims to the lab's floor"
 guess = true
+
+[[link]]
+from = "cy"
+to = 1
+needs = "always"
+via = "door"
+why = "door 15284459180299991776"
+
+[[link]]
+from = "cy"
+to = "al"
+needs = "hookshot and scarecrows-song"
+via = "hookshot"
+why = "confirmed: the Scarecrow's Song by the lab calls Pierre onto his marker on its roof (Obj ScarecrowMarker B 00 18226589955205701662 at -175.3, 146.7, 417.5), 9.7 m from this floor: within the Hookshot's 10 m, which lands Link on the roof"
+guess = true
+
+[[link]]
+from = "cy"
+to = "cx"
+needs = "iron-boots"
+via = "sink"
+why = "confirmed: the lab's pool is 9 m deep (its floor 137.8, the bottom 128.4); the Iron Boots sink the adult to the crate and the rupees on its bottom"
+guess = true
+
+[[link]]
+from = "cz"
+to = 1
+needs = "always"
+via = "door"
+why = "door 16529011223855641236"
+
+[[link]]
+from = "da"
+to = 1
+needs = "always"
+via = "door"
+why = "door 15341868844277447527"
+
+[[link]]
+from = "da"
+to = 1
+needs = "jump"
+via = "jump"
+why = "gap 0.7 m, falling up to 1.3 m: within a running jump off the edge (3.3 m for that fall)"
+
+[[link]]
+from = "da"
+to = "db"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "da"
+to = "db"
+needs = "swim"
+via = "swim"
+why = "swim 3384187623595050311"
+
+[[link]]
+from = "db"
+to = "da"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+
+[[link]]
+from = "db"
+to = "da"
+needs = "swim"
+via = "swim"
+why = "swim 3384187623595050311"

@@ -14,6 +14,7 @@ use super::locks::Lock;
 use super::render::Traced;
 use super::ride::Landing;
 use crate::derive::ALWAYS;
+use crate::door_keys::doors::{self as lockable, NEVER};
 
 /// The ability word a bomb flower stands in for.
 const EXPLOSIVES: &str = "explosives";
@@ -267,6 +268,21 @@ pub(super) fn link(
             .flatten()
             .map(str::to_owned),
     );
+    // A building's door asks its key from outside. Any of its doors will do.
+    if via == rooms::Via::Door {
+        let keyed = |h: &u64| traced.outside.get(h) == Some(&from);
+        let words: Vec<String> = match s.by.iter().all(keyed) {
+            true => s.by.iter().filter_map(|&h| lockable::need(h)).collect(),
+            false => vec![],
+        };
+        let open: Vec<String> = words.iter().filter(|w| *w != NEVER).cloned().collect();
+        if !words.is_empty() {
+            needs.push(match open.is_empty() {
+                true => NEVER.to_owned(),
+                false => any_of(&open),
+            });
+        }
+    }
     // An obstacle's needs: its kind's, or the flags its locks wait on.
     let mut pay = |h: &u64, k: &Kind, across: &str, needs: &mut Vec<String>| {
         let flower = (traced.flowers.get(h)).is_some_and(|r| r.contains(&from));

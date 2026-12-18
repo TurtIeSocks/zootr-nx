@@ -6342,6 +6342,305 @@
         {
           "count": 1,
           "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Guard House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Market Bazaar Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Market Potion Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Mask Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Market Shooting Gallery Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bombchu Bowling Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Treasure Chest Game Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bombchu Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Richard's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Alley House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kakariko Bazaar Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kakariko Potion Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Boss House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Granny's Potion Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skulltula House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Impa's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Windmill Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kakariko Shooting Gallery Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dampe's Hut Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Talon's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Stables Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Hylia Lab Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Fishing Hole Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "bombchus=bag"
           }
         }

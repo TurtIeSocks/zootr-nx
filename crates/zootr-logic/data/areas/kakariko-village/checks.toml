@@ -28,6 +28,7 @@ name = "Kak Song from Windmill"
 place = "kakariko-village-adult"
 era = "adult"
 needs = "ocarina"
+region = "inside-windmill"
 
 [[check]]
 hash = 9447699849637278794
@@ -45,6 +46,7 @@ name = "Kak 10 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*10"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 909723496375037131
@@ -52,6 +54,7 @@ name = "Kak 20 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*20"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 16284910007420782019
@@ -59,6 +62,7 @@ name = "Kak 30 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*30"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 4405219083245412012
@@ -66,6 +70,7 @@ name = "Kak 40 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*40"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 11445577403649451289
@@ -73,6 +78,7 @@ name = "Kak 50 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*50"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 4522352553331655338
@@ -80,6 +86,7 @@ name = "Kak 100 Gold Skulltula Reward"
 place = "kakariko-village-child"
 era = "child"
 needs = "item:gold-skulltula-token*100"
+region = "inside-skulltula-house"
 
 [[check]]
 hash = 887949387241974339
@@ -87,6 +94,7 @@ name = "Kak Shooting Gallery Reward"
 place = "kakariko-village-adult"
 era = "adult"
 needs = "bow and wallet"
+region = "inside-kakariko-shooting-gallery"
 
 # The adult trade chain, dealt only with trade-chain on. Each giver
 # trades whatever order Link finds the items in.
@@ -108,6 +116,7 @@ name = "Kak Trade Pocket Cucco"
 place = "kakariko-village-adult"
 era = "adult"
 needs = "item:pocket-egg or item:pocket-cucco"
+region = "inside-boss-house"
 
 # Granny in the potion shop, shown the Odd Mushroom.
 [[check]]
@@ -116,6 +125,7 @@ name = "Kak Trade Odd Mushroom"
 place = "kakariko-village-adult"
 era = "adult"
 needs = "item:odd-mushroom"
+region = "inside-grannys-potion-shop"
 
 # Granny's first sale, at Merchant Price (100 rupees vanilla), with no
 # bottle needed. Early Granny's Shop opens her shop from the start: her
@@ -128,6 +138,7 @@ name = "Kak Granny Buy Blue Potion"
 place = "kakariko-village-adult"
 era = "adult"
 needs = "wallet and (setting:early-granny or item:odd-powder)"
+region = "inside-grannys-potion-shop"
 setting = "merchants"
 quest-gate-ok = "Early Granny's Shop opens her shop from the start (gifts/granny.rs); off, the rule asks item:odd-powder, which an adult takes to Fado in the Lost Woods to move her quest past the step her shop waits on"
 
@@ -268,8 +279,8 @@ name = "Kak Near Odd Medicine Building Burned Pot 1"
 hash = 13635177047804265751
 name = "Kak Near Odd Medicine Building Burned Pot 2"
 
-# Pots in front of Impa's house, four on the raised stones and one
-# beside the fence: OoTR has three
+# Impa's house's pots, one outside beside the fence and four up in her
+# loft, over the porch: OoTR has three
 [[check]]
 hash = 17991454493447452409
 name = "Kak Near Impas House Child Pot 1" # guess: OoTR has three, the remake five

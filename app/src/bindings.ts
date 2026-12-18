@@ -617,7 +617,7 @@ export const FLOAT_BAR = 28.0 as const;
 
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
-export const TRACKER_COLUMNS = 11 as const;
+export const TRACKER_COLUMNS = 12 as const;
 
 export const TRACKER_MAX_GAP = 24 as const;
 
@@ -2791,7 +2791,7 @@ export type Scope =
 /**  The draft of the run with this id. */
 { Run: string };
 
-export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "Dungeons";
+export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons";
 
 /**  The installed seed, as a card names it. */
 export type SeedLabel = {

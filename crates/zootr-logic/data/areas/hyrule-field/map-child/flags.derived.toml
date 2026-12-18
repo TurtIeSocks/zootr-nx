@@ -16,7 +16,7 @@ hash = 0x016e6bba
 name = "Hiding Hole 05 Is Enemy Dead 01"
 needs = "kill-gibdo"
 why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
-part = "as"
+part = "at"
 guess = true
 
 [[flag]]
@@ -24,7 +24,7 @@ hash = 0xbdbf9ba5
 name = "Kakariko Village Gimmick Is Re Dead Destroyed"
 needs = "kill-gibdo"
 why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
-part = "as"
+part = "at"
 guess = true
 
 [[flag]]
@@ -32,7 +32,7 @@ hash = 0xf3f1f35e
 name = "Hiding Hole 05 Is Enemy Dead 00"
 needs = "kill-gibdo"
 why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
-part = "as"
+part = "at"
 guess = true
 
 [[flag]]

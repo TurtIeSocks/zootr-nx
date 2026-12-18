@@ -28,8 +28,9 @@ why = "derived: a walk of 3272 faces"
 
 [[part]]
 key = "g"
-at = "-52.95573,133.39063,502.07553"
-why = "derived: a walk of 2683 faces"
+at = "-59.83346,150.63489,207.58545"
+why = "derived: behind locked door 6481219552606739363"
+region = "inside-stables"
 
 [[part]]
 key = "h"
@@ -218,113 +219,113 @@ why = "derived: a walk of 436 faces"
 
 [[part]]
 key = "as"
-at = "-52.322266,151.07813,208.70703"
-why = "derived: a walk of 427 faces"
-
-[[part]]
-key = "at"
 at = "-321.51563,159.94792,440.47656"
 why = "derived: a walk of 424 faces"
 
 [[part]]
-key = "au"
+key = "at"
 at = "-269.54947,120.248695,143.65105"
 why = "derived: a walk of 423 faces"
 
 [[part]]
-key = "av"
+key = "au"
 at = "-250.31876,157.25937,69.95937"
 why = "derived: a walk of 401 faces"
 
 [[part]]
-key = "aw"
+key = "av"
 at = "-275.53647,157.4987,402.16666"
 why = "derived: a walk of 399 faces"
 
 [[part]]
-key = "ax"
+key = "aw"
 at = "41.901936,148.30681,25.430502"
 why = "derived: a walk of 397 faces"
 
 [[part]]
-key = "ay"
+key = "ax"
 at = "123.61875,181.59843,348.91562"
 why = "derived: a walk of 390 faces"
 
 [[part]]
-key = "az"
+key = "ay"
 at = "41.43164,144.75049,342.15836"
 why = "derived: a walk of 388 faces"
 
 [[part]]
-key = "ba"
+key = "az"
 at = "-282.98828,138.6569,205.72119"
 why = "derived: a walk of 387 faces"
 
 [[part]]
-key = "bb"
+key = "ba"
 at = "-54.375,154.88802,567.79425"
 why = "derived: a walk of 381 faces"
 
 [[part]]
-key = "bc"
+key = "bb"
 at = "-381.4078,148.6375,130.33281"
 why = "derived: a walk of 379 faces"
 
 [[part]]
-key = "bd"
+key = "bc"
 at = "-77.73633,127.703125,9.597656"
 why = "derived: a walk of 379 faces"
 
 [[part]]
-key = "be"
+key = "bd"
 at = "-250.67708,159.58855,348.33072"
 why = "derived: a walk of 378 faces"
 
 [[part]]
-key = "bf"
+key = "be"
 at = "179.03711,202.94531,-194.69727"
 why = "derived: a walk of 368 faces"
 
 [[part]]
-key = "bg"
+key = "bf"
 at = "148.10547,178.9414,306.97656"
 why = "derived: a walk of 368 faces"
 
 [[part]]
-key = "bh"
+key = "bg"
 at = "180.94402,156.5664,190.1302"
 why = "derived: a walk of 361 faces"
 
 [[part]]
-key = "bi"
+key = "bh"
 at = "-149.91406,123.49088,327.6875"
 why = "derived: a walk of 352 faces"
 
 [[part]]
-key = "bj"
+key = "bi"
 at = "186.2793,157.03424,213.37177"
 why = "derived: a walk of 348 faces"
 
 [[part]]
-key = "bk"
+key = "bj"
 at = "-251.90364,120.484375,142.35352"
 why = "derived: a walk of 347 faces"
 
 [[part]]
-key = "bl"
+key = "bk"
 at = "-11.858073,149.57356,169.19531"
 why = "derived: a walk of 345 faces"
 
 [[part]]
-key = "bm"
+key = "bl"
 at = "-155.15681,144.35938,336.77673"
 why = "derived: a walk of 345 faces"
 
 [[part]]
-key = "bn"
+key = "bm"
 at = "-220.08594,136.60938,276.27084"
 why = "derived: a walk of 336 faces"
+
+[[part]]
+key = "bn"
+at = "-99.51823,134.04688,492.4271"
+why = "derived: a walk of 316 faces"
 
 [[part]]
 key = "bo"
@@ -506,6 +507,29 @@ key = "cx"
 at = "-175.7797,128.4375,415.6375"
 why = "derived: a walk of 4 faces"
 
+[[part]]
+key = "cy"
+at = "-168.53777,137.76172,419.68228"
+why = "derived: behind locked door 15284459180299991776"
+region = "inside-hylia-lab"
+
+[[part]]
+key = "cz"
+at = "-58.703777,150.64583,197.0625"
+why = "derived: behind locked door 16529011223855641236"
+region = "inside-talons-house"
+
+[[part]]
+key = "da"
+at = "-99.08594,134.05989,488.50586"
+why = "derived: behind locked door 15341868844277447527"
+region = "inside-fishing-hole"
+
+[[part]]
+key = "db"
+at = "-65.84198,134.05779,484.12704"
+why = "derived: behind locked door 15341868844277447527"
+
 [[grotto]]
 mouth = "39.86661,148.27904,26.580227"
 parts = ["y"]
@@ -514,7 +538,7 @@ stones = []
 
 [[grotto]]
 mouth = "-97.97699,146.50302,17.108162"
-parts = ["bd"]
+parts = ["bc"]
 checks = []
 stones = []
 
@@ -532,13 +556,13 @@ stones = []
 
 [[grotto]]
 mouth = "-258.317,140.866,137.92302"
-parts = ["q", "au", "bk", "bx", "cu", "cv", "cw"]
+parts = ["q", "at", "bj", "bx", "cu", "cv", "cw"]
 checks = [1415353695595294309, 9816312395494594323, 12433346503492556092, 17838365680427384562]
 stones = [12697536996987260408]
 
 [[grotto]]
 mouth = "-156.06956,144.24182,338.42642"
-parts = ["bi"]
+parts = ["bh"]
 checks = [12007978132755687032]
 stones = []
 
@@ -661,8 +685,8 @@ hash = 0xfe7a4b10
 name = "Hyrule Field Adult Hyrule Field Front Of Market"
 
 [[arrival]]
-hash = 0xeff26a5f
-name = "Hyrule Field Adult Mini Game Fishing Player Start"
+hash = 0x5b756280
+name = "Hyrule Field Adult Return From Dream World"
 part = "g"
 
 [[exit]]
@@ -681,11 +705,11 @@ name = "Hyrule Field Adult Lake Hylia From Gerudo Valley Air"
 part = "j"
 
 [[arrival]]
-hash = 0x5b756280
-name = "Hyrule Field Adult Return From Dream World"
-part = "as"
-
-[[arrival]]
 hash = 0x9dd5834e
 name = "Hyrule Field Adult Water Temple Entrance Pos"
 part = "cn"
+
+[[arrival]]
+hash = 0xeff26a5f
+name = "Hyrule Field Adult Mini Game Fishing Player Start"
+part = "da"

@@ -75,6 +75,33 @@ dins-fire = "magic and item:dins-fire"
 # Down into deep water: a scale or the Iron Boots.
 dive = "swim or iron-boots"
 
+# A building's door in the overworld opens from outside once Link holds its
+# key, or from the start with the doors unlocked. derive puts these on the
+# links in, never on one out: the lock is the outside's alone.
+door-alley-house = "item:alley-house-key or setting:lock-overworld-doors=off"
+door-bombchu-bowling = "item:bombchu-bowling-key or setting:lock-overworld-doors=off"
+door-bombchu-shop = "item:bombchu-shop-key or setting:lock-overworld-doors=off"
+door-boss-house = "item:boss-house-key or setting:lock-overworld-doors=off"
+door-dampes-hut = "item:dampes-hut-key or setting:lock-overworld-doors=off"
+door-fishing-hole = "item:fishing-hole-key or setting:lock-overworld-doors=off"
+door-grannys-potion-shop = "item:grannys-potion-shop-key or setting:lock-overworld-doors=off"
+door-guard-house = "item:guard-house-key or setting:lock-overworld-doors=off"
+door-hylia-lab = "item:hylia-lab-key or setting:lock-overworld-doors=off"
+door-impas-house = "item:impas-house-key or setting:lock-overworld-doors=off"
+door-kakariko-bazaar = "item:kakariko-bazaar-key or setting:lock-overworld-doors=off"
+door-kakariko-potion-shop = "item:kakariko-potion-shop-key or setting:lock-overworld-doors=off"
+door-kakariko-shooting-gallery = "item:kakariko-shooting-gallery-key or setting:lock-overworld-doors=off"
+door-market-bazaar = "item:market-bazaar-key or setting:lock-overworld-doors=off"
+door-market-potion-shop = "item:market-potion-shop-key or setting:lock-overworld-doors=off"
+door-market-shooting-gallery = "item:market-shooting-gallery-key or setting:lock-overworld-doors=off"
+door-mask-shop = "item:mask-shop-key or setting:lock-overworld-doors=off"
+door-richards-house = "item:richards-house-key or setting:lock-overworld-doors=off"
+door-skulltula-house = "item:skulltula-house-key or setting:lock-overworld-doors=off"
+door-stables = "item:stables-key or setting:lock-overworld-doors=off"
+door-talons-house = "item:talons-house-key or setting:lock-overworld-doors=off"
+door-treasure-chest-game = "item:treasure-chest-game-key or setting:lock-overworld-doors=off"
+door-windmill = "item:windmill-key or setting:lock-overworld-doors=off"
+
 # Epona, won from Ingo in a race he asks 20 rupees to ride first. Skip
 # Epona's Race starts with her won.
 epona = { needs = "eponas-song and (wallet or setting:skip-epona-race)", root = true }
@@ -234,7 +261,7 @@ mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
 # Kakariko guard has seen the letter, and each mask after the first waits
 # on the last one paid for. The Mask of Truth comes after every mask is
 # sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
-mask-shop = { needs = "setting:shuffle-masks=off and kakariko-gate-open and wallet", root = true }
+mask-shop = { needs = "setting:shuffle-masks=off and kakariko-gate-open and wallet and door-mask-shop", root = true }
 
 # The Master Sword. With Master Sword shuffle off, the pedestal gives it
 # to every adult (a vanilla source at the Temple of Time).

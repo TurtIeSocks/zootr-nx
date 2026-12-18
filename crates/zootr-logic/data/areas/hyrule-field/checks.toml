@@ -68,6 +68,7 @@ name = "LH Lab Dive"
 place = "hyrule-field-child"
 era = "child"
 needs = "item:silver-scale*2"
+region = "inside-hylia-lab"
 
 # Pickups lying where only a seed's way reaches them, dealt with the NPC
 # gifts. Each is where its vanilla source is and needs what it does.
@@ -123,6 +124,7 @@ name = "LH Child Fishing"
 place = "hyrule-field-child"
 era = "child"
 needs = "wallet and swim"
+region = "inside-fishing-hole"
 
 # A child swims to the pond's island. An adult finds the lake drained and
 # the pond out of reach until Morpha fills it again (then he swims), or a
@@ -133,6 +135,7 @@ name = "LH Adult Fishing"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "wallet and ((beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans)"
+region = "inside-fishing-hole"
 
 # The owner's hat, snagged with the rented rod and handed back: the adult
 # pond, as fishing as an adult.
@@ -142,6 +145,7 @@ name = "LH Fisherman's Hat"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "wallet and ((beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans)"
+region = "inside-fishing-hole"
 
 # Talon's cucco game, in the ranch the game counts as Hyrule Field. He
 # runs it only once the cucco has woken him in the castle courtyard, or
@@ -152,6 +156,7 @@ name = "LLR Talons Chickens"
 place = "hyrule-field-child"
 era = "child"
 needs = "courtyard and wallet and lift"
+region = "inside-talons-house"
 
 # The Lake Scientist, shown the Eyeball Frog.
 [[check]]
@@ -160,6 +165,7 @@ name = "LH Lab Trade Eyeball Frog"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "item:eyeball-frog"
+region = "inside-hylia-lab"
 
 # Cows, dealt with the `cows` setting. Each gives its check for Epona's
 # Song. A cow's hash is its lowest child-file placement hash, else its
@@ -182,6 +188,7 @@ name = "LLR Stables Right Cow" # guess: left and right read from the cows' facin
 place = "hyrule-field-child"
 era = "child"
 needs = "eponas-song"
+region = "inside-stables"
 setting = "cows"
 
 [[check]]
@@ -190,6 +197,7 @@ name = "LLR Stables Left Cow" # guess: left and right read from the cows' facing
 place = "hyrule-field-child"
 era = "child"
 needs = "eponas-song"
+region = "inside-stables"
 setting = "cows"
 
 # Pond fish, dealt with the `fishsanity` setting: each fish's own check,
@@ -203,6 +211,7 @@ name = "LH Child Pond Bass 1"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -211,6 +220,7 @@ name = "LH Child Pond Bass 2"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -219,6 +229,7 @@ name = "LH Child Pond Bass 3"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -227,6 +238,7 @@ name = "LH Child Pond Bass 4"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -235,6 +247,7 @@ name = "LH Child Pond Bass 5"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -243,6 +256,7 @@ name = "LH Child Pond Bass 6"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -251,6 +265,7 @@ name = "LH Child Pond Bass 7"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -259,6 +274,7 @@ name = "LH Child Pond Bass 8"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -267,6 +283,7 @@ name = "LH Child Pond Bass 9"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -275,6 +292,7 @@ name = "LH Child Pond Bass 10"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -283,6 +301,7 @@ name = "LH Child Pond Bass 11"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -291,6 +310,7 @@ name = "LH Child Pond Bass 12"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -299,6 +319,7 @@ name = "LH Child Pond Bass 13"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -307,6 +328,7 @@ name = "LH Child Pond Bass 14"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -315,6 +337,7 @@ name = "LH Child Pond Bass 15"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -323,6 +346,7 @@ name = "LH Child Pond Bass 16"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -331,6 +355,7 @@ name = "LH Child Pond Bass 17"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -339,6 +364,7 @@ name = "LH Child Pond Bass 18"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 # The loach waits out of the water until a size prize is won, at either
@@ -350,6 +376,7 @@ name = "LH Child Pond Loach"
 place = "hyrule-field-child"
 era = "child"
 needs = "swim"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 # A child swims to the pond's island. An adult finds the lake drained and
@@ -361,6 +388,7 @@ name = "LH Adult Pond Bass 1"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -369,6 +397,7 @@ name = "LH Adult Pond Bass 2"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -377,6 +406,7 @@ name = "LH Adult Pond Bass 3"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -385,6 +415,7 @@ name = "LH Adult Pond Bass 4"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -393,6 +424,7 @@ name = "LH Adult Pond Bass 5"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -401,6 +433,7 @@ name = "LH Adult Pond Bass 6"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -409,6 +442,7 @@ name = "LH Adult Pond Bass 7"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -417,6 +451,7 @@ name = "LH Adult Pond Bass 8"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -425,6 +460,7 @@ name = "LH Adult Pond Bass 9"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -433,6 +469,7 @@ name = "LH Adult Pond Bass 10"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -441,6 +478,7 @@ name = "LH Adult Pond Bass 11"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -449,6 +487,7 @@ name = "LH Adult Pond Bass 12"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -457,6 +496,7 @@ name = "LH Adult Pond Bass 13"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -465,6 +505,7 @@ name = "LH Adult Pond Bass 14"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -473,6 +514,7 @@ name = "LH Adult Pond Bass 15"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -481,6 +523,7 @@ name = "LH Adult Pond Bass 16"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -489,6 +532,7 @@ name = "LH Adult Pond Bass 17"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -497,6 +541,7 @@ name = "LH Adult Pond Bass 18"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 [[check]]
@@ -505,6 +550,7 @@ name = "LH Adult Pond Loach"
 place = "hyrule-field-adult"
 era = "adult"
 needs = "(beat:morpha and swim) or (hookshot and scarecrows-song) or magic-beans"
+region = "inside-fishing-hole"
 setting = "fishsanity"
 
 # Checks a magic bean's ride reaches, with any other way up. A bean

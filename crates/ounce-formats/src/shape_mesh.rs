@@ -178,6 +178,43 @@ impl ShapeMesh {
         Ok(out)
     }
 
+    /// Each section's primitives in the shape file `bytes`, as they are and
+    /// without the ones whose corners `gone` picks, for the sections that
+    /// lose any. A picked one becomes a second copy of one its section
+    /// keeps, so every index, key and bound stays as it was. A map's baked
+    /// collision holds the same bytes.
+    pub fn without(
+        bytes: &[u8],
+        gone: impl Fn(&[[f32; 3]]) -> bool,
+    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+        let shape = Self::parse(bytes)?;
+        let file = Tagfile::parse(bytes)?;
+        let mut changed = vec![];
+        let mut base = 0;
+        for section in file.item(1, 0)?.rel_array("geometrySections")? {
+            let offset: [i32; 3] = section.field("sectionOffset")?.ints()?;
+            let vertex = if offset == UNPACKED { PLAIN } else { VERTEX };
+            let primitives: Vec<&[u8]> = (section.rel_array("primitives")?.iter())
+                .map(|p| p.bytes(4))
+                .collect::<Result<_>>()?;
+            let picked = |ids: &[u8]| {
+                let corner = |&i: &u8| shape.vertices[base + usize::from(i)];
+                gone(&ids.iter().map(corner).collect::<Vec<_>>())
+            };
+            if primitives.iter().any(|p| picked(p)) {
+                let kept = (primitives.iter().find(|p| !picked(p)))
+                    .context("a section with nothing left")?;
+                let left = primitives.iter().map(|p| if picked(p) { kept } else { p });
+                changed.push((
+                    primitives.concat(),
+                    left.copied().collect::<Vec<_>>().concat(),
+                ));
+            }
+            base += section.rel_bytes("vertexBuffer")?.len() / vertex;
+        }
+        Ok(changed)
+    }
+
     /// The lowest and highest corner of its vertices, or `None` without any.
     pub fn bounds(&self) -> Option<([f32; 3], [f32; 3])> {
         let first = *self.vertices.first()?;

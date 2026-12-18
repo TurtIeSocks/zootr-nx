@@ -32,7 +32,7 @@ needs = "item:dins-fire or setting:owl-always-flies"
 [[link]]
 from = "-25.6,100.11,46.5"
 to = "-22.2,84.27,44.8"
-needs = "song-of-storms"
+needs = "song-of-storms and door-windmill"
 via = "climb"
 why = "once the Song of Storms in the windmill drains the well, Link climbs down its ladder (Land Kakariko Ladder A 07 at -25.0, 100.1, 44.2) to the dry floor and the crawl to the dungeon's door"
 guess = true

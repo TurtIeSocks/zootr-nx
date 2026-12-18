@@ -2,6 +2,11 @@
 
 use super::Section;
 use crate::bombchu_bags;
+use crate::door_keys::{
+    TIERS,
+    doors::{BUILDINGS, COUNT},
+};
+use crate::joined::joined;
 use crate::known::{Name, actor, field, item};
 
 /// Counted from the checks alone: no pouch entry holds it, and a new game
@@ -15,6 +20,7 @@ pub(super) const STAND_INS: [(&Name, &Name); 1] =
     [(item::WALLET_SMALL, crate::starter_bags::WALLET)];
 
 /// One cell of the grid.
+#[derive(Clone, Copy)]
 pub(super) struct Slot {
     pub(super) section: Section,
     pub(super) label: &'static str,
@@ -84,9 +90,21 @@ pub(super) const SCALES: &[&Name] = &[
     item::SCALE_GOLD,
 ];
 
-/// The pause screen's order, row by row.
+/// The pause screen's order, row by row, then the buildings' keys.
+pub(super) const GRID: &[Slot] = &joined::<_, { PAUSE.len() + COUNT }>(PAUSE, &DOOR_KEYS);
+
+const DOOR_KEYS: [Slot; COUNT] = {
+    let mut slots = [PAUSE[0]; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        slots[i] = slot(DoorKeys, BUILDINGS[i].english, &TIERS[i]);
+        i += 1;
+    }
+    slots
+};
+
 #[rustfmt::skip]
-pub(super) const GRID: &[Slot] = &[
+const PAUSE: &[Slot] = &[
     ammo("Deku Sticks", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE], Some(item::DEKU_STICK), item::DEKU_STICK),
     ammo("Deku Nuts", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE], Some(item::DEKU_NUT), item::DEKU_NUT),
     ammo("Bombs", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE], Some(item::BOMB), item::BOMB),

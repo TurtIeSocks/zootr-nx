@@ -19,3 +19,21 @@ needs = "never"
 from = "zora-domain-adult-alternative"
 to = "hyrule-field-adult"
 needs = "silver-scale"
+
+# The buildings a key can lock, each the part derive cuts off behind its
+# door: what stands in one with no placement of its own names it.
+[[region]]
+name = "inside-hylia-lab"
+map = "hyrule-field"
+
+[[region]]
+name = "inside-fishing-hole"
+map = "hyrule-field"
+
+[[region]]
+name = "inside-talons-house"
+map = "hyrule-field"
+
+[[region]]
+name = "inside-stables"
+map = "hyrule-field"

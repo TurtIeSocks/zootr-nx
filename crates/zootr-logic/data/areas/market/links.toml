@@ -11,3 +11,25 @@ from = "market-adult"
 to = "market-child"
 added = true
 needs = "always"
+
+# The buildings a key can lock, each the part derive cuts off behind its
+# door: what stands in one with no placement of its own names it.
+[[region]]
+name = "inside-richards-house"
+map = "market"
+
+[[region]]
+name = "inside-guard-house"
+map = "market"
+
+[[region]]
+name = "inside-market-potion-shop"
+map = "market"
+
+[[region]]
+name = "inside-bombchu-bowling"
+map = "market"
+
+[[region]]
+name = "inside-market-shooting-gallery"
+map = "market"

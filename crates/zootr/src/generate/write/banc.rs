@@ -183,6 +183,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let masks_gone = crate::masks::shut(root, new_game)?;
         // Before the door rewrite, which moves this door's block when it's shuffled.
         let plain = new_game.randomized && goron_door::place(root)?;
+        let locked = crate::door_keys::place(romfs, &rel, root, new_game)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
         changed.extend(checks::clear_tables(root, &self.tabled)?);
         let (all, posed) = (self.all, &mut self.posed);
@@ -236,6 +237,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || mouth
             || masks_gone
             || plain
+            || locked
             || silvered
             || bridged > 0
             || !changed.is_empty()

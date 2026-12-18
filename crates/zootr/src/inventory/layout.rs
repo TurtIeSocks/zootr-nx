@@ -21,11 +21,12 @@ pub enum Section {
     Stones,
     Medallions,
     Souls,
+    DoorKeys,
     Dungeons,
 }
 
 impl Section {
-    pub const ALL: [Section; 11] = [
+    pub const ALL: [Section; 12] = [
         Section::Inventory,
         Section::Trade,
         Section::Masks,
@@ -36,6 +37,7 @@ impl Section {
         Section::Stones,
         Section::Medallions,
         Section::Souls,
+        Section::DoorKeys,
         Section::Dungeons,
     ];
 
@@ -46,6 +48,7 @@ impl Section {
             Section::Masks | Section::Dungeons => 4,
             Section::Upgrades | Section::Quest | Section::Souls => 5,
             Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
+            Section::DoorKeys => 8,
         }
     }
 

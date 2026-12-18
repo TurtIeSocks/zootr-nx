@@ -22,6 +22,7 @@ use super::water::{Shore, Water};
 pub use crate::checks::dist;
 use crate::warp::{self, Placement, Side};
 
+mod doorways;
 mod hops;
 pub use hops::HAND;
 mod walls;
@@ -699,11 +700,11 @@ mod tests {
     use crate::known::actor;
     use crate::nav::fixture::{mesh, placed, quad, turned};
 
-    fn door(at: [f32; 3]) -> Placement {
+    pub(super) fn door(at: [f32; 3]) -> Placement {
         placed(actor::OBJ_KOKIRI_DOOR_A_02, Some(7), at)
     }
 
-    fn links(graph: &Graph, from: usize) -> Vec<(usize, Via)> {
+    pub(super) fn links(graph: &Graph, from: usize) -> Vec<(usize, Via)> {
         graph.arcs[from]
             .iter()
             .filter_map(|a| match a.cross {

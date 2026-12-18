@@ -9,7 +9,15 @@ export const INK = "text-ink";
  * each other. They sit side by side where there's room, else stacked. The
  * starting inventory hides the Stones and Medallions. */
 export const MAIN: Section[][] = [
-  ["Equipment", "Inventory", "Songs", "Stones", "Medallions", "Souls"],
+  [
+    "Equipment",
+    "Inventory",
+    "Songs",
+    "Stones",
+    "Medallions",
+    "Souls",
+    "DoorKeys",
+  ],
   ["Upgrades", "Quest", "Trade", "Masks"],
 ];
 

@@ -8,13 +8,13 @@ why = "derived: a walk of 44378 faces"
 
 [[part]]
 key = "c"
-at = "140.3177,159.15886,76.822914"
-why = "derived: a walk of 19784 faces"
+at = "54.725,104.657814,-2.3078125"
+why = "derived: a walk of 34568 faces"
 
 [[part]]
 key = "d"
-at = "54.725,104.657814,-2.3078125"
-why = "derived: a walk of 18109 faces"
+at = "140.3177,159.15886,76.822914"
+why = "derived: a walk of 19784 faces"
 
 [[part]]
 key = "e"
@@ -261,6 +261,12 @@ key = "ba"
 at = "-1.6637369,101.52832,13.432292"
 why = "derived: a walk of 1 faces"
 
+[[part]]
+key = "bb"
+at = "-17.134115,100.78906,18.33724"
+why = "derived: behind locked door 11317197928420415449"
+region = "inside-dampes-hut"
+
 [[grotto]]
 mouth = "21.394,103.00225,23.154"
 parts = ["h", "ag"]
@@ -286,22 +292,22 @@ name = "Graveyard Child Entrance Pos"
 [[exit]]
 hash = 0x7d9c23a3
 name = "Kakariko Village Child Kakariko Grave Yard Side"
-part = "d"
+part = "c"
 
 [[arrival]]
 hash = 0x7b0cd5aa
 name = "Graveyard Child Grave Yard Kakariko Side"
-part = "d"
+part = "c"
 
 [[arrival]]
 hash = 0xa58c0225
 name = "Graveyard Child Front"
-part = "d"
+part = "c"
 
 [[arrival]]
 hash = 0xd55a8962
 name = "Graveyard Child Lear"
-part = "d"
+part = "c"
 
 [[exit]]
 hash = 0x4d5273da

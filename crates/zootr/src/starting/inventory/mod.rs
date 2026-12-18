@@ -9,7 +9,9 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::bombchu_bags;
+use crate::door_keys::doors::{BUILDINGS, COUNT};
 use crate::inventory::{self, Held, Pouch};
+use crate::joined::joined;
 use crate::known::{Name, actor, field, flag, flow, item};
 use crate::progressive;
 use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
@@ -31,9 +33,22 @@ pub const NONE: &str = "none";
 /// and piece): the kit room logic is measured with.
 pub const ARSENAL: &str = "arsenal";
 
-/// What [`ARSENAL`] holds, by word and count.
+/// What [`ARSENAL`] holds, by word and count: the gear, and every
+/// building's key.
+const KIT: &[(&str, i32)] = &joined::<_, { GEAR.len() + COUNT }>(GEAR, &DOOR_KEYS);
+
+const DOOR_KEYS: [(&str, i32); COUNT] = {
+    let mut keys = [("", 1); COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        keys[i].0 = BUILDINGS[i].item;
+        i += 1;
+    }
+    keys
+};
+
 #[rustfmt::skip]
-const KIT: &[(&str, i32)] = &[
+const GEAR: &[(&str, i32)] = &[
     ("kokiri-sword", 1), ("master-sword", 1), ("biggorons-sword", 1),
     ("deku-shield", 1), ("hylian-shield", 1), ("mirror-shield", 1),
     ("goron-tunic", 1), ("zora-tunic", 1), ("iron-boots", 1), ("hover-boots", 1), ("rocs-feather", 1),
@@ -390,7 +405,7 @@ impl Start {
     /// Fit it to a seed whose pouch table is `pouch` (`Pouch::seeded`):
     /// hold each smallest bag the seed's new games do, and each the ammo
     /// it holds brings,
-    /// drop a Bombchu Bag or a boss's soul the seed doesn't have, and bring each ammo
+    /// drop a Bombchu Bag, a boss's soul or a building's key the seed doesn't have, and bring each ammo
     /// down to the room its bags leave. Returns what came down or went, as
     /// `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
@@ -405,8 +420,10 @@ impl Start {
         let mut notes = Vec::new();
         let mut note = |w: &str, was: i32, now: i32| notes.push(format!("{w}: {was} -> {now}"));
         for (w, a) in WORDS {
-            let lacked = (bombchu_bags::BAGS.contains(&a.get()) || crate::souls::is_soul(a.get()))
-                && !pouch.deals(a.get());
+            let some = bombchu_bags::BAGS.contains(&a.get())
+                || crate::souls::is_soul(a.get())
+                || crate::door_keys::is_key(a.get());
+            let lacked = some && !pouch.deals(a.get());
             if lacked && let Some(was) = self.0.remove(*w) {
                 note(w, was, 0);
             }

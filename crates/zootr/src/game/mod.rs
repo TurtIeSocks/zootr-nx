@@ -58,6 +58,7 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::ageless::files::FILES)
         .chain(crate::marks::FILES)
         .chain(crate::chest_looks::FILES)
+        .chain(crate::door_keys::FILES)
         .chain(crate::colors::files())
         .chain([crate::audio::TABLE])
         .chain(crate::znx_menu::FILES)

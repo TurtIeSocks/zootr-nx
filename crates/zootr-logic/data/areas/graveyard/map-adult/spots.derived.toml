@@ -13,13 +13,13 @@ why = "derived: a walk of 44542 faces"
 
 [[part]]
 key = "d"
-at = "140.30078,159.24219,75.921875"
-why = "derived: a walk of 18837 faces"
+at = "55.061523,104.65234,-0.65234375"
+why = "derived: a walk of 37645 faces"
 
 [[part]]
 key = "e"
-at = "55.061523,104.65234,-0.65234375"
-why = "derived: a walk of 18167 faces"
+at = "140.30078,159.24219,75.921875"
+why = "derived: a walk of 18837 faces"
 
 [[part]]
 key = "f"
@@ -223,7 +223,7 @@ why = "derived: a walk of 119 faces"
 
 [[part]]
 key = "at"
-at = "3.2340496,101.50879,4.470703"
+at = "3.9140625,101.504555,4.4765625"
 why = "derived: a walk of 117 faces"
 
 [[part]]
@@ -281,6 +281,12 @@ key = "be"
 at = "64.87467,97.333984,2.6054688"
 why = "derived: a walk of 7 faces"
 
+[[part]]
+key = "bf"
+at = "-17.0625,100.78906,18.34375"
+why = "derived: behind locked door 9857402180820067604"
+region = "inside-dampes-hut"
+
 [[grotto]]
 mouth = "21.394,103.00225,23.154"
 parts = ["o"]
@@ -327,12 +333,12 @@ part = "c"
 [[exit]]
 hash = 0x51ce978c
 name = "Kakariko Village Adult Kakariko Grave Yard Side"
-part = "e"
+part = "d"
 
 [[arrival]]
 hash = 0x81304360
 name = "Graveyard Adult Grave Yard Kakariko Side"
-part = "e"
+part = "d"
 
 [[exit]]
 hash = 0x4d5273da

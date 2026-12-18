@@ -926,6 +926,7 @@
       "glitchless",
       "no-logic"
     ],
+    "lock-overworld-doors": "toggle",
     "loose-items": "toggle",
     "maps-compasses": [
       "vanilla",

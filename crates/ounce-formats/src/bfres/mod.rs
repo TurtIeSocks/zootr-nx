@@ -623,6 +623,9 @@ pub fn hide_shape(data: &[u8], shape: &str) -> Result<Vec<u8>> {
         put(&mut out, m + MESH_COUNT, 0)?;
         let sub = r.ptr(m + MESH_SUBMESHES)?;
         for j in 0..r.u16(m + MESH_SUBMESH_COUNT)? as usize {
+            // Its start too: the game draws neighbours as one run, from the
+            // first one's start to the last one's end.
+            put(&mut out, sub + 8 * j, 0)?;
             put(&mut out, sub + 8 * j + 4, 0)?;
         }
     }

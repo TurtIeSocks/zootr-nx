@@ -85,6 +85,9 @@ pub(super) struct Traced<'k> {
     pub stones: Vec<(u64, u32)>,
     /// The silver rupees taken from each node.
     pub rupees: BTreeMap<u32, Vec<super::silver::RupeeOut>>,
+    /// The node outside each door a key opens, by the door: its lock holds
+    /// from there only.
+    pub outside: HashMap<u64, u32>,
 }
 
 /// Each room file of `scope` and the jumps between them, under

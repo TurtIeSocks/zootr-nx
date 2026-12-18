@@ -58,12 +58,13 @@ fn another_game() -> Foreign {
 }
 
 /// Every writer of [`made`]'s items.
-const WRITERS: [Writer; 11] = [
+const WRITERS: [Writer; 12] = [
     crate::starter_bags::wallet_write,
     crate::power_bracelet::write,
     crate::bronze_scale::write,
     crate::rocs_feather::write,
     crate::souls::write_all,
+    crate::door_keys::write_all,
     crate::bombchu_bags::write,
     crate::beans::write,
     crate::magic::meter::write,

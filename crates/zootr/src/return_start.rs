@@ -202,7 +202,7 @@ pub(crate) struct Models {
 }
 
 impl Models {
-    fn of(ocarina: &Flowchart) -> Result<Self> {
+    pub(crate) fn of(ocarina: &Flowchart) -> Result<Self> {
         let asks = |(_, p): &(u16, &Params)| holds(p, field::CHOICE_NUMBER, Value::Int(vec![2]));
         let found = events(ocarina, TALK).into_iter().find(asks);
         let talk = found
