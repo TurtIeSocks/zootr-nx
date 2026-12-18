@@ -193,10 +193,10 @@ fn report(kind: &str, w: &Water, floors: &Floors) {
     while x < hi[0] {
         let mut z = lo[1] + step / 2.0;
         while z < hi[1] {
-            if w.spreads(x, z) {
-                match floors.under(x, z, w.surface) {
+            if let Some(surface) = w.surface_at(x, z) {
+                match floors.under(x, z, surface) {
                     Some(Some((h, label))) => {
-                        depths.push(w.surface - h);
+                        depths.push(surface - h);
                         *by.entry(label).or_default() += 1;
                     }
                     Some(None) => nothing += 1,

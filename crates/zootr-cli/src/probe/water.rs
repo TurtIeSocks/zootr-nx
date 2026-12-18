@@ -59,6 +59,10 @@ pub fn water(
                 w.cover.len(),
                 over(w)
             );
+            let corners: Vec<String> = (w.corners.iter())
+                .map(|[x, z]| format!("{x:.1},{z:.1}"))
+                .collect();
+            println!("    corners {}", corners.join(" "));
         }
         for c in crossings.iter().filter(|c| c.body == n) {
             let how = match c.not {
@@ -170,7 +174,7 @@ fn draw(
         for t in &w.cover {
             let points: Vec<String> = t
                 .iter()
-                .map(|c| format!("{:.2},{:.2}", c[0], c[1]))
+                .map(|c| format!("{:.2},{:.2}", c[0], c[2]))
                 .collect();
             let _ = writeln!(
                 out,

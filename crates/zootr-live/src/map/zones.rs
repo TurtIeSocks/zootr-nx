@@ -374,8 +374,9 @@ fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> 
     let grid = Grid::faces(&level.mesh, CELL);
     let drawn = |y: f32| rooms.map(|r| r.heights.at(y));
     let floored = |w: &Water, [x, _, z]: [f32; 3]| {
-        let top = drawn(w.surface);
-        let within = |h: f32| (w.surface - w.depth - ROUND..=w.surface + ABOVE).contains(&h);
+        let surface = w.surface_at(x, z).unwrap_or(w.surface);
+        let top = drawn(surface);
+        let within = |h: f32| (surface - w.depth - ROUND..=surface + ABOVE).contains(&h);
         let round = [
             [0.0, 0.0],
             [ROUND, 0.0],
@@ -401,10 +402,11 @@ fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> 
         // first's top is the one kept.
         let before = &level.waters[..i];
         let shared = |[x, _, z]: [f32; 3]| {
-            (before.iter()).any(|v| (v.surface - w.surface).abs() < ROUND && v.spreads(x, z))
+            let at = |v: &Water| v.surface_at(x, z);
+            (before.iter()).any(|v| at(v).zip(at(w)).is_some_and(|(a, b)| (a - b).abs() < ROUND))
         };
         let open = |p| wet(p) && !floored(w, p) && !shared(p);
-        let top = floors::joined(&NavMesh::default(), &[sheet(w, w.surface)]);
+        let top = floors::joined(&NavMesh::default(), &[sheet(w)]);
         let (cut, _) = refine::refined(&top, |c| across_by(c, open), lens::FINE);
         for f in 0..cut.faces.len() {
             let corners: Vec<[f32; 3]> = cut.ring(f).iter().map(|e| cut.vertices[e.a]).collect();
@@ -423,16 +425,15 @@ fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> 
     out
 }
 
-/// Water `w`'s top at height `y`, in triangles facing up: its model's, or
-/// its box's where it has none.
-fn sheet(w: &Water, y: f32) -> Vec<Tri> {
-    let [a, b, c, d] = w.corners;
-    let flat = match w.cover.is_empty() {
+/// Water `w`'s top, in triangles facing up: its model's, or its box's at
+/// its surface where it has none.
+fn sheet(w: &Water) -> Vec<Tri> {
+    let [a, b, c, d] = w.corners.map(|[x, z]| [x, w.surface, z]);
+    let tops = match w.cover.is_empty() {
         true => vec![[a, b, c], [a, c, d]],
         false => w.cover.clone(),
     };
-    (flat.into_iter())
-        .map(|t| t.map(|[x, z]| [x, y, z]))
+    (tops.into_iter())
         .filter(floors::whole)
         .map(|[p, q, r]| match facing_up(&[p, q, r]) {
             true => [p, q, r],
@@ -656,9 +657,13 @@ mod tests {
             depth: 2.0,
             presence: None,
         };
-        let boxed = sheet(&water(vec![]), 3.0);
+        let boxed = sheet(&water(vec![]));
         assert_eq!(boxed.len(), 2);
-        let modelled = sheet(&water(vec![[[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]]]), 3.0);
+        let modelled = sheet(&water(vec![[
+            [0.0, 3.0, 0.0],
+            [0.0, 3.0, 1.0],
+            [1.0, 3.0, 0.0],
+        ]]));
         assert_eq!(modelled.len(), 1);
         for t in boxed.iter().chain(&modelled) {
             assert!(facing_up(t), "{t:?}");

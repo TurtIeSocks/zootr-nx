@@ -333,8 +333,9 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
         walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
-    let wet =
-        |[x, y, z]: [f32; 3]| (waters.iter()).any(|w| w.covers(x, z) && w.surface - y >= float);
+    let wet = |[x, y, z]: [f32; 3]| {
+        (waters.iter()).any(|w| w.surface_at(x, z).is_some_and(|s| s - y >= float))
+    };
     let round = Round::of(walls);
     // Stairs stand twice, as their slope and their steps: the slope until
     // a live check says which Link's controller stands on (rule 7).

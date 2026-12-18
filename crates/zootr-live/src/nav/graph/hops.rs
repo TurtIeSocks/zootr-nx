@@ -362,7 +362,7 @@ impl<'a> Graph<'a> {
             .max_by(|a, b| a.1.total_cmp(&b.1));
         let (floor, h) = under.filter(|&(_, h)| h < mid[1] - limits().drop())?;
         let floats = (self.waters.iter()).any(|w| {
-            w.covers(past[0], past[2]) && w.surface < mid[1] && w.surface - h >= self.float
+            (w.surface_at(past[0], past[2])).is_some_and(|s| s < mid[1] && s - h >= self.float)
         });
         let land = [past[0], h, past[2]];
         ((floats || !wet) && floor != face && !self.fall_walled(mid, land)).then_some(Hop {
