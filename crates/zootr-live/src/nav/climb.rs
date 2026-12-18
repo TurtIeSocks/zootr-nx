@@ -10,9 +10,10 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_formats::Romfs;
-use ounce_formats::vec3::{length, sub};
+use ounce_formats::vec3::{cross, length, sub};
 
 use super::kinds;
+use super::mesh::Wall;
 use super::shape::{Shape, cached, place, shape_of};
 use crate::warp::Placement;
 
@@ -25,6 +26,12 @@ const JOIN: f32 = 1.0;
 /// How far over the top of the climb below the foot of the one above may
 /// start, in m.
 const GAP: f32 = 0.5;
+/// The most a triangle of climbing net may face up, as the up part of
+/// its normal, to be the wall Link climbs: flatter, it's the ledge on top.
+const UPRIGHT: f32 = 0.5;
+/// How near its lowest or highest corner, in height, a corner of a net
+/// is to be one of its foot's or top's.
+const EDGE: f32 = 0.3;
 
 /// A placed climb, in the world.
 #[derive(Clone, Debug, PartialEq)]
@@ -131,6 +138,88 @@ pub fn joined(mut climbs: Vec<Climb>) -> Vec<Climb> {
     out
 }
 
+/// The climb walls in `nets`, the climbing net in pieces' collision,
+/// [`joined`]: each run of upright triangles that share a corner and face
+/// the same way climbs from its lowest corners to its highest.
+pub fn nets(nets: &[Wall]) -> Vec<Climb> {
+    let mut out = vec![];
+    for w in nets {
+        let upright: Vec<([[f32; 3]; 3], [f32; 3])> = (w.triangles.iter())
+            .map(|t| (*t, cross(sub(t[1], t[0]), sub(t[2], t[0]))))
+            .filter(|(_, n)| length(*n) > 0.0 && (n[1] / length(*n)).abs() <= UPRIGHT)
+            .collect();
+        out.extend(runs(&upright).iter().filter_map(|r| net(&w.name, r)));
+    }
+    joined(out)
+}
+
+/// `tris` (each with its normal) in runs: two that share a corner and
+/// face the same way are in one.
+fn runs(tris: &[([[f32; 3]; 3], [f32; 3])]) -> Vec<Vec<([[f32; 3]; 3], [f32; 3])>> {
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while parent[i] != i {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    let key = |p: [f32; 3]| p.map(|v| (v * 1000.0).round() as i64);
+    let mut parent: Vec<usize> = (0..tris.len()).collect();
+    let mut at: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
+    for (i, (t, n)) in tris.iter().enumerate() {
+        for c in t {
+            let others = at.entry(key(*c)).or_default();
+            for &j in others.iter() {
+                let m = tris[j].1;
+                if n[0] * m[0] + n[2] * m[2] > 0.0 {
+                    let (a, b) = (root(&mut parent, i), root(&mut parent, j));
+                    parent[a] = b;
+                }
+            }
+            others.push(i);
+        }
+    }
+    let mut runs: HashMap<usize, Vec<_>> = HashMap::new();
+    for (i, t) in tris.iter().enumerate() {
+        runs.entry(root(&mut parent, i)).or_default().push(*t);
+    }
+    let mut out: Vec<_> = runs.into_values().collect();
+    out.sort_by(|a, b| a[0].0[0][0].total_cmp(&b[0].0[0][0]));
+    out
+}
+
+/// The climb up one run of net named `name`, or `None` when it rises under
+/// [`RISE`]: from the middle of its lowest corners to that of its highest,
+/// facing the way its triangles do together.
+fn net(name: &str, run: &[([[f32; 3]; 3], [f32; 3])]) -> Option<Climb> {
+    let mut corners: Vec<[f32; 3]> = run.iter().flat_map(|(t, _)| *t).collect();
+    corners.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    corners.dedup();
+    let lo = corners.iter().map(|c| c[1]).fold(f32::INFINITY, f32::min);
+    let hi = corners
+        .iter()
+        .map(|c| c[1])
+        .fold(f32::NEG_INFINITY, f32::max);
+    if hi - lo < RISE {
+        return None;
+    }
+    let middle = |keep: &dyn Fn(f32) -> bool| {
+        let near: Vec<_> = corners.iter().filter(|c| keep(c[1])).collect();
+        let n = near.len() as f32;
+        std::array::from_fn(|i| near.iter().map(|c| c[i]).sum::<f32>() / n)
+    };
+    let [x, z] = (run.iter()).fold([0.0, 0.0], |[x, z], (_, n)| [x + n[0], z + n[2]]);
+    let flat = x.hypot(z);
+    (flat > 1e-4).then(|| Climb {
+        name: name.to_owned(),
+        hash: None,
+        foot: middle(&|y| y <= lo + EDGE),
+        top: middle(&|y| y >= hi - EDGE),
+        out: [x / flat, z / flat],
+        half: 0.0,
+    })
+}
+
 /// The climbs among `placed`, [`joined`]: each placement
 /// [`kinds::climbs`] names that has a shape. Each actor's shape is read
 /// once.
@@ -159,6 +248,45 @@ mod tests {
 
     fn near(a: [f32; 3], b: [f32; 3]) -> bool {
         length(sub(a, b)) < 1e-3
+    }
+
+    fn net_of(triangles: Vec<[[f32; 3]; 3]>) -> Wall {
+        Wall {
+            name: "FakeCliff__Physical".into(),
+            triangles,
+            lo: [0.0; 3],
+            hi: [0.0; 3],
+            ridable: true,
+        }
+    }
+
+    #[test]
+    fn an_upright_net_climbs_from_its_lowest_corners_to_its_highest() {
+        // A 2 m wide, 3 m tall net facing +z, and the flat net on its top.
+        let (a, b, c, d) = (
+            [0.0, 0.0, 0.0],
+            [2.0, 0.0, 0.0],
+            [2.0, 3.0, 0.0],
+            [0.0, 3.0, 0.0],
+        );
+        let top = [[0.0, 3.0, 0.0], [2.0, 3.0, -1.0], [2.0, 3.0, 0.0]];
+        let climbs = nets(&[net_of(vec![[a, b, c], [a, c, d], top])]);
+        assert_eq!(climbs.len(), 1, "{climbs:?}");
+        let c = &climbs[0];
+        assert!(near(c.foot, [1.0, 0.0, 0.0]), "{:?}", c.foot);
+        assert!(near(c.top, [1.0, 3.0, 0.0]), "{:?}", c.top);
+        assert!(
+            near([c.out[0], 0.0, c.out[1]], [0.0, 0.0, 1.0]),
+            "{:?}",
+            c.out
+        );
+    }
+
+    #[test]
+    fn a_flat_or_low_net_is_no_climb() {
+        let flat = [[0.0, 3.0, 0.0], [2.0, 3.0, -1.0], [2.0, 3.0, 0.0]];
+        let low = [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 0.5, 0.0]];
+        assert_eq!(nets(&[net_of(vec![flat, low])]), vec![]);
     }
 
     #[test]

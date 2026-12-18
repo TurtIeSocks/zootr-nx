@@ -244,12 +244,15 @@ impl Level {
             holes,
             walls: fake_walls,
         } = lens::fakes(romfs, &placed)?;
+        let walls = mesh::walls(romfs, game, map, &placed)?;
+        let mut climbs = climb::climbs(romfs, &placed)?;
+        climbs.extend(climb::nets(&walls.climb));
         let level = Self {
             map: map.to_owned(),
             mesh: load(romfs, game, map)?,
             solids: shape::solids(romfs, &placed)?,
-            walls: mesh::walls(romfs, game, map, &placed)?,
-            climbs: climb::climbs(romfs, &placed)?,
+            walls,
+            climbs,
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,
             waters: water::waters(romfs, game, &placed, |_| false)?,
