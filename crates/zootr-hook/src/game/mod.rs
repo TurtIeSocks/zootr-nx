@@ -21,6 +21,7 @@ mod fish;
 mod freeze;
 mod full_wallets;
 mod gear;
+mod goal_key;
 mod known;
 mod landing;
 mod look;
@@ -863,6 +864,7 @@ unsafe extern "C" fn link_update(actor: usize) {
         one_hit::watch(main, &table, actor);
         start::serve(main, &table, actor);
         start::card(main, &table, actor);
+        goal_key::give(main, &table, actor);
         dev::hide_minimap(main, table.offsets);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
