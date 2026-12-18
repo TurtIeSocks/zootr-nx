@@ -784,8 +784,8 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
     unsafe {
         match credit {
             Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, hash, true),
-            Credit::Int(hash, n) => refill::set_int(gd, hash, n),
-            Credit::Add(hash, n) => refill::add_int(gd, hash, n),
+            Credit::Int(hash, n) => refill::set_int(gd, hash, n.into()),
+            Credit::Add(hash, n) => refill::add_int(gd, hash, n.into()),
             Credit::Freeze => {}
         }
     }
