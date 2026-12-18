@@ -228,12 +228,21 @@ fn ways<T: Clone>(n: usize, parts: &[T]) -> Vec<Vec<T>> {
     }
 }
 
-/// How many ways [`ways`] makes, without making them.
+/// How many ways [`ways`] makes, without making them: exact up to
+/// `u64::MAX`, which stands for any count past it.
 fn ways_count(n: usize, of: usize) -> u64 {
     if n > of {
         return 0;
     }
-    (0..n as u64).fold(1, |c, i| c.saturating_mul(of as u64 - i) / (i + 1))
+    let mut count: u128 = 1;
+    for i in 0..n.min(of - n) as u128 {
+        // Exact: the product of `i + 1` numbers in a row divides by `(i + 1)!`.
+        count = count * (of as u128 - i) / (i + 1);
+        if count > u64::MAX as u128 {
+            return u64::MAX;
+        }
+    }
+    count as u64
 }
 
 /// The sets `N of` counts in, by name. Each member is a rule word.
@@ -480,6 +489,12 @@ mod tests {
         assert_eq!(ways_count(5, 9), 126);
         assert_eq!(ways_count(6, 12), 924);
         assert_eq!(ways_count(9, 9), 1);
+        assert_eq!(ways_count(190, 200), 22_451_004_309_013_280);
+        assert_eq!(
+            ways_count(100, 200),
+            u64::MAX,
+            "past u64, never wrapped small"
+        );
     }
 
     #[test]
@@ -501,6 +516,9 @@ mod tests {
             "{}",
             err(&nested)
         );
+        let many: Vec<String> = (0..200).map(|i| format!("w{i}")).collect();
+        let huge = err(&format!("190 of ({})", many.join(", ")));
+        assert!(huge.contains("ways, past the most"), "{huge}");
         let all: Vec<String> = (0..60).map(|i| format!("w{i}")).collect();
         let full = parse(&format!("60 of ({})", all.join(", "))).unwrap();
         let words = all.iter().map(|w| Expr::Word(w.clone()));
