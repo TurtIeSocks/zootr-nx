@@ -1805,7 +1805,9 @@ off: string | null } |
  *  A whole number from `min` to `max` in steps of `step`, saved as a
  *  JSON number. One off its step snaps to the nearest ([`snap`]).
  */
-{ type: "number"; default: number; min: number; max: number; step: number };
+{ type: "number"; default: number; min: number; max: number; step: number } | 
+/**  A goal's text (`goals::Goal`), saved as a string. */
+{ type: "goal"; default: string };
 
 /**
  *  Every spot known in the seed playing, once one is or no longer is: Link

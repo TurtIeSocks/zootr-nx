@@ -44,7 +44,7 @@ pub const GAME: &str = "Ocarina of Time (znx)";
 /// across an update (`compat`). A seed or room carries it, and this app
 /// continues any whose version matches. Bump it whenever the contract
 /// changes, then `zootr ap compat --write`.
-pub const AP_COMPAT: u32 = 10;
+pub const AP_COMPAT: u32 = 11;
 
 /// The Int an AP seed adds, counting the received items the client has
 /// given Link. It's kept in the save, so the count and the items Link holds
@@ -181,6 +181,7 @@ pub const OPTIONS: &[&str] = &[
     "logic",
     "starting-age",
     "rainbow-bridge",
+    crate::settings::GANONS_BOSS_KEY,
     "ganons-trials",
     crate::settings::SHUFFLE_BOSS_SOULS,
     crate::settings::SHUFFLE_GANONS_SOUL,
@@ -321,6 +322,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (crate::settings::BRIDGE_GOAL, Later(CUSTOM_GOALS)),
+    (crate::settings::GANONS_BOSS_KEY_GOAL, Later(CUSTOM_GOALS)),
     (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
     (crate::settings::DAMAGE_MULTIPLIER, Later(DIFFICULTY)),
     (crate::settings::ENEMY_HEALTH, Later(DIFFICULTY)),
@@ -346,6 +349,9 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
+/// A gate's Custom goal: AP's fill needs its rule in the world, and free
+/// text isn't a choice.
+const CUSTOM_GOALS: &str = "custom goals";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 
@@ -417,7 +423,8 @@ pub fn archipelago_option(id: &str, option: &str) -> Archipelago {
 /// Magic Meter pooled): which levels a line's name stands for depends on
 /// all four. And Dungeon Entrances with Boss Entrances: either lets both
 /// ages beat a boss. And Shuffle Masks with Mask Quest Done, whose masks
-/// then leave the pool.
+/// then leave the pool. And Dungeon Keys with Ganon's Boss Key: either
+/// frees the castle's boss key chest.
 pub const JOINT: &[&[&str]] = &[
     &[
         crate::settings::DUNGEON_ENTRANCES,
@@ -442,6 +449,7 @@ pub const JOINT: &[&[&str]] = &[
         "shuffle-magic-meter",
     ],
     &["shuffle-masks", crate::presets::MASK_QUEST_DONE],
+    &[crate::settings::KEYS, crate::settings::GANONS_BOSS_KEY],
 ];
 
 /// Choice options the world leaves out, each as setting id, option, a
@@ -455,6 +463,18 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         "shuffled",
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
+    ),
+    (
+        crate::settings::BRIDGE,
+        "custom",
+        ". With Custom, the bridge waits on a goal of your own",
+        CUSTOM_GOALS,
+    ),
+    (
+        crate::settings::GANONS_BOSS_KEY,
+        "custom",
+        ". With Custom, the key waits on a goal of your own",
+        CUSTOM_GOALS,
     ),
 ];
 
@@ -472,6 +492,56 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
     // An adult roll opens the door and the forest, a child roll nothing,
     // as `settings::roll_age` does.
     ("starting-age", "random", &["child", "adult"]),
+    // A goal's Random rolls among the set goals, as `GoalPreset::text` does.
+    ("rainbow-bridge", "random", GOALS),
+    (crate::settings::GANONS_BOSS_KEY, "random", GOALS),
+];
+
+/// What a pick forces in the world beyond what it forces in ours, as
+/// `(id, option, toggles)`. A token goal turns Gold Skulltulas on: an
+/// unshuffled check is no AP location, so its vanilla token never counts
+/// there. Our seeds count them, and the app's pick forces nothing.
+const AP_FORCES: &[(&str, &str, &[&str])] = &[
+    (
+        "rainbow-bridge",
+        "skulltula-hunt",
+        &[crate::settings::SKULLTULAS],
+    ),
+    (
+        crate::settings::GANONS_BOSS_KEY,
+        "skulltula-hunt",
+        &[crate::settings::SKULLTULAS],
+    ),
+];
+
+/// What option `option` of choice `id` forces in the world: ours, then
+/// [`AP_FORCES`].
+pub(crate) fn ap_forces(id: &str, option: &str, ours: &[&'static str]) -> Vec<&'static str> {
+    let more = AP_FORCES.iter().filter(|f| (f.0, f.1) == (id, option));
+    ours.iter()
+        .copied()
+        .chain(more.flat_map(|f| f.2.iter().copied()))
+        .collect()
+}
+
+/// `settings` with what [`AP_FORCES`] turns on for their picks, as the
+/// world's `forced()` writes them in.
+pub(crate) fn ap_forced(settings: &Settings) -> Settings {
+    let mut out = settings.clone();
+    for (id, option, toggles) in AP_FORCES {
+        if settings.get(*id).and_then(|v| v.as_str()) == Some(option) {
+            out.extend(toggles.iter().map(|t| ((*t).to_owned(), true.into())));
+        }
+    }
+    out
+}
+
+/// The set goals a gate's Random rolls among.
+const GOALS: &[&str] = &[
+    "six-medallions",
+    "stones-and-medallions",
+    "every-boss",
+    "skulltula-hunt",
 ];
 
 /// Choice options the world rolls part by part, each part a word of its

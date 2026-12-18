@@ -526,10 +526,16 @@ pub(super) fn door_need(
     let Some(n) = crate::keys::boss_room_of(room) else {
         return Ok(None);
     };
-    Ok(Some(match small_keys(book, rooms, place, ctx)? {
-        Some(small) => crate::keys::boss_door(n, small),
-        None => crate::keys::boss_door_need(room, ctx).context("a boss room")?,
-    }))
+    let small = match small_keys(book, rooms, place, ctx)? {
+        Some(small) => small,
+        None => crate::keys::smalls(n, crate::keys::copies_of(n), ctx),
+    };
+    // Ganon's Castle's key may come from a goal: its word says which.
+    let key = match n == crate::keys::castle() {
+        true => book.resolve(crate::settings::GANONS_BOSS_KEY, ctx)?,
+        false => crate::keys::boss_key(n),
+    };
+    Ok(Some(crate::keys::boss_door(key, small)))
 }
 
 /// Each [`counted`] dungeon's rules; only `only`'s when it names one by

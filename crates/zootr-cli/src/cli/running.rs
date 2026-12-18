@@ -651,6 +651,15 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
                 None => println!("{hash} at {at:#x}: {was}"),
             }
         }
+        MemCommand::Exp { hash } => {
+            let hash = u32::from_str_radix(hash.trim_start_matches('#'), 16)?;
+            let (at, ops) = live::exp_ops(&game, game.global(), hash)?
+                .with_context(|| format!("GameData has no BoolExp {hash:#010x}"))?;
+            println!("{hash:#010x} at {at:#x}, {} ops", ops.len());
+            for (kind, operand, value) in ops {
+                println!("  op {kind:>2} {operand:#010x} {value}");
+            }
+        }
         MemCommand::Regions { min } => {
             for (start, size, prot) in game.regions()? {
                 if size >= min << 20 {

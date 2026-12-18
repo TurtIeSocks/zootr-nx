@@ -539,6 +539,7 @@ pub(crate) fn kept_out(c: &ItemCheck) -> bool {
     let open = Let {
         maps: MapsCompasses::Anywhere,
         keys: true,
+        ganon: true,
         bosses: true,
     };
     let holder = || NOT_HOLDERS.iter().find(|(h, _)| **h == *c.holder);

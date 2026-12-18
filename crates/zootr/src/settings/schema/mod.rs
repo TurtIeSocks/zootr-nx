@@ -103,10 +103,20 @@ fn logic_defs() -> Vec<SettingDef> {
                 BRIDGE,
                 place::WIN_CONDITION,
                 "Rainbow Bridge",
-                "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start",
+                "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Open, the bridge stands from the start. Every other option is a goal, and the bridge rises once Link walks onto the ledge with it met, without the Light Arrows first: Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens). Random rolls one of those four from the seed. With Custom, the bridge waits on a goal of your own",
                 Bridge::label,
             ),
             Bridge::Vanilla,
+        ),
+        any_of(
+            &[Requires::is(BRIDGE, CUSTOM_PICK)],
+            goal(
+                BRIDGE_GOAL,
+                place::WIN_CONDITION,
+                "Bridge Goal",
+                "The bridge's goal with Custom, in the logic's words: `item:` and `beat:` words, `and`, `or`, brackets, `item:NAME*N` for a count, and `N of` a group (medallions, stones, rewards, bosses, dungeons, songs) or a bracketed list. For example `2 of medallions and beat:gohma`",
+                "6 of medallions",
+            ),
         ),
         base(
             choice(
@@ -446,7 +456,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             KEYS,
             place::DUNGEONS,
             "Small Keys",
-            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them for now, its chest included: held with Start, anywhere otherwise",
+            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
             DungeonKeys::label,
         ),
         toggle(
@@ -460,10 +470,30 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 BOSS_KEYS,
                 place::DUNGEONS,
                 "Boss Keys",
-                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key goes with Small Keys for now",
+                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
                 BossKeys::label,
             ),
             BossKeys::Vanilla,
+        ),
+        base(
+            choice(
+                GANONS_BOSS_KEY,
+                place::DUNGEONS,
+                "Ganon's Boss Key",
+                "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check. With Custom, the key waits on a goal of your own",
+                GanonsBossKey::label,
+            ),
+            GanonsBossKey::Keys,
+        ),
+        any_of(
+            &[Requires::is(GANONS_BOSS_KEY, CUSTOM_PICK)],
+            goal(
+                GANONS_BOSS_KEY_GOAL,
+                place::DUNGEONS,
+                "Ganon's Boss Key Goal",
+                "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
+                "6 of medallions",
+            ),
         ),
         unless(
             GERUDO_FORTRESS,

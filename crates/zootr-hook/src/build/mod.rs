@@ -142,6 +142,8 @@ pub struct Funcs {
     pub get_bool: u32,
     pub set_bool: u32,
     pub get_u64: u32,
+    /// GameData's BoolExp getter, as `get_bool`: it runs the program.
+    pub get_bool_exp: u32,
     /// Sets the world clock, in seconds since midnight.
     pub set_time: u32,
     /// Moves a character controller to a point.
@@ -624,6 +626,7 @@ offsets! {
     get_bool = funcs.get_bool,
     set_bool = funcs.set_bool,
     get_u64 = funcs.get_u64,
+    get_bool_exp = funcs.get_bool_exp,
     events = got.events,
     gamedata = got.gamedata,
     world = got.world,
@@ -730,6 +733,7 @@ pub const V131072: Build = Build {
         get_bool: 0x20_d9c0,
         set_bool: 0x68_2b20,
         get_u64: 0x57_a380,
+        get_bool_exp: 0x3e_29e0,
         set_time: 0x345_22d0,
         move_to: 0x6b_2530,
         turn_to: 0x6b_8910,

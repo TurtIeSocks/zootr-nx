@@ -11,6 +11,7 @@
 //! shows one. The Gerudo
 //! Fortress's keys, their own actors already, show a model of their own.
 
+mod bosses;
 pub(crate) mod paint;
 mod rings;
 
@@ -32,6 +33,7 @@ use crate::known::{Name, actor, flag, flow, item};
 use crate::notes;
 use crate::standins::{Tables, raw};
 use crate::text::{Copies, CopyLine, Named, Says};
+pub use bosses::{Bosses, write_castle};
 use paint::{Host, Look};
 
 /// The small key's, named like the floor key that shows it.
@@ -244,7 +246,7 @@ pub(crate) fn english_name(
 /// The text each copy's get shows, copied from its template's and naming
 /// its dungeon: a copy answers to its own name, so the game looks its
 /// lines up under it.
-pub fn captions(modes: &KeyModes, bosses: bool, fortress: bool) -> Copies<'static> {
+pub fn captions(modes: &KeyModes, bosses: Bosses, fortress: bool) -> Copies<'static> {
     let new = made(modes.copies(), bosses, fortress)
         .into_iter()
         .flat_map(|(copy, template, n)| {
@@ -288,13 +290,13 @@ fn place(n: usize) -> &'static str {
 /// Fortress key copy (with `fortress`) the seed makes, with the game's key
 /// it copies and its dungeon's number in [`DUNGEONS`], the Fortress's after
 /// them.
-pub fn made(rings: bool, bosses: bool, fortress: bool) -> Vec<(String, &'static Name, usize)> {
+pub fn made(rings: bool, bosses: Bosses, fortress: bool) -> Vec<(String, &'static Name, usize)> {
     let mut made = Vec::new();
     for n in 1..=DUNGEONS.len() {
         if rings {
             made.push((ring(n), SMALL, n));
         }
-        if bosses && has_boss(n) {
+        if bosses.has(n) {
             made.push((boss(n), BOSS, n));
         }
     }
@@ -327,10 +329,10 @@ const BOSS_TEXT: CopyText = [
 /// a dungeon's keys coming as a ring that ring's counter, full, with them
 /// coming one at a time one more on its counter, and with `fortress` the
 /// Fortress's counter the same way.
-pub fn sets(bosses: bool, modes: &KeyModes, fortress: bool) -> Vec<(String, Sets)> {
+pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Sets)> {
     let mut out = Vec::new();
     for (i, d) in DUNGEONS.iter().enumerate() {
-        if bosses && d.boss_room.is_some() {
+        if bosses.has(i + 1) {
             out.push((boss(i + 1), Sets::Bool(boss_flag(d.name))));
         }
         if !modes.copies() {
@@ -358,7 +360,7 @@ pub fn sets(bosses: bool, modes: &KeyModes, fortress: bool) -> Vec<(String, Sets
 /// [`sets`] as the hook's table names it. The seed adds the map copies'
 /// (`generate::write`), so only tests ask for the keys' alone.
 #[cfg(test)]
-pub fn credits(bosses: bool, modes: &KeyModes, fortress: bool) -> Vec<(String, Credit)> {
+pub fn credits(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(String, Credit)> {
     as_credits(sets(bosses, modes, fortress))
 }
 
@@ -371,7 +373,7 @@ pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    bosses: bool,
+    bosses: Bosses,
     modes: &KeyModes,
     fortress: bool,
 ) -> Result<()> {
@@ -400,7 +402,7 @@ pub fn write(
                 true,
             )?;
         }
-        if bosses && has_boss(n) {
+        if bosses.has(n) {
             let name = boss.paint(builder, n, tint)?;
             copy(builder, tables, &boss_chest, &name, &name, true)?;
         }
@@ -427,7 +429,7 @@ pub fn write(
 /// Every credited copy's pouch row is a plain item. The template's deal
 /// would count a small key for the dungeon Link stands in (`SmallKey`), or
 /// keep a pickup from handing over a boss key (`NotPushToPouch`).
-fn uncounted(tables: &mut Tables, bosses: bool, rings: bool, fortress: bool) -> Result<()> {
+fn uncounted(tables: &mut Tables, bosses: Bosses, rings: bool, fortress: bool) -> Result<()> {
     let copies: Vec<String> = (made(rings, bosses, fortress).into_iter())
         .map(|(c, ..)| c)
         .collect();
@@ -511,8 +513,8 @@ mod tests {
         );
         let text = |s: &str| vec![Part::Text(s.into())];
         let (rings, singles) = (
-            captions(&KeyModes::fixed(DungeonKeys::Rings), true, false),
-            captions(&KeyModes::fixed(DungeonKeys::Singles), false, false),
+            captions(&KeyModes::fixed(DungeonKeys::Rings), true.into(), false),
+            captions(&KeyModes::fixed(DungeonKeys::Singles), false.into(), false),
         );
         let rels = crate::text::archives(&romfs).unwrap();
         assert_eq!(rels.len(), 16);
@@ -675,27 +677,27 @@ mod tests {
         }
         let bosses = DUNGEONS.iter().filter(|d| d.boss_room.is_some()).count();
         assert_eq!(
-            credits(true, &KeyModes::fixed(DungeonKeys::Start), false).len(),
+            credits(true.into(), &KeyModes::fixed(DungeonKeys::Start), false).len(),
             bosses
         );
         assert_eq!(
-            credits(false, &KeyModes::fixed(DungeonKeys::Rings), false).len(),
+            credits(false.into(), &KeyModes::fixed(DungeonKeys::Rings), false).len(),
             DUNGEONS.len()
         );
-        assert!(credits(false, &KeyModes::fixed(DungeonKeys::Vanilla), false).is_empty());
+        assert!(credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), false).is_empty());
         // The Fortress copy, one more on its counter, as `probe data` names it.
-        let fortress = credits(false, &KeyModes::fixed(DungeonKeys::Vanilla), true);
+        let fortress = credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), true);
         assert_eq!(fortress, [(super::fortress(), Credit::Add(0x3a28_b6a4, 1))]);
         let forest = DUNGEONS
             .iter()
             .position(|d| d.name == flag::FOREST_TEMPLE)
             .unwrap();
-        let credits = credits(true, &KeyModes::fixed(DungeonKeys::Rings), false);
+        let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
         let of = |name: String| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         // The Forest Temple's, as `probe data` names them.
         assert_eq!(of(boss(forest + 1)), Some(Credit::Bool(0x4273_33a0)));
         assert_eq!(of(ring(forest + 1)), Some(Credit::Int(0x9023_7092, 5)));
-        let singles = super::credits(true, &KeyModes::fixed(DungeonKeys::Singles), false);
+        let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
         let one = singles
             .iter()
             .find(|(n, _)| *n == ring(forest + 1))
@@ -709,7 +711,7 @@ mod tests {
             return;
         }
         let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
-        let sets = sets(true, &modes, false);
+        let sets = sets(true.into(), &modes, false);
         let mixed = (1..=DUNGEONS.len())
             .filter(|&n| modes.mode(n) == KeyMode::Rings)
             .count();
@@ -824,7 +826,7 @@ mod tests {
             let dir = scratch::dir(&format!("zootr-copy-pack-{keys:?}"));
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
-            write(&romfs, &mut builder, &mut tables, true, &keys, true).unwrap();
+            write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
             builder.finish().unwrap();
             for copy in [ring(2), boss(2), fortress()] {
                 let rel = pack_file(&copy);
@@ -859,7 +861,7 @@ mod tests {
             let dir = scratch::dir(&format!("zootr-key-tints-hulls-{keys:?}"));
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
-            write(&romfs, &mut builder, &mut tables, true, &keys, true).unwrap();
+            write(&romfs, &mut builder, &mut tables, true.into(), &keys, true).unwrap();
             let hull = |pack: &ActorPack| {
                 let shown = heights::shown(&goods, pack, Role::Shelf, Some(&pose)).unwrap();
                 shown.hull(&tables.actor, &pack.name).unwrap()
@@ -888,7 +890,7 @@ mod tests {
         let dir = scratch::dir(&format!("zootr-key-tints-{keys:?}"));
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
-        write(romfs, &mut builder, &mut tables, true, keys, false).unwrap();
+        write(romfs, &mut builder, &mut tables, true.into(), keys, false).unwrap();
         builder.finish().unwrap();
         let read = |rel: &str| crate::game::read_built(romfs, &dir, rel);
         let info = |name: &str| path_of(&ActorPack::load(romfs, name).unwrap(), MODEL).unwrap();
@@ -936,7 +938,7 @@ mod tests {
                 }
             }
             copies.push((ring(n), SMALL, shown));
-            let credited = made(true, true, false);
+            let credited = made(true, true.into(), false);
             for (copy, template, _) in &copies {
                 let own = credited.iter().any(|(c, ..)| c == copy);
                 let pouch = crate::standins::row(&tables.pouch, copy).unwrap();

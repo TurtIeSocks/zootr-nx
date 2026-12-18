@@ -8,6 +8,7 @@ import {
   defaults,
   forcedPick,
   forcer,
+  goalOf,
   isChanged,
   isOn,
   markedChips,
@@ -531,6 +532,23 @@ test("a setting hides while unmet only when what it needs shares its section", (
   // One way out of view keeps the lock too.
   expect(tucked(either, {}, schema)).toBe(false);
   expect(tucked(shops, {}, schema)).toBe(false);
+});
+
+test("a goal holds its default until set, and is summed up off it", () => {
+  const goal = def("goal", {
+    kind: { type: "goal", default: "6 of medallions" },
+  });
+  expect(goalOf(goal, {})).toBe("6 of medallions");
+  expect(isChanged(goal, {})).toBe(false);
+  expect(summary([goal], {})).toBe("Nothing extra");
+  const set: Settings = { goal: "2 of stones" };
+  expect(goalOf(goal, set)).toBe("2 of stones");
+  expect(isChanged(goal, set)).toBe(true);
+  expect(summary([goal], set)).toBe("GOAL: 2 of stones");
+  expect(settingsChanges([goal], {}, set)).toEqual([
+    { def: goal, before: "6 of medallions", after: "2 of stones" },
+  ]);
+  expect(goalOf(def("other"), set)).toBeUndefined();
 });
 
 test("a number holds its default until set, and is summed up off it", () => {

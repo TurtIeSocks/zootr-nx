@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::super::{
-    JOINT, OPTIONS, SETS, SPLIT, default_of, described, offered, option_name, rolls,
+    JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
 };
 use crate::settings::{Kind, SettingDef, schema};
 
@@ -26,7 +26,7 @@ pub(super) fn options() -> Value {
                     .map(|o| {
                         let mut row = json!({
                             "id": o.id, "name": option_name(&o.id),
-                            "label": o.label, "forces": o.forces,
+                            "label": o.label, "forces": ap_forces(&d.id, &o.id, &o.forces),
                         });
                         if let Some(among) = rolls(&d.id, &o.id) {
                             row["rolls"] = json!(among);
@@ -53,6 +53,10 @@ pub(super) fn options() -> Value {
             Kind::Inventory { default } => json!({
                 "id": d.id, "label": d.label, "description": d.description,
                 "kind": "inventory", "default": default,
+            }),
+            Kind::Goal { default } => json!({
+                "id": d.id, "label": d.label, "description": d.description,
+                "kind": "goal", "default": default,
             }),
         };
         // The group of options whose combinations the world's tests run.

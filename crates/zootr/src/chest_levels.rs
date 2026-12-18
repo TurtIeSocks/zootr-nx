@@ -280,7 +280,7 @@ mod tests {
     /// The first ring and the first boss key copy, with what each sets.
     fn keys() -> Vec<(String, Sets)> {
         let all = crate::key_tints::sets(
-            true,
+            true.into(),
             &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
             false,
         );
@@ -306,7 +306,7 @@ mod tests {
             &drops,
             Lines::climbing(),
             crate::key_tints::sets(
-                true,
+                true.into(),
                 &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
                 false,
             ),
@@ -321,7 +321,7 @@ mod tests {
             return;
         };
         let sets = crate::key_tints::sets(
-            true,
+            true.into(),
             &crate::keys::KeyModes::fixed(DungeonKeys::Singles),
             false,
         );

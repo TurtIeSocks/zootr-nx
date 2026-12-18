@@ -13,10 +13,11 @@ use crate::progress::{Run, Step, StepEvent};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::Fixed;
 use crate::standins;
-use crate::{bridge, cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
+use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
 
 mod copies;
 mod game_data;
+mod gates;
 mod seed;
 mod silver;
 mod skips;
@@ -671,35 +672,6 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
         assert!(flow.is_file(), "{setting}");
         assert_eq!(dealt(&off), 0, "{setting}");
     });
-}
-
-#[test]
-fn the_medallion_bridge_starts_armed_and_keeps_its_step() {
-    let Some(romfs) = crate::game::dev_dump() else {
-        return;
-    };
-    let dir = scratch::dir("bridge-gen");
-    let on = NewGame {
-        bridge: crate::settings::Bridge::SixMedallions,
-        ..Default::default()
-    };
-    let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &on, &Run::silent()).unwrap();
-    let step = &report.written.defaults;
-    assert!(step.iter().any(|d| {
-        d.starts_with(&format!("{}: ", crate::steps::saved(flow::DEFEAT_GANON)))
-            && d.ends_with("-> Step01")
-    }));
-    assert!(
-        dir.join("romfs")
-            .join(crate::flows::rel(flow::ALL_SAGE))
-            .is_file()
-    );
-    let data = crate::game::read_built(&romfs, &dir, gamedata::PATH);
-    let mut doc = BymlDoc::parse(&data).unwrap();
-    assert!(
-        bridge::need_medallions(&mut doc.root).is_err(),
-        "already edited"
-    );
 }
 
 #[test]

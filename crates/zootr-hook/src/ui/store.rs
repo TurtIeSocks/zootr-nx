@@ -123,6 +123,8 @@ pub struct Store {
     pub system_ms: u64,
     /// The wait before the card that tells of it.
     pub card: Settle,
+    /// The wait before Ganon's Boss Key comes from its goal.
+    pub goal_key: Settle,
 }
 
 /// What the hook does to the controller this read.

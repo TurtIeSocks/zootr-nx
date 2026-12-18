@@ -15,7 +15,7 @@ pub(super) fn choice_edits(
         start.defaults(),
         match bridge {
             Bridge::Open => crate::bridge::open(),
-            Bridge::Vanilla | Bridge::SixMedallions => vec![],
+            _ => vec![],
         },
         match trials {
             Trials::Done => crate::bridge::trials_done(),

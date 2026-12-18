@@ -151,6 +151,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
+        exps.push(crate::goal_key::exp(gd, self.new_game)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
@@ -206,7 +207,7 @@ impl<'a> Parts<'a> {
             gamedata::respawn_on_load(root)?;
         }
         let fortress = new_game.fortress_keys.copies();
-        let copies = key_copies(new_game, self.drops);
+        let copies = boss_copies(new_game, self.drops);
         for (copy, template, _) in &key_tints::made(new_game.key_modes().copies(), copies, fortress)
         {
             let names = [copy.clone()];
@@ -236,8 +237,8 @@ impl<'a> Parts<'a> {
         if !names.is_empty() {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
         }
-        if new_game.bridge == Bridge::SixMedallions {
-            bridge::need_medallions(root)?;
+        if let Some(goal) = new_game.bridge_goal() {
+            bridge::need_goal(root, gd, &goal)?;
         }
         if new_game.plant_beans {
             crate::beans::plant(root)?;
@@ -258,6 +259,9 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         steps::dev_event(&mut events)?;
         crate::return_start::event(&mut events, new_game.returns())?;
+        if new_game.key_goal().is_some() {
+            crate::goal_key::event(romfs, &mut events)?;
+        }
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;
         }
@@ -367,9 +371,13 @@ impl<'a> Parts<'a> {
         crate::souls::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         crate::door_keys::write(romfs, builder, tables, new_game, given(new_game, drops))?;
         let fortress = new_game.fortress_keys.copies();
-        if key_copies(new_game, drops) {
-            let modes = new_game.key_modes();
-            key_tints::write(romfs, builder, tables, true, &modes, fortress)?;
+        match boss_copies(new_game, drops) {
+            key_tints::Bosses::All => {
+                let modes = new_game.key_modes();
+                key_tints::write(romfs, builder, tables, true.into(), &modes, fortress)?;
+            }
+            key_tints::Bosses::Castle => key_tints::write_castle(romfs, builder, tables)?,
+            key_tints::Bosses::None => {}
         }
         if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;

@@ -93,6 +93,9 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
             );
         }
         settings::Kind::Inventory { .. } => anyhow::bail!("{id} is set with --start"),
+        // Its words name game things, and the dump isn't open while the
+        // command line parses: the seed checks it (`NewGame::from_settings`).
+        settings::Kind::Goal { .. } => return Ok((id.to_owned(), value.into())),
         settings::Kind::Number { min, max, step, .. } => {
             let n = value.parse::<i64>();
             let n = n.map_err(|_| anyhow::anyhow!("{id} is a whole number, not {value}"))?;

@@ -1,20 +1,21 @@
-//! The rainbow bridge at six medallions, or open, and Ganon's trials done.
+//! The rainbow bridge at a goal, or open, and Ganon's trials done.
 //! See
 //! `docs/superpowers/specs/2026-11-12-win-conditions-design.md` and
 //! `docs/superpowers/specs/2026-11-21-basic-win-condition-design.md`.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Romfs, murmur3};
+use ounce_formats::{Byml, EventKind, Romfs};
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
-use crate::gamedata::{self, op};
-use crate::known::{Name, field, flag, flow, item};
+use crate::gamedata::{self, GameData, op};
+use crate::goals::Goal;
+use crate::known::{Name, field, flag, flow};
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
 /// is exactly Step01, read as "after Ready and not after this". Nothing else
 /// reads this one.
-const ARMED_UNTIL: &Name = flag::DEFEAT_GANON_IS_AFTER_STEP01_EXP;
+pub(crate) const ARMED_UNTIL: &Name = flag::DEFEAT_GANON_IS_AFTER_STEP01_EXP;
 /// Step01 from the start, so the trigger is armed whenever the medallions
 /// are in.
 pub fn start() -> String {
@@ -52,14 +53,19 @@ pub fn trials_done() -> Vec<String> {
     edits
 }
 
-pub const MEDALLIONS: [&Name; 6] = [
-    item::MEDAL_FOREST,
-    item::MEDAL_FIRE,
-    item::MEDAL_WATER,
-    item::MEDAL_SPIRIT,
-    item::MEDAL_SHADOW,
-    item::MEDAL_LIGHT,
-];
+/// The six medallions, in the old Six Medallions program's order.
+#[cfg(test)]
+pub const MEDALLIONS: [&Name; 6] = {
+    use crate::known::item;
+    [
+        item::MEDAL_FOREST,
+        item::MEDAL_FIRE,
+        item::MEDAL_WATER,
+        item::MEDAL_SPIRIT,
+        item::MEDAL_SHADOW,
+        item::MEDAL_LIGHT,
+    ]
+};
 /// Zelda's Light Arrows scene, which also sets Step01.
 const ARROWS: (&Name, &Name) = (flow::ALL_SAGE, field::MARKET_ADULT_FIELD_GET_ARROW_LIGHT);
 const STEP: (&Name, &Name) = (
@@ -67,23 +73,16 @@ const STEP: (&Name, &Name) = (
     flow::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
 );
 
-/// Keep the trigger armed past Step01 while any medallion is missing:
-/// `step > Step01 || !(every medallion count > 0)`.
-pub fn need_medallions(root: &mut Byml) -> Result<()> {
+/// Keep the trigger armed past Step01 while `goal` isn't met:
+/// `step > Step01 || !(goal)`.
+pub fn need_goal(root: &mut Byml, gd: &GameData, goal: &Goal) -> Result<()> {
+    let program = goal.program(gd)?;
     let values = gamedata::program(root, ARMED_UNTIL)?;
     ensure!(values.len() == 2, "{ARMED_UNTIL} isn't one comparison");
     let first = values[0].as_array()?.to_vec();
-    let ins = |code, operand| gamedata::instruction(&first, code, operand);
-    for (i, medal) in MEDALLIONS.iter().enumerate() {
-        let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM).as_bytes());
-        values.push(ins(op::INT_GREATER, Some(i64::from(count)))?);
-        values.push(ins(op::INT_CONSTANT, Some(0))?);
-        if i > 0 {
-            values.push(ins(op::AND, None)?);
-        }
-    }
-    values.push(ins(op::NOT, None)?);
-    values.push(ins(op::OR, None)?);
+    values.extend(gamedata::instructions(&first, &program)?);
+    values.push(gamedata::instruction(&first, op::NOT, None)?);
+    values.push(gamedata::instruction(&first, op::OR, None)?);
     Ok(())
 }
 
@@ -114,7 +113,9 @@ pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::BymlDoc;
+    use ounce_formats::{BymlDoc, murmur3};
+
+    use crate::known::item;
     use ounce_formats::ainb::Graph;
 
     use super::*;
@@ -125,25 +126,66 @@ mod tests {
     use crate::settings::{NewGame, Settings};
     use crate::world::Era;
 
+    /// The program Six Medallions wrote before goals: each medallion's
+    /// count above 0, ANDed in order, then `NOT`, `OR`.
+    fn medallions_as_before(root: &mut Byml) {
+        let values = gamedata::program(root, ARMED_UNTIL).unwrap();
+        let first = values[0].as_array().unwrap().to_vec();
+        let ins = |code, operand| gamedata::instruction(&first, code, operand).unwrap();
+        for (i, medal) in MEDALLIONS.iter().enumerate() {
+            let count = murmur3(format!("PouchData.{medal}.{}", flag::STOCK_NUM).as_bytes());
+            values.push(ins(op::INT_GREATER, Some(i64::from(count))));
+            values.push(ins(op::INT_CONSTANT, Some(0)));
+            if i > 0 {
+                values.push(ins(op::AND, None));
+            }
+        }
+        values.push(ins(op::NOT, None));
+        values.push(ins(op::OR, None));
+    }
+
     #[test]
-    fn the_bridge_waits_for_every_medallion() {
+    fn six_medallions_waits_as_it_did_before_goals() {
         let Some(romfs) = dev_dump() else { return };
-        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
         let mut gd = GameData::load(&romfs).unwrap();
-        let before = gd.expr(ARMED_UNTIL).unwrap().unwrap();
-        need_medallions(&mut doc.root).unwrap();
         for medal in MEDALLIONS {
             gd.learn(&format!("PouchData.{medal}.{}", flag::STOCK_NUM));
         }
+        let fresh = || BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
+        let (mut before, mut now) = (fresh(), fresh());
+        let vanilla = gd.expr(ARMED_UNTIL).unwrap().unwrap();
+        medallions_as_before(&mut before.root);
+        let goal = Goal::parse("6 of medallions").unwrap();
+        need_goal(&mut now.root, &gd, &goal).unwrap();
+        // The same six terms ANDed, in the goal's group order.
+        let terms = |root: &Byml| {
+            let text = render(&gd, root);
+            let mut terms: Vec<String> = text.split(" && ").map(str::to_owned).collect();
+            terms.sort();
+            terms
+        };
+        assert_eq!(terms(&now.root), terms(&before.root));
+        let text = render(&gd, &now.root);
+        assert!(
+            text.starts_with(&vanilla) && text.contains("|| !("),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_custom_goal_keeps_the_vanilla_step_and_reads_its_terms() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut doc = BymlDoc::parse(&romfs.read(gamedata::PATH).unwrap()).unwrap();
+        let gd = GameData::load(&romfs).unwrap();
+        let vanilla = gd.expr(ARMED_UNTIL).unwrap().unwrap();
+        let goal = Goal::parse("2 of medallions and beat:gohma").unwrap();
+        need_goal(&mut doc.root, &gd, &goal).unwrap();
         let text = render(&gd, &doc.root);
-        assert!(text.starts_with(&before), "{text}");
-        for medal in MEDALLIONS {
-            assert!(
-                text.contains(&format!("PouchData.{medal}.{} > 0", flag::STOCK_NUM)),
-                "{text}"
-            );
-        }
-        assert!(text.contains("|| !("), "{text}");
+        assert!(
+            text.starts_with(&vanilla) && text.contains("|| !("),
+            "{text}"
+        );
+        assert_eq!(text.matches(" > 0").count(), 2 * 15 + 1, "{text}");
     }
 
     #[test]

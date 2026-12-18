@@ -89,6 +89,17 @@ export function numberOf(
   return typeof value === "number" ? value : def.kind.default;
 }
 
+/** A goal setting's text, its default when unset or not text. Undefined
+ * for any other kind. A seed checks it as it reads it. */
+export function goalOf(
+  def: SettingDef,
+  settings: Settings,
+): string | undefined {
+  if (def.kind.type !== "goal") return undefined;
+  const value = settings[def.id];
+  return typeof value === "string" ? value : def.kind.default;
+}
+
 /** A starting inventory's words and counts, its default when unset. */
 export function startOf(def: SettingDef, settings: Settings): StartInventory {
   const value = settings[def.id];
@@ -120,6 +131,9 @@ export function isChanged(def: SettingDef, settings: Settings): boolean {
   }
   if (def.kind.type === "number") {
     return numberOf(def, settings) !== def.kind.default;
+  }
+  if (def.kind.type === "goal") {
+    return goalOf(def, settings) !== def.kind.default;
   }
   const value = settings[def.id];
   return typeof value === "boolean" && value !== def.kind.default;
@@ -376,9 +390,9 @@ function chipOf(
     const n = held(def, settings);
     return n > 0 ? { id, label, value: count(n, "item") } : null;
   }
-  if (def.kind.type === "number") {
+  if (def.kind.type === "number" || def.kind.type === "goal") {
     return isChanged(def, settings)
-      ? { id, label, value: String(numberOf(def, settings)) }
+      ? { id, label, value: shown(def, settings, schema) }
       : null;
   }
   return isOn(def, settings, schema) && !forcedOn(def, settings, schema)
@@ -474,8 +488,8 @@ export function allChips(
   });
 }
 
-/** A setting's effective value as a word: a choice's label, a number, or
- * on/off. */
+/** A setting's effective value as a word: a choice's label, a number, a
+ * goal's text, or on/off. */
 function shown(def: SettingDef, settings: Settings, schema: SettingDef[]) {
   if (def.kind.type === "choice") {
     const pick = chosen(def, settings);
@@ -485,6 +499,7 @@ function shown(def: SettingDef, settings: Settings, schema: SettingDef[]) {
     return pick?.label ?? "";
   }
   if (def.kind.type === "number") return String(numberOf(def, settings));
+  if (def.kind.type === "goal") return goalOf(def, settings) ?? "";
   if (def.kind.type === "inventory") {
     const start = startOf(def, settings);
     const words = Object.entries(start).map(([w, n]) =>

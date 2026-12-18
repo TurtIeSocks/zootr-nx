@@ -114,11 +114,18 @@ fn boss_with_smalls(n: usize) -> bool {
 
 /// Where dungeon `n`'s boss key is, with small keys as `keys` says and
 /// the temples' boss keys as `bosses` does.
-fn boss_of(n: usize, keys: DungeonKeys, bosses: BossKeys) -> BossKeys {
+fn boss_of(n: usize, keys: DungeonKeys, bosses: BossKeys, ganon_goal: bool) -> BossKeys {
     match boss_with_smalls(n) {
+        true if ganon_goal => BossKeys::Goal,
         true => BossKeys::following(keys),
         false => bosses,
     }
+}
+
+/// Ganon's Castle's number in [`DUNGEONS`], whose boss key can come from
+/// a goal.
+pub fn castle() -> usize {
+    dungeon_in(flag::INSIDE_GANON_CASTLE.get()).expect("Ganon's Castle has keys")
 }
 
 /// Whether the boss key chest in `area`, a dungeon's Banc folder, goes
@@ -299,13 +306,8 @@ pub fn boss_room_of(room: &str) -> Option<usize> {
 
 /// The way into dungeon `n`'s boss room: its boss key, and `small`, the
 /// small keys its rule asks.
-pub fn boss_door(n: usize, small: Option<Need>) -> Need {
-    Need::All(
-        [Some(holds(key_tints::boss(n))), small]
-            .into_iter()
-            .flatten()
-            .collect(),
-    )
+pub fn boss_door(key: Need, small: Option<Need>) -> Need {
+    Need::All([Some(key), small].into_iter().flatten().collect())
 }
 
 /// With keys dealt as copies or left in their chests, what logic adds to
@@ -313,7 +315,12 @@ pub fn boss_door(n: usize, small: Option<Need>) -> Need {
 /// rules: its boss key and every small key.
 pub fn boss_door_need(room: &str, ctx: &Ctx) -> Option<Need> {
     let n = boss_room_of(room)?;
-    Some(boss_door(n, smalls(n, copies_of(n), ctx)))
+    Some(boss_door(boss_key(n), smalls(n, copies_of(n), ctx)))
+}
+
+/// Dungeon `n`'s boss key copy, held.
+pub fn boss_key(n: usize) -> Need {
+    holds(key_tints::boss(n))
 }
 
 /// A ring's, small key's or boss key copy's name, after its dungeon's:
@@ -420,16 +427,21 @@ pub fn copy_flag(item: &str) -> Option<String> {
 }
 
 /// The new-game defaults that fill every dungeon's counter with `keys`
-/// from the start, set each boss key flag held from the start, and fill
-/// the Fortress's counter with `fortress` keys, one for each cell left
-/// jailed.
-pub fn defaults(keys: DungeonKeys, bosses: BossKeys, fortress: usize) -> Vec<String> {
+/// from the start, set each boss key flag held from the start (not Ganon's
+/// Castle's with `ganon_goal`), and fill the Fortress's counter with
+/// `fortress` keys, one for each cell left jailed.
+pub fn defaults(
+    keys: DungeonKeys,
+    bosses: BossKeys,
+    fortress: usize,
+    ganon_goal: bool,
+) -> Vec<String> {
     let mut edits = Vec::new();
     for (i, d) in DUNGEONS.iter().enumerate() {
         if keys == DungeonKeys::Start {
             edits.push(format!("{}={}", small_flag(d.name), d.keys));
         }
-        if has_boss(i + 1) && boss_of(i + 1, keys, bosses) == BossKeys::Start {
+        if has_boss(i + 1) && boss_of(i + 1, keys, bosses, ganon_goal) == BossKeys::Start {
             edits.push(format!("{}=true", boss_flag(d.name)));
         }
     }
@@ -456,7 +468,7 @@ mod tests {
 
     #[test]
     fn the_defaults_name_each_dungeon_with_its_count() {
-        let edits = defaults(DungeonKeys::Start, BossKeys::Start, 0);
+        let edits = defaults(DungeonKeys::Start, BossKeys::Start, 0, false);
         assert_eq!(edits.len(), 8 + 6);
         for line in [
             &format!("{}=5", small_flag(flag::FOREST_TEMPLE)),
@@ -474,10 +486,10 @@ mod tests {
         );
         assert!(!edits.iter().any(|e| e.contains("Fortress")));
         assert_eq!(
-            defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4),
+            defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4, false),
             [format!("{}=4", small_flag(flag::GERUDO_FORTRESS))]
         );
-        assert!(defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0).is_empty());
+        assert!(defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0, false).is_empty());
     }
 
     #[test]
@@ -485,14 +497,14 @@ mod tests {
         let is_boss = |e: &String| e.contains(IS_GET_BOSS_KEY);
         let castle = format!("{}=true", boss_flag(flag::INSIDE_GANON_CASTLE));
         // Small keys from the start bring Ganon's Castle's boss key alone.
-        let smalls = defaults(DungeonKeys::Start, BossKeys::Vanilla, 0);
+        let smalls = defaults(DungeonKeys::Start, BossKeys::Vanilla, 0, false);
         assert_eq!(
             smalls.iter().filter(|e| is_boss(e)).collect::<Vec<_>>(),
             [&castle]
         );
         assert_eq!(smalls.len(), 8 + 1);
         // The temples' boss keys from the start fill no counter.
-        let bosses = defaults(DungeonKeys::Vanilla, BossKeys::Start, 0);
+        let bosses = defaults(DungeonKeys::Vanilla, BossKeys::Start, 0, false);
         assert_eq!(bosses.len(), 5);
         assert!(bosses.iter().all(is_boss) && !bosses.contains(&castle));
     }
@@ -819,7 +831,7 @@ mod tests {
         presets::apply(
             &gd,
             &mut doc.root,
-            &defaults(DungeonKeys::Start, BossKeys::Start, 4),
+            &defaults(DungeonKeys::Start, BossKeys::Start, 4, false),
         )
         .unwrap();
         let mut held = BTreeSet::new();

@@ -64,8 +64,11 @@ pub(crate) fn maps_move(new_game: &NewGame) -> MapsCompasses {
 pub(crate) struct Let {
     /// Maps and compasses: where they are, and where a copy may land.
     pub(crate) maps: MapsCompasses,
-    /// The chests of small keys moved, and Ganon's Castle's boss key.
+    /// The chests of small keys moved.
     pub(crate) keys: bool,
+    /// Ganon's Castle's boss key chest moved: with the small keys, or once
+    /// a goal gives the key.
+    pub(crate) ganon: bool,
     /// The chests of the temples' boss keys moved.
     pub(crate) bosses: bool,
 }
@@ -75,6 +78,7 @@ impl Let {
         Self {
             maps: maps_move(new_game),
             keys: new_game.keys.moved(),
+            ganon: new_game.keys.moved() || new_game.ganons_boss_key.preset().is_some(),
             bosses: new_game.boss_keys.moved(),
         }
     }
@@ -122,11 +126,11 @@ pub(crate) fn stays_vanilla(c: &ItemCheck) -> bool {
 
 /// Whether `c` holds a dungeon key its setting moves: a small key with
 /// `keys`, a temple's boss key with `boss-keys`, and Ganon's Castle's with
-/// `keys` until it has a setting of its own.
+/// `keys` or its goal.
 fn key_moves(c: &ItemCheck, open: Let) -> bool {
     match &*c.item {
         i if i == keys::SMALL => open.keys,
-        i if i == keys::BOSS && keys::boss_chest_with_smalls(&c.area) => open.keys,
+        i if i == keys::BOSS && keys::boss_chest_with_smalls(&c.area) => open.ganon,
         i if i == keys::BOSS => open.bosses,
         _ => false,
     }
@@ -228,6 +232,7 @@ pub(crate) mod tests {
         Let {
             maps: MapsCompasses::Vanilla,
             keys: false,
+            ganon: false,
             bosses: false,
         }
     }
@@ -495,6 +500,7 @@ pub(crate) mod tests {
         let dealt = |keys, bosses| {
             let open = Let {
                 keys,
+                ganon: keys,
                 bosses,
                 ..no()
             };

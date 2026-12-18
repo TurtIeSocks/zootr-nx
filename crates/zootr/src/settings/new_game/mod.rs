@@ -167,6 +167,12 @@ pub struct NewGame {
     pub breakables_respawn: bool,
     /// What raises the rainbow bridge.
     pub bridge: Bridge,
+    /// The bridge's goal with Custom (`bridge-goal`).
+    pub bridge_custom: String,
+    /// How Link gets Ganon's Castle's boss key.
+    pub ganons_boss_key: GanonsBossKey,
+    /// The key's goal with Custom (`ganons-boss-key-goal`).
+    pub key_custom: String,
     /// Whether Ganon's trials stand or start done.
     pub trials: Trials,
     /// What a gossip stone tells Link, if anything.
@@ -220,6 +226,11 @@ pub struct NewGame {
     pub no_randomizer_tab: bool,
 }
 
+/// `text`, a goal `from_settings` already parsed or a preset's.
+fn goal(text: &str) -> crate::goals::Goal {
+    crate::goals::Goal::parse(text).expect("checked by from_settings, or a preset's own")
+}
+
 impl NewGame {
     /// What `prices`' checks ask on this seed.
     pub fn asking(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
@@ -248,6 +259,16 @@ impl NewGame {
         }
     }
 
+    /// The goal that raises the bridge, Random rolled off the seed.
+    pub fn bridge_goal(&self) -> Option<crate::goals::Goal> {
+        (self.bridge.goal_text(&self.bridge_custom, self.seed)).map(|t| goal(&t))
+    }
+
+    /// The goal that gives Ganon's Boss Key, Random rolled off the seed.
+    pub fn key_goal(&self) -> Option<crate::goals::Goal> {
+        (self.ganons_boss_key.goal_text(&self.key_custom, self.seed)).map(|t| goal(&t))
+    }
+
     /// How each dungeon's small keys come, `keys` read with the mixed roll
     /// done off `seed`. A pure function of the two, so a seed always deals
     /// the same keys and a door reroll can't shift them.
@@ -256,6 +277,7 @@ impl NewGame {
         crate::keys::KeyModes::roll(self.keys, self.seed)
             .with_parts(&self.key_parts)
             .with_bosses(self.boss_keys)
+            .with_ganon_goal(self.ganons_boss_key.preset().is_some())
             .with_fortress(self.fortress_keys, jailed, self.seed)
     }
 
@@ -300,6 +322,27 @@ impl NewGame {
             _ => chosen::<FortressKeys>(settings, FORTRESS_KEYS),
         };
         let bridge = chosen::<Bridge>(settings, BRIDGE);
+        let ganons_boss_key = chosen::<GanonsBossKey>(settings, GANONS_BOSS_KEY);
+        // A Custom goal that doesn't parse fails the seed here, naming why.
+        let text = |id: &str, custom: bool| -> Result<String> {
+            let value = settings.get(id).cloned().unwrap_or_else(|| {
+                let def = schema.iter().find(|d| d.id == id);
+                def.map(|d| d.kind.default_value()).unwrap_or_default()
+            });
+            let text = value.as_str().unwrap_or_default().to_owned();
+            if !custom {
+                return Ok(String::new());
+            }
+            anyhow::Context::with_context(crate::goals::Goal::parse(&text), || {
+                format!("{id}: `{text}`")
+            })?;
+            Ok(text)
+        };
+        let bridge_custom = text(BRIDGE_GOAL, bridge == Bridge::Custom)?;
+        let key_custom = text(
+            GANONS_BOSS_KEY_GOAL,
+            ganons_boss_key == GanonsBossKey::Custom,
+        )?;
         let trials = chosen::<Trials>(settings, TRIALS);
         let beans = chosen::<Beans>(settings, BEANS);
         let mut start = starting::Start::from_settings(settings)?;
@@ -333,6 +376,7 @@ impl NewGame {
                     FortressKeys::Start => crate::carpenters::jailed_count(gerudo_fortress),
                     _ => 0,
                 },
+                ganons_boss_key.preset().is_some(),
             ),
             crate::map_copies::defaults(maps),
             choice_edits(&start, bridge, trials, on(MET_ZELDA)),
@@ -439,6 +483,9 @@ impl NewGame {
             day_skulltulas: on(DAY_SKULLTULAS),
             breakables_respawn: on(BREAKABLES_RESPAWN),
             bridge,
+            bridge_custom,
+            ganons_boss_key,
+            key_custom,
             trials,
             stone_hints: chosen::<StoneHints>(settings, HINTS),
             hint_distribution,
@@ -658,6 +705,9 @@ mod tests {
                 day_skulltulas: false,
                 breakables_respawn: false,
                 bridge: Bridge::Vanilla,
+                bridge_custom: String::new(),
+                ganons_boss_key: GanonsBossKey::Keys,
+                key_custom: String::new(),
                 trials: Trials::AllSix,
                 stone_hints: StoneHints::Off,
                 hint_distribution: HintDistribution::default(),
@@ -746,7 +796,7 @@ mod tests {
         assert_eq!(
             game.defaults,
             with_defaults_of(
-                &keys::defaults(DungeonKeys::Start, BossKeys::Vanilla, 0),
+                &keys::defaults(DungeonKeys::Start, BossKeys::Vanilla, 0, false),
                 &["A=1"]
             )
         );
@@ -756,7 +806,7 @@ mod tests {
         assert_eq!(
             game.defaults,
             with_defaults_of(
-                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Start, 0),
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Start, 0, false),
                 &[]
             )
         );
@@ -766,7 +816,7 @@ mod tests {
         assert_eq!(
             game.defaults,
             with_defaults_of(
-                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4),
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 4, false),
                 &[]
             )
         );
@@ -921,7 +971,7 @@ mod tests {
         assert_eq!(
             game.defaults,
             with_defaults_of(
-                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0),
+                &keys::defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, 0, false),
                 &[]
             )
         );

@@ -4,7 +4,9 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{Book, Ctx, Expr, Need, item, parse, vocab};
-use crate::settings::{ADULT_JABU, AdultJabu, value_word};
+use crate::settings::{
+    ADULT_JABU, AdultJabu, BRIDGE, Bridge, GANONS_BOSS_KEY, GanonsBossKey, value_word,
+};
 use crate::world::Era;
 
 impl Book {
@@ -50,6 +52,22 @@ impl Book {
         words.into_iter().collect()
     }
 
+    /// A gate's goal `text` as a need, `None` standing open.
+    fn gate(&self, text: Option<&str>, ctx: &Ctx) -> Result<Need> {
+        match text {
+            Some(text) => crate::goals::Goal::parse(text)?.need(self, ctx),
+            None => Ok(Need::Always),
+        }
+    }
+
+    /// Ganon's Boss Key: its `goal`'s need, else the key itself.
+    fn ganon_key(&self, goal: Option<&str>, ctx: &Ctx) -> Result<Need> {
+        match goal {
+            Some(_) => self.gate(goal, ctx),
+            None => Ok(crate::keys::boss_key(crate::keys::castle())),
+        }
+    }
+
     fn word(&self, word: &str, ctx: &Ctx) -> Result<Need> {
         if item::names(word) {
             return ctx.progressive(|p| item::word(word, p, ctx.lines));
@@ -72,6 +90,24 @@ impl Book {
                 AdultJabu::Off => Need::Never,
                 AdultJabu::Always => Need::Always,
                 AdultJabu::AfterMorpha => return self.resolve(&vocab::id("beat:morpha")?, ctx),
+            },
+            BRIDGE => match ctx.try_each_open(BRIDGE, |b: Bridge| {
+                let fixed = b.preset().is_none_or(|p| p.fixed());
+                fixed
+                    .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
+                    .transpose()
+            })? {
+                Some(open) => open,
+                None => self.gate(ctx.bridge.as_deref(), ctx)?,
+            },
+            GANONS_BOSS_KEY => match ctx.try_each_open(GANONS_BOSS_KEY, |k: GanonsBossKey| {
+                let fixed = k.preset().is_none_or(|p| p.fixed());
+                fixed
+                    .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
+                    .transpose()
+            })? {
+                Some(open) => open,
+                None => self.ganon_key(ctx.ganon_goal.as_deref(), ctx)?,
             },
             _ => match word.split_once(':') {
                 Some(("setting", id)) => {
@@ -136,6 +172,7 @@ mod tests {
     use crate::known::item;
     use crate::progressive::Lines;
     use crate::settings::SilverRupees;
+    use clap::ValueEnum;
 
     #[test]
     fn a_silver_door_asks_for_its_puzzle_s_rupees_as_they_are_dealt() {
@@ -309,6 +346,82 @@ mod tests {
             panic!("after Morpha is an all")
         };
         assert_eq!(after[0], Need::Setting(words[2].clone()));
+    }
+
+    /// The six medallions, `drop` of them left out.
+    fn medallions(drop: usize) -> Have {
+        let all = crate::bridge::MEDALLIONS.map(|m| m.get());
+        have(&all[drop..])
+    }
+
+    #[test]
+    fn the_bridge_word_reads_its_option() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = |bridge: Bridge, custom: &str| {
+            let ctx = Ctx {
+                bridge: bridge.need_text(custom, 7),
+                ..ctx(true, &[])
+            };
+            book.resolve(BRIDGE, &ctx).unwrap()
+        };
+        assert!(matches!(word(Bridge::Open, ""), Need::Always));
+        let (bongo, twinrova) = (beat("bongo-bongo"), beat("twinrova"));
+        let vanilla = word(Bridge::Vanilla, "");
+        assert!(vanilla.met(&have(&[&bongo, &twinrova]), Era::Adult));
+        assert!(!vanilla.met(&have(&[&bongo]), Era::Adult));
+        let six = word(Bridge::SixMedallions, "");
+        assert!(six.met(&medallions(0), Era::Adult));
+        assert!(!six.met(&medallions(1), Era::Adult));
+        let two = word(Bridge::Custom, "2 of medallions");
+        assert!(two.met(&medallions(4), Era::Adult));
+        assert!(!two.met(&medallions(5), Era::Adult));
+    }
+
+    #[test]
+    fn ganons_boss_key_is_the_key_or_its_goal() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let word = |key: GanonsBossKey| {
+            let ctx = Ctx {
+                ganon_goal: key.goal_text("", 7),
+                ..ctx(true, &[])
+            };
+            book.resolve(GANONS_BOSS_KEY, &ctx).unwrap()
+        };
+        let copy = crate::key_tints::boss(crate::keys::castle());
+        assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
+        assert!(!word(GanonsBossKey::Keys).met(&medallions(0), Era::Adult));
+        let six = word(GanonsBossKey::SixMedallions);
+        assert!(six.met(&medallions(0), Era::Adult));
+        assert!(!six.met(&have(&[&copy]), Era::Adult));
+    }
+
+    #[test]
+    fn the_gates_left_open_keep_each_fixed_value_behind_its_word() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let mut c = ctx(true, &[]);
+        for &b in Bridge::value_variants() {
+            c.open
+                .insert(value_word(BRIDGE, &crate::settings::choice_id(b)));
+        }
+        for &k in GanonsBossKey::value_variants() {
+            c.open
+                .insert(value_word(GANONS_BOSS_KEY, &crate::settings::choice_id(k)));
+        }
+        let forms = |word| match book.resolve(word, &c).unwrap() {
+            Need::Any(forms) => forms,
+            other => panic!("{word} left open is {other:?}"),
+        };
+        // Custom and Random never reach logic: the world rolls Random.
+        let open = Need::Setting(value_word(BRIDGE, "open"));
+        assert!(forms(BRIDGE).contains(&open));
+        assert_eq!(forms(BRIDGE).len(), Bridge::value_variants().len() - 2);
+        assert_eq!(
+            forms(GANONS_BOSS_KEY).len(),
+            GanonsBossKey::value_variants().len() - 2
+        );
     }
 
     #[test]

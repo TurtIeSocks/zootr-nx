@@ -2811,15 +2811,171 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "ganons-boss-key=six-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "ganons-boss-key=stones-and-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "ganons-boss-key=every-boss"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "keys=singles"
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "ganons-boss-key=six-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "ganons-boss-key=stones-and-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "ganons-boss-key=every-boss"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "keys=mixed"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "ganons-boss-key=six-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "ganons-boss-key=stones-and-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "ganons-boss-key=every-boss"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
           }
         }
       ],
@@ -4285,6 +4441,30 @@
     {
       "adds": [
         {
+          "count": 1,
+          "when": {
+            "setting": "ganons-boss-key=six-medallions"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "ganons-boss-key=stones-and-medallions"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "ganons-boss-key=every-boss"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "ganons-boss-key=skulltula-hunt"
+          }
+        },
+        {
           "count": -10,
           "when": {
             "setting": "scrubs=off"
@@ -4324,6 +4504,58 @@
           "count": 40,
           "when": {
             "setting": "keys=start"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=start"
+              },
+              {
+                "setting": "ganons-boss-key=six-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=start"
+              },
+              {
+                "setting": "ganons-boss-key=stones-and-medallions"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=start"
+              },
+              {
+                "setting": "ganons-boss-key=every-boss"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=start"
+              },
+              {
+                "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
           }
         },
         {

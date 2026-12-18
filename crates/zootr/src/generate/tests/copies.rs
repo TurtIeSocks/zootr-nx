@@ -22,6 +22,7 @@ fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
             crate::settings::DungeonKeys::Start,
             crate::settings::BossKeys::Start,
             0,
+            false,
         ),
         ..Default::default()
     };
@@ -158,6 +159,7 @@ fn thief_keys_are_checks_and_the_carried_ones_are_cleared_when_fortress_keys_sta
             crate::settings::DungeonKeys::Vanilla,
             crate::settings::BossKeys::Vanilla,
             4,
+            false,
         ),
         ..Default::default()
     };

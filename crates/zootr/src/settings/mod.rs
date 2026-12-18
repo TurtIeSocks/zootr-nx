@@ -33,9 +33,9 @@ pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     AdultJabu, Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DoorOfTime,
-    DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GerudoFortress,
-    HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs,
-    ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
+    DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey,
+    GerudoFortress, GoalPreset, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic,
+    MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
@@ -138,6 +138,10 @@ pub enum Kind {
         max: i32,
         step: i32,
     },
+    /// A goal's text (`goals::Goal`), saved as a string.
+    Goal {
+        default: String,
+    },
 }
 
 impl Kind {
@@ -150,6 +154,7 @@ impl Kind {
                 serde_json::to_value(default).expect("a start is plain words and counts")
             }
             Kind::Number { default, .. } => (*default).into(),
+            Kind::Goal { default } => default.as_str().into(),
         }
     }
 }
@@ -392,6 +397,22 @@ fn toggle(
     }
 }
 
+/// A goal's text (`goals::Goal`), `default` until set.
+fn goal(
+    id: impl Into<String>,
+    place: Place,
+    label: &'static str,
+    description: &'static str,
+    default: &str,
+) -> SettingDef {
+    SettingDef {
+        kind: Kind::Goal {
+            default: default.into(),
+        },
+        ..toggle(id, place, label, description)
+    }
+}
+
 /// `def`, on in every randomizer: see [`SettingDef::always`].
 fn always(def: SettingDef) -> SettingDef {
     SettingDef {
@@ -472,7 +493,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
     let values: Vec<String> = match &def.kind {
         Kind::Toggle { .. } => vec![words::ON.into(), words::OFF.into()],
         Kind::Choice { options, .. } => options.iter().map(|o| o.id.clone()).collect(),
-        Kind::Inventory { .. } | Kind::Number { .. } => vec![],
+        Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => vec![],
     };
     let word = |value: &str| match def.kind {
         Kind::Toggle { .. } if value == words::ON => def.id.clone(),
@@ -500,7 +521,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [&str; 17] = [
+const ORDER: [&str; 19] = [
     presets::OPEN_FOREST,
     presets::KAKARIKO_GATE,
     presets::KING_ZORA_MOVED,
@@ -515,6 +536,8 @@ const ORDER: [&str; 17] = [
     BOSS_HEARTS,
     KEYS,
     BOSS_KEYS,
+    GANONS_BOSS_KEY,
+    GANONS_BOSS_KEY_GOAL,
     FORTRESS_KEYS,
     LOCK_DOORS,
     SILVER_RUPEES,
@@ -607,7 +630,13 @@ mod tests {
         );
         assert_eq!(
             rows(place::WIN_CONDITION),
-            [BRIDGE, TRIALS, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL]
+            [
+                BRIDGE,
+                BRIDGE_GOAL,
+                TRIALS,
+                SHUFFLE_BOSS_SOULS,
+                SHUFFLE_GANONS_SOUL
+            ]
         );
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // the Great Fairies' prices, then the wallet.

@@ -20,8 +20,9 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
                 .and_then(Value::as_str)
                 .filter(|v| options.iter().any(|o| o.id == *v))
                 .unwrap_or(default),
-            // Rules never read a number: the code that needs one reads it.
-            Kind::Inventory { .. } | Kind::Number { .. } => return None,
+            // Rules never read a number or a goal: the code that needs one
+            // reads it.
+            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => return None,
         };
         Some(value_word(&d.id, value))
     });
@@ -60,7 +61,7 @@ pub(crate) fn toggles() -> BTreeSet<String> {
             Kind::Choice { options, .. } => {
                 (options.iter()).map(|o| value_word(&d.id, &o.id)).collect()
             }
-            Kind::Inventory { .. } | Kind::Number { .. } => vec![],
+            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => vec![],
         };
         values
     });
@@ -75,7 +76,10 @@ pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> boo
             Kind::Toggle { default } => {
                 settings.get(id).and_then(Value::as_bool).unwrap_or(default)
             }
-            Kind::Choice { .. } | Kind::Inventory { .. } | Kind::Number { .. } => false,
+            Kind::Choice { .. }
+            | Kind::Inventory { .. }
+            | Kind::Number { .. }
+            | Kind::Goal { .. } => false,
         };
         own || d.parent.is_some_and(|p| is_on(schema, settings, p))
             || super::forced(schema, settings).0.contains(&id)
