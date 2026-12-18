@@ -61,9 +61,10 @@ impl World {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::{adult_edges, world};
+    use super::super::tests::{adult_edges, world, world_of};
     use super::*;
     use crate::known::flag;
+    use crate::settings::{Bridge, NewGame};
     use crate::{checks, keys};
 
     /// What the tower's climb asks past the trials, the collapse's
@@ -115,19 +116,25 @@ mod tests {
             "item:spirit-medallion",
             "item:light-medallion",
         ]);
-        let up = |bridge: &str, have: &Have| {
-            let on = crate::settings::value_word(crate::settings::BRIDGE, bridge);
-            let world = world(&romfs, &[&on]);
+        let up = |bridge: Bridge, have: &Have| {
+            let new_game = NewGame {
+                bridge,
+                bridge_custom: "1 of medallions".into(),
+                ..Default::default()
+            };
+            let world = world_of(&romfs, &new_game);
             let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
             assert!(!edges.is_empty());
             edges.iter().any(|e| e.need.met(have, Era::Adult))
         };
         let none = Have::default();
-        assert!(up("vanilla", &bosses));
-        assert!(!up("vanilla", &medallions) && !up("vanilla", &none));
-        assert!(up("six-medallions", &medallions));
-        assert!(!up("six-medallions", &bosses) && !up("six-medallions", &none));
-        assert!(up("open", &none));
+        assert!(up(Bridge::Vanilla, &bosses));
+        assert!(!up(Bridge::Vanilla, &medallions) && !up(Bridge::Vanilla, &none));
+        assert!(up(Bridge::SixMedallions, &medallions));
+        assert!(!up(Bridge::SixMedallions, &bosses) && !up(Bridge::SixMedallions, &none));
+        let forest = holding(&["item:forest-medallion"]);
+        assert!(up(Bridge::Custom, &forest) && !up(Bridge::Custom, &none));
+        assert!(up(Bridge::Open, &none));
     }
 
     #[test]

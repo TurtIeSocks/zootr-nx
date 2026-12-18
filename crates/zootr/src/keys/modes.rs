@@ -34,6 +34,8 @@ pub struct KeyModes {
     setting: DungeonKeys,
     /// Where the temples' boss keys are
     bosses: BossKeys,
+    /// Ganon's Castle's boss key comes from a goal (`ganons-boss-key`).
+    ganon_goal: bool,
     modes: [KeyMode; DUNGEONS.len()],
     /// The Fortress's setting and mode, and how many cells start jailed:
     /// one key for each, and none past Gerudo Fortress Freed.
@@ -61,6 +63,7 @@ impl KeyModes {
         Self {
             setting: keys,
             bosses: BossKeys::following(keys),
+            ganon_goal: false,
             modes,
             fortress: FortressKeys::Vanilla,
             fortress_mode: KeyMode::Singles,
@@ -84,9 +87,14 @@ impl KeyModes {
         Self { bosses, ..self }
     }
 
+    /// These modes with Ganon's Castle's boss key given by a goal.
+    pub fn with_ganon_goal(self, ganon_goal: bool) -> Self {
+        Self { ganon_goal, ..self }
+    }
+
     /// Where dungeon `n`'s boss key is.
     pub fn boss(&self, n: usize) -> BossKeys {
-        boss_of(n, self.setting, self.bosses)
+        boss_of(n, self.setting, self.bosses, self.ganon_goal)
     }
 
     /// These modes with the Fortress's keys dealt as `keys` says for

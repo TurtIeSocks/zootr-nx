@@ -181,6 +181,7 @@ pub const OPTIONS: &[&str] = &[
     "logic",
     "starting-age",
     "rainbow-bridge",
+    crate::settings::GANONS_BOSS_KEY,
     "ganons-trials",
     crate::settings::SHUFFLE_BOSS_SOULS,
     crate::settings::SHUFFLE_GANONS_SOUL,
@@ -321,6 +322,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (crate::settings::BRIDGE_GOAL, Later(CUSTOM_GOALS)),
+    (crate::settings::GANONS_BOSS_KEY_GOAL, Later(CUSTOM_GOALS)),
     (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
     (crate::settings::DAMAGE_MULTIPLIER, Later(DIFFICULTY)),
     (crate::settings::ENEMY_HEALTH, Later(DIFFICULTY)),
@@ -346,6 +349,9 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
+/// A gate's Custom goal: AP's fill needs its rule in the world, and free
+/// text isn't a choice.
+const CUSTOM_GOALS: &str = "custom goals";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 
@@ -456,6 +462,18 @@ const HELD: &[(&str, &str, &str, &str)] = &[
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
+    (
+        crate::settings::BRIDGE,
+        "custom",
+        " With Custom, the bridge waits on a goal of your own",
+        CUSTOM_GOALS,
+    ),
+    (
+        crate::settings::GANONS_BOSS_KEY,
+        "custom",
+        " With Custom, the key waits on a goal of your own",
+        CUSTOM_GOALS,
+    ),
 ];
 
 /// Picks the app hides that the world offers: no enemies for the bench's
@@ -472,6 +490,17 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
     // An adult roll opens the door and the forest, a child roll nothing,
     // as `settings::roll_age` does.
     ("starting-age", "random", &["child", "adult"]),
+    // A goal's Random rolls among the set goals, as `GoalPreset::text` does.
+    ("rainbow-bridge", "random", GOALS),
+    (crate::settings::GANONS_BOSS_KEY, "random", GOALS),
+];
+
+/// The set goals a gate's Random rolls among.
+const GOALS: &[&str] = &[
+    "six-medallions",
+    "stones-and-medallions",
+    "every-boss",
+    "skulltula-hunt",
 ];
 
 /// Choice options the world rolls part by part, each part a word of its

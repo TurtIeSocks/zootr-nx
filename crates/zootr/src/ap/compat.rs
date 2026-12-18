@@ -128,6 +128,7 @@ fn settings() -> BTreeMap<String, Value> {
         Kind::Choice { options, .. } => json!(options.iter().map(|c| &c.id).collect::<Vec<_>>()),
         Kind::Number { min, max, step, .. } => json!({ "min": min, "max": max, "step": step }),
         Kind::Inventory { .. } => json!("inventory"),
+        Kind::Goal { .. } => json!("goal"),
     };
     (OPTIONS.iter())
         .filter_map(|id| defs.iter().find(|d| d.id == *id))

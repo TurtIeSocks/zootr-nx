@@ -500,8 +500,11 @@ mod tests {
             {
                 // Every credit a seed can write: keys, maps and compasses
                 // moved and silver rupees as items.
-                let mut credits =
-                    crate::key_tints::credits(true, &crate::keys::KeyModes::fixed(keys), true);
+                let mut credits = crate::key_tints::credits(
+                    true.into(),
+                    &crate::keys::KeyModes::fixed(keys),
+                    true,
+                );
                 credits.extend(as_credits(crate::map_copies::sets()));
                 credits.extend(as_credits(crate::silver::items::sets(silver)));
                 let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();

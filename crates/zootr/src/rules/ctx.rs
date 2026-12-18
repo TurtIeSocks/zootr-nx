@@ -51,6 +51,12 @@ pub struct Ctx {
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
+    /// What raises the rainbow bridge, as goal text, read by the word
+    /// `rainbow-bridge`. `None` stands open.
+    pub bridge: Option<String>,
+    /// The goal that gives Ganon's Boss Key, read by `ganons-boss-key`.
+    /// `None`: the key comes as keys do.
+    pub ganon_goal: Option<String>,
     /// How the silver rupees are dealt, read by the words `silver:<slug>`.
     pub silver: SilverRupees,
     /// What the seed's enemy draw reads.
@@ -114,6 +120,8 @@ impl Ctx {
             spawns: new_game.entrances.spawns.clone(),
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
+            bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
+            ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
             defeats: None,
@@ -139,6 +147,8 @@ impl Ctx {
             spawns: Spawns::default(),
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
+            bridge: None,
+            ganon_goal: None,
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),
             defeats: None,
@@ -179,16 +189,29 @@ impl Ctx {
         id: &str,
         ask: impl Fn(T) -> Need,
     ) -> Option<Need> {
-        let forms: Vec<Need> = (T::value_variants().iter().copied())
-            .filter_map(|value| {
-                let word = value_word(id, &choice_id(value));
-                self.open.contains(&word).then(|| match ask(value) {
-                    Need::Always => Need::Setting(word),
-                    ask => Need::All(vec![Need::Setting(word), ask]),
-                })
-            })
-            .collect();
-        (!forms.is_empty()).then_some(Need::Any(forms))
+        let open = self.try_each_open(id, |value| Ok(Some(ask(value))));
+        open.expect("asks that can't fail")
+    }
+
+    /// [`Self::each_open`] with asks that can fail, or skip a value
+    /// (`None`) that never reaches logic.
+    pub fn try_each_open<T: ValueEnum + Copy>(
+        &self,
+        id: &str,
+        ask: impl Fn(T) -> Result<Option<Need>>,
+    ) -> Result<Option<Need>> {
+        let mut forms = Vec::new();
+        for &value in T::value_variants() {
+            let word = value_word(id, &choice_id(value));
+            if !self.open.contains(&word) {
+                continue;
+            }
+            forms.extend(ask(value)?.map(|ask| match ask {
+                Need::Always => Need::Setting(word),
+                ask => Need::All(vec![Need::Setting(word), ask]),
+            }));
+        }
+        Ok((!forms.is_empty()).then_some(Need::Any(forms)))
     }
 
     /// A seller's `prices` on this seed.

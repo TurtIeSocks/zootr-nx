@@ -27,7 +27,7 @@ use crate::hints::{Dedicated, Hint};
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Bombchus, Bridge, Scrubs};
+use crate::settings::{Bombchus, Scrubs};
 use crate::settings::{GATE_SHOP_SHIELDS, NewGame, TRADE_CHAIN};
 use crate::starter_bags;
 use crate::world::Era;
@@ -170,7 +170,7 @@ fn opening(
     }
     // Before the gifts, which rename the grants these rewire.
     crate::time_savers::flows(romfs, &mut rewrites, new_game)?;
-    if new_game.bridge == Bridge::SixMedallions {
+    if new_game.bridge.preset().is_some() {
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
     }
@@ -208,6 +208,9 @@ fn opening(
     steps::hold(romfs, &mut rewrites, all, &progress)?;
     steps::dev_branch(romfs, &mut rewrites)?;
     crate::return_start::branch(romfs, &mut rewrites, new_game.returns())?;
+    if new_game.key_goal().is_some() {
+        crate::goal_key::entry(romfs, &mut rewrites)?;
+    }
     if let Some((spawn, adult)) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
@@ -537,8 +540,11 @@ fn write_text(
     lines.push(scrubs::lines(drops, new_game.scrubs, Lines::of(new_game)));
     lines.extend(scrubs::sold_out(drops, new_game.scrubs));
     let fortress = new_game.fortress_keys.copies();
-    let mut key_lines =
-        key_tints::captions(&new_game.key_modes(), key_copies(new_game, drops), fortress);
+    let mut key_lines = key_tints::captions(
+        &new_game.key_modes(),
+        boss_copies(new_game, drops),
+        fortress,
+    );
     if maps_move(new_game).dealt() {
         key_lines.new.extend(map_copies::captions());
     }
@@ -599,6 +605,16 @@ fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
         || items.any(|i| key_tints::key_dungeon(i).is_some())
 }
 
+/// Which boss key copies the seed makes: every one with [`key_copies`],
+/// else Ganon's Castle's alone where its goal gives it.
+pub(super) fn boss_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> key_tints::Bosses {
+    match key_copies(new_game, drops) {
+        true => key_tints::Bosses::All,
+        false if new_game.key_goal().is_some() => key_tints::Bosses::Castle,
+        false => key_tints::Bosses::None,
+    }
+}
+
 /// The items `drops` give through a chest's own copy of its event.
 fn levels(
     romfs: &Romfs,
@@ -620,7 +636,11 @@ fn levels(
 /// sets nothing: the game's own grant turns its owned flag on.
 fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
-    let mut sets = key_tints::sets(key_copies(new_game, drops), &new_game.key_modes(), fortress);
+    let mut sets = key_tints::sets(
+        boss_copies(new_game, drops),
+        &new_game.key_modes(),
+        fortress,
+    );
     if maps_move(new_game).dealt() {
         sets.extend(map_copies::sets());
     }

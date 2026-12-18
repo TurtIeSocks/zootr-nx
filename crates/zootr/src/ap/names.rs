@@ -315,7 +315,7 @@ fn key_copies(rings: bool) -> impl Iterator<Item = (String, usize, String)> {
         false => "Gerudo's Fortress Small Key",
     };
     let area = |f: &str| area(f).unwrap_or(f).to_owned();
-    key_tints::made(true, true, true)
+    key_tints::made(true, true.into(), true)
         .into_iter()
         .map(move |(copy, _, n)| {
             let name = match n {

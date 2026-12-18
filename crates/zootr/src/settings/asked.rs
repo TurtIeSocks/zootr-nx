@@ -93,6 +93,10 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
             );
         }
         settings::Kind::Inventory { .. } => anyhow::bail!("{id} is set with --start"),
+        settings::Kind::Goal { .. } => {
+            crate::goals::Goal::parse(value).with_context(|| format!("{id}: `{value}`"))?;
+            return Ok((id.to_owned(), value.into()));
+        }
         settings::Kind::Number { min, max, step, .. } => {
             let n = value.parse::<i64>();
             let n = n.map_err(|_| anyhow::anyhow!("{id} is a whole number, not {value}"))?;

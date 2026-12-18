@@ -733,13 +733,20 @@ pub(super) mod tests {
 
     /// The vanilla world with `on` set, and a finder for its places.
     pub(super) fn world(romfs: &Romfs, on: &[&str]) -> World {
+        world_of(
+            romfs,
+            &crate::settings::NewGame {
+                on: on.iter().map(|s| s.to_string()).collect(),
+                ..Default::default()
+            },
+        )
+    }
+
+    /// `new_game`'s world.
+    pub(super) fn world_of(romfs: &Romfs, new_game: &crate::settings::NewGame) -> World {
         let book = crate::rules::Book::load().unwrap();
-        let new_game = crate::settings::NewGame {
-            on: on.iter().map(|s| s.to_string()).collect(),
-            ..Default::default()
-        };
-        let checks = checks::dealt(romfs, &new_game).unwrap();
-        World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap()
+        let checks = checks::dealt(romfs, new_game).unwrap();
+        World::build(romfs, &book, &Ctx::new(new_game), &checks).unwrap()
     }
 
     #[test]

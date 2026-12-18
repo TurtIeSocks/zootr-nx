@@ -518,7 +518,7 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
                 v.extend(ends.filter(|e| *e != first));
                 v
             }
-            Kind::Inventory { .. } => continue,
+            Kind::Inventory { .. } | Kind::Goal { .. } => continue,
         };
         out.push(Domain {
             id: id.clone(),
@@ -674,7 +674,7 @@ pub(super) fn open() -> BTreeSet<String> {
                 let dealt = offered(id, &def.kind).filter(|o| rolls(id, &o.id).is_none());
                 out.extend(dealt.map(|o| value_word(id, &o.id)));
             }
-            Kind::Inventory { .. } | Kind::Number { .. } => {}
+            Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => {}
         }
     }
     out.extend(

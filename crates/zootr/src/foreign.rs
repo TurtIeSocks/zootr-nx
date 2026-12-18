@@ -625,7 +625,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         crate::magic::meter::write(&romfs, &mut builder, &mut tables).unwrap();
-        key_tints::write(&romfs, &mut builder, &mut tables, true, &keys, false).unwrap();
+        key_tints::write(&romfs, &mut builder, &mut tables, true.into(), &keys, false).unwrap();
         write(&romfs, &mut builder, &mut tables, &foreign, &keys).unwrap();
         builder.finish().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();

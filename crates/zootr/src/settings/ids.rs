@@ -99,6 +99,8 @@ pub const FROGS: &str = "frogs";
 pub const FROGS_HEARTS: &str = "frogs=heart-pieces";
 pub const FROGS_ALL: &str = "frogs=all";
 pub const BRIDGE: &str = "rainbow-bridge";
+/// The bridge's goal, with Custom.
+pub const BRIDGE_GOAL: &str = "bridge-goal";
 pub const TRIALS: &str = "ganons-trials";
 pub(super) const HINTS: &str = "hints";
 /// Gossip Stone Hints' pick that says nothing, which greys the hints that
@@ -146,6 +148,12 @@ pub const KEYS: &str = "keys";
 /// words read.
 pub const LOCK_DOORS: &str = "lock-overworld-doors";
 pub(crate) const BOSS_KEYS: &str = "boss-keys";
+pub const GANONS_BOSS_KEY: &str = "ganons-boss-key";
+/// The goal that gives Ganon's Boss Key, with Custom.
+pub const GANONS_BOSS_KEY_GOAL: &str = "ganons-boss-key-goal";
+/// Custom's pick, Rainbow Bridge's and Ganon's Boss Key's alike, which
+/// brings up the gate's goal field.
+pub(super) const CUSTOM_PICK: &str = "custom";
 pub(crate) const FORTRESS_KEYS: &str = "fortress-keys";
 pub(crate) const SILVER_RUPEES: &str = "silver-rupees";
 pub const ICE_TRAPS: &str = "ice-traps";

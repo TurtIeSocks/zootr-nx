@@ -54,6 +54,10 @@ pub(super) fn options() -> Value {
                 "id": d.id, "label": d.label, "description": d.description,
                 "kind": "inventory", "default": default,
             }),
+            Kind::Goal { default } => json!({
+                "id": d.id, "label": d.label, "description": d.description,
+                "kind": "goal", "default": default,
+            }),
         };
         // The group of options whose combinations the world's tests run.
         if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id.as_str())) {

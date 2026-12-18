@@ -165,6 +165,7 @@ mod tests {
         assert_eq!(
             needs,
             [
+                (BRIDGE_GOAL, Requires::is(BRIDGE, CUSTOM_PICK)),
                 (MIXED_ENTRANCES, shuffled[0]),
                 (MIXED_ENTRANCES, shuffled[1]),
                 (MIXED_ENTRANCES, shuffled[2]),
@@ -177,6 +178,10 @@ mod tests {
                 (EARLY_GRANNY, Requires::on(MERCHANTS)),
                 (PLANT_BEANS, Requires::not(BEANS, BEANS_VANILLA_PICK)),
                 (PLANT_BEANS, Requires::holds(MAGIC_BEANS)),
+                (
+                    GANONS_BOSS_KEY_GOAL,
+                    Requires::is(GANONS_BOSS_KEY, CUSTOM_PICK)
+                ),
                 (
                     FORTRESS_KEYS,
                     Requires::not(GERUDO_FORTRESS, FORTRESS_FREED_PICK)
@@ -192,6 +197,8 @@ mod tests {
                 (STONE_BIRD, Requires::on(SONGS)),
             ]
         );
+        assert_eq!(choice_id(Bridge::Custom), CUSTOM_PICK);
+        assert_eq!(choice_id(GanonsBossKey::Custom), CUSTOM_PICK);
         assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
         assert_eq!(choice_id(HintDistribution::TheWay), THE_WAY_PICK);
         assert_eq!(choice_id(BossEntrances::Off), BOSS_ENTRANCES_OFF_PICK);
