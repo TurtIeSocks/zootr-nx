@@ -137,7 +137,7 @@ pub fn deal_keeping<'a>(
     let mut placed = d.plando()?;
     d.pin_story(&mut placed)?;
     let (kept, free, mut pool) = d.pool(&placed)?;
-    let (added, owned) = d.added();
+    let (added, owned) = d.added(&placed);
     let traded = starter_bags::swap_in(&mut pool.items, &added)?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
@@ -280,13 +280,19 @@ impl<'a> Dealer<'a, '_> {
     }
 
     /// What settings add to the pool (`starter_bags::added`), at the level
-    /// the pool holds each, less what Link starts with, and what Link
-    /// starts with less those. An added item Link owns never joins the
-    /// pool, so it takes no junk rupee's slot.
-    fn added(&self) -> (Vec<&'a str>, Vec<&'static str>) {
-        let added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
+    /// the pool holds each, less what Link starts with and what plando
+    /// already `placed`, and what Link starts with less those. An added
+    /// item Link owns or a check holds never joins the pool, so it takes
+    /// no junk rupee's slot.
+    fn added(&self, placed: &[Placement<'a>]) -> (Vec<&'a str>, Vec<&'static str>) {
+        let mut added: Vec<_> = (starter_bags::added(self.new_game).into_iter())
             .map(|i| self.level(i))
             .collect();
+        for p in placed {
+            if let Some(at) = added.iter().position(|&a| a == self.level(p.item)) {
+                added.remove(at);
+            }
+        }
         starter_bags::less_owned(added, self.owned(), |i| self.level(i))
     }
 
@@ -615,6 +621,24 @@ mod tests {
         NewGame {
             progressive: true,
             ..game(vanilla, start)
+        }
+    }
+
+    #[test]
+    fn a_placed_added_item_is_dealt_once() {
+        needs_names!();
+        let bracelet = crate::power_bracelet::NAME;
+        let mut checks: Vec<_> = (1..5).map(|n| chest(n, "Item_A")).collect();
+        checks.extend((5..10).map(|n| chest(n, starter_bags::JUNK[0].get())));
+        let game = NewGame {
+            shuffle_lift: true,
+            ..game(false, &[])
+        };
+        let fixed = Fixed::from([(1, bracelet.to_string())]);
+        for seed in 0..20 {
+            let dealt = shuffle(&checks, seed, &fixed, &game).unwrap();
+            let held = dealt.iter().filter(|p| p.item == bracelet).count();
+            assert_eq!(held, 1, "seed {seed}");
         }
     }
 
