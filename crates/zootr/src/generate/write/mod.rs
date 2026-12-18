@@ -268,6 +268,7 @@ fn deals(
         goron_pot::rename(romfs, rewrites, drops, new_game)?;
     }
     gifts::potion::rename(romfs, rewrites, drops)?;
+    crate::souls::gate::doors(romfs, rewrites, new_game)?;
     if carpenters::apart(new_game) {
         carpenters::flows(romfs, rewrites, drops)?;
     }

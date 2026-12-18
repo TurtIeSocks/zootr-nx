@@ -2,8 +2,8 @@
 //! soul, an item of our own in the pool. Each shows its boss, small
 //! ([`mini`]), a copy made as another game's item is
 //! ([`crate::foreign`]): the small key's pouch content under its own name,
-//! so the game counts nothing. Its `IsGet`, which the credits set as it's
-//! found, says Link holds it.
+//! so the game counts nothing. Its `IsGet`, which the game's own grant
+//! sets as it's found, says Link holds it, and brings its boss ([`gate`]).
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture, redraw, top_level};
@@ -18,6 +18,7 @@ use crate::settings::{NewGame, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
+pub mod gate;
 mod look;
 mod mini;
 pub use look::FILES;
