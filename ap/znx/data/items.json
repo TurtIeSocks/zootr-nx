@@ -1011,6 +1011,121 @@
   },
   {
     "class": "progression",
+    "id": 230,
+    "name": "Guard House Key"
+  },
+  {
+    "class": "progression",
+    "id": 231,
+    "name": "Market Bazaar Key"
+  },
+  {
+    "class": "progression",
+    "id": 232,
+    "name": "Market Potion Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 233,
+    "name": "Mask Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 234,
+    "name": "Market Shooting Gallery Key"
+  },
+  {
+    "class": "progression",
+    "id": 235,
+    "name": "Bombchu Bowling Key"
+  },
+  {
+    "class": "progression",
+    "id": 236,
+    "name": "Treasure Chest Game Key"
+  },
+  {
+    "class": "progression",
+    "id": 237,
+    "name": "Bombchu Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 238,
+    "name": "Richard's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 239,
+    "name": "Alley House Key"
+  },
+  {
+    "class": "progression",
+    "id": 240,
+    "name": "Kakariko Bazaar Key"
+  },
+  {
+    "class": "progression",
+    "id": 241,
+    "name": "Kakariko Potion Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 242,
+    "name": "Boss House Key"
+  },
+  {
+    "class": "progression",
+    "id": 243,
+    "name": "Granny's Potion Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 244,
+    "name": "Skulltula House Key"
+  },
+  {
+    "class": "progression",
+    "id": 245,
+    "name": "Impa's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 246,
+    "name": "Windmill Key"
+  },
+  {
+    "class": "progression",
+    "id": 247,
+    "name": "Kakariko Shooting Gallery Key"
+  },
+  {
+    "class": "progression",
+    "id": 248,
+    "name": "Dampe's Hut Key"
+  },
+  {
+    "class": "progression",
+    "id": 249,
+    "name": "Talon's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 250,
+    "name": "Stables Key"
+  },
+  {
+    "class": "progression",
+    "id": 251,
+    "name": "Hylia Lab Key"
+  },
+  {
+    "class": "progression",
+    "id": 252,
+    "name": "Fishing Hole Key"
+  },
+  {
+    "class": "progression",
     "id": 153,
     "name": "Bombchu Bag (20)"
   },
