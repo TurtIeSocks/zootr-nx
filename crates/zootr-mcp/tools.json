@@ -129,7 +129,7 @@
         },
         "goals": {
           "default": [],
-          "description": "`NAME=VALUE` goals: read before anything is written, and those that\nalready hold are said. Alone, only read. For example\n`[\"NAME=true\"]`.",
+          "description": "Goal lines: read before anything is written, and those that already\nhold are said. Alone, only read. `NAME=VALUE` (or `>`, `<`, `>=`,\n`<=`), or a goal. For example `[\"NAME=true\", \"NAME>=3\",\n\"beat:gohma\"]`.",
           "items": {
             "type": "string"
           },
