@@ -150,8 +150,153 @@ pub fn flag_hash(flag: &str) -> Option<u32> {
     }
 }
 
+/// What the grammar builds from a rule: an [`Expr`] for logic, or a
+/// tree that keeps `N of` whole, as a goal's does for its progress.
+pub trait Tree: Sized {
+    fn word(word: &str) -> Self;
+    fn all(parts: Vec<Self>) -> Self;
+    fn any(parts: Vec<Self>) -> Self;
+    /// At least `n` of `parts`, which the grammar has checked: `n` is 1 to
+    /// their count, and they make at most [`MOST_WAYS`] ways. `group` is
+    /// the group's name, when one gave them.
+    fn at_least(n: usize, parts: Vec<Self>, group: Option<&str>) -> Self;
+    /// How many words it is with every `N of` made into its ways.
+    fn words(&self) -> u64;
+}
+
+/// An [`Expr`] knows no counts: `N of` is an `or` of every way to pick `N`.
+impl Tree for Expr {
+    fn word(word: &str) -> Self {
+        Expr::Word(word.into())
+    }
+
+    fn all(parts: Vec<Self>) -> Self {
+        Expr::All(parts)
+    }
+
+    fn any(parts: Vec<Self>) -> Self {
+        Expr::Any(parts)
+    }
+
+    fn at_least(n: usize, parts: Vec<Self>, _: Option<&str>) -> Self {
+        let one = |mut parts: Vec<Expr>, group: fn(Vec<Expr>) -> Expr| match parts.len() {
+            1 => parts.remove(0),
+            _ => group(parts),
+        };
+        let ways = ways(n, &parts).into_iter().map(|w| one(w, Expr::All));
+        one(ways.collect(), Expr::Any)
+    }
+
+    fn words(&self) -> u64 {
+        match self {
+            Expr::Word(_) => 1,
+            Expr::All(parts) | Expr::Any(parts) => parts.iter().map(Tree::words).sum(),
+        }
+    }
+}
+
+/// Words a set of `of` parts making `words` between them makes as the
+/// ways to pick `n`: each part is in the ways that pick it and `n - 1` of
+/// the rest.
+pub fn ways_words(n: usize, of: usize, words: u64) -> u64 {
+    words.saturating_mul(ways_count(n - 1, of - 1))
+}
+
+/// The most ways an `N of` may make. The game's data has no count, so
+/// the bridge's program holds every way: `4 of medallions` is 15, `5 of
+/// rewards` 126, `6 of songs` 924 (refused).
+pub const MOST_WAYS: u64 = 256;
+/// The most words a rule may make with its `N of`s made into ways, so an
+/// `N of` nested in another can't grow it past what the game's data and
+/// logic can hold (`4 of songs` makes 1980).
+pub const MOST_WORDS: u64 = 4096;
+
+/// The ways to pick `n` of `parts`, in order.
+fn ways<T: Clone>(n: usize, parts: &[T]) -> Vec<Vec<T>> {
+    match (n, parts.split_first()) {
+        (0, _) => vec![vec![]],
+        // Too few left: stop here, or a near-full pick walks every subset.
+        _ if n > parts.len() => vec![],
+        (_, None) => vec![],
+        (_, Some((first, rest))) => {
+            let with = ways(n - 1, rest).into_iter().map(|mut w| {
+                w.insert(0, first.clone());
+                w
+            });
+            with.chain(ways(n, rest)).collect()
+        }
+    }
+}
+
+/// How many ways [`ways`] makes, without making them.
+fn ways_count(n: usize, of: usize) -> u64 {
+    if n > of {
+        return 0;
+    }
+    (0..n as u64).fold(1, |c, i| c.saturating_mul(of as u64 - i) / (i + 1))
+}
+
+/// The sets `N of` counts in, by name. Each member is a rule word.
+pub const GROUPS: [(&str, &[&[&str]]); 6] = [
+    ("medallions", &[&MEDALLIONS]),
+    ("stones", &[&STONES]),
+    ("rewards", &[&STONES, &MEDALLIONS]),
+    ("bosses", &[&BOSSES]),
+    // Ship counts dungeons as the eight with a boss (`DungeonCount`).
+    ("dungeons", &[&BOSSES]),
+    ("songs", &[&SONGS]),
+];
+const STONES: [&str; 3] = [
+    "item:kokiri-emerald",
+    "item:goron-ruby",
+    "item:zora-sapphire",
+];
+const MEDALLIONS: [&str; 6] = [
+    "item:forest-medallion",
+    "item:fire-medallion",
+    "item:water-medallion",
+    "item:shadow-medallion",
+    "item:spirit-medallion",
+    "item:light-medallion",
+];
+const BOSSES: [&str; 8] = [
+    "beat:gohma",
+    "beat:king-dodongo",
+    "beat:barinade",
+    "beat:phantom-ganon",
+    "beat:volvagia",
+    "beat:morpha",
+    "beat:bongo-bongo",
+    "beat:twinrova",
+];
+const SONGS: [&str; 12] = [
+    "item:zeldas-lullaby",
+    "item:eponas-song",
+    "item:sarias-song",
+    "item:suns-song",
+    "item:song-of-time",
+    "item:song-of-storms",
+    "item:minuet-of-forest",
+    "item:bolero-of-fire",
+    "item:serenade-of-water",
+    "item:requiem-of-spirit",
+    "item:nocturne-of-shadow",
+    "item:prelude-of-light",
+];
+
+/// Group `name`'s members, or none when no group has that name.
+pub fn group(name: &str) -> Option<Vec<&'static str>> {
+    let (_, parts) = GROUPS.iter().find(|(n, _)| *n == name)?;
+    Some(parts.concat())
+}
+
 pub fn parse(text: &str) -> Result<Expr> {
-    let spaced = text.replace('(', " ( ").replace(')', " ) ");
+    parse_as(text)
+}
+
+/// `text` as any [`Tree`].
+pub fn parse_as<T: Tree>(text: &str) -> Result<T> {
+    let spaced = (text.replace('(', " ( ").replace(')', " ) ")).replace(',', " , ");
     let tokens: Vec<&str> = spaced.split_whitespace().collect();
     let mut at = 0;
     let expr = or(&tokens, &mut at).with_context(|| format!("rule `{text}`"))?;
@@ -163,22 +308,22 @@ pub fn parse(text: &str) -> Result<Expr> {
     Ok(expr)
 }
 
-fn or(tokens: &[&str], at: &mut usize) -> Result<Expr> {
-    joined(tokens, at, "or", and, Expr::Any)
+fn or<T: Tree>(tokens: &[&str], at: &mut usize) -> Result<T> {
+    joined(tokens, at, "or", and, T::any)
 }
 
-fn and(tokens: &[&str], at: &mut usize) -> Result<Expr> {
-    joined(tokens, at, "and", atom, Expr::All)
+fn and<T: Tree>(tokens: &[&str], at: &mut usize) -> Result<T> {
+    joined(tokens, at, "and", atom, T::all)
 }
 
 /// Terms parsed by `term`, separated by `op`. `and` binds tighter than `or`.
-fn joined(
+fn joined<T>(
     tokens: &[&str],
     at: &mut usize,
     op: &str,
-    term: fn(&[&str], &mut usize) -> Result<Expr>,
-    group: fn(Vec<Expr>) -> Expr,
-) -> Result<Expr> {
+    term: fn(&[&str], &mut usize) -> Result<T>,
+    group: fn(Vec<T>) -> T,
+) -> Result<T> {
     let mut terms = vec![term(tokens, at)?];
     while tokens.get(*at) == Some(&op) {
         *at += 1;
@@ -191,7 +336,7 @@ fn joined(
     })
 }
 
-fn atom(tokens: &[&str], at: &mut usize) -> Result<Expr> {
+fn atom<T: Tree>(tokens: &[&str], at: &mut usize) -> Result<T> {
     let Some(&token) = tokens.get(*at) else {
         bail!("ends early");
     };
@@ -203,9 +348,54 @@ fn atom(tokens: &[&str], at: &mut usize) -> Result<Expr> {
             *at += 1;
             Ok(inner)
         }
-        ")" | "and" | "or" => bail!("unexpected `{token}`"),
-        word => Ok(Expr::Word(word.into())),
+        ")" | "and" | "or" | "," | "of" => bail!("unexpected `{token}`"),
+        n if tokens.get(*at) == Some(&"of") => {
+            *at += 1;
+            let n: usize = (n.parse()).with_context(|| format!("`{n} of` needs a number"))?;
+            count(n, tokens, at)
+        }
+        word => Ok(T::word(word)),
     }
+}
+
+/// The set after `N of`: a group's name, or rules in brackets between
+/// commas.
+fn count<T: Tree>(n: usize, tokens: &[&str], at: &mut usize) -> Result<T> {
+    let Some(&token) = tokens.get(*at) else {
+        bail!("`{n} of` ends early");
+    };
+    *at += 1;
+    let (parts, named) = match token {
+        "(" => {
+            let mut parts = vec![or(tokens, at)?];
+            while tokens.get(*at) == Some(&",") {
+                *at += 1;
+                parts.push(or(tokens, at)?);
+            }
+            ensure!(tokens.get(*at) == Some(&")"), "missing `)`");
+            *at += 1;
+            (parts, None)
+        }
+        name => {
+            let names = GROUPS.map(|(n, _)| n).join(", ");
+            let members = (group(name))
+                .with_context(|| format!("no group `{name}`: the groups are {names}"))?;
+            (members.into_iter().map(T::word).collect(), Some(name))
+        }
+    };
+    let of = parts.len();
+    ensure!((1..=of).contains(&n), "`{n} of` {of}: it takes 1 to {of}");
+    let count = ways_count(n, of);
+    ensure!(
+        count <= MOST_WAYS,
+        "`{n} of` {of} makes {count} ways, past the most, {MOST_WAYS}"
+    );
+    let words = ways_words(n, of, parts.iter().map(T::words).sum());
+    ensure!(
+        words <= MOST_WORDS,
+        "`{n} of` {of} makes {words} words, past the most, {MOST_WORDS}"
+    );
+    Ok(T::at_least(n, parts, named))
 }
 
 #[cfg(test)]
@@ -250,6 +440,74 @@ mod tests {
             Expr::All(vec![Expr::Any(vec![w("a"), w("b")]), w("c")])
         );
         assert_eq!(parse("  a  ").unwrap(), w("a"));
+    }
+
+    #[test]
+    fn n_of_is_every_way_to_pick_n() {
+        assert_eq!(
+            parse("2 of (a, b or c, d)").unwrap(),
+            Expr::Any(vec![
+                Expr::All(vec![w("a"), Expr::Any(vec![w("b"), w("c")])]),
+                Expr::All(vec![w("a"), w("d")]),
+                Expr::All(vec![Expr::Any(vec![w("b"), w("c")]), w("d")]),
+            ])
+        );
+        assert_eq!(parse("1 of (a, b)").unwrap(), parse("a or b").unwrap());
+        assert_eq!(parse("2 of (a, b)").unwrap(), parse("a and b").unwrap());
+        assert_eq!(parse("1 of (a)").unwrap(), w("a"));
+        assert_eq!(
+            parse("x and 1 of (a, b)").unwrap(),
+            Expr::All(vec![w("x"), Expr::Any(vec![w("a"), w("b")])])
+        );
+    }
+
+    #[test]
+    fn a_group_counts_its_members() {
+        let Expr::Any(ways) = parse("4 of medallions").unwrap() else {
+            panic!("not an or")
+        };
+        assert_eq!(ways.len(), 15);
+        assert_eq!(
+            parse("3 of stones")
+                .unwrap()
+                .to_string()
+                .matches(':')
+                .count(),
+            3
+        );
+        assert_eq!(group("rewards").unwrap().len(), 9);
+        assert_eq!(group("dungeons"), group("bosses"));
+        assert_eq!(ways_count(5, 9), 126);
+        assert_eq!(ways_count(6, 12), 924);
+        assert_eq!(ways_count(9, 9), 1);
+    }
+
+    #[test]
+    fn a_bad_n_of_says_what_is_wrong() {
+        let err = |t: &str| format!("{:#}", parse(t).unwrap_err());
+        assert!(
+            err("6 of songs").contains("924 ways"),
+            "{}",
+            err("6 of songs")
+        );
+        assert!(err("7 of medallions").contains("takes 1 to 6"));
+        assert!(err("0 of (a, b)").contains("takes 1 to 2"));
+        assert!(err("2 of trinkets").contains("no group `trinkets`"));
+        assert!(err("x of (a, b)").contains("needs a number"));
+        // Each level doubles the words, so the cap stops it, not memory.
+        let nested = (0..40).fold("a".to_string(), |r, _| format!("2 of ({r}, a, b)"));
+        assert!(
+            err(&nested).contains("words, past the most"),
+            "{}",
+            err(&nested)
+        );
+        let all: Vec<String> = (0..60).map(|i| format!("w{i}")).collect();
+        let full = parse(&format!("60 of ({})", all.join(", "))).unwrap();
+        let words = all.iter().map(|w| Expr::Word(w.clone()));
+        assert_eq!(full, Expr::All(words.collect()));
+        for bad in ["2 of", "2 of (a, b", "of a", "a , b", "2 of (a,)"] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]
