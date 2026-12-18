@@ -26,8 +26,8 @@ pub const GLYPHS: [Glyph; 2] = [Glyph::Single, Glyph::Beamed];
 
 /// Half the glass's thickness where it's flat, and how far in from the
 /// rim it rounds to that.
-const DEPTH: f32 = 0.055;
-const ROUND: f32 = 0.045;
+const DEPTH: f32 = 0.046;
+const ROUND: f32 = 0.038;
 /// The grid's step at each level of detail, finest first: three, as the
 /// heart piece's glass has.
 const STEPS: [f32; 3] = [0.006, 0.010, 0.016];
@@ -44,14 +44,19 @@ const UV_HI: [f32; 2] = [0.48, 0.46];
 /// medallion's 0.36 made a note small beside other items, and the
 /// maintainer's playtests settled on twice it.
 pub const SCALE: f32 = 2.0;
+/// How far a grown note stands above its model's origin, in m: centred
+/// on it, the get window held it low on Link (the maintainer's playtest).
+/// The heights table reads the lifted hull, so a note in the world still
+/// rests where it did.
+pub const LIFT: f32 = 0.06;
 
 /// A note head: an ellipse, its radii and its tilt up toward its stem.
 const HEAD: [f32; 2] = [0.078, 0.058];
 const SMALL_HEAD: [f32; 2] = [0.068, 0.050];
 const TILT: f32 = 25.0 * std::f32::consts::PI / 180.0;
-const STEM: f32 = 0.044;
+const STEM: f32 = 0.037;
 /// Half the beam's width.
-const BEAM: f32 = 0.034;
+const BEAM: f32 = 0.029;
 
 impl Glyph {
     /// The signed distance from `p` to the glyph's edge, less than zero
@@ -69,7 +74,7 @@ impl Glyph {
                         [right + 0.080, 0.085],
                         [right + 0.060, -0.005],
                     ],
-                    [0.028, 0.012],
+                    [0.024, 0.010],
                 );
                 [
                     ellipse(p, head, HEAD),
@@ -118,6 +123,7 @@ impl Glyph {
             v.position[1] -= mid[1];
             v.uv = uv(v.position);
             v.position = scale(v.position, SCALE);
+            v.position[1] += LIFT;
         }
         levels
     }
@@ -378,13 +384,14 @@ mod tests {
     }
 
     #[test]
-    fn every_glyph_fits_its_grown_square() {
+    fn every_glyph_fits_its_grown_square_above_the_lift() {
         let (span, depth) = (SPAN * SCALE, DEPTH * SCALE * (1.0 + 1e-6));
         for glyph in GLYPHS {
             for lod in glyph.lods() {
                 let (lo, hi) = bounds(&lod);
-                for k in 0..2 {
-                    assert!(lo[k] > -span && hi[k] < span, "{glyph:?}: {lo:?} {hi:?}");
+                for (k, lift) in [(0, 0.0), (1, LIFT)] {
+                    let (lo, hi) = (lo[k] - lift, hi[k] - lift);
+                    assert!(lo > -span && hi < span, "{glyph:?}: {lo} {hi}");
                 }
                 assert!(
                     lo[2] >= -depth && hi[2] <= depth,
