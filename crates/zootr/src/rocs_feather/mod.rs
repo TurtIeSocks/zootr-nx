@@ -129,7 +129,7 @@ pub fn text() -> CopyLine {
     CopyLine {
         label: format!("{NAME}_Caption"),
         sources: vec![format!("{LIKE}_Caption")],
-        says: Says::Text("A feather from a great bird. Press X to jump.".into()),
+        says: Says::Text("Lets you jump over small walls or gaps.".into()),
     }
 }
 
