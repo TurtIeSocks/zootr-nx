@@ -443,6 +443,11 @@ fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u8>> {
     let r = Reader(data);
     let at = shape_at(data, shape)?;
     let meshes = Mesh::all(data, at)?;
+    // The new indices are written as one submesh, which a mesh split in
+    // several would leave stale.
+    if let Some((i, m)) = meshes.iter().enumerate().find(|(_, m)| m.submeshes != 1) {
+        bail!("mesh {i}: {} submeshes", m.submeshes);
+    }
     ensure!(
         meshes.len() == lods.len(),
         "{shape}: {} levels of detail, not {}",
@@ -519,16 +524,18 @@ fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-/// One mesh header of a shape, as read.
+/// One mesh header of a shape, as read. Its `count` indices cover every
+/// submesh: a submesh is a range of them.
 struct Mesh {
     at: usize,
     faces: usize,
     count: usize,
     first: usize,
+    submeshes: u16,
 }
 
 impl Mesh {
-    /// A shape's meshes, each with one submesh of u16 indices.
+    /// A shape's meshes, each of u16 indices.
     fn all(data: &[u8], shape: usize) -> Result<Vec<Self>> {
         let r = Reader(data);
         let meshes = r.ptr(shape + SHAPE_MESHES)?;
@@ -539,13 +546,12 @@ impl Mesh {
                     r.u32(at + MESH_FORMAT)? == U16_INDICES,
                     "mesh {i}: not u16 indices"
                 );
-                let submeshes = r.u16(at + MESH_SUBMESH_COUNT)?;
-                ensure!(submeshes == 1, "mesh {i}: {submeshes} submeshes");
                 Ok(Self {
                     at,
                     faces: r.offset(at + MESH_FACES)?,
                     count: r.offset(at + MESH_COUNT)?,
                     first: r.offset(at + MESH_FIRST)?,
+                    submeshes: r.u16(at + MESH_SUBMESH_COUNT)?,
                 })
             })
             .collect()
