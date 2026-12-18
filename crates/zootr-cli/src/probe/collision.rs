@@ -27,6 +27,55 @@ const FOOT: f32 = 0.5;
 /// or not (`solid`), what it does to Link (`foot`, `climb`, `unridable`,
 /// or `none`), and each of its materials with its tags. With `under`,
 /// the floor under each other placement instead: its height below the
+/// Every mesh in the dump whose material table carries shape tag `tag`,
+/// with how many of its triangles take such a material.
+pub fn tagged(romfs: &Romfs, game: &Path, tag: &str) -> Result<()> {
+    let filter = Filter::get(romfs)?;
+    let mut hits = BTreeMap::new();
+    crate::game::each_where(
+        game,
+        |path| path.starts_with("Phive/Shape/Dcc/"),
+        |path, data| {
+            let m = ounce_formats::ShapeMesh::parse(&romfs.dicts().decompress(&path, &data)?)?;
+            let carries = |i: u16| {
+                (m.materials.get(usize::from(i)))
+                    .is_some_and(|mat| filter.tag_names(mat.tags).contains(&tag))
+            };
+            let tagged: Vec<_> = (m.triangles.iter().zip(&m.triangle_materials))
+                .filter(|&(_, &i)| carries(i))
+                .flat_map(|(t, _)| t.map(|v| m.vertices[v as usize]))
+                .collect();
+            if !tagged.is_empty() {
+                let name = path
+                    .trim_start_matches("Phive/Shape/Dcc/")
+                    .split('.')
+                    .next()
+                    .unwrap_or_default();
+                let low = std::array::from_fn::<f32, 3, _>(|a| {
+                    tagged.iter().map(|v| v[a]).fold(f32::MAX, f32::min)
+                });
+                let high = std::array::from_fn::<f32, 3, _>(|a| {
+                    tagged.iter().map(|v| v[a]).fold(f32::MIN, f32::max)
+                });
+                hits.insert(
+                    name.to_owned(),
+                    (tagged.len() / 3, m.triangles.len(), low, high),
+                );
+            }
+            Ok(())
+        },
+    )?;
+    for (name, (n, all, low, high)) in &hits {
+        println!(
+            "{name}: {n} of {all} triangles, from {} to {} in its actor's space",
+            xyz(*low),
+            xyz(*high)
+        );
+    }
+    println!("{} meshes carry {tag}", hits.len());
+    Ok(())
+}
+
 /// placement's feet, and how many stand within [`BELOW`] of theirs.
 pub fn collision(
     romfs: &Romfs,

@@ -24,6 +24,7 @@ mod formats;
 mod gamedata;
 mod guard;
 mod heights;
+mod hooks;
 mod hurts;
 mod landmarks;
 mod logic;
@@ -136,6 +137,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
         Probe::Zones { map } => zones::zones_of(romfs, game, &map),
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
+        Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),
@@ -175,8 +177,22 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             for (key, tag) in &m.tag_runs {
                 println!("tag run {key:#x} ({key}) -> {tag}");
             }
+            let filter = crate::nav::filter::Filter::get(romfs)?;
+            for (i, mat) in m.materials.iter().enumerate() {
+                let name =
+                    |names: &[String], n: u32| names.get(n as usize).cloned().unwrap_or_default();
+                println!(
+                    "material {i}: {} / {}, tags {:?}",
+                    name(&filter.materials, mat.material),
+                    name(&filter.sub_materials, mat.sub),
+                    filter.tag_names(mat.tags)
+                );
+            }
             Ok(())
         }
+        Probe::Collision {
+            tagged: Some(tag), ..
+        } => collision::tagged(romfs, game, &tag),
         Probe::Collision { map, under, at, .. } => {
             collision::collision(romfs, game, &map, under, at)
         }

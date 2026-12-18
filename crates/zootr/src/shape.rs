@@ -39,6 +39,8 @@ const MAX: &str = "Max";
 const VERTICES: &str = "Vertices";
 /// A box primitive's list: too short a word for the dump's name table.
 const BOX: &str = "Box";
+/// A convex hull primitive's list, its corners under [`VERTICES`].
+const POLYTOPE: &str = "Polytope";
 
 /// One primitive of a shape: its kind, like `Box`, and the lowest and
 /// highest corner of its bounds in the actor's space.
@@ -475,7 +477,8 @@ impl Face {
     }
 }
 
-/// Every primitive in `actor`'s shape files a hookshot's tip sticks in:
+/// Every primitive in `actor`'s shape files a hookshot's tip sticks in
+/// (a convex hull as the box round it):
 /// all its pack's shapes, not just its main body's, since Pierre's own
 /// body stands beside the physics he shares with other scarecrows. Empty
 /// with no pack, or none that sticks.
@@ -491,6 +494,7 @@ pub fn hook_faces(romfs: &Romfs, actor: &str) -> Result<Vec<Face>> {
         };
         for kind in [
             BOX,
+            POLYTOPE,
             field::SPHERE.get(),
             field::CAPSULE.get(),
             field::CYLINDER.get(),
@@ -577,7 +581,25 @@ fn shaped(kind: &str, prim: &BymlMap) -> Option<Face> {
         },
         k if k == field::CAPSULE.get() => round(false)?,
         k if k == field::CYLINDER.get() => round(true)?,
-        // A Havok mesh or a polytope has no form here.
+        // A convex hull as the box round its corners: a chest's lid and
+        // sides are hulls.
+        POLYTOPE => {
+            let (min, max) = (maps(prim, VERTICES).filter_map(xyz)).fold(
+                ([f32::MAX; 3], [f32::MIN; 3]),
+                |(lo, hi), q| {
+                    let at = |f: fn(f32, f32) -> f32, a: [f32; 3]| {
+                        std::array::from_fn(|i| f(a[i], q[i]))
+                    };
+                    (at(f32::min, lo), at(f32::max, hi))
+                },
+            );
+            (min[0] <= max[0]).then_some(())?;
+            Form::Box {
+                center: std::array::from_fn(|i| (min[i] + max[i]) / 2.0),
+                half: std::array::from_fn(|i| (max[i] - min[i]) / 2.0),
+            }
+        }
+        // A Havok mesh has no form here.
         _ => return None,
     };
     Some(Face { turn, at, form })
@@ -616,6 +638,18 @@ pub fn distance(faces: &[Face], pose: &Pose, p: [f32; 3]) -> Option<f32> {
     (faces.iter())
         .map(|f| length(sub(place(f.actor(f.form.nearest(f.own(local))), pose), p)))
         .min_by(f32::total_cmp)
+}
+
+/// The center of the box round `faces` placed by `pose`, none with no
+/// faces.
+pub fn center(faces: &[Face], pose: &Pose) -> Option<[f32; 3]> {
+    let (lo, hi) = (faces.iter().map(Face::bounds)).reduce(|(lo, hi), (l, h)| {
+        (
+            std::array::from_fn(|i| lo[i].min(l[i])),
+            std::array::from_fn(|i| hi[i].max(h[i])),
+        )
+    })?;
+    Some(place(std::array::from_fn(|i| (lo[i] + hi[i]) / 2.0), pose))
 }
 
 /// How far the furthest point of `faces` placed by `pose` stands from

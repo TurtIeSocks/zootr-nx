@@ -27,6 +27,21 @@ export const WORLD_SIZE = [4608, 3360] as const;
  * plan has floors too. */
 export const isDungeon = (a: Area) => a.dungeon;
 
+/** The map a game layer draws for `area` at `level`, and the dungeon
+ * floor it keeps to (null on an area's map): a dungeon's one map at its
+ * floor, an area its age's map. Null when there's none to draw. */
+export function layerMap(
+  area: Area,
+  level: Level,
+): { map: string; floor: string | null } | null {
+  const dungeon = isDungeon(area);
+  const map = dungeon ? area.maps[0] : area.maps[level.age];
+
+  if (!map || (dungeon && !level.floor)) return null;
+
+  return { map, floor: dungeon ? level.floor : null };
+}
+
 /** A room plan: a grotto's or a room's past its host's picture, opened by
  * its badge on its host. */
 export const isRoom = (a: Area) => a.host !== null;

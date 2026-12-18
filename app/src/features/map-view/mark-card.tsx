@@ -1,5 +1,6 @@
 import type { LinkLine, RoomOutlines } from "@/bindings";
 import { GameLinkCard } from "@/features/map-view/game-link-card";
+import { HookCard } from "@/features/map-view/hook-card";
 import type { MapCardProps } from "@/features/map-view/map-card";
 import {
   doorSaid,
@@ -33,6 +34,7 @@ const TITLE = {
   "game-link": "Link",
   zone: "Floor zone",
   object: "Object",
+  hook: "Hookshot target",
 };
 
 /** The card of a layer's mark (a landmark, a key door, a link), beside
@@ -51,6 +53,9 @@ export function MarkCard({ hash, ...card }: MarkCardProps) {
 
   if (mark.kind === "object")
     return <ObjectCard mark={mark} hash={hash} {...card} />;
+
+  if (mark.kind === "hook")
+    return <HookCard mark={mark} hash={hash} {...card} />;
 
   return <CardOf mark={mark} hash={hash} {...card} />;
 }

@@ -11,14 +11,14 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{Romfs, murmur3, par_join};
 
-use crate::known::{actor, flag};
+use crate::known::flag;
 use crate::nav::graph::{Cross, Hop, dist};
-use crate::nav::lens;
 use crate::nav::limits::limits;
+use crate::nav::{hook, lens};
 use crate::rules::Book;
 use crate::rules::kinds::{Kind, Sets};
 use crate::rules::rooms::{self, folder};
-use crate::shape::{cached, distance, hook_faces, spread};
+use crate::shape::{cached, hook_faces, spread};
 use crate::warp::Placement;
 
 pub use derived::{Derived, Jump};
@@ -70,8 +70,7 @@ use render::scope_files;
 use render::{CheckOut, Traced, all_of};
 use spots::flat;
 use tuning::{
-    BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR, PIERRE,
-    PIERRE_BODY,
+    BREAKING_FLOORS, FALL_REACH, FLOOR_DEPTH, FLOWER_CARRY, FLOWER_RISE, HOLDER_NEAR, NEAR,
 };
 
 /// One placement for each small-key door among `placed`: the lock that
@@ -483,18 +482,9 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
             .filter_map(|p| Some((p, kind_at(p).filter(|k| k.sets == Sets::TargetHookshot)?)));
         let mut bodies = HashMap::new();
         for (p, kind) in hooks {
-            let pierre = kind.needs == PIERRE;
-            let [x, y, z] = p.pose.at;
-            let at = match pierre {
-                true => [x, y + PIERRE_BODY, z],
-                false => p.pose.at,
-            };
-            let body = match pierre {
-                true => actor::NPC_PIERRE.get(),
-                false => p.name.as_str(),
-            };
+            let (at, body) = hook::aim(p, kind.needs == hook::PIERRE);
             let faces = cached(&mut bodies, body, || hook_faces(romfs, body))?;
-            let far = |hand| distance(faces, &p.pose, hand).unwrap_or_else(|| dist(hand, at));
+            let far = |hand| hook::far(faces, &p.pose, at, hand);
             let spread = spread(faces, &p.pose, at);
             let pulls = graph.pulls_to(at, limits().hook(true), scope.is_area(), spread, &far);
             for (hop, d) in pulls {

@@ -569,6 +569,12 @@ pub enum Probe {
         /// A map, by its Banc param name.
         map: String,
     },
+    /// A map's hookshot targets (derive from rooms, step 6): each one's
+    /// landing zone, then the zones each weapon reaches it from.
+    Hooks {
+        /// A map, by its Banc param name.
+        map: String,
+    },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.
@@ -698,6 +704,11 @@ pub enum Probe {
         /// `<piece>__Physical`, instead.
         #[arg(long)]
         types: Option<String>,
+        /// Every mesh in the dump with a material carrying this shape tag
+        /// (like `StickHookshot`), and how many of its triangles do,
+        /// instead.
+        #[arg(long)]
+        tagged: Option<String>,
     },
     /// A map's navmesh (`Phive/NavMesh/MAP`): counts and bounds, or with
     /// `--at`, the face under a point and the mesh's edges near it.
