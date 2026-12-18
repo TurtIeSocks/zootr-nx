@@ -608,8 +608,8 @@ fn levels(
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// with maps and compasses moving theirs, its silver rupees' and its
-/// souls'.
+/// with maps and compasses moving theirs, and its silver rupees'. A soul
+/// sets nothing: the game's own grant turns its owned flag on.
 fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
     let mut sets = key_tints::sets(key_copies(new_game, drops), &new_game.key_modes(), fortress);
@@ -617,7 +617,6 @@ fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::c
         sets.extend(map_copies::sets());
     }
     sets.extend(crate::silver::items::sets(new_game.silver_rupees));
-    sets.extend(crate::souls::sets(new_game, given(new_game, drops)));
     sets
 }
 

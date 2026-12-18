@@ -9,7 +9,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture, redraw, top_level};
 
 use crate::colors::paint::{self, Color};
-use crate::copies::{self, POUCH_TEXT, Sets, TEXT_PARTS};
+use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
@@ -226,21 +226,6 @@ fn join(root: &mut Byml, names: &[String]) -> Result<()> {
     }
 }
 
-/// What each soul the seed has sets as it's found: that Link holds it.
-pub fn sets<'a>(new_game: &NewGame, items: impl Iterator<Item = &'a str>) -> Vec<(String, Sets)> {
-    (made(new_game, items).into_iter())
-        .map(|(_, s)| (s.name.to_owned(), Sets::Bool(flag(s.name))))
-        .collect()
-}
-
-/// What every soul sets, for the hook's table at its fullest.
-#[cfg(test)]
-pub fn every_set() -> Vec<(String, Sets)> {
-    SOULS
-        .map(|s| (s.name.to_owned(), Sets::Bool(flag(s.name))))
-        .to_vec()
-}
-
 /// The flag that says Link holds soul `name`.
 pub fn flag(name: &str) -> String {
     format!("{}.{name}", gamedata::IS_GET)
@@ -384,7 +369,6 @@ mod tests {
         needs_names!();
         let off = game(&[]);
         assert!(made(&off, std::iter::empty()).is_empty());
-        assert!(sets(&off, std::iter::empty()).is_empty());
         let placed = made(&off, [MORPHA.get(), "Item_Fake"].into_iter());
         assert_eq!(placed.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [6]);
         let both = game(&[SHUFFLE_BOSS_SOULS]);
