@@ -4,6 +4,8 @@ import {
   type Cell,
   commands,
   events,
+  type Gate,
+  type GoalLine,
   type ItemsState,
   type Placement,
   type Section,
@@ -11,8 +13,10 @@ import {
 } from "@/bindings";
 import { call, keep, message, same } from "@/lib/api";
 import { TITLES } from "@/lib/items/layout";
+import { toast } from "@/lib/toast";
 import { once } from "@/stores/once";
 import { onTracked, trackedRun } from "@/stores/tracked";
+import { isMain } from "@/stores/ui";
 
 /** Where the tiles' icons come from: zootr-nx's own, the dump's while
  * they build, or the dump's. */
@@ -42,6 +46,9 @@ interface Items {
   run: string | null;
   /** Every tile, in section and grid order. */
   cells: Cell[];
+  /** Each gate's goal and how far Link is, by gate. A gate that waits on
+   * no goal has none. */
+  goals: Goals;
   /** Size, background and the sections' layout. */
   options: Options;
   /** Hidden sections, in a fixed order so a chip never moves while you
@@ -60,6 +67,7 @@ export const useItems = create<Items>()(
       loaded: false,
       run: null,
       cells: [],
+      goals: {},
       options: fullOptions({}),
       hidden: [],
       art: "fallback",
@@ -117,14 +125,38 @@ const keepCells = (prev: Cell[], next: Cell[]) => {
 const keepOptions = (prev: Options, next: Options): Options =>
   keep({ ...next, sections: keep(next.sections)(prev.sections) })(prev);
 
+/** What the toast says once a gate's goal is met. */
+export const AWAITS: Record<Gate, string> = {
+  Bridge: "The bridge awaits",
+  GanonsBossKey: "Ganon's Boss Key awaits",
+};
+
+/** Each gate's goal line, by gate. */
+type Goals = Partial<Record<Gate, GoalLine>>;
+
+/** Toasts each goal `next` meets that `prev`, for the same run, didn't.
+ * Only the main window does, so a pop out on stream shows none. */
+function toastMet(prev: Items, run: string | null, next: GoalLine[]) {
+  if (!prev.loaded || prev.run !== run) return;
+  const met = next.filter(
+    ({ gate, progress }) => progress.met && !prev.goals[gate]?.progress.met,
+  );
+  if (met.length === 0 || !isMain()) return;
+  for (const { gate } of met) toast.success(AWAITS[gate]);
+}
+
 /** Takes the backend's whole state. The first one clears why loading
  * failed before it. */
-function put({ run, cells, options, game_art }: ItemsState) {
+function put({ run, cells, goals, options, game_art }: ItemsState) {
+  toastMet(useItems.getState(), run, goals);
   useItems.setState((s) => ({
     ...s,
     loaded: true,
     run,
     cells: keepCells(s.cells, cells),
+    goals: keep<Goals>(
+      Object.fromEntries(goals.map((line) => [line.gate, line])),
+    )(s.goals),
     options: keepOptions(s.options, fullOptions(options)),
     error: s.loaded ? s.error : undefined,
   }));

@@ -9,12 +9,12 @@ import {
 import { memo, useMemo } from "react";
 import type { Cell, Placement } from "@/bindings";
 import { Divider } from "@/features/tracker/divider";
-import { isLight } from "@/features/tracker/fallback-icons";
 import { MoveButton } from "@/features/tracker/move-button";
 import { PopOutButton } from "@/features/tracker/pop-out-button";
 import { SectionGrid } from "@/features/tracker/section-grid";
 import { Tile } from "@/features/tracker/tile";
 import { useGained } from "@/features/tracker/use-gained";
+import { useInk } from "@/features/tracker/use-ink";
 import { WidthSteps } from "@/features/tracker/width-steps";
 import {
   inSection,
@@ -121,14 +121,6 @@ function SectionTiles({ placement }: { placement: Placement }) {
       {(cell) => <TrackerTile cell={cell} size={size} ink={ink} />}
     </SectionGrid>
   );
-}
-
-/** Ink for what's drawn straight on the tracker's background: dark on a
- * light one, white on a dark one, whichever contrasts more. */
-function useInk() {
-  const light = useItems((s) => isLight(s.options.background));
-
-  return light ? "text-neutral-900" : "text-white";
 }
 
 /** Props for {@link TrackerTile}. */
