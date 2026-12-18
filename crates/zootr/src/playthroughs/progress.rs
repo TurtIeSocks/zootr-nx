@@ -26,7 +26,7 @@ pub struct Progress {
     pub total: u32,
     /// Stones and medallions held, of nine.
     pub rewards: u32,
-    /// Songs held, of twelve.
+    /// Songs held, of thirteen.
     pub songs: u32,
     /// Time played in seconds, when the save holds it.
     pub played: Option<u32>,

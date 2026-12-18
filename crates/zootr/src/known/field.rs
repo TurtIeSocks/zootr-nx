@@ -572,6 +572,7 @@ pub const OCARINA_MELODY_ICON_02: &Name = &n!(0x9115d0becc25e246);
 pub const OCARINA_MELODY_ICON_03: &Name = &n!(0x9115d1becc25e3f9);
 pub const OCARINA_MELODY_ICON_04: &Name = &n!(0x9115d2becc25e5ac);
 pub const OCARINA_MELODY_ICON_05: &Name = &n!(0x9115d3becc25e75f);
+pub const OCARINA_MELODY_ICON_06: &Name = &n!(0x9115d4becc25e912);
 pub const OCARINA_MELODY_ICON_07: &Name = &n!(0x9115d5becc25eac5);
 pub const OCARINA_MELODY_ICON_08: &Name = &n!(0x9115d6becc25ec78);
 pub const OCARINA_MELODY_ICON_09: &Name = &n!(0x9115d7becc25ee2b);

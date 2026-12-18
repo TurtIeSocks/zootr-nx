@@ -860,7 +860,7 @@ fn start_def() -> SettingDef {
             starting::SETTING,
             place::START,
             "Starting Inventory",
-            "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds a Blue Rupee instead",
+            "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds a Blue Rupee instead. The Scarecrow's Song comes with a melody: L R L R L R L R",
         )
     }
 }

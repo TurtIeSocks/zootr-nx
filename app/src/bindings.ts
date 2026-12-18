@@ -2487,7 +2487,7 @@ export type Progress = {
 	total: number,
 	/**  Stones and medallions held, of nine. */
 	rewards: number,
-	/**  Songs held, of twelve. */
+	/**  Songs held, of thirteen. */
 	songs: number,
 	/**  Time played in seconds, when the save holds it. */
 	played: number | null,
