@@ -56,7 +56,14 @@ fn the_gates_write_their_goals() {
         let goal = gd.expr(zootr_hook::goal_key::GOAL.0).unwrap();
         (
             goal.expect("every seed adds the key's goal"),
-            flow.entry_points.iter().any(|e| e.name == grants),
+            (flow.entry_points.iter().find(|e| e.name == grants)).map(|e| {
+                // Link holds the copy up, as a gift does.
+                let main = &flow.events[e.main.unwrap() as usize].kind;
+                let ounce_formats::EventKind::SubFlow { params, .. } = main else {
+                    panic!("{grants} doesn't call the get: {main:?}")
+                };
+                crate::flows::param(params, crate::known::field::ACTOR_NAME.get()) == Some(&copy)
+            }) == Some(true),
             dir.join("romfs")
                 .join(ounce_formats::pack_file(&copy))
                 .is_file(),
