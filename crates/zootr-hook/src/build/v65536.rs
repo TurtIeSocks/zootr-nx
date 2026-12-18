@@ -49,6 +49,7 @@ pub const V65536: Build = Build {
         get_bool: 0x27_e8e0,
         set_bool: 0x69_1500,
         get_u64: 0x5a_54e0,
+        get_bool_exp: 0x39_9d20,
         set_time: 0x33f_1580,
         move_to: 0x6d_7730,
         turn_to: 0x65_ee00,

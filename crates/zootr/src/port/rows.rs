@@ -138,6 +138,7 @@ rows! {
         get_bool: Code,
         set_bool: Code,
         get_u64: Code,
+        get_bool_exp: Code,
         set_time: Code,
         move_to: Code,
         turn_to: Code,

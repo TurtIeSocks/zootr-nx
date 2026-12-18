@@ -1,6 +1,6 @@
 //! Ganon's Boss Key from its goal: see [`crate::goal_key`].
 
-use super::dev::{get_bool, idle, request_event, single};
+use super::dev::{get_bool, get_bool_exp, idle, request_event, single};
 use super::shared;
 use super::songbook::now;
 use crate::goal_key::{EVENT, GOAL, HELD};
@@ -19,7 +19,7 @@ pub(super) unsafe fn give(main: usize, table: &Table, actor: usize) {
         let Some(gd) = single(main, o.gamedata) else {
             return;
         };
-        let due = get_bool(main, o, gd, GOAL.1) == Some(true)
+        let due = get_bool_exp(main, o, gd, GOAL.1) == Some(true)
             && get_bool(main, o, gd, HELD) == Some(false);
         let free = due && idle(main, o).is_ok();
         let ui = &shared(main).ui;
