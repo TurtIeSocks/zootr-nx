@@ -116,6 +116,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Needs { dir } => needs::needs(dir.as_deref()),
+        Probe::Sets { place, dir } => needs::sets(romfs, &place, dir.as_deref()),
         Probe::Files {
             pattern,
             out,

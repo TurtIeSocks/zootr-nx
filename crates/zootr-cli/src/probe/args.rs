@@ -85,6 +85,17 @@ pub enum Probe {
         #[arg(long)]
         dir: Option<PathBuf>,
     },
+    /// Each check of a place with the item sets that get it at each age,
+    /// from the place's ways in, as the benchmark's whole need finds them:
+    /// one line a set. Diff two checkouts' data to see what a rewrite
+    /// changed check by check.
+    Sets {
+        /// The place, by its folder under `areas/` (`death-mountain-trail`).
+        place: String,
+        /// A logic data folder to read instead of the one built in.
+        #[arg(long)]
+        dir: Option<PathBuf>,
+    },
     /// Game text whose id or English contains this, any case.
     Text {
         pattern: String,
