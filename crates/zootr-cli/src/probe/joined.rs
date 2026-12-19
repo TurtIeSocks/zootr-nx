@@ -13,7 +13,7 @@ use crate::logic::benchmark::minimal;
 use crate::logic::nothing::Set;
 use crate::map::zone_links::{Drawn, Parts, ZoneLink, need, parts, placed_at, walked_zone};
 use crate::map::zones::Zone;
-use crate::nav::graph::Snap;
+use crate::nav::graph::{Cross, Snap};
 use crate::nav::picture::{Picture, Rgb};
 use crate::probe::meets::{self, Meets, Verdict, opens, path};
 use crate::probe::water::print_route;
@@ -312,6 +312,65 @@ fn show_near(parts: &Parts, at: [f32; 3]) {
                 xyz(e),
                 snap(level),
                 snap(any)
+            );
+        }
+    }
+    println!("\nsolids within 3 m:");
+    for s in (parts.floor.level.solids.iter()).filter(|s| s.touches([at[0], at[2]], 3.0)) {
+        let (xs, zs) = (s.ring.iter().map(|p| p[0]), s.ring.iter().map(|p| p[1]));
+        let span = |v: Vec<f32>| {
+            let (low, high) = (
+                v.iter().copied().fold(f32::MAX, f32::min),
+                v.iter().copied().fold(f32::MIN, f32::max),
+            );
+            format!("{low:.2} to {high:.2}")
+        };
+        println!(
+            "{} {}\tx {}\tz {}\ty {:.2} to {:.2}",
+            s.hash.map_or("-".to_owned(), |h| h.to_string()),
+            s.name,
+            span(xs.collect()),
+            span(zs.collect()),
+            s.low,
+            s.high
+        );
+    }
+    // The graph's own links there, before any zone: a door's, a seam's.
+    println!("\nthe graph's links within 3 m:");
+    for (from, arcs) in graph.arcs.iter().enumerate() {
+        for arc in arcs {
+            let Cross::Link {
+                via,
+                from: a,
+                to: b,
+            } = arc.cross
+            else {
+                continue;
+            };
+            if flat(a) < 3.0 || flat(b) < 3.0 {
+                let (f, t) = (zone(from), zone(arc.to));
+                println!(
+                    "f{from} {f} -> f{} {t}\t{via:?}\t{} to {}",
+                    arc.to,
+                    xyz(a),
+                    xyz(b)
+                );
+            }
+        }
+    }
+    // Each level jump there and what refuses it, to the centimetre.
+    println!("\nlevel jumps within 3 m:");
+    let jump = crate::nav::limits::limits().level_jump_of(parts.floor.level.child);
+    let cm = |p: [f32; 3]| format!("{:.2},{:.2},{:.2}", p[0], p[1], p[2]);
+    for h in graph.gaps(jump) {
+        if flat(h.leave) < 3.0 || flat(h.land) < 3.0 {
+            let risen = graph.risen(h.leave, h.land);
+            let walled = graph.jump_walled(h.leave, h.land);
+            let (f, t) = (zone(h.from), zone(h.to));
+            let (a, b) = (cm(h.leave), cm(h.land));
+            println!(
+                "f{} {f} -> f{} {t}\trisen {risen}\twalled {walled}\t{a} to {b}",
+                h.from, h.to
             );
         }
     }
