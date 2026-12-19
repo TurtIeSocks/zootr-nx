@@ -123,12 +123,14 @@ fn answer(
     line: &'static Line,
 ) -> Option<Dedicated> {
     let at = |s: &Spot| (s.item.clone(), Place::Area(s.area.clone()), Some(s.hash));
+    // A copy the opening gives is in Link's hands, not waiting anywhere.
+    let waiting = spots.iter().filter(|s| !s.given);
     let (item, place, hash) = match (line.names, given) {
         (Names::Where(item), Some(given)) => {
             let hint = (given.iter()).find(|h| answers(item, &h.item))?;
             (hint.item.clone(), hint.place.clone(), hint.hash)
         }
-        (Names::Where(item), None) => at((spots.iter()).find(|s| answers(item, &s.item))?),
+        (Names::Where(item), None) => at(waiting.clone().find(|s| answers(item, &s.item))?),
         (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
     };
     let holder = |hash| {
@@ -208,6 +210,21 @@ mod tests {
         }];
         let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
         (spots.clone(), dedicated(&spots, &on))
+    }
+
+    #[test]
+    fn a_where_hint_skips_a_copy_the_opening_gives() {
+        let (mut spots, _) = diary();
+        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        spots[0].given = true;
+        assert!(dedicated(&spots, &on).is_empty(), "Link holds the only one");
+        spots.push(Spot {
+            hash: 8,
+            area: flag::FIRE_TEMPLE.to_string(),
+            ..spots[0].clone()
+        });
+        spots[1].given = false;
+        assert_eq!(dedicated(&spots, &on)[0].hash, Some(8));
     }
 
     /// The token counts, each reward holding its own item.
