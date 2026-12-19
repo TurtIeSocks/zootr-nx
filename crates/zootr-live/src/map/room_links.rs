@@ -291,7 +291,7 @@ pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     // the Well's moat wall rise under the rooms' walls as under its banks.
     let topped = |c: &Crossing| c.via != Via::Climb || !graph.climb_walled(c.leave, c.land);
     let arcs = arcs.filter(topped);
-    let open = |h: &Hop| !graph.risen(h.leave, h.land);
+    let open = |h: &Hop| !graph.risen(h.leave, h.land) && !graph.jump_walled(h.leave, h.land);
     let gaps = graph.gaps(jump).into_iter().filter(open);
     let level = gaps.map(|h| match graph.through_fake(&h) {
         true => hop(Via::Walk)(h),

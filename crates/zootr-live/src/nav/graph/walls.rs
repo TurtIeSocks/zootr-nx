@@ -174,6 +174,23 @@ impl<'a> Graph<'a> {
         walls_hit(self.walls, &path, &BODY) || walls_hit(self.solid, &path, &OVER)
     }
 
+    /// Whether a solid wall stands on a level jump from floor `a` to
+    /// floor `b`, tested from his half-width back on each floor. The
+    /// mesh runs up to a wall's face and a little into it, so the line
+    /// between two floors either side of one wall starts and ends inside
+    /// it and crosses neither face: a locked room of the Well's and the
+    /// corridor beside it, 1.1 m of wall between them. He stands no
+    /// nearer a wall than his half-width, so a floor less than that deep
+    /// before a wall is no place a jump leaves or lands.
+    pub fn jump_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let y = a[1].max(b[1]);
+        let back = |p: [f32; 3], from: [f32; 3]| {
+            let q = toward(p, from, -RADIUS);
+            [q[0], y, q[2]]
+        };
+        walls_hit(self.solid, &[back(a, b), back(b, a)], &OVER)
+    }
+
     fn walled_from(&self, a: [f32; 3], b: [f32; 3], back: f32) -> bool {
         let path = if b[1] < a[1] - DROP_MIN {
             let Some(p) = self.ledge(a, b) else {

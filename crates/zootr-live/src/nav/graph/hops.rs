@@ -549,10 +549,15 @@ mod tests {
         assert_eq!(g.gaps_out(2.0).iter().filter(|h| h.from == 1).count(), 0);
     }
 
-    /// A wall standing in the yz plane at `x`, `h` m tall.
-    fn wall_at(x: f32, h: f32) -> Walls {
+    /// A wall's face standing in the yz plane at `x`, `h` m tall.
+    fn face_at(x: f32, h: f32) -> Wall {
         let (p, q, r, t) = ([x, -1.0, -1.0], [x, h, -1.0], [x, h, 3.0], [x, -1.0, 3.0]);
-        Walls::solid_only(vec![Wall::new("FakeWall", vec![[p, q, r], [p, r, t]])])
+        Wall::new("FakeWall", vec![[p, q, r], [p, r, t]])
+    }
+
+    /// A wall of one face at `x`, `h` m tall.
+    fn wall_at(x: f32, h: f32) -> Walls {
+        Walls::solid_only(vec![face_at(x, h)])
     }
 
     /// A solid wall across a level gap cuts it; one lower than a body's
@@ -850,6 +855,29 @@ mod tests {
         assert!(g.climb_walled(foot, top) && g.climb_walled(top, foot));
         let g = Graph::build(&m, &[], step_up()).with_walls(&behind);
         assert!(!g.climb_walled(foot, top));
+    }
+
+    /// Two floors with a wall between them, each running a little into
+    /// it: the line from one edge to the other lies inside the wall and
+    /// crosses neither of its faces, and is still no jump. A gap with no
+    /// wall in it is.
+    #[test]
+    fn a_jump_between_two_edges_inside_one_wall_is_walled() {
+        let m = mesh(&[quad(0.0, 0.0, 2.1, 2.0, 0.0), quad(2.9, 0.0, 5.0, 2.0, 0.0)]);
+        let (from, to) = ([2.1, 0.0, 1.0], [2.9, 0.0, 1.0]);
+        let g = Graph::build(&m, &[], step_up());
+        assert!(!g.jump_walled(from, to));
+        let faces = Walls::solid_only(vec![face_at(2.0, 6.0), face_at(3.0, 6.0)]);
+        let g = Graph::build(&m, &[], step_up()).with_walls(&faces);
+        assert!(!g.leap_walled(from, to), "the line alone misses both faces");
+        assert!(g.jump_walled(from, to) && g.jump_walled(to, from));
+        // A ledge 0.2 m deep at a wall's foot is nowhere he lands, and
+        // one deeper than he is wide is.
+        let (near, far) = (wall_at(3.1, 6.0), wall_at(3.3, 6.0));
+        let g = Graph::build(&m, &[], step_up()).with_walls(&near);
+        assert!(g.jump_walled(from, to) && g.jump_walled(to, from));
+        let g = Graph::build(&m, &[], step_up()).with_walls(&far);
+        assert!(!g.jump_walled(from, to) && !g.jump_walled(to, from));
     }
 
     /// With no floor under the edge, a fall carries Link out onto the
