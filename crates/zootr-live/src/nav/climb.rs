@@ -144,7 +144,7 @@ pub fn joined(mut climbs: Vec<Climb>) -> Vec<Climb> {
 pub fn nets(nets: &[Wall]) -> Vec<Climb> {
     let mut out = vec![];
     for w in nets {
-        let upright: Vec<([[f32; 3]; 3], [f32; 3])> = (w.triangles.iter())
+        let upright: Vec<Facing> = (w.triangles.iter())
             .map(|t| (*t, cross(sub(t[1], t[0]), sub(t[2], t[0]))))
             .filter(|(_, n)| length(*n) > 0.0 && (n[1] / length(*n)).abs() <= UPRIGHT)
             .collect();
@@ -153,9 +153,12 @@ pub fn nets(nets: &[Wall]) -> Vec<Climb> {
     joined(out)
 }
 
+/// A triangle's corners and its normal.
+type Facing = ([[f32; 3]; 3], [f32; 3]);
+
 /// `tris` (each with its normal) in runs: two that share a corner and
 /// face the same way are in one.
-fn runs(tris: &[([[f32; 3]; 3], [f32; 3])]) -> Vec<Vec<([[f32; 3]; 3], [f32; 3])>> {
+fn runs(tris: &[Facing]) -> Vec<Vec<Facing>> {
     fn root(parent: &mut [usize], mut i: usize) -> usize {
         while parent[i] != i {
             parent[i] = parent[parent[i]];
@@ -191,7 +194,7 @@ fn runs(tris: &[([[f32; 3]; 3], [f32; 3])]) -> Vec<Vec<([[f32; 3]; 3], [f32; 3])
 /// The climb up one run of net named `name`, or `None` when it rises under
 /// [`RISE`]: from the middle of its lowest corners to that of its highest,
 /// facing the way its triangles do together.
-fn net(name: &str, run: &[([[f32; 3]; 3], [f32; 3])]) -> Option<Climb> {
+fn net(name: &str, run: &[Facing]) -> Option<Climb> {
     let mut corners: Vec<[f32; 3]> = run.iter().flat_map(|(t, _)| *t).collect();
     corners.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     corners.dedup();

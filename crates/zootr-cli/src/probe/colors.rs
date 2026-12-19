@@ -323,8 +323,8 @@ fn as_obj(data: &[u8]) -> Result<String> {
         for [x, y, z] in &points {
             out += &format!("v {x} {y} {z}\n");
         }
-        for t in corners.chunks_exact(3) {
-            out += &format!("f {} {} {}\n", base + t[0], base + t[1], base + t[2]);
+        for [a, b, c] in corners.as_chunks::<3>().0 {
+            out += &format!("f {} {} {}\n", base + a, base + b, base + c);
         }
         base += points.len();
     }
