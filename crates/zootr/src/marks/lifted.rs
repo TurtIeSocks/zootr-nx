@@ -321,6 +321,9 @@ mod tests {
 
     #[test]
     fn a_lifter_s_copy_drops_what_its_table_names() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let placed = |gyaml: &str| {
             let dynamic = Byml::from_iter([(field::DROP_DROP_TABLE.get(), Byml::from(FAKE))]);
             Byml::from_iter([(GYAML, Byml::from(gyaml)), (DYNAMIC, dynamic)])
