@@ -3,14 +3,17 @@
 //! vanilla twin (`picked`). The copy shows a copy of its model whose
 //! albedo is painted gold ([`paint`]), made from the dump each seed, and
 //! keeps its host's rows, its tags among them, so it lifts and breaks the
-//! same. Every seed writes the same copies, and only dealt holders name
+//! same. Every seed writes the same copies, but for the drop tables of
+//! one that drops as it's lifted ([`lifted`]), and only dealt holders name
 //! them, so a kind the shuffle leaves out stays vanilla.
 
 mod files;
+mod lifted;
 pub(crate) mod paint;
 mod shrubs;
 
 pub use files::FILES;
+pub use lifted::{Dealt, TABLE, dropped, lifts};
 
 use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, rename, top_level};
@@ -274,13 +277,15 @@ pub(crate) fn texture_file(name: &str) -> String {
 }
 
 /// Writes each marked model, its painted albedo, and each marked actor
-/// with its host's rows and tags. Without its Tag row a marked pot can't
-/// be lifted (spike, 2026-11-22).
+/// with its host's rows and tags, a lifter's with the drops it's
+/// `dealt`. Without its Tag row a marked pot can't be lifted (spike,
+/// 2026-11-22).
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     tags: &mut Tags,
+    dealt: &Dealt,
 ) -> Result<()> {
     let triforce = Mark::triforce(romfs)?;
     for (albedo, style) in albedos() {
@@ -295,13 +300,14 @@ pub fn write(
         let name = marked(host)?;
         let (project, fmdb) = (marked(model.project)?, marked(model.fmdb)?);
         let template = ActorPack::load(romfs, host)?;
-        let [actor, (at, info, like)] = pointed_at(&template, &name, &project, &fmdb)?;
-        let info = if model.colored {
-            colored_by(info, model.project, &project)?
-        } else {
-            info
-        };
-        write_clone(builder, &template, &name, [actor, (at, info, like)])?;
+        let none = Default::default();
+        let dealt = dealt.get(host.get()).unwrap_or(&none);
+        write_clone(
+            builder,
+            &template,
+            &name,
+            copy_files(&template, model, dealt)?,
+        )?;
         tables.copy(&name, host)?;
         tables.point_at(&name, &project, &fmdb)?;
         tags.copy(&name, host)?;
@@ -310,6 +316,26 @@ pub fn write(
         shrubs::write(romfs, builder, tables, tags, host)?;
     }
     Ok(())
+}
+
+/// The files `template`'s marked copy adds over its pack, showing
+/// `model`'s marked copy: its actor, its ModelInfo and its own drops of
+/// what it's `dealt` ([`lifted`]).
+fn copy_files(
+    template: &ActorPack,
+    model: &Model,
+    dealt: &std::collections::BTreeSet<String>,
+) -> Result<Vec<(String, BymlDoc, String)>> {
+    let name = marked(&template.name)?;
+    let project = marked(model.project)?;
+    let [actor, (at, info, like)] = pointed_at(template, &name, &project, &marked(model.fmdb)?)?;
+    let info = if model.colored {
+        colored_by(info, model.project, &project)?
+    } else {
+        info
+    };
+    let (actor, drops) = lifted::own_drops(template, &name, actor, dealt)?;
+    Ok([actor, (at, info, like)].into_iter().chain(drops).collect())
 }
 
 /// `model`'s marked copy, naming its marked albedos, and its color

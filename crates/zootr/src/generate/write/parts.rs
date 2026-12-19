@@ -396,7 +396,8 @@ impl<'a> Parts<'a> {
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
-        crate::marks::write(romfs, builder, tables, &mut tags)?;
+        let lifted = pickups::lifter_drops(&self.reads.pieces, drops, Lines::of(new_game));
+        crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         tags.write(builder)?;
