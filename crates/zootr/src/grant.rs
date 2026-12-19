@@ -4,13 +4,14 @@
 //! window's two lines as plain talk. The window is text only, with no get
 //! animation or jingle.
 
+use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
 
 use crate::flows::{self, GRANT, Model, param};
-use crate::known::{Name, field, flow, scene};
+use crate::known::{Name, actor, field, flow, scene};
 use crate::starting;
 
 /// The flow whose talks show the get window.
@@ -113,4 +114,77 @@ fn action(
         action,
         params,
     })
+}
+
+/// The giverless get: Link holds the item up, as a gift with no giver does
+/// (Skull Kid's heart piece). An event calling it binds [`held_binds`],
+/// or it never starts. Without them an inline grant ([`Models`]) shows the
+/// get text alone.
+const GET: &Name = flow::GET_IN_EVENT_NOT_TURN_NOT_NPC;
+/// The gift whose call to [`GET`] [`held`] copies.
+const GIVER: &Name = actor::NPC_SKULL_KID_CHILD;
+/// The flow [`GET`] lives in.
+const GETS: &Name = scene::SY_GET_IN_EVENT;
+
+/// [`GIVER`]'s call to [`GET`], going nowhere after.
+pub(crate) fn held(romfs: &Romfs) -> Result<EventKind> {
+    let giver = flows::load(romfs, GIVER)?.with_context(|| format!("no {GIVER} flow"))?;
+    let mut call = (giver.events.iter().map(|e| &e.kind))
+        .find(|k| matches!(k, EventKind::SubFlow { entry_point, .. } if entry_point == GET.get()))
+        .with_context(|| format!("{GIVER} never calls {GET}"))?
+        .clone();
+    if let EventKind::SubFlow { next, .. } = &mut call {
+        *next = None;
+    }
+    Ok(call)
+}
+
+/// `call`, a [`held`], naming `item`, then going on to `next`.
+pub(crate) fn holding(call: &EventKind, item: &str, next: Option<u16>) -> Result<EventKind> {
+    let mut call = call.clone();
+    let EventKind::SubFlow {
+        next: then, params, ..
+    } = &mut call
+    else {
+        bail!("{GIVER}'s {GET} isn't a call");
+    };
+    *then = next;
+    let name = params
+        .iter_mut()
+        .find(|(k, _)| k == field::ACTOR_NAME.get());
+    name.with_context(|| format!("{GIVER}'s {GET} names no actor"))?
+        .1 = flows::string(item);
+    Ok(call)
+}
+
+/// Every flow a call to [`GET`] runs, its own included: an event binds
+/// each flow it calls into, however deep.
+pub(crate) fn held_binds(romfs: &Romfs) -> Result<Vec<String>> {
+    let mut seen = BTreeSet::from([GETS.to_string()]);
+    let mut todo = vec![(GETS.to_string(), GET.to_string())];
+    let mut done = BTreeSet::new();
+    while let Some((name, entry)) = todo.pop() {
+        if !done.insert((name.clone(), entry.clone())) {
+            continue;
+        }
+        let chart = flows::load(romfs, &name)?.with_context(|| format!("no {name} flow"))?;
+        for e in flows::reachable(&chart, &entry)? {
+            if let EventKind::SubFlow {
+                flowchart,
+                entry_point,
+                ..
+            }
+            | EventKind::SubFlowSwitch {
+                flowchart,
+                entry_point,
+                ..
+            } = &chart.events[e as usize].kind
+                && !flows::is_local(&chart, flowchart)
+            {
+                seen.insert(flowchart.clone());
+                todo.push((flowchart.clone(), entry_point.clone()));
+            }
+        }
+    }
+    Ok(seen.into_iter().collect())
 }

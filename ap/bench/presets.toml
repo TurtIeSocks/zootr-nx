@@ -105,6 +105,7 @@ shop-prices-affordable = true
 gate-shop-shields = true
 freestanding = true
 cows = true
+signs = true
 fishsanity = true
 gold-skulltulas = true
 boss-hearts = true

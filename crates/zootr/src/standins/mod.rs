@@ -29,7 +29,7 @@ pub(crate) use tables::PLAIN_DEAL;
 pub use tables::Tables;
 use tables::number;
 pub use tables::row;
-pub(crate) use tables::{insert, row_id};
+pub(crate) use tables::{insert, row_id, target};
 
 pub(crate) const COMPONENTS: &str = "Components";
 /// An ActorParam's RESTBL cost per component, beyond its bytes (shops.md).
@@ -268,6 +268,19 @@ pub(crate) fn path_of(pack: &ActorPack, key: &str) -> Result<String> {
         .with_context(|| format!("no {}", field::ACTOR_PARAM))?;
     let r = component(&param, key).with_context(|| format!("{} has no {key}", pack.name))?;
     Ok(pack_path(&r))
+}
+
+/// The `EventSetting` row the `EventName` of `pack`'s table component
+/// `key` names: a song's event at a cow, a sign's read.
+pub(crate) fn event_in(pack: &ActorPack, key: &str) -> Result<String> {
+    let table = resolved(pack, &path_of(pack, TABLE)?)?;
+    let param = component(&table, key).with_context(|| format!("{} has no {key}", pack.name))?;
+    let param = resolved(pack, &pack_path(&param))?;
+    let name = (param.get(crate::known::flow::EVENT_NAME.get()))
+        .and_then(|n| n.as_string().ok())
+        .with_context(|| format!("{} names no event", pack.name))?;
+    let stem = name.rsplit('/').next().unwrap_or(name);
+    Ok(stem.split('.').next().unwrap_or(stem).to_owned())
 }
 
 /// What `actor` sells for on a shelf: its table's price, as bought.

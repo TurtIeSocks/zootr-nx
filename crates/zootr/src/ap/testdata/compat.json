@@ -1,5 +1,5 @@
 {
-  "compat": 13,
+  "compat": 14,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1247,6 +1247,7 @@
     "shuffle-spawns": "toggle",
     "shuffle-stick-bag": "toggle",
     "shuffle-swim": "toggle",
+    "signs": "toggle",
     "silver-rupees": [
       "vanilla",
       "shuffled",

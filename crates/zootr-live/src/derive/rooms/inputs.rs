@@ -177,6 +177,7 @@ type StandIns = HashMap<u64, Vec<u64>>;
 fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
+    checks.extend(crate::signs::dealt(romfs, true)?);
     let slots = crate::shops::slots(romfs)?;
     checks.extend(crate::shops::checks(&slots, crate::shops::Counts::EVERY));
     let stand_ins = (slots.into_iter())

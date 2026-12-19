@@ -160,3 +160,74 @@ hash = 715147239509454487
 needs = "always"
 why = "on the ledge over the cavern's door"
 part = "k"
+
+[[check]]
+hash = 13159993630639803112
+needs = "always"
+why = "the signpost at the trail's foot, up from Kakariko's gate: Link reads it from the front"
+evidence = [
+    "game data: the sign at -58.4, 94.0, 59.2",
+]
+
+[[check]]
+hash = 15221227183670920944
+needs = "always"
+why = "a signpost on the switchback, by the rocks there: Link reads it from the front"
+part = "b"
+evidence = [
+    "game data: the sign at -27.7, 120.8, 31.6",
+]
+
+[[check]]
+hash = 17691242496466314249
+needs = "always"
+why = "a signpost on the switchback, by the rocks there: Link reads it from the front"
+part = "b"
+evidence = [
+    "game data: the sign at -25.1, 121.1, 32.6",
+]
+
+[[check]]
+hash = 17679742966781617260
+needs = "always"
+why = "the sign at Dodongo's Cavern's door, past the boulder only a bomb flower blows up: Link reads it from the front"
+part = "c"
+evidence = [
+    "game data: the sign at -47.0, 109.7, -13.2, 5.2 m from the cavern front's start (-44.3, 109.7, -17.6)",
+]
+
+[[check]]
+hash = 6683122206402815530
+needs = "always"
+why = "a sign at the switchback's lookout over Dodongo's Cavern: Link reads it from the front"
+part = "b"
+evidence = [
+    "game data: the sign at -34.2, 123.5, -8.6, inside the lookout's air walls (y 121.6 to 123.7)",
+]
+
+[[check]]
+hash = 2344650054052972238
+needs = "always"
+why = "the stone tablet by the Song of Storms ledge: Link reads it from the front"
+part = "b"
+evidence = [
+    "game data: the sign at -7.1, 119.1, -48.0, level with room 2's spot (3.4, 120.6, -19.9)",
+]
+
+[[check]]
+hash = 14993245899814928797
+needs = "always"
+why = "a sign past the boulders, above Boulders 1 and 3: Link reads it from the front"
+part = "d"
+evidence = [
+    "game data: the sign at -18.9, 147.0, -18.6, above Boulder 1 (-21.5, 135.1, -4.3), beside the cow grotto's boulder (-13.4, 140.1, -6.8)",
+]
+
+[[check]]
+hash = 16960070018301249213
+needs = "always"
+why = "a signpost on the summit: Link reads it from the front"
+part = "e"
+evidence = [
+    "game data: the sign at 4.1, 208.2, -144.3, beside room 5's spot (9.0, 207.9, -127.7)",
+]

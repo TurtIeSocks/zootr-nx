@@ -39,9 +39,21 @@ why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "b"
 
 [[check]]
+hash = 201205598754057614
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 1144847674319821543
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 1144847674319821543 in front: smash"
+part = "c"
+
+[[check]]
+hash = 2504148361865537705
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]
@@ -60,6 +72,12 @@ part = "c"
 hash = 4402942101476009858
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "c"
+
+[[check]]
+hash = 5027760269036258092
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]

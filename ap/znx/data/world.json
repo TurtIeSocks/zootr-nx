@@ -505,6 +505,38 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "197687225905667631",
+      "id": 2039,
+      "name": "Kakariko Village West Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "goron-city-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "201205598754057614",
+      "id": 2040,
+      "name": "Goron City South Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "forest-temple-room-25-adult",
           "rule": {
             "ref": 973
@@ -576,6 +608,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "217689930190083205",
+      "id": 2041,
+      "name": "Kokiri Forest Southeast Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-child",
           "rule": {
             "ref": 901
@@ -589,6 +637,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "221338763435564151",
+      "id": 2042,
+      "name": "Hyrule Field Northeast Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -725,6 +789,22 @@
       "unprovable": false,
       "when": {
         "setting": "hives"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "317479552250561685",
+      "id": 2043,
+      "name": "Hyrule Field South Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -906,6 +986,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-crater-room-02d-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "361935898459011197",
+      "id": 2044,
+      "name": "DMC Near GC Child Sign",
+      "unprovable": true,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -1134,6 +1230,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "graveyard-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "522739397298734070",
+      "id": 2045,
+      "name": "Graveyard Northwest Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -1566,6 +1678,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "681099264417154066",
+      "id": 2046,
+      "name": "Hyrule Field North Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -2831,6 +2959,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-crater-room-01c-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "1233567783471664958",
+      "id": 2047,
+      "name": "Death Mountain Crater Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-15-adult",
           "rule": {
             "ref": 970
@@ -3409,6 +3553,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "1421777352075326477",
+      "id": 2048,
+      "name": "Hyrule Field South Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "ice-cavern-room-02-adult",
           "rule": true
         }
@@ -3647,6 +3807,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "1526470097010610521",
+      "id": 2049,
+      "name": "Death Mountain Trail North Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -4785,6 +4961,38 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2015691413204231997",
+      "id": 2050,
+      "name": "Kokiri Forest West Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "gerudo-fortress-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2022455741532544974",
+      "id": 2051,
+      "name": "Gerudo's Fortress West Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -4964,6 +5172,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-room-02di-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2104658804090987961",
+      "id": 2052,
+      "name": "Hyrule Field South Sign 7",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -5222,6 +5446,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2205513830557597893",
+      "id": 2053,
+      "name": "Kakariko Village East Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -5562,6 +5802,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-02b-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2344650054052972238",
+      "id": 2054,
+      "name": "Death Mountain Trail North Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-training-ground-room-06-adult",
           "rule": {
             "ref": 1106
@@ -5855,6 +6111,22 @@
       "unprovable": false,
       "when": {
         "ref": 184
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "goron-city-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2504148361865537705",
+      "id": 2055,
+      "name": "Goron City North Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -6830,6 +7102,22 @@
     {
       "at": [
         {
+          "place": "zora-domain-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2857216360414218383",
+      "id": 2056,
+      "name": "Zora's Domain Southeast Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "goron-city-room-01bq-adult",
           "rule": {
             "ref": 247
@@ -6890,6 +7178,22 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "gerudo-valley-room-01-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2908902184936313888",
+      "id": 2057,
+      "name": "Gerudo Valley East Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -7524,6 +7828,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3237808072420952257",
+      "id": 2058,
+      "name": "Kokiri Forest Southeast Sign 6",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-child",
           "rule": true
         }
@@ -8079,6 +8399,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3442052719725122607",
+      "id": 2059,
+      "name": "Kakariko Village Northeast Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-05-child",
           "rule": {
             "ref": 925
@@ -8093,6 +8429,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3444569822631615540",
+      "id": 2060,
+      "name": "Kokiri Forest West Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -8135,6 +8487,23 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "gerudo-training-ground-adult",
+          "rule": true
+        }
+      ],
+      "dungeon": "Gerudo Training Ground",
+      "forbid": [],
+      "hash": "3503380089493286148",
+      "id": 2061,
+      "name": "Gerudo Training Ground Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -8771,6 +9140,38 @@
     {
       "at": [
         {
+          "place": "lost-woods-room-01i-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3728673768612622977",
+      "id": 2062,
+      "name": "Lost Woods Northwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3734365673621498795",
+      "id": 2063,
+      "name": "Hyrule Field South Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-02k-child",
           "rule": true
         }
@@ -9167,6 +9568,22 @@
     {
       "at": [
         {
+          "place": "zora-domain-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3909653742291084654",
+      "id": 2064,
+      "name": "Zora's Domain West Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "spirit-temple-child",
           "rule": true
         },
@@ -9371,6 +9788,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3992846659391376106",
+      "id": 2065,
+      "name": "Hyrule Field North Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -9834,6 +10267,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4223595286686604440",
+      "id": 2066,
+      "name": "Hyrule Field Northwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-adult",
           "rule": {
             "ref": 850
@@ -10186,6 +10635,22 @@
       "unprovable": false,
       "when": {
         "ref": 5
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4334253562778201227",
+      "id": 2067,
+      "name": "Hyrule Field Southwest Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -10564,6 +11029,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "zora-domain-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4502004966063059489",
+      "id": 2068,
+      "name": "Zora's Domain North Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -11844,6 +12325,22 @@
     {
       "at": [
         {
+          "place": "goron-city-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5027760269036258092",
+      "id": 2069,
+      "name": "Goron City Northeast Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-10-adult",
           "rule": {
             "ref": 966
@@ -12286,6 +12783,22 @@
     {
       "at": [
         {
+          "place": "zora-domain-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5153177414555846433",
+      "id": 2070,
+      "name": "Zora's Domain North Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-02d-child",
           "rule": {
             "ref": 901
@@ -12578,6 +13091,22 @@
       "unprovable": false,
       "when": {
         "ref": 184
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5337883246609832515",
+      "id": 2071,
+      "name": "Kokiri Forest South Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -12991,6 +13520,22 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5592196231598013091",
+      "id": 2072,
+      "name": "Hyrule Field North Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -13460,6 +14005,17 @@
       }
     },
     {
+      "at": [],
+      "forbid": [],
+      "hash": "5749619480272599461",
+      "id": 2073,
+      "name": "GV Near Tent Child Sign",
+      "unprovable": true,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
       "at": [
         {
           "place": "hyrule-field-room-01ar-adult",
@@ -13673,6 +14229,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5806021194354934731",
+      "id": 2074,
+      "name": "Hyrule Field Northwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "fire-temple-room-02-adult",
           "rule": {
             "count": 1,
@@ -13827,6 +14399,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5919933315796470839",
+      "id": 2075,
+      "name": "Hyrule Field West Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "dodongos-cavern-room-22-child",
           "rule": {
             "ref": 844
@@ -13927,6 +14515,22 @@
       "unprovable": false,
       "when": {
         "setting": "songs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "zora-domain-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5960747006494997598",
+      "id": 2076,
+      "name": "Zora's Domain West Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -14291,6 +14895,22 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-01b-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6129321961332280965",
+      "id": 2077,
+      "name": "Death Mountain Trail Southwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -14904,6 +15524,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6380876661006626566",
+      "id": 2078,
+      "name": "Kokiri Forest South Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
             "ref": 984
@@ -15278,6 +15914,22 @@
     {
       "at": [
         {
+          "place": "market-room-02ae-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6553846784439837397",
+      "id": 2079,
+      "name": "Market Northwest Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-15-adult",
           "rule": {
             "ref": 970
@@ -15469,6 +16121,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-02b-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6683122206402815530",
+      "id": 2080,
+      "name": "Death Mountain Trail North Sign 7",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -15890,6 +16558,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6805664850540403446",
+      "id": 2081,
+      "name": "Kokiri Forest South Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "jabu-jabu-room-06-child",
           "rule": true
         }
@@ -16284,6 +16968,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6970701387844926836",
+      "id": 2082,
+      "name": "Hyrule Field Southwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "jabu-jabu-room-06-child",
           "rule": true
         }
@@ -16488,6 +17188,33 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-room-01ao-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7049727275234683631",
+      "id": 2083,
+      "name": "Kakariko Village Southeast Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [],
+      "forbid": [],
+      "hash": "7071676746472606685",
+      "id": 2084,
+      "name": "KF Adult Boulder Maze Sign",
+      "unprovable": true,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -17584,6 +18311,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7498143092772391584",
+      "id": 2085,
+      "name": "Kokiri Forest East Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-room-01b-adult",
           "rule": {
             "ref": 19
@@ -18078,6 +18821,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7695476520426704947",
+      "id": 2086,
+      "name": "Kokiri Forest Southeast Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "dodongos-cavern-room-05-child",
           "rule": {
             "count": 1,
@@ -18102,6 +18861,22 @@
       "id": 54,
       "name": "Dodongos Cavern 1F Lower Lizalfos Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "market-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7765672504758317189",
+      "id": 2087,
+      "name": "Market Southwest Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
     },
     {
       "at": [
@@ -18317,6 +19092,22 @@
     {
       "at": [
         {
+          "place": "goron-city-room-01-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7874983413962315152",
+      "id": 2088,
+      "name": "Goron City South Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-training-ground-room-10-adult",
           "rule": {
             "ref": 1101
@@ -18413,6 +19204,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-01d-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7940732200336528641",
+      "id": 2089,
+      "name": "Death Mountain Trail North Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -18666,6 +19473,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8019151792827448575",
+      "id": 2090,
+      "name": "Hyrule Field South Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -18980,6 +19803,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-room-02an-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8169901424931893792",
+      "id": 2091,
+      "name": "Kakariko Village Southeast Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
             "ref": 882
@@ -19102,6 +19941,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8209561174948594227",
+      "id": 2092,
+      "name": "Hyrule Field Northeast Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -19245,6 +20100,38 @@
       "unprovable": false,
       "when": {
         "ref": 357
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-01b-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8298060003093197217",
+      "id": 2093,
+      "name": "Death Mountain Trail Northwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8309968976205804778",
+      "id": 2094,
+      "name": "Kakariko Village West Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -19405,6 +20292,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8426613726792257310",
+      "id": 2095,
+      "name": "Kokiri Forest North Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -19948,6 +20851,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8753029953447716912",
+      "id": 2096,
+      "name": "Kakariko Village West Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "fire-temple-room-03-adult",
           "rule": {
             "all": [
@@ -20408,6 +21327,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-01b-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8926802055659397042",
+      "id": 2097,
+      "name": "Death Mountain Trail South Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": {
             "ref": 939
@@ -20723,6 +21658,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9003996086529893327",
+      "id": 2098,
+      "name": "Kokiri Forest Southeast Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -21425,6 +22376,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02g-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9279178524893356349",
+      "id": 2099,
+      "name": "Kokiri Forest Southwest Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "graveyard-child",
           "rule": {
             "ref": 128
@@ -21551,6 +22518,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "zora-domain-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9326622770992329232",
+      "id": 2100,
+      "name": "Zora's Domain North Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -22681,6 +23664,22 @@
     {
       "at": [
         {
+          "place": "gerudo-valley-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9682345145482839817",
+      "id": 2101,
+      "name": "Gerudo Valley West Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-domain-adult",
           "rule": {
             "ref": 766
@@ -23194,6 +24193,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9872071526812939716",
+      "id": 2102,
+      "name": "Hyrule Field Southwest Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-adult",
           "rule": {
             "ref": 850
@@ -23364,6 +24379,22 @@
       "unprovable": false,
       "when": {
         "setting": "fishsanity"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9944773521768662647",
+      "id": 2103,
+      "name": "Hyrule Field North Sign 6",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -24899,6 +25930,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "10601949812094993407",
+      "id": 2104,
+      "name": "Kokiri Forest Southwest Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-training-ground-room-06-adult",
           "rule": {
             "ref": 1106
@@ -25715,6 +26762,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "10993813070340168297",
+      "id": 2105,
+      "name": "Hyrule Field South Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
             "ref": 882
@@ -26102,6 +27165,22 @@
       "unprovable": false,
       "when": {
         "setting": "cows"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "lost-woods-room-02f-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11144330341581953867",
+      "id": 2106,
+      "name": "Lost Woods Northwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -26734,6 +27813,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11427440099789284834",
+      "id": 2107,
+      "name": "Kokiri Forest East Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -27404,6 +28499,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11623315614926186744",
+      "id": 2108,
+      "name": "Kokiri Forest West Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-child",
           "rule": {
             "ref": 939
@@ -27920,6 +29031,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11870383802563788462",
+      "id": 2109,
+      "name": "Kakariko Village East Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-adult",
           "rule": {
             "ref": 888
@@ -27951,6 +29078,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11903063644363392220",
+      "id": 2110,
+      "name": "Hyrule Field Northeast Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -28234,6 +29377,22 @@
       "unprovable": false,
       "when": {
         "ref": 184
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12058401379789003498",
+      "id": 2111,
+      "name": "Kakariko Village Northeast Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -28628,6 +29787,38 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12227463716384829579",
+      "id": 2112,
+      "name": "Kokiri Forest Southeast Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12237388174863825652",
+      "id": 2113,
+      "name": "Kokiri Forest North Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -28925,6 +30116,22 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-room-01da-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12334051181793794980",
+      "id": 2114,
+      "name": "Hyrule Field South Sign 8",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -29396,6 +30603,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12510169937864154282",
+      "id": 2115,
+      "name": "Hyrule Field North Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -29955,6 +31178,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-01-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12736637884387668781",
+      "id": 2116,
+      "name": "Death Mountain Trail Southwest Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02c-child",
           "rule": true
         }
@@ -30314,6 +31553,22 @@
       "id": 94,
       "name": "Spirit Temple 2F First Mirror Left Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12912552292955267819",
+      "id": 2117,
+      "name": "Kokiri Forest South Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
     },
     {
       "at": [
@@ -30894,6 +32149,22 @@
       }
     },
     {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-02-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13159993630639803112",
+      "id": 2118,
+      "name": "Death Mountain Trail Southwest Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
       "at": [],
       "forbid": [],
       "hash": "13179280208744162657",
@@ -31027,6 +32298,38 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13229770413301941392",
+      "id": 2119,
+      "name": "Kokiri Forest Southeast Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "gerudo-valley-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13241287171005251470",
+      "id": 2120,
+      "name": "Gerudo Valley East Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -31556,6 +32859,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13439481562897846880",
+      "id": 2121,
+      "name": "Kakariko Village East Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-01cg-adult",
           "rule": true
         }
@@ -31865,6 +33184,22 @@
     {
       "at": [
         {
+          "place": "zora-domain-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13598363673889215394",
+      "id": 2122,
+      "name": "Zora's Domain West Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "deku-tree-room-03-child",
           "rule": {
             "all": [
@@ -31983,6 +33318,38 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "market-room-02z-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13661147823472757198",
+      "id": 2123,
+      "name": "Market North Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13666673271945493718",
+      "id": 2124,
+      "name": "Hyrule Field South Sign 6",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -32736,6 +34103,22 @@
     {
       "at": [
         {
+          "place": "zora-fountain-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13900228636579078839",
+      "id": 2125,
+      "name": "Zora's Fountain Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02ad-child",
           "rule": {
             "all": [
@@ -33313,6 +34696,22 @@
     {
       "at": [
         {
+          "place": "gerudo-fortress-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14148127861371835940",
+      "id": 2126,
+      "name": "Gerudo's Fortress Southwest Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-fortress-room-01ba-adult",
           "rule": {
             "ref": 877
@@ -33531,6 +34930,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14249210521244509656",
+      "id": 2127,
+      "name": "Kokiri Forest West Sign 9",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -33576,6 +34991,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14316541403328496656",
+      "id": 2128,
+      "name": "Hyrule Field Southwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -34004,6 +35435,22 @@
       "id": 103,
       "name": "Shadow Temple B1 Hover Boots Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14554018320219760870",
+      "id": 2129,
+      "name": "Kakariko Village East Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
     },
     {
       "at": [
@@ -34546,6 +35993,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14787307060976847957",
+      "id": 2130,
+      "name": "Kokiri Forest West Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "lost-woods-room-01e-adult",
           "rule": {
             "ref": 918
@@ -34623,6 +36086,22 @@
       "unprovable": false,
       "when": {
         "setting": "hives"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14822900610639623669",
+      "id": 2131,
+      "name": "Kokiri Forest West Sign 7",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -34953,6 +36432,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-02d-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14993245899814928797",
+      "id": 2132,
+      "name": "Death Mountain Trail North Sign 6",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -35453,6 +36948,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15131690039555192282",
+      "id": 2133,
+      "name": "Kokiri Forest Southwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-01z-adult",
           "rule": true
         },
@@ -35636,6 +37147,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-02b-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15221227183670920944",
+      "id": 2134,
+      "name": "Death Mountain Trail Southwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-11-adult",
           "rule": {
             "ref": 1023
@@ -35762,6 +37289,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15277669839758391085",
+      "id": 2135,
+      "name": "Hyrule Field West Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -35976,6 +37519,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15340056358865565566",
+      "id": 2136,
+      "name": "Kakariko Village Northeast Sign 1",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-02di-child",
           "rule": {
             "ref": 285
@@ -36127,6 +37686,22 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15392240691556369609",
+      "id": 2137,
+      "name": "Hyrule Field North Sign 9",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -36560,6 +38135,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15704995521200105239",
+      "id": 2138,
+      "name": "Kokiri Forest West Sign 6",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -37297,6 +38888,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-01b-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16066779026321047403",
+      "id": 2139,
+      "name": "Death Mountain Trail North Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "morpha-room-adult",
           "rule": {
             "ref": 361
@@ -37374,6 +38981,22 @@
       "unprovable": false,
       "when": {
         "setting": "freestanding"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16141375720525496314",
+      "id": 2140,
+      "name": "Kokiri Forest West Sign 10",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -37756,6 +39379,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16314530014716380118",
+      "id": 2141,
+      "name": "Kokiri Forest West Sign 8",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -38277,6 +39916,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16513811889051143913",
+      "id": 2142,
+      "name": "Hyrule Field North Sign 7",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "deku-tree-room-07-child",
           "rule": true
         },
@@ -38353,6 +40008,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16552914287092300474",
+      "id": 2143,
+      "name": "Hyrule Field North Sign 8",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -39331,6 +41002,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16960070018301249213",
+      "id": 2144,
+      "name": "Death Mountain Trail North Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-fountain-room-01p-adult",
           "rule": {
             "ref": 223
@@ -39360,6 +41047,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16994544654427161298",
+      "id": 2145,
+      "name": "Hyrule Field Northeast Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -40157,6 +41860,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17283701103558446183",
+      "id": 2146,
+      "name": "Kakariko Village Northeast Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-trail-room-01i-adult",
           "rule": true
         },
@@ -40172,6 +41891,22 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "graveyard-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17299801829333422935",
+      "id": 2147,
+      "name": "Graveyard West Sign",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -41173,6 +42908,22 @@
     {
       "at": [
         {
+          "place": "death-mountain-trail-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17679742966781617260",
+      "id": 2148,
+      "name": "Death Mountain Trail Northwest Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "spirit-temple-child",
           "rule": true
         },
@@ -41224,6 +42975,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "death-mountain-trail-room-02b-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17691242496466314249",
+      "id": 2149,
+      "name": "Death Mountain Trail South Sign 2",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -41545,6 +43312,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17882738011250794122",
+      "id": 2150,
+      "name": "Hyrule Field North Sign 5",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-domain-adult-alternative-adult",
           "rule": true
         }
@@ -41813,6 +43596,22 @@
       "unprovable": false,
       "when": {
         "setting": "hives"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kakariko-village-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "18032039765922360284",
+      "id": 2151,
+      "name": "Kakariko Village Northeast Sign 3",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
       }
     },
     {
@@ -42457,6 +44256,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "18308701163849829275",
+      "id": 2152,
+      "name": "Kokiri Forest West Sign 4",
+      "unprovable": false,
+      "when": {
+        "setting": "signs"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "water-temple-room-17-water-low-adult",
           "rule": true
         },
@@ -42677,7 +44492,7 @@
       }
     }
   ],
-  "compat": 13,
+  "compat": 14,
   "copies": {
     "Bottom of the Well Compass": "Bottom of the Well",
     "Bottom of the Well Map": "Bottom of the Well",

@@ -74,6 +74,12 @@ why = "broken from the floor beside it; Lift Rock A 01 14216626233574515210 in f
 part = "b"
 
 [[check]]
+hash = 1233567783471664958
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 8679993994356197333
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 8679993994356197333 in front: hammer"

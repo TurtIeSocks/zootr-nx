@@ -11,6 +11,11 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 03 220530141870229252 in front: break-rock"
 
 [[check]]
+hash = 317479552250561685
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 341792603838029977
 needs = "kill-gold-skulltula"
 why = "it pops out and drops 7.9 m to its room's floor, within a blade's reach"
@@ -25,6 +30,11 @@ hash = 629760094542173614
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 5.3 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
+
+[[check]]
+hash = 681099264417154066
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 693126994387192480
@@ -144,6 +154,21 @@ hash = 5355103373173124554
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 5.0 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
+
+[[check]]
+hash = 5592196231598013091
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 5806021194354934731
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 5919933315796470839
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 5968908134751131760
@@ -267,10 +292,20 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 9872071526812939716
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 9924885918140405518
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 5.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
+
+[[check]]
+hash = 9944773521768662647
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 10016653679204206712
@@ -287,6 +322,11 @@ why = "in reach from its room"
 hash = 10950878580448147055
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 10993813070340168297
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 11261275733557963781
@@ -307,6 +347,11 @@ why = "in reach from its room"
 hash = 11775162899811054217
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 11775162899811054217 in front: break-rock"
+
+[[check]]
+hash = 11903063644363392220
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 11911719197298195722
@@ -350,6 +395,11 @@ needs = "never"
 why = "in reach from its room; 25.5 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 13666673271945493718
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 13894849852094795317
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
@@ -370,6 +420,11 @@ needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 14316541403328496656
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 14633400672259963744
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 14633400672259963744 in front: break-rock"
@@ -388,6 +443,11 @@ why = "in reach from its room"
 hash = 15154370679873778361
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 15392240691556369609
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 15605814217953065995
@@ -418,6 +478,11 @@ why = "broken from the floor beside it; Lift Rock A 01 16403770190582583828 in f
 hash = 16645699538870768077
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 16645699538870768077 in front: break-rock"
+
+[[check]]
+hash = 16994544654427161298
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 17445672702269453589
@@ -698,3 +763,9 @@ hash = 2730878115209290675
 needs = "kill-gold-skulltula-far"
 why = "8.3 m from its room's floor: its token stays there, in each one's range"
 part = "da"
+
+[[check]]
+hash = 2104658804090987961
+needs = "always"
+why = "in reach from its room"
+part = "di"

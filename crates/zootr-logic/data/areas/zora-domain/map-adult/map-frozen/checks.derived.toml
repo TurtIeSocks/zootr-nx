@@ -11,6 +11,11 @@ needs = "never"
 why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
+hash = 5960747006494997598
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 6783598093601493412
 needs = "never"
 why = "Red Ice A 03 3208597967490811039 in front: never"
@@ -22,6 +27,11 @@ why = "Red Ice A 03 3208597967490811039 in front: never"
 
 [[check]]
 hash = 9176923586745152655
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 9326622770992329232
 needs = "always"
 why = "in reach from its room"
 

@@ -137,7 +137,7 @@ fn key_moves(c: &ItemCheck, open: Let) -> bool {
 }
 
 /// Whether `item` asks on `check`, which a gift can't answer unless it
-/// asks the pouch first. Nothing asks of an NPC gift, a scrub, a cow or a fish:
+/// asks the pouch first. Nothing asks of an NPC gift, a scrub, a cow, a fish or a sign:
 /// each puts the pouch questions in front of its grant (`gifts::levels`).
 /// A prize chest is a chest to the hook, which gives a line's level there
 /// and swaps a Red Rupee copy for ammo (`ammo::line`). A shop slot shows
@@ -149,6 +149,7 @@ pub(crate) fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool 
         || scrubs::of(check).is_some()
         || cows::is_cow(check)
         || crate::fish::is_fish(check)
+        || crate::signs::is_sign(check)
         || shops::is_shop(check)
         || gifts::is_prize(check)
         || pickups::is_pickup(check)

@@ -360,6 +360,7 @@ pub fn items(romfs: &Romfs) -> Result<Vec<String>> {
         .chain(crate::pickups::every(romfs)?)
         .chain(shops)
         .chain(crate::cows::dealt(romfs, true)?)
+        .chain(crate::signs::dealt(romfs, true)?)
         .map(|c| c.item)
         .collect();
     items.extend(RUPEES.map(|r| r.to_string()));

@@ -75,7 +75,7 @@ stones = []
 [[grotto]]
 mouth = "3.800761,99.344475,-47.5"
 parts = ["i"]
-checks = []
+checks = [3728673768612622977]
 stones = []
 
 [[grotto]]
