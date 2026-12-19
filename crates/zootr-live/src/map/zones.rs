@@ -216,9 +216,16 @@ impl Floor {
             Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
             None => vec![None; graph.centers.len()],
         };
-        let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room))
-            .map(|(&c, &room)| {
+        let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room).enumerate())
+            .map(|(f, (&c, &room))| {
                 let (surface, shown, doorway) = kind(c)?;
+                // Water he floats on, though the art's edge paints the
+                // wall's foot it runs to (the Well's moat).
+                let surface = match surface {
+                    Surface::Water | Surface::PoisonWater => surface,
+                    _ if level.on_sheet(f) => Surface::Water,
+                    _ => surface,
+                };
                 Some(Group {
                     room,
                     surface,

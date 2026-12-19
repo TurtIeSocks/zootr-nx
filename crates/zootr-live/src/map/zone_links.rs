@@ -259,19 +259,28 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         let graph = floor.level.graph();
         let mut seen = BTreeSet::new();
         let mut links: Vec<ZoneLink> = vec![];
+        // A scrap of a water's top is afloat: it belongs to the water it
+        // runs into, never the floor beside it (the Well's moat at the
+        // scrub's nook).
+        let wet: Vec<Option<usize>> = (floor.zone.iter())
+            .map(|z| z.filter(|&z| painted_wet(z)))
+            .collect();
         let zone = |f: usize, at: [f32; 3]| {
+            let zones = if floor.level.on_sheet(f) { &wet } else { &floor.zone };
             (floor.zone[f])
-                .or_else(|| walked_zone(&graph, &floor.zone, f))
-                .or_else(|| level_zone(&graph, &floor.zone, at))
+                .or_else(|| walked_zone(&graph, zones, f))
+                .or_else(|| level_zone(&graph, zones, at))
         };
         let jump = crate::nav::limits::limits().level_jump_of(floor.level.child);
         for c in crossings(&graph, jump) {
             let (Some(from), Some(to)) = (zone(c.from, c.leave), zone(c.to, c.land)) else {
                 continue;
             };
-            // Landing afloat is a swim, whatever way he went in.
+            // Landing afloat is a swim, whatever way he went in: on a
+            // water's top, or deep in water the map paints.
             let tool = match c.via {
                 Via::Swim | Via::Dive | Via::Sink => word(c.via),
+                _ if floor.level.on_sheet(c.to) => word(Via::Swim),
                 _ if painted_wet(to) && graph.deep(c.land) => word(Via::Swim),
                 _ => word(c.via),
             };
