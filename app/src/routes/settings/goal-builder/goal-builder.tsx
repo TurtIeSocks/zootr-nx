@@ -56,7 +56,7 @@ export function GoalBuilder({ def, disabled }: GoalBuilderProps) {
       )}
       {cards.data.kind === "Cards" && (
         <GhostButton
-          className="self-start"
+          className="self-end"
           disabled={disabled}
           onClick={() => openCard(def, { at: "new", card: EMPTY })}
         >
