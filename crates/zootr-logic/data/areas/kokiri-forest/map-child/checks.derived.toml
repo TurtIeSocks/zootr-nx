@@ -7,6 +7,12 @@ why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
+hash = 13406223599913557
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 213929524682240084
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
@@ -86,6 +92,12 @@ part = "c"
 
 [[check]]
 hash = 1748192465494650957
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
+hash = 1776403076916983857
 needs = "always"
 why = "in reach from its room"
 part = "c"
@@ -282,6 +294,12 @@ part = "c"
 hash = 7943730935648391843
 needs = "break-plant"
 why = "in reach from its room; 0.7 m from its room's floor: what breaks it from there"
+part = "c"
+
+[[check]]
+hash = 8081385000376875395
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]
@@ -630,6 +648,12 @@ part = "c"
 hash = 141818095319704847
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+part = "d"
+
+[[check]]
+hash = 960339589683708397
+needs = "always"
+why = "in reach from its room"
 part = "d"
 
 [[check]]

@@ -145,6 +145,7 @@ fn a_full_seed_writes_every_known_bool_and_its_spots_fit_the_table() {
                 &pickups::ROCKS,
                 &pickups::GRASS,
                 &pickups::BUSHES,
+                &pickups::TREES,
                 &pickups::HIVES,
             ]
             .iter()

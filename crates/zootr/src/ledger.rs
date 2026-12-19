@@ -34,11 +34,10 @@ pub const BASELINE: Debt = Debt {
 
 /// Placements `left_out` calls no holder that aren't breakables, by
 /// holder, and why.
-const NOT_HOLDERS: [(&Name, Why); 22] = [
-    // Furniture in the Iron Knuckle rooms, a tree and a cow bone.
+const NOT_HOLDERS: [(&Name, Why); 21] = [
+    // Furniture in the Iron Knuckle rooms and a cow bone.
     (actor::OBJ_IRON_KNUCKLE_PILLAR_A_01, Why::Scenery),
     (actor::OBJ_IRON_KNUCKLE_CHAIR_A_02, Why::Scenery),
-    (actor::OBJ_TREE_A_02, Why::Scenery),
     (actor::OBJ_GERUDO_COW_BONE_DECORATION_B_01, Why::Scenery),
     // Enemies that drop an item when beaten.
     (actor::ENEMY_WOLFOS, Why::Scenery),

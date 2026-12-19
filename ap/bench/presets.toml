@@ -148,6 +148,7 @@ crates = true
 rocks = true
 grass = true
 bushes = true
+trees = true
 hives = true
 loose-items = true
 shuffle-masks = true
