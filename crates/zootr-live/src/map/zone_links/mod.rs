@@ -12,7 +12,7 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
-use super::room_links::{Crossing, crossings};
+use super::room_links::{Crossing, crossings, walled_tops};
 use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
@@ -344,7 +344,15 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .or_else(|| level_zone(graph, zones, at))
         };
         let jump = crate::nav::limits::limits().level_jump_of(floor.level.child);
+        // A wall over a climb's top stands whatever floor he starts up
+        // from, and whatever a flag does to the water at its foot: the
+        // Well's block under the scrub's nook, once its moat sinks.
+        let shut = walled_tops(&graph);
+        let walled = |c: &Crossing| c.by.is_some_and(|by| shut.contains(&(by, c.top())));
         let link = |graph: &Graph, c: &Crossing| -> Option<ZoneLink> {
+            if c.via == Via::Climb && walled(c) {
+                return None;
+            }
             let (from, to) = (zone(graph, c.from, c.leave)?, zone(graph, c.to, c.land)?);
             // He doesn't crawl where he floats.
             if c.via == Via::Crawl && (graph.deep(c.leave) || graph.deep(c.land)) {

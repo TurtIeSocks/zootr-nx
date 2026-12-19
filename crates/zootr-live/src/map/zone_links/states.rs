@@ -264,5 +264,13 @@ mod tests {
         assert!(takes.iter().all(|t| t.contains("zeldas-lullaby")));
         assert!(takes.iter().any(|t| t.contains("swim")));
         assert!(takes.iter().any(|t| t.contains("hover-jump")));
+        // A climb block sunk in the rock under the scrub's nook rises
+        // under its wall, from the moat's bed as from its top: the fake
+        // wall stays the nook's only way in, whatever the water does.
+        let bank = part([-2.0, 100.0, 14.0]);
+        let nook = parts.zone([-33.0, 101.0, 1.0]).expect("the scrub's nook");
+        let climbed = |l: &&ZoneLink| l.via == Via::Climb && l.to == nook;
+        assert_eq!(parts.links.iter().filter(climbed).count(), 0);
+        assert_eq!(need(bank, parts.part[nook]).as_deref(), Some("lens"));
     }
 }

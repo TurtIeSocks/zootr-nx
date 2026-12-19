@@ -248,10 +248,19 @@ pub(crate) struct Crossing {
     pub by: Option<u64>,
 }
 
-/// Each way across `graph`: its arcs, each fall deeper than a drop, and
-/// each level jump (no wider than `jump`) and leap.
-pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
-    let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
+impl Crossing {
+    /// The face at its higher end: a climb's top.
+    pub fn top(&self) -> usize {
+        match self.leave[1] <= self.land[1] {
+            true => self.to,
+            false => self.from,
+        }
+    }
+}
+
+/// Each arc of `graph`, as a way across it.
+fn arcs<'a>(graph: &'a Graph) -> impl Iterator<Item = Crossing> + 'a {
+    (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
         arcs.iter().map(move |arc| {
             let (leave, land, via, by) = match arc.cross {
                 Cross::Edge([a, b]) => {
@@ -276,7 +285,22 @@ pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
                 by,
             }
         })
-    });
+    })
+}
+
+/// The climb tops of `graph` a wall stands over, each as its climb's
+/// placement and the face at its top: where the walls refuse one of the
+/// climb's links ([`Graph::climb_walled`]). A climb has a link from each
+/// floor at its foot, the bed and the water's top over it.
+pub(crate) fn walled_tops(graph: &Graph) -> BTreeSet<(u64, usize)> {
+    let walled = |c: &Crossing| c.via == Via::Climb && graph.climb_walled(c.leave, c.land);
+    let tops = arcs(graph).filter(walled);
+    tops.filter_map(|c| Some((c.by?, c.top()))).collect()
+}
+
+/// Each way across `graph`: its arcs, each fall deeper than a drop, and
+/// each level jump (no wider than `jump`) and leap.
+pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     let hop = |via: Via| {
         move |h: Hop| Crossing {
             from: h.from,
@@ -290,7 +314,7 @@ pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     // A climb whose top a wall stands over leads nowhere: the blocks in
     // the Well's moat wall rise under the rooms' walls as under its banks.
     let topped = |c: &Crossing| c.via != Via::Climb || !graph.climb_walled(c.leave, c.land);
-    let arcs = arcs.filter(topped);
+    let arcs = arcs(graph).filter(topped);
     let open = |h: &Hop| !graph.risen(h.leave, h.land) && !graph.jump_walled(h.leave, h.land);
     let gaps = graph.gaps_to(jump).into_iter().filter(open);
     // Floor under the whole of a gap is floor the mesh left out, and he
