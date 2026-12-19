@@ -9,14 +9,16 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use crate::checks::xyz;
-use crate::map::zone_links::{
-    Drawn, Needs, Parts, ZoneLink, need, parts, placed_at, reach_need, walked_zone, ways_of,
-};
+use crate::logic::benchmark::minimal;
+use crate::logic::nothing::Set;
+use crate::map::zone_links::{Drawn, Parts, ZoneLink, need, parts, placed_at, walked_zone};
 use crate::map::zones::Zone;
 use crate::nav::graph::Snap;
 use crate::nav::picture::{Picture, Rgb};
+use crate::probe::meets::{self, Meets, Verdict, path};
 use crate::probe::water::print_route;
 use crate::probe::zones::write_tsv;
+use crate::world::Era;
 
 /// Parts under this, in m², are listed by count only.
 const SHOWN: f32 = 20.0;
@@ -79,6 +81,9 @@ pub(super) fn joined(
     if let Some(p) = part {
         let crosses = |l: &&ZoneLink| (parts.part[l.from] == p) != (parts.part[l.to] == p);
         show_moves(&parts, parts.links.iter().filter(crosses));
+        println!("\ninside:");
+        let inside = |l: &&ZoneLink| parts.part[l.from] == p && parts.part[l.to] == p;
+        show_moves(&parts, parts.links.iter().filter(inside));
         return Ok(());
     }
     if let (Some(to), Some(from)) = (near, from) {
@@ -403,26 +408,42 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
         };
         println!("{key}\t{}\t{}{moved}", part(*p), xyz(at));
     }
+    let era = if parts.floor.level.child {
+        Era::Child
+    } else {
+        Era::Adult
+    };
+    let meets = Meets::new(era)?;
+    let ways = meets.between(parts);
     let own_part = |hash: u64| {
         let at = placed.get(&hash)?;
         parts.zone(*at).map(|z| parts.part[z])
     };
     let (mut right, mut wrong) = (0, vec![]);
+    // A check in a part of its own counts when the way there from her
+    // part takes the items her need does (the Fire Keese chest past the
+    // room's holes: the Lens).
+    let mut reached = 0;
     for c in &drawn.checks {
         let got = check_part(c.hash);
         let want = ours.get(c.part.as_str()).copied().flatten();
-        match want.is_some_and(|w| got.contains(&w)) {
-            true => right += 1,
-            false => {
-                let cost = want
-                    .zip(own_part(c.hash))
-                    .and_then(|(w, own)| parts.path_need(w, own));
-                wrong.push((c, got, cost.unwrap_or_else(|| "none".to_owned())));
-            }
+        if want.is_some_and(|w| got.contains(&w)) {
+            right += 1;
+            continue;
         }
+        let way = (want.zip(own_part(c.hash))).map(|(w, own)| path(&ways, w, own));
+        if way
+            .as_ref()
+            .is_some_and(|w| Verdict::of(&minimal(meets.of(&c.needs)), w) == Verdict::Same)
+        {
+            reached += 1;
+            continue;
+        }
+        let cost = way.map_or("none".to_owned(), |w| meets::text(&w));
+        wrong.push((c, got, cost));
     }
     println!(
-        "\nchecks: {right} of {} in their drawn part",
+        "\nchecks: {right} of {} in their drawn part, {reached} more reached from it with her need",
         drawn.checks.len()
     );
     for (c, got, cost) in wrong {
@@ -440,43 +461,51 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
     // too: a direct link she drew may cost more than a way round.
     let keys: Vec<&str> = ours.keys().copied().collect();
     let node = |k: &str| keys.iter().position(|&x| x == k);
-    let mut hers: BTreeMap<(usize, usize), BTreeSet<Needs>> = BTreeMap::new();
+    let mut hers: BTreeMap<(usize, usize), Vec<Set>> = BTreeMap::new();
     for l in &drawn.links {
         if let (Some(a), Some(b)) = (node(&l.from), node(&l.to)) {
-            hers.entry((a, b)).or_default().extend(ways_of(&l.needs));
+            hers.entry((a, b)).or_default().extend(meets.of(&l.needs));
         }
     }
-    let (mut same, mut total) = (0, 0);
-    println!("\nlinks: drawn (as a path) | ours");
+    for sets in hers.values_mut() {
+        *sets = minimal(std::mem::take(sets));
+    }
+    // Her ways back out are guesses she hopes derive gives: kept apart.
+    let mut tally: BTreeMap<(bool, Verdict), usize> = BTreeMap::new();
+    println!("\nlinks: drawn (as a path) | ours, by the items each takes");
     for l in &drawn.links {
         let (a, b) = (ours.get(l.from.as_str()), ours.get(l.to.as_str()));
         let (Some(&Some(a)), Some(&Some(b))) = (a, b) else {
             println!("{} -> {}\t{} | (a part has no spot)", l.from, l.to, l.needs);
             continue;
         };
-        total += 1;
-        let want = (node(&l.from).zip(node(&l.to)))
-            .and_then(|(x, y)| reach_need(&hers, x, y))
-            .unwrap_or_else(|| "none".to_owned());
+        let want = (node(&l.from).zip(node(&l.to))).map_or(vec![], |(x, y)| path(&hers, x, y));
         let got = match a == b {
-            true => "one part".to_owned(),
-            false => parts.path_need(a, b).unwrap_or_else(|| "none".to_owned()),
+            true => vec![Set::default()],
+            false => path(&ways, a, b),
         };
-        // Two drawn parts joined both ways by moves that need nothing
-        // are one part here: the same as her `always`.
-        if got == want || (got == "one part" && want == "always") {
-            same += 1;
-        }
+        let verdict = Verdict::of(&want, &got);
+        *tally.entry((l.guess, verdict)).or_default() += 1;
         let guess = if l.guess { " (guess)" } else { "" };
-        let path = match want == l.needs {
-            true => String::new(),
-            false => format!(" ({want})"),
-        };
+        let one = if a == b { " (one part)" } else { "" };
         println!(
-            "{} -> {}\t{} {}{guess}{path} | {got}",
-            l.from, l.to, l.via, l.needs
+            "{} {} -> {}\t{} {}{guess}\n    hers {} | ours {}{one}",
+            verdict.word(),
+            l.from,
+            l.to,
+            l.via,
+            l.needs,
+            meets::text(&want),
+            meets::text(&got),
         );
     }
-    println!("{same} of {total} links the same");
+    for guess in [false, true] {
+        let counts: Vec<String> = (tally.iter())
+            .filter(|((g, _), _)| *g == guess)
+            .map(|((_, v), n)| format!("{n} {}", v.word()))
+            .collect();
+        let kind = if guess { "guessed" } else { "drawn" };
+        println!("{kind} links: {}", counts.join(", "));
+    }
     Ok(())
 }

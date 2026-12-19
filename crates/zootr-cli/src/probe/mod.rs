@@ -33,6 +33,7 @@ mod landmarks;
 mod logic;
 mod looks;
 mod map;
+mod meets;
 mod names;
 mod navmesh;
 mod needs;

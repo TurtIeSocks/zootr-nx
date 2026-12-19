@@ -180,7 +180,7 @@ impl Set {
     }
 
     /// Both at once: each actor's larger count, every flag.
-    pub(crate) fn and(mut self, other: Set) -> Set {
+    pub fn and(mut self, other: Set) -> Set {
         for (a, n) in other.items {
             let have = self.items.entry(a).or_default();
             *have = (*have).max(n);

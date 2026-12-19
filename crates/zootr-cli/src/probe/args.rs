@@ -659,7 +659,8 @@ pub enum Probe {
         /// does, then its part, whether it's bare, and its doorway's gate.
         #[arg(long)]
         tsv: Option<std::path::PathBuf>,
-        /// Every move into or out of this part instead.
+        /// Every move into or out of this part instead, then every move
+        /// inside it.
         #[arg(long)]
         part: Option<usize>,
         /// With `--near`, the route the parts' graph takes from this spot

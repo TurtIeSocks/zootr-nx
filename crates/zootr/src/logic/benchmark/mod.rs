@@ -355,7 +355,7 @@ fn implies(a: &Need, b: &Need, era: Era) -> Result<bool> {
 }
 
 /// The smallest sets that meet `need` at `era`, none holding another.
-fn ways(need: &Need, era: Era) -> Result<Vec<Set>> {
+pub fn ways(need: &Need, era: Era) -> Result<Vec<Set>> {
     let out = match need {
         Need::Always => vec![Set::default()],
         Need::Never | Need::Setting(_) => vec![],
@@ -487,7 +487,7 @@ fn with(held: &BTreeMap<String, u32>, actor: &str, n: u32) -> BTreeMap<String, u
 }
 
 /// `sets` without repeats or any set that holds another.
-fn minimal(mut sets: Vec<Set>) -> Vec<Set> {
+pub fn minimal(mut sets: Vec<Set>) -> Vec<Set> {
     sets.sort_by_key(|s| s.items.values().sum::<u32>() + s.flags.len() as u32);
     let mut out: Vec<Set> = vec![];
     for s in sets {
