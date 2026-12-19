@@ -9,7 +9,9 @@
 //! the root over the whole terrain, `0N` a tile of level N, its square
 //! `size / 2^N` wide and placed by its Morton index `I`. A finer tile
 //! replaces the coarser ones under it (`docs/research/room-science.md`,
-//! "Terrain height format").
+//! "Terrain height format"). Each tile's `.mate` beside it marks its
+//! holes: a placed terrain over the scene's is mostly hole, at a height
+//! that would read as a floor.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -43,7 +45,7 @@ const CHUNK: usize = 16;
 pub const SUFFIX: &str = "__Terrain";
 
 /// One tile's heights, row by row along +z, each along +x, as fractions of
-/// the terrain's top. 0.0 is a hole.
+/// the terrain's top. 0.0 is a hole, and so is a sample its `.mate` marks.
 #[derive(Clone, Debug)]
 struct Tile {
     level: u32,
@@ -64,7 +66,15 @@ impl Tile {
 /// Kokiri Forest, `2` the valley and its neighbours, `3` Hyrule Field,
 /// measured against their navmeshes) and the second the level.
 fn tile_key(file: &str) -> Option<(u32, u32, u32)> {
-    let stem = file.strip_suffix(".hght")?;
+    key_of(file.strip_suffix(".hght")?)
+}
+
+/// [`tile_key`] for the tile's `.mate`, its holes.
+fn mate_key(file: &str) -> Option<(u32, u32, u32)> {
+    key_of(file.strip_suffix(".mate")?)
+}
+
+fn key_of(stem: &str) -> Option<(u32, u32, u32)> {
     let (head, index) = (
         stem.get(..2)?,
         u32::from_str_radix(stem.get(2..)?, 16).ok()?,
@@ -102,23 +112,39 @@ fn swizzled(x_bytes: usize, row: usize, gobs_x: usize) -> usize {
 /// two blobs, each named by a self-relative offset and a size. The second
 /// is the heights, block-linear.
 fn heights(file: &[u8]) -> Result<Vec<f32>> {
+    samples(file, |b| Ok(f32::from_le_bytes(b.try_into()?)))
+}
+
+/// A `.mate` file's holes, laid out as [`heights`] reads its heights:
+/// its second blob opens with 4 bytes a sample, the first one's top bit
+/// set over a hole. Checked against the navmesh, not decoded further: on
+/// the trail's placed terrain, 475 of the 500 corners it alone carries
+/// lie where the bit is clear, and Link falls through where it's set.
+fn holes(file: &[u8]) -> Result<Vec<bool>> {
+    samples(file, |b| Ok(b[0] & 0x80 != 0))
+}
+
+/// Each sample of a `TARB` file's second blob, 4 bytes block-linear, read
+/// by `read`, row by row.
+fn samples<T>(file: &[u8], read: impl Fn(&[u8]) -> Result<T>) -> Result<Vec<T>> {
     ensure!(file.starts_with(b"TARB"), "not a TARB file");
     let data = zstd::decode_all(file.get(20..).context("a short TARB file")?)?;
     let word = |at: usize| -> Result<usize> {
-        let b = data.get(at..at + 4).context("a short height file")?;
+        let b = data.get(at..at + 4).context("a short terrain file")?;
         Ok(u32::from_le_bytes(b.try_into()?) as usize)
     };
     let (start, len) = (0x2c + word(0x2c)?, word(0x30)?);
     let blob = data
         .get(start..start + len)
-        .context("heights past the file")?;
+        .context("samples past the file")?;
     let gobs_x = (SAMPLES * 4).div_ceil(64);
     let mut out = Vec::with_capacity(SAMPLES * SAMPLES);
     for row in 0..SAMPLES {
         for col in 0..SAMPLES {
             let at = swizzled(col * 4, row, gobs_x);
-            let b = blob.get(at..at + 4).context("a sample past the heights")?;
-            out.push(f32::from_le_bytes(b.try_into()?));
+            out.push(read(
+                blob.get(at..at + 4).context("a sample past the blob")?,
+            )?);
         }
     }
     Ok(out)
@@ -233,11 +259,13 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
     names.extend(scene.as_deref());
     fn owner<'a>(names: &HashSet<&str>, path: &'a str) -> Option<(&'a str, &'a str)> {
         let (name, file) = path.strip_prefix(DIR)?.split_once('/')?;
-        (names.contains(name) && tile_key(file).is_some()).then_some((name, file))
+        let tile = tile_key(file).or(mate_key(file));
+        (names.contains(name) && tile.is_some()).then_some((name, file))
     }
     let bare_tscb = scene.as_ref().map(|s| format!("{DIR}{s}.tscb"));
     let mut scene_tscb = None;
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
+    let mut masks: HashMap<(String, u32, u32, u32), Vec<bool>> = HashMap::new();
     let mut scales: HashMap<String, u32> = HashMap::new();
     crate::game::each_where(
         game,
@@ -248,6 +276,12 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
                 return Ok(());
             }
             let (name, file) = owner(&names, &path).context("a kept path has an owner")?;
+            if let Some((_, level, index)) = mate_key(file) {
+                let (x, z) = morton(index);
+                let holes = holes(&data).with_context(|| path.clone())?;
+                masks.insert((name.to_owned(), level, x, z), holes);
+                return Ok(());
+            }
             let (scale, level, index) = tile_key(file).context("a kept path is a tile")?;
             let wide = scales.entry(name.to_owned()).or_insert(scale);
             *wide = (*wide).max(scale);
@@ -263,6 +297,18 @@ pub fn walls(romfs: &Romfs, game: &Path, map: &str, placed: &[Placement]) -> Res
         },
     )?;
     let mut shapes: HashMap<&str, Vec<Vec<[[f32; 3]; 3]>>> = HashMap::new();
+    for (name, tiles) in &mut tiles {
+        for t in tiles.iter_mut() {
+            let Some(mask) = masks.get(&(name.clone(), t.level, t.x, t.z)) else {
+                continue;
+            };
+            for (h, hole) in t.heights.iter_mut().zip(mask) {
+                if *hole {
+                    *h = 0.0;
+                }
+            }
+        }
+    }
     for (name, tiles) in &tiles {
         let (size, top) = if scene.as_deref() == Some(name.as_str()) {
             let tscb = scene_tscb.as_deref();
@@ -356,6 +402,47 @@ mod tests {
             }
         }
         Some((over, on, names))
+    }
+
+    /// A `.mate`'s hole bit is read from the sample's first byte, at the
+    /// sample's place in the block-linear blob the heights use.
+    #[test]
+    fn a_mate_marks_a_hole_by_its_top_bit() {
+        let gobs_x = (SAMPLES * 4).div_ceil(64);
+        let mut blob = vec![0x23u8; 0x66000];
+        blob[swizzled(3 * 4, 5, gobs_x)] = 0xa3;
+        // The header's two blobs: none, then this one, 0x34 on.
+        let mut data = vec![0u8; 0x34];
+        data[0x2c..0x30].copy_from_slice(&8u32.to_le_bytes());
+        data[0x30..0x34].copy_from_slice(&(blob.len() as u32).to_le_bytes());
+        data.extend(blob);
+        let mut file = b"TARB".to_vec();
+        file.resize(20, 0);
+        file.extend(zstd::encode_all(&data[..], 1).unwrap());
+        let holes = holes(&file).unwrap();
+        assert_eq!(holes.len(), SAMPLES * SAMPLES);
+        assert!(holes[5 * SAMPLES + 3]);
+        assert_eq!(holes.iter().filter(|h| **h).count(), 1);
+    }
+
+    /// The trail's placed terrain lies at y 120 over the ground before
+    /// Dodongo's Cavern, 10 m lower, and is a hole there: Link stepping
+    /// off the trail at that spot fell to y 111 (playtest 2026-12-18).
+    #[test]
+    fn a_placed_terrain_is_a_hole_where_link_falls_through() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::DEATH_MOUNTAIN_TRAIL_ADULT.get();
+        let placed = crate::warp::placements_in(&romfs, map).unwrap();
+        let walls = walls(&romfs, game, map, &placed).unwrap();
+        let floors: Vec<f32> = walls
+            .iter()
+            .flat_map(|w| w.floors_at(-40.5, -2.1))
+            .collect();
+        assert!(floors.iter().any(|h| (h - 111.0).abs() < 0.5), "{floors:?}");
+        assert!(floors.iter().all(|h| (h - 120.1).abs() > 1.0), "{floors:?}");
     }
 
     /// The Deku Tree's terrain lies under its navmesh: most of the mesh's
