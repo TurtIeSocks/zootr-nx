@@ -441,6 +441,7 @@ pub const IS_HIT: &Name = &n!(0xb554ae620094b25a);
 pub const IS_HIT_BLUE_FIRE: &Name = &n!(0x92fbc7242f07553e);
 pub const IS_HIT_HOOK_SHOT: &Name = &n!(0xc4abbc5c6a45f125);
 pub const IS_IGNORE_CHALLENGE_PROGRESS_UI: &Name = &n!(0x8cc00bb808260d9d);
+pub const IS_ITEM_STOCK_MAX_IF_GET: &Name = &n!(0xaf20a32f0dc46bcb);
 pub const IS_ITEM_WARP: &Name = &n!(0xea0d91333f0be234);
 pub const IS_LIGHT_MAX: &Name = &n!(0xcf4ad40cd05d3a57);
 pub const IS_MINI_GAME: &Name = &n!(0x12d2b1fb4b2c20c8);
