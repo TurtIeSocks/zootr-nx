@@ -371,6 +371,7 @@ mod tests {
             small: false,
             bare: false,
             doorway: None,
+            pit: false,
         }
     }
 

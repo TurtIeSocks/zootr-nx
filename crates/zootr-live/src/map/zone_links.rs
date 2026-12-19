@@ -21,6 +21,7 @@ use crate::derive::rooms::beans::ride_offs;
 use crate::derive::rooms::grotto;
 use crate::known::actor;
 use crate::nav::climb::Climb;
+use crate::nav::lens;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
@@ -62,6 +63,10 @@ struct Gate {
 /// grotto's cover over its mouth.
 const GATE_REACH: f32 = 2.0;
 const GATE_RISE: f32 = 1.5;
+
+/// The word a Link who doesn't know the Well's fake walls and holes takes
+/// past each (the maintainer, 2026-12-19).
+const LENS: &str = "lens";
 
 /// The ability word going `via` takes in the clean slate: a jump's is
 /// `hover-jump`, as the maintainer's drawn needs write every gap he
@@ -248,7 +253,22 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     let mut floor = Floor::as_age(romfs, game, map, child, opens)?;
     let placed = placements_in(romfs, map)?;
     let foes = gates(&book, &placed, Sets::Defeat);
-    let gates = gates(&book, &placed, Sets::Opens);
+    // A lens object that disappears takes the Lens by where it lies, not
+    // by its anchor: a fake wall Link walks through, a hole he drops down
+    // or walks beside.
+    let (walls, holes) = (&floor.level.fake_walls, &floor.level.holes);
+    let fakes: BTreeSet<u64> = walls.iter().chain(holes).filter_map(|w| w.hash).collect();
+    let gates: Vec<Gate> = (gates(&book, &placed, Sets::Opens).into_iter())
+        .filter(|g| !g.hash.is_some_and(|h| fakes.contains(&h)))
+        .collect();
+    let walled: BTreeSet<u64> = walls.iter().filter_map(|w| w.hash).collect();
+    // Through a fake wall, its footprint included. Down a hole is no such
+    // way: without the Lens he falls in all the same (Dead Hand's room).
+    let hidden = |from: usize, to: usize, leave: [f32; 3], land: [f32; 3]| {
+        let door = |z: usize| floor.zones[z].doorway;
+        let wall = |z: usize| door(z).is_some_and(|h| walled.contains(&h));
+        lens::across(walls, leave, land) || (door(from) != door(to) && (wall(from) || wall(to)))
+    };
     // A crawl's `child` is no need in a child's map, nor `adult` in his.
     let age = if floor.level.child { "child" } else { "adult" };
     // The map paints it water: a water box also spans dry floor (the
@@ -302,7 +322,16 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .flatten()
                 .map(|climb| up_past(climb, &foes, &book))
                 .unwrap_or_default();
-            let needs: Needs = tool.into_iter().chain(past).chain(on).collect();
+            // Onto floor beside a hole, unless walked along it.
+            let pit = |z: usize| floor.zones[z].pit;
+            let along = pit(from) && matches!(c.via, Via::Walk | Via::Step);
+            let lens = (hidden(from, to, c.leave, c.land) || (pit(to) && !along))
+                .then(|| LENS.to_owned());
+            let needs: Needs = (tool.into_iter())
+                .chain(past)
+                .chain(on)
+                .chain(lens)
+                .collect();
             if from != to && seen.insert((from, to, c.via, needs.clone())) {
                 links.push(ZoneLink {
                     from,
@@ -364,6 +393,42 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         }
         links
     };
+    // Without the Lens he steps onto a hole's rim and falls in: the way
+    // onto it leads down the hole with no Lens (Dead Hand's room).
+    let links = {
+        let pit = |z: usize| floor.zones[z].pit;
+        let rim = |l: &ZoneLink| {
+            pit(l.to)
+                && !pit(l.from)
+                && matches!(l.via, Via::Walk | Via::Step)
+                && !hidden(l.from, l.to, l.leave, l.land)
+        };
+        let falls: Vec<&ZoneLink> = (links.iter())
+            .filter(|l| l.via == Via::Drop && pit(l.from) && lens::down(holes, l.leave, l.land))
+            .collect();
+        let mut seen = BTreeSet::new();
+        let fell: Vec<ZoneLink> = (links.iter().filter(|l| rim(l)))
+            .flat_map(|on| falls.iter().filter(move |f| f.from == on.to).map(move |f| (on, f)))
+            .filter_map(|(on, f)| {
+                let needs: Needs = (on.needs.iter())
+                    .filter(|w| *w != LENS)
+                    .chain(&f.needs)
+                    .cloned()
+                    .collect();
+                let new = on.from != f.to && seen.insert((on.from, f.to, needs.clone()));
+                new.then(|| ZoneLink {
+                    from: on.from,
+                    to: f.to,
+                    via: Via::Drop,
+                    leave: on.leave,
+                    land: f.land,
+                    by: f.by,
+                    needs,
+                })
+            })
+            .collect();
+        links.into_iter().chain(fell).collect::<Vec<_>>()
+    };
     let starts: Vec<usize> = {
         let graph = floor.level.graph();
         (placed.iter())
@@ -373,6 +438,37 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 face.or_else(|| level_zone(&graph, &floor.zone, p.pose.at))
             })
             .collect()
+    };
+    // The only way on from where Link stands takes no Lens: back out of a
+    // nook behind a fake wall is the way he came in. Nor does the way back
+    // through one on the only way on from where he starts: the Well's
+    // entrance runs into its fake wall.
+    let links = {
+        let free: Vec<_> = (links.iter())
+            .filter(|l| l.needs.is_empty())
+            .map(|l| (l.from, l.to))
+            .collect();
+        let part = strong(floor.zones.len(), &free);
+        let out = |l: &ZoneLink| part[l.from] != part[l.to];
+        let seen = |l: &ZoneLink| !hidden(l.from, l.to, l.leave, l.land);
+        let open: BTreeSet<usize> = (links.iter())
+            .filter(|l| out(l) && seen(l))
+            .map(|l| part[l.from])
+            .collect();
+        let only = |l: &ZoneLink| out(l) && !open.contains(&part[l.from]);
+        let front: BTreeSet<(usize, usize)> = (links.iter())
+            .filter(|l| only(l) && starts.iter().any(|&s| part[s] == part[l.from]))
+            .map(|l| (part[l.to], part[l.from]))
+            .collect();
+        (links.iter())
+            .map(|l| {
+                let mut l = l.clone();
+                if only(&l) || (!seen(&l) && front.contains(&(part[l.from], part[l.to]))) {
+                    l.needs.remove(LENS);
+                }
+                l
+            })
+            .collect::<Vec<_>>()
     };
     // Floor the art leaves bare is kept where Link walks into it through
     // the doorway of a gate he gets to: the room behind a cracked wall, not

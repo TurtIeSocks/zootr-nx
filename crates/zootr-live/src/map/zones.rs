@@ -103,6 +103,9 @@ pub struct Zone {
     /// The gate whose footprint it is, by placement hash: only in the
     /// clean slate's floor.
     pub doorway: Option<u64>,
+    /// Floor beside a lens hole ([`lens::beside_hole`]): only in the
+    /// clean slate's floor.
+    pub pit: bool,
 }
 
 /// What a face's zone is joined by: faces of one kind walked between
@@ -114,6 +117,7 @@ struct Group {
     bare: bool,
     /// The gate whose footprint it lies in, by placement hash.
     doorway: Option<u64>,
+    pit: bool,
 }
 
 /// How far under a gate's footprint floor still lies in it, in m.
@@ -202,9 +206,11 @@ impl Floor {
                 .find(|s| (s.low - UNDER_GATE..=s.high).contains(&p[1]) && s.holds([p[0], p[2]]))
                 .map(|s| s.hash.unwrap_or_default())
         };
+        let holes = level.holes.clone();
+        let pit = |p: [f32; 3]| clean && lens::beside_hole(&holes, p);
         let kind = |p: [f32; 3]| {
             let (surface, shown) = surfaces.read(p)?;
-            (shown || clean).then_some((surface, shown, doorway(p)))
+            (shown || clean).then_some((surface, shown, doorway(p), pit(p)))
         };
         // A face across a surface's edge is cut, as a lens hole's is, so
         // the zones end where the surface does rather than a whole face on,
@@ -218,7 +224,7 @@ impl Floor {
         };
         let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room).enumerate())
             .map(|(f, (&c, &room))| {
-                let (surface, shown, doorway) = kind(c)?;
+                let (surface, shown, doorway, pit) = kind(c)?;
                 // Water he floats on, though the art's edge paints the
                 // wall's foot it runs to (the Well's moat).
                 let surface = match surface {
@@ -231,6 +237,7 @@ impl Floor {
                     surface,
                     bare: !shown,
                     doorway,
+                    pit,
                 })
             })
             .collect();
@@ -280,6 +287,7 @@ impl Floor {
                     surface,
                     bare,
                     doorway,
+                    pit,
                 } = groups[faces[0]].expect("a zone's faces are floor");
                 let label = central(&graph.centers, &faces);
                 let zone = Zone {
@@ -294,6 +302,7 @@ impl Floor {
                     small: area < SMALL,
                     bare,
                     doorway,
+                    pit,
                 };
                 (zone, faces)
             })
@@ -854,6 +863,7 @@ mod tests {
             surface: Surface::Ground,
             bare: false,
             doorway,
+            pit: false,
         };
         // A cracked wall (7) between the trail (0) and a bare room (2),
         // and a rock (9) the trail runs round.
