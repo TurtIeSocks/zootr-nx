@@ -272,13 +272,14 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 _ => c.via.tool(),
             };
             let tool = tool.filter(|&t| t != age).map(str::to_owned);
-            // Into a gate's doorway takes the gate; a gate with none, one
-            // its way passes.
+            // Into or out of a gate's doorway takes the gate (a room
+            // only the gate opens drops it on the way out, `drop_held`);
+            // a gate with none, one its way passes.
             let door = |z: usize| floor.zones[z].doorway;
-            let into = door(to).filter(|&d| door(from) != Some(d));
+            let crossed = |h: u64| (door(from) == Some(h)) != (door(to) == Some(h));
             let past = (gates.iter())
                 .filter(|g| match g.hash.filter(|h| doorways.contains(h)) {
-                    Some(h) => into == Some(h),
+                    Some(h) => crossed(h),
                     None => past(g, c.leave, c.land),
                 })
                 .map(|g| g.needs.clone());
@@ -844,6 +845,24 @@ mod tests {
             needs,
             vec![vec!["smash"], vec![], vec!["swim"], vec![], vec!["jump"]]
         );
+    }
+
+    #[test]
+    fn a_gate_with_ground_open_both_sides_takes_its_word_both_ways() {
+        // The trail (0) and the cavern's mouth (2), both arrived at, either
+        // side of a boulder's doorway (1), each crossing of its edge
+        // taking the boulder's word.
+        let mut links = vec![
+            way(0, 1, &["goron-bracelet"]),
+            way(1, 0, &["goron-bracelet"]),
+            way(1, 2, &["goron-bracelet"]),
+            way(2, 1, &["goron-bracelet"]),
+        ];
+        assert!(drop_held(&mut links, &[0, 1, 2], &[0, 2]));
+        let needs: Vec<usize> = links.iter().map(|l| l.needs.len()).collect();
+        // Out of the doorway is free once in it, but in from either side
+        // takes the bracelet.
+        assert_eq!(needs, vec![1, 0, 0, 1]);
     }
 
     #[test]
