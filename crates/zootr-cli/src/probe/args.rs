@@ -808,6 +808,10 @@ pub enum Probe {
         /// instead, walls included, each with its distance.
         #[arg(long, requires = "at")]
         near: Option<f32>,
+        /// With `--at`, every triangle the line from the point to this
+        /// one passes through instead, seen or not, first met first.
+        #[arg(long, requires = "at", value_parser = point, allow_hyphen_values = true)]
+        to: Option<[f32; 3]>,
         /// Every type one mesh's tagfile declares, by its name like
         /// `<piece>__Physical`, instead.
         #[arg(long)]
