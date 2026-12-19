@@ -664,8 +664,9 @@ pub enum Probe {
         /// inside it.
         #[arg(long)]
         part: Option<usize>,
-        /// With `--near`, the route the parts' graph takes from this spot
-        /// (`X,Y,Z`) to it instead.
+        /// With `--near`, the moves from this spot's zone (`X,Y,Z`) to its
+        /// zone instead, the fewest that need anything, then the walk the
+        /// nav graph plans between the two.
         #[arg(long, value_parser = point, allow_hyphen_values = true, requires = "near")]
         from: Option<[f32; 3]>,
     },

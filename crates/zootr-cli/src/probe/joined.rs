@@ -92,6 +92,16 @@ pub(super) fn joined(
         return Ok(());
     }
     if let (Some(to), Some(from)) = (near, from) {
+        // The moves between the two spots' zones, then the walk the nav
+        // graph plans, which fails where only the moves get there.
+        match parts.zone(from).zip(parts.zone(to)) {
+            Some((a, b)) => match parts.route(a, b) {
+                Some(moves) => show_moves(&parts, moves.into_iter()),
+                None => println!("no moves from z{a} to z{b}"),
+            },
+            None => println!("an end stands on no zone"),
+        }
+        println!();
         return print_route(&parts.floor.level.graph(), from, to);
     }
     if let Some(at) = near {

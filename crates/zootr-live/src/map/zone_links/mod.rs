@@ -579,6 +579,31 @@ impl Parts {
         reach_need(&self.between(), a, b)
     }
 
+    /// One way from zone `a` to zone `b`, move by move: the one taking the
+    /// fewest moves that need anything, then the fewest moves.
+    pub fn route(&self, a: usize, b: usize) -> Option<Vec<&ZoneLink>> {
+        let mut best: BTreeMap<usize, ((usize, usize), Option<&ZoneLink>)> = BTreeMap::new();
+        best.insert(a, ((0, 0), None));
+        let mut todo = BTreeSet::from([((0, 0), a)]);
+        while let Some((cost, z)) = todo.pop_first() {
+            for l in self.links.iter().filter(|l| l.from == z) {
+                let next = (cost.0 + usize::from(!l.needs.is_empty()), cost.1 + 1);
+                if best.get(&l.to).is_none_or(|(c, _)| next < *c) {
+                    best.insert(l.to, (next, Some(l)));
+                    todo.insert((next, l.to));
+                }
+            }
+        }
+        let mut out = vec![];
+        let mut z = b;
+        while let Some(l) = best.get(&z)?.1 {
+            out.push(l);
+            z = l.from;
+        }
+        out.reverse();
+        Some(out)
+    }
+
     /// The ways from one part to another, by what each needs.
     pub fn between(&self) -> BTreeMap<(usize, usize), BTreeSet<Needs>> {
         let mut out: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
