@@ -247,6 +247,77 @@ pub fn placements_in(romfs: &Romfs, map: &str) -> Result<Vec<Placement>> {
     Ok(found.remove(map).unwrap_or_default())
 }
 
+/// Where a flag moves a placement: the game moves its group as one, a
+/// water's planes among them, once `flag` is set.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Moved {
+    pub flag: String,
+    /// How far its group goes.
+    pub by: [f32; 3],
+}
+
+/// Each placement of `map` a flag moves, by hash: one in a group its
+/// file ties to a Bool flag. The Bottom of the Well's four waters sink
+/// on the flag Zelda's Lullaby sets.
+pub fn moved_in(romfs: &Romfs, map: &str) -> Result<BTreeMap<u64, Moved>> {
+    let mut found = BTreeMap::new();
+    for rel in banc_files(romfs)?.iter().filter(|rel| map_of(rel) == map) {
+        let doc = load_banc(romfs, rel)?;
+        let groups = moves(&doc.root);
+        for a in actors(&doc.root)? {
+            let group = ["Phive", "Placement"]
+                .iter()
+                .try_fold(a, |at, key| at.as_map().ok()?.get(*key))
+                .and_then(|p| id(p, "GroupGUID"));
+            let moved = group.and_then(|g| groups.get(&g));
+            if let Some((hash, moved)) = hash_of(a).zip(moved) {
+                found.insert(hash, moved.clone());
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// A whole number field of `map`, like a group's id.
+fn id(map: &Byml, key: &str) -> Option<u64> {
+    map.as_map().ok()?.get(key)?.as_int::<u64>().ok()
+}
+
+/// The entries of `map`'s list `key`: none when it has no such list.
+fn list<'a>(map: &'a Byml, key: &str) -> &'a [Byml] {
+    let found = map.as_map().ok().and_then(|m| m.get(key));
+    found.and_then(|l| l.as_array().ok()).unwrap_or_default()
+}
+
+/// Each group a banc file moves on a Bool flag, by its id: from its
+/// first stop to its second.
+fn moves(root: &Byml) -> BTreeMap<u64, Moved> {
+    let flags: BTreeMap<u64, &str> = (list(root, "PlgGdTable").iter())
+        .filter(|row| str_field(row, "GameDataType") == Some("Bool"))
+        .filter_map(|row| {
+            let flag = str_field(row, "GameDataPath")?.rsplit('?').next()?;
+            Some((id(row, "PlgGuid")?, flag))
+        })
+        .collect();
+    let header = root.as_map().ok().and_then(|m| m.get("PhiveHeader"));
+    let groups = header.map_or(&[][..], |h| list(h, "PlacementGroups"));
+    (groups.iter())
+        .filter_map(|g| {
+            let guid = id(g, "GroupGUID")?;
+            let stops = list(g.as_map().ok()?.get("TypeData")?, "Transforms");
+            let stop = |i: usize| stops.get(i).and_then(|s| vec3(s, "Trans"));
+            let (from, to) = (stop(0)?, stop(1)?);
+            Some((
+                guid,
+                Moved {
+                    flag: (*flags.get(&guid)?).to_owned(),
+                    by: std::array::from_fn(|k| to[k] - from[k]),
+                },
+            ))
+        })
+        .collect()
+}
+
 /// Each map of the Banc folder `area` with the pose of every actor it
 /// places, by instance hash.
 pub fn poses_in(romfs: &Romfs, area: &str) -> Result<BTreeMap<String, HashMap<u64, Pose>>> {
@@ -449,6 +520,19 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+
+    /// The Bottom of the Well's waters lie in groups its Lullaby flag
+    /// moves: the moat's sinks 2.5 m.
+    #[test]
+    fn the_wells_waters_sink_on_its_lullaby_flag() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let moved = moved_in(&romfs, map::BOTTOM_OF_THE_WELL).unwrap();
+        let moat = &moved[&4655344047118288161];
+        assert_eq!(moat.flag, **flag::BOTTOM_OF_THE_WELL_ROOM_01_BLOW_OCARINA);
+        assert!((moat.by[1] + 2.46).abs() < 0.01, "{:?}", moat.by);
+    }
 
     #[test]
     fn a_point_is_three_finite_numbers() {
