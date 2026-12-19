@@ -590,6 +590,10 @@ pub enum Probe {
         /// between points, `|` between rings).
         #[arg(long)]
         tsv: Option<std::path::PathBuf>,
+        /// Instead, what the builder reads at this point X,Y,Z: the art's
+        /// paint, a room plan, a lens hole and the surface it gives.
+        #[arg(long, allow_hyphen_values = true)]
+        at: Option<String>,
     },
     /// A map's objects (derive from rooms, step 4): what Link interacts
     /// with and every enemy spawn, counted by kind and room, then each
