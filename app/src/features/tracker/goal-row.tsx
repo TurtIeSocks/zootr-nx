@@ -8,6 +8,7 @@ import { AWAITS, useItems } from "@/stores/items";
 const NAMES: Record<Gate, string> = {
   Bridge: "Rainbow Bridge",
   GanonsBossKey: "Ganon's Boss Key",
+  Win: "Triforce Hunt",
 };
 
 /** Props for {@link GoalRow}. */

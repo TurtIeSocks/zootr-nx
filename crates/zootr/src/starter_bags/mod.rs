@@ -402,8 +402,8 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
 }
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags, wallet, bracelet, scale and feather it shuffles, and the Magic Meter when magic doesn't come with
-/// the first magic item or progressive items climb the magic line.
+/// the bags, wallet, bracelet, scale and feather it shuffles, the Magic Meter when magic doesn't come with
+/// the first magic item or progressive items climb the magic line, and Triforce Hunt's pieces.
 pub fn added(new_game: &NewGame) -> Vec<&'static str> {
     let nut = new_game.shuffle_nut_bag.then(|| item::NUT_BAG_SMALL.get());
     let stick = new_game
@@ -432,6 +432,7 @@ pub fn added(new_game: &NewGame) -> Vec<&'static str> {
         .chain(crate::souls::pooled(new_game))
         .chain(crate::door_keys::pooled(new_game))
         .chain(crate::carpenters::pooled(&new_game.on))
+        .chain(crate::hunt::piece::pooled(new_game))
         .collect()
 }
 
@@ -460,9 +461,19 @@ pub fn swap_in<'a>(pool: &mut [&'a str], added: &[&'a str]) -> Result<Vec<(&'a s
                 traded.push((item, pool[at]));
                 pool[at] = item;
             }
-            None => left.push(crate::names::pretty(item)),
+            None => match left.last_mut() {
+                // Many copies of one item, as Triforce pieces, name it once.
+                Some((last, n)) if *last == item => *n += 1,
+                _ => left.push((item, 1)),
+            },
         }
     }
+    let left: Vec<String> = (left.into_iter())
+        .map(|(item, n)| match n {
+            1 => crate::names::pretty(item),
+            n => format!("{n} × {}", crate::names::pretty(item)),
+        })
+        .collect();
     ensure!(
         left.is_empty() || pool.is_empty(),
         "no junk rupee left in the pool for {}: turn on Chests, whose rupees make room for what settings add",
@@ -682,5 +693,9 @@ mod tests {
         .to_string();
         assert!(err.contains("for Fake Bag2, Fake Bag3:"), "{err}");
         assert_eq!(swap_in(&mut [], &["Item_FakeBag"]).unwrap(), []);
+        // Many of one item name it once, with how many found no rupee.
+        let mut pool = [green];
+        let err = swap_in(&mut pool, &["Item_FakePiece"; 4]).unwrap_err();
+        assert!(err.to_string().contains("for 3 × Fake Piece:"), "{err}");
     }
 }

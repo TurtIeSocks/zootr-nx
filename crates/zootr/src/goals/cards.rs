@@ -262,6 +262,7 @@ fn word_card(word: &str) -> Result<GoalCard> {
             // Slot k filled is k bottles.
             Counted::Slot(i) => _ = card.groups.insert("bottles".into(), i as u32 + 1),
             Counted::Hearts(n) => card.hearts = n.max(0) as u32,
+            Counted::Pieces(_) => bail!("the grid has no cell for `{word}`"),
         }
         return Ok(card);
     }

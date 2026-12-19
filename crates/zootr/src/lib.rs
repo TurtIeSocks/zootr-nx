@@ -84,6 +84,7 @@ pub mod heights;
 mod held;
 pub mod hints;
 pub mod history;
+mod hunt;
 pub mod ice_traps;
 mod icons;
 pub mod impossible;

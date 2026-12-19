@@ -7,6 +7,7 @@ use crate::world::Era;
 use edits::choice_edits;
 
 mod edits;
+mod goals;
 
 /// How a new save starts: GameData default edits, the cutscenes skipped,
 /// the chests and the starting items.
@@ -165,6 +166,8 @@ pub struct NewGame {
     pub day_skulltulas: bool,
     /// Breakables come back on every map load.
     pub breakables_respawn: bool,
+    /// Triforce Hunt's pieces, when it's the win condition.
+    pub hunt: Option<crate::hunt::Hunt>,
     /// What raises the rainbow bridge.
     pub bridge: Bridge,
     /// The bridge's goal with Custom (`bridge-goal`).
@@ -226,11 +229,6 @@ pub struct NewGame {
     pub no_randomizer_tab: bool,
 }
 
-/// `text`, a goal `from_settings` already parsed or a preset's.
-fn goal(text: &str) -> crate::goals::Goal {
-    crate::goals::Goal::parse(text).expect("checked by from_settings, or a preset's own")
-}
-
 impl NewGame {
     /// What `prices`' checks ask on this seed.
     pub fn asking(&self, prices: crate::prices::Prices) -> crate::prices::Asking {
@@ -257,16 +255,6 @@ impl NewGame {
             boss_keys: BossKeys::Shuffled,
             ..Self::default()
         }
-    }
-
-    /// The goal that raises the bridge, Random rolled off the seed.
-    pub fn bridge_goal(&self) -> Option<crate::goals::Goal> {
-        (self.bridge.goal_text(&self.bridge_custom, self.seed)).map(|t| goal(&t))
-    }
-
-    /// The goal that gives Ganon's Boss Key, Random rolled off the seed.
-    pub fn key_goal(&self) -> Option<crate::goals::Goal> {
-        (self.ganons_boss_key.goal_text(&self.key_custom, self.seed)).map(|t| goal(&t))
     }
 
     /// How each dungeon's small keys come, `keys` read with the mixed roll
@@ -320,6 +308,13 @@ impl NewGame {
         let fortress_keys = match gerudo_fortress {
             GerudoFortress::Freed => FortressKeys::Vanilla,
             _ => chosen::<FortressKeys>(settings, FORTRESS_KEYS),
+        };
+        let hunt = match chosen::<WinCondition>(settings, WIN_CONDITION) {
+            WinCondition::DefeatGanon => None,
+            WinCondition::TriforceHunt => Some(crate::hunt::Hunt::new(
+                number_of(&schema, settings, TRIFORCE_PIECES),
+                number_of(&schema, settings, TRIFORCE_PIECES_NEEDED),
+            )?),
         };
         let bridge = chosen::<Bridge>(settings, BRIDGE);
         let ganons_boss_key = chosen::<GanonsBossKey>(settings, GANONS_BOSS_KEY);
@@ -482,6 +477,7 @@ impl NewGame {
             bunny_hood: Percent(number_of(&schema, settings, BUNNY_HOOD_SPEED)),
             day_skulltulas: on(DAY_SKULLTULAS),
             breakables_respawn: on(BREAKABLES_RESPAWN),
+            hunt,
             bridge,
             bridge_custom,
             ganons_boss_key,
@@ -704,6 +700,7 @@ mod tests {
                 bunny_hood: Percent::VANILLA,
                 day_skulltulas: false,
                 breakables_respawn: false,
+                hunt: None,
                 bridge: Bridge::Vanilla,
                 bridge_custom: String::new(),
                 ganons_boss_key: GanonsBossKey::Keys,

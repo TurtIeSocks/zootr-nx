@@ -179,6 +179,7 @@ pub(crate) fn name_label(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
         .or_else(|| crate::bronze_scale::name_label(actor))
         .or_else(|| crate::rocs_feather::name_label(actor))
         .or_else(|| crate::silver::items::name_label(actor))
+        .or_else(|| crate::hunt::piece::name_label(actor))
         .or_else(|| crate::souls::name_label(actor))
         .or_else(|| crate::door_keys::name_label(actor));
     if let Some(label) = copy {

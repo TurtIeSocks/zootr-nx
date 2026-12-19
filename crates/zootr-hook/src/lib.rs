@@ -45,6 +45,7 @@ mod game;
 mod gear;
 pub mod goal_key;
 pub mod ground;
+pub mod hunt;
 pub mod keys;
 pub mod landing;
 pub mod look;

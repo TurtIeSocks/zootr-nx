@@ -230,6 +230,13 @@ const DEFEATS: [(&str, &Name); 8] = [
     ),
 ];
 
+/// A program that never holds, for a goal a seed leaves off: `x and not
+/// x`, of a Bool every save has.
+pub(crate) fn never(gd: &GameData) -> Result<Vec<Op>> {
+    let x = Op::read(gd, flag::SEQUENCE_IS_CHILDHOOD)?;
+    Ok(vec![x, x, Op::Not, Op::And])
+}
+
 /// The goal's progress, read from the game or a save.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]

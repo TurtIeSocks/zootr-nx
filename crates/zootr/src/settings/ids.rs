@@ -98,6 +98,13 @@ pub const FROGS: &str = "frogs";
 /// The rule words for [`FROGS`] with a check on it ([`value_word`]).
 pub const FROGS_HEARTS: &str = "frogs=heart-pieces";
 pub const FROGS_ALL: &str = "frogs=all";
+pub const WIN_CONDITION: &str = "win-condition";
+/// Triforce Hunt's pick, which brings up the two piece counts.
+pub(super) const HUNT_PICK: &str = "triforce-hunt";
+/// The Triforce pieces in the pool, with Triforce Hunt.
+pub(crate) const TRIFORCE_PIECES: &str = "triforce-pieces";
+/// The Triforce pieces Link needs to win, with Triforce Hunt.
+pub(crate) const TRIFORCE_PIECES_NEEDED: &str = "triforce-pieces-needed";
 pub const BRIDGE: &str = "rainbow-bridge";
 /// The bridge's goal, with Custom.
 pub const BRIDGE_GOAL: &str = "bridge-goal";

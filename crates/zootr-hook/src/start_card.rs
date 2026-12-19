@@ -12,7 +12,7 @@ pub const SETTLE_MS: u64 = 3000;
 /// Since when Link has been free to move, 0 while he isn't.
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(transparent)]
-pub struct Settle(u64);
+pub struct Settle(pub(crate) u64);
 
 impl Settle {
     /// Whether he's been free long enough, on an update at `ms`.

@@ -12,15 +12,21 @@ use crate::world::Era;
 /// Where the seed is beaten: Ganondorf's stage.
 pub const GOAL: &Name = map::GANONDORF_STAGE;
 
-/// Each exit into [`GOAL`], for `ctx`'s seed: its place, which `at` finds,
-/// and what it needs.
+/// Where `ctx`'s seed is won: with Triforce Hunt, at `start`, once its
+/// goal holds, wherever Link stands. Otherwise each exit into [`GOAL`]:
+/// its place, which `at` finds, and what it needs.
 pub(super) fn exits(
     book: &Book,
     ctx: &Ctx,
     scan: &Scan,
     rooms: &super::rooms::RoomPlaces,
     at: &impl Fn(&str, Era) -> Result<usize>,
+    start: usize,
 ) -> Result<Vec<(usize, Need)>> {
+    if let Some(win) = &ctx.win {
+        let need = crate::goals::Goal::parse(win)?.need(book, ctx)?;
+        return Ok(vec![(start, need)]);
+    }
     let mut goal = Vec::new();
     for rule in book.exits.iter().filter(|r| r.to == GOAL) {
         // He waits past it once his soul is found.

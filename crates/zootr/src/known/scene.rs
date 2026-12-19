@@ -185,6 +185,7 @@ pub const SHADOW_TEMPLE_0010: &Name = &n!(0x9f76c5e5a09c12d2);
 pub const SHADOW_TEMPLE_0020: &Name = &n!(0x9f733fe5a098f949);
 pub const SPIRIT_TEMPLE_0000: &Name = &n!(0xa44cc942905149c4);
 pub const SPIRIT_TEMPLE_0040: &Name = &n!(0xa43f31429045bd20);
+pub const STAFF_CREDIT_0000: &Name = &n!(0xbf1958f0183dc967);
 pub const STAFF_CREDIT_0010: &Name = &n!(0xbf15d2f0183aafde);
 pub const SY_BANC_CHANGE_ARRIVE: &Name = &n!(0xd3b294851a76521d);
 pub const SY_BANC_CHANGE_ARRIVE_HYRULE_FIELD: &Name = &n!(0x0bd98493a8c051f1);

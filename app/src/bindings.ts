@@ -1617,7 +1617,7 @@ export type GameRoom = {
 };
 
 /**  What a seed's goal opens. */
-export type Gate = "Bridge" | "GanonsBossKey";
+export type Gate = "Bridge" | "GanonsBossKey" | "Win";
 
 /**  The start inventory words a setting's value gives by its own path. */
 export type Given = {

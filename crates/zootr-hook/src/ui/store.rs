@@ -125,6 +125,8 @@ pub struct Store {
     pub card: Settle,
     /// The wait before Ganon's Boss Key comes from its goal.
     pub goal_key: Settle,
+    /// Triforce Hunt's win, as the hook plays it.
+    pub hunt: crate::hunt::Hunt,
 }
 
 /// What the hook does to the controller this read.

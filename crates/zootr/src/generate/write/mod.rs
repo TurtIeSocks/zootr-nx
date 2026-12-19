@@ -211,6 +211,9 @@ fn opening(
     if new_game.key_goal().is_some() {
         crate::goal_key::entry(romfs, &mut rewrites)?;
     }
+    if new_game.hunt.is_some() {
+        crate::hunt::ending::entry(romfs, &mut rewrites)?;
+    }
     if let Some((spawn, adult)) = boot(new_game) {
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
@@ -443,6 +446,7 @@ pub fn write_mod(
     // Every stand-in is built by now.
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
+    gamedata::add_valued_ints(&mut data.root, &crate::hunt::piece::ints(new_game.hunt))?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
     if new_game.fast_fishing {
@@ -559,6 +563,7 @@ fn write_text(
         starter_bags::captions(new_game),
         crate::beans::captions(new_game.beans),
         crate::souls::captions(new_game, given(new_game, drops)),
+        crate::hunt::piece::captions(new_game.hunt),
         crate::door_keys::captions(new_game, given(new_game, drops)),
         notice::banners(),
         notice::senders(&new_game.players),
@@ -632,7 +637,8 @@ fn levels(
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// with maps and compasses moving theirs, and its silver rupees'. A soul
+/// with maps and compasses moving theirs, its silver rupees' and its
+/// Triforce pieces'. A soul
 /// sets nothing: the game's own grant turns its owned flag on.
 fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
@@ -645,6 +651,7 @@ fn sets(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> Vec<(String, crate::c
         sets.extend(map_copies::sets());
     }
     sets.extend(crate::silver::items::sets(new_game.silver_rupees));
+    sets.extend(crate::hunt::piece::sets(new_game.hunt));
     sets
 }
 

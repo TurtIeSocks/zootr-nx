@@ -158,6 +158,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.push(crate::goal_key::exp(ours, self.new_game)?);
+        exps.push(crate::hunt::exp(ours, self.new_game.hunt)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
@@ -272,6 +273,9 @@ impl<'a> Parts<'a> {
         crate::return_start::event(&mut events, new_game.returns())?;
         if new_game.key_goal().is_some() {
             crate::goal_key::event(romfs, &mut events)?;
+        }
+        if new_game.hunt.is_some() {
+            crate::hunt::ending::event(&mut events)?;
         }
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;
@@ -394,6 +398,7 @@ impl<'a> Parts<'a> {
             map_copies::write(romfs, builder, tables)?;
         }
         crate::silver::items::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::hunt::piece::write(romfs, builder, tables, new_game.hunt)?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;

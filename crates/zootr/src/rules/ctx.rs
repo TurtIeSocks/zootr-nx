@@ -54,6 +54,9 @@ pub struct Ctx {
     /// What raises the rainbow bridge, as goal text, read by the word
     /// `rainbow-bridge`. `None` stands open.
     pub bridge: Option<String>,
+    /// The win's goal with Triforce Hunt, as goal text. `None`: Link wins
+    /// in Ganondorf's stage.
+    pub win: Option<String>,
     /// The goal that gives Ganon's Boss Key, read by `ganons-boss-key`.
     /// `None`: the key comes as keys do.
     pub ganon_goal: Option<String>,
@@ -121,6 +124,7 @@ impl Ctx {
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
+            win: new_game.hunt.map(crate::hunt::Hunt::text),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: new_game.silver_rupees,
             draw: Draw::of(new_game),
@@ -148,6 +152,7 @@ impl Ctx {
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
             bridge: None,
+            win: None,
             ganon_goal: None,
             silver: SilverRupees::Vanilla,
             draw: Draw::default(),

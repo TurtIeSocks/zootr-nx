@@ -651,6 +651,25 @@ impl GoalPreset {
     }
 }
 
+/// How Link wins.
+#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
+pub enum WinCondition {
+    /// By beating Ganon, as in the game
+    #[default]
+    DefeatGanon,
+    /// By holding enough Triforce pieces
+    TriforceHunt,
+}
+
+impl WinCondition {
+    pub(super) fn label(self) -> &'static str {
+        match self {
+            Self::DefeatGanon => "Defeat Ganon",
+            Self::TriforceHunt => "Triforce Hunt",
+        }
+    }
+}
+
 /// What raises the rainbow bridge to Ganon's Castle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum Bridge {

@@ -18,6 +18,7 @@ use crate::settings::NewGame;
 pub enum Gate {
     Bridge,
     GanonsBossKey,
+    Win,
 }
 
 /// A seed's goal for one gate, as its report keeps it: Random's as rolled.
@@ -29,11 +30,12 @@ pub struct SeedGoal {
 }
 
 impl SeedGoal {
-    /// `new_game`'s goals, the bridge's first.
+    /// `new_game`'s goals, the bridge's first and the win's last.
     pub fn of(new_game: &NewGame) -> Vec<Self> {
         let goals = [
             (Gate::Bridge, new_game.bridge_goal()),
             (Gate::GanonsBossKey, new_game.key_goal()),
+            (Gate::Win, new_game.win_goal()),
         ];
         let goals = goals.into_iter().filter_map(|(gate, g)| Some((gate, g?)));
         let each = goals.map(|(gate, g)| SeedGoal {
@@ -164,6 +166,24 @@ mod tests {
         hash: 2,
         above: None,
     };
+
+    /// The win's line shows the pieces held against those needed.
+    #[test]
+    fn the_win_counts_pieces_up_to_its_number() {
+        let piece = Term {
+            hash: zootr_hook::hunt::PIECES.1,
+            above: Some(2),
+        };
+        let word = "item:triforce-piece*3";
+        let mut s = strip(&[(Gate::Win, word)], &[(word, piece)]);
+        s.load(|h| (h == piece.hash).then_some(2));
+        let mark = &s.lines()[0].progress.parts[0];
+        assert_eq!(mark.reads, "3 Triforce Pieces");
+        let shown = (mark.now.as_deref(), mark.want.as_deref(), mark.met);
+        assert_eq!(shown, (Some("2"), Some("3"), false));
+        s.load(|_| Some(3));
+        assert!(s.lines()[0].progress.met);
+    }
 
     #[test]
     fn a_line_moves_with_the_save_and_each_change() {

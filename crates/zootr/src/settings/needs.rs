@@ -165,6 +165,11 @@ mod tests {
         assert_eq!(
             needs,
             [
+                (TRIFORCE_PIECES, Requires::is(WIN_CONDITION, HUNT_PICK)),
+                (
+                    TRIFORCE_PIECES_NEEDED,
+                    Requires::is(WIN_CONDITION, HUNT_PICK)
+                ),
                 (BRIDGE_GOAL, Requires::is(BRIDGE, CUSTOM_PICK)),
                 (MIXED_ENTRANCES, shuffled[0]),
                 (MIXED_ENTRANCES, shuffled[1]),
@@ -198,6 +203,7 @@ mod tests {
             ]
         );
         assert_eq!(choice_id(Bridge::Custom), CUSTOM_PICK);
+        assert_eq!(choice_id(WinCondition::TriforceHunt), HUNT_PICK);
         assert_eq!(choice_id(GanonsBossKey::Custom), CUSTOM_PICK);
         assert_eq!(choice_id(Enemies::Vanilla), ENEMIES_VANILLA_PICK);
         assert_eq!(choice_id(HintDistribution::TheWay), THE_WAY_PICK);

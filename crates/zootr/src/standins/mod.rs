@@ -378,6 +378,9 @@ pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<A
     if let Some(pack) = crate::silver::items::copy_pack(romfs, item)? {
         return Ok(Some(pack));
     }
+    if let Some(pack) = crate::hunt::piece::copy_pack(romfs, item)? {
+        return Ok(Some(pack));
+    }
     if let Some(pack) = crate::starter_bags::wallet_pack(romfs, item)? {
         return Ok(Some(pack));
     }
