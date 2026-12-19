@@ -1,14 +1,16 @@
 //! A marked breakable that drops as Link lifts it: the bug rock and the
-//! bug grass, which drop a bug both on the lift and on the break. The game
-//! drops a placement's `Drop__DropActor` on every drop it asks for, before
-//! it reads any table (`research/drops.md`), so a dealt one dropped its
-//! item on the lift. Its copy lists two tables for each actor the seed
-//! deals it, both named for that actor: the lift's, dropping the bug as
-//! vanilla does, and the break's, dropping the actor. Its placement names
-//! the actor as its `Drop__DropTable`, which picks, among the tables for
-//! the drop's reason, the one of that name, as a vanilla pot's does. Each
-//! file is the copy's own, renamed for it, since packs sharing a file
-//! share whichever loaded first.
+//! bug grass, which let a bug out on the lift when Link has a bottle, and
+//! otherwise drop something on the break. The game drops a placement's
+//! `Drop__DropActor` on every drop it asks for, before it reads any table
+//! (`research/drops.md`), so a dealt one dropped its item on the lift. And
+//! a holder drops once: after a bug on the lift, its break drops nothing.
+//! Its copy lists two tables for each actor the seed deals it, both named
+//! for that actor: the lift's, which drops nothing (a dealt one lets no
+//! bug out, the maintainer's call), and the break's, dropping the actor.
+//! Its placement names the actor as its `Drop__DropTable`, which picks,
+//! among the tables for the drop's reason, the one of that name, as a
+//! vanilla pot's does. Each file is the copy's own, renamed for it, since
+//! packs sharing a file share whichever loaded first.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -96,7 +98,14 @@ pub(super) fn own_drops(
         let at = own(&lift, "_Lift");
         files.push((
             at.clone(),
-            edited(host, &lift, [named.clone()])?,
+            edited(
+                host,
+                &lift,
+                [
+                    named.clone(),
+                    (field::SUB_TABLE_LIST.get(), Byml::Array(vec![])),
+                ],
+            )?,
             lift.clone(),
         ));
         listed.push(text(&work(&at)));
@@ -231,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lifter_s_copy_picks_the_bug_on_the_lift_and_its_actor_on_the_break() {
+    fn a_lifter_s_copy_drops_nothing_on_the_lift_and_its_actor_on_the_break() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -244,7 +253,6 @@ mod tests {
             let theirs = drops(&host);
             let ours = drops(&copy_of(&host, model, &dealt));
             assert_eq!(ours[..theirs.len()], theirs[..], "{}", host.name);
-            let bug = (theirs.iter().find(|(lift, ..)| *lift)).unwrap().2.clone();
             for name in &dealt {
                 let picked: Vec<_> = ours.iter().filter(|(_, n, _)| n == name).collect();
                 let named = format!("Work/Actor/{name}.engine__actor__ActorParam.gyml");
@@ -252,7 +260,7 @@ mod tests {
                 found.sort();
                 assert_eq!(
                     found,
-                    [(false, vec![named]), (true, bug.clone())],
+                    [(false, vec![named]), (true, vec![])],
                     "{}",
                     host.name
                 );
