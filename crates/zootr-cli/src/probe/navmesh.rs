@@ -1,5 +1,6 @@
 //! `zootr probe nav`: a map's navmesh, its counts and bounds, or where a
-//! point stands on it and the borders around it.
+//! point stands on it and the borders around it. With `floors`, the mesh
+//! derive walks: the navmesh and the collision floors it leaves out.
 
 use std::path::Path;
 
@@ -8,7 +9,7 @@ use ounce_formats::{NavMesh, Romfs};
 
 use super::formats::print_types;
 use crate::checks::xyz;
-use crate::nav::navmesh_file;
+use crate::nav::{Level, navmesh_file};
 
 pub(super) fn nav(
     romfs: &Romfs,
@@ -17,13 +18,25 @@ pub(super) fn nav(
     types: bool,
     at: Option<[f32; 3]>,
     within: f32,
+    floors: bool,
 ) -> Result<()> {
     let bytes = navmesh_file(romfs, game, map)?
         .with_context(|| format!("{map} has no navmesh of its own (Hyrule Field's is in tiles)"))?;
     if types {
         return print_types(&bytes);
     }
-    let mesh = NavMesh::parse(&bytes)?;
+    // The first face that is collision floor, not navmesh.
+    let (mesh, first) = match floors {
+        true => {
+            let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
+            (level.mesh, level.floors)
+        }
+        false => (NavMesh::parse(&bytes)?, None),
+    };
+    let kind = |face: usize| match first.is_some_and(|first| face >= first) {
+        true => "a collision floor's",
+        false => "the navmesh's",
+    };
     println!(
         "{} faces, {} edges ({} on the border), {} vertices, from {} to {}, kept {:.2} from walls",
         mesh.faces.len(),
@@ -37,19 +50,23 @@ pub(super) fn nav(
     let Some(p) = at else { return Ok(()) };
     match mesh.footing(p, 3.0) {
         Some(f) => println!(
-            "{} stands on face {}, floor {:+.1}",
+            "{} stands on face {} ({}), floor {:+.1}",
             xyz(p),
             f.face,
+            kind(f.face),
             f.height - p[1]
         ),
         None => println!("{} has no face within 3 of its height", xyz(p)),
     }
-    println!("distance  x,z toward  past it  edge");
+    println!("distance  x,z toward  past it  edge  face");
     for b in mesh.borders(p, within, 3.0, 0.5) {
         let past = b.beyond.map_or("no mesh".into(), |h| format!("{h:+.1}"));
         let [x, z] = b.toward;
+        let face = (mesh.faces.iter())
+            .position(|f| (f.start_edge..f.start_edge + f.edges).contains(&b.edge))
+            .map_or("?".into(), |f| format!("{f} ({})", kind(f)));
         println!(
-            "{:>8.1}  {x:+.2},{z:+.2}  {past:>7}  {}",
+            "{:>8.1}  {x:+.2},{z:+.2}  {past:>7}  {}  {face}",
             b.distance, b.edge
         );
     }

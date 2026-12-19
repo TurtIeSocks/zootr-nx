@@ -210,14 +210,19 @@ fn draw(
 /// it's reached, then its length. Waters show as with no flag set.
 pub fn route(romfs: &Romfs, game: &Path, map: &str, from: [f32; 3], to: [f32; 3]) -> Result<()> {
     let level = Level::of(romfs, game, map)?;
-    let graph = level.graph();
-    let route = match crate::nav::route::plan(&graph, from, to) {
+    print_route(&level.graph(), from, to)
+}
+
+/// Prints the route on `graph` from `from` to `to`: each waypoint and how
+/// it's reached, then its length.
+pub fn print_route(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<()> {
+    let route = match crate::nav::route::plan(graph, from, to) {
         Ok(route) => route,
         Err(e) => {
             // Each end's face, and how many faces it reaches going forward.
             for (end, p) in [("from", from), ("to", to)] {
                 if let Some(s) = graph.locate(p) {
-                    let n = reached(&graph, s.face).len();
+                    let n = reached(graph, s.face).len();
                     println!("{end} face {} at {:.1}: reaches {n} faces", s.face, s.at[1]);
                 }
             }

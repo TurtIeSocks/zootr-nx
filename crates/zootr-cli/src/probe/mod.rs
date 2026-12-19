@@ -156,6 +156,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             png,
             tsv,
             part,
+            from,
         } => {
             let age = (child || adult).then_some(child);
             let shown = joined::Shown {
@@ -164,6 +165,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
                 png: png.as_deref(),
                 tsv: tsv.as_deref(),
                 part,
+                from,
             };
             joined::joined(romfs, game, &map, age, shown)
         }
@@ -235,7 +237,8 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             types,
             at,
             within,
-        } => nav(romfs, game, &map, types, at, within),
+            floors,
+        } => nav(romfs, game, &map, types, at, within, floors),
         Probe::Version => exefs::version(romfs, game),
         Probe::Main { build, out } => exefs::print_main(game, build, &out),
         Probe::PlainMain { release, out } => exefs::plain_main(game, release, &out),
