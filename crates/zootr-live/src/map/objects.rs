@@ -369,6 +369,8 @@ mod tests {
             rings,
             label: [0.0; 3],
             small: false,
+            bare: false,
+            doorway: None,
         }
     }
 
