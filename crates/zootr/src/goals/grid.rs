@@ -12,6 +12,7 @@ use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
 use crate::known::Name;
 use crate::save_editor::ItemsView;
+use crate::settings::{BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL, Settings};
 use crate::starting::{BARRED, Start, WORDS};
 
 /// Why a cell with no goal word is locked.
@@ -43,6 +44,17 @@ pub fn steps() -> Vec<GoalStep> {
             of: lang::group(g).map_or(0, |w| w.len() as u32),
         })
         .collect()
+}
+
+/// `settings` with both goals at their defaults, to deal a card's grid
+/// from: a goal being built may not parse yet, and the grid never reads
+/// it.
+pub fn dealing(settings: &Settings) -> Settings {
+    let mut out = settings.clone();
+    for id in [BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL] {
+        out.remove(id);
+    }
+    out
 }
 
 /// The bosses a card can ask beaten, each drawn as its soul.
@@ -206,6 +218,18 @@ mod tests {
 
     fn at(view: &ItemsView, label: &str) -> usize {
         (view.cells.iter().position(|c| c.label == label)).unwrap_or_else(|| panic!("no {label}"))
+    }
+
+    #[test]
+    fn a_goal_that_doesnt_read_still_deals_the_grid() {
+        use crate::settings::{BRIDGE, NewGame};
+        let settings: Settings = [
+            (BRIDGE.to_string(), "custom".into()),
+            (BRIDGE_GOAL.to_string(), "\"".into()),
+        ]
+        .into();
+        assert!(NewGame::from_settings(&settings, &[]).is_err());
+        NewGame::from_settings(&dealing(&settings), &[]).unwrap();
     }
 
     #[test]

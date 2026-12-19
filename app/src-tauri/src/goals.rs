@@ -29,7 +29,7 @@ pub(crate) async fn goal_cards(app: AppHandle, text: String, settings: Settings)
         let GoalCards::Cards { cards } = &mut out else {
             return Ok(out);
         };
-        let pouch = seeded(&grid.pouch, &settings)?;
+        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         for shown in cards {
             let view = goals::card_view(gd, &grid.inv, &pouch, &shown.card, &barred)?;
@@ -53,7 +53,7 @@ pub(crate) fn goal_text(cards: Vec<GoalCard>) -> Res<String> {
 #[specta::specta]
 pub(crate) async fn goal_view(app: AppHandle, card: GoalCard, settings: Settings) -> Res<GoalView> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &settings)?;
+        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
         let barred = zootr::settings::barred(&settings);
         Ok(GoalView {
             items: goals::card_view(gd, &grid.inv, &pouch, &card, &barred)?,
@@ -74,7 +74,7 @@ pub(crate) async fn goal_click(
     settings: Settings,
 ) -> Res<GoalCard> {
     with_layout(app, move |_, gd, grid| {
-        let pouch = seeded(&grid.pouch, &settings)?;
+        let pouch = seeded(&grid.pouch, &goals::dealing(&settings))?;
         goals::card_click(gd, &grid.inv, &pouch, &card, at as usize, intent)
     })
     .await

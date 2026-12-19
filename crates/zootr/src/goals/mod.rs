@@ -28,7 +28,8 @@ pub use cards::{
     GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
 };
 pub use grid::{
-    GoalStep, NO_WORD, click as card_click, held as card_held, left_out, steps, view as card_view,
+    GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
+    view as card_view,
 };
 pub use strip::{Gate, GoalLine, SeedGoal, Strip};
 /// The most words a goal may make ([`Goal::size`]).
