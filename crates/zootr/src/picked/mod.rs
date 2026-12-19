@@ -387,8 +387,13 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         let flag = got(hash);
         let twin_hash = match h.after {
             After::Twin(twin) => twin,
-            // Its steps' gates take its turns (`pickups::steps`).
-            After::Deleted | After::Taken(_) | After::Seated => continue,
+            // Its module takes it away (the Blue Rupee tree is marked till
+            // then), or its steps' gates take its turns (`pickups::steps`).
+            After::Deleted => {
+                crate::marks::mark(actor, h.look)?;
+                continue;
+            }
+            After::Taken(_) | After::Seated => continue,
             After::Gone => {
                 let gone = actor.as_mut_map()?.remove("Presence");
                 let gone = gone.as_ref().and_then(|p| p.as_map().ok());

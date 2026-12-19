@@ -398,6 +398,7 @@ pub const OBJ_TOKEN_GOLD_ANIMATION: &Name = &n!(0x0d4d35b910f28cee);
 pub const OBJ_TOMBSTONE_A_01: &Name = &n!(0x852c153a8bddc1f4);
 pub const OBJ_TOMBSTONE_A_02: &Name = &n!(0x852c183a8bddc70d);
 pub const OBJ_TOMBSTONE_A_03: &Name = &n!(0x852c173a8bddc55a);
+pub const OBJ_TREE_A: &Name = &n!(0xba65778b93cca4cf);
 pub const OBJ_TREE_A_01: &Name = &n!(0xb123281b825e87c3);
 pub const OBJ_TREE_A_02: &Name = &n!(0xb123291b825e8976);
 pub const OBJ_TREE_TUTORIAL_A_01: &Name = &n!(0x8e90fdfa5f00ca40);
