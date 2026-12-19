@@ -403,26 +403,38 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
         };
         println!("{key}\t{}\t{}{moved}", part(*p), xyz(at));
     }
+    let own_part = |hash: u64| {
+        let at = placed.get(&hash)?;
+        parts.zone(*at).map(|z| parts.part[z])
+    };
     let (mut right, mut wrong) = (0, vec![]);
     for c in &drawn.checks {
         let got = check_part(c.hash);
         let want = ours.get(c.part.as_str()).copied().flatten();
         match want.is_some_and(|w| got.contains(&w)) {
             true => right += 1,
-            false => wrong.push((c, got)),
+            false => {
+                let cost = want
+                    .zip(own_part(c.hash))
+                    .and_then(|(w, own)| parts.path_need(w, own));
+                wrong.push((c, got, cost.unwrap_or_else(|| "none".to_owned())));
+            }
         }
     }
     println!(
         "\nchecks: {right} of {} in their drawn part",
         drawn.checks.len()
     );
-    for (c, got) in wrong {
+    for (c, got, cost) in wrong {
         let got: Vec<String> = got.iter().map(|&p| part(Some(p))).collect();
         let got = match got.is_empty() {
             true => "none".to_owned(),
             false => got.join(" or "),
         };
-        println!("  {}\tdrawn {}\tin {got}\t{}", c.hash, c.part, c.needs);
+        println!(
+            "  {}\tdrawn {}\tin {got}\t{} | from there, {cost}",
+            c.hash, c.part, c.needs
+        );
     }
     // Her parts as nodes and her links as ways, so her side is a path
     // too: a direct link she drew may cost more than a way round.
