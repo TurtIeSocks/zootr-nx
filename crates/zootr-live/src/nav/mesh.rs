@@ -145,11 +145,18 @@ pub(super) fn moller(o: [f32; 3], d: [f32; 3], [p, q, r]: &[[f32; 3]; 3]) -> Opt
     Some([dot(s, h) / det, dot(d, k) / det, dot(e2, k) / det])
 }
 
+/// Where the segment from `a` to `b` passes through triangle `t`.
+pub fn pierced(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> Option<[f32; 3]> {
+    let d = sub(b, a);
+    let inside = |&[u, v, t]: &[f32; 3]| {
+        (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0 && (0.0..=1.0).contains(&t)
+    };
+    (moller(a, d, tri).filter(inside)).map(|[_, _, t]| std::array::from_fn(|i| a[i] + d[i] * t))
+}
+
 /// Whether the segment from `a` to `b` passes through triangle `t`.
 pub(super) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
-    moller(a, sub(b, a), tri).is_some_and(|[u, v, t]| {
-        (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0 && (0.0..=1.0).contains(&t)
-    })
+    pierced(a, b, tri).is_some()
 }
 
 /// One mesh of an actor's shapes: whether its rigid body stands on the

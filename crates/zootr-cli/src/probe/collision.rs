@@ -153,6 +153,7 @@ pub fn collision(
     under: bool,
     at: Option<[f32; 3]>,
     near: Option<f32>,
+    to: Option<[f32; 3]>,
 ) -> Result<()> {
     let placed = warp::placements_in(romfs, map)?;
     let filter = Filter::get(romfs)?;
@@ -171,7 +172,12 @@ pub fn collision(
     let meshes = mesh::meshes(romfs, game, &wanted)?;
     if let Some(at) = at {
         let walls = mesh::walls(romfs, game, map, &placed)?;
-        return triangles_at(filter, &placed, &uses, &meshes, &walls, at, near);
+        let look = match (to, near) {
+            (Some(to), _) => Look::To(to),
+            (None, Some(r)) => Look::Near(r),
+            (None, None) => Look::Over,
+        };
+        return triangles_at(filter, &placed, &uses, &meshes, &walls, at, look);
     }
     for (actor, (count, uses)) in uses.iter().filter(|(_, (_, u))| !u.is_empty()) {
         for u in uses {
@@ -256,12 +262,24 @@ fn floors_under(
     Ok(())
 }
 
+/// Which triangles [`triangles_at`] lists about its point: those straight
+/// over or under it, those within so many m of it, or those the line from
+/// it to another point passes through.
+#[derive(Clone, Copy)]
+enum Look {
+    Over,
+    Near(f32),
+    To([f32; 3]),
+}
+
 /// Prints every collision triangle straight over or under `at` within
 /// [`LOOK`], highest first: its height, its piece and mesh, its material
 /// and what that does to Link, whether it faces up gently enough to
 /// stand on (`floor`) or not (`steep`), and its [`lean`]. With `near`,
 /// every triangle within that many m of `at` instead, walls included, at
-/// the height of its point nearest `at`, with that point's distance.
+/// the height of its point nearest `at`, with that point's distance. To
+/// another point, every triangle the line from `at` to it passes through
+/// instead, first met first: how far along, and where.
 fn triangles_at(
     filter: &Filter,
     placed: &[warp::Placement],
@@ -269,8 +287,14 @@ fn triangles_at(
     meshes: &std::collections::HashMap<String, ounce_formats::ShapeMesh>,
     walls: &mesh::Walls,
     [x, y, z]: [f32; 3],
-    near: Option<f32>,
+    look: Look,
 ) -> Result<()> {
+    // A line's hits sort by how far along, kept negative so the first
+    // met leads.
+    let pierced = |to: [f32; 3], t: &[[f32; 3]; 3]| {
+        let p = mesh::pierced([x, y, z], to, t)?;
+        Some((-length(sub(p, [x, y, z])), format!(" at {}", xyz(p))))
+    };
     let mut found = vec![];
     for p in placed {
         for u in &uses[p.name.as_str()].1 {
@@ -280,13 +304,14 @@ fn triangles_at(
             let touches = mesh::touches(filter, u.body, m);
             let posed = mesh::Wall::posed(&u.name, m, &p.pose);
             for (i, t) in posed.triangles.iter().enumerate() {
-                let hit = match near {
-                    Some(r) => {
+                let hit = match look {
+                    Look::To(to) => pierced(to, t),
+                    Look::Near(r) => {
                         let c = closest(t, [x, y, z]);
                         let d = length(sub(c, [x, y, z]));
                         (d <= r).then(|| (c[1], format!(" d {d:.2}")))
                     }
-                    None => (mesh::height_in(t, x, z))
+                    Look::Over => (mesh::height_in(t, x, z))
                         .filter(|h| (h - y).abs() <= LOOK)
                         .map(|h| (h, String::new())),
                 };
@@ -325,20 +350,30 @@ fn triangles_at(
     let terrain = (walls.solid.iter()).filter(|w| w.name.ends_with(crate::nav::terrain::SUFFIX));
     for w in terrain {
         for t in &w.triangles {
-            let Some(h) =
-                mesh::height_in(t, x, z).filter(|h| near.is_some() || (h - y).abs() <= LOOK)
-            else {
+            let over = |any: bool| {
+                let h = mesh::height_in(t, x, z)?;
+                (any || (h - y).abs() <= LOOK).then(|| (h, String::new()))
+            };
+            let hit = match look {
+                Look::To(to) => pierced(to, t),
+                Look::Near(_) => over(true),
+                Look::Over => over(false),
+            };
+            let Some((h, far)) = hit else {
                 continue;
             };
             let (rise, heading) = lean(t);
             found.push((
                 h,
-                format!("{} terrain lean {rise:+.0} to {heading:.0}", w.name),
+                format!("{} terrain lean {rise:+.0} to {heading:.0}{far}", w.name),
             ));
         }
     }
     let round = crate::nav::floors::Round::of(walls);
-    let rays_from = if near.is_some() { &[][..] } else { &found[..] };
+    let rays_from = match look {
+        Look::Over => &found[..],
+        Look::Near(_) | Look::To(_) => &[][..],
+    };
     for (h, _) in rays_from.iter().filter(|(h, _)| (h - y).abs() <= 0.5) {
         let rays = round.rays([x, *h, z]);
         let shown: Vec<String> = (rays.iter())
@@ -355,6 +390,10 @@ fn triangles_at(
     }
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     for (h, line) in found {
+        let h = match look {
+            Look::To(_) => -h,
+            Look::Over | Look::Near(_) => h,
+        };
         println!("{h:>8.2} {line}");
     }
     Ok(())

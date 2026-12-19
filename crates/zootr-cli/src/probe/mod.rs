@@ -238,8 +238,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             under,
             at,
             near,
+            to,
             ..
-        } => collision::collision(romfs, game, &map, under, at, near),
+        } => collision::collision(romfs, game, &map, under, at, near, to),
         Probe::Terrain { map, alone } => terrain::terrain(romfs, game, &map, alone.as_deref()),
         Probe::Nav {
             map,
