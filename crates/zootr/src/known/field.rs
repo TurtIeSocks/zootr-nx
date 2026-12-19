@@ -371,6 +371,7 @@ pub const HEART_PIECE_GLASS_INNER_MT_HEART_PIECE_GLASS_INNER: &Name = &n!(0x184f
 pub const HEART_PIECE_GLASS_OUTER_MT_HEART_PIECE_GLASS: &Name = &n!(0x9a0f3d4ebae59cef);
 pub const HEART_PIECE_MT_HEART_PIECE: &Name = &n!(0x2f8181588b41b107);
 pub const HEART_W_00_ASTC4X4: &Name = &n!(0x5f64b009e1c6f94d);
+pub const HIT_ONLY_PLAYER: &Name = &n!(0x8fe292e8df3ad381);
 pub const HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO: &Name = &n!(0x4ade9682eccd9485);
 pub const HOLD_PLAYERR_CHECK_EVENT_QUERY_PLAYER_STATE: &Name = &n!(0xb3fb160014fa09ff);
 pub const HORSE_POS: &Name = &n!(0xc81fac500c78f70c);

@@ -4,16 +4,18 @@
 //! Each is its body's shape placed by its pose (a polytope by its corners),
 //! and does to Link what its body's masks and its primitive's presets let
 //! it (the collision filter). A cliff's climb stoppers are these too.
+//! So are the bodies an enemy carries to stop Link alone
+//! ([`player_blocks`]).
 
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_formats::{BymlMap, Romfs};
 
 use super::filter::{Filter, Touch};
 use super::shape::{
-    BODY_SHAPE, FILE, Part, Physics, RIGID_BODIES, SHAPES, Solid, cached, entry, maps, physics_of,
-    primitives, text, tight,
+    BODY_SHAPE, ENTRY_NAME, FILE, Part, Physics, RIGID_BODIES, SHAPES, Solid, cached, entry, maps,
+    physics_of, primitives, text, tight,
 };
 use crate::known::field;
 use crate::warp::Placement;
@@ -27,25 +29,40 @@ pub struct AirBox {
     pub touch: Touch,
 }
 
-/// The primitives of `actor`'s invisible-wall bodies that touch Link on
+/// The shape of a rigid body a reader takes, `None` for a body it
+/// leaves: the body's file, and its name in its controller set.
+type Pick = for<'a> fn(&'a BymlMap, &'a str) -> Option<&'a str>;
+
+/// An invisible wall's body, by the shape it names.
+fn air_wall<'a>(body: &'a BymlMap, _: &'a str) -> Option<&'a str> {
+    let wall = text(body, field::SUB_LAYER_ENTITY.get()) == Some(field::AIR_WALL.get());
+    text(body, BODY_SHAPE.get()).filter(|_| wall)
+}
+
+/// A body that stops Link and nothing else, by the shape it names, or
+/// else the one named as the body is.
+fn player_block<'a>(body: &'a BymlMap, name: &'a str) -> Option<&'a str> {
+    let only = field::HIT_ONLY_PLAYER.get();
+    let block = text(body, field::ENABLE_LAYER_HIT_MASK.get()) == Some(only);
+    block.then(|| text(body, BODY_SHAPE.get()).unwrap_or(name))
+}
+
+/// The primitives of `actor`'s bodies `pick` takes that touch Link on
 /// foot or climbing, in the actor's space.
-fn parts(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<(Part, Touch)>> {
+fn parts(romfs: &Romfs, filter: &Filter, actor: &str, pick: Pick) -> Result<Vec<(Part, Touch)>> {
     let Some(Physics { pack, set, .. }) = physics_of(romfs, actor)? else {
         return Ok(vec![]);
     };
     let mut out = vec![];
-    for body in maps(&set, RIGID_BODIES.get()) {
-        let Some(body) = text(body, FILE.get())
+    for listed in maps(&set, RIGID_BODIES.get()) {
+        let Some(body) = text(listed, FILE.get())
             .map(|f| pack.resolve(f))
             .transpose()?
         else {
             continue;
         };
         let Some(body) = body else { continue };
-        if text(&body, field::SUB_LAYER_ENTITY.get()) != Some(field::AIR_WALL.get()) {
-            continue;
-        }
-        let Some(name) = text(&body, BODY_SHAPE.get()) else {
+        let Some(name) = pick(&body, text(listed, ENTRY_NAME).unwrap_or_default()) else {
             continue;
         };
         let Some(shape) = entry(&set, SHAPES, name)
@@ -72,11 +89,24 @@ fn parts(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<(Part, Touch
 /// The invisible walls `placed` holds that touch Link, each primitive
 /// placed by its pose. Each actor's pack is read once.
 pub fn air_boxes(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<AirBox>> {
+    boxes(romfs, placed, air_wall)
+}
+
+/// The bodies `placed` holds that stop Link and nothing else, each
+/// primitive placed by its pose: a Skulltula carries a box 3 m wide
+/// across the corridor it hangs in.
+pub fn player_blocks(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<AirBox>> {
+    boxes(romfs, placed, player_block)
+}
+
+/// The primitives of the bodies `pick` takes in `placed` that touch
+/// Link, each placed by its pose. Each actor's pack is read once.
+fn boxes(romfs: &Romfs, placed: &[Placement], pick: Pick) -> Result<Vec<AirBox>> {
     let filter = Filter::get(romfs)?;
     let mut by: HashMap<&str, Vec<(Part, Touch)>> = HashMap::new();
     let mut out = vec![];
     for (i, p) in placed.iter().enumerate() {
-        let parts = cached(&mut by, &p.name, || parts(romfs, filter, &p.name))?;
+        let parts = cached(&mut by, &p.name, || parts(romfs, filter, &p.name, pick))?;
         out.extend(parts.iter().map(|(part, touch)| AirBox {
             placed: i,
             solid: tight(part, p),
@@ -125,5 +155,28 @@ mod tests {
                 "{w:?}"
             );
         }
+    }
+
+    /// Each of the Well's four Skulltulas carries a box 3 m wide that
+    /// stops Link on foot, wider than the corridor it hangs in.
+    #[test]
+    fn a_skulltula_carries_a_block_wider_than_its_corridor() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let placed = crate::warp::placements_in(&romfs, map::BOTTOM_OF_THE_WELL).unwrap();
+        let blocks = player_blocks(&romfs, &placed).unwrap();
+        let width = |b: &AirBox| {
+            let ring = &b.solid.ring;
+            let pairs = ring.iter().flat_map(|p| ring.iter().map(move |q| (p, q)));
+            let apart = pairs.map(|(p, q)| (p[0] - q[0]).hypot(p[1] - q[1]));
+            apart.fold(0.0, f32::max)
+        };
+        let wide: std::collections::BTreeSet<usize> = (blocks.iter())
+            .filter(|b| b.solid.name == actor::ENEMY_SKULLTULA.get())
+            .filter(|b| b.touch.on_foot && width(b) >= 3.0)
+            .map(|b| b.placed)
+            .collect();
+        assert_eq!(wide.len(), 4, "{blocks:?}");
     }
 }
