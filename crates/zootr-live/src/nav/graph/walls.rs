@@ -90,8 +90,9 @@ impl<'a> Graph<'a> {
 
     /// The path a walk or a step along `arc` from face `f` takes: from
     /// the face's middle over the middle of the edge it crosses to the
-    /// next face's, or from where its link leaves to where it arrives.
-    /// `None` for any other link.
+    /// next face's, or from where its link leaves to where it arrives. A
+    /// step's starts at the height it steps up to: he climbs its riser,
+    /// which is no wall to him. `None` for any other link.
     pub(in crate::nav) fn walk_path(&self, f: usize, arc: &Arc) -> Option<Vec<[f32; 3]>> {
         match arc.cross {
             Cross::Edge([a, b]) => Some(vec![
@@ -100,7 +101,12 @@ impl<'a> Graph<'a> {
                 self.centers[arc.to],
             ]),
             Cross::Link {
-                via: Via::Step | Via::Walk,
+                via: Via::Step,
+                from,
+                to,
+            } => Some(vec![[from[0], from[1].max(to[1]), from[2]], to]),
+            Cross::Link {
+                via: Via::Walk,
                 from,
                 to,
             } => Some(vec![from, to]),
