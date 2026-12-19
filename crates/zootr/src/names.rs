@@ -120,9 +120,8 @@ impl Names {
     /// on, a level of a line they climb by its line's label
     /// (`Progressive Hookshot`), else [`Self::item`].
     pub fn dealt(&self, actor: &str) -> String {
-        let climbs = self.progressive.and_then(|l| l.climbs(actor));
-        let line = climbs.and_then(|_| crate::progressive::named(actor));
-        line.map_or_else(|| self.item(actor), |l| l.label.to_owned())
+        let label = self.progressive.and_then(|l| l.label(actor));
+        label.map_or_else(|| self.item(actor), str::to_owned)
     }
 }
 

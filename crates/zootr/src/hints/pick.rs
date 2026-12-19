@@ -119,7 +119,11 @@ impl Pick<'_> {
             HintDistribution::Everything => {
                 !s.kept && !s.given && !s.impossible && s.passes_for.is_empty()
             }
-            HintDistribution::Needed => self.wanted.contains(s.item.as_str()),
+            // Link already holds what the opening gives, and can't reach
+            // an impossible check.
+            HintDistribution::Needed => {
+                self.wanted.contains(s.item.as_str()) && !s.given && !s.impossible
+            }
             HintDistribution::TheWay => s.hero && !s.given,
         }
     }
@@ -260,6 +264,26 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn a_needed_stone_never_names_a_check_link_has_or_cannot_reach() {
+        needs_names!();
+        let hook = item::HOOKSHOT.get();
+        let spots = [
+            Spot {
+                given: true,
+                ..spot(1, "Area1", hook)
+            },
+            Spot {
+                impossible: true,
+                ..spot(2, "Area2", hook)
+            },
+            spot(3, "Area3", hook),
+        ];
+        let (wanted, none) = (BTreeSet::from([hook]), BTreeSet::new());
+        let hints = items(&pick(&spots, &wanted, &none));
+        assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(3)]);
+    }
+
+    #[test]
     fn no_two_stones_say_the_same_thing() {
         let mut spots: Vec<Spot> = (0..60).map(|h| spot(h, "FakeHill", "Item_A")).collect();
         spots.push(spot(60, "FakeLake", "Item_A"));
@@ -331,7 +355,7 @@ pub(super) mod tests {
             .filter_map(|h| h.hash)
             .collect()
         };
-        assert_eq!(drawn(HintDistribution::Needed), [0, 2, 4, 6].into());
+        assert_eq!(drawn(HintDistribution::Needed), [0, 2, 4].into());
         assert_eq!(drawn(HintDistribution::Everything), [0, 1, 2, 3].into());
         assert_eq!(drawn(HintDistribution::TheWay), [2].into());
     }

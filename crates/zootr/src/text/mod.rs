@@ -159,7 +159,9 @@ pub fn archives(romfs: &Romfs) -> Result<Vec<String>> {
 }
 
 /// Write `files`, then `lines` and `copies`, one per message file, and
-/// `hints` and `spoken` into every language's archive.
+/// `hints` and `spoken` into every language's archive, naming items as
+/// `progressive` deals them.
+#[allow(clippy::too_many_arguments)]
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -168,6 +170,7 @@ pub fn write(
     copies: &[Copies],
     hints: &[Hint],
     spoken: &[Dedicated],
+    progressive: crate::progressive::Lines,
 ) -> Result<()> {
     let lines: Vec<&Lines> = lines.iter().filter(|l| !l.new.is_empty()).collect();
     let copies: Vec<&Copies> = copies.iter().filter(|c| !c.new.is_empty()).collect();
@@ -202,7 +205,7 @@ pub fn write(
             data = language(&data, &rel, l, &labels)?.0;
         }
         if !hints.is_empty() {
-            data = hints::language(&data, &rel, hints, &labels)?;
+            data = hints::language(&data, &rel, hints, &labels, progressive)?;
         }
         if !spoken.is_empty() {
             data = hints::spoken(&data, &rel, spoken, &labels)?;

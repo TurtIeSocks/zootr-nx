@@ -14,6 +14,7 @@ use crate::flows::{self, Rewrites};
 use crate::generate::{StoneHint, StoneWay};
 use crate::known::{Name, actor, field, flow, item};
 use crate::names::{AREAS, ITEMS, pretty};
+use crate::progressive::Lines;
 use crate::settings::StoneHints;
 use crate::text;
 
@@ -330,12 +331,15 @@ fn which(flow: &mut Flowchart, cases: &[String], read: u16) -> Result<u16> {
 }
 
 /// The archive `data` (at `rel`) with every stone's line naming one of
-/// `hints`. `labels` maps each item to its name's label.
+/// `hints`. `labels` maps each item to its name's label. An item of a
+/// line `progressive` climbs is named by its line, in English: the game
+/// has no word for one.
 pub(crate) fn language(
     data: &[u8],
     rel: &str,
     hints: &[Hint],
     labels: &HashMap<&str, String>,
+    progressive: Lines,
 ) -> Result<Vec<u8>> {
     let sarc = Sarc::new(data).with_context(|| format!("reading {rel}"))?;
     let get = |path: &str| {
@@ -351,10 +355,11 @@ pub(crate) fn language(
     let mut msbt = Msbt::parse(file)?;
     for (stone, hint) in stones.iter().zip(hints.iter().cycle()) {
         let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
-        let item = || {
-            (labels.get(hint.item.as_str()))
+        let item = || match progressive.label(&hint.item) {
+            Some(line) => line.to_owned(),
+            None => (labels.get(hint.item.as_str()))
                 .and_then(|l| word(&pouch, l))
-                .unwrap_or_else(|| pretty(&hint.item))
+                .unwrap_or_else(|| pretty(&hint.item)),
         };
         let said = match (&hint.place, hint.kind) {
             (Place::Way(way), _) => {
@@ -555,7 +560,14 @@ mod tests {
         let rels = text::archives(&romfs).unwrap();
         assert_eq!(rels.len(), 16);
         for rel in rels {
-            let data = language(&romfs.read(&rel).unwrap(), &rel, &hints, &labels).unwrap();
+            let data = language(
+                &romfs.read(&rel).unwrap(),
+                &rel,
+                &hints,
+                &labels,
+                Lines::default(),
+            )
+            .unwrap();
             let sarc = Sarc::new(&data).unwrap();
             let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
             let read: Vec<&String> = stones(&lines).iter().map(|s| &lines[*s]).collect();
@@ -583,6 +595,52 @@ mod tests {
     }
 
     #[test]
+    fn a_stone_names_a_climbed_line_and_not_its_level() {
+        let Some(romfs) = dev_dump() else { return };
+        let bracelet = item::GAUNTLET_GORON.get();
+        let hints = [Hint {
+            kind: Kind::Item,
+            place: Place::Area(flag::KOKIRI_FOREST.to_string()),
+            item: bracelet.into(),
+            hash: None,
+        }];
+        let label = crate::names::name_label(&romfs, bracelet).unwrap();
+        let labels = HashMap::from([(bracelet, label.unwrap())]);
+        let rel = (text::archives(&romfs).unwrap().into_iter())
+            .find(|r| r.contains("USen"))
+            .unwrap();
+        let read = |progressive| {
+            let data = language(
+                &romfs.read(&rel).unwrap(),
+                &rel,
+                &hints,
+                &labels,
+                progressive,
+            )
+            .unwrap();
+            let sarc = Sarc::new(&data).unwrap();
+            let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
+            lines[stones(&lines)[0]].clone()
+        };
+        let climbing = Lines {
+            power_bracelet: true,
+            ..Lines::climbing()
+        };
+        assert_eq!(
+            read(climbing),
+            "They say that Kokiri Forest\nhides Progressive Strength Upgrade."
+        );
+        let apart = Lines {
+            progressive: false,
+            ..climbing
+        };
+        assert_eq!(
+            read(apart),
+            "They say that Kokiri Forest\nhides Goron Bracelet."
+        );
+    }
+
+    #[test]
     fn a_barren_stone_reads_its_area_and_nothing_else_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
         let hints = [
@@ -602,7 +660,14 @@ mod tests {
         let item = crate::names::name_label(&romfs, item::HAMMER).unwrap();
         let labels = HashMap::from([(item::HAMMER.get(), item.unwrap())]);
         for rel in text::archives(&romfs).unwrap() {
-            let data = language(&romfs.read(&rel).unwrap(), &rel, &hints, &labels).unwrap();
+            let data = language(
+                &romfs.read(&rel).unwrap(),
+                &rel,
+                &hints,
+                &labels,
+                Lines::default(),
+            )
+            .unwrap();
             let sarc = Sarc::new(&data).unwrap();
             let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
             let read: Vec<&String> = stones(&lines).iter().map(|s| &lines[*s]).collect();
@@ -681,7 +746,14 @@ mod tests {
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();
-        let data = language(&romfs.read(&rel).unwrap(), &rel, &hints, &labels).unwrap();
+        let data = language(
+            &romfs.read(&rel).unwrap(),
+            &rel,
+            &hints,
+            &labels,
+            Lines::default(),
+        )
+        .unwrap();
         let sarc = Sarc::new(&data).unwrap();
         let msbt = Msbt::parse(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
         let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();

@@ -71,7 +71,13 @@ fn shuffle_from(
         None => Vec::new(),
     };
     let given = new_game.given_dedicated.as_deref();
-    let dedicated = hints::dedicated(&spots, &new_game.on, given, &new_game.foreign);
+    let dedicated = hints::dedicated(
+        &spots,
+        &new_game.on,
+        given,
+        &new_game.foreign,
+        crate::progressive::Lines::of(new_game),
+    );
     let hints = match (new_game.stone_hints.on(), &new_game.given_hints, filled) {
         (false, ..) => vec![],
         // A seed built again says what it said.

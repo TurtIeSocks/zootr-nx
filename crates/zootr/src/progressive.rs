@@ -345,6 +345,14 @@ impl Lines {
         (line.len() > 1).then_some(line)
     }
 
+    /// The label `actor` is named by when progressive items climb its line
+    /// (`Progressive Strength Upgrade`): its holder gives whichever level
+    /// Link lacks, so the level's own name may be one he already owns.
+    pub fn label(self, actor: &str) -> Option<&'static str> {
+        self.climbs(actor)?;
+        named(actor).map(|l| l.label)
+    }
+
     /// Whether this seed has `actor`: a level its lines keep, or an item
     /// outside every line.
     pub fn has(self, actor: &str) -> bool {
@@ -395,6 +403,26 @@ mod tests {
         assert_eq!(worn(meter::NAME), Some(meter::LIKE));
         // A level the game ships.
         assert_eq!(worn(item::OCARINA_TIME.get()), None);
+    }
+
+    #[test]
+    fn a_climbed_level_is_named_by_its_line() {
+        needs_names!();
+        let strength = Some("Progressive Strength Upgrade");
+        let bracelet = crate::power_bracelet::NAME;
+        let lines = Lines {
+            power_bracelet: true,
+            ..Lines::climbing()
+        };
+        assert_eq!(lines.label(bracelet), strength);
+        assert_eq!(lines.label(item::GAUNTLET_SILVER.get()), strength);
+        // Without progressive items each level is its own item.
+        let apart = Lines {
+            progressive: false,
+            ..lines
+        };
+        assert_eq!(apart.label(bracelet), None);
+        assert_eq!(lines.label(item::HAMMER.get()), None, "no line");
     }
 
     #[test]

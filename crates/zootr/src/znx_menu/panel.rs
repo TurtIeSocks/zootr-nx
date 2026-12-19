@@ -88,7 +88,16 @@ pub fn lines(
     let area_of = data::spot_areas(spots);
     let stones = hints::names(romfs)?;
     let mut text = String::new();
-    for (i, stone) in hints::on_stones(&stones, hints, str::to_owned, |i| names.item(i))
+    // A hinted item is named as its check deals it: a progressive line's
+    // level by its line.
+    let dealt = |i: &str| match spots
+        .iter()
+        .find(|s| s.item == i && !s.item_name.is_empty())
+    {
+        Some(spot) => spot.item_name.clone(),
+        None => names.item(i),
+    };
+    for (i, stone) in hints::on_stones(&stones, hints, str::to_owned, dealt)
         .into_iter()
         .enumerate()
     {
@@ -222,5 +231,28 @@ mod tests {
             [],
             "the hill: no dungeon, no hint"
         );
+    }
+
+    #[test]
+    fn a_hint_names_its_item_as_its_check_deals_it() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let forest = flag::FOREST_TEMPLE.get();
+        let spots = [Spot {
+            item_name: "Progressive Hookshot".into(),
+            ..spot(1, forest, item::HOOKSHOT.get())
+        }];
+        let hints = [Hint {
+            kind: Kind::Item,
+            place: Place::Area(forest.into()),
+            item: item::HOOKSHOT.get().into(),
+            hash: Some(1),
+        }];
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints).unwrap())
+            .into_iter()
+            .collect();
+        assert_eq!(lines["H0"], "Progressive Hookshot");
     }
 }
