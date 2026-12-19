@@ -669,6 +669,11 @@ pub enum Probe {
         /// nav graph plans between the two.
         #[arg(long, value_parser = point, allow_hyphen_values = true, requires = "near")]
         from: Option<[f32; 3]>,
+        /// Write every move to this TSV, one a line: its two zones, its
+        /// kind, its need and where it leaves and lands. Two builds'
+        /// files diff to what a change moved.
+        #[arg(long)]
+        moves: Option<std::path::PathBuf>,
     },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no

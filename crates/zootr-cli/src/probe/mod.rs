@@ -165,6 +165,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             tsv,
             part,
             from,
+            moves,
         } => {
             let age = (child || adult).then_some(child);
             let shown = joined::Shown {
@@ -174,6 +175,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
                 tsv: tsv.as_deref(),
                 part,
                 from,
+                moves: moves.as_deref(),
             };
             joined::joined(romfs, game, &map, age, shown)
         }

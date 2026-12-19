@@ -48,6 +48,7 @@ pub(super) struct Shown<'a> {
     pub part: Option<usize>,
     /// With `near`, the route from here to it instead.
     pub from: Option<[f32; 3]>,
+    pub moves: Option<&'a Path>,
 }
 
 /// Prints the parts by size, the links between the shown ones, then the
@@ -66,6 +67,7 @@ pub(super) fn joined(
         tsv,
         part,
         from,
+        moves,
     } = shown;
     let parts = parts(romfs, game, map, child)?;
     let drawn = drawn.map(|dir| Drawn::read(romfs, map, dir)).transpose()?;
@@ -82,6 +84,15 @@ pub(super) fn joined(
             });
             format!("{}\t{}\t{doorway}", parts.part[z], zone.bare)
         })?;
+    }
+    if let Some(out) = moves {
+        // No part numbers: they change from build to build, zones don't.
+        let line = |l: &ZoneLink| {
+            let need = need(&BTreeSet::from([l.needs.clone()]));
+            let (via, leave, land) = (l.via.word(), xyz(l.leave), xyz(l.land));
+            format!("{}\t{}\t{via}\t{need}\t{leave}\t{land}\n", l.from, l.to)
+        };
+        std::fs::write(out, parts.links.iter().map(line).collect::<String>())?;
     }
     if let Some(p) = part {
         let crosses = |l: &&ZoneLink| (parts.part[l.from] == p) != (parts.part[l.to] == p);
