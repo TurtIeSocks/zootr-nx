@@ -8,9 +8,10 @@ use anyhow::{Context, Result};
 use ounce_formats::{ActorPack, ModBuilder, Romfs};
 
 use super::drops::{pickup_for, template_for};
-use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, seats, stale, steps};
+use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
 use crate::checks::{Drop, GYAML, ItemCheck};
 use crate::known::actor;
+use crate::marks;
 use crate::settings::NewGame;
 use crate::standins::chain::Then;
 use crate::standins::{Placed, Stand, StandIn, Tables, item_pack, placed_rise};
@@ -45,6 +46,22 @@ impl Moved<'_> {
     /// Whether `actor` is a stand-in that has to be built.
     pub(super) fn built(&self) -> bool {
         self.actor.starts_with(NEW) || self.actor.starts_with(stale::STEP)
+    }
+
+    /// The placement field naming `actor`: a lifter's drop goes in a table
+    /// ([`marks::lifts`]).
+    fn key(&self) -> &'static str {
+        key(self.field, self.holder)
+    }
+}
+
+/// The placement field naming what `holder` holds, its kind's `field`, or
+/// a table when it's a drop of a holder that drops as it's lifted: a
+/// placed drop falls on the lift.
+fn key(field: &'static str, holder: &str) -> &'static str {
+    match field == DROP && marks::lifts(holder) {
+        true => marks::TABLE,
+        false => field,
     }
 }
 
@@ -214,22 +231,13 @@ pub fn write(
                 None => Placed::default(),
             }
         };
-        fields.push(format!("{}.{}={}", m.hash, m.field, m.actor));
+        fields.push(format!("{}.{}={}", m.hash, m.key(), m.actor));
         fields.extend(placed.fields(m.hash));
     }
     // A holder keeping its own drop needs a fixed drop because its table
     // goes (`tabled`). Ammo's drops were already written as steps above.
-    for c in checks
-        .iter()
-        .filter(|c| kind_of(c).is_some_and(Kind::owns_drop))
-    {
-        let item = gifts::item_at(drops, c.hash, &c.item);
-        if item == c.item
-            && ammo::need(item, lines).is_none()
-            && pickup_for(item, true).as_deref() == Some(item)
-        {
-            fields.push(format!("{}.{DROP}={item}", c.hash));
-        }
+    for c in kept(checks, drops, lines) {
+        fields.push(format!("{}.{}={}", c.hash, key(DROP, placed(c)), c.item));
     }
     // A boulder's item lies in its seat, so the boulder drops nothing.
     let boulders: BTreeSet<u64> = (checks.iter().filter(|c| seats::drops(c)))
@@ -239,12 +247,48 @@ pub fn write(
     Ok(fields)
 }
 
+/// The holders in `checks` keeping their own drop, as a fixed one.
+fn kept<'a>(
+    checks: &'a [ItemCheck],
+    drops: &'a HashMap<u64, Drop>,
+    lines: crate::progressive::Lines,
+) -> impl Iterator<Item = &'a ItemCheck> {
+    (checks.iter())
+        .filter(|c| kind_of(c).is_some_and(Kind::owns_drop))
+        .filter(move |c| {
+            let item = gifts::item_at(drops, c.hash, &c.item);
+            item == c.item
+                && ammo::need(item, lines).is_none()
+                && pickup_for(item, true).as_deref() == Some(item)
+        })
+}
+
+/// What each holder in `checks` that drops as it's lifted drops as it
+/// breaks, by holder: the tables of its marked copy (`marks::lifted`).
+pub fn lifter_drops(
+    checks: &[ItemCheck],
+    drops: &HashMap<u64, Drop>,
+    lines: crate::progressive::Lines,
+) -> marks::Dealt {
+    let moved = moved(checks, drops, lines);
+    let moved = (moved.iter()).map(|m| (m.key(), m.holder, m.actor.clone()));
+    let kept =
+        kept(checks, drops, lines).map(|c| (key(DROP, placed(c)), placed(c), c.item.clone()));
+    let mut out = marks::Dealt::new();
+    for (_, holder, actor) in moved.chain(kept).filter(|(k, ..)| *k == marks::TABLE) {
+        out.entry(holder.to_string()).or_default().insert(actor);
+    }
+    out
+}
+
 /// The holders in `checks` whose drop table the seed takes away, so each
 /// drops exactly what it was dealt: every one whose kind brings an
-/// [`own_drop`].
+/// [`own_drop`], but one that drops as it's lifted, whose table names its
+/// drop ([`lifted`]).
 pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
     (checks.iter())
         .filter(|c| kind_of(c).is_some_and(Kind::owns_drop))
+        .filter(|c| !marks::lifts(placed(c)))
         .map(|c| c.hash)
         .collect()
 }

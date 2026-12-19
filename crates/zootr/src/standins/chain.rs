@@ -40,6 +40,29 @@ fn sub_table(name: &str) -> String {
     path("Drop", field::DROP_SUB_TABLE, "game__drop", name)
 }
 
+/// A drop sub-table's rows: its items and its candidates, each a list of
+/// rows or one.
+const ROWS: [&Name; 3] = [
+    field::ITEMS,
+    field::ITEMS_MAX_FIRST_CANDIDATE,
+    field::ITEMS_MAX_THIRD_CANDIDATE,
+];
+
+/// Runs `one` on each of drop sub-table `sub`'s [`ROWS`].
+pub(crate) fn each_row(
+    sub: &mut BymlMap,
+    mut one: impl FnMut(&mut Byml) -> Result<()>,
+) -> Result<()> {
+    for key in ROWS {
+        match sub.get_mut(key.get()) {
+            Some(Byml::Array(a)) => a.iter_mut().try_for_each(&mut one)?,
+            Some(e @ Byml::Map(_)) => one(e)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn text(s: &str) -> Byml {
     Byml::String(s.into())
 }
@@ -84,18 +107,7 @@ pub(super) fn add(
         e.insert(field::DROP_CREATE_COUNT.get().into(), Byml::I32(1));
         Ok(())
     };
-    let m = sub.root.as_mut_map()?;
-    for key in [
-        field::ITEMS,
-        field::ITEMS_MAX_FIRST_CANDIDATE,
-        field::ITEMS_MAX_THIRD_CANDIDATE,
-    ] {
-        match m.get_mut(key.get()) {
-            Some(Byml::Array(a)) => a.iter_mut().try_for_each(one)?,
-            Some(e @ Byml::Map(_)) => one(e)?,
-            _ => {}
-        }
-    }
+    each_row(sub.root.as_mut_map()?, one)?;
 
     let files = [
         (param(name), param(DEFAULT), drop),

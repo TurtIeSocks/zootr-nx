@@ -9,7 +9,7 @@ use ounce_formats::{Byml, murmur3};
 use zootr_hook::Spot;
 
 use super::{After, Holder, LYING, flag, held, known_flag};
-use crate::checks::{self, DROP_ACTOR, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
+use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 
 /// How far, in metres, a flying pot's drop may lie from where it stood
 /// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
@@ -50,9 +50,7 @@ pub fn spots(
         if *after == After::Seated && placed == *hash {
             continue;
         }
-        let dynamic = actor.as_map()?.get(crate::checks::DYNAMIC);
-        let drop = dynamic.and_then(|d| str_field(d, DROP_ACTOR.get()));
-        let drop = drop.or_else(|| str_field(actor, GYAML));
+        let drop = crate::marks::dropped(actor).or_else(|| str_field(actor, GYAML));
         let drop = drop.with_context(|| format!("holder {placed} is nothing"))?;
         let at =
             vec3(actor, TRANSLATE).with_context(|| format!("holder {placed} stands nowhere"))?;
@@ -186,6 +184,7 @@ mod tests {
     use super::super::tests::{moved, pool};
     use super::super::{holders, place};
     use super::*;
+    use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
     use crate::pickups::{FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
 
