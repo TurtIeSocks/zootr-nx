@@ -158,6 +158,11 @@ pub enum Probe {
         #[arg(long)]
         anim: Option<String>,
     },
+    /// Each bone of the models whose path contains this: its parent, its
+    /// rest under the parent (scale, Euler X, Y, Z in radians, translation),
+    /// its skinning matrix (smooth or rigid) and the unskinned shapes it
+    /// carries.
+    Bones { path: String },
     /// The hull of every model a holder can show and the root's frames in
     /// every pose it can play: the source of `heights/table.rs`. Rows it
     /// fills from a box or the origin, and models posed by the root alone,
