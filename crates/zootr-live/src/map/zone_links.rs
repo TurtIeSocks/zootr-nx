@@ -63,6 +63,17 @@ struct Gate {
 const GATE_REACH: f32 = 2.0;
 const GATE_RISE: f32 = 1.5;
 
+/// The ability word going `via` takes in the clean slate: a jump's is
+/// `hover-jump`, as the maintainer's drawn needs write every gap he
+/// jumps, since the Hover Boots float further than he jumps. The old
+/// derive keeps [`Via::tool`]'s `jump`.
+fn word(via: Via) -> Option<&'static str> {
+    match via {
+        Via::Jump => Some("hover-jump"),
+        _ => via.tool(),
+    }
+}
+
 /// Each of `placed` whose kind `sets` what it does with a need: an
 /// obstacle that opens a way, an enemy beaten. A kind settled by its name
 /// alone (`guess`) is left out until play settles it.
@@ -260,9 +271,9 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             };
             // Landing afloat is a swim, whatever way he went in.
             let tool = match c.via {
-                Via::Swim | Via::Dive | Via::Sink => c.via.tool(),
-                _ if painted_wet(to) && graph.deep(c.land) => Via::Swim.tool(),
-                _ => c.via.tool(),
+                Via::Swim | Via::Dive | Via::Sink => word(c.via),
+                _ if painted_wet(to) && graph.deep(c.land) => word(Via::Swim),
+                _ => word(c.via),
             };
             let tool = tool.filter(|&t| t != age).map(str::to_owned);
             // Into or out of a gate's doorway takes the gate (a room
@@ -328,7 +339,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             };
             let bean = format!("{BEAN}{}", off.soil);
             let needs: Needs = std::iter::once(bean)
-                .chain(off.tool.map(str::to_owned))
+                .chain(off.via.and_then(word).map(str::to_owned))
                 .collect();
             if from != to && seen.insert((from, to, Via::Ride, needs.clone())) {
                 links.push(ZoneLink {
@@ -788,6 +799,15 @@ fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A gap he jumps takes `hover-jump`, as her drawn needs write it;
+    /// every other way its own word.
+    #[test]
+    fn a_jump_takes_the_hover_jump_word() {
+        assert_eq!(word(Via::Jump), Some("hover-jump"));
+        assert_eq!(word(Via::Swim), Some("swim"));
+        assert_eq!(word(Via::Walk), None);
+    }
 
     #[test]
     fn a_one_way_drop_keeps_two_parts_and_a_loop_makes_one() {
