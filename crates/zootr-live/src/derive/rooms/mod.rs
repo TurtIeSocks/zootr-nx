@@ -39,7 +39,7 @@ pub mod explain;
 mod files;
 mod flames;
 mod floor;
-mod grotto;
+pub(crate) mod grotto;
 mod hand;
 pub(crate) mod heat;
 mod inputs;

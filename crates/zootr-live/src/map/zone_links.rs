@@ -18,6 +18,7 @@ use super::room_links::crossings;
 use super::zones::{Floor, Surface};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
+use crate::derive::rooms::grotto;
 use crate::known::actor;
 use crate::nav::climb::Climb;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
@@ -162,32 +163,19 @@ struct Grotto {
     zones: BTreeSet<usize>,
 }
 
-/// How far round a grotto's mouth its rim is looked for, and how far
-/// under the mouth's marker, in m: Hyrule Castle's marker stands on the
-/// rim, 0.9 m from the tree beside it.
-const RIM: f32 = 3.0;
-const RIM_BELOW: f32 = 1.0;
-/// How far under its mouth a grotto's floor is looked for, in m: Death
-/// Mountain Trail's lie 49 and 61 m down.
-const DEPTH: f32 = 80.0;
-
-/// Each grotto in `placed` with a rim and a floor under its mouth.
+/// Each grotto in `placed` with a rim round its mouth and a floor under
+/// it ([`grotto::mouths`]: under the grotto's model, where one stands
+/// there).
 fn grottos(
     graph: &Graph,
     zone: &[Option<usize>],
     placed: &[Placement],
     links: &[ZoneLink],
 ) -> Vec<Grotto> {
-    let mouths =
-        (placed.iter()).filter(|p| p.name == **actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE);
-    mouths
-        .filter_map(|p| {
+    (grotto::mouths(graph, placed, |f| zone[f].is_some()).into_iter())
+        .filter_map(|(p, hop)| {
             let at = p.pose.at;
-            let high = |f: usize| zone[f].is_some() && graph.centers[f][1] >= at[1] - RIM_BELOW;
-            let rim = zone[graph.nearest_floor(at, RIM, high)?.face]?;
-            let under = [at[0], at[1] - UNDER, at[2]];
-            let landing = graph.floor_under(under, DEPTH, |f| zone[f].is_some())?;
-            let land = zone[landing.face]?;
+            let (rim, land) = (zone[hop.from]?, zone[hop.to]?);
             // The room: what its floor reaches on, under the mouth. Not
             // what falls into it: the trail over Death Mountain's grottos
             // falls in past their walls.
@@ -207,7 +195,7 @@ fn grottos(
                 mouth: at,
                 rim,
                 land,
-                landing: landing.at,
+                landing: hop.land,
                 zones,
             })
         })
