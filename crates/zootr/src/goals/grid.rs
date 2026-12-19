@@ -4,9 +4,10 @@
 //! `docs/superpowers/specs/2026-12-18-goal-builder-design.md`.
 
 use anyhow::{Context, Result};
+use serde::Serialize;
 use zootr_logic::lang;
 
-use super::cards::{GoalCard, rule_word};
+use super::cards::{GoalCard, STEPPED, rule_word};
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
 use crate::known::Name;
@@ -15,6 +16,34 @@ use crate::starting::{BARRED, Start, WORDS};
 
 /// Why a cell with no goal word is locked.
 pub const NO_WORD: &str = "A goal can't ask for this";
+
+/// A group's stepper: "any N of the `of`", on `section`'s header.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct GoalStep {
+    pub group: String,
+    pub section: Section,
+    /// How many the group holds.
+    pub of: u32,
+}
+
+/// Each group a card can count, on the header it sits on: `rewards`,
+/// the stones and medallions together, above the stones.
+pub fn steps() -> Vec<GoalStep> {
+    let on = |g: &str| match g {
+        "rewards" | "stones" => Section::Stones,
+        "medallions" => Section::Medallions,
+        "songs" => Section::Songs,
+        _ => Section::Bosses,
+    };
+    (STEPPED.iter())
+        .map(|&g| GoalStep {
+            group: g.into(),
+            section: on(g),
+            of: lang::group(g).map_or(0, |w| w.len() as u32),
+        })
+        .collect()
+}
 
 /// The bosses a card can ask beaten, each drawn as its soul.
 fn bosses() -> Vec<(&'static str, &'static crate::souls::Soul)> {
@@ -141,12 +170,21 @@ fn quest_word(word: &str) -> bool {
     actor.is_some_and(|a| inventory::section(a).is_some_and(|s| BARRED.contains(&s)))
 }
 
+/// Whether `cell` is picked.
+fn picked(cell: &Cell) -> bool {
+    cell.tier > 0 || cell.count.is_some_and(|n| n > 0)
+}
+
+/// What `view`'s card holds, its cells as the grid draws them.
+pub fn held(view: &ItemsView) -> Vec<Cell> {
+    view.cells.iter().filter(|c| picked(c)).cloned().collect()
+}
+
 /// The labels of what `view`'s card holds that the settings leave out.
 pub fn left_out(view: &ItemsView) -> Vec<String> {
     let bars = view.bars.len().saturating_sub(1) as u32;
-    let held = |c: &Cell| c.tier > 0 || c.count.is_some_and(|n| n > 0);
     (view.cells.iter().zip(&view.locked))
-        .filter(|(c, lock)| held(c) && (c.hidden || lock.is_some_and(|l| l < bars)))
+        .filter(|(c, lock)| picked(c) && (c.hidden || lock.is_some_and(|l| l < bars)))
         .map(|(c, _)| c.label.clone())
         .collect()
 }
@@ -168,6 +206,12 @@ mod tests {
 
     fn at(view: &ItemsView, label: &str) -> usize {
         (view.cells.iter().position(|c| c.label == label)).unwrap_or_else(|| panic!("no {label}"))
+    }
+
+    #[test]
+    fn every_group_steps_its_whole_size() {
+        let of: Vec<u32> = steps().iter().map(|s| s.of).collect();
+        assert_eq!(of, [9, 6, 3, 12, 8]);
     }
 
     #[test]

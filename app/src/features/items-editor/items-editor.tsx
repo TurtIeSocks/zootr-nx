@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo } from "react";
-import type { Edit, Intent, ItemsView, Placement } from "@/bindings";
+import React, { type ReactNode, useEffect, useMemo } from "react";
+import type { Edit, Intent, ItemsView, Placement, Section } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { Card } from "@/components/card";
 import { message } from "@/lib/api";
@@ -24,6 +24,8 @@ export interface ItemsEditorProps {
    * King Zora Moved"), a locked tile's tooltip. */
   locks?: string[];
   layout?: Placement[];
+  /** Drawn above each section's title: the goal builder's steppers. */
+  header?: (section: Section) => ReactNode;
 }
 
 const EMPTY_LOCKS: Required<ItemsEditorProps>["locks"] = [];
@@ -38,6 +40,7 @@ export function ItemsEditor({
   onStatus,
   locks = EMPTY_LOCKS,
   layout,
+  header,
 }: ItemsEditorProps) {
   const side = view.sections.filter((p) => p.shown && SIDE.includes(p.section));
   const columns = layout ? [layout] : main(view.sections);
@@ -77,6 +80,7 @@ export function ItemsEditor({
                 placements={column}
                 onClick={click}
                 locks={locks}
+                header={header}
               />
             ))}
           </div>
@@ -87,6 +91,7 @@ export function ItemsEditor({
               placements={side}
               onClick={click}
               locks={locks}
+              header={header}
             />
           )}
         </div>

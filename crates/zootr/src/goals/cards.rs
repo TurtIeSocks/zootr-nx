@@ -46,6 +46,8 @@ pub struct ShownCard {
     /// What it holds that the seed's settings leave out, by the grid's
     /// labels. The seed won't build while any is.
     pub left_out: Vec<String>,
+    /// Its picks as the grid draws them, the card's icons.
+    pub held: Vec<crate::inventory::Cell>,
 }
 
 /// A goal's text as the builder opens it.
@@ -89,6 +91,7 @@ fn shown(card: GoalCard) -> ShownCard {
         card,
         reads,
         left_out: vec![],
+        held: vec![],
     }
 }
 

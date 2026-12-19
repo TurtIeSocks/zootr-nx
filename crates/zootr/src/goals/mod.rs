@@ -27,7 +27,9 @@ use crate::rules::{Book, Ctx, Expr, Need, vocab};
 pub use cards::{
     GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
 };
-pub use grid::{NO_WORD, click as card_click, left_out, view as card_view};
+pub use grid::{
+    GoalStep, NO_WORD, click as card_click, held as card_held, left_out, steps, view as card_view,
+};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;

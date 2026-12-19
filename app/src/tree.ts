@@ -44,6 +44,7 @@ export const TREE = {
     children: {
       audio: { label: "Audio", kind: "pane" },
       colors: { label: "Colors", kind: "pane" },
+      "goal-builder": { label: "Goal builder", kind: "part" },
       logs: { label: "Logs", kind: "pane" },
     },
   },

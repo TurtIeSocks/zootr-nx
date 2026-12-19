@@ -30,6 +30,7 @@ const bridge = (have: number, bongo: boolean): GoalLine => ({
       }),
       mark("Bongo Bongo beaten", { now: String(bongo), met: bongo }),
     ],
+    ways: [],
   },
 });
 

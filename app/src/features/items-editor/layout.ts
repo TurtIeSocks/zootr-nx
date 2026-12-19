@@ -7,7 +7,8 @@ export const INK = "text-ink";
 
 /** The item columns, top to bottom, sized to come out about as tall as
  * each other. They sit side by side where there's room, else stacked. The
- * starting inventory hides the Stones and Medallions. */
+ * starting inventory hides the Stones and Medallions, and only the goal
+ * builder has Bosses. */
 export const MAIN: Section[][] = [
   [
     "Equipment",
@@ -18,7 +19,7 @@ export const MAIN: Section[][] = [
     "Souls",
     "DoorKeys",
   ],
-  ["Upgrades", "Quest", "Trade", "Masks"],
+  ["Upgrades", "Quest", "Trade", "Masks", "Bosses"],
 ];
 
 /** Tall enough to take a column alone, kept on the right at any width. */

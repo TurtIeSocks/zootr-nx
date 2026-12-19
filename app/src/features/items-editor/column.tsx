@@ -1,4 +1,5 @@
-import type { Cell, Intent, ItemsView, Placement } from "@/bindings";
+import type { ReactNode } from "react";
+import type { Cell, Intent, ItemsView, Placement, Section } from "@/bindings";
 import { SectionGrid } from "@/features/tracker";
 import { inSection, unused } from "@/lib/items/layout";
 import { EditTile } from "./edit-tile";
@@ -13,6 +14,7 @@ interface ColumnProps {
   placements: Placement[];
   onClick: (at: number, intent: Intent) => void;
   locks: string[];
+  header?: (section: Section) => ReactNode;
 }
 
 /** Sections stacked top to bottom, their tiles as buttons. */
@@ -22,6 +24,7 @@ export function Column({
   placements,
   onClick,
   locks,
+  header,
 }: ColumnProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -29,6 +32,7 @@ export function Column({
         .filter((p) => !unused(cells, p.section))
         .map((placement) => (
           <section key={placement.section}>
+            {header?.(placement.section)}
             <SectionGrid
               placement={placement}
               cells={inSection(cells, placement.section)}
