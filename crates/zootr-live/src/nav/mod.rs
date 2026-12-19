@@ -197,6 +197,9 @@ pub struct Level {
     /// The first of the mesh's faces that are collision floor, not
     /// navmesh: none until [`Level::with_floors`] adds them.
     pub floors: Option<usize>,
+    /// The first of the mesh's faces laid on a water's top, where Link
+    /// floats: none until [`Level::with_faces`] adds them.
+    pub sheets: Option<usize>,
     /// Of the collision floor faces, from [`Level::floors`] on, which
     /// are terrain's.
     pub terrain: Vec<bool>,
@@ -260,6 +263,7 @@ impl Level {
             child: map.ends_with(warp::CHILD),
             step_up: None,
             floors: None,
+            sheets: None,
             terrain: vec![],
             placed,
             work: OnceLock::new(),
@@ -317,10 +321,12 @@ impl Level {
         Ok(self)
     }
 
-    /// The level with `faces` added to its mesh after its own, as its
-    /// collision floors are ([`floors::joined`]): after
-    /// [`Level::with_floors`], the graph treats them as collision floors.
+    /// The level with `faces`, laid on its waters' tops, added to its
+    /// mesh after its own, as its collision floors are
+    /// ([`floors::joined`]): after [`Level::with_floors`], the graph
+    /// treats them as collision floors.
     pub fn with_faces(mut self, faces: Vec<floors::Tri>) -> Self {
+        self.sheets = Some(self.mesh.faces.len());
         self.mesh = floors::joined(&self.mesh, &[faces]);
         self.work.take();
         self
@@ -337,10 +343,18 @@ impl Level {
                 .collect();
             self.floors = Some(start);
         }
+        if let Some(first) = self.sheets {
+            self.sheets = Some(from.iter().position(|&f| f >= first).unwrap_or(from.len()));
+        }
         // Every face may be cut, so nothing worked out of the old mesh holds.
         self.work.take();
         self.mesh = mesh;
         self
+    }
+
+    /// Whether face `f` is laid on a water's top ([`Level::sheets`]).
+    pub fn on_sheet(&self, f: usize) -> bool {
+        self.sheets.is_some_and(|first| f >= first)
     }
 
     /// Whether face `f` is collision floor on terrain.
@@ -367,6 +381,7 @@ impl Level {
             child: false,
             step_up: None,
             floors: None,
+            sheets: None,
             terrain: vec![],
             work: OnceLock::new(),
         }
