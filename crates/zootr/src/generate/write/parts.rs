@@ -141,7 +141,13 @@ impl<'a> Parts<'a> {
     }
 
     /// The BoolExps the seed adds to GameData.
-    fn exps(&self, gd: &GameData, shelves: &shops::Shelves) -> Result<Vec<(String, Vec<Op>)>> {
+    /// `ours` is `gd` with our own items, which a goal can name.
+    fn exps(
+        &self,
+        gd: &GameData,
+        ours: &GameData,
+        shelves: &shops::Shelves,
+    ) -> Result<Vec<(String, Vec<Op>)>> {
         let aliases = self.twins.iter().filter_map(twins::Twin::alias);
         let mut exps: Vec<_> = aliases
             .map(|(name, of)| (name, vec![Op::Bool(of)]))
@@ -151,7 +157,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
-        exps.push(crate::goal_key::exp(gd, self.new_game)?);
+        exps.push(crate::goal_key::exp(ours, self.new_game)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
         }
@@ -185,12 +191,17 @@ impl<'a> Parts<'a> {
         let fairies = new_game.asking(new_game.prices.fairies);
         let edits = [crate::fountain::prices::defaults(&fairies), edits.to_vec()].concat();
         let defaults = presets::apply(gd, root, &edits)?;
+        let goals = new_game.bridge_goal().is_some() || new_game.key_goal().is_some();
+        let ours = goals
+            .then(|| crate::inventory::with_ours(self.romfs))
+            .transpose()?;
+        let ours = ours.as_ref().unwrap_or(gd);
         let mut bools = self.bools(slots, shelves);
         bools.extend(crate::time_savers::flags(new_game)?);
         gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
-        gamedata::add_exps(root, &self.exps(gd, shelves)?)?;
+        gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
         let mut keyed = picked::pairs(&self.picked);
         keyed.extend(
             self.copies
@@ -238,7 +249,7 @@ impl<'a> Parts<'a> {
             gamedata::join_structs(root, keys::SMALL.get(), &names, &[gamedata::IS_GET])?;
         }
         if let Some(goal) = new_game.bridge_goal() {
-            bridge::need_goal(root, gd, &goal)?;
+            bridge::need_goal(root, ours, &goal)?;
         }
         if new_game.plant_beans {
             crate::beans::plant(root)?;
