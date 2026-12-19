@@ -192,6 +192,10 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
 
 #[test]
 fn every_sign_is_marked() {
+    // Names read as words only once a dump's name tables are loaded.
+    if dev_dump().is_none() {
+        return;
+    }
     for a in SIGNS {
         assert!(crate::marks::marked_actor(a).is_some(), "{a}");
     }
