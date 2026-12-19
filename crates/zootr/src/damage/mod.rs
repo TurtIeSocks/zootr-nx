@@ -174,7 +174,7 @@ pub struct Table {
     /// damage on (`ImpulseDamageParameters`).
     pub impulse: Option<i64>,
     /// Whether its actor burns to death: its material burns, and burning
-    /// kills it.
+    /// kills it, unless play says it doesn't ([`UNBURNT`]).
     pub burns: bool,
     /// The `LiftGrade` Link lifts it at, by its hash: `None` when he can't.
     pub lift: Option<u32>,
@@ -230,6 +230,11 @@ fn life_files(pack: &ActorPack, actor: &str) -> Result<(Option<String>, Option<S
 }
 
 /// `actor`'s damage table, `None` without one.
+/// Kinds whose material says fire kills them, which play says it doesn't:
+/// the bushes stood through Din's Fire cast beside them, while a grass
+/// tuft burnt away from the same cast (2026-12-18).
+const UNBURNT: &[&crate::known::Name] = crate::pickups::BUSHES.actors;
+
 pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
     let pack = ActorPack::load(romfs, actor).with_context(|| actor.to_owned())?;
     let (damage, life) = life_files(&pack, actor)?;
@@ -269,7 +274,8 @@ pub fn table(romfs: &Romfs, actor: &str) -> Result<Option<Table>> {
         Some(param) => {
             let lift = crate::items::follow(&pack, &param, field::LIFTABLE_REF)?;
             let grade = lift.and_then(|l| l.get(&**field::LIFT_GRADE)?.as_int::<u32>().ok());
-            (crate::tools::burns(&pack, &param)?, grade)
+            let unburnt = UNBURNT.iter().any(|u| **u == *actor);
+            (!unburnt && crate::tools::burns(&pack, &param)?, grade)
         }
         None => (false, None),
     };

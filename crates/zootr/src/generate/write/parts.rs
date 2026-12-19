@@ -202,6 +202,10 @@ impl<'a> Parts<'a> {
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
+        // Bushes take their keys first: their twins copy them below.
+        if new_game.bushes {
+            gamedata::add_keys(root, &crate::bushes::keys(self.romfs, gd)?)?;
+        }
         let mut keyed = picked::pairs(&self.picked);
         keyed.extend(
             self.copies
@@ -397,6 +401,10 @@ impl<'a> Parts<'a> {
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         crate::marks::write(romfs, builder, tables, &mut tags)?;
+        // After the marks: a bush's marked copy takes its edit too.
+        if new_game.bushes {
+            crate::bushes::write(romfs, builder)?;
+        }
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         tags.write(builder)?;

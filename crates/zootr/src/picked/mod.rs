@@ -56,8 +56,8 @@ use crate::known::{field, flag, map};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
-    BOSS_HEARTS, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS, FREESTANDING, GRASS, HIVES, Kind,
-    LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER, SKULLTULAS,
+    BOSS_HEARTS, BUSHES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS, FREESTANDING, GRASS,
+    HIVES, Kind, LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER, SKULLTULAS,
 };
 use crate::world::Presence;
 
@@ -85,12 +85,13 @@ fn taken(lies: bool, item: &str) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 8] = [
+const KINDS: [&Kind; 9] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
     &ROCKS,
     &GRASS,
+    &BUSHES,
     &HIVES,
     &RUTOS_LETTER,
     &SKULLTULAS,
@@ -102,7 +103,15 @@ const KINDS: [&Kind; 8] = [
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 6] = [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES];
+const KNOWN_BREAK: [&Kind; 7] = [
+    &POTS,
+    &FLYING_POTS,
+    &CRATES,
+    &ROCKS,
+    &GRASS,
+    &BUSHES,
+    &HIVES,
+];
 
 /// A holder of a shuffled item, standing until it's picked.
 pub struct Holder {
@@ -484,6 +493,7 @@ mod tests {
         new_game.crates = true;
         new_game.rocks = true;
         new_game.grass = true;
+        new_game.bushes = true;
         new_game.hives = true;
         new_game.skulltulas = true;
         let pieces = pickups::dealt(&romfs, &new_game).unwrap();
@@ -502,7 +512,8 @@ mod tests {
         assert_eq!(skulltulas.len(), 100);
         // Every physical variant remains here. Permanently missable
         // holders are out, including the ones that never spawn.
-        assert_eq!(holders.len(), 908 + 100 + 63 + 42);
+        // The bushes, 160.
+        assert_eq!(holders.len(), 908 + 160 + 100 + 63 + 42);
         let killed = |h: &&Holder| matches!(h.after, After::Killed(_));
         let killed: BTreeSet<u64> = holders.iter().filter(killed).map(|h| h.hash).collect();
         assert_eq!(killed, skulltulas);
@@ -534,9 +545,17 @@ mod tests {
 
     #[test]
     fn a_dealt_breakable_stands_marked_and_its_twin_and_the_undealt_stay_vanilla() {
-        use pickups::{CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
+        use pickups::{BUSHES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
         let Some(romfs) = dev_dump() else { return };
-        for kind in [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES] {
+        for kind in [
+            &POTS,
+            &FLYING_POTS,
+            &CRATES,
+            &ROCKS,
+            &GRASS,
+            &BUSHES,
+            &HIVES,
+        ] {
             let pieces = kind.checks(&romfs).unwrap();
             // One dealt, the rest of its file as if their kind were off.
             let dealt = &pieces[..1];

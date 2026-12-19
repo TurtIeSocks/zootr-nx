@@ -28,7 +28,7 @@ fn path(folder: &str, kind: &Name, module: &str, name: &str) -> String {
     format!("{folder}/{kind}/{name}.{module}__{kind}.bgyml")
 }
 
-fn param(name: &str) -> String {
+pub(crate) fn param(name: &str) -> String {
     path("Component", field::DROP_PARAM, "game__component", name)
 }
 

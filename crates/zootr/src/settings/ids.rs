@@ -140,6 +140,7 @@ pub const POTS: &str = "pots";
 pub const CRATES: &str = "crates";
 pub const ROCKS: &str = "rocks";
 pub const GRASS: &str = "grass";
+pub const BUSHES: &str = "bushes";
 pub const HIVES: &str = "hives";
 pub const COWS: &str = "cows";
 pub(crate) const FISHSANITY: &str = "fishsanity";

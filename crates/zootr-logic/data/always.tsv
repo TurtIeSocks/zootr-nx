@@ -39,6 +39,15 @@ deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
 deku-tree	Deku Tree 2F Map Chest	child,adult	0
 deku-tree	Enemy Skulltula	adult	0
 desert-colossus	Colossus Sheik at Colossus	adult	-
+forest-temple	13371956606267437079	adult	0
+forest-temple	14599207202198465458	adult	0
+forest-temple	14686185358641410460	adult	0
+forest-temple	17137439950799288731	adult	0
+forest-temple	18402577627121483824	adult	0
+forest-temple	3957182595638854650	adult	0
+forest-temple	4012152163825394053	adult	0
+forest-temple	5527919640857176200	adult	0
+forest-temple	844387013531335578	adult	0
 forest-temple	Forest Temple 1F First Room Chest	adult	0
 forest-temple	Forest Temple 1F First Stalfos Chest	adult	4
 gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1j
@@ -67,6 +76,12 @@ goron-city	GC Upper Staircase Child Pot 2	child	2c
 hyrule-castle	HC Gate Pot 1	child	1c
 hyrule-castle	HC Gate Pot 2	child	1c
 hyrule-castle	HC Malon Egg	child	-
+hyrule-field	10199745910279377367	adult	1
+hyrule-field	13504697191706796964	adult	1
+hyrule-field	15817802658703341502	adult	1
+hyrule-field	1914729457670664658	adult	1
+hyrule-field	249294272578451861	adult	1
+hyrule-field	9622133786004310365	adult	1
 hyrule-field	9860797772243961676	child	2
 hyrule-field	HF GS Lone Tree	adult	1
 hyrule-field	HF Marsh Grass	adult	1
@@ -109,6 +124,8 @@ ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 2	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 3	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 4	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 5	adult	3
+inside-ganons-castle	1754011131817271436	adult	2
+inside-ganons-castle	3921825286090075269	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	16
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
@@ -149,6 +166,69 @@ kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2b
 kakariko-village	Kak Near Potion Shop Child Pot 1	child	3b
 kakariko-village	Kak Near Potion Shop Child Pot 2	child	3b
 kakariko-village	Kak Near Windmill Crate	child	3b
+kokiri-forest	11110960567956598409	adult	1d
+kokiri-forest	11365446939472698535	adult	1q
+kokiri-forest	11508132070060109448	adult	1c
+kokiri-forest	11797321714191499630	adult	1c
+kokiri-forest	12355632729724711158	adult	1c
+kokiri-forest	12527921113285160232	adult	1c
+kokiri-forest	12796853590364405235	adult	1c
+kokiri-forest	13259330253258068	adult	1c
+kokiri-forest	13413159120285196151	adult	1c
+kokiri-forest	13778803542945058223	adult	1c
+kokiri-forest	14115105872866006822	adult	1c
+kokiri-forest	15055650094581416808	adult	1c
+kokiri-forest	15107609205726903281	adult	1c
+kokiri-forest	1520731286772866080	adult	1c
+kokiri-forest	15286383117795848152	adult	1c
+kokiri-forest	15383682241969040702	adult	1c
+kokiri-forest	15506611386414983258	adult	1c
+kokiri-forest	15795061164827856737	adult	1c
+kokiri-forest	15915318177887212412	adult	1c
+kokiri-forest	16546580919157165870	adult	1c
+kokiri-forest	166071131996456792	adult	1c
+kokiri-forest	16811734300719872101	adult	1c
+kokiri-forest	17001748869981043024	adult	1c
+kokiri-forest	17525193027297104033	adult	1c
+kokiri-forest	17557934515923014600	adult	1c
+kokiri-forest	18213094189736854241	adult	1c
+kokiri-forest	1823941126315872887	adult	1c
+kokiri-forest	1834615854170064909	adult	1c
+kokiri-forest	2724525287901588833	adult	1c
+kokiri-forest	3263363107880688423	adult	1d
+kokiri-forest	3417140189442156382	adult	1c
+kokiri-forest	3419651046902363061	adult	1c
+kokiri-forest	4068532364222059721	adult	1c
+kokiri-forest	4231167462806647899	adult	1c
+kokiri-forest	4237206202869396037	adult	1d
+kokiri-forest	465289475225597219	adult	1d
+kokiri-forest	4826126339495299992	adult	1c
+kokiri-forest	4933515722776471142	adult	1c
+kokiri-forest	5027321577910501647	adult	1c
+kokiri-forest	513772360661908991	adult	1c
+kokiri-forest	5221224797375616247	adult	1c
+kokiri-forest	6214567070950339415	adult	1c
+kokiri-forest	644876229711560923	adult	1d
+kokiri-forest	6628388314893685210	adult	1q
+kokiri-forest	6654691297283629478	adult	1c
+kokiri-forest	6684599278182857115	adult	1c
+kokiri-forest	6923760925141878997	adult	1c
+kokiri-forest	6926868366253239443	adult	1c
+kokiri-forest	6927061778154644120	adult	1c
+kokiri-forest	6994819841930803378	adult	1c
+kokiri-forest	744128476989326193	adult	1d
+kokiri-forest	7472633274348897398	adult	1c
+kokiri-forest	751239788218575742	adult	1c
+kokiri-forest	7778877303003601696	adult	1c
+kokiri-forest	7900217589744099725	adult	1c
+kokiri-forest	7984347446131154770	adult	1d
+kokiri-forest	8189254417112233022	adult	1c
+kokiri-forest	8340540408389676416	adult	1c
+kokiri-forest	8593954554659891445	adult	1c
+kokiri-forest	8619980395589713070	adult	1c
+kokiri-forest	8720445305493882069	adult	1c
+kokiri-forest	9876264371625629595	adult	1c
+kokiri-forest	9974235452449538269	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 1	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 2	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 3	adult	1c
@@ -190,6 +270,8 @@ kokiri-forest	KF Weeding Yard Adult Grass 1	adult	1c
 kokiri-forest	KF Weeding Yard Adult Grass 2	adult	1c
 kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1c
 kokiri-forest	Market Gift from Rauru	child	-
+lost-woods	14467088215184572686	adult	1b
+lost-woods	5970533362585379007	adult	1b
 market	Market Back Alley Pot 1	child	2
 market	Market Back Alley Pot 2	child	2
 market	Market Back Alley Pot 3	child	2

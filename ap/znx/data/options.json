@@ -1258,6 +1258,13 @@
   },
   {
     "default": false,
+    "description": "Each fern and leafy plant Link can cut is a check, like those all over Kokiri Forest. A Deku Stick doesn't cut one",
+    "id": "bushes",
+    "kind": "toggle",
+    "label": "Bushes"
+  },
+  {
+    "default": false,
     "description": "Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down",
     "id": "hives",
     "kind": "toggle",

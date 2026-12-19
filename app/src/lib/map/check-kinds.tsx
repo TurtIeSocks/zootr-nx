@@ -38,6 +38,12 @@ export const KINDS: Record<CheckKind, { label: string; icon: ReactNode }> = {
       "M11.2 19C11 13 11.3 8 12.4 3c1.2 5 1.4 10 1 16zM9.4 19C8.6 15 7 11.6 4 8.5c3.8 2 6 5.5 7 10.5zM14.6 19c.8-4 2.4-7.4 5.4-10.5-3.8 2-6 5.5-7 10.5zM4 19h16v2H4z",
     ),
   },
+  bush: {
+    label: "Bush",
+    icon: shape(
+      "M12 4a4 4 0 0 1 3.9 3.1A4 4 0 0 1 19 14a4 4 0 0 1-4 4h-2.2v3h-1.6v-3H9a4 4 0 0 1-4-4 4 4 0 0 1 3.1-6.9A4 4 0 0 1 12 4z",
+    ),
+  },
   hive: {
     label: "Beehive",
     icon: shape(
