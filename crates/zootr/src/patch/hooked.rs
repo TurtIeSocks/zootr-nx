@@ -79,6 +79,7 @@ impl Hook {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_hook::SLOTS;
 
     #[test]
     fn each_release_checks_baba_bags_at_the_drop_selector_s_calls() {
