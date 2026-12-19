@@ -70,6 +70,38 @@ pub(super) fn poses(
     })
 }
 
+pub(super) fn bones(romfs: &Romfs, game: &Path, path: &str) -> Result<()> {
+    unpacked(romfs, game, path, |path, data, _| {
+        let Ok(skel) = ounce_formats::skeleton(data) else {
+            return Ok(());
+        };
+        println!("{path}");
+        let shapes = ounce_formats::shapes_of(data)?;
+        for (b, name) in skel.names.iter().enumerate() {
+            let parent = skel.parents[b].map_or("-", |p| skel.names[p].as_str());
+            let part = &skel.parts[b];
+            let turn = ounce_formats::angles(&part.turn);
+            println!(
+                "  {b} {name} under {parent} S{:.3?} R{turn:.3?} T{:.3?}",
+                part.scale, part.translate
+            );
+            let matrices = (skel.matrices.iter().enumerate())
+                .filter(|&(_, &m)| m == b)
+                .map(|(m, _)| format!("{m} {}", if m < skel.smooth { "smooth" } else { "rigid" }));
+            let matrices: Vec<String> = matrices.collect();
+            if !matrices.is_empty() {
+                println!("    matrices {}", matrices.join(", "));
+            }
+            let own = shapes.iter().filter(|s| s.skin == 0 && s.bone == b);
+            let own: Vec<&str> = own.map(|s| s.name.as_str()).collect();
+            if !own.is_empty() {
+                println!("    shapes {}", own.join(" "));
+            }
+        }
+        Ok(())
+    })
+}
+
 pub(super) fn bounds(romfs: &Romfs, game: &Path, path: &str, pose: Option<&[f32]>) -> Result<()> {
     let pose = pose.map(|p| heights::frame([p[3]; 3], [p[0], p[1], p[2]], [0.0, p[4], 0.0]));
     unpacked(romfs, game, path, |path, data, _| {

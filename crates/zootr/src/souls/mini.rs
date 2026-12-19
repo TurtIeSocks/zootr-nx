@@ -1,16 +1,20 @@
 //! Each soul's look: its boss, small, as the enemy dictionary shows it.
 //! The dictionary's actor for each boss names the model and what it plays
 //! on it: a pose, and the bones it hides. Both are baked into a copy of the
-//! model, shrunk to a pickup's size and stood on its origin. The copy's two
-//! root bones are renamed, as the animations a soul's copy plays (the small
-//! key's) turn and size the bones that carry those names.
+//! model, shrunk to a pickup's size and stood on its origin. The animations
+//! a soul's copy plays (the small key's and the items' own) set the two root
+//! bones by name: the root spins, and the skeleton root under it takes the
+//! key's tilt and size. So the copy's root rests unmoved and unturned, its
+//! place moved into the bones under it, and it spins the boss about its
+//! middle as a key spins. Its skeleton root is renamed, so the key's tilt moves nothing.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    Base, ModBuilder, Romfs, attribute, attributes, bases, hide_shape, materials, posed_vertices,
-    rename_keeping, rename_whole, repose, scale_points, shapes_of, skeleton,
+    Base, ModBuilder, Parts, Romfs, Shape, Skeleton, attribute, attributes, bases, hide_shape,
+    materials, posed_vertices, rename_keeping, rename_whole, repose, scale_points, shapes_of,
+    skeleton,
 };
 
 use crate::fish::look::{Anim, Shown};
@@ -39,7 +43,8 @@ const SIZE: f32 = 0.6;
 /// nothing looks for it in the dump.
 const MINI: &str = "Item_Rando_SoulMini";
 
-/// What the root bones are renamed: a word of the same length.
+/// What the skeleton root's name says in place of the root's: a word of the
+/// same length.
 const SOUL: &str = "Soul";
 
 /// A soul's mini boss: the model's name and bytes, and the dump's file it
@@ -107,6 +112,7 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
             part
         })
         .collect();
+    let rest = rooted(&skel, &shapes, rest)?;
     let mut out = repose(&data, &rest, by)?;
     let every: BTreeSet<&str> = shapes.iter().map(|s| s.name.as_str()).collect();
     for shape in every {
@@ -120,9 +126,8 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
             out = hide_shape(&out, shape)?;
         }
     }
-    for root in [field::ROOT, field::SKL_ROOT] {
-        out = rename_whole(&out, root, &root.replace(field::ROOT.get(), SOUL))?;
-    }
+    let skl = field::SKL_ROOT.get();
+    out = rename_whole(&out, skl, &skl.replace(field::ROOT.get(), SOUL))?;
     // The boss's own textures stay its own: the copy draws with them.
     let textures: BTreeSet<String> = (materials(&data)?.into_iter())
         .flat_map(|m| m.textures)
@@ -132,6 +137,38 @@ pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Mini> {
     let name = named(n, shown.project.len());
     let data = rename_keeping(&out, &shown.project, &name, &kept)?;
     Ok(Mini { name, data, like })
+}
+
+/// `rest` with `Root`'s place moved into the bones under it, so `Root`
+/// rests unmoved, unturned and at its size: where a spin's first frame
+/// sets it. Each bone keeps its place in the model. `Root` carries no
+/// shape, so nothing drawn moves.
+fn rooted(skel: &Skeleton, shapes: &[Shape], mut rest: Vec<Parts>) -> Result<Vec<Parts>> {
+    let root = skel.bone(field::ROOT.get()).context("no Root")?;
+    ensure!(skel.parents[root].is_none(), "Root has a parent");
+    ensure!(
+        !skel.matrices.contains(&root) && !shapes.iter().any(|s| s.skin == 0 && s.bone == root),
+        "Root carries a shape"
+    );
+    let top = rest[root];
+    ensure!(top.scale == [1.0; 3], "Root is sized {:?}", top.scale);
+    let turned = |v: [f32; 3]| -> [f32; 3] {
+        std::array::from_fn(|row| (0..3).map(|k| top.turn[row][k] * v[k]).sum())
+    };
+    for b in (0..rest.len()).filter(|&b| skel.parents[b] == Some(root)) {
+        let part = &mut rest[b];
+        let moved = turned(part.translate);
+        part.translate = std::array::from_fn(|k| moved[k] + top.translate[k]);
+        part.turn = std::array::from_fn(|row| {
+            std::array::from_fn(|col| (0..3).map(|k| top.turn[row][k] * part.turn[k][col]).sum())
+        });
+    }
+    rest[root] = Parts {
+        scale: [1.0; 3],
+        turn: std::array::from_fn(|row| std::array::from_fn(|col| f32::from(row == col))),
+        translate: [0.0; 3],
+    };
+    Ok(rest)
 }
 
 /// How near its vertex, on average, a pivot lies: a share of the model's
@@ -188,11 +225,16 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
 
-    /// Each drawn vertex of `data` where the game draws it at rest: the
-    /// bones in their rest, a skin through the file's binds.
-    fn drawn(data: &[u8]) -> Vec<(String, Vec<[f32; 3]>, Vec<usize>)> {
+    /// Each drawn vertex of `data` where the game draws it with `Root`
+    /// turned `spin` radians about up and the other bones at rest, a skin
+    /// through the file's binds.
+    fn drawn(data: &[u8], spin: f32) -> Vec<(String, Vec<[f32; 3]>, Vec<usize>)> {
         let skel = skeleton(data).unwrap();
-        let world = skel.placed(&skel.parts);
+        let root = skel.bone(field::ROOT.get()).unwrap();
+        let (sin, cos) = spin.sin_cos();
+        let mut parts = skel.parts.clone();
+        parts[root].turn = [[cos, 0.0, sin], [0.0, 1.0, 0.0], [-sin, 0.0, cos]];
+        let world = skel.placed(&parts);
         (shapes_of(data).unwrap().into_iter())
             .map(|s| {
                 let at = posed_vertices(data, &skel, &s.name, &world).unwrap();
@@ -228,29 +270,65 @@ mod tests {
         assert_eq!(held.len(), 3, "{held:?}");
     }
 
+    /// The corners of what `data` draws with `Root` turned `spin`.
+    fn corners(data: &[u8], spin: f32) -> ([f32; 3], [f32; 3]) {
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for (_, at, tris) in drawn(data, spin) {
+            for &i in &tris {
+                for a in 0..3 {
+                    lo[a] = lo[a].min(at[i][a]);
+                    hi[a] = hi[a].max(at[i][a]);
+                }
+            }
+        }
+        (lo, hi)
+    }
+
+    /// The spin a pickup plays turns the root about up, and the skeleton
+    /// root takes the key's tilt. Each mini boss keeps its root, resting unmoved and
+    /// unturned, and turns about its middle with it, standing where it
+    /// stood. The skeleton root is renamed, so the tilt moves nothing.
+    #[test]
+    fn every_mini_boss_spins_about_its_middle() {
+        let Some(romfs) = dev_dump() else { return };
+        let identity = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        for n in 1..=BOSSES.len() {
+            let mini = mini(&romfs, n).unwrap();
+            let skel = skeleton(&mini.data).unwrap();
+            assert!(!skel.names.iter().any(|b| b == field::SKL_ROOT.get()));
+            let root = skel.bone(field::ROOT.get()).unwrap();
+            let rest = skel.parts[root];
+            assert_eq!(skel.parents[root], None, "soul {n}");
+            assert_eq!(
+                (rest.scale, rest.turn, rest.translate),
+                ([1.0; 3], identity, [0.0; 3]),
+                "soul {n}"
+            );
+            let (lo, hi) = corners(&mini.data, 0.0);
+            // Turned about the middle, it stays as tall and within the
+            // circle the rest's corners reach.
+            let reach = lo[0].hypot(lo[2]) + 0.01;
+            for spin in [0.7, 1.9, 3.1, 4.4] {
+                let (l, h) = corners(&mini.data, spin);
+                for (a, b) in [(l[0], h[0]), (l[2], h[2])] {
+                    assert!(
+                        a >= -reach && b <= reach,
+                        "soul {n} at {spin}: {l:?}..{h:?}"
+                    );
+                }
+                assert!((l[1] - lo[1]).abs() < 0.001, "soul {n} at {spin}");
+                assert!((h[1] - hi[1]).abs() < 0.001, "soul {n} at {spin}");
+            }
+        }
+    }
+
     #[test]
     fn every_mini_boss_stands_on_its_origin_at_its_size() {
         let Some(romfs) = dev_dump() else { return };
         for n in 1..=BOSSES.len() {
             let mini = mini(&romfs, n).unwrap();
             assert_eq!(mini.name.len(), shown(&romfs, n).unwrap().project.len());
-            let skel = skeleton(&mini.data).unwrap();
-            assert!(
-                !skel
-                    .names
-                    .iter()
-                    .any(|b| b == field::ROOT.get() || b == field::SKL_ROOT.get())
-            );
-            let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-            for (_, at, tris) in drawn(&mini.data) {
-                for &i in &tris {
-                    let p = at[i];
-                    for a in 0..3 {
-                        lo[a] = lo[a].min(p[a]);
-                        hi[a] = hi[a].max(p[a]);
-                    }
-                }
-            }
+            let (lo, hi) = corners(&mini.data, 0.0);
             let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
             let near = |a: f32, b: f32| (a - b).abs() < 0.01;
             assert!(near(longest, SIZE), "soul {n}: {lo:?}..{hi:?}");
@@ -262,7 +340,7 @@ mod tests {
             if let Ok(dir) = std::env::var("ZOOTR_SOUL_OBJ") {
                 let mut obj = String::new();
                 let mut base = 1;
-                for (name, at, tris) in drawn(&mini.data) {
+                for (name, at, tris) in drawn(&mini.data, 0.0) {
                     obj += &format!("o {name}\n");
                     for p in &at {
                         obj += &format!("v {} {} {}\n", p[0], p[1], p[2]);

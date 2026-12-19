@@ -545,7 +545,7 @@ fn quaternion([x, y, z, w]: [f32; 4]) -> [[f32; 3]; 3] {
 }
 
 /// The Euler XYZ angles that [`euler_xyz`] turns into `turn`.
-fn angles(turn: &[[f32; 3]; 3]) -> [f32; 3] {
+pub fn angles(turn: &[[f32; 3]; 3]) -> [f32; 3] {
     let y = (-turn[2][0]).clamp(-1.0, 1.0).asin();
     // Straight up or down, X and Z turn about one axis: Z takes it all.
     if turn[2][0].abs() > 0.9999 {

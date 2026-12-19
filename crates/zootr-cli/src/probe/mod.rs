@@ -224,6 +224,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Poses { path, frames, anim } => {
             poses::poses(romfs, game, &path, frames.as_deref(), anim.as_deref())
         }
+        Probe::Bones { path } => poses::bones(romfs, game, &path),
         Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs, game),
         Probe::Looks => looks::looks(romfs, game),

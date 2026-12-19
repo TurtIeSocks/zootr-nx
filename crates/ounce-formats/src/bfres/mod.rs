@@ -27,8 +27,8 @@ pub use relocate::pointers;
 use relocate::{Pool, grow_blocks, pad, put, relocate};
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
-    Affine, Parts, Skeleton, invert, model_vertices, move_smooth_matrix, multiply, posed_vertices,
-    repose, set_bone_translation, skeleton,
+    Affine, Parts, Skeleton, angles, invert, model_vertices, move_smooth_matrix, multiply,
+    posed_vertices, repose, set_bone_translation, skeleton,
 };
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};
 
