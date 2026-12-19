@@ -80,6 +80,47 @@ pub fn over(holes: &[Water], p: [f32; 3]) -> bool {
     holes.iter().any(|h| on(h, p))
 }
 
+/// How far from a lens hole's box floor still lies beside it, in m: a
+/// Link who doesn't know where the holes are needs the Lens to walk it
+/// (the maintainer, 2026-12-19).
+pub const PIT: f32 = 1.0;
+
+/// Whether floor at `p` lies beside one of `holes`: within [`PIT`] of its
+/// box, at its height.
+pub fn beside_hole(holes: &[Water], p: [f32; 3]) -> bool {
+    holes.iter().any(|h| {
+        let level = (p[1] - h.surface).abs() <= NEAR;
+        level && (h.covers(p[0], p[2]) || off(&h.corners, [p[0], p[2]]) <= PIT)
+    })
+}
+
+/// Whether a fall from `leave` to `land` goes down one of `holes`: its
+/// way out, at `leave`'s height, passes over one.
+pub fn down(holes: &[Water], leave: [f32; 3], land: [f32; 3]) -> bool {
+    let steps = (super::graph::dist(leave, land) / 0.25).ceil().max(1.0) as usize;
+    (0..=steps).any(|i| {
+        let t = i as f32 / steps as f32;
+        let at = |k: usize| leave[k] + (land[k] - leave[k]) * t;
+        over(holes, [at(0), leave[1], at(2)])
+    })
+}
+
+/// How far `p` lies from the nearest side of the box with `corners`.
+fn off(corners: &[[f32; 2]; 4], p: [f32; 2]) -> f32 {
+    let side = |a: [f32; 2], b: [f32; 2]| {
+        let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+        let long = dx * dx + dz * dz;
+        let t = match long > 0.0 {
+            true => (((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / long).clamp(0.0, 1.0),
+            false => 0.0,
+        };
+        (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dz)
+    };
+    (0..4)
+        .map(|i| side(corners[i], corners[(i + 1) % 4]))
+        .fold(f32::INFINITY, f32::min)
+}
+
 /// Whether `p` stands on `hole`: over its box, within [`NEAR`] of its top.
 fn on(hole: &Water, p: [f32; 3]) -> bool {
     hole.covers(p[0], p[2]) && (p[1] - hole.surface).abs() <= NEAR
