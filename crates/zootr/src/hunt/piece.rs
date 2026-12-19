@@ -1,14 +1,19 @@
 //! The Triforce piece: an own copy of the small key, as a silver rupee
 //! is, that answers to its own name, so the hook's credit adds one to the
 //! seed's count ([`zootr_hook::hunt::PIECES`]) wherever Link finds it.
-//! Its pouch row is a plain item: the game counts nothing for it.
+//! Its pouch row is a plain item: the game counts nothing for it. It
+//! wears its own model (`model`): a gold triangle in the Light
+//! Medallion's place.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_formats::{ActorPack, ModBuilder, Romfs, top_level};
 use zootr_hook::hunt::PIECES;
 
 use super::Hunt;
+use super::look::RELIEF;
+use super::model;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
+use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, hash, item};
 use crate::settings::NewGame;
@@ -19,8 +24,20 @@ pub const NAME: &str = "Item_Rando_TriforcePiece";
 pub const PIECE: &Name = &Name(hash(NAME));
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";
-/// The model the piece shows, until it has one of its own.
+/// The model the piece's is made from, and posed as.
 const SHOWS: &Name = item::MEDAL_LIGHT;
+/// The piece's model: the medallion's, named as long, its maps made flat
+/// (the triangle's UVs don't fit them).
+static LOOK: Look = Look {
+    host: SHOWS,
+    material: None,
+    kinds: &["Alb", "AO", "Emc", "Mtl", "Nrm", "Rgh"],
+    others: &[],
+    copy: "Item_Rando_Tri",
+    matte: false,
+    glows: false,
+    flat: true,
+};
 const ENGLISH: &str = "Triforce Piece";
 
 /// Writes the piece's pack and row, when the seed hunts.
@@ -33,9 +50,22 @@ pub fn write(
     if hunt.is_none() {
         return Ok(());
     }
+    let host = Host::read(romfs, &LOOK)?;
+    let relief = top_level(&romfs.read(RELIEF)?)?;
+    let albedo = |rgba: &mut [u8]| {
+        let (w, h) = host.albedo_size();
+        rgba.copy_from_slice(&model::albedo(&relief, w, h));
+    };
+    host.write_with(
+        builder,
+        &LOOK.name(1),
+        &model::mesh(&host.model)?,
+        &albedo,
+        false,
+    )?;
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, SHOWS)?;
-    copies::copy_showing(builder, tables, &key, NAME, &Shows::actor(&shows)?, true)?;
+    copies::copy_showing(builder, tables, &key, NAME, &own(&shows)?, true)?;
     let changed = tables.plain_deal(&[NAME.to_owned()])?;
     ensure!(changed == 1, "{changed} Triforce piece rows");
     Ok(())
@@ -49,7 +79,23 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     }
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, SHOWS)?;
-    copies::own_pack_showing(&key, NAME, &Shows::actor(&shows)?).map(Some)
+    copies::own_pack_showing(&key, NAME, &own(&shows)?).map(Some)
+}
+
+/// The piece's own model, posed as the medallion is.
+fn own(medallion: &ActorPack) -> Result<Shows<'_>> {
+    Ok(Shows {
+        project: LOOK.name(1),
+        fmdb: LOOK.name(1),
+        ..Shows::actor(medallion)?
+    })
+}
+
+/// Its model's name and mesh, as [`write`] writes it: the triangle, not
+/// the medallion it's made from, so `probe heights` measures it.
+pub fn own_model(romfs: &Romfs) -> Result<(String, Vec<u8>)> {
+    let host = Host::read(romfs, &LOOK)?;
+    Ok((LOOK.name(1), model::mesh(&host.model)?))
 }
 
 /// The label naming `item`, if it's the piece, whose lines [`captions`]
@@ -127,5 +173,14 @@ mod tests {
         assert!(captions(None).new.is_empty());
         assert_eq!(name_label(NAME), Some(copies::label(NAME)));
         assert_eq!(name_label("Item_Rando_FakeThing"), None);
+    }
+
+    #[test]
+    fn the_extracted_files_are_the_look() {
+        needs_names!();
+        let mut files: Vec<_> = LOOK.files().collect();
+        files.push(RELIEF.into());
+        assert_eq!(files, super::super::FILES);
+        assert_eq!(LOOK.name(1).len(), SHOWS.get().len());
     }
 }
