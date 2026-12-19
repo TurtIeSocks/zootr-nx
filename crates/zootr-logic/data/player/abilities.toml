@@ -46,6 +46,10 @@ bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potio
 
 bow = "(adult or setting:both-ages-bow) and item:bow"
 
+# Link climbs a ladder, a vine or a ledge's lip. Always for now: a climb
+# shuffle would take it away until its item is found.
+climb = "always"
+
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
 courtyard = "setting:met-zelda or item:cucco"
@@ -109,6 +113,11 @@ epona = { needs = "eponas-song and (wallet or setting:skip-epona-race)", root = 
 eponas-song = "ocarina and item:eponas-song"
 explosives = { needs = "bombs or bombchus", root = true }
 
+# The Bottom of the Well's moat and corridors: walked along its floor in
+# the Iron Boots and climbed or hooked out, or crossed over it (drawing,
+# 2026-12-18, the maintainer).
+explore-well = { needs = "(iron-boots and (climb or hookshot)) or hover-jump", root = true }
+
 # A switch hit from afar: a blast, an arrow, a hookshot, a seed or the
 # Boomerang.
 far-switch = { needs = "explosives or projectile", root = true }
@@ -155,7 +164,8 @@ iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 
 # Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
 # Feather. Jumping unshuffled, he jumps from the start. Running off a
-# ledge only drops him, so a drop needs no word.
+# ledge only drops him, so a drop needs no word. Backflips and side hops
+# will need the Feather too, so they read as `jump` when they come.
 jump = "item:rocs-feather or setting:shuffle-jump=off"
 
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
@@ -298,6 +308,10 @@ projectile = "shoot or boomerang or hookshot"
 push = { needs = "lift", root = true }
 requiem-of-spirit = "ocarina and item:requiem-of-spirit"
 
+# Link rolls (A while moving). Always for now: a roll shuffle would take it
+# away until its item is found.
+roll = "always"
+
 sarias-song = "ocarina and item:sarias-song"
 scarecrows-song = "ocarina and item:scarecrows-song"
 serenade-of-water = "ocarina and item:serenade-of-water"
@@ -332,6 +346,10 @@ song-of-time = "ocarina and item:song-of-time"
 # holds them, and they carry fire from a lit torch. A shuffled stick bag
 # must be found first: unshuffled, the first stick brings it.
 sticks = "(child or setting:both-ages-deku-sticks) and (setting:shuffle-stick-bag=off or item:stick-bag)"
+
+# Past a Gibdo or a ReDead: beaten, or frozen in place by the Sun's Song.
+# The two share a damage table, so `kill-gibdo` kills either.
+stun-gibdo = { needs = "kill-gibdo or suns-song", root = true }
 
 # A boss waits in its room once Link holds its soul, or from the start
 # with souls unshuffled. These go beside a `kill-*` word on the dungeon's
