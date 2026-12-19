@@ -15,8 +15,9 @@ interface GoalRowProps {
   gate: Gate;
 }
 
-/** One gate's goal: what it asks, then each part with its mark. Gold once
- * the goal is met. It takes the grid's width and wraps inside it. */
+/** One gate's goal: its name and how many parts it needs, then each part
+ * on its own line with its mark. Gold once the goal is met. It takes the
+ * grid's width and wraps inside it. */
 export function GoalRow({ gate }: GoalRowProps) {
   const parts = useItems((s) => s.goals[gate]?.progress.parts.length);
   const met = useItems((s) => s.goals[gate]?.progress.met);
@@ -38,7 +39,7 @@ export function GoalRow({ gate }: GoalRowProps) {
         <span className="font-semibold">{NAMES[gate]}</span>
         <GoalWords gate={gate} />
       </p>
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      <ul className="mt-1 flex flex-col gap-0.5">
         {Array.from({ length: parts }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: a seed's goal keeps its parts, so the place is the part.
           <GoalPart key={i} gate={gate} part={i} />
@@ -48,14 +49,19 @@ export function GoalRow({ gate }: GoalRowProps) {
   );
 }
 
-/** The goal in words, or once met, that the gate awaits. */
+/** That every part below is needed, or once met, that the gate awaits.
+ * A goal of one part needs no word on it. */
 function GoalWords({ gate }: GoalRowProps) {
   const met = useItems((s) => s.goals[gate]?.progress.met);
-  const reads = useItems((s) => s.goals[gate]?.reads);
+  const parts = useItems((s) => s.goals[gate]?.progress.parts.length ?? 0);
+
+  if (met) return <span>{AWAITS[gate]}</span>;
+
+  if (parts < 2) return null;
 
   return (
-    <span className={cn(!met && "opacity-75")}>
-      {met ? AWAITS[gate] : reads}
+    <span className="opacity-75">
+      {parts === 2 ? "needs both" : `needs all ${parts}`}
     </span>
   );
 }

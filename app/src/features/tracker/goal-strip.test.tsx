@@ -19,11 +19,10 @@ const mark = (reads: string, patch: Partial<GoalMark> = {}): GoalMark => ({
  * beaten or not. */
 const bridge = (have: number, bongo: boolean): GoalLine => ({
   gate: "Bridge",
-  reads: "4 of the 6 medallions, and Bongo Bongo beaten",
   progress: {
     met: have >= 4 && bongo,
     parts: [
-      mark("4 of the 6 medallions", {
+      mark("Any 4 of the 6 medallions", {
         label: "4 of medallions",
         now: String(have),
         want: "4",
@@ -87,16 +86,16 @@ test("the strip marks each part, counts an N of as pips, and turns gold once met
   render(<ItemsGrid />);
 
   const medallions = await screen.findByLabelText(
-    "4 of the 6 medallions: not yet",
+    "Any 4 of the 6 medallions: not yet",
   );
   expect(medallions.querySelectorAll(".bg-current")).toHaveLength(2);
+  expect(medallions.textContent).toContain("2/4");
   expect(screen.getByLabelText("Bongo Bongo beaten: not yet")).toBeTruthy();
-  expect(
-    screen.getByText("4 of the 6 medallions, and Bongo Bongo beaten"),
-  ).toBeTruthy();
+  expect(screen.getByText("needs both")).toBeTruthy();
 
   backend.send(state([bridge(4, true)]));
-  expect(screen.getByLabelText("4 of the 6 medallions: done")).toBeTruthy();
+  expect(screen.getByLabelText("Any 4 of the 6 medallions: done")).toBeTruthy();
+  expect(screen.queryByText("needs both")).toBeNull();
   expect(
     screen.getByText("The bridge awaits").closest(".bg-gold-soft"),
   ).toBeTruthy();

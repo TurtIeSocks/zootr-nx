@@ -6,13 +6,13 @@ import { GoalReads } from "@/routes/settings/goal-reads";
 const checks: Record<string, GoalCheck> = {
   "4 of medallions": {
     kind: "Reads",
-    reads: "4 of the 6 medallions",
+    reads: "Any 4 of the 6 medallions",
     size: 60,
     most: 4096,
   },
   "4 of songs": {
     kind: "Reads",
-    reads: "4 of the 12 songs",
+    reads: "Any 4 of the 12 songs",
     size: 3000,
     most: 4096,
   },
@@ -30,7 +30,7 @@ afterEach(cleanup);
 test("a goal reads in plain words, its size shown only near the most", async () => {
   render(<GoalReads text="4 of medallions" />);
   expect(
-    await screen.findByText("Reads as: 4 of the 6 medallions"),
+    await screen.findByText("Reads as: Any 4 of the 6 medallions"),
   ).toBeTruthy();
   expect(screen.queryByText(/words\)/)).toBeNull();
 

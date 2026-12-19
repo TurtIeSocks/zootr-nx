@@ -102,8 +102,9 @@ impl fmt::Display for Part {
 }
 
 impl Part {
-    /// The part in plain words, as the app shows it: `4 of the 6
-    /// medallions, and Bongo Bongo beaten`.
+    /// The part in plain words, as the app shows it: `Any 4 of the 6
+    /// medallions, and Bongo Bongo beaten`. A count it asks for never
+    /// reads as one Link holds: all of a group is `All 6 medallions`.
     fn reads(&self) -> String {
         let list = |parts: &[Part], last: &str| {
             let each: Vec<String> = (parts.iter())
@@ -127,8 +128,14 @@ impl Part {
                 n,
                 parts,
                 group: Some(g),
-            } => format!("{n} of the {} {g}", parts.len()),
-            Part::AtLeast { n, parts, .. } => format!("{n} of: {}", list(parts, "and")),
+            } => match *n == parts.len() {
+                true => format!("All {n} {g}"),
+                false => format!("Any {n} of the {} {g}", parts.len()),
+            },
+            Part::AtLeast { n, parts, .. } => match *n == parts.len() {
+                true => format!("All of: {}", list(parts, "and")),
+                false => format!("Any {n} of: {}", list(parts, "and")),
+            },
         }
     }
 
@@ -259,8 +266,8 @@ impl Goal {
         &self.text
     }
 
-    /// The goal in plain words: `4 of the 6 medallions, and Bongo Bongo
-    /// beaten`.
+    /// The goal in plain words: `Any 4 of the 6 medallions, and Bongo
+    /// Bongo beaten`.
     pub fn reads(&self) -> String {
         self.part.reads()
     }
@@ -573,7 +580,7 @@ mod tests {
         let reads = |t: &str| Goal::parse(t).unwrap().reads();
         assert_eq!(
             reads("4 of medallions and beat:bongo-bongo"),
-            "4 of the 6 medallions, and Bongo Bongo beaten"
+            "Any 4 of the 6 medallions, and Bongo Bongo beaten"
         );
         assert_eq!(
             reads("item:gold-skulltula-token*50"),
@@ -585,8 +592,9 @@ mod tests {
         );
         assert_eq!(
             reads("2 of (beat:gohma, beat:barinade, item:light-arrows)"),
-            "2 of: Gohma beaten, Barinade beaten, and Light Arrows"
+            "Any 2 of: Gohma beaten, Barinade beaten, and Light Arrows"
         );
+        assert_eq!(reads("6 of medallions"), "All 6 medallions");
     }
 
     #[test]

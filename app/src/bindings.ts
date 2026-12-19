@@ -1648,7 +1648,6 @@ most: number } | { kind: "Refused"; error: string };
 /**  One gate's line on the strip. */
 export type GoalLine = {
 	gate: Gate,
-	reads: string,
 	progress: GoalProgress,
 };
 

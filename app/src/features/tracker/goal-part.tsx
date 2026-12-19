@@ -14,8 +14,8 @@ const N_OF = /^\d+ of\b/;
 /** A whole number, as a count's `want` is. */
 const COUNT = /^\d+$/;
 
-/** One part of a goal: ✓ or ○, its words, and how far: `N of` as pips, a
- * counted item as `have/N`. A part that couldn't be read says why on
+/** One part of a goal: ✓ or ○, its words, and how far as `have/N`, an
+ * `N of` with pips before it. A part that couldn't be read says why on
  * hover. */
 export function GoalPart({ gate, part }: GoalPartProps) {
   const mark = useItems((s) => s.goals[gate]?.progress.parts[part]);
@@ -40,14 +40,14 @@ export function GoalPart({ gate, part }: GoalPartProps) {
         </span>
       )}
       <span>{mark.reads}</span>
-      {counted &&
-        (N_OF.test(mark.label) ? (
-          <Pips have={Number(now)} want={Number(want)} />
-        ) : (
-          <span className="tabular-nums opacity-75">
-            {now}/{want}
-          </span>
-        ))}
+      {counted && N_OF.test(mark.label) && (
+        <Pips have={Number(now)} want={Number(want)} />
+      )}
+      {counted && (
+        <span className="tabular-nums opacity-75">
+          {now}/{want}
+        </span>
+      )}
     </li>
   );
 }

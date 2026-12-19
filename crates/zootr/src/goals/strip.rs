@@ -49,7 +49,6 @@ impl SeedGoal {
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct GoalLine {
     pub gate: Gate,
-    pub reads: String,
     pub progress: GoalProgress,
 }
 
@@ -127,7 +126,6 @@ impl Strip {
         };
         let each = self.goals.iter().map(|(gate, g)| GoalLine {
             gate: *gate,
-            reads: g.reads(),
             progress: g.progress(term, read),
         });
         each.collect()
@@ -176,7 +174,10 @@ mod tests {
             &[("beat:gohma", GOHMA), ("item:lens-of-truth", LENS)],
         );
         let line = &s.lines()[0];
-        assert_eq!(line.reads, "Gohma beaten, and Lens of Truth");
+        let reads: Vec<&str> = (line.progress.parts.iter())
+            .map(|m| m.reads.as_str())
+            .collect();
+        assert_eq!(reads, ["Gohma beaten", "Lens of Truth"]);
         assert!(!line.progress.met, "nothing read is nothing held");
         s.load(|h| (h == GOHMA.hash).then_some(1));
         let marks = s.lines()[0].progress.parts.clone();
