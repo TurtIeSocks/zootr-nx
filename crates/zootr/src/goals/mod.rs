@@ -8,6 +8,9 @@
 //! (`4 of medallions`, `2 of (beat:gohma, item:lens-of-truth)`). Any other
 //! word is refused: each needs a reading in all three.
 
+mod cards;
+mod counted;
+mod grid;
 mod strip;
 
 use std::collections::HashMap;
@@ -22,6 +25,13 @@ use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need, vocab};
 
+pub use cards::{
+    GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
+};
+pub use grid::{
+    GoalStep, NO_WORD, click as card_click, dealing, held as card_held, left_out, steps,
+    view as card_view,
+};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
@@ -226,7 +236,11 @@ const DEFEATS: [(&str, &Name); 8] = [
 pub struct GoalProgress {
     pub met: bool,
     /// Each part the goal's top `and` joins, or the goal as one part.
+    /// Empty when the goal is an `or`.
     pub parts: Vec<GoalMark>,
+    /// When the goal is an `or`, each way it can be met, closest first:
+    /// the most of its parts met.
+    pub ways: Vec<GoalProgress>,
 }
 
 /// One part of a goal's [`GoalProgress`].
@@ -281,45 +295,48 @@ impl Goal {
     /// The goal as a BoolExp program over what the game stores.
     pub fn program(&self, gd: &GameData) -> Result<Vec<Op>> {
         let mut out = Vec::new();
-        ops(&self.expr, &mut |w| term(gd, w), &mut out)?;
+        ops(&self.expr, &mut |w| terms(gd, w), &mut out)?;
         Ok(out)
     }
 
     /// What logic asks of Link for the goal.
     pub fn need(&self, book: &Book, ctx: &Ctx) -> Result<Need> {
-        let mut ids = self.expr.clone();
-        vocab::words(&mut ids)?;
-        book.need(&ids, ctx)
+        need(&self.expr, book, ctx)
     }
 
     /// The goal's progress, each value read with `read(hash)`.
     pub fn eval(&self, gd: &GameData, read: impl FnMut(u32) -> Result<String>) -> GoalProgress {
-        self.progress(|w| term(gd, w), read)
+        self.progress(|w| terms(gd, w), read)
     }
 
     /// [`Self::eval`] with each word's term from `term`.
     fn progress(
         &self,
-        term: impl Fn(&str) -> Result<Term>,
+        term: impl Fn(&str) -> Result<Vec<Term>>,
         mut read: impl FnMut(u32) -> Result<String>,
     ) -> GoalProgress {
-        let mut seen: HashMap<String, Result<(Term, String)>> = HashMap::new();
-        let mut look = |word: &str| -> Result<(Term, String)> {
+        let mut seen: HashMap<String, Result<Vec<(Term, String)>>> = HashMap::new();
+        let mut look = |word: &str| -> Result<Vec<(Term, String)>> {
             let found = seen.entry(word.into()).or_insert_with(|| {
-                let t = term(word)?;
-                Ok((t, read(t.hash)?))
+                let each = term(word)?.into_iter();
+                each.map(|t| Ok((t, read(t.hash)?))).collect()
             });
             let found = found.as_mut().map_err(|e| format!("{word}: {e:#}"));
             found.map(|f| f.clone()).map_err(anyhow::Error::msg)
         };
-        let tops = match &self.part {
-            Part::All(parts) => parts.iter().collect(),
-            part => vec![part],
+        let Part::Any(ways) = &self.part else {
+            return way(&self.part, &mut look);
         };
-        let parts: Vec<GoalMark> = (tops.into_iter()).map(|p| mark(p, &mut look)).collect();
+        let mut ways: Vec<GoalProgress> = ways.iter().map(|p| way(p, &mut look)).collect();
+        let near = |w: &GoalProgress| {
+            let met = w.parts.iter().filter(|m| m.met).count();
+            met as f64 / w.parts.len().max(1) as f64
+        };
+        ways.sort_by(|a, b| near(b).total_cmp(&near(a)));
         GoalProgress {
-            met: parts.iter().all(|m| m.met),
-            parts,
+            met: ways.iter().any(|w| w.met),
+            parts: vec![],
+            ways,
         }
     }
 }
@@ -359,18 +376,55 @@ fn reads(word: &str) -> String {
     }
 }
 
+/// The game id `word` names, counted as written: a rule word's, or for an
+/// item the rules have no word for, the starting inventory word's actor
+/// (`item:keaton-mask`), which logic reads by that id.
+fn id(word: &str) -> Result<String> {
+    vocab::id(word).or_else(|e| {
+        let (base, n) = word
+            .split_once('*')
+            .map_or((word, None), |(b, n)| (b, Some(n)));
+        let start = base.strip_prefix("item:").and_then(|w| {
+            let (_, actor) = crate::starting::WORDS.iter().find(|(x, _)| *x == w)?;
+            crate::rules::names_held(actor.get()).then(|| actor.get())
+        });
+        let Some(actor) = start else { return Err(e) };
+        Ok(n.map_or_else(|| actor.to_owned(), |n| format!("{actor}*{n}")))
+    })
+}
+
+/// What logic asks of Link for `expr`, each word by the game id it names
+/// ([`id`]) or as [`counted`] counts it.
+fn need(expr: &Expr, book: &Book, ctx: &Ctx) -> Result<Need> {
+    let each = |exprs: &[Expr]| -> Result<Vec<Need>> {
+        exprs.iter().map(|e| need(e, book, ctx)).collect()
+    };
+    match expr {
+        Expr::All(exprs) => Ok(Need::All(each(exprs)?)),
+        Expr::Any(exprs) => Ok(Need::Any(each(exprs)?)),
+        Expr::Word(word) => match counted::counted(word) {
+            Some(c) => Ok(c.need()),
+            None => book.need(&Expr::Word(id(word)?), ctx),
+        },
+    }
+}
+
 /// Why `word` can't be a goal's, if it can't.
 fn check(word: &str) -> Result<()> {
     if lang::group(word).is_some() {
         bail!("`{word}` is a group: count it, as `N of {word}`");
     }
+    if counted::counted(word).is_some() {
+        return Ok(());
+    }
     match word.split_once(':') {
         Some(("item", _)) => {
-            let id = vocab::id(word)?;
-            let actor = id.split_once('*').map_or(id.as_str(), |(a, _)| a);
+            let id = id(word)?;
+            let (actor, n) = id.split_once('*').unzip();
+            let actor = actor.unwrap_or(id.as_str());
             ensure!(
-                crate::progressive::named(actor).is_none(),
-                "`{word}` is one level of an upgrade line, which a goal can't count"
+                n.is_none() || crate::progressive::named(actor).is_none(),
+                "`{word}` is one level of an upgrade line: it takes no count"
             );
             Ok(())
         }
@@ -389,6 +443,9 @@ fn defeat(boss: &str) -> Result<&'static Name> {
 
 /// What `word`, which [`check`] passed, reads in the game.
 fn term(gd: &GameData, word: &str) -> Result<Term> {
+    if let Some(c) = counted::counted(word) {
+        return c.term(gd, word);
+    }
     if let Some(boss) = word.strip_prefix("beat:") {
         let name = defeat(boss)?;
         let hash = murmur3(name.get().as_bytes());
@@ -405,11 +462,37 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
             above: Some(0),
         });
     }
-    let id = vocab::id(word)?;
+    let id = id(word)?;
     let (item, n) = match id.split_once('*') {
         Some((item, n)) => (item, n.parse::<i64>()?),
         None => (id.as_str(), 1),
     };
+    held_term(gd, word, item, n)
+}
+
+/// What `word` reads in the game: it holds when any of the terms does. A
+/// level of an upgrade line holds when it or any level above it is held,
+/// each level read by its own actor.
+fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
+    let id = (word.starts_with("item:") && counted::counted(word).is_none())
+        .then(|| id(word))
+        .transpose()?;
+    let line = id
+        .as_deref()
+        .and_then(|id| Some((id, crate::progressive::named(id)?)));
+    let Some((id, line)) = line else {
+        return Ok(vec![term(gd, word)?]);
+    };
+    let at = (line.levels.iter())
+        .position(|&(d, p)| *d == *id || *p == *id)
+        .with_context(|| format!("`{word}` isn't a level of {}", line.label))?;
+    (line.levels[at..].iter())
+        .map(|&(_, held)| held_term(gd, word, held.get(), 1))
+        .collect()
+}
+
+/// How the game says Link holds `n` of `item`, for `word`.
+fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
     // The pool's name for an item can differ from the one Link holds (the
     // Lens of Truth's), which alone has the count or the flag.
     let held = crate::inventory::pickups::grid_actor(item).map(|a| a.get());
@@ -432,10 +515,19 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
 }
 
 /// `expr`'s program, appended to `out`, each word's term from `term`.
-fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<Op>) -> Result<()> {
+fn ops(
+    expr: &Expr,
+    term: &mut impl FnMut(&str) -> Result<Vec<Term>>,
+    out: &mut Vec<Op>,
+) -> Result<()> {
     let (parts, join) = match expr {
         Expr::Word(w) => {
-            out.push(term(w)?.op());
+            for (i, t) in term(w)?.into_iter().enumerate() {
+                out.push(t.op());
+                if i > 0 {
+                    out.push(Op::Or);
+                }
+            }
             return Ok(());
         }
         Expr::All(parts) => (parts, Op::And),
@@ -451,12 +543,39 @@ fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<O
 }
 
 /// A word's term and the value the game holds for it.
-type Look<'a> = dyn FnMut(&str) -> Result<(Term, String)> + 'a;
+type Look<'a> = dyn FnMut(&str) -> Result<Vec<(Term, String)>> + 'a;
+
+/// Whether a word holds, its value and what it asks: a word of one term
+/// as that term counts it, a level of a line as whether it's held.
+fn word_mark(word: &str, look: &mut Look) -> Result<(bool, Option<String>, Option<String>)> {
+    let read = look(word)?;
+    if let [(t, now)] = &read[..] {
+        return Ok((t.met(now)?, Some(now.clone()), Some(t.want())));
+    }
+    let met = read.iter().try_fold(false, |any, (t, now)| {
+        Ok::<_, anyhow::Error>(any || t.met(now)?)
+    })?;
+    Ok((met, Some(met.to_string()), Some("true".into())))
+}
+
+/// One way to meet a goal: each part its top `and` joins, or itself.
+fn way(part: &Part, look: &mut Look) -> GoalProgress {
+    let tops = match part {
+        Part::All(parts) => parts.iter().collect(),
+        part => vec![part],
+    };
+    let parts: Vec<GoalMark> = (tops.into_iter()).map(|p| mark(p, look)).collect();
+    GoalProgress {
+        met: parts.iter().all(|m| m.met),
+        parts,
+        ways: vec![],
+    }
+}
 
 /// `part`'s mark: a word shows its value, an `N of` how many hold.
 fn mark(part: &Part, look: &mut Look) -> GoalMark {
     let read = match part {
-        Part::Word(w) => look(w).and_then(|(t, now)| Ok((t.met(&now)?, Some(now), Some(t.want())))),
+        Part::Word(w) => word_mark(w, look),
         Part::AtLeast { n, parts, .. } => each(parts, look).map(|each| {
             let have = each.iter().filter(|&&h| h).count();
             (have >= *n, Some(have.to_string()), Some(n.to_string()))
@@ -487,10 +606,7 @@ fn mark(part: &Part, look: &mut Look) -> GoalMark {
 /// Whether `part` holds.
 fn held(part: &Part, look: &mut Look) -> Result<bool> {
     Ok(match part {
-        Part::Word(w) => {
-            let (t, now) = look(w)?;
-            t.met(&now)?
-        }
+        Part::Word(w) => word_mark(w, look)?.0,
         Part::All(parts) => each(parts, look)?.into_iter().all(|h| h),
         Part::Any(parts) => each(parts, look)?.into_iter().any(|h| h),
         Part::AtLeast { n, parts, .. } => {
@@ -522,10 +638,10 @@ mod tests {
     fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> GoalProgress {
         let hash = |w: &str| murmur3(w.as_bytes());
         let term = |w: &str| {
-            Ok(Term {
+            Ok(vec![Term {
                 hash: hash(w),
                 above: Some(0),
-            })
+            }])
         };
         let read = |h: u32| {
             if unread.iter().any(|w| hash(w) == h) {
@@ -572,20 +688,44 @@ mod tests {
     }
 
     #[test]
-    fn an_item_in_an_upgrade_line_is_refused() {
+    fn a_level_of_an_upgrade_line_takes_no_count() {
         needs_names!();
-        let err = format!("{:#}", Goal::parse("item:hookshot").unwrap_err());
-        assert!(err.contains("upgrade line"), "{err}");
-        Goal::parse("3 of stones and item:gold-skulltula-token*50").unwrap();
+        Goal::parse("item:hookshot and item:longshot").unwrap();
+        let err = format!("{:#}", Goal::parse("item:hookshot*2").unwrap_err());
+        assert!(err.contains("takes no count"), "{err}");
+    }
+
+    #[test]
+    fn a_level_holds_with_it_or_any_level_above_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = crate::inventory::with_ours(&romfs).unwrap();
+        let read = |word: &str| terms(&gd, word).unwrap();
+        let (hookshot, longshot) = (read("item:hookshot"), read("item:longshot"));
+        assert_eq!(hookshot.len(), 2);
+        assert_eq!(hookshot[1..], longshot[..]);
+        let goal = Goal::parse("item:hookshot").unwrap();
+        let held = |h: u32| Ok(if h == longshot[0].hash { "1" } else { "0" }.to_string());
+        let p = goal.progress(|w| terms(&gd, w), held);
+        assert!(p.met, "{p:?}");
     }
 
     #[test]
     fn every_goal_word_reads_a_value_in_the_game() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::inventory::with_ours(&romfs).unwrap();
-        let words = (vocab::ITEMS.iter()).map(|(w, _)| format!("item:{w}"));
+        // Every rule word, every starting word a card can write, and the
+        // words the game keeps no count for.
+        let rules = vocab::ITEMS.iter().map(|(w, _)| *w);
+        let start = (crate::starting::WORDS.iter()).filter_map(|(w, _)| cards::rule_word(w));
+        let counted = lang::group("bottles")
+            .unwrap()
+            .into_iter()
+            .map(str::to_owned);
+        let words = (rules.chain(start).map(|w| format!("item:{w}")))
+            .chain(counted)
+            .chain([format!("{}*20", counted::HEARTS)]);
         let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
-            .filter_map(|w| term(&gd, &w).err().map(|e| format!("{e:#}")))
+            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{w}: {e:#}")))
             .collect();
         assert!(unread.is_empty(), "{unread:#?}");
     }
@@ -610,6 +750,21 @@ mod tests {
             "Any 2 of: Gohma beaten, Barinade beaten, and Light Arrows"
         );
         assert_eq!(reads("6 of medallions"), "All 6 medallions");
+    }
+
+    #[test]
+    fn an_or_shows_each_way_closest_first() {
+        let p = progress(
+            "(beat:gohma and beat:morpha) or (beat:barinade and beat:twinrova and beat:bongo-bongo)",
+            &["beat:twinrova", "beat:barinade"],
+            &[],
+        );
+        assert!(!p.met && p.parts.is_empty());
+        let met = |w: &GoalProgress| w.parts.iter().filter(|m| m.met).count();
+        assert_eq!((p.ways.len(), met(&p.ways[0]), met(&p.ways[1])), (2, 2, 0));
+        assert_eq!(p.ways[0].parts[0].label, "beat:barinade");
+        let p = progress("beat:gohma or beat:morpha", &["beat:morpha"], &[]);
+        assert!(p.met && p.ways[0].met);
     }
 
     #[test]
@@ -648,10 +803,14 @@ mod tests {
 
     #[test]
     fn a_goal_of_one_part_is_one_mark() {
-        let p = progress("beat:gohma or beat:morpha", &["beat:morpha"], &[]);
-        assert!(p.met);
+        let p = progress(
+            "2 of (beat:gohma, beat:morpha, beat:barinade)",
+            &["beat:morpha"],
+            &[],
+        );
+        assert!(!p.met);
         assert_eq!(p.parts.len(), 1);
-        assert_eq!(p.parts[0].now, None);
+        assert_eq!(p.parts[0].now.as_deref(), Some("1"));
     }
 
     #[test]
@@ -660,10 +819,10 @@ mod tests {
             Goal::parse("beat:gohma and 2 of (beat:morpha, beat:twinrova, beat:barinade)").unwrap();
         let mut out = Vec::new();
         let mut term = |w: &str| {
-            Ok(Term {
+            Ok(vec![Term {
                 hash: murmur3(w.as_bytes()),
                 above: None,
-            })
+            }])
         };
         ops(&goal.expr, &mut term, &mut out).unwrap();
         let count = |op: Op| out.iter().filter(|&&o| o == op).count();
@@ -719,10 +878,48 @@ mod tests {
             .unwrap();
         let have = |words: &[&str]| {
             let mut have = Have::default();
-            words.iter().for_each(|w| have.add(&vocab::id(w).unwrap()));
+            words.iter().for_each(|w| have.add(&id(w).unwrap()));
             have
         };
         assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
         assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
+        // Hearts count containers and every four pieces past a new game's.
+        let five = Goal::parse("item:hearts*5")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let held = |c: usize, p: usize| {
+            let mut have = Have::default();
+            (0..c).for_each(|_| have.add(crate::known::actor::OBJ_HEART_CONTAINER.get()));
+            (0..p).for_each(|_| have.add(crate::known::actor::OBJ_HEART_PIECE.get()));
+            have
+        };
+        assert!(five.met(&held(2, 0), Era::Child) && five.met(&held(1, 4), Era::Child));
+        assert!(!five.met(&held(1, 3), Era::Child) && !five.met(&held(0, 7), Era::Child));
+        // A bottle slot counts bottles of any kind.
+        let two = Goal::parse("2 of bottles")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        assert!(two.met(&have(&["item:bottle-fairy", "item:bottle-poe"]), Era::Child));
+        assert!(!two.met(&have(&["item:bottle-fairy"]), Era::Child));
+        // A word the rules don't have reads as its actor.
+        let mask = Goal::parse("item:keaton-mask")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        assert!(mask.met(&have(&["item:keaton-mask"]), Era::Child));
+        assert!(!mask.met(&have(&["item:zora-mask"]), Era::Child));
+        let longshot = Goal::parse("item:longshot")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let hookshot = Goal::parse("item:hookshot")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let one = have(&["item:hookshot"]);
+        assert!(hookshot.met(&one, Era::Adult) && !longshot.met(&one, Era::Adult));
+        assert!(longshot.met(&have(&["item:hookshot", "item:longshot"]), Era::Adult));
     }
 }

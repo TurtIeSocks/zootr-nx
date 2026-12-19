@@ -18,7 +18,7 @@ mod expand;
 pub(crate) mod files;
 mod halves;
 mod item;
-pub(crate) use item::item;
+pub(crate) use item::{item, names as names_held};
 pub mod kinds;
 mod lang;
 pub mod quest_gates;

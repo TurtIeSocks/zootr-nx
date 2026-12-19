@@ -15,6 +15,7 @@ pub use inventory::{
     click, given, granted, grid_actor, items as view, onto, parse, seed_gives, ungiven, upgrade,
     word_list,
 };
+pub(crate) use inventory::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 
 /// What a starting item's chest holds instead.
 pub const FILLER: &Name = actor::T_BOX_RUPEE_BLUE;

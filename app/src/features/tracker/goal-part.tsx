@@ -5,8 +5,10 @@ import { useItems } from "@/stores/items";
 /** Props for {@link GoalPart}. */
 interface GoalPartProps {
   gate: Gate;
-  /** The part's place in the gate's line. */
+  /** The part's place in the gate's line, or in its way. */
   part: number;
+  /** The way it's a part of, when the goal is an `or`. */
+  way?: number;
 }
 
 /** Whether a goal part's label is an `N of`, which counts as pips. */
@@ -17,8 +19,12 @@ const COUNT = /^\d+$/;
 /** One part of a goal: ✓ or ○, its words, and how far as `have/N`, an
  * `N of` with pips before it. A part that couldn't be read says why on
  * hover. */
-export function GoalPart({ gate, part }: GoalPartProps) {
-  const mark = useItems((s) => s.goals[gate]?.progress.parts[part]);
+export function GoalPart({ gate, part, way }: GoalPartProps) {
+  const mark = useItems((s) =>
+    way === undefined
+      ? s.goals[gate]?.progress.parts[part]
+      : s.goals[gate]?.progress.ways[way]?.parts[part],
+  );
 
   if (!mark) return null;
 

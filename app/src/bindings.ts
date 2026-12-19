@@ -304,8 +304,17 @@ export const commands = {
 	 *  has, those done before the app watched too, beside every kept tick.
 	 */
 	timeline: (id: number) => typedError<Timeline, string>(__TAURI_INVOKE("timeline", { id })),
-	/**  Checks `text` as a goal. */
-	goalCheck: (text: string) => __TAURI_INVOKE<GoalCheck>("goal_check", { text }),
+	/**
+	 *  A goal setting's `text` as cards, each saying what `settings` leave
+	 *  out of it.
+	 */
+	goalCards: (text: string, settings: { [key in string]: Value }) => typedError<GoalCards, string>(__TAURI_INVOKE("goal_cards", { text, settings })),
+	/**  `cards` as a goal setting's text. */
+	goalText: (cards: GoalCard[]) => typedError<string, string>(__TAURI_INVOKE("goal_text", { cards })),
+	/**  `card` on the grid, as a seed with `settings` deals it. */
+	goalView: (card: GoalCard, settings: { [key in string]: Value }) => typedError<GoalView, string>(__TAURI_INVOKE("goal_view", { card, settings })),
+	/**  `card` after a click on cell `at`, as a seed with `settings` deals it. */
+	goalClick: (card: GoalCard, at: number, intent: Intent, settings: { [key in string]: Value }) => typedError<GoalCard, string>(__TAURI_INVOKE("goal_click", { card, at, intent, settings })),
 	/**
 	 *  Run `run`'s grid, or with none the run playing's, else the run played
 	 *  last's.
@@ -1638,12 +1647,26 @@ export type Goal = {
 	error: string | null,
 };
 
-/**  What a goal's text makes: how it reads, or why it can't be one. */
-export type GoalCheck = { kind: "Reads"; reads: string; 
-/**  The words it makes with each `N of` made into its ways. */
-size: number; 
-/**  The most it may make. */
-most: number } | { kind: "Refused"; error: string };
+/**  One card: an `and` of all it holds. */
+export type GoalCard = {
+	/**
+	 *  Each starting inventory word held and its count, a tier with each
+	 *  tier below it as the starting inventory holds them. The stones and
+	 *  medallions too, which a new game can't start with.
+	 */
+	items: { [key in string]: number },
+	/**  The bosses beaten, by rule word (`beat:gohma`). */
+	bosses: string[],
+	/**  How many of each group in [`STEPPED`] must hold. 0 is off. */
+	groups: { [key in string]: number },
+	/**  The hearts Link must have, pieces' included. 0 is off. */
+	hearts: number,
+};
+
+/**  A goal's text as the builder opens it. */
+export type GoalCards = { kind: "Cards"; cards: ShownCard[] } | 
+/**  A goal the cards can't show: its words, or why it doesn't read. */
+{ kind: "ReadOnly"; reads: string; why: string };
 
 /**  One gate's line on the strip. */
 export type GoalLine = {
@@ -1671,8 +1694,30 @@ export type GoalMark = {
 /**  The goal's progress, read from the game or a save. */
 export type GoalProgress = {
 	met: boolean,
-	/**  Each part the goal's top `and` joins, or the goal as one part. */
+	/**
+	 *  Each part the goal's top `and` joins, or the goal as one part.
+	 *  Empty when the goal is an `or`.
+	 */
 	parts: GoalMark[],
+	/**
+	 *  When the goal is an `or`, each way it can be met, closest first:
+	 *  the most of its parts met.
+	 */
+	ways: GoalProgress[],
+};
+
+/**  A group's stepper: "any N of the `of`", on `section`'s header. */
+export type GoalStep = {
+	group: string,
+	section: Section,
+	/**  How many the group holds. */
+	of: number,
+};
+
+/**  A card on the grid, and the steppers over its sections. */
+export type GoalView = {
+	items: ItemsView,
+	steps: GoalStep[],
 };
 
 /**  What Link got at a spot, as the map draws it once it's checked. */
@@ -2837,7 +2882,12 @@ export type Scope =
 /**  The draft of the run with this id. */
 { Run: string };
 
-export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons";
+export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons" | 
+/**
+ *  The bosses a goal can ask beaten: the goal builder's alone, never
+ *  in the tracker's layout ([`Section::ALL`]).
+ */
+"Bosses";
 
 /**  A seed's goal for one gate, as its report keeps it: Random's as rolled. */
 export type SeedGoal = {
@@ -2990,6 +3040,20 @@ export type Show = "always" |
 "toggle" | 
 /**  While the left stick's click is held. */
 "held";
+
+/**  A card with its words. */
+export type ShownCard = {
+	card: GoalCard,
+	/**  The card in plain words ([`Goal::reads`]). */
+	reads: string,
+	/**
+	 *  What it holds that the seed's settings leave out, by the grid's
+	 *  labels. The seed won't build while any is.
+	 */
+	left_out: string[],
+	/**  Its picks as the grid draws them, the card's icons. */
+	held: Cell[],
+};
 
 /**  Which side of the actor Link lands on, by its facing. */
 export type Side = "front" | "back" | "left" | "right";

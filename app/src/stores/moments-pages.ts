@@ -10,7 +10,7 @@ export interface Asking {
 }
 
 /** Where the items editor is drawn. */
-export type ItemsPlace = "save" | "settings" | "dev";
+export type ItemsPlace = "save" | "settings" | "dev" | "goal";
 
 /** Where the map view is drawn. */
 export type MapPlace = "panel" | "plando";

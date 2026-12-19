@@ -21,6 +21,7 @@ export const TITLES: Record<Section, string> = {
   Souls: "Souls",
   DoorKeys: "Door Keys",
   Dungeons: "Dungeons",
+  Bosses: "Bosses",
 };
 
 /** A section's own window is named for it: `section-Stones`. The backend

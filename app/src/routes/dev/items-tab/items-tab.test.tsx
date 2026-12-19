@@ -38,7 +38,9 @@ test("the grid is one column with every section in it once", async () => {
   const titles = [...(column?.querySelectorAll("h3") ?? [])].map(
     (h) => h.textContent,
   );
-  expect(titles.sort()).toEqual(Object.values(TITLES).sort());
+  // Bosses is the goal builder's alone, never in the tracker's layout.
+  const laid = Object.entries(TITLES).filter(([s]) => s !== "Bosses");
+  expect(titles.sort()).toEqual(laid.map(([, t]) => t).sort());
 });
 
 test("the tiles draw the dump's icons once the app has built them", async () => {

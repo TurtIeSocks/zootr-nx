@@ -24,7 +24,7 @@ pub(super) fn held(word: &str) -> bool {
 }
 
 /// Whether `word` names an item, a boss defeat or a story event.
-pub(super) fn names(word: &str) -> bool {
+pub(crate) fn names(word: &str) -> bool {
     is_item(word) || held(word)
 }
 

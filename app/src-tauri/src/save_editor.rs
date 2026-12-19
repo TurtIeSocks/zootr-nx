@@ -24,9 +24,9 @@ use zootr::starting::{self, Start};
 use crate::{Live, Res, blocking, cached, game_gate, romfs};
 
 /// The grid with no save loaded, and the pouch table.
-struct Grid {
-    inv: Inventory,
-    pouch: Pouch,
+pub(crate) struct Grid {
+    pub(crate) inv: Inventory,
+    pub(crate) pouch: Pouch,
 }
 
 /// The [`Grid`], read once.
@@ -52,7 +52,7 @@ fn loaded(app: &AppHandle) -> anyhow::Result<(Config, Arc<GameData>, Arc<Grid>)>
 struct Ready {
     gd: Arc<GameData>,
     grid: Arc<Grid>,
-    pouch: Pouch,
+    pub(crate) pouch: Pouch,
     opened: Opened,
 }
 
@@ -236,7 +236,7 @@ pub(crate) async fn start_click(
 }
 
 /// The pouch table as a seed with `settings` writes it.
-fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch> {
+pub(crate) fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch> {
     Ok(pouch
         .clone()
         .seeded(&NewGame::from_settings(settings, &[])?))
@@ -255,7 +255,7 @@ pub(crate) fn start_arsenal(mut start: Start, settings: Settings) -> Res<Start> 
 }
 
 /// `f` with the config, GameData and the layout, off the main thread.
-async fn with_layout<T: Send + 'static>(
+pub(crate) async fn with_layout<T: Send + 'static>(
     app: AppHandle,
     f: impl FnOnce(&Config, &GameData, &Grid) -> anyhow::Result<T> + Send + 'static,
 ) -> Res<T> {

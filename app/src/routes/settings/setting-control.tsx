@@ -18,7 +18,7 @@ import {
   numberOf,
   switchedOn,
 } from "@/lib/settings";
-import { GoalControl } from "@/routes/settings/goal-control";
+import { GoalBuilder } from "@/routes/settings/goal-builder";
 import { NumberControl } from "@/routes/settings/number-control";
 import { changeDraft, useDraft } from "@/stores/draft";
 
@@ -64,7 +64,7 @@ export function SettingControl({ def }: SettingControlProps) {
   if (kind.type === "inventory") return null;
 
   if (kind.type === "goal") {
-    return <GoalControl def={def} disabled={off || locked} onCommit={set} />;
+    return <GoalBuilder def={def} disabled={off || locked} />;
   }
 
   if (kind.type === "number") {
