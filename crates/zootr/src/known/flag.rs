@@ -12,6 +12,7 @@ pub const BOMB_FLOWER: &Name = &n!(0xfc37cf8d95804b4a);
 pub const BOMB_HITS_TALK: &Name = &n!(0xe28cbdfc4623fabe);
 pub const BOOL_EXP: &Name = &n!(0xf9094f21d195af60);
 pub const BOTTOM_OF_THE_WELL_LEVEL_ROOM_03_GET_SMALL_KEY: &Name = &n!(0x35fcb354f14c2b3d);
+pub const BOTTOM_OF_THE_WELL_ROOM_01_BLOW_OCARINA: &Name = &n!(0x8a2d217594683969);
 pub const CHECK_SPIRIT_STONE_BASE: &Name = &n!(0x724c0eb616e0c0db);
 pub const COW_GIVE_MILK: &Name = &n!(0xe55addfe001e03cf);
 pub const DEATH_MOUNTAIN_CRATER: &Name = &n!(0x7d19b8f1213c25e9);

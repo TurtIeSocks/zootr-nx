@@ -2,7 +2,7 @@
 //! or serializes as JSON. Reports stop at [`CAP`] edges so an agent's
 //! context stays small.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt;
 
 use anyhow::{Context, Result};
@@ -157,6 +157,18 @@ impl Graph {
     /// it sets the state (a Triforce mark's): `None` when some way sets it
     /// with no song.
     pub fn played_with(&self, name: &str) -> BTreeMap<u64, Option<&'static str>> {
+        self.played(name, false)
+    }
+
+    /// [`Self::played_with`], through every event that hands over to the
+    /// one setting the state: the Bottom of the Well's mark plays a song's
+    /// event, which runs the one that drains it. The song is the first one
+    /// waited on, on the way from the state up to the mark.
+    pub fn played_through(&self, name: &str) -> BTreeMap<u64, Option<&'static str>> {
+        self.played(name, true)
+    }
+
+    fn played(&self, name: &str, through: bool) -> BTreeMap<u64, Option<&'static str>> {
         let mut found = BTreeMap::new();
         let Ok(state) = self.find(&format!("state:{name}")) else {
             return found;
@@ -166,14 +178,26 @@ impl Graph {
                 .map(|&e| &self.edges[e])
                 .filter(move |e| e.link == link)
         };
-        for write in into(state, Link::Writes) {
-            let rows = into(write.from, Link::Runs).flat_map(|run| into(run.from, Link::Plays));
-            let placed =
-                rows.filter_map(|p| self.nodes[p.from].name.rsplit(' ').next()?.parse().ok());
-            for p in placed {
-                let song = found.entry(p).or_insert(write.song);
-                if *song != write.song {
-                    *song = None;
+        let writes = into(state, Link::Writes).map(|w| (w.from, w.song));
+        let mut todo: Vec<(usize, Option<&'static str>)> = writes.collect();
+        let mut seen = BTreeSet::new();
+        while let Some((event, song)) = todo.pop() {
+            if !seen.insert((event, song)) {
+                continue;
+            }
+            for run in into(event, Link::Runs) {
+                let song = song.or(run.song.filter(|_| through));
+                let rows = into(run.from, Link::Plays);
+                let placed =
+                    rows.filter_map(|p| self.nodes[p.from].name.rsplit(' ').next()?.parse().ok());
+                for p in placed {
+                    let known = found.entry(p).or_insert(song);
+                    if *known != song {
+                        *known = None;
+                    }
+                }
+                if through {
+                    todo.push((run.from, song));
                 }
             }
         }

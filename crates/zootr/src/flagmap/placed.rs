@@ -142,4 +142,20 @@ mod tests {
             Some(&Some("zeldas-lullaby"))
         );
     }
+
+    /// The Bottom of the Well's mark plays a song's event, which hands
+    /// over to the one that drains the water: the water's flag waits on
+    /// Zelda's Lullaby through both.
+    #[test]
+    fn a_flag_an_event_hands_over_to_set_waits_on_its_marks_song() {
+        let Some(g) = Graph::dev() else {
+            return;
+        };
+        let drained = flag::BOTTOM_OF_THE_WELL_ROOM_01_BLOW_OCARINA;
+        assert!(g.played_with(drained).is_empty(), "no mark plays the event");
+        assert_eq!(
+            g.played_through(drained).get(&4188361037485949024),
+            Some(&Some("zeldas-lullaby"))
+        );
+    }
 }

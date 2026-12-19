@@ -64,7 +64,7 @@ pub(super) fn add(g: &mut Graph, flows: &Flows, gd: &GameData) {
                 );
                 if let Some(&song) = sung.get(&i) {
                     let writes = g.edges[from..].iter_mut();
-                    for e in writes.filter(|e| e.link == Link::Writes) {
+                    for e in writes.filter(|e| matches!(e.link, Link::Writes | Link::Runs)) {
                         e.song = Some(song);
                     }
                 }

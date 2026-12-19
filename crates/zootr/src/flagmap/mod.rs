@@ -95,8 +95,9 @@ pub struct Edge {
     /// The flow's event index.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<u16>,
-    /// The song a write waits on: its event plays the ocarina first and
-    /// does it only on the right song, this one's word.
+    /// The song a write waits on, or a run of another event: its event
+    /// plays the ocarina first and does it only on the right song, this
+    /// one's word.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub song: Option<&'static str>,
 }
