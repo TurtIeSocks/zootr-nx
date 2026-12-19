@@ -125,8 +125,7 @@ pub(super) fn offs(
 }
 
 /// A floor Link gets off a plant's leaf onto, as the map's zone links
-/// read it: the soil it rides from, the way off, and the ability word
-/// that way takes.
+/// read it: the soil it rides from, the way off, and how he goes off.
 pub struct RideOff {
     pub soil: u64,
     pub plant: u64,
@@ -134,7 +133,8 @@ pub struct RideOff {
     pub from: [f32; 3],
     pub face: usize,
     pub way: Segment,
-    pub tool: Option<&'static str>,
+    /// None for a step.
+    pub via: Option<rooms::Via>,
 }
 
 /// Every floor Link gets off a ride from one of `map`'s soils onto.
@@ -149,7 +149,7 @@ pub fn ride_offs(romfs: &Romfs, level: &Level, graph: &Graph, map: &str) -> Resu
             from: ride.from,
             face,
             way,
-            tool: landing.and_then(|l| l.off.tool()),
+            via: landing.and_then(|l| l.off.via()),
         }));
     }
     Ok(found)

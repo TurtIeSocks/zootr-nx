@@ -179,13 +179,18 @@ pub(super) enum Off {
 }
 
 impl Off {
-    /// The ability word it takes.
-    pub fn tool(self) -> Option<&'static str> {
+    /// The way it goes off: none for a step.
+    pub fn via(self) -> Option<Via> {
         match self {
             Off::Step => None,
-            Off::Jump(_) | Off::Leap(..) => Via::Jump.tool(),
-            Off::Hover(_) => Via::Hover.tool(),
+            Off::Jump(_) | Off::Leap(..) => Some(Via::Jump),
+            Off::Hover(_) => Some(Via::Hover),
         }
+    }
+
+    /// The ability word it takes.
+    pub fn tool(self) -> Option<&'static str> {
+        self.via().and_then(Via::tool)
     }
 
     /// The way off that asks less first, then the shorter.
