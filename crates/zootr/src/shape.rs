@@ -557,10 +557,12 @@ fn face(kind: &str, prim: &BymlMap) -> Option<Face> {
 }
 
 /// A box, sphere, capsule or cylinder primitive as a [`Face`]: its form,
-/// turned and moved by its offset.
+/// turned and moved by its offset. A box or a sphere with no centre
+/// written sits at its origin: the box a Skulltula blocks its corridor
+/// with has none, and its shape's bounds are that box's round zero.
 fn shaped(kind: &str, prim: &BymlMap) -> Option<Face> {
     let (turn, at) = offset(prim);
-    let center = || point(prim, field::CENTER.get());
+    let center = || Some(point(prim, field::CENTER.get()).unwrap_or_default());
     let radius = || number(prim, field::RADIUS.get());
     let round = |flat| {
         Some(Form::Round {
