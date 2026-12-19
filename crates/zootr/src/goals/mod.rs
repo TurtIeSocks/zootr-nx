@@ -300,9 +300,9 @@ impl Goal {
 
     /// What logic asks of Link for the goal.
     pub fn need(&self, book: &Book, ctx: &Ctx) -> Result<Need> {
-        let mut ids = self.expr.clone();
-        vocab::words(&mut ids)?;
-        book.need(&ids, ctx)
+        let mut expr = self.expr.clone();
+        ids(&mut expr)?;
+        book.need(&expr, ctx)
     }
 
     /// The goal's progress, each value read with `read(hash)`.
@@ -378,13 +378,41 @@ fn reads(word: &str) -> String {
 }
 
 /// Why `word` can't be a goal's, if it can't.
+/// The game id `word` names, counted as written: a rule word's, or for an
+/// item the rules have no word for, the starting inventory word's actor
+/// (`item:keaton-mask`), which logic reads by that id.
+fn id(word: &str) -> Result<String> {
+    vocab::id(word).or_else(|e| {
+        let (base, n) = word
+            .split_once('*')
+            .map_or((word, None), |(b, n)| (b, Some(n)));
+        let start = base.strip_prefix("item:").and_then(|w| {
+            let (_, actor) = crate::starting::WORDS.iter().find(|(x, _)| *x == w)?;
+            crate::rules::names_held(actor.get()).then(|| actor.get())
+        });
+        let Some(actor) = start else { return Err(e) };
+        Ok(n.map_or_else(|| actor.to_owned(), |n| format!("{actor}*{n}")))
+    })
+}
+
+/// `expr` with each word swapped for the game id it names ([`id`]).
+fn ids(expr: &mut Expr) -> Result<()> {
+    match expr {
+        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter_mut().try_for_each(ids),
+        Expr::Word(word) => {
+            *word = id(word)?;
+            Ok(())
+        }
+    }
+}
+
 fn check(word: &str) -> Result<()> {
     if lang::group(word).is_some() {
         bail!("`{word}` is a group: count it, as `N of {word}`");
     }
     match word.split_once(':') {
         Some(("item", _)) => {
-            let id = vocab::id(word)?;
+            let id = id(word)?;
             let (actor, n) = id.split_once('*').unzip();
             let actor = actor.unwrap_or(id.as_str());
             ensure!(
@@ -424,7 +452,7 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
             above: Some(0),
         });
     }
-    let id = vocab::id(word)?;
+    let id = id(word)?;
     let (item, n) = match id.split_once('*') {
         Some((item, n)) => (item, n.parse::<i64>()?),
         None => (id.as_str(), 1),
@@ -436,9 +464,7 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
 /// level of an upgrade line holds when it or any level above it is held,
 /// each level read by its own actor.
 fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
-    let id = (word.starts_with("item:"))
-        .then(|| vocab::id(word))
-        .transpose()?;
+    let id = (word.starts_with("item:")).then(|| id(word)).transpose()?;
     let line = id
         .as_deref()
         .and_then(|id| Some((id, crate::progressive::named(id)?)));
@@ -675,9 +701,12 @@ mod tests {
     fn every_goal_word_reads_a_value_in_the_game() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::inventory::with_ours(&romfs).unwrap();
-        let words = (vocab::ITEMS.iter()).map(|(w, _)| format!("item:{w}"));
+        // Every rule word, and every starting word a card can write.
+        let rules = vocab::ITEMS.iter().map(|(w, _)| *w);
+        let start = (crate::starting::WORDS.iter()).filter_map(|(w, _)| cards::rule_word(w));
+        let words = rules.chain(start).map(|w| format!("item:{w}"));
         let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
-            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{e:#}")))
+            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{w}: {e:#}")))
             .collect();
         assert!(unread.is_empty(), "{unread:#?}");
     }
@@ -830,11 +859,18 @@ mod tests {
             .unwrap();
         let have = |words: &[&str]| {
             let mut have = Have::default();
-            words.iter().for_each(|w| have.add(&vocab::id(w).unwrap()));
+            words.iter().for_each(|w| have.add(&id(w).unwrap()));
             have
         };
         assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
         assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
+        // A word the rules don't have reads as its actor.
+        let mask = Goal::parse("item:keaton-mask")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        assert!(mask.met(&have(&["item:keaton-mask"]), Era::Child));
+        assert!(!mask.met(&have(&["item:zora-mask"]), Era::Child));
         let longshot = Goal::parse("item:longshot")
             .unwrap()
             .need(&book, &ctx)

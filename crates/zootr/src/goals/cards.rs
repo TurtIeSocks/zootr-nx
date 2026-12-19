@@ -143,10 +143,14 @@ fn card_text(card: &GoalCard) -> Result<String> {
 /// The rule word, without `item:`, a goal names starting inventory word
 /// `word` by: the same word, else the one for its actor.
 pub fn rule_word(word: &str) -> Option<&'static str> {
-    let (_, actor) = WORDS.iter().find(|(w, _)| *w == word)?;
+    let (start, actor) = WORDS.iter().find(|(w, _)| *w == word)?;
     let same = vocab::ITEMS.iter().find(|(w, _)| *w == word);
     let held = |n: &Name| n == *actor || pickups::grid_actor(n.get()) == Some(*actor);
-    (same.or_else(|| vocab::ITEMS.iter().find(|(_, n)| held(n)))).map(|(w, _)| *w)
+    let rule = same.or_else(|| vocab::ITEMS.iter().find(|(_, n)| held(n)));
+    // An item the rules have no word for goes by its starting inventory
+    // word, which a goal reads by its actor.
+    let named = || crate::rules::names_held(actor.get()).then_some(*start);
+    rule.map(|(w, _)| *w).or_else(named)
 }
 
 /// The starting inventory word for rule word `rule` (without `item:`).

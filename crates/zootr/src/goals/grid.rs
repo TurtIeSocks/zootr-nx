@@ -113,10 +113,11 @@ pub fn view(
             continue;
         }
         let tiers = inventory::tiers_at(at);
-        let worded = tiers
-            .iter()
-            .all(|a| word_of(a).and_then(rule_word).is_some());
-        if !tiers.is_empty() && !worded && view.locked[at].is_none() {
+        // A tier with no starting word (the wallet every game starts with)
+        // is one no click lands on.
+        let words: Vec<_> = tiers.iter().filter_map(|a| word_of(a)).collect();
+        let worded = !words.is_empty() && words.iter().all(|w| rule_word(w).is_some());
+        if !worded && view.locked[at].is_none() {
             view.locked[at] = Some(no_word);
         }
     }
