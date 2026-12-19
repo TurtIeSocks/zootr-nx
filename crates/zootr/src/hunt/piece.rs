@@ -24,8 +24,14 @@ pub const NAME: &str = "Item_Rando_TriforcePiece";
 pub const PIECE: &Name = &Name(hash(NAME));
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";
-/// The model the piece's is made from, and posed as.
+/// The model the piece's is made from.
 const SHOWS: &Name = item::MEDAL_LIGHT;
+/// The actor the piece is posed as: the pause menu's medallion, which
+/// plays the item spin the get's medallion doesn't.
+const POSED: &Name = item::MEDAL_LIGHT_IMPORTANT_MENU;
+/// The piece's metal and roughness: half metal, so the gold shows in a
+/// dark room, and rough enough that a face catches more than one view.
+const SHINE: [u8; 2] = [128, 110];
 /// The piece's model: the medallion's, named as long, its maps made flat
 /// (the triangle's UVs don't fit them).
 static LOOK: Look = Look {
@@ -37,6 +43,7 @@ static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: true,
+    shine: Some(SHINE),
 };
 const ENGLISH: &str = "Triforce Piece";
 
@@ -64,7 +71,7 @@ pub fn write(
         false,
     )?;
     let key = ActorPack::load(romfs, SMALL)?;
-    let shows = ActorPack::load(romfs, SHOWS)?;
+    let shows = ActorPack::load(romfs, POSED)?;
     copies::copy_showing(builder, tables, &key, NAME, &own(&shows)?, true)?;
     let changed = tables.plain_deal(&[NAME.to_owned()])?;
     ensure!(changed == 1, "{changed} Triforce piece rows");
@@ -78,11 +85,11 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
         return Ok(None);
     }
     let key = ActorPack::load(romfs, SMALL)?;
-    let shows = ActorPack::load(romfs, SHOWS)?;
+    let shows = ActorPack::load(romfs, POSED)?;
     copies::own_pack_showing(&key, NAME, &own(&shows)?).map(Some)
 }
 
-/// The piece's own model, posed as the medallion is.
+/// The piece's own model, posed as [`POSED`].
 fn own(medallion: &ActorPack) -> Result<Shows<'_>> {
     Ok(Shows {
         project: LOOK.name(1),
@@ -173,6 +180,20 @@ mod tests {
         assert!(captions(None).new.is_empty());
         assert_eq!(name_label(NAME), Some(copies::label(NAME)));
         assert_eq!(name_label("Item_Rando_FakeThing"), None);
+    }
+
+    /// The get's medallion plays no archives, so a piece posed as it held
+    /// still over Link's head.
+    #[test]
+    fn the_piece_plays_the_item_spin() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pack = copy_pack(&romfs, NAME).unwrap().unwrap();
+        let path = crate::standins::path_of(&pack, crate::standins::ANIMATION).unwrap();
+        let archives = crate::standins::resolved(&pack, &path).unwrap();
+        let archives = format!("{archives:?}");
+        assert!(archives.contains(&**item::COMMON_ANIMATION), "{archives}");
     }
 
     #[test]

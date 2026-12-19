@@ -38,6 +38,7 @@ pub(crate) static LOOK: Look = Look {
     matte: false,
     glows: true,
     flat: false,
+    shine: None,
 };
 
 /// Bronze: the albedo's brightness in a warm brown.

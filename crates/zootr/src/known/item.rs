@@ -73,6 +73,7 @@ pub const MEDAL_FIRE: &Name = &n!(0xef5fb2c4c5fa30af);
 pub const MEDAL_FOREST: &Name = &n!(0xcbc1f4f150a9fe1e);
 pub const MEDAL_FOREST_IMPORTANT_MENU: &Name = &n!(0xa5ecc0b3e06e298c);
 pub const MEDAL_LIGHT: &Name = &n!(0xb871c405051df84d);
+pub const MEDAL_LIGHT_IMPORTANT_MENU: &Name = &n!(0x2f09ceda804a55b3);
 pub const MEDAL_SHADOW: &Name = &n!(0x016ba14954b94413);
 pub const MEDAL_SPIRIT: &Name = &n!(0xce6754b91d792206);
 pub const MEDAL_WATER: &Name = &n!(0xd0dc2b2e4e0ab562);

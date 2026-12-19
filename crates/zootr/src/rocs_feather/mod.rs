@@ -38,6 +38,7 @@ static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: true,
+    shine: None,
 };
 
 fn model_name() -> String {

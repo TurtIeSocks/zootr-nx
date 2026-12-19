@@ -44,6 +44,7 @@ pub(crate) static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: false,
+    shine: None,
 };
 
 /// Steel: the albedo's brightness in a cool grey. The metal map stays, so

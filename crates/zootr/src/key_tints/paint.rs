@@ -37,6 +37,11 @@ pub(crate) struct Look {
     /// copy's shapes carry another mesh, whose UVs the host's maps don't
     /// fit (Roc's Feather's quill on the Stone of Agony).
     pub(crate) flat: bool,
+    /// With [`Self::flat`], the flat metal and roughness maps' red, 0 to
+    /// 255, in place of no metal and the host's roughness. A flat face
+    /// mirrors one view of the room, so full metal there showed a dark
+    /// room's black (the Triforce piece, live).
+    pub(crate) shine: Option<[u8; 2]>,
 }
 
 impl Look {
@@ -166,7 +171,11 @@ impl Host {
             let painted = *kind == ALBEDO || (look.glows && kind.ends_with(GLOW));
             let renamed = rename(data, host, name)?;
             let data = if look.flat && *kind != ALBEDO {
-                let texel = crate::model::flat(kind, &top.rgba);
+                let texel = match (look.shine, *kind) {
+                    (Some([metal, _]), METAL) => [metal, 0, 0, 255],
+                    (Some([_, rough]), ROUGH) => [rough, 0, 0, 255],
+                    _ => crate::model::flat(kind, &top.rgba),
+                };
                 redraw(&renamed, &texel.repeat(top.width * top.height), |_, _| {
                     false
                 })?
@@ -190,6 +199,9 @@ const GLOW: &str = "Emc";
 
 /// The metal map's kind. Its red channel is how metal each texel is.
 const METAL: &str = "Mtl";
+
+/// The roughness map's kind. Its red channel is how rough each texel is.
+const ROUGH: &str = "Rgh";
 
 /// A texture of `kind`, `top` its first level decoded: with `painted` (an
 /// albedo), its first level painted by `albedo`, the other maps kept, so
