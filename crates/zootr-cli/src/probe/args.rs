@@ -638,6 +638,10 @@ pub enum Probe {
         /// Every move into or out of this part instead.
         #[arg(long)]
         part: Option<usize>,
+        /// With `--near`, the route the parts' graph takes from this spot
+        /// (`X,Y,Z`) to it instead.
+        #[arg(long, value_parser = point, allow_hyphen_values = true, requires = "near")]
+        from: Option<[f32; 3]>,
     },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
@@ -803,6 +807,10 @@ pub enum Probe {
         /// How far from `--at` to list border edges, measured flat.
         #[arg(long, default_value_t = 4.0)]
         within: f32,
+        /// Read the mesh derive walks instead: the navmesh with the
+        /// collision floors it leaves out added as faces.
+        #[arg(long)]
+        floors: bool,
     },
     /// Each `AiGroups` entry in the Banc files containing `file` whose graph
     /// contains `logic`: the graph and what its actor nodes refer to.

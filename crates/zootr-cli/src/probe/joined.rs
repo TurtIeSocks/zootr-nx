@@ -15,6 +15,7 @@ use crate::map::zone_links::{
 use crate::map::zones::Zone;
 use crate::nav::graph::Snap;
 use crate::nav::picture::{Picture, Rgb};
+use crate::probe::water::print_route;
 use crate::probe::zones::write_tsv;
 
 /// Parts under this, in m², are listed by count only.
@@ -43,6 +44,8 @@ pub(super) struct Shown<'a> {
     pub png: Option<&'a Path>,
     pub tsv: Option<&'a Path>,
     pub part: Option<usize>,
+    /// With `near`, the route from here to it instead.
+    pub from: Option<[f32; 3]>,
 }
 
 /// Prints the parts by size, the links between the shown ones, then the
@@ -60,6 +63,7 @@ pub(super) fn joined(
         png,
         tsv,
         part,
+        from,
     } = shown;
     let parts = parts(romfs, game, map, child)?;
     let drawn = drawn.map(|dir| Drawn::read(romfs, map, dir)).transpose()?;
@@ -76,6 +80,9 @@ pub(super) fn joined(
         let crosses = |l: &&ZoneLink| (parts.part[l.from] == p) != (parts.part[l.to] == p);
         show_moves(&parts, parts.links.iter().filter(crosses));
         return Ok(());
+    }
+    if let (Some(to), Some(from)) = (near, from) {
+        return print_route(&parts.floor.level.graph(), from, to);
     }
     if let Some(at) = near {
         show_near(&parts, at);
