@@ -410,10 +410,13 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         links
     };
     let links = lens.with_falls(links);
+    // Where the game puts him back in a boss's room is no way in.
+    let anchors = crate::world::anchors(romfs)?;
     let starts: Vec<usize> = {
         let graph = floor.level.graph();
         (placed.iter())
             .filter(|p| p.name == actor::START_POS.get())
+            .filter(|p| !p.label.as_ref().is_some_and(|l| anchors.contains(l)))
             .filter_map(|p| {
                 let face = graph.locate(p.pose.at).and_then(|s| floor.zone[s.face]);
                 face.or_else(|| level_zone(&graph, &floor.zone, p.pose.at))

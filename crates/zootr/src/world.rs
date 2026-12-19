@@ -216,6 +216,20 @@ pub fn placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
     Ok(out)
 }
 
+/// The start markers the game puts Link back at inside a range he can't
+/// leave (a boss's room, a race), by name: its safety settings' anchors.
+/// He's only put on one from inside its range, and no exit lands on any,
+/// so none is a way into its map.
+pub fn anchors(romfs: &Romfs) -> Result<BTreeSet<String>> {
+    let table = crate::rsdb::path(field::GAME_SAFETY_SETTING);
+    let doc = BymlDoc::parse(&romfs.read(&table)?)?;
+    let rows = doc.root.as_array().into_iter().flatten();
+    Ok(rows
+        .filter_map(|r| str_field(r, field::NO_ESCAPE_RANGE_ANCHOR_NAME))
+        .map(str::to_owned)
+        .collect())
+}
+
 /// Maps the game swaps for an `_Alternative` copy while a flag is set,
 /// e.g. Zora's Domain as an adult, which has its own flag.
 /// Named on the neighbours' GameBancParam `OptimizeChangeBancUnits`.
@@ -277,5 +291,21 @@ mod tests {
         ));
         assert_eq!(n, flag::FIRE_TEMPLE);
         assert_eq!(e.len(), 2);
+    }
+
+    /// The game's safety settings name the markers it puts Link back at,
+    /// and no exit lands on one.
+    #[test]
+    fn no_exit_lands_on_an_anchor() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let anchors = anchors(&romfs).unwrap();
+        assert!(anchors.len() >= 20, "{anchors:?}");
+        let landed = exits(&romfs).unwrap();
+        let on: Vec<&Exit> = (landed.iter())
+            .filter(|e| anchors.contains(&e.to_start))
+            .collect();
+        assert!(on.is_empty(), "{}", on.len());
     }
 }
