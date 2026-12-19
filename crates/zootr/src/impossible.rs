@@ -133,6 +133,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Lists> {
 pub(crate) fn every_kind() -> crate::settings::Settings {
     const KINDS: &[&str] = &[
         "boss-hearts",
+        "butterfly-fairies",
         "chests",
         "cows",
         "crates",

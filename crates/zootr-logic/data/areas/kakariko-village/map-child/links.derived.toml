@@ -79,56 +79,63 @@ why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395:
 
 [[link]]
 from = "b"
-to = "ag"
+to = "af"
+needs = "always"
+via = "climb"
+why = "climb 13381688342155873792"
+
+[[link]]
+from = "b"
+to = "ah"
 needs = "door-impas-house"
 via = "door"
 why = "door 1267348482165088569, 4694277890769290727"
 
 [[link]]
 from = "b"
-to = "ah"
+to = "ai"
 needs = "never"
 via = "door"
 why = "door 10510631310269180717"
 
 [[link]]
 from = "b"
-to = "ai"
+to = "aj"
 needs = "door-skulltula-house"
 via = "door"
 why = "door 15600124998750444789"
 
 [[link]]
 from = "b"
-to = "aj"
+to = "ak"
 needs = "door-windmill"
 via = "door"
 why = "door 3511672705705312320"
 
 [[link]]
 from = "b"
-to = "ak"
+to = "al"
 needs = "door-boss-house"
 via = "door"
 why = "door 4876542645989162643"
 
 [[link]]
 from = "b"
-to = "al"
+to = "am"
 needs = "never"
 via = "door"
 why = "door 9389460458534039023"
 
 [[link]]
 from = "b"
-to = "am"
+to = "an"
 needs = "never"
 via = "door"
 why = "door 17873035802777356499"
 
 [[link]]
 from = "b"
-to = "an"
+to = "ao"
 needs = "door-kakariko-potion-shop"
 via = "door"
 why = "door 16589676505038764208"
@@ -194,21 +201,21 @@ why = "gap 0.7 to 4.5 m, falling up to 5.0 m: within a running jump off the edge
 
 [[link]]
 from = "j"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "drop"
 why = "drop 3.0 to 3.3 m"
 
 [[link]]
 from = "j"
-to = "ag"
+to = "ah"
 needs = "always"
 via = "climb"
 why = "climb 8317653659948598468"
 
 [[link]]
 from = "j"
-to = "ag"
+to = "ah"
 needs = "jump"
 via = "jump"
 why = "level gap 2.3 m: within a running jump (2.7 m)"
@@ -383,14 +390,14 @@ guess = true
 
 [[link]]
 from = "ac"
-to = "aj"
+to = "ak"
 needs = "always"
 via = "drop"
 why = "drop 4.0 to 4.2 m"
 
 [[link]]
 from = "ac"
-to = "aj"
+to = "ak"
 needs = "jump"
 via = "jump"
 why = "gap 0.7 to 1.8 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
@@ -429,81 +436,88 @@ why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 from = "af"
 to = "b"
 needs = "always"
-via = "drop"
-why = "drop 0.6 m"
+via = "climb"
+why = "climb 13381688342155873792"
 
 [[link]]
 from = "ag"
 to = "b"
 needs = "always"
-via = "door"
-why = "door 1267348482165088569, 4694277890769290727"
-
-[[link]]
-from = "ag"
-to = "j"
-needs = "always"
-via = "climb"
-why = "climb 8317653659948598468"
-
-[[link]]
-from = "ag"
-to = "j"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
+via = "drop"
+why = "drop 0.6 m"
 
 [[link]]
 from = "ah"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 10510631310269180717"
+why = "door 1267348482165088569, 4694277890769290727"
+
+[[link]]
+from = "ah"
+to = "j"
+needs = "always"
+via = "climb"
+why = "climb 8317653659948598468"
+
+[[link]]
+from = "ah"
+to = "j"
+needs = "jump"
+via = "jump"
+why = "level gap 2.3 m: within a running jump (2.7 m)"
 
 [[link]]
 from = "ai"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 15600124998750444789"
+why = "door 10510631310269180717"
 
 [[link]]
 from = "aj"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 3511672705705312320"
+why = "door 15600124998750444789"
 
 [[link]]
 from = "ak"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 4876542645989162643"
+why = "door 3511672705705312320"
 
 [[link]]
 from = "al"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 9389460458534039023"
+why = "door 4876542645989162643"
 
 [[link]]
 from = "am"
 to = "b"
 needs = "always"
 via = "door"
-why = "door 17873035802777356499"
+why = "door 9389460458534039023"
 
 [[link]]
 from = "an"
 to = "b"
 needs = "always"
 via = "door"
+why = "door 17873035802777356499"
+
+[[link]]
+from = "ao"
+to = "b"
+needs = "always"
+via = "door"
 why = "door 16589676505038764208"
 
 [[link]]
-from = "an"
+from = "ao"
 to = "b"
 needs = "always"
 via = "step"

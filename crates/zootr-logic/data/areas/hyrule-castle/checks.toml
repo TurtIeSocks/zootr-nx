@@ -95,3 +95,20 @@ name = "HC Courtyard Crate 1" # guess: north of the moat, near Zelda's garden
 [[check]]
 hash = 5507607260679107783
 name = "HC Courtyard Crate 2" # guess: north of the moat, near Zelda's garden
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 56015454395480141
+name = "HC Near Tree Butterfly 1"
+
+[[check]]
+hash = 10525144443854186255
+name = "HC Near Tree Butterfly 2"
+
+[[check]]
+hash = 2190345092305739753
+name = "HC Zeldas Courtyard Butterfly 1"
+
+[[check]]
+hash = 13512404507962685409
+name = "HC Zeldas Courtyard Butterfly 2"

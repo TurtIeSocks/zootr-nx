@@ -29,7 +29,7 @@ pub const SCHEMA: u32 = 1;
 /// and the `accounting` test fails one that adds debt.
 pub const BASELINE: Debt = Debt {
     refused: 6,
-    left_out: 238,
+    left_out: 232,
 };
 
 /// Placements `left_out` calls no holder that aren't breakables, by
@@ -51,16 +51,18 @@ const NOT_HOLDERS: [(&Name, Why); 22] = [
     // The boss rush's copies of the pots before Ganondorf, in Ganon's
     // Castle and the Dream World's stage: only the rush places them.
     (actor::OBJ_POT_A_06_DREAM, Why::Maintainer),
-    // What Link catches in a bottle, fairies and Blue Fire: the loose
-    // items spec's second phase (EIE row 20).
+    // The fairies Link touches or bottles: the fairies spec (EIE row 20).
     (actor::OBJ_FAIRY, Why::Eie { eie: 20 }),
     (actor::OBJ_FAIRY_SPIRIT, Why::Eie { eie: 20 }),
     (
         actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN,
         Why::Eie { eie: 20 },
     ),
-    (actor::OBJ_BLUE_FIRE_A_01, Why::Eie { eie: 20 }),
-    (actor::OBJ_BLUE_FIRE_A_06, Why::Eie { eie: 20 }),
+    // Blue Fire: a refill source that never runs out, not a holder of one
+    // thing, and Ice Cavern's red ice needs it to stay (the maintainer,
+    // fairies spec).
+    (actor::OBJ_BLUE_FIRE_A_01, Why::Maintainer),
+    (actor::OBJ_BLUE_FIRE_A_06, Why::Maintainer),
     // The composer brothers' ghosts in the graveyard, an event's actors.
     (actor::OBJ_SPIRIT_POE_FLAT_EVENT, Why::Scenery),
     (actor::OBJ_SPIRIT_POE_SHARP_EVENT, Why::Scenery),

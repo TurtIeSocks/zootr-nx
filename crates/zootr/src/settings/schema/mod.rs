@@ -330,6 +330,12 @@ fn check_defs() -> Vec<SettingDef> {
             "Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was",
         ),
         toggle(
+            BUTTERFLY_FAIRIES,
+            place::CHECKS,
+            "Butterfly Fairies",
+            "Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy",
+        ),
+        toggle(
             COWS,
             place::CHECKS,
             "Cows",

@@ -358,3 +358,23 @@ name = "ZR Near Storms Grotto Boulder 1"
 [[check]]
 hash = 6669732312980766026
 name = "ZR Near Storms Grotto Boulder 2"
+
+# The adult's butterfly in the Song of Storms grotto (butterfly-fairies
+# setting). The child's copy stays a check.
+[[check]]
+hash = 17138605373855951899
+name = "ZR Storms Grotto Adult Butterfly"
+impossible = "Only the adult's Zora's River has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 15416415279441399670
+name = "ZR Storms Grotto Child Butterfly"
+
+[[check]]
+hash = 16488738769576530684
+name = "ZR Near Storms Grotto Butterfly"
+
+[[check]]
+hash = 13286252685910662099
+name = "ZR Near Waterfall Butterfly"

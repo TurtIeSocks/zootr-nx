@@ -49,7 +49,8 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives and grass: the whole albedo in brightened gold.
+    /// Rocks, hives, grass and butterflies: the whole albedo in brightened
+    /// gold.
     Tint,
 }
 
@@ -125,6 +126,16 @@ static GRASS: Model = Model {
     colored: false,
 };
 
+/// The butterfly that turns: its wings. Only it is marked, and the plain
+/// butterflies it spawns around it stay as they are.
+static BUTTERFLY: Model = Model {
+    project: actor::ANIMAL_BUTTERFLY,
+    fmdb: actor::ANIMAL_BUTTERFLY,
+    albedos: &[texture::MT_BODY_ANIMAL_BUTTERFLY_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
@@ -138,7 +149,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 24] = [
+pub const MARKED: [(&Name, &Model); 25] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -163,6 +174,7 @@ pub const MARKED: [(&Name, &Model); 24] = [
     (actor::OBJ_PLANT_GRASS_A_01, &GRASS),
     (actor::OBJ_PLANT_GRASS_A_01_RESPAWN, &GRASS),
     (actor::OBJ_PLANT_GRASS_A_03, &GRASS),
+    (actor::ANIMAL_BUTTERFLY_TO_FAIRY, &BUTTERFLY),
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
@@ -218,7 +230,11 @@ const KEPT: [&str; 6] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0"];
 
 /// Words a name without a class part is marked by, each swapped for one
 /// as long.
-const WORDS: [(&str, &str); 1] = [("FlyingPot", "MarkedPot")];
+const WORDS: [(&str, &str); 3] = [
+    ("FlyingPot", "MarkedPot"),
+    ("ButterflyToFairy", "MarkedFlyToFairy"),
+    ("Butterfly", "MarkedFly"),
+];
 
 /// The marked copy of a name: its class part `A` made `Z`, or else a word
 /// of [`WORDS`] swapped, so the copy is as long as the name, as a model's
@@ -605,6 +621,23 @@ mod tests {
     }
 
     #[test]
+    fn the_butterfly_that_turns_and_its_model_mark_apart() {
+        needs_names!();
+        let hosts = [
+            actor::ANIMAL_BUTTERFLY_TO_FAIRY,
+            actor::ANIMAL_BUTTERFLY,
+            texture::MT_BODY_ANIMAL_BUTTERFLY_ALB,
+        ];
+        let copies = hosts.map(|h| marked(h).unwrap());
+        for (host, copy) in hosts.iter().zip(&copies) {
+            assert_eq!(copy.len(), host.len());
+            assert!(copy.contains("MarkedFly"), "{copy}");
+        }
+        assert_ne!(copies[0], copies[1]);
+        assert!(copies[2].contains(&copies[1]), "{}", copies[2]);
+    }
+
+    #[test]
     fn a_flying_pot_s_copy_colors_by_its_own_animation_and_the_marked_pots() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -638,8 +671,16 @@ mod tests {
 
     #[test]
     fn every_breakable_the_shuffle_deals_has_a_marked_copy() {
-        use crate::pickups::{CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
-        let kinds = [&POTS, &FLYING_POTS, &CRATES, &ROCKS, &GRASS, &HIVES];
+        use crate::pickups::{BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
+        let kinds = [
+            &POTS,
+            &FLYING_POTS,
+            &CRATES,
+            &ROCKS,
+            &GRASS,
+            &HIVES,
+            &BUTTERFLIES,
+        ];
         for host in kinds.iter().flat_map(|k| k.actors) {
             assert!(
                 MARKED.iter().any(|(a, _)| a == host) || SHRUBS.contains(host),

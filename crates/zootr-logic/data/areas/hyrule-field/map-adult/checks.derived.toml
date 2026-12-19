@@ -226,6 +226,11 @@ needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 13585572662480868243
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 13942975907881711341
 needs = "never"
 why = "in reach from its room; 25.5 m from its room's floor: what breaks it from there"

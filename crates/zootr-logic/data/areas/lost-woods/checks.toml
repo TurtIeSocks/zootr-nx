@@ -199,3 +199,15 @@ name = "LW Ledge Near Bridge Chest"
 [[check]]
 hash = 9751605155924795623
 name = "LW Boulder 3"
+
+# The adult's butterfly (butterfly-fairies setting). The child's copy stays
+# a check.
+[[check]]
+hash = 1963976802001360381
+name = "LW Above Theater Adult Butterfly"
+impossible = "Only the adult's Lost Woods has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 12302030190286938663
+name = "LW Above Theater Child Butterfly"

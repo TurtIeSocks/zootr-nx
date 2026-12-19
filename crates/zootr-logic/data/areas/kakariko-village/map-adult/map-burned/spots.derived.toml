@@ -158,63 +158,68 @@ why = "derived: a walk of 58 faces"
 
 [[part]]
 key = "ag"
+at = "-48.14974,117.62891,19.960938"
+why = "derived: a walk of 54 faces"
+
+[[part]]
+key = "ah"
 at = "8.926562,84.61875,44.17344"
 why = "derived: a walk of 36 faces"
 
 [[part]]
-key = "ah"
+key = "ai"
 at = "36.20703,95.666016,44.5625"
 why = "derived: a walk of 28 faces"
 
 [[part]]
-key = "ai"
+key = "aj"
 at = "-21.378906,102.12109,67.01627"
 why = "derived: a walk of 19 faces"
 
 [[part]]
-key = "aj"
+key = "ak"
 at = "-40.39923,105.330315,100.03326"
 why = "derived: behind locked door 3086577218529109228, 16533284225013469576"
 region = "inside-impas-house"
 
 [[part]]
-key = "ak"
+key = "al"
 at = "-30.810547,102.9056,62.448566"
 why = "derived: behind locked door 11365158358108106222"
 region = "inside-skulltula-house"
 
 [[part]]
-key = "al"
+key = "am"
 at = "-6.3789063,104.6224,43.996094"
 why = "derived: behind locked door 6163060769433549453"
 region = "inside-windmill"
 
 [[part]]
-key = "am"
+key = "an"
 at = "-53.28711,97.85287,33.5612"
 why = "derived: behind locked door 15606301344169339184"
 region = "inside-boss-house"
 
 [[part]]
-key = "an"
+key = "ao"
 at = "-73.26432,98.35026,62.78776"
 why = "derived: behind locked door 17870037026875012793"
 region = "inside-kakariko-shooting-gallery"
 
 [[part]]
-key = "ao"
+key = "ap"
 at = "-32.329426,107.29623,5.9303384"
 why = "derived: behind locked door 15067651258950648605, 18348264464574687771"
 region = "inside-kakariko-potion-shop"
 
 [[part]]
-key = "ap"
+key = "aq"
 at = "-22.670248,103.555016,29.276367"
 why = "derived: behind locked door 10745550577785850128"
 region = "inside-grannys-potion-shop"
 
 [[part]]
-key = "aq"
+key = "ar"
 at = "-68.59115,104.17969,8.400391"
 why = "derived: behind locked door 10206149801951026065"
 region = "inside-kakariko-bazaar"
@@ -222,7 +227,7 @@ region = "inside-kakariko-bazaar"
 [[grotto]]
 mouth = "-19.980467,102.04618,65.99972"
 parts = ["r"]
-checks = [1202776697094645489, 4974669760799564503, 6233273780664277824, 11170096559973302143, 13581472975735926379, 17138417389390636986, 18024025553142632322]
+checks = [1202776697094645489, 4974669760799564503, 6233273780664277824, 8361460281600414437, 11170096559973302143, 13581472975735926379, 17138417389390636986, 18024025553142632322]
 stones = [14223528383144867708]
 
 [[grotto]]
@@ -269,39 +274,39 @@ part = "b"
 [[exit]]
 hash = 0xffc4119f
 name = "Bottom Of The Well Well Kakariko Side"
-part = "ag"
+part = "ah"
 
 [[arrival]]
 hash = 0xad18b3a8
 name = "Kakariko Village Adult Alternative Kakariko Well Side"
-part = "ag"
+part = "ah"
 
 [[arrival]]
 hash = 0xc92aac57
 name = "Kakariko Village Adult Alternative Entrance Pos"
-part = "ag"
+part = "ah"
 
 [[exit]]
 hash = 0x49ef4526
 name = "Graveyard Adult Grave Yard Kakariko Windmill Side"
-part = "ah"
+part = "ai"
 
 [[arrival]]
 hash = 0x9169d95b
 name = "Kakariko Village Adult Alternative Kakariko Windmill Grave Yard Side"
-part = "ah"
+part = "ai"
 
 [[arrival]]
 hash = 0xc92aac57
 name = "Kakariko Village Adult Alternative Entrance Pos"
-part = "ah"
+part = "ai"
 
 [[arrival]]
 hash = 0xde031932
 name = "Kakariko Village Adult Alternative Return From Dream World"
-part = "aj"
+part = "ak"
 
 [[arrival]]
 hash = 0x9adda10f
 name = "Kakariko Village Adult Alternative Hit Target Start Pos"
-part = "an"
+part = "ao"

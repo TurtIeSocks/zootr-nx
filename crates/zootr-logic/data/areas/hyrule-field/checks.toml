@@ -1225,3 +1225,23 @@ name = "HF West Boulder"
 [[check]]
 hash = 125530267563245847
 name = "HF Near Cow Grotto Boulder"
+
+# The adult's butterfly by the river (butterfly-fairies setting). The
+# child's copy stays a check.
+[[check]]
+hash = 13585572662480868243
+name = "HF Near Zora River Adult Butterfly"
+impossible = "Only the adult's Hyrule Field has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 5302015774447719098
+name = "HF Near Zora River Child Butterfly"
+
+[[check]]
+hash = 13686347745953642981
+name = "LH Near Scarecrows Butterfly"
+
+[[check]]
+hash = 8066692015120655907
+name = "HF South Butterfly"

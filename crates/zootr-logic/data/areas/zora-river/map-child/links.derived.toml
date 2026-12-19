@@ -234,6 +234,20 @@ via = "hover"
 why = "level gap 3.0 to 3.3 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2663263298906525797: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock"
 
 [[link]]
+from = "d"
+to = "an"
+needs = "song-of-storms"
+via = "walk"
+why = "walk, 2 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+
+[[link]]
+from = "d"
+to = "an"
+needs = "(hover-boots) and (song-of-storms)"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+
+[[link]]
 from = "e"
 to = "d"
 needs = "always"
@@ -715,3 +729,17 @@ to = "f"
 needs = "(break-rock) or (smash)"
 via = "walk"
 why = "walk, 17 edges; Lift Rock A 01 13320994476481854351: break-rock; Broken Rock A 01 16547116969322393756: smash"
+
+[[link]]
+from = "an"
+to = "d"
+needs = "song-of-storms"
+via = "walk"
+why = "walk, 2 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+
+[[link]]
+from = "an"
+to = "d"
+needs = "(hover-boots) and (song-of-storms)"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"

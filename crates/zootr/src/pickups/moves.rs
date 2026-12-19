@@ -235,7 +235,8 @@ pub fn write(
         fields.extend(placed.fields(m.hash));
     }
     // A holder keeping its own drop needs a fixed drop because its table
-    // goes (`tabled`). Ammo's drops were already written as steps above.
+    // goes (`tabled`), and a butterfly because its table's fairy isn't the
+    // pool's. Ammo's drops were already written as steps above.
     for c in kept(checks, drops, lines) {
         fields.push(format!("{}.{}={}", c.hash, key(DROP, placed(c)), c.item));
     }
@@ -247,14 +248,15 @@ pub fn write(
     Ok(fields)
 }
 
-/// The holders in `checks` keeping their own drop, as a fixed one.
+/// The holders in `checks` keeping their own drop or a butterfly's, as a
+/// fixed one ([`Kind::fixes_drop`]).
 fn kept<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Drop>,
     lines: crate::progressive::Lines,
 ) -> impl Iterator<Item = &'a ItemCheck> {
     (checks.iter())
-        .filter(|c| kind_of(c).is_some_and(Kind::owns_drop))
+        .filter(|c| kind_of(c).is_some_and(Kind::fixes_drop))
         .filter(move |c| {
             let item = gifts::item_at(drops, c.hash, &c.item);
             item == c.item
@@ -300,8 +302,8 @@ mod tests {
 
     use super::super::drops::LANDS;
     use super::super::{
-        ANIMAL, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS, RUTOS_LETTER, SILVER,
-        SKULLTULAS,
+        ANIMAL, BUTTERFLIES, FIRE_ARROWS, FREESTANDING, GRASS, LOOSE, POTS, ROCKS, RUTOS_LETTER,
+        SILVER, SKULLTULAS,
     };
     use super::*;
     use crate::checks::GYAML;
@@ -420,6 +422,39 @@ mod tests {
                 .iter()
                 .all(|h| tabled(&checks).contains(h))
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_butterfly_drops_the_pools_fairy_or_what_it_was_dealt() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = BUTTERFLIES.checks(&romfs).unwrap();
+        assert!(checks.iter().all(|c| c.item == actor::OBJ_FAIRY.get()));
+        let (kept, dealt) = (checks[0].hash, checks[1].hash);
+        let drops = HashMap::from([(dealt, Drop::from(item::HOOKSHOT.to_string()))]);
+        let dir = scratch::dir("zootr-butterfly");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let fields = write(
+            &romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &NewGame::rings(),
+        )
+        .unwrap();
+        // Its table's fairy heals and is gone, so even one keeping its
+        // Fairy drops the pool's, a pickup like a pot's.
+        let fairy = format!("{kept}.{DROP}={}", actor::OBJ_FAIRY.get());
+        assert!(fields.contains(&fairy), "{fields:?}");
+        let swapped = |h: u64| {
+            fields
+                .iter()
+                .any(|f| f.starts_with(&format!("{h}.{DROP}=")))
+        };
+        assert!(swapped(dealt));
+        assert!(!tabled(&checks).contains(&kept));
         let _ = std::fs::remove_dir_all(dir);
     }
 
