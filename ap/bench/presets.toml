@@ -147,6 +147,7 @@ pots = true
 crates = true
 rocks = true
 grass = true
+bushes = true
 hives = true
 butterfly-fairies = true
 loose-items = true
