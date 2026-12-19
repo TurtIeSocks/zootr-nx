@@ -186,15 +186,17 @@ fn grottos(
             let under = [at[0], at[1] - UNDER, at[2]];
             let landing = graph.floor_under(under, DEPTH, |f| zone[f].is_some())?;
             let land = zone[landing.face]?;
+            // The room: what its floor reaches on, under the mouth. Not
+            // what falls into it: the trail over Death Mountain's grottos
+            // falls in past their walls.
             let deep = |z: usize| z != rim;
             let mut zones = BTreeSet::from([land]);
             let mut todo = vec![land];
             while let Some(z) = todo.pop() {
-                for l in links.iter().filter(|l| l.from == z || l.to == z) {
-                    let other = if l.from == z { l.to } else { l.from };
+                for l in links.iter().filter(|l| l.from == z) {
                     let low = l.leave[1].max(l.land[1]) < at[1] - UNDER;
-                    if low && deep(other) && zones.insert(other) {
-                        todo.push(other);
+                    if low && deep(l.to) && zones.insert(l.to) {
+                        todo.push(l.to);
                     }
                 }
             }
