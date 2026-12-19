@@ -588,20 +588,6 @@ pub fn reach_need(
     (!pairs.is_empty()).then(|| pairs.join(" or "))
 }
 
-/// A drawn need as the ways it allows: `always` is one way needing
-/// nothing, `x or y` two ways, `x and y` one way needing both.
-pub fn ways_of(need: &str) -> BTreeSet<Needs> {
-    (need.split(" or "))
-        .map(|way| {
-            (way.split(" and "))
-                .map(str::trim)
-                .filter(|w| *w != "always")
-                .map(str::to_owned)
-                .collect()
-        })
-        .collect()
-}
-
 /// The maintainer's drawn parts for a map (`spots.drawn.toml`,
 /// `links.drawn.toml`, `checks.drawn.toml`): what the parts are scored
 /// against.
