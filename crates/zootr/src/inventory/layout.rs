@@ -23,6 +23,9 @@ pub enum Section {
     Souls,
     DoorKeys,
     Dungeons,
+    /// The bosses a goal can ask beaten: the goal builder's alone, never
+    /// in the tracker's layout ([`Section::ALL`]).
+    Bosses,
 }
 
 impl Section {
@@ -45,7 +48,7 @@ impl Section {
     fn width(self) -> u8 {
         match self {
             Section::Equipment | Section::Stones => 3,
-            Section::Masks | Section::Dungeons => 4,
+            Section::Masks | Section::Dungeons | Section::Bosses => 4,
             Section::Upgrades | Section::Quest | Section::Souls => 5,
             Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
             Section::DoorKeys => 8,
@@ -64,6 +67,7 @@ impl Section {
     fn slots(self) -> usize {
         match self {
             Section::Dungeons => ROWS * KEPT.len(),
+            Section::Bosses => 8,
             _ => GRID.iter().filter(|s| s.section == self).count(),
         }
     }

@@ -8,6 +8,8 @@
 //! (`4 of medallions`, `2 of (beat:gohma, item:lens-of-truth)`). Any other
 //! word is refused: each needs a reading in all three.
 
+mod cards;
+mod grid;
 mod strip;
 
 use std::collections::HashMap;
@@ -22,6 +24,10 @@ use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need, vocab};
 
+pub use cards::{
+    GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
+};
+pub use grid::{NO_WORD, click as card_click, left_out, view as card_view};
 pub use strip::{Gate, GoalLine, SeedGoal, Strip};
 /// The most words a goal may make ([`Goal::size`]).
 pub use zootr_logic::lang::MOST_WORDS;
@@ -784,8 +790,14 @@ mod tests {
         };
         assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
         assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
-        let longshot = Goal::parse("item:longshot").unwrap().need(&book, &ctx).unwrap();
-        let hookshot = Goal::parse("item:hookshot").unwrap().need(&book, &ctx).unwrap();
+        let longshot = Goal::parse("item:longshot")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let hookshot = Goal::parse("item:hookshot")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
         let one = have(&["item:hookshot"]);
         assert!(hookshot.met(&one, Era::Adult) && !longshot.met(&one, Era::Adult));
         assert!(longshot.met(&have(&["item:hookshot", "item:longshot"]), Era::Adult));
