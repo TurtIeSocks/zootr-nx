@@ -293,7 +293,10 @@ pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     let arcs = arcs.filter(topped);
     let open = |h: &Hop| !graph.risen(h.leave, h.land) && !graph.jump_walled(h.leave, h.land);
     let gaps = graph.gaps(jump).into_iter().filter(open);
-    let level = gaps.map(|h| match graph.through_fake(&h) {
+    // Floor under the whole of a gap is floor the mesh left out, and he
+    // walks it: the seam under a fake wall, a low ledge's foot. A jump
+    // has air under it, through a fake wall or not.
+    let level = gaps.map(|h| match graph.stepped(h.leave, h.land) {
         true => hop(Via::Walk)(h),
         false => hop(Via::Jump)(h),
     });

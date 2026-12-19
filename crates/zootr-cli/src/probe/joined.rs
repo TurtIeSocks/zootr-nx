@@ -379,7 +379,8 @@ fn show_near(parts: &Parts, at: [f32; 3]) {
             }
         }
     }
-    // Each level jump there and what refuses it, to the centimetre.
+    // Each level jump there, what refuses it and whether floor carries
+    // him over it (a walk), to the centimetre.
     println!("\nlevel jumps within 3 m:");
     let jump = crate::nav::limits::limits().level_jump_of(parts.floor.level.child);
     let cm = |p: [f32; 3]| format!("{:.2},{:.2},{:.2}", p[0], p[1], p[2]);
@@ -387,10 +388,11 @@ fn show_near(parts: &Parts, at: [f32; 3]) {
         if flat(h.leave) < 3.0 || flat(h.land) < 3.0 {
             let risen = graph.risen(h.leave, h.land);
             let walled = graph.jump_walled(h.leave, h.land);
+            let stepped = graph.stepped(h.leave, h.land);
             let (f, t) = (zone(h.from), zone(h.to));
             let (a, b) = (cm(h.leave), cm(h.land));
             println!(
-                "f{} {f} -> f{} {t}\trisen {risen}\twalled {walled}\t{a} to {b}",
+                "f{} {f} -> f{} {t}\trisen {risen}\twalled {walled}\tstepped {stepped}\t{a} to {b}",
                 h.from, h.to
             );
         }

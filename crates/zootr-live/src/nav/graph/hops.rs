@@ -76,12 +76,6 @@ impl<'a> Graph<'a> {
         found.into_iter().flatten().collect()
     }
 
-    /// Whether `hop` crosses a fake wall: the navmesh stops short of one
-    /// as of a real wall, and Link walks through it.
-    pub fn through_fake(&self, hop: &Hop) -> bool {
-        lens::across(self.fakes, hop.leave, hop.land)
-    }
-
     /// Each gap a border edge's midpoint looks straight out across: onto
     /// the first floor within a step over or under the edge, and when
     /// that lies deeper than a drop's start under it, on past it to floor
@@ -345,6 +339,23 @@ impl<'a> Graph<'a> {
     /// nothing says there's a hole: it counts as floor.
     pub fn floored(&self, leave: [f32; 3], land: [f32; 3]) -> bool {
         (across(leave, land).into_iter()).all(|p| self.solid_under(p) || self.unread_at(p))
+    }
+
+    /// Whether floor carries Link over the whole of a gap from `leave` to
+    /// `land`: under every spot of the line, floor level with one end or
+    /// the other, which he walks, stepping up or down where the two
+    /// heights meet. Wider than [`Self::floored`], which wants the floor
+    /// level with the line: the ledge behind the Well's giant Skulltula
+    /// rises 0.6 m over a gap of 0.75 m, and its foot lies 0.3 m under
+    /// the line's middle. A slope from one height to the other is
+    /// neither end's floor.
+    pub fn stepped(&self, leave: [f32; 3], land: [f32; 3]) -> bool {
+        let level = |p: [f32; 3]| {
+            [leave[1], land[1]]
+                .into_iter()
+                .any(|y| self.solid_under([p[0], y, p[2]]))
+        };
+        (across(leave, land).into_iter()).all(|p| level(p) || self.unread_at(p))
     }
 
     /// Each edge off which Link falls further than a drop, into water deep
@@ -632,6 +643,39 @@ mod tests {
             high: 4.0,
         };
         assert!(floored(vec![], vec![piece]));
+    }
+
+    /// A gap up onto a ledge is stepped where floor runs to the ledge's
+    /// foot, at the lower end's height, and on from its top: he walks to
+    /// it and up. Over a pit, or up a slope between the two heights, it
+    /// isn't, and floor level with the line was never there to find.
+    #[test]
+    fn a_gap_up_a_ledge_with_floor_to_its_foot_is_stepped() {
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.5, 0.0, 5.5, 2.0, 0.9)]);
+        let hop = |solid: Vec<Wall>| {
+            let walls = Walls {
+                solid: solid.into(),
+                ..Walls::default()
+            };
+            let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
+            let hop = g.gaps(2.0)[0];
+            (
+                g.stepped(hop.leave, hop.land),
+                g.floored(hop.leave, hop.land),
+            )
+        };
+        let ledge = vec![slab(-1.0, 3.2, 0.0), slab(3.0, 7.0, 0.9)];
+        assert_eq!(hop(ledge), (true, false));
+        assert_eq!(hop(vec![slab(3.0, 7.0, 0.9)]), (false, false));
+        let [p, q, r, t] = [
+            [2.0, 0.0, -1.0],
+            [3.5, 0.9, -1.0],
+            [3.5, 0.9, 3.0],
+            [2.0, 0.0, 3.0],
+        ];
+        let slope = Wall::new("FakeSlope", vec![[p, q, r], [p, r, t]]);
+        let sloped = vec![slab(-1.0, 2.0, 0.0), slope, slab(3.5, 7.0, 0.9)];
+        assert_eq!(hop(sloped), (false, true));
     }
 
     /// A 3.5 m gap rising 0.8 m inside a piece with no mesh, and no
