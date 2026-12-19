@@ -46,8 +46,8 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives, grass, ferns and trees: the whole albedo in brightened
-    /// gold.
+    /// Rocks, hives, grass, ferns, trees and signs: the whole albedo in
+    /// brightened gold.
     Tint,
 }
 
@@ -145,6 +145,147 @@ static TREE: Model = Model {
     colored: false,
 };
 
+/// A wooden sign: Kokiri Forest's, and the guide action signs.
+static SIGNBOARD: Model = Model {
+    project: actor::OBJ_KOKIRI_SIGNBOARD_A,
+    fmdb: actor::OBJ_KOKIRI_SIGNBOARD_A_01,
+    albedos: &[texture::WOOD_SIGN_BOARD_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A wooden signpost.
+static GUIDE_POST_01: Model = Model {
+    project: actor::OBJ_KOKIRI_GUIDE_POST_A,
+    fmdb: actor::OBJ_KOKIRI_GUIDE_POST_A_01,
+    albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A wooden signpost, its other shape.
+static GUIDE_POST_02: Model = Model {
+    project: actor::OBJ_KOKIRI_GUIDE_POST_A,
+    fmdb: actor::OBJ_KOKIRI_GUIDE_POST_A_02,
+    albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A Zora's Domain signpost.
+static ZORA_POST_01: Model = Model {
+    project: actor::OBJ_ZORA_GUIDE_POST_A,
+    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_01,
+    albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A Zora's Domain signpost, its other shape.
+static ZORA_POST_02: Model = Model {
+    project: actor::OBJ_ZORA_GUIDE_POST_A,
+    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_02,
+    albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A Zora's Domain sign.
+static ZORA_SIGN: Model = Model {
+    project: actor::OBJ_ZORA_SIGNBOARD_A,
+    fmdb: actor::OBJ_ZORA_SIGNBOARD_A_01,
+    albedos: &[texture::WOOD_SIGN_BOARD_ZORA_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Death Mountain Crater's stone sign.
+static CRATER_SIGN: Model = Model {
+    project: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A,
+    fmdb: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01,
+    albedos: &[texture::ROCK_DEATH_MT_CRATER_SIGNBOARD_A_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Death Mountain Trail's stone sign.
+static TRAIL_SIGN: Model = Model {
+    project: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A,
+    fmdb: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01,
+    albedos: &[texture::ROCK_DEATH_MT_TRAIL_SIGNBOARD_A_01_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Lake Hylia's fishing sign: its board, its plank's shared albedo left.
+static LAKE_SIGN: Model = Model {
+    project: actor::OBJ_LAKE_HRL_SIGN_BOARD_A,
+    fmdb: actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01,
+    albedos: &[texture::OBJ_LAKE_HRL_SIGN_BOARD_A_01_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// The Market's sign, drawn as the mask shop's board.
+static MASK_SIGN: Model = Model {
+    project: actor::LAND_HRL_CITY_SHOP_MASK_INSIDE,
+    fmdb: actor::LAND_HRL_CITY_SHOP_MASK_INSIDE_BOAD,
+    albedos: &[texture::HRL_CITY_SHOP_MASK_INSIDE_PARTS_D_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A shop's hanging sign, the Market's and Kakariko's.
+static SHOP_SIGN: Model = Model {
+    project: actor::LAND_KAKARIKO_BUILDING_A,
+    fmdb: actor::LAND_KAKARIKO_SHOP_SIGN_A_02,
+    albedos: &[
+        texture::WOOD_KAKARIKO_SIGNBOARD_B_ALB,
+        texture::ETC_KAKARIKO_SHEIKAH_A_ALB,
+    ],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Lon Lon Ranch's door sign.
+static DOOR_SIGN: Model = Model {
+    project: actor::LAND_LON_LON_DOOR_SIGN_A,
+    fmdb: actor::LAND_LON_LON_DOOR_SIGN_A_01,
+    albedos: &[texture::LAND_LON_LON_DOOR_SIGN_A_01_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// A shooting gallery's rules sign.
+static RULES_SIGN: Model = Model {
+    project: actor::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE,
+    fmdb: actor::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_SIGN_BOARD,
+    albedos: &[texture::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_RULE_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Hyrule Field's stone sign.
+static STONE_SIGN_01: Model = Model {
+    project: actor::LAND_HRL_FIELD_FIELD_PROP_A,
+    fmdb: actor::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_01,
+    albedos: &[texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// Hyrule Field's stone sign, its other shape.
+static STONE_SIGN_02: Model = Model {
+    project: actor::LAND_HRL_FIELD_FIELD_PROP_A,
+    fmdb: actor::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_02,
+    albedos: &[
+        texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB,
+        texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_02_ALB,
+    ],
+    paint: Paint::Tint,
+    colored: false,
+};
+
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
@@ -158,7 +299,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 28] = [
+pub const MARKED: [(&Name, &Model); 49] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -187,6 +328,27 @@ pub const MARKED: [(&Name, &Model); 28] = [
     (actor::OBJ_TREE_A_01, &TREE),
     (actor::OBJ_TREE_A_02, &TREE),
     (actor::OBJ_TREE_TUTORIAL_A_01, &TREE),
+    (actor::OBJ_KOKIRI_SIGNBOARD_A_01, &SIGNBOARD),
+    (actor::OBJ_SIGN_BOARD_A_01, &SIGNBOARD),
+    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02, &SIGNBOARD),
+    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03, &SIGNBOARD),
+    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04, &SIGNBOARD),
+    (actor::OBJ_GUIDE_POST_A_01, &GUIDE_POST_01),
+    (actor::OBJ_GUIDE_POST_A_02, &GUIDE_POST_02),
+    (actor::OBJ_ZORA_GUIDE_POST_A_01, &ZORA_POST_01),
+    (actor::OBJ_ZORA_GUIDE_POST_A_02, &ZORA_POST_02),
+    (actor::OBJ_ZORA_SIGN_BOARD_A_01, &ZORA_SIGN),
+    (actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01, &CRATER_SIGN),
+    (actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01, &TRAIL_SIGN),
+    (actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01, &LAKE_SIGN),
+    (actor::OBJ_HRL_CITY_SIGN_BOARD_A_01, &MASK_SIGN),
+    (actor::LAND_HRL_CITY_SHOP_SIGN_A_01, &SHOP_SIGN),
+    (actor::LAND_KAKARIKO_SHOP_SIGN_A_02, &SHOP_SIGN),
+    (actor::LAND_LON_LON_DOOR_SIGN_A_01, &DOOR_SIGN),
+    (actor::OBJ_SHOP_SIGN_BOARD_A_01, &RULES_SIGN),
+    (actor::OBJ_SHOP_SIGN_BOARD_A_02, &RULES_SIGN),
+    (actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_01, &STONE_SIGN_01),
+    (actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_02, &STONE_SIGN_02),
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
@@ -245,8 +407,13 @@ const KEPT: [&str; 6] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0"];
 
 /// Words a name without a class part `A` is marked by, each swapped for
 /// one as long: a word, or another class part (a bush's leafy plant is a
-/// `G`).
-const WORDS: [(&str, &str); 2] = [("FlyingPot", "MarkedPot"), ("G", "Z")];
+/// `G`, a shop sign's wood a `B`).
+const WORDS: [(&str, &str); 4] = [
+    ("FlyingPot", "MarkedPot"),
+    ("G", "Z"),
+    ("B", "Z"),
+    ("Inside", "Marked"),
+];
 
 /// The marked copy of a name: its class part `A` made `Z`, or else a word
 /// of [`WORDS`] swapped, so the copy is as long as the name, as a model's
@@ -255,11 +422,12 @@ pub fn marked(name: &str) -> Result<String> {
     if let Some(copy) = lettered(name, MARK) {
         return Ok(copy);
     }
-    let parts: Vec<&str> = name.split('_').collect();
-    let (from, to) = (WORDS.iter())
-        .find(|(from, _)| parts.contains(from))
+    let mut parts: Vec<&str> = name.split('_').collect();
+    let (at, to) = (WORDS.iter())
+        .find_map(|(from, to)| Some((parts.iter().position(|p| p == from)?, *to)))
         .with_context(|| format!("{name} has no class part or word to mark"))?;
-    Ok(name.replacen(from, to, 1))
+    parts[at] = to;
+    Ok(parts.join("_"))
 }
 
 /// The class letter a marked copy takes.

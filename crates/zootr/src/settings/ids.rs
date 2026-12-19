@@ -144,6 +144,7 @@ pub const BUSHES: &str = "bushes";
 pub const TREES: &str = "trees";
 pub const HIVES: &str = "hives";
 pub const COWS: &str = "cows";
+pub const SIGNS: &str = "signs";
 pub(crate) const FISHSANITY: &str = "fishsanity";
 pub const KEYS: &str = "keys";
 /// A key for each building of the overworld, which the `door-*` logic

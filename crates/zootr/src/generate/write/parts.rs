@@ -120,6 +120,7 @@ impl<'a> Parts<'a> {
         let mut bools = vec![checks::NEVER.to_string()];
         bools.extend(cows::flags(&self.reads.cows));
         bools.extend(fish::flags(&self.reads.fish));
+        bools.extend(self.reads.signs.iter().map(crate::signs::Sign::flag));
         bools.extend(picked::flags(&self.picked));
         bools.extend(picked::known_flags(&self.reads.pieces));
         if new_game.shop_slots.is_some() {
@@ -287,6 +288,7 @@ impl<'a> Parts<'a> {
         fields.extend(crate::time_savers::fields(romfs, new_game)?);
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
+        crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {

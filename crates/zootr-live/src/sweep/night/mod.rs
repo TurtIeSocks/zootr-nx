@@ -112,6 +112,7 @@ pub const MIXES: [(&str, &[&str]); 5] = [
             settings::TREES,
             settings::HIVES,
             settings::COWS,
+            settings::SIGNS,
             settings::MERCHANTS,
             settings::BEANS_SHUFFLED,
             settings::PLANT_BEANS,

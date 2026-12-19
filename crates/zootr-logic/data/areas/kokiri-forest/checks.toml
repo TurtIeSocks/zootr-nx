@@ -511,3 +511,10 @@ impossible = "Only the adult's Kokiri Forest has it, on the ledge over the bould
 hash = 2907419335514068420
 name = "KF Adult Boulder Maze Ledge Bush 2"
 impossible = "Only the adult's Kokiri Forest has it, on the ledge over the boulder maze, which the adult has no way onto: the ladder climbs from the maze floor, which only the child's forest has."
+
+# The adult's copy of the boulder maze's sign (signs setting), on the maze
+# floor the adult's forest has no walkable part of.
+[[check]]
+hash = 7071676746472606685
+name = "KF Adult Boulder Maze Sign"
+impossible = "The adult's copy of the sign on the boulder maze's floor, which only the child's forest has. The child's copy stays a check."

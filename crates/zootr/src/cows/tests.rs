@@ -13,7 +13,7 @@ use crate::game::dev_dump;
 use crate::gifts::levels;
 use crate::known::{actor, field, flag, item};
 use crate::rsdb;
-use crate::standins::{Tables, actor_path, row};
+use crate::standins::{TABLE, Tables, actor_path, component, row};
 
 fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {
     Placement {

@@ -171,6 +171,12 @@ hash = 8621559146002641352
 name = "GV Near Tent Child Rock 3"
 impossible = "A child-map rock beside the tent, past the big bridge, which only an adult crosses (valley-crossing)."
 
+# The child's copy of the sign past the big bridge (signs setting).
+[[check]]
+hash = 5749619480272599461
+name = "GV Near Tent Child Sign"
+impossible = "The child's copy of the sign past the big bridge, which only an adult crosses (valley-crossing). The adult's copy stays a check."
+
 [[check]]
 hash = 13616202327675692596
 name = "GV Near Tent Adult Rock 1"

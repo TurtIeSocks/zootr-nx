@@ -3630,6 +3630,12 @@
           "when": {
             "setting": "pots"
           }
+        },
+        {
+          "count": 114,
+          "when": {
+            "setting": "signs"
+          }
         }
       ],
       "count": 0,
