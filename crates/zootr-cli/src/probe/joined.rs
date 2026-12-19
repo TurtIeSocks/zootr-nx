@@ -73,8 +73,13 @@ pub(super) fn joined(
         draw(&parts, drawn.as_ref(), near, out)?;
     }
     if let Some(out) = tsv {
+        let placed = &parts.floor.level.placed;
+        let named = |d: u64| placed.iter().find(|p| p.hash == Some(d));
         write_tsv(out, &parts.floor.zones, |z, zone| {
-            let doorway = zone.doorway.map_or("-".to_owned(), |d| d.to_string());
+            let doorway = zone.doorway.map_or("-".to_owned(), |d| {
+                let name = named(d).map_or("?", |p| p.name.as_str());
+                format!("{d} {name}")
+            });
             format!("{}\t{}\t{doorway}", parts.part[z], zone.bare)
         })?;
     }

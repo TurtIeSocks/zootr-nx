@@ -13,7 +13,7 @@ use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
 use super::room_links::crossings;
-use super::zones::{Floor, Surface};
+use super::zones::{Floor, Gates, Surface};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
 use crate::derive::rooms::grotto;
@@ -246,9 +246,15 @@ pub struct Parts {
 /// `map`'s [`Parts`], Link a child or not where `child` says.
 pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
     let book = Book::load()?;
-    let opens = kind_needs(&book, Sets::Opens);
-    let opens = |name: &str| opens.contains_key(&murmur3(name.as_bytes()));
-    let mut floor = Floor::as_age(romfs, game, map, child, opens)?;
+    let named = |sets| {
+        let needs = kind_needs(&book, sets);
+        move |name: &str| needs.contains_key(&murmur3(name.as_bytes()))
+    };
+    let cut = Gates {
+        opens: &named(Sets::Opens),
+        beaten: &named(Sets::Defeat),
+    };
+    let mut floor = Floor::as_age(romfs, game, map, child, cut)?;
     let placed = placements_in(romfs, map)?;
     let foes = gates(&book, &placed, Sets::Defeat);
     // A lens object that disappears takes the Lens by where it lies, not
@@ -393,7 +399,16 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             })
             .collect()
     };
-    let links = lens.only_ways(&links, &starts);
+    let mut links = lens.only_ways(&links, &starts);
+    // An enemy stops him at the doorway its block makes. Its word comes
+    // after the Lens rules, which read the floor as it lies: the Well's
+    // entrance is one dead end up to its fake wall, Skulltula or not.
+    for l in &mut links {
+        let door = |z: usize| floor.zones[z].doorway;
+        let crossed = |h: u64| (door(l.from) == Some(h)) != (door(l.to) == Some(h));
+        let stopped = foes.iter().filter(|f| f.hash.is_some_and(crossed));
+        l.needs.extend(stopped.map(|f| f.needs.clone()));
+    }
     // Floor the art leaves bare is kept where Link walks into it through
     // the doorway of a gate he gets to: the room behind a cracked wall, not
     // the mountain past the trail's edge.
@@ -637,5 +652,23 @@ mod tests {
             rides.contains(&"bean:18350441421271687772".to_owned()),
             "{rides:?}"
         );
+    }
+
+    /// The Skulltula over the Well's way in stops a child until he kills
+    /// it, with no Lens for the fake wall behind it, and the way back out
+    /// past it is free.
+    #[test]
+    fn the_wells_way_in_takes_its_skulltula() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
+        let parts = parts(&romfs, game, map, Some(true)).unwrap();
+        let part = |at| parts.at(at).expect("floor there");
+        let (start, past) = (part([0.0, 100.0, 25.0]), part([-2.0, 100.0, 14.0]));
+        let need = |a, b| parts.path_need(a, b);
+        assert_eq!(need(start, past).as_deref(), Some("kill-skulltula"));
+        assert_eq!(need(past, start).as_deref(), Some("always"));
     }
 }

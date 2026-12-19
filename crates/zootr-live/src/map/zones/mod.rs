@@ -7,7 +7,7 @@
 //! is no zone: the map doesn't show it. The clean slate's floor
 //! ([`Floor::as_age`]) keeps it as zones marked bare, for its links to
 //! keep where Link reaches them, and gives each gate's footprint a zone of
-//! its own.
+//! its own, as it does the floor an enemy's block sweeps.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::Path;
@@ -21,9 +21,11 @@ use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
 use crate::checks::dist;
 use crate::nav::Level;
-use crate::nav::graph::{Cross, Graph, Via};
+use crate::nav::air::player_blocks;
+use crate::nav::graph::{Cross, DROP_MIN, Graph, RADIUS, Via};
 use crate::nav::lens;
-use crate::nav::shape::Solid;
+use crate::nav::shape::{Solid, hull};
+use crate::warp::Placement;
 
 mod sheets;
 use sheets::swum;
@@ -85,6 +87,67 @@ struct Group {
 /// How far under a gate's footprint floor still lies in it, in m.
 const UNDER_GATE: f32 = 0.5;
 
+/// The corners of the ring an enemy's block sweeps.
+const SWEPT: usize = 16;
+/// The spots round that ring where floor is looked for.
+const ROUND: usize = 4 * SWEPT;
+
+/// Which actors the clean slate's floor cuts a doorway for, by name.
+#[derive(Clone, Copy)]
+pub struct Gates<'a> {
+    /// A solid that opens a way: its footprint, which the cracked wall
+    /// over it fills.
+    pub opens: &'a dyn Fn(&str) -> bool,
+    /// An enemy beaten: the floor its block sweeps ([`blocks`]).
+    pub beaten: &'a dyn Fn(&str) -> bool,
+}
+
+/// Where each enemy `beaten` says (by actor name) stops Link: the circle
+/// its widest body that stops him alone ([`player_blocks`]) sweeps as it
+/// turns, from the floor under it up to where it's placed. A Skulltula
+/// hangs over its corridor and comes down its thread to meet him. One
+/// with floor all the way round it stops nobody, he walks round: only a
+/// circle that walls or a drop break the floor round in two counts.
+fn blocks(romfs: &Romfs, level: &Level, beaten: &dyn Fn(&str) -> bool) -> Result<Vec<Solid>> {
+    let foes: Vec<Placement> = (level.placed.iter())
+        .filter(|p| beaten(&p.name))
+        .cloned()
+        .collect();
+    let mut reach = vec![0.0f32; foes.len()];
+    let blocks = player_blocks(romfs, &foes)?;
+    for b in blocks.iter().filter(|b| b.touch.on_foot) {
+        let at = foes[b.placed].pose.at;
+        let far = |c: &[f32; 2]| (c[0] - at[0]).hypot(c[1] - at[2]);
+        reach[b.placed] = b.solid.ring.iter().map(far).fold(reach[b.placed], f32::max);
+    }
+    let graph = level.graph();
+    let swept = (foes.iter().zip(reach))
+        .filter(|&(_, reach)| reach > 0.0)
+        .filter_map(|(p, reach)| {
+            let at = p.pose.at;
+            let floor = graph.floor_under(at, f32::MAX, |_| true)?;
+            let spot = |i: usize, of: usize, out: f32| {
+                let turn = std::f32::consts::TAU * i as f32 / of as f32;
+                [at[0] + out * turn.cos(), at[2] + out * turn.sin()]
+            };
+            let corner = |i: usize| spot(i, SWEPT, reach);
+            // His middle passes his own half-width out from the block.
+            let walked = |i: usize| {
+                let [x, z] = spot(i % ROUND, ROUND, reach + RADIUS);
+                graph.floor([x, floor.at[1], z], DROP_MIN).is_some()
+            };
+            let runs = (0..ROUND).filter(|&i| walked(i) && !walked(i + 1)).count();
+            (runs > 1).then(|| Solid {
+                name: p.name.clone(),
+                hash: p.hash,
+                ring: hull((0..SWEPT).map(corner).collect()),
+                low: floor.at[1],
+                high: at[1],
+            })
+        });
+    Ok(swept.collect())
+}
+
 /// `map`'s floor zones: its navmesh, the collision floors derive adds
 /// ([`Level::with_floors`]) and the water Link swims where the navmesh
 /// lays no sheet ([`swum`]), its lens floors cut out. A zone with none of
@@ -115,17 +178,16 @@ impl Floor {
     /// The clean slate's floor (the maintainer, 2026-12-18): [`Floor::of`]
     /// with Link a child or not where `child` says (else as [`Level::of`]
     /// reads the map's name), floor the map's art leaves bare kept as
-    /// zones marked so, and the footprint of each solid `gate` says (by
-    /// actor name) opens a way cut out as a zone of its own: a doorway,
-    /// which the cracked wall over it fills.
+    /// zones marked so, and what each of `gates` stands on cut out as a
+    /// zone of its own: a doorway.
     pub fn as_age(
         romfs: &Romfs,
         game: &Path,
         map: &str,
         child: Option<bool>,
-        gate: impl Fn(&str) -> bool,
+        gates: Gates,
     ) -> Result<Self> {
-        Self::build(romfs, game, map, child, Some(&gate))
+        Self::build(romfs, game, map, child, Some(gates))
     }
 
     fn build(
@@ -133,7 +195,7 @@ impl Floor {
         game: &Path,
         map: &str,
         child: Option<bool>,
-        gate: Option<&dyn Fn(&str) -> bool>,
+        gates: Option<Gates>,
     ) -> Result<Self> {
         let rooms = Lookup::of(romfs, game, map)?;
         let mut level = Level::of(romfs, game, map)?;
@@ -142,15 +204,15 @@ impl Floor {
         }
         // The clean slate (the maintainer, 2026-12-18): his age's row, the
         // age read from the map's name when none is given.
-        if child.is_some() || gate.is_some() {
+        if child.is_some() || gates.is_some() {
             let limits = crate::nav::limits::limits();
             level.step_up = Some(limits.reach(level.child).step_up.value * limits.margin);
         }
         // A gate's body is no wall: a way past it takes its word, as a walk
         // through its doorway does (the clean slate).
-        if let Some(gate) = gate {
+        if let Some(Gates { opens, .. }) = gates {
             let kept: Vec<_> = (level.placed.iter())
-                .filter(|p| !gate(&p.name))
+                .filter(|p| !opens(&p.name))
                 .cloned()
                 .collect();
             level.walls = crate::nav::mesh::walls(romfs, game, map, &kept)?;
@@ -158,11 +220,15 @@ impl Floor {
         let level = level.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
-        let clean = gate.is_some();
-        let doorways: Vec<Solid> = (level.solids.iter())
-            .filter(|s| gate.is_some_and(|gate| gate(&s.name)))
-            .cloned()
-            .collect();
+        let clean = gates.is_some();
+        let doorways: Vec<Solid> = match gates {
+            Some(Gates { opens, beaten }) => (level.solids.iter())
+                .filter(|s| opens(&s.name))
+                .cloned()
+                .chain(blocks(romfs, &level, beaten)?)
+                .collect(),
+            None => vec![],
+        };
         let doorway = |p: [f32; 3]| {
             (doorways.iter())
                 .find(|s| (s.low - UNDER_GATE..=s.high).contains(&p[1]) && s.holds([p[0], p[2]]))
