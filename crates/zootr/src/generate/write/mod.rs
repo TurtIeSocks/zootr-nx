@@ -581,7 +581,16 @@ fn write_text(
     }
     copies.extend(crate::time_savers::captions(new_game));
     let files: Vec<_> = page.into_iter().collect();
-    text::write(romfs, builder, &files, &lines, &copies, hints, spoken)
+    text::write(
+        romfs,
+        builder,
+        &files,
+        &lines,
+        &copies,
+        hints,
+        spoken,
+        Lines::of(new_game),
+    )
 }
 
 /// What `drops` give, and what another player's items show.
