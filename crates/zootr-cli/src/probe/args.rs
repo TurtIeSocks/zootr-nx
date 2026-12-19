@@ -636,6 +636,10 @@ pub enum Probe {
         /// Draw the parts from above to this PNG.
         #[arg(long)]
         png: Option<std::path::PathBuf>,
+        /// Write every zone's outline to this TSV, as `probe zones --tsv`
+        /// does, then its part, whether it's bare, and its doorway's gate.
+        #[arg(long)]
+        tsv: Option<std::path::PathBuf>,
         /// Every move into or out of this part instead.
         #[arg(long)]
         part: Option<usize>,

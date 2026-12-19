@@ -154,11 +154,18 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             drawn,
             near,
             png,
+            tsv,
             part,
         } => {
             let age = (child || adult).then_some(child);
-            let (drawn, png) = (drawn.as_deref(), png.as_deref());
-            joined::joined(romfs, game, &map, age, drawn, near, png, part)
+            let shown = joined::Shown {
+                drawn: drawn.as_deref(),
+                near,
+                png: png.as_deref(),
+                tsv: tsv.as_deref(),
+                part,
+            };
+            joined::joined(romfs, game, &map, age, shown)
         }
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, game, map.as_deref()),
         Probe::Names { area } => names::draft(romfs, &area),

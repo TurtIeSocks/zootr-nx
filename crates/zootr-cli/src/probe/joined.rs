@@ -15,6 +15,7 @@ use crate::map::zone_links::{
 use crate::map::zones::Zone;
 use crate::nav::graph::Snap;
 use crate::nav::picture::{Picture, Rgb};
+use crate::probe::zones::write_tsv;
 
 /// Parts under this, in m², are listed by count only.
 const SHOWN: f32 = 20.0;
@@ -35,6 +36,15 @@ const PALETTE: [(&str, Rgb); 12] = [
     ("teal", [30, 140, 130]),
 ];
 
+/// What `probe joined` shows beside the parts, as its flags give them.
+pub(super) struct Shown<'a> {
+    pub drawn: Option<&'a Path>,
+    pub near: Option<[f32; 3]>,
+    pub png: Option<&'a Path>,
+    pub tsv: Option<&'a Path>,
+    pub part: Option<usize>,
+}
+
 /// Prints the parts by size, the links between the shown ones, then the
 /// score against `drawn`'s files.
 pub(super) fn joined(
@@ -42,15 +52,25 @@ pub(super) fn joined(
     game: &Path,
     map: &str,
     child: Option<bool>,
-    drawn: Option<&Path>,
-    near: Option<[f32; 3]>,
-    png: Option<&Path>,
-    part: Option<usize>,
+    shown: Shown,
 ) -> Result<()> {
+    let Shown {
+        drawn,
+        near,
+        png,
+        tsv,
+        part,
+    } = shown;
     let parts = parts(romfs, game, map, child)?;
     let drawn = drawn.map(|dir| Drawn::read(romfs, map, dir)).transpose()?;
     if let Some(out) = png {
         draw(&parts, drawn.as_ref(), near, out)?;
+    }
+    if let Some(out) = tsv {
+        write_tsv(out, &parts.floor.zones, |z, zone| {
+            let doorway = zone.doorway.map_or("-".to_owned(), |d| d.to_string());
+            format!("{}\t{}\t{doorway}", parts.part[z], zone.bare)
+        })?;
     }
     if let Some(p) = part {
         let crosses = |l: &&ZoneLink| (parts.part[l.from] == p) != (parts.part[l.to] == p);
