@@ -48,6 +48,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13259330253258068",
+      "id": 1828,
+      "name": "Kokiri Forest Southwest Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-child",
           "rule": {
             "ref": 576
@@ -268,6 +286,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "141818095319704847",
+      "id": 1829,
+      "name": "Kokiri Forest North Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -315,6 +351,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "166071131996456792",
+      "id": 1830,
+      "name": "Kokiri Forest Northeast Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -470,6 +524,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "213929524682240084",
+      "id": 1831,
+      "name": "Kokiri Forest West Bush 16",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "215894811726151724",
+      "id": 1832,
+      "name": "Kokiri Forest South Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-child",
           "rule": {
             "ref": 901
@@ -564,6 +654,24 @@
       "unprovable": true,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "249294272578451861",
+      "id": 1833,
+      "name": "Hyrule Field East Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -898,6 +1006,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "448699502307466343",
+      "id": 1834,
+      "name": "Kokiri Forest West Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "465289475225597219",
+      "id": 1835,
+      "name": "Kokiri Forest North Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-child",
           "rule": {
             "count": 1,
@@ -956,6 +1100,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "513772360661908991",
+      "id": 1836,
+      "name": "Kokiri Forest Southwest Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -1294,6 +1456,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "644876229711560923",
+      "id": 1837,
+      "name": "Kokiri Forest North Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-17b-adult",
           "rule": {
             "ref": 1026
@@ -1308,6 +1488,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "662079046893630562",
+      "id": 1838,
+      "name": "Kokiri Forest South Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -1481,6 +1679,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "744128476989326193",
+      "id": 1839,
+      "name": "Kokiri Forest Northwest Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-room-01g-adult",
           "rule": {
             "any": [
@@ -1506,6 +1722,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "751239788218575742",
+      "id": 1840,
+      "name": "Kokiri Forest West Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "spirit-temple-room-07d-child",
           "rule": {
             "ref": 977
@@ -1526,6 +1760,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "785671904047298529",
+      "id": 1841,
+      "name": "Kokiri Forest Southeast Bush 18",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -1586,6 +1838,25 @@
       "unprovable": false,
       "when": {
         "setting": "gold-skulltulas"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "844387013531335578",
+      "id": 1842,
+      "name": "Forest Temple Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -3222,6 +3493,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1497398113238286614",
+      "id": 1843,
+      "name": "Kokiri Forest West Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "spirit-temple-room-06-child",
           "rule": {
             "ref": 979
@@ -3274,6 +3563,42 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1520731286772866080",
+      "id": 1844,
+      "name": "Kokiri Forest Southwest Bush 17",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "lost-woods-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1522525432494363728",
+      "id": 1845,
+      "name": "Lost Woods Southeast Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -3467,6 +3792,24 @@
         {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1638636770548709636",
+      "id": 1846,
+      "name": "Kokiri Forest Northeast Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
             "ref": 940
           }
         }
@@ -3512,6 +3855,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1675634376031375644",
+      "id": 1847,
+      "name": "Kokiri Forest West Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -3686,6 +4047,25 @@
     {
       "at": [
         {
+          "place": "inside-ganons-castle-room-02-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Ganon's Castle",
+      "forbid": [],
+      "hash": "1754011131817271436",
+      "id": 1848,
+      "name": "Ganon's Castle Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "barinade-room-child",
           "rule": {
             "ref": 743
@@ -3841,6 +4221,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1823941126315872887",
+      "id": 1849,
+      "name": "Kokiri Forest East Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1834615854170064909",
+      "id": 1850,
+      "name": "Kokiri Forest West Bush 17",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "desert-colossus-child",
           "rule": {
             "ref": 901
@@ -3875,6 +4291,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1877145282742086068",
+      "id": 1851,
+      "name": "Kokiri Forest Southeast Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -3971,6 +4405,24 @@
       }
     },
     {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1914729457670664658",
+      "id": 1852,
+      "name": "Hyrule Field East Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
       "at": [],
       "forbid": [],
       "hash": "1916559377689826651",
@@ -3997,6 +4449,24 @@
       "unprovable": false,
       "when": {
         "setting": "crates"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "1921673827642714160",
+      "id": 1853,
+      "name": "Kokiri Forest Northwest Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -5050,6 +5520,24 @@
       }
     },
     {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "2414798294418645722",
+      "id": 1854,
+      "name": "Kokiri Forest Southwest Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
       "at": [],
       "forbid": [],
       "hash": "2422338022893952129",
@@ -5860,6 +6348,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "2724525287901588833",
+      "id": 1855,
+      "name": "Kokiri Forest West Bush 19",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "water-temple-room-02-water-low-adult",
           "rule": {
             "ref": 997
@@ -6262,6 +6768,17 @@
       }
     },
     {
+      "at": [],
+      "forbid": [],
+      "hash": "2907419335514068420",
+      "id": 1856,
+      "name": "KF Adult Boulder Maze Ledge Bush 2",
+      "unprovable": true,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
       "at": [
         {
           "place": "hyrule-field-child",
@@ -6298,6 +6815,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "2921301137951320167",
+      "id": 1857,
+      "name": "Kokiri Forest Southwest Bush 18",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "ice-cavern-room-11-adult",
           "rule": {
             "ref": 465
@@ -6312,6 +6847,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "2927201946036992775",
+      "id": 1858,
+      "name": "Hyrule Field East Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -6695,6 +7248,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3157125145981267448",
+      "id": 1859,
+      "name": "Kokiri Forest North Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "forest-temple-room-14c-adult",
           "rule": {
             "ref": 1108
@@ -6901,6 +7472,24 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3263363107880688423",
+      "id": 1860,
+      "name": "Kokiri Forest Northwest Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -7183,6 +7772,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3404982654878439294",
+      "id": 1861,
+      "name": "Kokiri Forest Southwest Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-trail-room-01d-adult",
           "rule": {
             "ref": 946
@@ -7237,6 +7844,42 @@
       "unprovable": false,
       "when": {
         "ref": 26
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3417140189442156382",
+      "id": 1862,
+      "name": "Kokiri Forest South Bush 19",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3419651046902363061",
+      "id": 1863,
+      "name": "Kokiri Forest East Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -7474,6 +8117,24 @@
       "unprovable": false,
       "when": {
         "setting": "boss-rush-chests"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3522555714770917005",
+      "id": 1864,
+      "name": "Hyrule Field East Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -8074,6 +8735,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "3770466346930512968",
+      "id": 1865,
+      "name": "Kokiri Forest West Bush 18",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "desert-colossus-child",
           "rule": {
             "ref": 901
@@ -8365,6 +9044,25 @@
     {
       "at": [
         {
+          "place": "inside-ganons-castle-room-02-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Ganon's Castle",
+      "forbid": [],
+      "hash": "3921825286090075269",
+      "id": 1866,
+      "name": "Ganon's Castle Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-01d-adult",
           "rule": true
         },
@@ -8494,6 +9192,25 @@
     {
       "at": [
         {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "3957182595638854650",
+      "id": 1867,
+      "name": "Forest Temple Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "dodongos-cavern-room-08-child",
           "rule": true
         },
@@ -8571,6 +9288,25 @@
     {
       "at": [
         {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "4012152163825394053",
+      "id": 1868,
+      "name": "Forest Temple Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -8639,6 +9375,24 @@
       "unprovable": false,
       "when": {
         "ref": 26
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4068532364222059721",
+      "id": 1869,
+      "name": "Kokiri Forest Northeast Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -8904,6 +9658,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4231167462806647899",
+      "id": 1870,
+      "name": "Kokiri Forest Northwest Bush 17",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "sacred-forest-meadow-adult",
           "rule": true
         }
@@ -8940,6 +9712,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4237206202869396037",
+      "id": 1871,
+      "name": "Kokiri Forest North Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -10074,6 +10864,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4680922599050860450",
+      "id": 1872,
+      "name": "Kokiri Forest West Bush 20",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-01d-adult",
           "rule": true
         },
@@ -10418,6 +11226,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4826126339495299992",
+      "id": 1873,
+      "name": "Kokiri Forest Southeast Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-01f-adult",
           "rule": {
             "ref": 888
@@ -10581,6 +11407,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "4933515722776471142",
+      "id": 1874,
+      "name": "Kokiri Forest South Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -10790,6 +11634,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5027321577910501647",
+      "id": 1875,
+      "name": "Kokiri Forest West Bush 21",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-10-adult",
           "rule": {
             "ref": 966
@@ -10823,6 +11685,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5050951361196597537",
+      "id": 1876,
+      "name": "Hyrule Field East Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -10905,6 +11785,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02p-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5091144595038174456",
+      "id": 1877,
+      "name": "Kokiri Forest Northwest Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-child",
           "rule": true
         }
@@ -10932,6 +11830,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02k-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5099381808895352971",
+      "id": 1878,
+      "name": "Kokiri Forest Southwest Bush 19",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -11038,6 +11954,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5122019658999373731",
+      "id": 1879,
+      "name": "Kokiri Forest West Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -11229,6 +12163,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5221224797375616247",
+      "id": 1880,
+      "name": "Kokiri Forest Northeast Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -11722,6 +12674,25 @@
       "id": 39,
       "name": "Jabu 1F Boomerang Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "5527919640857176200",
+      "id": 1881,
+      "name": "Forest Temple Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
     },
     {
       "at": [
@@ -12766,6 +13737,24 @@
     {
       "at": [
         {
+          "place": "lost-woods-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "5970533362585379007",
+      "id": 1882,
+      "name": "Lost Woods Southeast Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-02di-child",
           "rule": {
             "ref": 285
@@ -13188,6 +14177,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6214567070950339415",
+      "id": 1883,
+      "name": "Kokiri Forest South Bush 13",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "goron-city-room-01-adult",
           "rule": {
             "ref": 946
@@ -13285,6 +14292,24 @@
       "unprovable": false,
       "when": {
         "setting": "fishsanity"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6260054248604416874",
+      "id": 1884,
+      "name": "Kokiri Forest Southwest Bush 16",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -13715,6 +14740,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6448955637797546330",
+      "id": 1885,
+      "name": "Kokiri Forest West Bush 14",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "forest-temple-room-15-adult",
           "rule": {
             "ref": 1098
@@ -13998,6 +15041,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-01q-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6628388314893685210",
+      "id": 1886,
+      "name": "Kokiri Forest Northwest Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6654691297283629478",
+      "id": 1887,
+      "name": "Kokiri Forest West Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-adult",
           "rule": true
         }
@@ -14009,6 +15088,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6664752093518487581",
+      "id": 1888,
+      "name": "Kokiri Forest Northeast Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -14068,6 +15165,42 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6684599278182857115",
+      "id": 1889,
+      "name": "Kokiri Forest Southwest Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02q-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6688337258207834526",
+      "id": 1890,
+      "name": "Kokiri Forest Northwest Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -14161,6 +15294,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6781683843181759444",
+      "id": 1891,
+      "name": "Kokiri Forest South Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -14498,6 +15649,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02k-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6881218948268799970",
+      "id": 1892,
+      "name": "Kokiri Forest Southwest Bush 20",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-adult",
           "rule": {
             "ref": 918
@@ -14643,6 +15812,60 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6923760925141878997",
+      "id": 1893,
+      "name": "Kokiri Forest West Bush 27",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6926868366253239443",
+      "id": 1894,
+      "name": "Kokiri Forest South Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6927061778154644120",
+      "id": 1895,
+      "name": "Kokiri Forest East Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-valley-room-01aa-adult",
           "rule": {
             "ref": 44
@@ -14776,6 +15999,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "6994819841930803378",
+      "id": 1896,
+      "name": "Kokiri Forest South Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-valley-adult",
           "rule": {
             "count": 1,
@@ -14863,6 +16104,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7026465492503125695",
+      "id": 1897,
+      "name": "Kokiri Forest Southeast Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-child",
           "rule": true
         }
@@ -14874,6 +16133,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7034071692033429349",
+      "id": 1898,
+      "name": "Kokiri Forest Southwest Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -15140,6 +16417,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7196904221794629195",
+      "id": 1899,
+      "name": "Kokiri Forest West Bush 22",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -15887,6 +17182,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7472633274348897398",
+      "id": 1900,
+      "name": "Kokiri Forest West Bush 15",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-room-01b-adult",
           "rule": {
             "ref": 19
@@ -16412,6 +17725,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7778877303003601696",
+      "id": 1901,
+      "name": "Kokiri Forest South Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "goron-city-room-01at-adult",
           "rule": {
             "ref": 247
@@ -16628,6 +17959,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7900217589744099725",
+      "id": 1902,
+      "name": "Kokiri Forest Southwest Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "water-temple-room-21-water-low-adult",
           "rule": {
             "ref": 962
@@ -16648,6 +17997,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7943730935648391843",
+      "id": 1903,
+      "name": "Kokiri Forest South Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -16803,6 +18170,24 @@
       "unprovable": false,
       "when": {
         "setting": "shopsanity"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "7984347446131154770",
+      "id": 1904,
+      "name": "Kokiri Forest North Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -16996,6 +18381,31 @@
     {
       "at": [
         {
+          "place": "deku-tree-room-04-child",
+          "rule": {
+            "ref": 882
+          }
+        },
+        {
+          "place": "deku-tree-room-04-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Deku Tree",
+      "forbid": [],
+      "hash": "8055375360805889001",
+      "id": 1905,
+      "name": "Deku Tree Lower Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "inside-ganons-castle-room-63-adult",
           "rule": true
         }
@@ -17138,6 +18548,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8169903761867828779",
+      "id": 1906,
+      "name": "Kokiri Forest South Bush 14",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-02-adult",
           "rule": true
         }
@@ -17225,6 +18653,24 @@
       "id": 56,
       "name": "Gerudo Training Ground Maze Path Second Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8189254417112233022",
+      "id": 1907,
+      "name": "Kokiri Forest Northeast Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
     },
     {
       "at": [
@@ -17421,6 +18867,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8340540408389676416",
+      "id": 1908,
+      "name": "Kokiri Forest Southeast Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-domain-child",
           "rule": true
         }
@@ -17484,6 +18948,31 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "deku-tree-room-04-child",
+          "rule": {
+            "ref": 882
+          }
+        },
+        {
+          "place": "deku-tree-room-04-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Deku Tree",
+      "forbid": [],
+      "hash": "8413914397635103517",
+      "id": 1909,
+      "name": "Deku Tree Lower Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -17628,6 +19117,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8593954554659891445",
+      "id": 1910,
+      "name": "Kokiri Forest South Bush 15",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-01-child",
           "rule": {
             "ref": 128
@@ -17665,6 +19172,24 @@
       "id": 57,
       "name": "Dodongos Cavern 1F Lobby Side Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8619980395589713070",
+      "id": 1911,
+      "name": "Kokiri Forest Southeast Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
     },
     {
       "at": [],
@@ -17823,6 +19348,24 @@
       "unprovable": false,
       "when": {
         "setting": "crates"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8720445305493882069",
+      "id": 1912,
+      "name": "Kokiri Forest Northwest Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -17996,6 +19539,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "8772870826126493271",
+      "id": 1913,
+      "name": "Kokiri Forest East Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -19481,6 +21042,24 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9323131588974653130",
+      "id": 1914,
+      "name": "Hyrule Field East Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-room-01ar-adult",
           "rule": {
             "ref": 718
@@ -19738,6 +21317,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9426962097623538744",
+      "id": 1915,
+      "name": "Kokiri Forest West Bush 28",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9428938259478766876",
+      "id": 1916,
+      "name": "Kokiri Forest South Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-adult-alternative-adult",
           "rule": true
         }
@@ -19873,6 +21488,24 @@
       "unprovable": false,
       "when": {
         "ref": 357
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02p-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9470745442647209771",
+      "id": 1917,
+      "name": "Kokiri Forest Northwest Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -20256,6 +21889,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9605211128617777019",
+      "id": 1918,
+      "name": "Kokiri Forest East Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "forest-temple-room-15-adult",
           "rule": {
             "ref": 1098
@@ -20332,6 +21983,24 @@
       "id": 67,
       "name": "Graveyard Heart Piece Grave Chest",
       "unprovable": false
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9622133786004310365",
+      "id": 1919,
+      "name": "Hyrule Field East Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
     },
     {
       "at": [
@@ -20997,6 +22666,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9876264371625629595",
+      "id": 1920,
+      "name": "Kokiri Forest Southwest Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-adult",
           "rule": true
         }
@@ -21196,6 +22883,24 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "9974235452449538269",
+      "id": 1921,
+      "name": "Kokiri Forest West Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -21762,6 +23467,24 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "10199745910279377367",
+      "id": 1922,
+      "name": "Hyrule Field East Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-room-02e-child",
           "rule": {
             "ref": 901
@@ -22050,6 +23773,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "10324467420032301805",
+      "id": 1923,
+      "name": "Kokiri Forest Southeast Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "goron-city-room-02b-child",
           "rule": true
         }
@@ -22316,6 +24057,24 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "10445359133587337797",
+      "id": 1924,
+      "name": "Kokiri Forest Southeast Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -23040,6 +24799,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "10865899203931079742",
+      "id": 1925,
+      "name": "Kokiri Forest Southeast Bush 16",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-01w-adult",
           "rule": true
         }
@@ -23394,6 +25171,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11003868131903583481",
+      "id": 1926,
+      "name": "Kokiri Forest West Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-room-23-child",
           "rule": true
         },
@@ -23599,6 +25394,42 @@
       "unprovable": false,
       "when": {
         "setting": "loose-items"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11110960567956598409",
+      "id": 1927,
+      "name": "Kokiri Forest Northwest Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11119013433398901016",
+      "id": 1928,
+      "name": "Kokiri Forest Northeast Bush 8",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -23987,6 +25818,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11269602139000288466",
+      "id": 1929,
+      "name": "Kokiri Forest South Bush 16",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02p-child",
           "rule": {
             "ref": 940
@@ -24041,6 +25890,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11293156580574689639",
+      "id": 1930,
+      "name": "Kokiri Forest Southwest Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -24147,6 +26014,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-01q-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11365446939472698535",
+      "id": 1931,
+      "name": "Kokiri Forest Northwest Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "deku-tree-room-03-child",
           "rule": {
             "ref": 953
@@ -24240,6 +26125,24 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11402322169810529910",
+      "id": 1932,
+      "name": "Kokiri Forest West Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -24555,6 +26458,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11508132070060109448",
+      "id": 1933,
+      "name": "Kokiri Forest Southeast Bush 19",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -25318,6 +27239,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11797321714191499630",
+      "id": 1934,
+      "name": "Kokiri Forest Northwest Bush 15",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "inside-ganons-castle-room-08-adult",
           "rule": {
             "ref": 881
@@ -25350,6 +27289,17 @@
       "unprovable": false,
       "when": {
         "setting": "frogs=all"
+      }
+    },
+    {
+      "at": [],
+      "forbid": [],
+      "hash": "11827969848040669664",
+      "id": 1935,
+      "name": "KF Adult Boulder Maze Ledge Bush 1",
+      "unprovable": true,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -25423,6 +27373,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "11885010954823733707",
+      "id": 1936,
+      "name": "Kokiri Forest Southeast Bush 20",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -25919,6 +27887,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12163970118030580298",
+      "id": 1937,
+      "name": "Kokiri Forest Northwest Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-01l-child",
           "rule": {
             "ref": 943
@@ -25991,6 +27977,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12202367928795118152",
+      "id": 1938,
+      "name": "Hyrule Field East Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -26412,6 +28416,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12355632729724711158",
+      "id": 1939,
+      "name": "Kokiri Forest Northwest Bush 13",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-01d-adult",
           "rule": {
             "ref": 888
@@ -26782,6 +28804,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12527921113285160232",
+      "id": 1940,
+      "name": "Kokiri Forest Southwest Bush 15",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -27400,6 +29440,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12796853590364405235",
+      "id": 1941,
+      "name": "Kokiri Forest South Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "fire-temple-room-10-adult",
           "rule": {
             "ref": 1031
@@ -27414,6 +29472,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "12812283241265042616",
+      "id": 1942,
+      "name": "Kokiri Forest Southwest Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -28647,6 +30723,25 @@
     {
       "at": [
         {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "13371956606267437079",
+      "id": 1943,
+      "name": "Forest Temple Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-fortress-room-01ax-adult",
           "rule": true
         }
@@ -28678,6 +30773,24 @@
       "unprovable": false,
       "when": {
         "setting": "freestanding"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13403199535231177921",
+      "id": 1944,
+      "name": "Kokiri Forest Southwest Bush 12",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -28769,6 +30882,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13413159120285196151",
+      "id": 1945,
+      "name": "Kokiri Forest West Bush 13",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-01cg-adult",
           "rule": true
         }
@@ -28838,6 +30969,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13504697191706796964",
+      "id": 1946,
+      "name": "Hyrule Field East Bush 7",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -29356,6 +31505,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13778803542945058223",
+      "id": 1947,
+      "name": "Kokiri Forest West Bush 25",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-01z-adult",
           "rule": true
         },
@@ -29836,6 +32003,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13892600537243966572",
+      "id": 1948,
+      "name": "Kokiri Forest Northwest Bush 16",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "water-temple-room-06-water-low-adult",
           "rule": {
             "ref": 949
@@ -29856,6 +32041,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "13894849852094795317",
+      "id": 1949,
+      "name": "Hyrule Field East Bush 6",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -30356,6 +32559,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14115105872866006822",
+      "id": 1950,
+      "name": "Kokiri Forest South Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-room-03j-child",
           "rule": true
         }
@@ -30397,6 +32618,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14142471155129081307",
+      "id": 1951,
+      "name": "Kokiri Forest Northwest Bush 14",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -30636,6 +32875,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14307331892178912614",
+      "id": 1952,
+      "name": "Kokiri Forest West Bush 24",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "haunted-wasteland-room-01i-adult",
           "rule": true
         }
@@ -30666,6 +32923,31 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "deku-tree-room-04-child",
+          "rule": {
+            "ref": 882
+          }
+        },
+        {
+          "place": "deku-tree-room-04-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Deku Tree",
+      "forbid": [],
+      "hash": "14342114593347752532",
+      "id": 1953,
+      "name": "Deku Tree Lower Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -30859,6 +33141,24 @@
     {
       "at": [
         {
+          "place": "lost-woods-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14467088215184572686",
+      "id": 1954,
+      "name": "Lost Woods Southeast Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "sacred-forest-meadow-adult",
           "rule": {
             "ref": 321
@@ -30903,6 +33203,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14494716149643414147",
+      "id": 1955,
+      "name": "Kokiri Forest North Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -31106,6 +33424,25 @@
       "unprovable": true,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "14599207202198465458",
+      "id": 1956,
+      "name": "Forest Temple Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -31317,6 +33654,25 @@
     {
       "at": [
         {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "14686185358641410460",
+      "id": 1957,
+      "name": "Forest Temple Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "goron-city-room-02c-child",
           "rule": {
             "all": [
@@ -31416,6 +33772,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "14775189623721662654",
+      "id": 1958,
+      "name": "Kokiri Forest Northwest Bush 18",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -32095,6 +34469,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15055650094581416808",
+      "id": 1959,
+      "name": "Kokiri Forest Southeast Bush 3",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "desert-colossus-adult",
           "rule": {
             "any": [
@@ -32167,6 +34559,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15078298025355504957",
+      "id": 1960,
+      "name": "Kokiri Forest South Bush 20",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-child",
           "rule": {
             "count": 1,
@@ -32187,6 +34597,24 @@
       "unprovable": false,
       "when": {
         "setting": "beggar"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15107609205726903281",
+      "id": 1961,
+      "name": "Kokiri Forest Southwest Bush 13",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -32282,6 +34710,24 @@
       "unprovable": false,
       "when": {
         "setting": "gold-skulltulas"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15126548593888802739",
+      "id": 1962,
+      "name": "Kokiri Forest West Bush 26",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -32388,6 +34834,24 @@
       }
     },
     {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15197287789497921691",
+      "id": 1963,
+      "name": "Kokiri Forest Northwest Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
       "at": [],
       "forbid": [],
       "hash": "15199213860662802000",
@@ -32413,6 +34877,24 @@
       "unprovable": false,
       "when": {
         "ref": 26
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15218635908188169745",
+      "id": 1964,
+      "name": "Kokiri Forest Southeast Bush 14",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -32490,6 +34972,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15261853285621716523",
+      "id": 1965,
+      "name": "Kokiri Forest Southeast Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-valley-child",
           "rule": {
             "ref": 373
@@ -32526,6 +35026,24 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15286383117795848152",
+      "id": 1966,
+      "name": "Kokiri Forest Southeast Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -32842,6 +35360,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15383682241969040702",
+      "id": 1967,
+      "name": "Kokiri Forest Southeast Bush 13",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-02bw-child",
           "rule": {
             "ref": 940
@@ -32935,6 +35471,24 @@
       "unprovable": false,
       "when": {
         "setting": "gold-skulltulas"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15506611386414983258",
+      "id": 1968,
+      "name": "Kokiri Forest Southwest Bush 5",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -33363,6 +35917,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15795061164827856737",
+      "id": 1969,
+      "name": "Kokiri Forest West Bush 23",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-adult",
           "rule": true
         }
@@ -33374,6 +35946,24 @@
       "unprovable": false,
       "when": {
         "setting": "dungeon-rewards"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15817802658703341502",
+      "id": 1970,
+      "name": "Hyrule Field East Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -33625,6 +36215,24 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "15915318177887212412",
+      "id": 1971,
+      "name": "Kokiri Forest South Bush 17",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -34268,6 +36876,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16269111226825703904",
+      "id": 1972,
+      "name": "Kokiri Forest South Bush 10",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "zora-river-room-02f-child",
           "rule": {
             "ref": 901
@@ -34758,6 +37384,42 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16410903587414999969",
+      "id": 1973,
+      "name": "Kokiri Forest North Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16417471616996997477",
+      "id": 1974,
+      "name": "Kokiri Forest South Bush 18",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "water-temple-room-03-water-low-adult",
           "rule": {
             "count": 1,
@@ -34880,6 +37542,24 @@
       "unprovable": false,
       "when": {
         "ref": 26
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16546580919157165870",
+      "id": 1975,
+      "name": "Kokiri Forest Southeast Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -35221,6 +37901,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16677442245646499197",
+      "id": 1976,
+      "name": "Kokiri Forest Northeast Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-room-01ar-adult",
           "rule": {
             "ref": 737
@@ -35542,6 +38240,24 @@
       "unprovable": true,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "16811734300719872101",
+      "id": 1977,
+      "name": "Kokiri Forest West Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -35925,6 +38641,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17001748869981043024",
+      "id": 1978,
+      "name": "Kokiri Forest West Bush 1",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "fire-temple-room-08-adult",
           "rule": {
             "ref": 1029
@@ -36293,6 +39027,25 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "17137439950799288731",
+      "id": 1979,
+      "name": "Forest Temple Bush 9",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -37016,6 +39769,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17472877710208805909",
+      "id": 1980,
+      "name": "Kokiri Forest Southwest Bush 14",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "lost-woods-adult",
           "rule": {
             "count": 1,
@@ -37140,6 +39911,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17525193027297104033",
+      "id": 1981,
+      "name": "Kokiri Forest Southeast Bush 15",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
             "ref": 872
@@ -37209,6 +39998,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17557934515923014600",
+      "id": 1982,
+      "name": "Kokiri Forest West Bush 11",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -37587,6 +40394,24 @@
     {
       "at": [
         {
+          "place": "lost-woods-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17684550240786197397",
+      "id": 1983,
+      "name": "Lost Woods Southeast Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "shadow-temple-adult",
           "rule": true
         }
@@ -37671,6 +40496,24 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17759238070150582035",
+      "id": 1984,
+      "name": "Kokiri Forest East Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -38020,6 +40863,24 @@
       "unprovable": false,
       "when": {
         "setting": "npc-gifts"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": {
+            "ref": 882
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "17980623402708182522",
+      "id": 1985,
+      "name": "Kokiri Forest Southeast Bush 2",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
       }
     },
     {
@@ -38635,6 +41496,24 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "forbid": [],
+      "hash": "18213094189736854241",
+      "id": 1986,
+      "name": "Kokiri Forest Southeast Bush 17",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-child",
           "rule": {
             "ref": 939
@@ -38844,6 +41723,25 @@
     {
       "at": [
         {
+          "place": "forest-temple-adult",
+          "rule": {
+            "ref": 850
+          }
+        }
+      ],
+      "dungeon": "Forest Temple",
+      "forbid": [],
+      "hash": "18402577627121483824",
+      "id": 1987,
+      "name": "Forest Temple Bush 4",
+      "unprovable": false,
+      "when": {
+        "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-fortress-room-01e-adult",
           "rule": {
             "ref": 283
@@ -38963,7 +41861,7 @@
       }
     }
   ],
-  "compat": 11,
+  "compat": 12,
   "copies": {
     "Bottom of the Well Compass": "Bottom of the Well",
     "Bottom of the Well Map": "Bottom of the Well",

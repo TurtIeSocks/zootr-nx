@@ -1,5 +1,5 @@
 {
-  "compat": 11,
+  "compat": 12,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -885,6 +885,7 @@
       "min": 100,
       "step": 10
     },
+    "bushes": "toggle",
     "chest-game-sure-win": "toggle",
     "chest-looks": "toggle",
     "chest-size": [

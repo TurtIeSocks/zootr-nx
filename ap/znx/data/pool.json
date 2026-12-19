@@ -3596,6 +3596,12 @@
           }
         },
         {
+          "count": 160,
+          "when": {
+            "setting": "bushes"
+          }
+        },
+        {
           "count": 110,
           "when": {
             "setting": "rocks"
