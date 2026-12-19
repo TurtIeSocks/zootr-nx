@@ -341,16 +341,36 @@ impl<'a> Graph<'a> {
     /// enough to float in alone when `wet`. Off a lens hole's rim he falls
     /// from the nearest spot on the hole whose drop is clear, since he
     /// stands nowhere on it: under the Bottom of the Well's hole by the
-    /// Compass Chest, a ledge rings the shaft he falls down.
+    /// Compass Chest, a ledge rings the shaft he falls down. With no floor
+    /// at all under the edge, he's carried out as a run off it carries
+    /// him for that fall ([`super::limits::Limits::leap`]), onto the first
+    /// floor under his path: down a cliff too steep to stand on (Death
+    /// Mountain Trail's heart piece ledge).
     fn deep_falls(&self, wet: bool) -> Vec<Hop> {
+        let l = limits();
+        let lowest = (self.centers.iter()).fold(f32::MAX, |low, c| low.min(c[1]));
         self.hops_out(|b| {
+            let hole = |d: f32| lens::over(self.holes, b.at(d));
+            let far = l.leap(b.mid[1] - lowest);
+            let air = |d: f32| d <= far && self.nothing_under(b.mid, b.at(d - STEP));
             (0..)
                 .map(|i| LOOK + i as f32 * STEP)
-                .take_while(|&d| d == LOOK || lens::over(self.holes, b.at(d)))
+                .take_while(|&d| d == LOOK || hole(d) || air(d))
                 // Floor level past the edge: he walks on, no fall.
                 .take_while(|&d| self.floor(b.at(d), DROP_MIN).is_none())
-                .find_map(|d| self.fall(b.face, b.mid, b.at(d), wet))
+                .find_map(|d| {
+                    let hop = self.fall(b.face, b.mid, b.at(d), wet)?;
+                    let carried = d > LOOK && !hole(d);
+                    (!carried || d <= l.leap(b.mid[1] - hop.land[1])).then_some(hop)
+                })
         })
+    }
+
+    /// Whether no floor stands under `past`, below Link's feet at `mid`.
+    fn nothing_under(&self, mid: [f32; 3], past: [f32; 3]) -> bool {
+        (self.faces_over(past[0], past[2]))
+            .filter_map(|f| self.mesh.height_on(f, past[0], past[2]))
+            .all(|h| h >= mid[1] - DROP_MIN)
     }
 
     /// The fall off `face` at `mid` that passes over `past`, onto the
@@ -776,5 +796,29 @@ mod tests {
         let under = Walls::solid_only(vec![slab(-1.0, 2.4, 5.0), slab(-1.0, 4.0, 2.0)]);
         let g = Graph::build(&m, &[], step_up()).with_walls(&under);
         assert!(g.leap_walled(from, to));
+    }
+
+    /// With no floor under the edge, a fall carries Link out onto the
+    /// first floor under his path, as far as a run off the edge carries
+    /// him for that fall: 2 m out and 12 m down, not 7 m out.
+    #[test]
+    fn a_fall_with_no_floor_under_the_edge_carries_out_to_the_first_floor() {
+        let lands = |x0: f32| {
+            let m = mesh(&[
+                quad(0.0, 0.0, 2.0, 2.0, 12.0),
+                quad(x0, 0.0, x0 + 4.0, 2.0, 0.0),
+            ]);
+            let g = Graph::build(&m, &[], step_up());
+            (g.falls().iter())
+                .filter(|h| (h.from, h.to) == (0, 1))
+                .map(|h| h.land[0])
+                .collect::<Vec<_>>()
+        };
+        let near = lands(4.0);
+        assert!(
+            !near.is_empty() && near.iter().all(|&x| x >= 4.0),
+            "{near:?}"
+        );
+        assert!(lands(9.0).is_empty(), "past the carry");
     }
 }
