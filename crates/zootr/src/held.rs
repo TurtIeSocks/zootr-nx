@@ -46,6 +46,13 @@
 //! the Master Sword leaning in Biggoron's Sword's pose, as on a shelf
 //! (`standins::lean_pose`). Its row answers to the sword's name, so Link
 //! gets the sword itself. The maintainer's call (2026-12-06).
+//!
+//! The medallions and the spiritual stones bind too, but their sequence is
+//! a Dummy, so a chest dealt one held it up still (#1692). A chest drops a
+//! get copy of each, built on the Agony Stone: the quest item whose get
+//! turns, and whose sequence already turns each song's note, drawn in a
+//! medallion's space ([`crate::notes`]). The copy shows the item in the
+//! pose it takes on the ground and gives the item itself, as the sword's.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
@@ -66,20 +73,38 @@ const LENT: [&str; 2] = [PERFORMER, SETTING];
 /// The row field that has an actor calculate out of turn. The lender's row
 /// has none.
 const PRIORITY: &str = "CalcPriority";
-/// An item whose own actor has no get turn, and the get copy a chest
-/// drops in its place.
-const UNTURNED: &Name = actor::WEAPON_SWORD_MASTER;
-pub const SWORD_GET: &str = "Item_Rando_SwordMaster";
-/// The game's get copy of a sword, built on to make the Master Sword's.
-const SWORD_GETTER: &Name = item::SWORD_KOKIRI;
+/// The items whose own actor has no get turn, each with the item whose
+/// get turns that its get copy is built on: the sword's the Kokiri
+/// Sword's, as the game's Kokiri Sword chest drops it, a quest item's the
+/// Agony Stone's.
+const UNTURNED: [(&Name, &Name); 10] = [
+    (actor::WEAPON_SWORD_MASTER, item::SWORD_KOKIRI),
+    (item::MEDAL_FOREST, item::AGONY_STONE),
+    (item::MEDAL_FIRE, item::AGONY_STONE),
+    (item::MEDAL_WATER, item::AGONY_STONE),
+    (item::MEDAL_SPIRIT, item::AGONY_STONE),
+    (item::MEDAL_SHADOW, item::AGONY_STONE),
+    (item::MEDAL_LIGHT, item::AGONY_STONE),
+    (item::STONE_FOREST, item::AGONY_STONE),
+    (item::STONE_FIRE, item::AGONY_STONE),
+    (item::STONE_WATER, item::AGONY_STONE),
+];
+/// A get copy's name before its item's, past the item's first word.
+// Text: our own name, which no dump holds.
+const GET_COPY: &str = "Item_Rando_";
 
-/// What a chest dealt `item` drops: the Master Sword's get copy for the
-/// sword, else the item.
-pub fn chest_drop(item: &str) -> &str {
-    if item == UNTURNED.get() {
-        SWORD_GET
-    } else {
-        item
+/// The get copy of `item`: the Master Sword's is `Item_Rando_SwordMaster`.
+fn get_copy(item: &str) -> String {
+    let rest = item.split_once('_').map_or(item, |(_, rest)| rest);
+    format!("{GET_COPY}{}", rest.replace('_', ""))
+}
+
+/// What a chest dealt `item` drops: its get copy when its own actor has no
+/// get turn, else the item.
+pub fn chest_drop(item: &str) -> String {
+    match UNTURNED.iter().any(|(u, _)| **u == *item) {
+        true => get_copy(item),
+        false => item.to_owned(),
     }
 }
 
@@ -126,23 +151,28 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         tables.add_heaps(name, LENDER)?;
         tables.take(name, LENDER, &[PRIORITY])?;
     }
-    let like = standins::actor_path(UNTURNED);
-    let size = standins::raw(&ActorPack::load(romfs, UNTURNED)?, &like)?.len();
-    StandIn {
-        name: SWORD_GET,
-        template: ActorPack::load(romfs, SWORD_GETTER)?,
-        item: ActorPack::load(romfs, UNTURNED)?,
-        price: None,
-        stand: Stand::Body,
-        display: false,
+    for (unturned, getter) in UNTURNED {
+        let item = ActorPack::load(romfs, unturned)?;
+        let like = standins::actor_path(unturned);
+        let size = standins::raw(&item, &like)?.len();
+        let name = get_copy(unturned);
+        StandIn {
+            name: &name,
+            template: ActorPack::load(romfs, getter)?,
+            item,
+            price: None,
+            stand: Stand::Body,
+            display: false,
+        }
+        .build(builder, tables)
+        .with_context(|| format!("{unturned}'s get copy"))?;
+        // It has more parts than the copy it's built on (the sword's links,
+        // the pickup's respawn setting): sized by its bytes alone, the game
+        // crashed building its components as Kokiri Forest loaded with the
+        // sword's in a chest (`main+0x668f50`). Sized like the item's own
+        // actor, it loads.
+        builder.resize_like(&standins::actor_path(&name), size, size, &like, size)?;
     }
-    .build(builder, tables)
-    .context("the Master Sword's get copy")?;
-    // It has more parts than the copy it's built on (the sword's links, the
-    // pickup's respawn setting): sized by its bytes alone, the game crashed
-    // building its components as Kokiri Forest loaded with it in a chest
-    // (`main+0x668f50`). Sized like the sword's own actor, it loads.
-    builder.resize_like(&standins::actor_path(SWORD_GET), size, size, &like, size)?;
     Ok(())
 }
 
@@ -236,20 +266,25 @@ mod tests {
         standins::component(&param, SETTING).is_some_and(|s| s.contains(AFTER))
     }
 
-    #[test]
-    fn every_item_a_check_holds_is_held_up_in_its_get() {
-        let Some(romfs) = dev_dump() else { return };
-        // Every kind of check: placed holders (pots and the rest), gifts,
-        // scrubs, every shop slot and cows.
-        let slots = crate::shops::slots(&romfs).unwrap();
-        let checks = (crate::checks::scan(&romfs).unwrap().into_iter())
+    /// The items every kind of check holds: placed holders (pots and the
+    /// rest), gifts, scrubs, every shop slot and cows.
+    fn check_items(romfs: &Romfs) -> Vec<String> {
+        let slots = crate::shops::slots(romfs).unwrap();
+        let checks = (crate::checks::scan(romfs).unwrap().into_iter())
             .chain(crate::gifts::checks())
             .chain(crate::scrubs::checks())
             .chain(crate::shops::checks(&slots, crate::shops::Counts::EVERY))
-            .chain(crate::cows::dealt(&romfs, true).unwrap());
+            .chain(crate::cows::dealt(romfs, true).unwrap());
         let mut items: Vec<String> = checks.map(|c| c.item).collect();
         items.sort();
         items.dedup();
+        items
+    }
+
+    #[test]
+    fn every_item_a_check_holds_is_held_up_in_its_get() {
+        let Some(romfs) = dev_dump() else { return };
+        let items = check_items(&romfs);
         for u in UNBOUND {
             assert!(items.iter().any(|i| *i == **u), "{u} is in no check");
         }
@@ -285,8 +320,11 @@ mod tests {
         let Some(sequence) = standins::component(&param, field::AS_REF) else {
             return false;
         };
+        // A Dummy sequence names a file the game doesn't have.
         let file = format!("{}.zs", sequence.trim_start_matches('?'));
-        let data = crate::game::read_any(romfs, &file).unwrap();
+        let Ok(data) = crate::game::read_any(romfs, &file) else {
+            return false;
+        };
         let turn = field::ROTATE_GET_DEMO.get().as_bytes();
         data.windows(turn.len()).any(|w| w == turn)
     }
@@ -307,25 +345,55 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// A chest dealt the Master Sword drops a copy that turns, leaning in
-    /// Biggoron's Sword's pose, and gives the sword: its own actor's
-    /// sequence (the sword's glow in play) has no get turn.
+    /// What a chest may be dealt that isn't held up to turn: the
+    /// Scarecrow's Song never reaches the pool (#1402), and bugs (a bush's
+    /// drop) are a critter that flies off, not an item held up.
+    const NOT_HELD: [&Name; 2] = [item::MELODY_SCARECROW_SONG, actor::ANIMAL_INSECT];
+
+    /// Whatever a chest is dealt, what it drops turns in the get: the
+    /// item's own actor, or its get copy (#912, #1692). Every other song's
+    /// own pack takes a turning sequence when a seed places it
+    /// ([`crate::notes::write`]), which this mod doesn't.
     #[test]
-    fn the_master_sword_turns_in_a_chest_s_get() {
+    fn every_item_a_check_holds_turns_in_a_chest_s_get() {
         let Some(romfs) = dev_dump() else { return };
-        let (dir, tables) = written(&romfs, "sword");
-        let sword = ActorPack::load(&romfs, UNTURNED).unwrap();
-        assert!(!turns(&romfs, &sword));
-        let dropped = chest_drop(UNTURNED);
-        let pack = pack_in(&romfs, &dir, dropped);
+        let items = check_items(&romfs);
+        let (dir, _) = written(&romfs, "turns");
+        let still: Vec<&str> = (items.iter().map(String::as_str))
+            .filter(|i| crate::notes::note(i).is_none() && !NOT_HELD.iter().any(|n| **n == **i))
+            .filter(|i| !turns(&romfs, &pack_in(&romfs, &dir, &chest_drop(i))))
+            .collect();
         std::fs::remove_dir_all(dir).unwrap();
-        assert!(turns(&romfs, &pack));
+        assert!(still.is_empty(), "held up still: {still:?}");
+    }
+
+    /// A chest dealt an item whose own actor has no get turn (the Master
+    /// Sword's sequence is its glow in play, a medallion's a Dummy) drops a
+    /// copy that turns and gives the item. The sword's leans in Biggoron's
+    /// Sword's pose (#912, #1692).
+    #[test]
+    fn each_unturned_item_turns_in_a_chest_s_get() {
+        let Some(romfs) = dev_dump() else { return };
+        let (dir, tables) = written(&romfs, "unturned");
+        for (unturned, _) in UNTURNED {
+            assert!(!turns(&romfs, &ActorPack::load(&romfs, unturned).unwrap()));
+            let dropped = chest_drop(unturned);
+            assert_ne!(dropped, unturned.get());
+            let pack = pack_in(&romfs, &dir, &dropped);
+            assert!(turns(&romfs, &pack), "{unturned}");
+            let named =
+                &row(&tables.actor, &dropped).unwrap()[crate::known::flag::ACTOR_NAME.get()];
+            assert_eq!(named.as_string().unwrap().as_str(), unturned.get());
+        }
+        let sword = pack_in(&romfs, &dir, &chest_drop(actor::WEAPON_SWORD_MASTER));
+        std::fs::remove_dir_all(dir).unwrap();
         let lean = standins::own_pose(actor::WEAPON_SWORD_BIGGORON);
-        assert_eq!(archives(&pack), [standins::SPIN.to_string(), lean]);
-        let named =
-            row(&tables.actor, dropped).unwrap()[crate::known::flag::ACTOR_NAME.get()].clone();
-        assert_eq!(named.as_string().unwrap().as_str(), UNTURNED.get());
+        assert_eq!(archives(&sword), [standins::SPIN.to_string(), lean]);
         assert_eq!(chest_drop(item::HOOKSHOT), item::HOOKSHOT.get());
+        assert_eq!(
+            get_copy(actor::WEAPON_SWORD_MASTER),
+            "Item_Rando_SwordMaster"
+        );
     }
 
     /// Link plays an ocarina with its own parts, and the lender's turn it.

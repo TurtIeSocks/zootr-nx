@@ -414,7 +414,7 @@ pub fn set_drops(
         let dropped = if is_chest(gyaml) {
             crate::held::chest_drop(item)
         } else {
-            item
+            item.clone()
         };
         let Some(dynamic) = actor.as_mut_map()?.get_mut(DYNAMIC) else {
             continue;
@@ -671,7 +671,8 @@ mod tests {
             let dynamic = &actors(&root).unwrap()[0].as_map().unwrap()[DYNAMIC];
             str_field(dynamic, DROP_ACTOR).map(str::to_owned)
         };
-        let get = Some(crate::held::SWORD_GET.to_owned());
+        let get = Some(crate::held::chest_drop(sword));
+        assert_ne!(get.as_deref(), Some(sword));
         assert_eq!(dropped(actor::OBJ_T_BOX_A_02_NO_BAKE), get);
         let pot = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
         assert_eq!(dropped(pot).as_deref(), Some(sword));
