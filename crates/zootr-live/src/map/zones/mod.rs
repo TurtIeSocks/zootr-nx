@@ -15,66 +15,28 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::{NavMesh, Romfs};
 use serde::Serialize;
-use zootr::known::field;
-use zootr::map::paint::{Paint, Paintings};
 use zootr::map::rooms::Lookup;
-use zootr::shape::materials;
 
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
-use super::sketch::{self, room_floors};
 use crate::checks::dist;
 use crate::nav::Level;
-use crate::nav::floors::{self, Grid, Tri};
 use crate::nav::graph::{Cross, Graph, Via};
-use crate::nav::lava::on_lava;
-use crate::nav::mesh::{Wall, facing_up, floor_normal, height_in};
-use crate::nav::near::Near;
+use crate::nav::lens;
 use crate::nav::shape::Solid;
-use crate::nav::water::{self, Water, model_shape, planes};
-use crate::nav::{kinds, lens, refine};
+
+mod sheets;
+use sheets::swum;
+mod surfaces;
+use surfaces::Surfaces;
+pub use surfaces::{Asked, Surface, ask};
 
 /// Under this, in m², a zone is small: most likely a navmesh sliver, kept
 /// and listed rather than folded into a neighbour.
 pub const SMALL: f32 = 1.0;
 
-/// How far over or under a bog triangle floor may lie and still be on
-/// it, in m.
-const ON_BOG: f32 = 0.5;
-/// How near a floor Link sees a face stands to stand on it, in m.
-const ON_ROCK: f32 = 0.15;
 /// The size of the cells faces are looked up by, in m.
 const CELL: f32 = 2.0;
-/// How far round a spot of water its floor is looked for, in m: past the
-/// navmesh's keep off the walls, so the strip it leaves along a moat's
-/// wall stays with the moat's bed rather than a sheet over it.
-const ROUND: f32 = 0.5;
-/// How far over a water's surface floor still stands in it, in m.
-const ABOVE: f32 = 0.5;
-
-/// What a stretch of floor is, as the map paints it or by the material of
-/// what covers or carries it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Surface {
-    Ground,
-    Water,
-    PoisonWater,
-    PoisonBog,
-    Lava,
-}
-
-impl Surface {
-    pub fn name(self) -> &'static str {
-        match self {
-            Surface::Ground => "ground",
-            Surface::Water => "water",
-            Surface::PoisonWater => "poison water",
-            Surface::PoisonBog => "poison bog",
-            Surface::Lava => "lava",
-        }
-    }
-}
 
 /// A connected stretch of floor of one surface within one room.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -348,181 +310,6 @@ impl Floor {
     }
 }
 
-/// What the zone builder reads at one point: whether the map's art
-/// paints it, whether a room plan draws it, whether a lens hole takes it,
-/// and its surface (none in a lens hole). [`Floor::of`] leaves out the
-/// floor the art leaves bare, outside room plans; the clean slate's
-/// floor keeps it.
-#[derive(Debug)]
-pub struct Asked {
-    pub art: Option<bool>,
-    pub planned: bool,
-    pub hole: bool,
-    pub surface: Option<Surface>,
-}
-
-/// What the zone builder reads at `p` on `map` ([`Asked`]).
-pub fn ask(romfs: &Romfs, game: &Path, map: &str, p: [f32; 3]) -> Result<Asked> {
-    let rooms = Lookup::of(romfs, game, map)?;
-    let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
-    let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
-    Ok(Asked {
-        art: surfaces.paints.as_ref().map(|paints| paints.painted(p)),
-        planned: surfaces.planned.holds(p),
-        hole: on_lava(&surfaces.holes, p),
-        surface: surfaces.read(p).map(|(surface, _)| surface),
-    })
-}
-
-/// What says each face's surface: the level's lava, lens holes, waters
-/// and bog, and which of its waters the game marks as poison. Lava and
-/// bog planes carry their models' triangles, so each reaches only as far
-/// as its model does, not its whole box: the crater's lava boxes span its
-/// walkways.
-struct Surfaces {
-    holes: Vec<Water>,
-    lava: Vec<Water>,
-    /// The placed pieces whose shape is bog (a height field's).
-    bog: Vec<Water>,
-    /// The collision triangles of bog.
-    bog_walls: Vec<Wall>,
-    /// The floors Link sees, in a tree: a face standing on one is on
-    /// rock, even over a lava plane. Scanning every wall was most of a
-    /// map's build once the room plans were gridded.
-    rock: Near,
-    waters: Vec<Water>,
-    /// Of `waters`, which are poison.
-    poison: Vec<bool>,
-    /// The pause map's paint, which says the surface where it has a say.
-    paints: Option<Paintings>,
-    /// The room plans' floors on this map: drawn from the navmesh, off its
-    /// art, so the art's bare canvas doesn't drop them.
-    planned: Planned,
-}
-
-/// The faces of a map's room plans, by where they lie: a point asks the
-/// faces over its cell alone. Asking each face was most of a map's build
-/// (Hyrule Field's).
-struct Planned {
-    faces: Vec<Vec<[f32; 3]>>,
-    grid: Grid,
-}
-
-impl Planned {
-    fn of(faces: Vec<Vec<[f32; 3]>>) -> Self {
-        let grid = Grid::of(CELL, faces.iter().map(|f| f.iter()));
-        Self { faces, grid }
-    }
-
-    /// Whether a room plan's floor holds `p` ([`sketch::on_face`]).
-    fn holds(&self, p: [f32; 3]) -> bool {
-        (self.grid.at(p[0], p[2]).iter()).any(|&f| sketch::on_face(&self.faces[f], p))
-    }
-}
-
-impl Surfaces {
-    fn of(romfs: &Romfs, game: &Path, level: &Level, rooms: Option<&Lookup>) -> Result<Self> {
-        let names: BTreeSet<&str> = level.placed.iter().map(|p| p.name.as_str()).collect();
-        let mut held: HashMap<&str, BTreeSet<String>> = HashMap::new();
-        for name in names {
-            held.insert(name, materials(romfs, name)?);
-        }
-        let has = |name: &str, material: &str| held.get(name).is_some_and(|m| m.contains(material));
-        let shaped = |a: &str| model_shape(romfs, game, a);
-        let bog = |name: &str| has(name, field::MATERIAL_POISON_BOG.get());
-        Ok(Self {
-            holes: level.holes.clone(),
-            lava: planes(&level.placed, kinds::lava, shaped, |_| false)?,
-            bog: planes(&level.placed, bog, shaped, |_| false)?,
-            bog_walls: level.walls.bog.clone(),
-            rock: Near::of(
-                (level.walls.solid.iter())
-                    .flat_map(|w| w.triangles.iter().copied())
-                    .filter(|t| floor_normal(t) && facing_up(t)),
-            ),
-            poison: (level.waters.iter())
-                .map(|w| has(&w.name, field::MATERIAL_WATER_POISON.get()))
-                .collect(),
-            waters: level.waters.clone(),
-            paints: match rooms {
-                Some(r) => Paintings::dungeon(romfs, game, r)?,
-                None => Paintings::area(romfs, game, &level.map)?,
-            },
-            planned: Planned::of(
-                (room_floors(romfs, game)?.into_iter())
-                    .filter(|f| f.map == level.map)
-                    .flat_map(|f| f.faces)
-                    .collect(),
-            ),
-        })
-    }
-
-    /// The surface of floor at `p`, or none where a lens hole leaves no
-    /// floor or the map's art leaves it bare (no room plan drawing it
-    /// either): bog by its material (the map paints none), else as the map
-    /// paints it, else by the materials ([`Surfaces::material`]).
-    fn at(&self, p: [f32; 3]) -> Option<Surface> {
-        self.read(p).filter(|&(_, shown)| shown).map(|(s, _)| s)
-    }
-
-    /// [`Surfaces::at`] for floor the art leaves bare too, with whether
-    /// the map shows it: none only where a lens hole leaves no floor.
-    fn read(&self, p: [f32; 3]) -> Option<(Surface, bool)> {
-        if on_lava(&self.holes, p) {
-            return None;
-        }
-        let shown = self.shown(p);
-        if on_lava(&self.bog, p) || on_triangles(&self.bog_walls, p) {
-            return Some((Surface::PoisonBog, shown));
-        }
-        let painted = self.paints.as_ref().and_then(|paints| paints.at(p));
-        let surface = match painted {
-            Some(Paint::Ground) => Surface::Ground,
-            Some(Paint::Water) => Surface::Water,
-            Some(Paint::Poison) => Surface::PoisonWater,
-            // The paint's shore runs a texel or two past the rock's edge.
-            Some(Paint::Lava) if self.on_rock(p) => Surface::Ground,
-            Some(Paint::Lava) => Surface::Lava,
-            None => self.material(p),
-        };
-        Some((surface, shown))
-    }
-
-    /// Whether the map shows the floor at `p`: its art paints it, a room
-    /// plan draws it, or the map has no art at all.
-    fn shown(&self, p: [f32; 3]) -> bool {
-        let Some(paints) = &self.paints else {
-            return true;
-        };
-        paints.painted(p) || self.planned.holds(p)
-    }
-
-    /// The surface of floor at `p` by what covers or carries it, where
-    /// the map has no say: off its art, or on a paint no surface uses.
-    fn material(&self, p: [f32; 3]) -> Surface {
-        if on_lava(&self.lava, p) && !self.on_rock(p) {
-            return Surface::Lava;
-        }
-        match self.waters.iter().position(|w| w.floors(p)) {
-            Some(i) if self.poison[i] => Surface::PoisonWater,
-            Some(_) => Surface::Water,
-            None => Surface::Ground,
-        }
-    }
-
-    /// Whether `p` stands on a floor Link sees, within [`ON_ROCK`]. A
-    /// face over a lava pool has none there: the navmesh lays it on the
-    /// lava's visible top, its floor 0.7 m under (every pool face of the
-    /// Fire Temple and Gerudo Training Ground). The crater's one lava plane
-    /// spans the whole crater, so its walkways stand over it on rock.
-    fn on_rock(&self, [x, y, z]: [f32; 3]) -> bool {
-        let (under, over) = ([x, y - ON_ROCK, z], [x, y + ON_ROCK, z]);
-        (self.rock).any(under, over, |_, t| {
-            height_in(t, x, z).is_some_and(|h| (h - y).abs() < ON_ROCK)
-        })
-    }
-}
-
 /// Whether a face with `corners` lies across an edge of what `key` says:
 /// the points [`over`] it don't all get one answer. Corners alone miss a
 /// face from a moat into a channel, whose corners are all in water and
@@ -531,85 +318,6 @@ fn across_by<K: PartialEq>(corners: &[[f32; 3]], key: impl Fn([f32; 3]) -> K) ->
     let mut points = over(corners, lens::FINE);
     let first = points.next().map(&key);
     points.any(|p| Some(key(p)) != first)
-}
-
-/// The water Link swims where nothing of `level` floors it (the Well's
-/// west pool, a channel's far side): the top of each water he floats in,
-/// cut to where the map paints water. A face floors a water when it lies
-/// in it within [`ROUND`], at most [`ABOVE`] over its surface, on the map
-/// floor its surface draws on: the Well's west pool runs down to its
-/// lower floor, whose face under it the upper floor's map doesn't draw.
-fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> {
-    let float = water::float(level.child);
-    let grid = Grid::faces(&level.mesh, CELL);
-    let drawn = |y: f32| rooms.map(|r| r.heights.at(y));
-    let floored = |w: &Water, [x, _, z]: [f32; 3]| {
-        let surface = w.surface_at(x, z).unwrap_or(w.surface);
-        let top = drawn(surface);
-        let within = |h: f32| (surface - w.depth - ROUND..=surface + ABOVE).contains(&h);
-        let round = [
-            [0.0, 0.0],
-            [ROUND, 0.0],
-            [-ROUND, 0.0],
-            [0.0, ROUND],
-            [0.0, -ROUND],
-        ];
-        round.iter().map(|[dx, dz]| (x + dx, z + dz)).any(|(x, z)| {
-            (grid.at(x, z).iter())
-                .filter_map(|&f| level.mesh.height_on(f, x, z))
-                .any(|h| within(h) && drawn(h) == top)
-        })
-    };
-    let wet = |p| matches!(surfaces.at(p), Some(Surface::Water | Surface::PoisonWater));
-    let mut out = vec![];
-    for (i, w) in level
-        .waters
-        .iter()
-        .enumerate()
-        .filter(|(_, w)| w.depth >= float)
-    {
-        // Two waters at one height over one spot are one water: the
-        // first's top is the one kept.
-        let before = &level.waters[..i];
-        let shared = |[x, _, z]: [f32; 3]| {
-            let at = |v: &Water| v.surface_at(x, z);
-            (before.iter()).any(|v| at(v).zip(at(w)).is_some_and(|(a, b)| (a - b).abs() < ROUND))
-        };
-        let open = |p| wet(p) && !floored(w, p) && !shared(p);
-        let top = floors::joined(&NavMesh::default(), &[sheet(w)]);
-        let (cut, _) = refine::refined(&top, |c| across_by(c, open), lens::FINE);
-        for f in 0..cut.faces.len() {
-            let corners: Vec<[f32; 3]> = cut.ring(f).iter().map(|e| cut.vertices[e.a]).collect();
-            let Ok(t) = Tri::try_from(corners) else {
-                continue;
-            };
-            if !floors::whole(&t) {
-                continue;
-            }
-            let middle = std::array::from_fn(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
-            if open(middle) {
-                out.push(t);
-            }
-        }
-    }
-    out
-}
-
-/// Water `w`'s top, in triangles facing up: its model's, or its box's at
-/// its surface where it has none.
-fn sheet(w: &Water) -> Vec<Tri> {
-    let [a, b, c, d] = w.corners.map(|[x, z]| [x, w.surface, z]);
-    let tops = match w.cover.is_empty() {
-        true => vec![[a, b, c], [a, c, d]],
-        false => w.cover.clone(),
-    };
-    (tops.into_iter())
-        .filter(floors::whole)
-        .map(|[p, q, r]| match facing_up(&[p, q, r]) {
-            true => [p, q, r],
-            false => [p, r, q],
-        })
-        .collect()
 }
 
 /// The faces each face of `graph` walks to: across a navmesh edge, or by
@@ -675,32 +383,6 @@ fn over(corners: &[[f32; 3]], step: f32) -> impl Iterator<Item = [f32; 3]> + '_ 
             };
             (0..=n).flat_map(move |i| (0..=n - i).map(move |j| at(i, j)))
         }))
-}
-
-/// Whether `p` lies on one of `walls`' triangles: over it, within
-/// [`ON_BOG`] of its height there.
-fn on_triangles(walls: &[Wall], p: [f32; 3]) -> bool {
-    let near = |w: &&Wall| {
-        (w.lo[0] <= p[0] && p[0] <= w.hi[0])
-            && (w.lo[2] <= p[2] && p[2] <= w.hi[2])
-            && (w.lo[1] - ON_BOG <= p[1] && p[1] <= w.hi[1] + ON_BOG)
-    };
-    (walls.iter().filter(near))
-        .flat_map(|w| &w.triangles)
-        .any(|t| height_on(t, p).is_some_and(|h| (p[1] - h).abs() <= ON_BOG))
-}
-
-/// The height of triangle `t` over `p`'s x and z, or none off it.
-fn height_on(t: &[[f32; 3]; 3], p: [f32; 3]) -> Option<f32> {
-    let [a, b, c] = *t;
-    let d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
-    if d.abs() < 1e-6 {
-        return None;
-    }
-    let u = ((b[2] - c[2]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[2] - c[2])) / d;
-    let v = ((c[2] - a[2]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[2] - c[2])) / d;
-    let w = 1.0 - u - v;
-    (u >= 0.0 && v >= 0.0 && w >= 0.0).then(|| u * a[1] + v * b[1] + w * c[1])
 }
 
 /// The doorways (by gate) with two zones or more round them, of faces
@@ -905,32 +587,6 @@ mod tests {
     }
 
     #[test]
-    fn a_waters_top_faces_up_from_its_box_or_its_model() {
-        let water = |cover| Water {
-            name: "FakeWater".into(),
-            hash: None,
-            // Round the box clockwise seen from above.
-            corners: [[0.0, 0.0], [0.0, 2.0], [2.0, 2.0], [2.0, 0.0]],
-            cover,
-            surface: 3.0,
-            depth: 2.0,
-            presence: None,
-        };
-        let boxed = sheet(&water(vec![]));
-        assert_eq!(boxed.len(), 2);
-        let modelled = sheet(&water(vec![[
-            [0.0, 3.0, 0.0],
-            [0.0, 3.0, 1.0],
-            [1.0, 3.0, 0.0],
-        ]]));
-        assert_eq!(modelled.len(), 1);
-        for t in boxed.iter().chain(&modelled) {
-            assert!(facing_up(t), "{t:?}");
-            assert!(t.iter().all(|c| c[1] == 3.0), "{t:?}");
-        }
-    }
-
-    #[test]
     fn a_surface_change_cuts_a_zone() {
         let mesh = row(3, &[]);
         let groups = vec![
@@ -1061,14 +717,5 @@ mod tests {
             return;
         };
         assert!(!of(&zones, Surface::PoisonBog).is_empty());
-    }
-
-    #[test]
-    fn floor_on_a_bog_triangle_is_bog_and_floor_off_it_or_far_over_it_isnt() {
-        let tri = [[0.0, 1.0, 0.0], [4.0, 1.0, 0.0], [0.0, 1.0, 4.0]];
-        let bog = [Wall::new("FakeBog", vec![tri])];
-        assert!(on_triangles(&bog, [1.0, 1.2, 1.0]));
-        assert!(!on_triangles(&bog, [3.5, 1.0, 3.5]), "off its edge");
-        assert!(!on_triangles(&bog, [1.0, 3.0, 1.0]), "a floor over it");
     }
 }
