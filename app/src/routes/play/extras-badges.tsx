@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 const GOALS: Record<Gate, [string, string]> = {
   Bridge: ["Bridge", "What raises the rainbow bridge on this seed"],
   GanonsBossKey: ["Boss Key", "What gives Ganon's Boss Key on this seed"],
+  Win: ["Win", "How many Triforce pieces win this seed"],
 };
 
 /** Props for {@link ExtrasBadges}. */

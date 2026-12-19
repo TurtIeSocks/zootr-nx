@@ -34,7 +34,8 @@ const SAME: f32 = 1e-4;
 /// models' names and bytes. Every other copy keeps its host's mesh and
 /// measures as it ([`crate::key_tints::paint::measured_as`]).
 type OwnModels = fn(&Romfs) -> Result<Vec<(String, Vec<u8>)>>;
-const OWN_MODELS: [OwnModels; 3] = [
+const OWN_MODELS: [OwnModels; 4] = [
+    |romfs| Ok(vec![crate::hunt::piece::own_model(romfs)?]),
     |romfs| Ok(vec![crate::rocs_feather::own_model(romfs)?]),
     |romfs| Ok(vec![crate::bombchu_bags::own_model(romfs)?]),
     crate::souls::own_models,
@@ -58,11 +59,15 @@ fn another_game() -> Foreign {
 }
 
 /// Every writer of [`made`]'s items.
-const WRITERS: [Writer; 12] = [
+const WRITERS: [Writer; 13] = [
     crate::starter_bags::wallet_write,
     crate::power_bracelet::write,
     crate::bronze_scale::write,
     crate::rocs_feather::write,
+    |romfs, builder, tables| {
+        let hunt = crate::hunt::Hunt::new(1, 1)?;
+        crate::hunt::piece::write(romfs, builder, tables, Some(hunt))
+    },
     crate::souls::write_all,
     crate::door_keys::write_all,
     crate::bombchu_bags::write,

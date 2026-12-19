@@ -252,6 +252,7 @@ pub const EQUIP_SLINGSHOT: &Name = &n!(0xde05112a025e6817);
 pub const EVENT_AI_SCHEDULE_WARP_TO_ANCHOR: &Name = &n!(0xd299f8ed74d1af02);
 pub const EVENT_FINISH: &Name = &n!(0x76e7418167c26e58);
 pub const EVENT_FLOW_MSG: &Name = &n!(0xe5b1650cb2bcc16c);
+pub const EVENT_NAME: &Name = &n!(0x754e6ac9142bf21c);
 pub const EVENT_QUERY_HAS_RUPPE: &Name = &n!(0x25148c91071bf675);
 pub const EVENT_QUERY_PLAYER_STATE: &Name = &n!(0x42f7102b6b9fa255);
 pub const EVENT_REQUEST_TRIGGER: &Name = &n!(0x69df977059589f5c);

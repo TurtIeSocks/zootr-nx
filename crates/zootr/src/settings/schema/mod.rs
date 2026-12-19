@@ -100,6 +100,38 @@ fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
+                WIN_CONDITION,
+                place::WIN_CONDITION,
+                "Win Condition",
+                "How Link wins. With Defeat Ganon, he wins by beating Ganon, as in the game. With Triforce Hunt, Triforce pieces join the pool in place of junk, and the ending plays the moment he holds enough of them, wherever he is. His file saves as won first, and loads again past the ending. Beating Ganon still plays the ending too",
+                WinCondition::label,
+            ),
+            WinCondition::DefeatGanon,
+        ),
+        any_of(
+            &[Requires::is(WIN_CONDITION, HUNT_PICK)],
+            number(
+                TRIFORCE_PIECES,
+                place::WIN_CONDITION,
+                "Triforce Pieces",
+                "How many Triforce pieces the pool holds with Triforce Hunt. Each takes a junk item's place",
+                (1, crate::hunt::MOST, 1),
+                crate::hunt::TOTAL,
+            ),
+        ),
+        any_of(
+            &[Requires::is(WIN_CONDITION, HUNT_PICK)],
+            number(
+                TRIFORCE_PIECES_NEEDED,
+                place::WIN_CONDITION,
+                "Triforce Pieces Needed",
+                "How many Triforce pieces Link needs to win with Triforce Hunt. No more than the pool holds",
+                (1, crate::hunt::MOST, 1),
+                crate::hunt::NEEDED,
+            ),
+        ),
+        base(
+            choice(
                 BRIDGE,
                 place::WIN_CONDITION,
                 "Rainbow Bridge",

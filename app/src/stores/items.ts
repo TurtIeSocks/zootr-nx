@@ -129,6 +129,7 @@ const keepOptions = (prev: Options, next: Options): Options =>
 export const AWAITS: Record<Gate, string> = {
   Bridge: "The bridge awaits",
   GanonsBossKey: "Ganon's Boss Key awaits",
+  Win: "The Triforce is whole",
 };
 
 /** Each gate's goal line, by gate. */

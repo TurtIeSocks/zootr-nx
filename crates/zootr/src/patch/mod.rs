@@ -499,7 +499,7 @@ mod tests {
             .flat_map(|k| [SilverRupees::Shuffled, SilverRupees::Pouches].map(|s| (k, s)))
             {
                 // Every credit a seed can write: keys, maps and compasses
-                // moved and silver rupees as items.
+                // moved, and silver rupees and Triforce pieces as items.
                 let mut credits = crate::key_tints::credits(
                     true.into(),
                     &crate::keys::KeyModes::fixed(keys),
@@ -507,6 +507,8 @@ mod tests {
                 );
                 credits.extend(as_credits(crate::map_copies::sets()));
                 credits.extend(as_credits(crate::silver::items::sets(silver)));
+                let hunt = crate::hunt::Hunt::new(1, 1).unwrap();
+                credits.extend(as_credits(crate::hunt::piece::sets(Some(hunt))));
                 let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
                 let p = h.patches(
                     &progressive::LINES,

@@ -46,6 +46,7 @@ pub(crate) const SMALL_LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: false,
+    shine: None,
 };
 /// The boss key's. Its gem glows from its own emissive map, left red so a
 /// boss key still reads as one.
@@ -58,6 +59,7 @@ const BOSS_LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: false,
+    shine: None,
 };
 /// A key ring's: the small key's textures with a plain metal corner, on a
 /// model of the dungeon's keys around a hoop.

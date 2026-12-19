@@ -29,6 +29,7 @@ no_dump = [
     "crates/zootr/src/chest_looks/files.rs",
     "crates/zootr/src/door_keys/files.rs",
     "crates/zootr/src/foreign.rs",
+    "crates/zootr/src/hunt/look.rs",
     "crates/zootr/src/key_tints/mod.rs",
     "crates/zootr/src/magic/look.rs",
     "crates/zootr/src/marks/files.rs",

@@ -34,6 +34,7 @@ pub(crate) static LOOK: Look = Look {
     matte: true,
     glows: false,
     flat: false,
+    shine: None,
 };
 
 /// The gold and bark of the sigil and wreath, as hues. The leaves are

@@ -76,6 +76,7 @@ pub(crate) const fn spirit(copy: &'static str) -> Look {
         matte: false,
         glows: false,
         flat: false,
+        shine: None,
     }
 }
 /// The spirit's glow colors, by their names' hashes: the flame's own, and

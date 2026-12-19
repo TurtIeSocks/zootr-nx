@@ -1,6 +1,7 @@
 //! Goal words the game keeps no count for: a bottle slot (`item:bottle-3`
-//! holds once Link has three bottles, of any kind) and hearts
-//! (`item:hearts*10`, heart pieces included).
+//! holds once Link has three bottles, of any kind), hearts
+//! (`item:hearts*10`, heart pieces included) and Triforce pieces
+//! (`item:triforce-piece*20`), which the seed counts itself.
 
 use anyhow::Result;
 
@@ -24,6 +25,8 @@ pub(super) enum Counted {
     Slot(usize),
     /// At least this many hearts.
     Hearts(i32),
+    /// At least this many Triforce pieces.
+    Pieces(i32),
 }
 
 /// What `word` counts, if the game keeps no count for it.
@@ -34,10 +37,14 @@ pub(super) fn counted(word: &str) -> Option<Counted> {
             .contains(&n)
             .then(|| Counted::Slot(n - 1));
     }
-    match word.strip_prefix(HEARTS)? {
-        "" => Some(Counted::Hearts(1)),
-        n => n.strip_prefix('*')?.parse().ok().map(Counted::Hearts),
+    let count = |rest: &str| match rest {
+        "" => Some(1),
+        n => n.strip_prefix('*')?.parse().ok(),
+    };
+    if let Some(rest) = word.strip_prefix(crate::hunt::piece::WORD) {
+        return count(rest).map(Counted::Pieces);
     }
+    count(word.strip_prefix(HEARTS)?).map(Counted::Hearts)
 }
 
 impl Counted {
@@ -49,6 +56,10 @@ impl Counted {
             Self::Hearts(n) => Ok(Term {
                 hash: MAX_LIFE,
                 above: Some(i64::from(n * LIFE_PER_HEART - 1)),
+            }),
+            Self::Pieces(n) => Ok(Term {
+                hash: zootr_hook::hunt::PIECES.1,
+                above: Some(i64::from(n - 1)),
             }),
         }
     }
@@ -82,6 +93,7 @@ impl Counted {
                     });
                 Need::Any(each.collect())
             }
+            Self::Pieces(n) => items(&[crate::hunt::piece::NAME], n),
         }
     }
 }

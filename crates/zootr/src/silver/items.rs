@@ -30,6 +30,7 @@ pub(crate) static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: false,
+    shine: None,
 };
 pub(crate) const SILVER: Color = [228, 232, 242];
 

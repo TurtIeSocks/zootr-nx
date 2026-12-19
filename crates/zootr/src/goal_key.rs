@@ -23,11 +23,7 @@ use crate::steps::{BANC, arg};
 pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)> {
     let program = match new_game.key_goal() {
         Some(goal) => goal.program(gd)?,
-        None => {
-            // `x and not x`, of a Bool every save has.
-            let x = Op::read(gd, crate::known::flag::SEQUENCE_IS_CHILDHOOD)?;
-            vec![x, x, Op::Not, Op::And]
-        }
+        None => crate::goals::never(gd)?,
     };
     Ok((GOAL.0.into(), program))
 }

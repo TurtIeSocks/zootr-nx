@@ -241,9 +241,9 @@ impl World {
             .filter(|v| v.target != v.door)
             .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))
             .collect();
-        let goal = goal::exits(book, ctx, scan, &b.rooms, &at)?;
         let start = ctx.spawns.of(ctx.age);
         let start = b.lands_at(&start.map, &start.spot, ctx.age)?;
+        let goal = goal::exits(book, ctx, scan, &b.rooms, &at, start)?;
         let starts = b.starts(returns);
         Ok(Self {
             places,
@@ -277,9 +277,13 @@ impl World {
         let edges = self.edges.iter().map(|e| &e.need);
         let checks = self.locations.iter().map(|l| &l.need);
         let sources = self.sources.iter().map(|s| &s.need);
+        // The win's own need too: Triforce pieces and Ganon's soul are
+        // asked for nowhere else.
+        let goal = self.goal.iter().map(|(_, n)| n);
         edges
             .chain(checks)
             .chain(sources)
+            .chain(goal)
             .for_each(|n| n.items(&mut out));
         out
     }

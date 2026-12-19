@@ -35,7 +35,8 @@ pub use choices::{
     AdultJabu, Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DoorOfTime,
     DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey,
     GerudoFortress, GoalPreset, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic,
-    MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, part,
+    MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, WinCondition,
+    part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
@@ -631,6 +632,9 @@ mod tests {
         assert_eq!(
             rows(place::WIN_CONDITION),
             [
+                WIN_CONDITION,
+                TRIFORCE_PIECES,
+                TRIFORCE_PIECES_NEEDED,
                 BRIDGE,
                 BRIDGE_GOAL,
                 TRIALS,

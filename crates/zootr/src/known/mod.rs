@@ -98,9 +98,9 @@ pub fn found(root: &Path) {
 }
 
 /// Names of our own actors, which no dump holds.
-const OURS: [&str; 18 + COUNT] = joined(&SINGLE, &crate::door_keys::NAMES);
+const OURS: [&str; 19 + COUNT] = joined(&SINGLE, &crate::door_keys::NAMES);
 
-const SINGLE: [&str; 18] = [
+const SINGLE: [&str; 19] = [
     crate::beans::PACK_ACTOR,
     crate::bombchu_bags::BAGS[0],
     crate::bombchu_bags::BAGS[1],
@@ -110,6 +110,7 @@ const SINGLE: [&str; 18] = [
     crate::power_bracelet::NAME,
     crate::bronze_scale::NAME,
     crate::rocs_feather::NAME,
+    crate::hunt::piece::NAME,
     crate::souls::SOULS[0].name,
     crate::souls::SOULS[1].name,
     crate::souls::SOULS[2].name,

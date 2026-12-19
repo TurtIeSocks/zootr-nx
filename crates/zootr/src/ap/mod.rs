@@ -322,6 +322,12 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         ),
     ),
     ("enemy-odds", Later(ENEMY_SHUFFLE)),
+    (crate::settings::WIN_CONDITION, Later(TRIFORCE_HUNT)),
+    (crate::settings::TRIFORCE_PIECES, Later(TRIFORCE_HUNT)),
+    (
+        crate::settings::TRIFORCE_PIECES_NEEDED,
+        Later(TRIFORCE_HUNT),
+    ),
     (crate::settings::BRIDGE_GOAL, Later(CUSTOM_GOALS)),
     (crate::settings::GANONS_BOSS_KEY_GOAL, Later(CUSTOM_GOALS)),
     (crate::settings::ONE_HIT_KO, Later(DIFFICULTY)),
@@ -352,6 +358,9 @@ const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// A gate's Custom goal: AP's fill needs its rule in the world, and free
 /// text isn't a choice.
 const CUSTOM_GOALS: &str = "custom goals";
+/// Triforce Hunt: the world's goal would be the pieces, and its pool
+/// would hold them.
+const TRIFORCE_HUNT: &str = "Triforce Hunt";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 
