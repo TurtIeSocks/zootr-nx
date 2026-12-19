@@ -161,7 +161,7 @@ mod tests {
         let table = table(&mut doc.root, BOOL_EXP.get()).unwrap();
         let exp = table.iter().find(|e| has_hash(e, 0x15a9_2b27)).unwrap();
         let values = exp.as_map().unwrap()["Values"].as_array().unwrap();
-        let [read, constant, _] = &values[..] else {
+        let [read, constant, _] = values else {
             panic!("#15a92b27 is `!(x > 4)`: {values:?}")
         };
         let read = read.as_array().unwrap();
