@@ -34,6 +34,41 @@ const bridge = (have: number, bongo: boolean): GoalLine => ({
   },
 });
 
+/** The key's line, as two ways: the Sapphire and any 2 stones, or all 6
+ * medallions. `stones` held, `medals` held; closest first. */
+const key = (stones: number, medals: number): GoalLine => {
+  const sapphire = mark("Zora's Sapphire", {
+    now: "true",
+    met: true,
+  });
+  const twoStones = mark("Any 2 of the 3 stones", {
+    label: "2 of stones",
+    now: String(stones),
+    want: "2",
+    met: stones >= 2,
+  });
+  const sixMedals = mark("All 6 medallions", {
+    label: "6 of medallions",
+    now: String(medals),
+    want: "6",
+    met: medals >= 6,
+  });
+  const first = {
+    met: stones >= 2,
+    parts: [sapphire, twoStones],
+    ways: [],
+  };
+  const second = { met: medals >= 6, parts: [sixMedals], ways: [] };
+  return {
+    gate: "GanonsBossKey",
+    progress: {
+      met: first.met || second.met,
+      parts: [],
+      ways: medals >= 6 ? [second, first] : [first, second],
+    },
+  };
+};
+
 const state = (goals: GoalLine[]): ItemsState => ({
   run: "run-1",
   cells: [],
@@ -114,4 +149,25 @@ test("a seed whose gates wait on no goal draws no strip", async () => {
 
   backend.send(state([]));
   expect(screen.queryByText(/Rainbow Bridge/)).toBeNull();
+});
+
+test("an or goal lists each way on its line and turns gold once one is met", async () => {
+  void init();
+  render(<ItemsGrid />);
+  await screen.findByText(/Rainbow Bridge/);
+
+  backend.send(state([key(1, 2)]));
+  expect(screen.getByText("needs one of")).toBeTruthy();
+  const first = screen.getByLabelText("Way 1: not yet");
+  expect(first.textContent).toContain("Zora's Sapphire");
+  expect(first.textContent).toContain("1/2");
+  expect(screen.getByLabelText("Way 2: not yet").textContent).toContain("2/6");
+
+  backend.send(state([key(1, 6)]));
+  const done = screen.getByLabelText("Way 1: done");
+  expect(done.textContent).toContain("6/6");
+  expect(screen.queryByText("needs one of")).toBeNull();
+  expect(
+    screen.getByText("Ganon's Boss Key").closest(".bg-gold-soft"),
+  ).toBeTruthy();
 });

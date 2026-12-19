@@ -1,5 +1,5 @@
 import type { Gate } from "@/bindings";
-import { GoalPart } from "@/features/tracker/goal-part";
+import { GoalList } from "@/features/tracker/goal-list";
 import { useInk } from "@/features/tracker/use-ink";
 import { cn } from "@/lib/utils";
 import { AWAITS, useItems } from "@/stores/items";
@@ -16,8 +16,9 @@ interface GoalRowProps {
 }
 
 /** One gate's goal: its name and how many parts it needs, then each part
- * on its own line with its mark. Gold once the goal is met. It takes the
- * grid's width and wraps inside it. */
+ * on its own line with its mark. A goal of several ways (an `or`) lists
+ * each way on its line instead, closest first. Gold once the goal is met.
+ * It takes the grid's width and wraps inside it. */
 export function GoalRow({ gate }: GoalRowProps) {
   const parts = useItems((s) => s.goals[gate]?.progress.parts.length);
   const met = useItems((s) => s.goals[gate]?.progress.met);
@@ -39,23 +40,21 @@ export function GoalRow({ gate }: GoalRowProps) {
         <span className="font-semibold">{NAMES[gate]}</span>
         <GoalWords gate={gate} />
       </p>
-      <ul className="mt-1 flex flex-col gap-0.5">
-        {Array.from({ length: parts }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a seed's goal keeps its parts, so the place is the part.
-          <GoalPart key={i} gate={gate} part={i} />
-        ))}
-      </ul>
+      <GoalList gate={gate} />
     </div>
   );
 }
 
-/** That every part below is needed, or once met, that the gate awaits.
- * A goal of one part needs no word on it. */
+/** That every part below is needed, or any one way, or once met, that
+ * the gate awaits. A goal of one part needs no word on it. */
 function GoalWords({ gate }: GoalRowProps) {
   const met = useItems((s) => s.goals[gate]?.progress.met);
   const parts = useItems((s) => s.goals[gate]?.progress.parts.length ?? 0);
+  const ways = useItems((s) => s.goals[gate]?.progress.ways.length ?? 0);
 
   if (met) return <span>{AWAITS[gate]}</span>;
+
+  if (ways > 0) return <span className="opacity-75">needs one of</span>;
 
   if (parts < 2) return null;
 
