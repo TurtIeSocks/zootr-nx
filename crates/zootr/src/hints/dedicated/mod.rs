@@ -234,6 +234,7 @@ mod tests {
 
     #[test]
     fn a_where_hint_names_a_climbed_line_by_its_label() {
+        needs_names!();
         let (spots, _) = diary();
         let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
         let climbing = super::dedicated(&spots, &on, None, &[], Lines::climbing());
