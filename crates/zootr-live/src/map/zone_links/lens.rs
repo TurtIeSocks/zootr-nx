@@ -106,7 +106,7 @@ impl<'a> Lens<'a> {
                     .cloned()
                     .collect();
                 let new = on.from != f.to && seen.insert((on.from, f.to, needs.clone()));
-                new.then(|| ZoneLink {
+                new.then_some(ZoneLink {
                     from: on.from,
                     to: f.to,
                     via: Via::Drop,
