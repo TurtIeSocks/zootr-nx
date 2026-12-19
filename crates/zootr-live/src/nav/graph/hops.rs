@@ -66,9 +66,12 @@ impl<'a> Graph<'a> {
         found
     }
 
-    /// The hop `hop` finds from each border edge, in the borders' order.
+    /// The hops `hop` finds from each border edge, in the borders' order.
     /// Each edge is looked at alone, so they're spread over the cores.
-    fn hops_out(&self, hop: impl Fn(&Border) -> Option<Hop> + Sync) -> Vec<Hop> {
+    fn hops_out<H>(&self, hop: impl Fn(&Border) -> H + Sync) -> Vec<Hop>
+    where
+        H: IntoIterator<Item = Hop> + Send,
+    {
         let found = par_map(&self.borders(), hop);
         found.into_iter().flatten().collect()
     }
@@ -79,31 +82,51 @@ impl<'a> Graph<'a> {
         lens::across(self.fakes, hop.leave, hop.land)
     }
 
-    /// Each gap a border edge's midpoint looks straight out across.
+    /// Each gap a border edge's midpoint looks straight out across: onto
+    /// the first floor within a step over or under the edge, and when
+    /// that lies deeper than a drop's start under it, on past it to floor
+    /// as high as the edge. Floor in the gap a step down lies under the
+    /// jump, and he flies on over it to the ledge across (Death Mountain
+    /// Trail's Boulder 4 ledge, over the trail 2.5 m down).
     fn gaps_out(&self, reach: f32) -> Vec<Hop> {
         let rise = self.step_up;
         self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
-            let mut d = LOOK;
-            while d <= reach {
+            let level = |h: f32| h >= mid[1] - DROP_MIN;
+            // The floor nearest the edge's height `d` out, within `low` under
+            // it and a step over it.
+            let under = |d: f32, low: f32| {
                 let past = b.at(d);
-                let level = self
-                    .floor(past, rise)
-                    .filter(|g| (g.height - mid[1]).abs() <= rise);
-                if let Some(g) = level {
-                    let land = [past[0], g.height, past[2]];
-                    let hop = Hop {
+                (self.faces_over(past[0], past[2]))
+                    .filter_map(|f| Some((f, self.mesh.height_on(f, past[0], past[2])?)))
+                    .filter(|&(_, h)| (mid[1] - low..=mid[1] + rise).contains(&h))
+                    .min_by(|a, b| (a.1 - mid[1]).abs().total_cmp(&(b.1 - mid[1]).abs()))
+                    .map(|(to, h)| (d, to, [past[0], h, past[2]]))
+            };
+            let steps = || {
+                (0..)
+                    .map(|i| LOOK + i as f32 * STEP)
+                    .take_while(|&d| d <= reach)
+            };
+            let first = steps().find_map(|d| under(d, rise));
+            let on = first.filter(|f| !level(f.2[1])).and_then(|f| {
+                steps()
+                    .filter(|&d| d > f.0)
+                    .find_map(|d| under(d, DROP_MIN))
+            });
+            [first, on]
+                .into_iter()
+                .flatten()
+                .filter_map(move |(d, to, land)| {
+                    let clear = to != face && d > LOOK && !self.leap_walled(mid, land);
+                    clear.then_some(Hop {
                         from: face,
-                        to: g.face,
+                        to,
                         leave: mid,
                         land,
-                    };
-                    let clear = g.face != face && d > LOOK && !self.leap_walled(mid, land);
-                    return clear.then_some(hop);
-                }
-                d += STEP;
-            }
-            None
+                    })
+                })
+                .collect::<Vec<_>>()
         })
     }
 
@@ -494,6 +517,21 @@ mod tests {
         assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
         let far = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(5.0, 0.0, 7.0, 2.0, 0.0)]);
         assert!(Graph::build(&far, &[], step_up()).gaps(2.0).is_empty());
+    }
+
+    /// Floor under the gap a step down doesn't end the jump: he flies over
+    /// it to the ledge across (Death Mountain Trail's Boulder 4 ledge, the
+    /// trail 2.5 m under the gap, an adult's step 2.52 m).
+    #[test]
+    fn a_level_gap_jumps_over_the_floor_a_step_under_it() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 10.0),
+            quad(2.0, 0.0, 4.5, 2.0, 7.6),
+            quad(4.5, 0.0, 7.0, 2.0, 10.0),
+        ]);
+        let g = Graph::build(&m, &[], 2.6);
+        let gaps: Vec<(usize, usize)> = g.gaps(3.0).iter().map(|h| (h.from, h.to)).collect();
+        assert!(gaps.contains(&(0, 2)), "{gaps:?}");
     }
 
     /// A gap seen only from a short edge facing it is jumped back too: a
