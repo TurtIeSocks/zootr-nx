@@ -16,12 +16,14 @@ use serde::Deserialize;
 use super::objects::{edge, holds, zone_of};
 use super::room_links::crossings;
 use super::zones::{Floor, Surface};
+use crate::beans::rides::NEAR;
+use crate::derive::rooms::beans::ride_offs;
 use crate::known::actor;
 use crate::nav::climb::Climb;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
-use crate::rules::rooms::{UNDER, Via};
+use crate::rules::rooms::{BEAN, UNDER, Via};
 use crate::warp::{Placement, placements_in};
 use zootr::damage::breaks::BLADE;
 use zootr::tools::words;
@@ -326,6 +328,30 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 g.mouth,
                 Needs::new(),
             ));
+        }
+        // A bean ride, from the soil's zone to each floor Link gets off
+        // its leaf onto: the soil's word, and the way off's.
+        for off in ride_offs(romfs, &floor.level, &graph, map)? {
+            let soil = graph.nearest_floor(off.from, NEAR, |f| floor.zone[f].is_some());
+            let from = soil.and_then(|s| floor.zone[s.face]);
+            let (Some(from), Some(to)) = (from, zone(off.face, off.way.1)) else {
+                continue;
+            };
+            let bean = format!("{BEAN}{}", off.soil);
+            let needs: Needs = std::iter::once(bean)
+                .chain(off.tool.map(str::to_owned))
+                .collect();
+            if from != to && seen.insert((from, to, Via::Ride, needs.clone())) {
+                links.push(ZoneLink {
+                    from,
+                    to,
+                    via: Via::Ride,
+                    leave: off.way.0,
+                    land: off.way.1,
+                    by: Some(off.plant),
+                    needs,
+                });
+            }
         }
         links
     };
@@ -871,5 +897,27 @@ mod tests {
     fn a_start_part_holds_nothing() {
         let mut links = vec![way(0, 1, &["smash"]), way(1, 0, &["smash"])];
         assert!(!drop_held(&mut links, &[0, 1], &[0, 1]));
+    }
+
+    /// The adult rides the bean the child planted on Death Mountain Trail
+    /// up to the heart piece's ledge, by its soil's word.
+    #[test]
+    fn a_bean_ride_reaches_the_trails_heart_piece_ledge() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::DEATH_MOUNTAIN_TRAIL_ADULT.get();
+        let parts = parts(&romfs, game, map, Some(false)).unwrap();
+        let ledge = [-40.6, 122.3, -26.3];
+        let near = |p: [f32; 3]| (p[0] - ledge[0]).hypot(p[2] - ledge[2]) < 3.0;
+        let rides: Vec<_> = (parts.links.iter())
+            .filter(|l| l.via == Via::Ride && near(l.land))
+            .map(|l| need(&BTreeSet::from([l.needs.clone()])))
+            .collect();
+        assert!(
+            rides.contains(&"bean:18350441421271687772".to_owned()),
+            "{rides:?}"
+        );
     }
 }

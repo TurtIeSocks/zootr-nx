@@ -124,6 +124,37 @@ pub(super) fn offs(
     Ok((offs, vec![]))
 }
 
+/// A floor Link gets off a plant's leaf onto, as the map's zone links
+/// read it: the soil it rides from, the way off, and the ability word
+/// that way takes.
+pub struct RideOff {
+    pub soil: u64,
+    pub plant: u64,
+    /// The soil's spot.
+    pub from: [f32; 3],
+    pub face: usize,
+    pub way: Segment,
+    pub tool: Option<&'static str>,
+}
+
+/// Every floor Link gets off a ride from one of `map`'s soils onto.
+pub fn ride_offs(romfs: &Romfs, level: &Level, graph: &Graph, map: &str) -> Result<Vec<RideOff>> {
+    let soils = rides::soils(romfs)?;
+    let mut found = vec![];
+    for ride in rides(&soils, map) {
+        let (offs, _) = offs(romfs, level, graph, &ride)?;
+        found.extend(offs.into_iter().map(|(face, way, landing)| RideOff {
+            soil: ride.soil,
+            plant: ride.plant,
+            from: ride.from,
+            face,
+            way,
+            tool: landing.and_then(|l| l.off.tool()),
+        }));
+    }
+    Ok(found)
+}
+
 /// Where a plant's leaf slows, as checks read it: the part of its map
 /// its soil stands in, the plant and soil, and a spot of its deck there.
 #[derive(Clone, Copy, Debug, PartialEq)]
