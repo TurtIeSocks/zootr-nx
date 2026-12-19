@@ -622,6 +622,7 @@ mod tests {
 
     #[test]
     fn the_butterfly_that_turns_and_its_model_mark_apart() {
+        needs_names!();
         let hosts = [
             actor::ANIMAL_BUTTERFLY_TO_FAIRY,
             actor::ANIMAL_BUTTERFLY,
