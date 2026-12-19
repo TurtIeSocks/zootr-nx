@@ -56,6 +56,7 @@ pub(super) fn trace(
 ) {
     for (mouth, hop) in mouths(graph, placed, |f| room[f].is_some()) {
         if let Some(land) = room[hop.to] {
+            let mouth = mouth.pose.at;
             traced.grottos.push(Found { mouth, land });
         }
     }
@@ -148,12 +149,12 @@ pub(super) fn tables(room: u32, traced: &Traced) -> Vec<Vec<(&'static str, Strin
     .collect()
 }
 
-/// [`holes`], each with its mouth's spot.
-fn mouths(
+/// [`holes`], each with its mouth's marker.
+pub(crate) fn mouths<'p>(
     graph: &Graph,
-    placed: &[Placement],
+    placed: &'p [Placement],
     keep: impl Fn(usize) -> bool,
-) -> Vec<([f32; 3], Hop)> {
+) -> Vec<(&'p Placement, Hop)> {
     let mouths =
         (placed.iter()).filter(|p| p.name == **actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE);
     mouths
@@ -177,7 +178,7 @@ fn mouths(
                 leave: [at[0], rim.at[1], at[2]],
                 land: land.at,
             };
-            (land.face != rim.face).then_some((at, hop))
+            (land.face != rim.face).then_some((p, hop))
         })
         .collect()
 }
