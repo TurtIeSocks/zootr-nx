@@ -384,7 +384,7 @@ fn show_near(parts: &Parts, at: [f32; 3]) {
     println!("\nlevel jumps within 3 m:");
     let jump = crate::nav::limits::limits().level_jump_of(parts.floor.level.child);
     let cm = |p: [f32; 3]| format!("{:.2},{:.2},{:.2}", p[0], p[1], p[2]);
-    for h in graph.gaps(jump) {
+    for h in graph.gaps_to(jump) {
         if flat(h.leave) < 3.0 || flat(h.land) < 3.0 {
             let risen = graph.risen(h.leave, h.land);
             let walled = graph.jump_walled(h.leave, h.land);

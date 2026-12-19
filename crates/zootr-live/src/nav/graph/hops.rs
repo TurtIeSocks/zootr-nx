@@ -51,7 +51,20 @@ impl<'a> Graph<'a> {
     /// edge facing a doorway, a long wall edge on the other) is jumped
     /// back across the same line.
     pub fn gaps(&self, reach: f32) -> Vec<Hop> {
-        let mut found = self.gaps_out(reach);
+        self.both_ways(self.gaps_out(reach, false))
+    }
+
+    /// [`Self::gaps`], with the landing looked for `reach` out too. The
+    /// spots looked at stand a quarter metre apart and stop up to that
+    /// short of `reach`, so a gap nearly as wide as the jump has its far
+    /// side past the last of them (the false floor over Dead Hand's room:
+    /// 2.66 m, a child's jump 2.72 and the last spot 2.5).
+    pub fn gaps_to(&self, reach: f32) -> Vec<Hop> {
+        self.both_ways(self.gaps_out(reach, true))
+    }
+
+    /// `found`, and each hop of it back the way it came where none goes.
+    fn both_ways(&self, mut found: Vec<Hop>) -> Vec<Hop> {
         let ways: HashSet<(usize, usize)> = found.iter().map(|h| (h.from, h.to)).collect();
         let back: Vec<Hop> = (found.iter())
             .filter(|h| !ways.contains(&(h.to, h.from)))
@@ -81,8 +94,9 @@ impl<'a> Graph<'a> {
     /// that lies deeper than a drop's start under it, on past it to floor
     /// as high as the edge. Floor in the gap a step down lies under the
     /// jump, and he flies on over it to the ledge across (Death Mountain
-    /// Trail's Boulder 4 ledge, over the trail 2.5 m down).
-    fn gaps_out(&self, reach: f32) -> Vec<Hop> {
+    /// Trail's Boulder 4 ledge, over the trail 2.5 m down). With `far`,
+    /// `reach` out is looked at as well.
+    fn gaps_out(&self, reach: f32, far: bool) -> Vec<Hop> {
         let rise = self.step_up;
         self.hops_out(|b| {
             let (face, mid) = (b.face, b.mid);
@@ -101,6 +115,7 @@ impl<'a> Graph<'a> {
                 (0..)
                     .map(|i| LOOK + i as f32 * STEP)
                     .take_while(|&d| d <= reach)
+                    .chain(far.then_some(reach))
             };
             let first = steps().find_map(|d| under(d, rise));
             let on = first.filter(|f| !level(f.2[1])).and_then(|f| {
@@ -530,6 +545,20 @@ mod tests {
         assert!(Graph::build(&far, &[], step_up()).gaps(2.0).is_empty());
     }
 
+    /// A gap whose far side begins past the last spot looked at, and within
+    /// the reach, is one only when the reach itself is looked at.
+    #[test]
+    fn a_gap_nearly_as_wide_as_the_reach_is_found_at_the_reach() {
+        let m = mesh(&[
+            quad(0.0, 0.0, 2.0, 2.0, 0.0),
+            quad(4.66, 0.0, 6.0, 2.0, 0.0),
+        ]);
+        let g = Graph::build(&m, &[], step_up());
+        assert!(g.gaps(2.72).is_empty());
+        let gaps: Vec<(usize, usize)> = g.gaps_to(2.72).iter().map(|h| (h.from, h.to)).collect();
+        assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
+    }
+
     /// Floor under the gap a step down doesn't end the jump: he flies over
     /// it to the ledge across (Death Mountain Trail's Boulder 4 ledge, the
     /// trail 2.5 m under the gap, an adult's step 2.52 m).
@@ -557,7 +586,13 @@ mod tests {
         let g = Graph::build(&m, &[], step_up());
         let gaps: Vec<(usize, usize)> = g.gaps(2.0).iter().map(|h| (h.from, h.to)).collect();
         assert!(gaps.contains(&(0, 1)) && gaps.contains(&(1, 0)), "{gaps:?}");
-        assert_eq!(g.gaps_out(2.0).iter().filter(|h| h.from == 1).count(), 0);
+        assert_eq!(
+            g.gaps_out(2.0, false)
+                .iter()
+                .filter(|h| h.from == 1)
+                .count(),
+            0
+        );
     }
 
     /// A wall's face standing in the yz plane at `x`, `h` m tall.
