@@ -341,16 +341,30 @@ fn show_near(parts: &Parts, at: [f32; 3]) {
             );
         }
     }
-    println!("\nsolids within 3 m:");
-    for s in (parts.floor.level.solids.iter()).filter(|s| s.touches([at[0], at[2]], 3.0)) {
-        let (xs, zs) = (s.ring.iter().map(|p| p[0]), s.ring.iter().map(|p| p[1]));
-        let span = |v: Vec<f32>| {
-            let (low, high) = (
-                v.iter().copied().fold(f32::MAX, f32::min),
-                v.iter().copied().fold(f32::MIN, f32::max),
+    let span = |v: Vec<f32>| {
+        let (low, high) = (
+            v.iter().copied().fold(f32::MAX, f32::min),
+            v.iter().copied().fold(f32::MIN, f32::max),
+        );
+        format!("{low:.2} to {high:.2}")
+    };
+    let level = &parts.floor.level;
+    println!("\nlens holes and fake walls within 10 m:");
+    for (kind, fakes) in [("hole", &level.holes), ("fake wall", &level.fake_walls)] {
+        for w in (fakes.iter()).filter(|w| w.corners.iter().any(|c| flat([c[0], 0.0, c[1]]) < 10.0))
+        {
+            println!(
+                "{kind} {}\tx {}\tz {}\ty {:.2}",
+                w.hash.map_or("-".to_owned(), |h| h.to_string()),
+                span(w.corners.iter().map(|c| c[0]).collect()),
+                span(w.corners.iter().map(|c| c[1]).collect()),
+                w.surface
             );
-            format!("{low:.2} to {high:.2}")
-        };
+        }
+    }
+    println!("\nsolids within 3 m:");
+    for s in (level.solids.iter()).filter(|s| s.touches([at[0], at[2]], 3.0)) {
+        let (xs, zs) = (s.ring.iter().map(|p| p[0]), s.ring.iter().map(|p| p[1]));
         println!(
             "{} {}\tx {}\tz {}\ty {:.2} to {:.2}",
             s.hash.map_or("-".to_owned(), |h| h.to_string()),
