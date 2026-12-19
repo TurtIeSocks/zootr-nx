@@ -142,6 +142,11 @@ pub(super) fn joined(
         parts.links.len(),
         parts.count
     );
+    for (flag, takes) in &parts.states {
+        let words = |t: &BTreeSet<String>| Vec::from_iter(t.iter().cloned()).join(" and ");
+        let ways: Vec<String> = takes.iter().map(words).collect();
+        println!("state {flag}: {}", ways.join(" | "));
+    }
     println!("part\tm2\tzones\tat");
     let shown: Vec<usize> = order
         .iter()

@@ -12,7 +12,7 @@ use anyhow::Result;
 use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
-use super::room_links::crossings;
+use super::room_links::{Crossing, crossings};
 use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
@@ -36,6 +36,8 @@ mod lens;
 use lens::Lens;
 mod needs;
 pub use needs::{Needs, need, reach_need};
+mod states;
+use states::{held, settled, states};
 
 /// One way from a zone to another, at one place.
 #[derive(Clone, Debug)]
@@ -286,6 +288,9 @@ pub struct Parts {
     pub count: usize,
     /// The zones Link arrives in: a start marker stands in each.
     pub starts: Vec<usize>,
+    /// Each flag that redraws the map, with what each way of setting it
+    /// takes: the links only it makes carry one of them.
+    pub states: Vec<(String, Vec<Needs>)>,
 }
 
 /// `map`'s [`Parts`], Link a child or not where `child` says.
@@ -317,6 +322,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     // Great Fairy's fountain, the moat's over the road in).
     let painted_wet = |z: usize| floor.zones[z].surface == Surface::Water;
     let doorways: BTreeSet<u64> = floor.zones.iter().filter_map(|z| z.doorway).collect();
+    let states = states(romfs, game, map, &placed)?;
     let links = {
         let graph = floor.level.graph();
         let mut seen = BTreeSet::new();
@@ -327,21 +333,23 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         let wet: Vec<Option<usize>> = (floor.zone.iter())
             .map(|z| z.filter(|&z| painted_wet(z)))
             .collect();
-        let zone = |f: usize, at: [f32; 3]| {
+        let zone = |graph: &Graph, f: usize, at: [f32; 3]| {
             let zones = if floor.level.on_sheet(f) {
                 &wet
             } else {
                 &floor.zone
             };
             (floor.zone[f])
-                .or_else(|| walked_zone(&graph, zones, f))
-                .or_else(|| level_zone(&graph, zones, at))
+                .or_else(|| walked_zone(graph, zones, f))
+                .or_else(|| level_zone(graph, zones, at))
         };
         let jump = crate::nav::limits::limits().level_jump_of(floor.level.child);
-        for c in crossings(&graph, jump) {
-            let (Some(from), Some(to)) = (zone(c.from, c.leave), zone(c.to, c.land)) else {
-                continue;
-            };
+        let link = |graph: &Graph, c: &Crossing| -> Option<ZoneLink> {
+            let (from, to) = (zone(graph, c.from, c.leave)?, zone(graph, c.to, c.land)?);
+            // He doesn't crawl where he floats.
+            if c.via == Via::Crawl && (graph.deep(c.leave) || graph.deep(c.land)) {
+                return None;
+            }
             // Landing afloat is a swim, whatever way he went in: on a
             // water's top, or deep in water the map paints.
             let tool = match c.via {
@@ -374,16 +382,40 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .chain(on)
                 .chain(unseen)
                 .collect();
-            if from != to && seen.insert((from, to, c.via, needs.clone())) {
-                links.push(ZoneLink {
-                    from,
-                    to,
-                    via: c.via,
-                    leave: c.leave,
-                    land: c.land,
-                    by: c.by,
-                    needs,
-                });
+            (from != to).then_some(ZoneLink {
+                from,
+                to,
+                via: c.via,
+                leave: c.leave,
+                land: c.land,
+                by: c.by,
+                needs,
+            })
+        };
+        let key = |l: &ZoneLink| (l.from, l.to, l.via, l.needs.clone());
+        for l in crossings(&graph, jump)
+            .iter()
+            .filter_map(|c| link(&graph, c))
+        {
+            if seen.insert(key(&l)) {
+                links.push(l);
+            }
+        }
+        // A move only a state makes takes the state's word: down onto
+        // the Well's bed once its water is sunk, with no swim. A water's
+        // top the state takes away is no floor there.
+        for s in &states {
+            let graph = floor.level.graph_in(&s.waters);
+            let gone = |f: usize| floor.level.on_sheet(f) && !graph.on_top(graph.centers[f]);
+            let there = |c: &&Crossing| !gone(c.from) && !gone(c.to);
+            let mut own = BTreeSet::new();
+            for mut l in
+                (crossings(&graph, jump).iter().filter(there)).filter_map(|c| link(&graph, c))
+            {
+                if !seen.contains(&key(&l)) && own.insert(key(&l)) {
+                    l.needs.insert(s.held());
+                    links.push(l);
+                }
             }
         }
         for g in grottos(&graph, &floor.zone, &placed, &links) {
@@ -414,7 +446,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         for off in ride_offs(romfs, &floor.level, &graph, map)? {
             let soil = graph.nearest_floor(off.from, NEAR, |f| floor.zone[f].is_some());
             let from = soil.and_then(|s| floor.zone[s.face]);
-            let (Some(from), Some(to)) = (from, zone(off.face, off.way.1)) else {
+            let (Some(from), Some(to)) = (from, zone(&graph, off.face, off.way.1)) else {
                 continue;
             };
             let bean = format!("{BEAN}{}", off.soil);
@@ -449,7 +481,11 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             })
             .collect()
     };
+    // The Lens rules read the map as it lies before any state: a way on
+    // that only a state makes is no way on yet.
+    let (own, links): (Vec<ZoneLink>, Vec<ZoneLink>) = links.into_iter().partition(held);
     let mut links = lens.only_ways(&links, &starts);
+    links.extend(own);
     // An enemy stops him at the doorway its block makes, and at the one a
     // counter seals until it's beaten. Its word comes after the Lens
     // rules, which read the floor as it lies: the Well's entrance is one
@@ -465,6 +501,14 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         let stopped: Vec<String> = stopped.map(|f| f.needs.clone()).collect();
         l.needs.extend(stopped);
     }
+    let (links, states) = {
+        let graph = floor.level.graph();
+        let zone = |at: [f32; 3]| {
+            let face = graph.locate(at).and_then(|s| floor.zone[s.face]);
+            face.or_else(|| level_zone(&graph, &floor.zone, at))
+        };
+        settled(links, &states, &starts, zone)
+    };
     // Floor the art leaves bare is kept where Link walks into it through
     // the doorway of a gate he gets to, or through a fake wall: the room
     // behind a cracked wall and the ladder out of Dead Hand's room, not
@@ -496,6 +540,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         part,
         count,
         starts,
+        states,
     })
 }
 
@@ -579,29 +624,9 @@ impl Parts {
         reach_need(&self.between(), a, b)
     }
 
-    /// One way from zone `a` to zone `b`, move by move: the one taking the
-    /// fewest moves that need anything, then the fewest moves.
+    /// [`way`] over its links.
     pub fn route(&self, a: usize, b: usize) -> Option<Vec<&ZoneLink>> {
-        let mut best: BTreeMap<usize, ((usize, usize), Option<&ZoneLink>)> = BTreeMap::new();
-        best.insert(a, ((0, 0), None));
-        let mut todo = BTreeSet::from([((0, 0), a)]);
-        while let Some((cost, z)) = todo.pop_first() {
-            for l in self.links.iter().filter(|l| l.from == z) {
-                let next = (cost.0 + usize::from(!l.needs.is_empty()), cost.1 + 1);
-                if best.get(&l.to).is_none_or(|(c, _)| next < *c) {
-                    best.insert(l.to, (next, Some(l)));
-                    todo.insert((next, l.to));
-                }
-            }
-        }
-        let mut out = vec![];
-        let mut z = b;
-        while let Some(l) = best.get(&z)?.1 {
-            out.push(l);
-            z = l.from;
-        }
-        out.reverse();
-        Some(out)
+        way(&self.links, a, b)
     }
 
     /// The ways from one part to another, by what each needs.
@@ -615,6 +640,31 @@ impl Parts {
         }
         out
     }
+}
+
+/// One way from zone `a` to zone `b` by `links`, move by move: the one
+/// taking the fewest moves that need anything, then the fewest moves.
+fn way(links: &[ZoneLink], a: usize, b: usize) -> Option<Vec<&ZoneLink>> {
+    let mut best: BTreeMap<usize, ((usize, usize), Option<&ZoneLink>)> = BTreeMap::new();
+    best.insert(a, ((0, 0), None));
+    let mut todo = BTreeSet::from([((0, 0), a)]);
+    while let Some((cost, z)) = todo.pop_first() {
+        for l in links.iter().filter(|l| l.from == z) {
+            let next = (cost.0 + usize::from(!l.needs.is_empty()), cost.1 + 1);
+            if best.get(&l.to).is_none_or(|(c, _)| next < *c) {
+                best.insert(l.to, (next, Some(l)));
+                todo.insert((next, l.to));
+            }
+        }
+    }
+    let mut out = vec![];
+    let mut z = b;
+    while let Some(l) = best.get(&z)?.1 {
+        out.push(l);
+        z = l.from;
+    }
+    out.reverse();
+    Some(out)
 }
 
 /// Each of `count` zones' part under `links`: zones joined both ways by

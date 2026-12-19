@@ -402,8 +402,18 @@ impl Level {
         [&self.lava[..], &self.holes[..]].concat()
     }
 
+    /// [`Level::graph`] with `waters` in place of the level's own: the
+    /// level as a flag redraws its water. Worked out afresh every call.
+    pub fn graph_in(&self, waters: &[water::Water]) -> graph::Graph<'_> {
+        self.worked_in(waters)
+    }
+
     /// [`Level::graph`], worked out from the mesh.
     fn worked(&self) -> graph::Graph<'_> {
+        self.worked_in(&self.waters)
+    }
+
+    fn worked_in(&self, waters: &[water::Water]) -> graph::Graph<'_> {
         let graph = graph::Graph::build_without_floor(
             &self.mesh,
             &self.placed,
@@ -417,7 +427,7 @@ impl Level {
         };
         // Swims first: a climb out of water starts from the swim sheet.
         graph
-            .with_swims(&self.waters, self.child)
+            .with_swims(waters, self.child)
             .with_climbs(&self.climbs, self.floors)
             .with_crawls(if self.child { &self.crawls } else { &[] })
             .with_walls(&self.walls)

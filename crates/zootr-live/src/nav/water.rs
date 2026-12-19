@@ -178,6 +178,19 @@ impl Water {
         self.spans(p, self.depth + IN, SHEET)
     }
 
+    /// It, `by` from where it's placed: where the game moves its group
+    /// once a flag is set ([`crate::warp::moved_in`]).
+    pub fn moved(mut self, by: [f32; 3]) -> Self {
+        for c in &mut self.corners {
+            *c = [c[0] + by[0], c[1] + by[2]];
+        }
+        for p in self.cover.iter_mut().flatten() {
+            *p = std::array::from_fn(|k| p[k] + by[k]);
+        }
+        self.surface += by[1];
+        self
+    }
+
     /// Whether it's there, with `set` saying which flags are set.
     pub fn shown(&self, set: impl Fn(&str) -> bool) -> bool {
         self.presence
@@ -509,6 +522,13 @@ impl Graph<'_> {
     /// with no floor under it within 1 m).
     pub fn deep(&self, p: [f32; 3]) -> bool {
         self.under(p, self.float - SHEET).is_some()
+    }
+
+    /// Whether `p` lies on a water's top, within [`SHEET`] of its surface
+    /// there.
+    pub fn on_top(&self, p: [f32; 3]) -> bool {
+        let at = |w: &Water| w.surface_at(p[0], p[2]);
+        (self.waters.iter()).any(|w| at(w).is_some_and(|s| (s - p[1]).abs() <= SHEET))
     }
 
     /// Which faces lie on a water's bed, under the sheet Link swims on
