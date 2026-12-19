@@ -337,6 +337,8 @@ export type PlandoView = "table" | "map";
 
 /** The main window's label, the one that sets every shared key. */
 const MAIN = "main";
+/** Whether this is the main window. */
+export const isMain = () => getCurrentWindow().label === MAIN;
 /** The minimap's window, as `pop_out::MINIMAP` names it. */
 export const MINIMAP = "minimap";
 
@@ -481,7 +483,7 @@ export const backend: PersistStorage<Ui> = {
   setItem: async (_, { state, version }) => {
     const own: Record<string, unknown> = { ...state };
     const shared: Record<string, unknown> = {};
-    const sets = getCurrentWindow().label === MAIN ? SHARED : ANY_WINDOW;
+    const sets = isMain() ? SHARED : ANY_WINDOW;
     for (const key of SHARED) {
       if ((sets as readonly string[]).includes(key)) shared[key] = state[key];
       delete own[key];

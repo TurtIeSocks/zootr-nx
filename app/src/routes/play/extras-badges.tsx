@@ -1,24 +1,39 @@
 import {
+  Flag,
   FlaskConical,
   Globe,
   type LucideIcon,
   Pin,
   TriangleAlert,
 } from "lucide-react";
-import type { Summary } from "@/bindings";
+import type { Gate, Summary } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
+
+/** Each gate's goal badge: its label before the goal, and its tip. */
+const GOALS: Record<Gate, [string, string]> = {
+  Bridge: ["Bridge", "What raises the rainbow bridge on this seed"],
+  GanonsBossKey: ["Boss Key", "What gives Ganon's Boss Key on this seed"],
+};
 
 /** Props for {@link ExtrasBadges}. */
 interface SeedProps {
   entry: Summary;
 }
 
-/** Marks an Archipelago slot, a plando, a test setup or a seed for the
- * base game. */
+/** Marks each gate's goal, an Archipelago slot, a plando, a test setup or
+ * a seed for the base game. A goal shows as rolled, for Random. */
 export function ExtrasBadges({ entry }: SeedProps) {
   return (
     <>
+      {entry.goals.map(({ gate, text }) => (
+        <TipBadge
+          key={gate}
+          icon={Flag}
+          label={`${GOALS[gate][0]}: ${text}`}
+          tip={GOALS[gate][1]}
+        />
+      ))}
       {entry.ap_slot && (
         <TipBadge
           icon={Globe}

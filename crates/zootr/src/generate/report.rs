@@ -268,6 +268,10 @@ pub struct Report {
     #[serde(default, skip_serializing_if = "Spawns::is_vanilla")]
     #[cfg_attr(feature = "specta", specta(skip))]
     pub spawns: Spawns,
+    /// Each gate's goal, Random's as rolled. Empty when no gate waits on
+    /// one, and for seeds from before goals.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goals: Vec<crate::goals::SeedGoal>,
 }
 
 /// A gossip stone and the hint it reads.
@@ -594,6 +598,7 @@ mod tests {
             stones: vec![],
             return_to: vec![],
             spawns: Default::default(),
+            goals: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
                 area: "Area".into(),

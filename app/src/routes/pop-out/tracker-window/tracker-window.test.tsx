@@ -18,12 +18,14 @@ const cell = (label: string): Cell => ({
 });
 
 const state = {
+  run: null,
   cells: [cell("Bombs")],
   options: {
     size: "Medium",
     background: "#00ff00",
     sections: [{ section: "Inventory", column: 1, width: 2, shown: true }],
   },
+  goals: [],
   game_art: false,
 } as ItemsState;
 

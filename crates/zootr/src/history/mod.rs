@@ -98,6 +98,9 @@ pub struct Brief {
     /// What its mods lost to the seed or each other ([`Written`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_files: Vec<crate::overlay::ModNote>,
+    /// Each gate's goal ([`Report::goals`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub goals: Vec<crate::goals::SeedGoal>,
 }
 
 impl From<&Report> for Brief {
@@ -109,6 +112,7 @@ impl From<&Report> for Brief {
             kept: Some(r.kept() as u32),
             release: r.written.release,
             custom_files: r.written.custom_files.clone(),
+            goals: r.goals.clone(),
         }
     }
 }
@@ -461,6 +465,7 @@ pub mod tests {
             stones: vec![],
             return_to: vec![],
             spawns: Default::default(),
+            goals: vec![],
             spots: vec![Spot {
                 hash: 1,
                 area: "Area".into(),

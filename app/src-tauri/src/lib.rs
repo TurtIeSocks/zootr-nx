@@ -34,6 +34,7 @@ mod dev_panel;
 mod editor;
 mod export;
 mod generating;
+mod goals;
 mod items;
 mod live_tab;
 mod map;
@@ -437,6 +438,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::checks_read_stone,
             checks::checks_details,
             timeline::timeline,
+            goals::goal_check,
             items::items_state,
             items::items_options,
             items_icons,

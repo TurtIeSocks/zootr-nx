@@ -1,0 +1,198 @@
+//! The tracker's goal strip: each gate a seed's goal opens, and how far
+//! Link is, from a save or the watcher's changes as the item grid reads
+//! them.
+
+use std::collections::{HashMap, HashSet};
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+
+use super::{Goal, GoalProgress, Term, term};
+use crate::gamedata::GameData;
+use crate::savefile::Change;
+use crate::settings::NewGame;
+
+/// What a seed's goal opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum Gate {
+    Bridge,
+    GanonsBossKey,
+}
+
+/// A seed's goal for one gate, as its report keeps it: Random's as rolled.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct SeedGoal {
+    pub gate: Gate,
+    pub text: String,
+}
+
+impl SeedGoal {
+    /// `new_game`'s goals, the bridge's first.
+    pub fn of(new_game: &NewGame) -> Vec<Self> {
+        let goals = [
+            (Gate::Bridge, new_game.bridge_goal()),
+            (Gate::GanonsBossKey, new_game.key_goal()),
+        ];
+        let goals = goals.into_iter().filter_map(|(gate, g)| Some((gate, g?)));
+        let each = goals.map(|(gate, g)| SeedGoal {
+            gate,
+            text: g.text().into(),
+        });
+        each.collect()
+    }
+}
+
+/// One gate's line on the strip.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct GoalLine {
+    pub gate: Gate,
+    pub progress: GoalProgress,
+}
+
+/// A seed's goals and the values their words read.
+#[derive(Default)]
+pub struct Strip {
+    goals: Vec<(Gate, Goal)>,
+    /// Each word's term, or why it has none.
+    terms: HashMap<String, Result<Term, String>>,
+    /// The terms that read a Bool, which a save keeps as 0 or 1.
+    bools: HashSet<u32>,
+    values: HashMap<u32, u32>,
+}
+
+impl Strip {
+    /// The strip for `goals`. A goal that no longer parses is left off.
+    pub fn new(gd: &GameData, goals: &[SeedGoal]) -> Self {
+        let goals: Vec<(Gate, Goal)> = (goals.iter())
+            .filter_map(|g| Some((g.gate, Goal::parse(&g.text).ok()?)))
+            .collect();
+        let mut words = Vec::new();
+        goals.iter().for_each(|(_, g)| g.part.words(&mut words));
+        let terms: HashMap<String, Result<Term, String>> = (words.into_iter())
+            .map(|w| (w.to_string(), term(gd, w).map_err(|e| format!("{e:#}"))))
+            .collect();
+        let bools = (terms.values().flatten())
+            .filter(|t| t.above.is_none())
+            .map(|t| t.hash)
+            .collect();
+        Self {
+            goals,
+            terms,
+            bools,
+            values: HashMap::new(),
+        }
+    }
+
+    fn hashes(&self) -> impl Iterator<Item = u32> + '_ {
+        self.terms.values().flatten().map(|t| t.hash)
+    }
+
+    /// Takes the values a save or a running game holds.
+    pub fn load(&mut self, value: impl Fn(u32) -> Option<u32>) {
+        let read: Vec<(u32, u32)> = (self.hashes())
+            .filter_map(|h| Some((h, value(h)?)))
+            .collect();
+        self.values.extend(read);
+    }
+
+    /// Takes one change the watcher saw. True when a goal's value changed.
+    pub fn change(&mut self, change: &Change) -> bool {
+        if !self.hashes().any(|h| h == change.hash) {
+            return false;
+        }
+        let Some(value) = change.value() else {
+            return false;
+        };
+        self.values.insert(change.hash, value as u32) != Some(value as u32)
+    }
+
+    /// Each gate's line. A value never read is its default: false, or 0.
+    pub fn lines(&self) -> Vec<GoalLine> {
+        let read = |h: u32| -> Result<String> {
+            let v = self.values.get(&h).copied().unwrap_or(0);
+            Ok(match self.bools.contains(&h) {
+                true => (v != 0).to_string(),
+                false => v.to_string(),
+            })
+        };
+        let term = |w: &str| -> Result<Term> {
+            let found = self.terms.get(w).cloned();
+            found
+                .unwrap_or_else(|| Err(format!("`{w}` wasn't read")))
+                .map_err(anyhow::Error::msg)
+        };
+        let each = self.goals.iter().map(|(gate, g)| GoalLine {
+            gate: *gate,
+            progress: g.progress(term, read),
+        });
+        each.collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A strip of `goals` whose words read the hashes `terms` gives.
+    fn strip(goals: &[(Gate, &str)], terms: &[(&str, Term)]) -> Strip {
+        let goals = (goals.iter())
+            .map(|&(gate, t)| (gate, Goal::parse(t).unwrap()))
+            .collect();
+        let terms: HashMap<_, _> = (terms.iter())
+            .map(|&(w, t)| (w.to_string(), Ok(t)))
+            .collect();
+        let bools = (terms.values().flatten())
+            .filter(|t: &&Term| t.above.is_none())
+            .map(|t| t.hash)
+            .collect();
+        Strip {
+            goals,
+            terms,
+            bools,
+            values: HashMap::new(),
+        }
+    }
+
+    const GOHMA: Term = Term {
+        hash: 1,
+        above: Some(0),
+    };
+    const LENS: Term = Term {
+        hash: 2,
+        above: None,
+    };
+
+    #[test]
+    fn a_line_moves_with_the_save_and_each_change() {
+        needs_names!();
+        let goal = "beat:gohma and item:lens-of-truth";
+        let mut s = strip(
+            &[(Gate::Bridge, goal)],
+            &[("beat:gohma", GOHMA), ("item:lens-of-truth", LENS)],
+        );
+        let line = &s.lines()[0];
+        let reads: Vec<&str> = (line.progress.parts.iter())
+            .map(|m| m.reads.as_str())
+            .collect();
+        assert_eq!(reads, ["Gohma beaten", "Lens of Truth"]);
+        assert!(!line.progress.met, "nothing read is nothing held");
+        s.load(|h| (h == GOHMA.hash).then_some(1));
+        let marks = s.lines()[0].progress.parts.clone();
+        assert_eq!(
+            marks.iter().map(|m| m.met).collect::<Vec<_>>(),
+            [true, false]
+        );
+        let lens = Change::new(
+            &GameData::default(),
+            LENS.hash,
+            ounce_formats::BOOL,
+            "false -> true",
+        );
+        assert!(s.change(&lens));
+        assert!(!s.change(&lens), "the same value again changes nothing");
+        assert!(s.lines()[0].progress.met);
+    }
+}
