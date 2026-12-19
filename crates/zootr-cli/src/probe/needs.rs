@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use anyhow::Result;
+use ounce_formats::Romfs;
 
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::settings::NewGame;
@@ -70,4 +71,34 @@ fn canon(need: &Need) -> String {
         Need::Any(parts) => group(parts, " or "),
         other => other.to_string(),
     }
+}
+
+/// Each check of `place` with the item sets that get it at each age, one
+/// line a set, read from `dir`'s logic data or the one built in.
+pub(super) fn sets(romfs: &Romfs, place: &str, dir: Option<&Path>) -> Result<()> {
+    let book = match dir {
+        Some(dir) => Book::load_from(dir)?,
+        None => Book::load()?,
+    };
+    for (hash, name, eras) in zootr::logic::benchmark::whole::place_sets(romfs, &book, place)? {
+        if eras.values().all(Vec::is_empty) {
+            println!("{hash}\t{name}\t-\tnever");
+        }
+        for (era, sets) in eras {
+            for set in sets {
+                let items: Vec<String> = (set.iter())
+                    .map(|(item, n)| match n {
+                        1 => item.clone(),
+                        n => format!("{item} x{n}"),
+                    })
+                    .collect();
+                let items = match items.is_empty() {
+                    true => "nothing".to_owned(),
+                    false => items.join(" + "),
+                };
+                println!("{hash}\t{name}\t{era}\t{items}");
+            }
+        }
+    }
+    Ok(())
 }

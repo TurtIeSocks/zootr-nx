@@ -26,7 +26,10 @@ use crate::world::Era;
 const KEEP: usize = 64;
 
 /// One set: each item and its copies.
-type Items = Vec<(String, u32)>;
+pub type Items = Vec<(String, u32)>;
+
+/// A check's hash, its name, and the sets that get it at each era.
+pub type CheckSets = (u64, String, BTreeMap<Era, Vec<Items>>);
 
 /// Judges each check row of `rows`, the built-in book's, by its whole
 /// need. A row whose check fills [`KEEP`] on either side, or that neither
@@ -68,6 +71,29 @@ pub fn judge(romfs: &Romfs, rows: &mut [Row]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Each check of the place in folder `folder` (under `areas/`), named,
+/// with the item sets that get it at each era, searched as [`judge`]
+/// searches `book`: from the place's ways in.
+pub fn place_sets(romfs: &Romfs, book: &Book, folder: &str) -> Result<Vec<CheckSets>> {
+    let id = (nothing::folders(book).into_iter())
+        .find_map(|(id, f)| (f == folder).then_some(id))
+        .with_context(|| format!("{folder} has no scope"))?;
+    let side = Side::new(romfs, book)?;
+    let scope = Scope::new(
+        &side.bare.world,
+        book,
+        &side.bare.ctx,
+        scope::dungeon(&id),
+        &id,
+    )?;
+    let searched = side.sets(&id)?;
+    let mut out: Vec<_> = (scope.checks.iter())
+        .map(|(&hash, name)| (hash, name.clone(), side.of(&searched, hash)))
+        .collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(out)
 }
 
 /// One book's world.
