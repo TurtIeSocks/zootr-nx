@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use anyhow::{Result, bail, ensure};
 
-use super::{Build, Location, Place, added, eras_of, places_of, start_of, switches};
+use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
 use crate::rules::{CheckEntry, Need};
 use crate::tools::Tools;
@@ -198,16 +198,35 @@ impl Build<'_> {
     }
 }
 
+/// `rule` with each `switch:<actor>` swapped for what the actor's pack
+/// says hits it, or `always`.
+fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
+    let spaced = rule.replace('(', " ( ").replace(')', " ) ");
+    let mut out = Vec::new();
+    for word in spaced.split_whitespace() {
+        out.push(match word.strip_prefix("switch:") {
+            Some(actor) => match tools.of_actor(actor)? {
+                Some(tool) => format!("({tool})"),
+                None => "always".into(),
+            },
+            None => word.to_owned(),
+        });
+    }
+    Ok(out.join(" "))
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
 
-    use crate::known::{item, map};
+    use super::switches;
+    use crate::known::{actor, item, map};
     use crate::logic::World;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::NewGame;
     use crate::settings::SilverRupees;
     use crate::silver::PUZZLES;
+    use crate::tools::Tools;
     use crate::world::Era;
 
     #[test]
@@ -391,5 +410,28 @@ mod tests {
             items.contains(crate::silver::rupee(3).as_str()),
             "{items:?}"
         );
+    }
+
+    #[test]
+    fn switches_take_their_tool() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut tools = Tools::new(&romfs);
+        assert_eq!(
+            switches(
+                &format!("adult and switch:{}", actor::OBJ_STEP_SWITCH_A_01),
+                &mut tools
+            )
+            .unwrap(),
+            "adult and always"
+        );
+        let eye = switches(
+            &format!("switch:{} or fire", actor::OBJ_EYE_SWITCH_A_02),
+            &mut tools,
+        )
+        .unwrap();
+        assert!(eye.starts_with("(projectile"), "{eye}");
+        assert!(eye.ends_with(") or fire"), "{eye}");
     }
 }
