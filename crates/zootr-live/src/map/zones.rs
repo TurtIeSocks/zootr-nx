@@ -180,6 +180,15 @@ impl Floor {
             let limits = crate::nav::limits::limits();
             level.step_up = Some(limits.reach(level.child).step_up.value * limits.margin);
         }
+        // A gate's body is no wall: a way past it takes its word, as a walk
+        // through its doorway does (the clean slate).
+        if let Some(gate) = gate {
+            let kept: Vec<_> = (level.placed.iter())
+                .filter(|p| !gate(&p.name))
+                .cloned()
+                .collect();
+            level.walls = crate::nav::mesh::walls(romfs, game, map, &kept)?;
+        }
         let level = level.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
