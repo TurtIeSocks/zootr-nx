@@ -786,4 +786,25 @@ mod tests {
             .count();
         assert_eq!(crossing, 0, "a walk runs through the wall");
     }
+
+    /// A step up onto a patch climbs its riser: the riser is no wall to
+    /// it (Death Mountain Trail, a 1 m step from Boulder 4's ledge).
+    #[test]
+    fn a_step_up_onto_a_patch_passes_its_own_riser() {
+        let base = joined(&empty(), &[square(0.0, 0.0, 0.0)]);
+        let mesh = joined(&base, &[square(2.1, 1.0, 0.0)]);
+        let first = base.faces.len();
+        let riser = vec![
+            [[1.1, 0.0, -1.0], [1.1, 1.0, -1.0], [1.1, 0.0, 1.0]],
+            [[1.1, 1.0, -1.0], [1.1, 1.0, 1.0], [1.1, 0.0, 1.0]],
+        ];
+        let walls = Walls::solid_only(vec![crate::nav::mesh::Wall::new("FakeRiser", riser)]);
+        let graph = Graph::build(&mesh, &[], 1.5).with_floors(first, &walls);
+        let steps = (0..first)
+            .flat_map(|f| graph.arcs[f].iter())
+            .filter(|a| a.to >= first)
+            .filter(|a| matches!(a.cross, Cross::Link { via: Via::Step, .. }))
+            .count();
+        assert!(steps > 0, "no step up onto the patch");
+    }
 }
