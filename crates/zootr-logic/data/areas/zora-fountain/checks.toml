@@ -194,3 +194,8 @@ name = "ZF Adult Silver Rock 2"
 [[check]]
 hash = 8128099944573471538
 name = "ZF Adult Silver Rock 3"
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 8934070999893489886
+name = "ZF Butterfly"

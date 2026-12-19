@@ -2476,6 +2476,12 @@
     {
       "adds": [
         {
+          "count": 22,
+          "when": {
+            "setting": "butterfly-fairies"
+          }
+        },
+        {
           "count": 7,
           "when": {
             "setting": "pots"

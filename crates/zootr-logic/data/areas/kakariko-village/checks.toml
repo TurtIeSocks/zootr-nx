@@ -524,3 +524,34 @@ name = "Kak Potion Shop Item 7"
 [[check]]
 hash = 1034471250009702566
 name = "Kak Potion Shop Item 8"
+
+# The adult's butterflies, in both of its maps (butterfly-fairies setting).
+# The child's copies stay checks.
+[[check]]
+hash = 3406073179390051517
+name = "Kak Near Potion Shop Adult Butterfly"
+impossible = "Only the adult's Kakariko has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+[[check]]
+hash = 18011054624649605792
+name = "Kak Near Potion Shop Burned Butterfly"
+impossible = "Only the adult's burned Kakariko has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+[[check]]
+hash = 11700671173400259687
+name = "Kak Near Gossip Stone Adult Butterfly"
+impossible = "Only the adult's Kakariko has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+[[check]]
+hash = 8361460281600414437
+name = "Kak Near Gossip Stone Burned Butterfly"
+impossible = "Only the adult's burned Kakariko has it, and only a Deku Stick held still by it turns it. An adult holds a stick only with Both Ages' Deku Sticks on, which brings it back."
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 12639822957853755425
+name = "Kak Near Gossip Stone Child Butterfly"
+
+[[check]]
+hash = 3799718328804501607
+name = "Kak Near Potion Shop Child Butterfly"

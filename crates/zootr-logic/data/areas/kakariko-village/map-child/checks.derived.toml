@@ -61,12 +61,6 @@ why = "0.9 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
-hash = 15118290503807073158
-needs = "slingshot or bow or boomerang or hookshot"
-why = "7.0 m from its room's floor, on a climb Link takes its token from"
-part = "b"
-
-[[check]]
 hash = 15314554401574296838
 needs = "kill-gold-skulltula"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
@@ -127,6 +121,12 @@ why = "in reach from its room"
 part = "o"
 
 [[check]]
+hash = 12639822957853755425
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
 hash = 13688624943009703242
 needs = "always"
 why = "in reach from its room"
@@ -161,3 +161,15 @@ hash = 13389209437182306002
 needs = "always"
 why = "in reach from its room"
 part = "ac"
+
+[[check]]
+hash = 3799718328804501607
+needs = "always"
+why = "in reach from its room"
+part = "af"
+
+[[check]]
+hash = 15118290503807073158
+needs = "slingshot or bow or boomerang or hookshot"
+why = "6.8 m from its room's floor, on a climb Link takes its token from"
+part = "af"

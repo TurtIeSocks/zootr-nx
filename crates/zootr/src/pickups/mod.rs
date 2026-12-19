@@ -186,6 +186,21 @@ pub const HIVES: Kind = Kind {
     named: None,
 };
 
+/// The butterflies that turn into a fairy when Link holds a Deku Stick
+/// still near one (fairies spec, step 0). Each placement is the one that
+/// turns, leading a swarm of plain butterflies it spawns itself. Its own
+/// drop table swaps it for the fairy, so the placement's drop actor swaps
+/// it for the item instead. Each brings a Fairy to the pool, as a pot
+/// dropping one does. It comes back on every map load, so its twin stands
+/// once its drop is picked up.
+pub const BUTTERFLIES: Kind = Kind {
+    actors: &[actor::ANIMAL_BUTTERFLY_TO_FAIRY],
+    item: Some(actor::OBJ_FAIRY),
+    field: DROP,
+    needs: Some("sticks"),
+    named: None,
+};
+
 /// The four keys the Gerudo thieves carry, as the placements the carpenter
 /// flow moves to each thief once it's beaten. `logic` has them at the
 /// Fortress, for an adult.
@@ -295,7 +310,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 18] = [
+const KINDS: [&Kind; 19] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -305,6 +320,7 @@ const KINDS: [&Kind; 18] = [
     &GRASS,
     &FLYING_POTS,
     &HIVES,
+    &BUTTERFLIES,
     &FORTRESS_KEYS,
     &LOOSE_KEYS,
     &FIRE_ARROWS,
@@ -342,6 +358,14 @@ impl Kind {
     /// Whether a placement with no fixed drop brings its [`own_drop`].
     fn owns_drop(&self) -> bool {
         self.item.is_none() && self.field == DROP
+    }
+
+    /// Whether a placement keeping its pool item drops it through a fixed
+    /// drop, its table not dropping it: one bringing its [`own_drop`],
+    /// whose table goes ([`tabled`]), or a butterfly, whose table drops a
+    /// fairy that heals and is gone rather than the Fairy a pot drops.
+    fn fixes_drop(&self) -> bool {
+        self.owns_drop() || *self == BUTTERFLIES
     }
 
     /// One check per placement, as chests are.
@@ -454,6 +478,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.rocks, &SILVER_ROCKS),
         (new_game.grass, &GRASS),
         (new_game.hives, &HIVES),
+        (new_game.butterfly_fairies, &BUTTERFLIES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
         (new_game.silver_rupees.moved(), &SILVER),
         // Always, so logic counts them: with vanilla keys they stay put
@@ -613,6 +638,7 @@ mod tests {
             (&GRASS, 160),
             (&FLYING_POTS, 23),
             (&HIVES, 21),
+            (&BUTTERFLIES, 22),
             (&FORTRESS_KEYS, 4),
             (&LOOSE_KEYS, 2),
             (&FIRE_ARROWS, 1),

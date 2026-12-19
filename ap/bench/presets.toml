@@ -148,6 +148,7 @@ crates = true
 rocks = true
 grass = true
 hives = true
+butterfly-fairies = true
 loose-items = true
 shuffle-masks = true
 ice-traps = "mayhem"

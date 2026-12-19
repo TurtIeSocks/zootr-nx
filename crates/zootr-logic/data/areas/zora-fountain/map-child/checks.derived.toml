@@ -32,6 +32,12 @@ why = "broken from the floor beside it; Lift Rock B 01 7870652284690645781 in fr
 part = "d"
 
 [[check]]
+hash = 8934070999893489886
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 10835121848480419248
 needs = "always"
 why = "0.7 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"

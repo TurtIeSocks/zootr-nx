@@ -124,3 +124,8 @@ name = "Graveyard Entrance Child Rock"
 [[check]]
 hash = 7220582405369522243
 name = "Graveyard Entrance Adult Rock"
+
+# The butterflies (butterfly-fairies setting).
+[[check]]
+hash = 9364011807493436645
+name = "Graveyard Butterfly"

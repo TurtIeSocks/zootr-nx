@@ -56,8 +56,8 @@ use crate::known::{field, flag, map};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
-    BOSS_HEARTS, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS, FREESTANDING, GRASS, HIVES, Kind,
-    LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER, SKULLTULAS,
+    BOSS_HEARTS, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS, FREESTANDING, GRASS,
+    HIVES, Kind, LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER, SKULLTULAS,
 };
 use crate::world::Presence;
 
@@ -85,13 +85,14 @@ fn taken(lies: bool, item: &str) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 8] = [
+const KINDS: [&Kind; 9] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
     &ROCKS,
     &GRASS,
     &HIVES,
+    &BUTTERFLIES,
     &RUTOS_LETTER,
     &SKULLTULAS,
 ];

@@ -153,53 +153,58 @@ why = "derived: a walk of 19 faces"
 
 [[part]]
 key = "af"
+at = "-47.979343,117.68569,19.133392"
+why = "derived: a walk of 9 faces"
+
+[[part]]
+key = "ag"
 at = "-28.970678,102.8245,60.637737"
 why = "derived: a walk of 1 faces"
 
 [[part]]
-key = "ag"
+key = "ah"
 at = "-40.39923,105.330315,100.03326"
 why = "derived: behind locked door 4694277890769290727, 1267348482165088569"
 region = "inside-impas-house"
 
 [[part]]
-key = "ah"
+key = "ai"
 at = "-22.568521,103.55469,29.499512"
 why = "derived: behind locked door 10510631310269180717"
 region = "inside-grannys-potion-shop"
 
 [[part]]
-key = "ai"
+key = "aj"
 at = "-30.810547,102.9056,62.448566"
 why = "derived: behind locked door 15600124998750444789"
 region = "inside-skulltula-house"
 
 [[part]]
-key = "aj"
+key = "ak"
 at = "-6.424479,104.61719,44.039063"
 why = "derived: behind locked door 3511672705705312320"
 region = "inside-windmill"
 
 [[part]]
-key = "ak"
+key = "al"
 at = "-53.28711,97.85287,33.5612"
 why = "derived: behind locked door 4876542645989162643"
 region = "inside-boss-house"
 
 [[part]]
-key = "al"
+key = "am"
 at = "-31.931717,107.36987,5.721147"
 why = "derived: behind locked door 9389460458534039023"
 region = "inside-kakariko-potion-shop"
 
 [[part]]
-key = "am"
+key = "an"
 at = "-68.600914,104.17969,8.401692"
 why = "derived: behind locked door 17873035802777356499"
 region = "inside-kakariko-bazaar"
 
 [[part]]
-key = "an"
+key = "ao"
 at = "-42.33073,107.3125,8.8307295"
 why = "derived: behind locked door 16589676505038764208"
 region = "inside-kakariko-potion-shop"
@@ -207,7 +212,7 @@ region = "inside-kakariko-potion-shop"
 [[grotto]]
 mouth = "-19.980467,102.04618,65.99972"
 parts = ["o"]
-checks = [630435123241072803, 6909031777249284340, 13688624943009703242, 14822820938445509245, 15036633555144416666, 15621232994617920561, 16372087067032602965]
+checks = [630435123241072803, 6909031777249284340, 12639822957853755425, 13688624943009703242, 14822820938445509245, 15036633555144416666, 15621232994617920561, 16372087067032602965]
 stones = [14223528383144867708]
 
 [[grotto]]
@@ -274,4 +279,4 @@ part = "aa"
 [[arrival]]
 hash = 0x93f7ccca
 name = "Kakariko Village Child Return From Dream World"
-part = "ag"
+part = "ah"

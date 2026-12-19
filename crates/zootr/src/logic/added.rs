@@ -164,8 +164,8 @@ pub fn price_word(hash: u64, tier: usize) -> String {
 /// a pot, a crate, a small rock or grass (its kind row, from the damage
 /// model). A room rule measured what breaks those from where Link stands
 /// and what hits a gold skulltula, which the kind's blanket word would
-/// only narrow. It measures reaching a boulder or a beehive, not
-/// lifting or knocking it down, so their words stand.
+/// only narrow. It measures reaching a boulder, a beehive or a butterfly,
+/// not lifting, knocking it down or turning it, so their words stand.
 pub(super) fn kind(
     book: &Book,
     ctx: &Ctx,
@@ -176,7 +176,8 @@ pub(super) fn kind(
     let measured = rule.is_some_and(|r| r.room)
         && !pickups::seats::holds(check)
         && (derived || !pickups::lifted(check))
-        && !pickups::HIVES.holds(check);
+        && !pickups::HIVES.holds(check)
+        && !pickups::BUTTERFLIES.holds(check);
     let (word, code) = match scrubs::of(check) {
         Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
         None if measured => (None, ""),

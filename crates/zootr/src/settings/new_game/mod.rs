@@ -64,6 +64,8 @@ pub struct NewGame {
     pub grass: bool,
     /// Beehives are checks.
     pub hives: bool,
+    /// The butterflies that turn into fairies are checks.
+    pub butterfly_fairies: bool,
     /// Each cow gives a check for Epona's Song.
     pub cows: bool,
     /// Each pond fish gives a check the first time Link lands it.
@@ -426,6 +428,7 @@ impl NewGame {
             rocks: on(ROCKS),
             grass: on(GRASS),
             hives: on(HIVES),
+            butterfly_fairies: on(BUTTERFLY_FAIRIES),
             cows: on(COWS),
             fishsanity: on(FISHSANITY),
             maps,
@@ -655,6 +658,7 @@ mod tests {
                 rocks: false,
                 grass: false,
                 hives: false,
+                butterfly_fairies: false,
                 cows: false,
                 fishsanity: false,
                 keys: DungeonKeys::Vanilla,

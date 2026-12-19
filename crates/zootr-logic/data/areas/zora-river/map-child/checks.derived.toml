@@ -6,6 +6,11 @@ needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 15114269249738800955 in front: smash"
 
 [[check]]
+hash = 16488738769576530684
+needs = "smash"
+why = "Broken Rock A 01 6669732312980766026 in front: smash"
+
+[[check]]
 hash = 1308828964686406569
 needs = "always"
 why = "in reach from its room"
@@ -156,6 +161,12 @@ why = "broken from the floor beside it; Broken Rock A 01 16547116969322393756 in
 part = "f"
 
 [[check]]
+hash = 13286252685910662099
+needs = "always"
+why = "in reach from its room"
+part = "g"
+
+[[check]]
 hash = 8695975724114049706
 needs = "kill-gold-skulltula"
 why = "0.4 m from its room's floor, within a blade's reach (2 m)"
@@ -219,6 +230,12 @@ part = "v"
 hash = 13505325356541728049
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
+part = "v"
+
+[[check]]
+hash = 15416415279441399670
+needs = "always"
+why = "in reach from its room"
 part = "v"
 
 [[check]]
