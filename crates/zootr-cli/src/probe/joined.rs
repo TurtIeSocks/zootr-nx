@@ -12,6 +12,7 @@ use crate::checks::xyz;
 use crate::map::zone_links::{
     Drawn, Needs, Parts, ZoneLink, need, parts, placed_at, reach_need, walked_zone, ways_of,
 };
+use crate::map::zones::Zone;
 use crate::nav::graph::Snap;
 use crate::nav::picture::{Picture, Rgb};
 
@@ -74,9 +75,12 @@ pub(super) fn joined(
         zone.map_or("-".to_owned(), |z| xyz(parts.floor.zones[z].label))
     };
     let zones = |p: usize| parts.part.iter().filter(|&&q| q == p).count();
+    let bare: Vec<&Zone> = parts.floor.zones.iter().filter(|z| z.bare).collect();
     println!(
-        "{map}: {} zones, {} links, {} parts",
+        "{map}: {} zones ({} bare, {:.0} m2), {} links, {} parts",
         parts.floor.zones.len(),
+        bare.len(),
+        bare.iter().map(|z| z.area).sum::<f32>(),
         parts.links.len(),
         parts.count
     );
@@ -305,18 +309,19 @@ fn show_moves<'a>(parts: &Parts, links: impl Iterator<Item = &'a ZoneLink>) {
 /// guide to the parts, not to the metre (the maintainer, 2026-12-18).
 const LOOSE: f32 = 3.0;
 
-/// The part of a spot drawn at `at` whose drawn checks fall in `checks`:
-/// the part under it, unless that holds none of them and a part within
-/// [`LOOSE`] holds some, then the one of those that holds the most.
-fn spot_part(parts: &Parts, at: [f32; 3], checks: &[Option<usize>]) -> Option<usize> {
+/// The part of a spot drawn at `at` whose drawn checks count in
+/// `checks` ([`check_parts`]): the part under it, unless that holds none
+/// of them and a part within [`LOOSE`] holds some, then the one of those
+/// that holds the most.
+fn spot_part(parts: &Parts, at: [f32; 3], checks: &[Vec<usize>]) -> Option<usize> {
     let under = parts.at(at);
-    if under.is_none_or(|p| checks.contains(&Some(p))) {
+    let held = |p: &usize| checks.iter().filter(|c| c.contains(p)).count();
+    if under.is_none_or(|p| held(&p) > 0) {
         return under;
     }
     let near: BTreeSet<usize> = (parts.near(at, LOOSE).into_iter())
         .map(|z| parts.part[z])
         .collect();
-    let held = |p: &usize| checks.iter().filter(|&&c| c == Some(*p)).count();
     (near.iter())
         .filter(|p| held(p) > 0)
         .max_by_key(|p| held(p))
@@ -324,14 +329,37 @@ fn spot_part(parts: &Parts, at: [f32; 3], checks: &[Option<usize>]) -> Option<us
         .or(under)
 }
 
+/// The parts a check standing at `at` counts in: its own, and each part
+/// a way into a gate's doorway in its own leaves. The maintainer may draw
+/// an item under a rock, or in a room behind a cracked wall, in the part
+/// round the gate, the gate's need its own.
+fn check_parts(parts: &Parts, at: [f32; 3]) -> Vec<usize> {
+    let Some(own) = parts.zone(at).map(|z| parts.part[z]) else {
+        return vec![];
+    };
+    let door = |z: usize| parts.part[z] == own && parts.floor.zones[z].doorway.is_some();
+    let mut out: Vec<usize> = (parts.links.iter())
+        .filter(|l| door(l.to))
+        .map(|l| parts.part[l.from])
+        .chain([own])
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 /// Prints which part each drawn part's spot and checks fall in, then each
 /// drawn link beside what the parts give.
 fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
     let placed = placed_at(romfs, map)?;
-    let check_part = |hash: u64| placed.get(&hash).and_then(|&at| parts.at(at));
+    let check_part = |hash: u64| {
+        placed
+            .get(&hash)
+            .map_or(vec![], |&at| check_parts(parts, at))
+    };
     let ours: BTreeMap<&str, Option<usize>> = (drawn.spots.iter())
         .map(|(key, &at)| {
-            let checks: Vec<Option<usize>> = (drawn.checks.iter())
+            let checks: Vec<Vec<usize>> = (drawn.checks.iter())
                 .filter(|c| c.part == *key)
                 .map(|c| check_part(c.hash))
                 .collect();
@@ -352,7 +380,7 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
     for c in &drawn.checks {
         let got = check_part(c.hash);
         let want = ours.get(c.part.as_str()).copied().flatten();
-        match got.is_some() && got == want {
+        match want.is_some_and(|w| got.contains(&w)) {
             true => right += 1,
             false => wrong.push((c, got)),
         }
@@ -362,13 +390,12 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
         drawn.checks.len()
     );
     for (c, got) in wrong {
-        println!(
-            "  {}\tdrawn {}\tin {}\t{}",
-            c.hash,
-            c.part,
-            part(got),
-            c.needs
-        );
+        let got: Vec<String> = got.iter().map(|&p| part(Some(p))).collect();
+        let got = match got.is_empty() {
+            true => "none".to_owned(),
+            false => got.join(" or "),
+        };
+        println!("  {}\tdrawn {}\tin {got}\t{}", c.hash, c.part, c.needs);
     }
     // Her parts as nodes and her links as ways, so her side is a path
     // too: a direct link she drew may cost more than a way round.

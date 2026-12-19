@@ -4,7 +4,10 @@
 //! pause map's paint ([`zootr::map::paint`]), the game's materials only
 //! where it has no say, and say nothing yet of what each does to Link:
 //! that's step 5. Floor the map's art leaves bare, and no room plan draws,
-//! is no zone: the map doesn't show it.
+//! is no zone: the map doesn't show it. The clean slate's floor
+//! ([`Floor::as_age`]) keeps it as zones marked bare, for its links to
+//! keep where Link reaches them, and gives each gate's footprint a zone of
+//! its own.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::path::Path;
@@ -27,6 +30,7 @@ use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::lava::on_lava;
 use crate::nav::mesh::{Wall, facing_up, floor_normal, height_in};
 use crate::nav::near::Near;
+use crate::nav::shape::Solid;
 use crate::nav::water::{self, Water, model_shape, planes};
 use crate::nav::{kinds, lens, refine};
 
@@ -93,7 +97,27 @@ pub struct Zone {
     pub label: [f32; 3],
     /// Under [`SMALL`].
     pub small: bool,
+    /// The map's art leaves it bare: a room behind a cracked wall, or the
+    /// mountain round a trail. Only the clean slate's floor keeps one.
+    pub bare: bool,
+    /// The gate whose footprint it is, by placement hash: only in the
+    /// clean slate's floor.
+    pub doorway: Option<u64>,
 }
+
+/// What a face's zone is joined by: faces of one kind walked between
+/// make one zone.
+#[derive(Clone, Copy, PartialEq)]
+struct Group {
+    room: Option<u32>,
+    surface: Surface,
+    bare: bool,
+    /// The gate whose footprint it lies in, by placement hash.
+    doorway: Option<u64>,
+}
+
+/// How far under a gate's footprint floor still lies in it, in m.
+const UNDER_GATE: f32 = 0.5;
 
 /// `map`'s floor zones: its navmesh, the collision floors derive adds
 /// ([`Level::with_floors`]) and the water Link swims where the navmesh
@@ -119,12 +143,32 @@ pub struct Floor {
 impl Floor {
     /// [`zones`], with the faces each is drawn from.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        Self::as_age(romfs, game, map, None)
+        Self::build(romfs, game, map, None, None)
     }
 
-    /// [`Floor::of`], with Link a child or not where `child` says (else
-    /// as [`Level::of`] reads the map's name).
-    pub fn as_age(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Self> {
+    /// The clean slate's floor (the maintainer, 2026-12-18): [`Floor::of`]
+    /// with Link a child or not where `child` says (else as [`Level::of`]
+    /// reads the map's name), floor the map's art leaves bare kept as
+    /// zones marked so, and the footprint of each solid `gate` says (by
+    /// actor name) opens a way cut out as a zone of its own: a doorway,
+    /// which the cracked wall over it fills.
+    pub fn as_age(
+        romfs: &Romfs,
+        game: &Path,
+        map: &str,
+        child: Option<bool>,
+        gate: impl Fn(&str) -> bool,
+    ) -> Result<Self> {
+        Self::build(romfs, game, map, child, Some(&gate))
+    }
+
+    fn build(
+        romfs: &Romfs,
+        game: &Path,
+        map: &str,
+        child: Option<bool>,
+        gate: Option<&dyn Fn(&str) -> bool>,
+    ) -> Result<Self> {
         let rooms = Lookup::of(romfs, game, map)?;
         let mut level = Level::of(romfs, game, map)?;
         if let Some(child) = child {
@@ -136,17 +180,40 @@ impl Floor {
         let level = level.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
+        let clean = gate.is_some();
+        let doorways: Vec<Solid> = (level.solids.iter())
+            .filter(|s| gate.is_some_and(|gate| gate(&s.name)))
+            .cloned()
+            .collect();
+        let doorway = |p: [f32; 3]| {
+            (doorways.iter())
+                .find(|s| (s.low - UNDER_GATE..=s.high).contains(&p[1]) && s.holds([p[0], p[2]]))
+                .map(|s| s.hash.unwrap_or_default())
+        };
+        let kind = |p: [f32; 3]| {
+            let (surface, shown) = surfaces.read(p)?;
+            (shown || clean).then_some((surface, shown, doorway(p)))
+        };
         // A face across a surface's edge is cut, as a lens hole's is, so
-        // the zones end where the surface does rather than a whole face on.
-        let level = (level.with_faces(swum)).refined(|c| surfaces.across(c), lens::FINE);
+        // the zones end where the surface does rather than a whole face on,
+        // and so is one across the art's edge or a doorway's.
+        let level = (level.with_faces(swum)).refined(|c| across_by(c, kind), lens::FINE);
         let navmesh = level.floors.unwrap_or(level.mesh.faces.len());
         let graph = level.graph();
         let room = match &rooms {
             Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
             None => vec![None; graph.centers.len()],
         };
-        let groups: Vec<Option<(Option<u32>, Surface)>> = (graph.centers.iter().zip(&room))
-            .map(|(&c, &room)| Some((room, surfaces.at(c)?)))
+        let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room))
+            .map(|(&c, &room)| {
+                let (surface, shown, doorway) = kind(c)?;
+                Some(Group {
+                    room,
+                    surface,
+                    bare: !shown,
+                    doorway,
+                })
+            })
             .collect();
         let names = match &rooms {
             Some(_) => zootr::map::rooms::names()?,
@@ -163,7 +230,22 @@ impl Floor {
                 None => heights.at(y),
             })
         };
-        let parts = joined(&level.mesh, &groups, &walks(&graph));
+        let next = match clean {
+            true => walked_both_ways(&graph),
+            false => with_edges(&level.mesh, walks(&graph, false)),
+        };
+        let parts = joined(&groups, &next);
+        let between = between_zones(&groups, &next, &which(groups.len(), &parts));
+        let open = |g: &Group| g.doorway.is_some_and(|d| !between.contains(&d));
+        let parts = match groups.iter().flatten().any(open) {
+            true => {
+                for g in groups.iter_mut().flatten().filter(|g| open(g)) {
+                    g.doorway = None;
+                }
+                joined(&groups, &next)
+            }
+            false => parts,
+        };
         let part = which(groups.len(), &parts);
         let mut out: Vec<(Zone, Vec<usize>)> = (parts.into_iter())
             .map(|faces| {
@@ -174,7 +256,12 @@ impl Floor {
             })
             .filter(|(area, faces)| faces[0] < navmesh || *area >= SMALL)
             .map(|(area, faces)| {
-                let (room, surface) = groups[faces[0]].expect("a zone's faces are floor");
+                let Group {
+                    room,
+                    surface,
+                    bare,
+                    doorway,
+                } = groups[faces[0]].expect("a zone's faces are floor");
                 let label = central(&graph.centers, &faces);
                 let zone = Zone {
                     room,
@@ -186,6 +273,8 @@ impl Floor {
                     rings: rings(&level.mesh, &part, &faces),
                     label,
                     small: area < SMALL,
+                    bare,
+                    doorway,
                 };
                 (zone, faces)
             })
@@ -203,6 +292,31 @@ impl Floor {
             zones,
             rooms,
         })
+    }
+
+    /// Keeps the zones `keep` says (by number and zone), numbered anew in
+    /// their order, and gives each old zone's new number: none for one
+    /// dropped, whose faces are then off every zone.
+    pub fn keep(&mut self, keep: impl Fn(usize, &Zone) -> bool) -> Vec<Option<usize>> {
+        let kept: Vec<bool> = (self.zones.iter().enumerate())
+            .map(|(i, z)| keep(i, z))
+            .collect();
+        let mut next = 0;
+        let new: Vec<Option<usize>> = (kept.iter())
+            .map(|&k| {
+                next += usize::from(k);
+                k.then(|| next - 1)
+            })
+            .collect();
+        let mut i = 0;
+        self.zones.retain(|_| {
+            i += 1;
+            kept[i - 1]
+        });
+        for z in &mut self.zone {
+            *z = z.and_then(|z| new[z]);
+        }
+        new
     }
 }
 
@@ -294,14 +408,21 @@ impl Surfaces {
     /// either): bog by its material (the map paints none), else as the map
     /// paints it, else by the materials ([`Surfaces::material`]).
     fn at(&self, p: [f32; 3]) -> Option<Surface> {
-        if on_lava(&self.holes, p) || !self.shown(p) {
+        self.read(p).filter(|&(_, shown)| shown).map(|(s, _)| s)
+    }
+
+    /// [`Surfaces::at`] for floor the art leaves bare too, with whether
+    /// the map shows it: none only where a lens hole leaves no floor.
+    fn read(&self, p: [f32; 3]) -> Option<(Surface, bool)> {
+        if on_lava(&self.holes, p) {
             return None;
         }
+        let shown = self.shown(p);
         if on_lava(&self.bog, p) || on_triangles(&self.bog_walls, p) {
-            return Some(Surface::PoisonBog);
+            return Some((Surface::PoisonBog, shown));
         }
         let painted = self.paints.as_ref().and_then(|paints| paints.at(p));
-        Some(match painted {
+        let surface = match painted {
             Some(Paint::Ground) => Surface::Ground,
             Some(Paint::Water) => Surface::Water,
             Some(Paint::Poison) => Surface::PoisonWater,
@@ -309,7 +430,8 @@ impl Surfaces {
             Some(Paint::Lava) if self.on_rock(p) => Surface::Ground,
             Some(Paint::Lava) => Surface::Lava,
             None => self.material(p),
-        })
+        };
+        Some((surface, shown))
     }
 
     /// Whether the map shows the floor at `p`: its art paints it, a room
@@ -345,18 +467,12 @@ impl Surfaces {
             height_in(t, x, z).is_some_and(|h| (h - y).abs() < ON_ROCK)
         })
     }
-
-    /// Whether a face with `corners` lies across a surface's edge: the
-    /// points [`over`] it don't all stand on one surface. Corners alone
-    /// miss a face from a moat into a channel, whose corners are all in
-    /// water and whose middle covers the bank's corner between.
-    fn across(&self, corners: &[[f32; 3]]) -> bool {
-        across_by(corners, |p| self.at(p))
-    }
 }
 
 /// Whether a face with `corners` lies across an edge of what `key` says:
-/// the points [`over`] it don't all get one answer.
+/// the points [`over`] it don't all get one answer. Corners alone miss a
+/// face from a moat into a channel, whose corners are all in water and
+/// whose middle covers the bank's corner between.
 fn across_by<K: PartialEq>(corners: &[[f32; 3]], key: impl Fn([f32; 3]) -> K) -> bool {
     let mut points = over(corners, lens::FINE);
     let first = points.next().map(&key);
@@ -442,14 +558,45 @@ fn sheet(w: &Water) -> Vec<Tri> {
         .collect()
 }
 
-/// The faces each face of `graph` walks to by a link: a collision
-/// floor's edge to the floor past it ([`Graph::with_floors`]).
-fn walks(graph: &Graph) -> Vec<Vec<usize>> {
+/// The faces each face of `graph` walks to: across a navmesh edge, or by
+/// a link, like a collision floor's edge to the floor past it
+/// ([`Graph::with_floors`]). Only the walks `edge` says, of each kind.
+fn walks(graph: &Graph, edge: bool) -> Vec<Vec<usize>> {
     (graph.arcs.iter())
         .map(|arcs| {
             (arcs.iter())
-                .filter(|a| matches!(a.cross, Cross::Link { via: Via::Walk, .. }))
+                .filter(|a| match a.cross {
+                    Cross::Edge(_) => edge,
+                    Cross::Link { via, .. } => via == Via::Walk,
+                })
                 .map(|a| a.to)
+                .collect()
+        })
+        .collect()
+}
+
+/// `next`, the faces each face of `mesh` joins, with the faces it shares
+/// an edge with: through an invisible wall the navmesh runs through.
+fn with_edges(mesh: &NavMesh, mut next: Vec<Vec<usize>>) -> Vec<Vec<usize>> {
+    next.resize(mesh.faces.len(), vec![]);
+    for (f, next) in next.iter_mut().enumerate() {
+        next.extend(mesh.ring(f).iter().filter_map(|e| e.across));
+    }
+    next
+}
+
+/// The faces each face of `graph` walks to and back from: where no wall,
+/// invisible or solid, stops Link either way.
+fn walked_both_ways(graph: &Graph) -> Vec<Vec<usize>> {
+    let walks = walks(graph, true);
+    let back: BTreeSet<(usize, usize)> = (walks.iter().enumerate())
+        .flat_map(|(f, to)| to.iter().map(move |&t| (t, f)))
+        .collect();
+    (walks.iter().enumerate())
+        .map(|(f, to)| {
+            to.iter()
+                .copied()
+                .filter(|&t| back.contains(&(f, t)))
                 .collect()
         })
         .collect()
@@ -502,14 +649,36 @@ fn height_on(t: &[[f32; 3]; 3], p: [f32; 3]) -> Option<f32> {
     (u >= 0.0 && v >= 0.0 && w >= 0.0).then(|| u * a[1] + v * b[1] + w * c[1])
 }
 
-/// The faces of each zone: faces of one group (room and surface) that
-/// the mesh's edges join, its tiles' seams among them, or that `links`
-/// lists for a face (none past its end).
-fn joined<G: PartialEq>(
-    mesh: &NavMesh,
-    groups: &[Option<G>],
-    links: &[Vec<usize>],
-) -> Vec<Vec<usize>> {
+/// The doorways (by gate) with two zones or more round them, of faces
+/// `ways` joins to faces in other groups (`zone` says each face's zone):
+/// a gate in the open, a rock the floor runs round, is no doorway.
+fn between_zones(
+    groups: &[Option<Group>],
+    ways: &[Vec<usize>],
+    zone: &[Option<usize>],
+) -> BTreeSet<u64> {
+    let mut round: HashMap<u64, BTreeSet<usize>> = HashMap::new();
+    for (f, group) in groups.iter().enumerate() {
+        let Some(Group {
+            doorway: Some(d), ..
+        }) = *group
+        else {
+            continue;
+        };
+        let outside = |&n: &usize| groups[n].is_some_and(|g| g.doorway != Some(d));
+        for n in ways[f].iter().filter(|n| outside(n)) {
+            round.entry(d).or_default().extend(zone[*n]);
+        }
+    }
+    (round.into_iter())
+        .filter(|(_, zones)| zones.len() > 1)
+        .map(|(d, _)| d)
+        .collect()
+}
+
+/// The faces of each zone: faces of one group that `ways` joins, which
+/// lists the faces each face joins (none past its end).
+fn joined<G: PartialEq>(groups: &[Option<G>], ways: &[Vec<usize>]) -> Vec<Vec<usize>> {
     let mut seen = vec![false; groups.len()];
     let mut out = vec![];
     for start in 0..groups.len() {
@@ -521,8 +690,7 @@ fn joined<G: PartialEq>(
         let mut next = VecDeque::from([start]);
         while let Some(f) = next.pop_front() {
             faces.push(f);
-            let linked = links.get(f).into_iter().flatten().copied();
-            for g in mesh.ring(f).iter().filter_map(|e| e.across).chain(linked) {
+            for &g in ways.get(f).into_iter().flatten() {
                 if !seen[g] && groups[g] == groups[f] {
                     seen[g] = true;
                     next.push_back(g);
@@ -602,7 +770,10 @@ mod tests {
     fn faces_of_one_group_the_mesh_joins_are_one_zone() {
         let mesh = row(3, &[]);
         let groups = vec![Some(Surface::Ground); 3];
-        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0, 1, 2]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, vec![])),
+            vec![vec![0, 1, 2]]
+        );
     }
 
     #[test]
@@ -625,7 +796,34 @@ mod tests {
         // A ledge beside the floor at one height, no edge between them.
         let mesh = row(4, &[1]);
         let groups = vec![Some(Surface::Ground); 4];
-        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0, 1], vec![2, 3]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, vec![])),
+            vec![vec![0, 1], vec![2, 3]]
+        );
+    }
+
+    #[test]
+    fn a_gate_is_a_doorway_only_between_two_zones() {
+        let floor = |doorway| Group {
+            room: None,
+            surface: Surface::Ground,
+            bare: false,
+            doorway,
+        };
+        // A cracked wall (7) between the trail (0) and a bare room (2),
+        // and a rock (9) the trail runs round.
+        let groups = [
+            Some(floor(None)),
+            Some(floor(Some(7))),
+            Some(Group {
+                bare: true,
+                ..floor(None)
+            }),
+            Some(floor(Some(9))),
+        ];
+        let ways = [vec![1, 3], vec![0, 2], vec![1], vec![0]];
+        let zone = [Some(0), Some(1), Some(2), Some(3)];
+        assert_eq!(between_zones(&groups, &ways, &zone), BTreeSet::from([7]));
     }
 
     #[test]
@@ -634,7 +832,10 @@ mod tests {
         let mesh = row(4, &[1]);
         let walks = vec![vec![], vec![2], vec![1]];
         let groups = vec![Some(Surface::Ground); 4];
-        assert_eq!(joined(&mesh, &groups, &walks), vec![vec![0, 1, 2, 3]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, walks.clone())),
+            vec![vec![0, 1, 2, 3]]
+        );
         let groups = [
             Surface::Ground,
             Surface::Ground,
@@ -642,7 +843,10 @@ mod tests {
             Surface::Water,
         ];
         let groups = groups.map(Some);
-        assert_eq!(joined(&mesh, &groups, &walks), vec![vec![0, 1], vec![2, 3]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, walks.clone())),
+            vec![vec![0, 1], vec![2, 3]]
+        );
     }
 
     #[test]
@@ -679,7 +883,10 @@ mod tests {
             Some(Surface::Water),
             Some(Surface::Ground),
         ];
-        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![1], vec![2]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, vec![])),
+            vec![vec![0], vec![1], vec![2]]
+        );
     }
 
     #[test]
@@ -689,7 +896,10 @@ mod tests {
             Some((Some(1), Surface::Ground)),
             Some((Some(2), Surface::Ground)),
         ];
-        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![1]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, vec![])),
+            vec![vec![0], vec![1]]
+        );
     }
 
     #[test]
@@ -697,7 +907,10 @@ mod tests {
         // A lens hole between two stretches of floor.
         let mesh = row(3, &[]);
         let groups = vec![Some(Surface::Ground), None, Some(Surface::Ground)];
-        assert_eq!(joined(&mesh, &groups, &[]), vec![vec![0], vec![2]]);
+        assert_eq!(
+            joined(&groups, &with_edges(&mesh, vec![])),
+            vec![vec![0], vec![2]]
+        );
     }
 
     #[test]

@@ -48,6 +48,8 @@ pub type Needs = BTreeSet<String>;
 /// An obstacle that opens a way (its kind's `sets = "opens"`): a move
 /// setting off within [`GATE_REACH`] of it needs what it needs.
 struct Gate {
+    /// Its placement, by hash.
+    hash: Option<u64>,
     at: [f32; 3],
     needs: String,
 }
@@ -62,19 +64,51 @@ const GATE_RISE: f32 = 1.5;
 /// obstacle that opens a way, an enemy beaten. A kind settled by its name
 /// alone (`guess`) is left out until play settles it.
 fn gates(book: &Book, placed: &[Placement], sets: Sets) -> Vec<Gate> {
-    let needs: BTreeMap<u32, &str> = (book.kinds.iter())
-        .filter(|k| k.sets == sets && !k.guess && k.needs != "always")
-        .map(|k| (k.hash, k.needs.as_str()))
-        .collect();
+    let needs = kind_needs(book, sets);
     (placed.iter())
         .filter_map(|p| {
             let needs = needs.get(&murmur3(p.name.as_bytes()))?;
             Some(Gate {
+                hash: p.hash,
                 at: p.pose.at,
                 needs: (*needs).to_owned(),
             })
         })
         .collect()
+}
+
+/// The need of each kind (by name hash) that `sets`, where it has one and
+/// the book doesn't guess it.
+fn kind_needs(book: &Book, sets: Sets) -> BTreeMap<u32, &str> {
+    (book.kinds.iter())
+        .filter(|k| k.sets == sets && !k.guess && k.needs != "always")
+        .map(|k| (k.hash, k.needs.as_str()))
+        .collect()
+}
+
+/// Which of `count` zones Link reaches by `links`, whatever they need,
+/// from those `root` says, going into only those `into` says.
+fn reach(
+    count: usize,
+    links: &[ZoneLink],
+    root: impl Fn(usize) -> bool,
+    into: impl Fn(usize) -> bool,
+) -> Vec<bool> {
+    let mut out: Vec<Vec<usize>> = vec![vec![]; count];
+    for l in links {
+        out[l.from].push(l.to);
+    }
+    let mut reached: Vec<bool> = (0..count).map(root).collect();
+    let mut todo: Vec<usize> = (0..count).filter(|&z| reached[z]).collect();
+    while let Some(z) = todo.pop() {
+        for &to in &out[z] {
+            if !reached[to] && into(to) {
+                reached[to] = true;
+                todo.push(to);
+            }
+        }
+    }
+    reached
 }
 
 /// What climbing up `c` takes past the enemies on it, `foes`: each one it
@@ -205,9 +239,11 @@ pub struct Parts {
 
 /// `map`'s [`Parts`], Link a child or not where `child` says.
 pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
-    let floor = Floor::as_age(romfs, game, map, child)?;
-    let placed = placements_in(romfs, map)?;
     let book = Book::load()?;
+    let opens = kind_needs(&book, Sets::Opens);
+    let opens = |name: &str| opens.contains_key(&murmur3(name.as_bytes()));
+    let mut floor = Floor::as_age(romfs, game, map, child, opens)?;
+    let placed = placements_in(romfs, map)?;
     let foes = gates(&book, &placed, Sets::Defeat);
     let gates = gates(&book, &placed, Sets::Opens);
     // A crawl's `child` is no need in a child's map, nor `adult` in his.
@@ -215,6 +251,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     // The map paints it water: a water box also spans dry floor (the
     // Great Fairy's fountain, the moat's over the road in).
     let painted_wet = |z: usize| floor.zones[z].surface == Surface::Water;
+    let doorways: BTreeSet<u64> = floor.zones.iter().filter_map(|z| z.doorway).collect();
     let links = {
         let graph = floor.level.graph();
         let mut seen = BTreeSet::new();
@@ -235,8 +272,15 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 _ => c.via.tool(),
             };
             let tool = tool.filter(|&t| t != age).map(str::to_owned);
+            // Into a gate's doorway takes the gate; a gate with none, one
+            // its way passes.
+            let door = |z: usize| floor.zones[z].doorway;
+            let into = door(to).filter(|&d| door(from) != Some(d));
             let past = (gates.iter())
-                .filter(|g| past(g, c.leave, c.land))
+                .filter(|g| match g.hash.filter(|h| doorways.contains(h)) {
+                    Some(h) => into == Some(h),
+                    None => past(g, c.leave, c.land),
+                })
                 .map(|g| g.needs.clone());
             let up = c.land[1] > c.leave[1];
             let on = (c.via == Via::Climb && up)
@@ -282,7 +326,6 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         }
         links
     };
-    let mut links = links;
     let starts: Vec<usize> = {
         let graph = floor.level.graph();
         (placed.iter())
@@ -293,6 +336,21 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             })
             .collect()
     };
+    // Floor the art leaves bare is kept where Link walks into it through
+    // the doorway of a gate he gets to: the room behind a cracked wall, not
+    // the mountain past the trail's edge.
+    let zones = &floor.zones;
+    let reached = reach(zones.len(), &links, |z| starts.contains(&z), |_| true);
+    let doorway = |z: usize| reached[z] && zones[z].doorway.is_some();
+    let behind = reach(zones.len(), &links, doorway, |z| zones[z].bare);
+    let new = floor.keep(|z, zone| !zone.bare || behind[z]);
+    let mut links: Vec<ZoneLink> = (links.into_iter())
+        .filter_map(|l| {
+            let (from, to) = (new[l.from]?, new[l.to]?);
+            Some(ZoneLink { from, to, ..l })
+        })
+        .collect();
+    let starts: Vec<usize> = starts.iter().filter_map(|&z| new[z]).collect();
     let parted = |links: &[ZoneLink]| {
         let free: Vec<_> = (links.iter())
             .filter(|l| l.needs.is_empty())
@@ -407,10 +465,14 @@ impl Parts {
     /// The part at `at`: the zone of the nav face under it, else the zone
     /// whose outline holds it ([`zone_of`]: big sloped zones overlap there).
     pub fn at(&self, at: [f32; 3]) -> Option<usize> {
+        self.zone(at).map(|z| self.part[z])
+    }
+
+    /// The zone at `at`, as [`Parts::at`] finds it.
+    pub fn zone(&self, at: [f32; 3]) -> Option<usize> {
         let graph = self.floor.level.graph();
         let face = graph.locate(at).and_then(|s| self.floor.zone[s.face]);
         face.or_else(|| zone_of(&self.floor.zones, at))
-            .map(|z| self.part[z])
     }
 
     /// The zones within `reach` m of `at` across, and 4 m up or down.
@@ -748,6 +810,7 @@ mod tests {
     #[test]
     fn a_jump_landing_through_a_gate_goes_past_it_and_one_wide_of_it_does_not() {
         let wall = Gate {
+            hash: None,
             at: [0.0, 0.0, 0.0],
             needs: "smash".into(),
         };
