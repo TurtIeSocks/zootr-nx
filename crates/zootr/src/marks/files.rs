@@ -2,7 +2,7 @@
 
 /// The files the marks are made from, spelled out like
 /// [`crate::key_tints::FILES`]: extracted before a dump's names are read.
-pub const FILES: [&str; 31] = [
+pub const FILES: [&str; 33] = [
     "Model/Obj_Pot_A.Obj_Pot_A_01.bfres.zs",
     "Model/Obj_Pot_A.Obj_Pot_A_02.bfres.zs",
     "Model/Obj_Pot_A.Obj_Pot_A_03.bfres.zs",
@@ -18,6 +18,7 @@ pub const FILES: [&str; 31] = [
     "Model/Obj_Rock_A.Obj_LiftRock_A_01.bfres.zs",
     "Model/Obj_Kokiri_Beehive_A.Obj_Kokiri_Beehive_A_01.bfres.zs",
     "Model/Obj_Plant_A.Obj_Plant_Grass_A_02.bfres.zs",
+    "Model/Animal_Butterfly.Animal_Butterfly.bfres.zs",
     "Tex/Rock_Pot_A_Alb.bntx.zs",
     "Tex/Rock_Pot_A_02_Alb.bntx.zs",
     "Tex/Rock_Pot_A_03_Alb.bntx.zs",
@@ -32,6 +33,7 @@ pub const FILES: [&str; 31] = [
     "Tex/Obj_HidingHole_Beehive_A_Alb.bntx.zs",
     "Tex/Plant_LiftGrass_A_02_Alb.bntx.zs",
     "Tex/Obj_Plant_A_BillBoard_Alb.bntx.zs",
+    "Tex/Mt_Body_Animal_Butterfly_Alb.bntx.zs",
     "Tex/TriForceMark_Graveyard_Assets_A_Alb.bntx.zs",
     "Foliage/NodeTreeShootLeaf/Land_kokiri_Plant_A_01.foliage.flnt.zs",
 ];
