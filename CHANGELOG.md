@@ -3,6 +3,61 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.38.0] - 2026-12-19
+
+### Added
+
+- Water rows, read from limits.toml and arsenal.toml
+- Step, drop and jump rows played by age; derive keeps its numbers
+- --to prints the joins that put two spots in one part
+- Name every hand entry that lost its derived entry
+- `N of` in the rule language, with named groups
+- One goal, read by the game, logic and progress
+- Goal lines compare and take goals
+- Grant Ganon's boss key once its goal holds
+- The bridge and Ganon's boss key wait on goals
+- Offer Ganon's Boss Key and the new bridge goals
+- A text box for a goal setting
+- Print a BoolExp's program from the running game
+- Plain words for a goal, and a strip that follows a save
+- Goal lines in the items state, and a goal_check command
+- The Custom goal field says what it reads as
+- A goal strip above the item grid
+- A level of an upgrade line counts as a goal word
+- Cards, the goal builder's view of a goal
+- An `or` goal's progress shows each way, closest first
+- The goal builder replaces the goal's text box
+- The strip lists each way of an `or` goal
+- A goal counts bottles and hearts
+
+### Fixed
+
+- Roc's feather lore text
+- A frog song or reward's added grant counts as its own
+- Count an `N of`'s ways exactly, so a huge one can't pass
+- Check a goal from the command line when the seed reads it
+- Read Ganon's boss key goal through the BoolExp getter
+- A Skulltula Hunt gate turns Gold Skulltulas on in the world
+- Link holds up Ganon's boss key from a goal
+- The golden answers take the world's own forces
+- The key's event binds every flow its get calls into
+- A chest drops a turning get copy of each medallion and stone
+- The goal strip says what's needed, not a count it holds
+- Every item word reads, the Lens and our own items too
+- A goal that doesn't read still opens in the builder
+- A goal names any item the starting inventory does
+- The goal builder's Add a goal sits on the right
+- A shuffled Small bag fills its ammo on its get
+- An Int constant in a BoolExp is an I32, as the game keeps it
+- The constant test matches the program as it is
+- A soul spins, as every pickup does
+- A stone names a progressive line, not its first level
+- A dedicated hint skips a copy the opening gives
+- A dedicated hint names a progressive line by its label
+- A needed stone skips checks Link has or can't reach
+- The bug rock and bug grass drop their item on the break, not the lift
+- A dealt bug rock lets no bug out on the lift
+
 ## [0.37.0] - 2026-12-18
 
 ### Added
