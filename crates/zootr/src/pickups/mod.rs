@@ -1,6 +1,6 @@
 //! Placed actors that hold an item as a check without a chest: freestanding
 //! heart pieces, Gold Skulltulas, whose kill drops their token, the
-//! pots, crates, rocks, grass, hives and flying pots that drop something
+//! pots, crates, rocks, grass, bushes, hives and flying pots that drop something
 //! when broken, the boulders whose item lies where they stood
 //! ([`seats`]), the Gerudo thieves' keys, and the rupees, hearts and other
 //! pickups lying loose. One
@@ -163,6 +163,23 @@ pub const GRASS: Kind = Kind {
     named: None,
 };
 
+/// Bushes Link cuts: Kokiri Forest's ferns and leafy plants, a few in the
+/// fields and dungeons near it. They drop nothing in vanilla, and their
+/// packs have no drop param, so the seed gives them one while the setting
+/// is on ([`crate::bushes`]). Each brings a Green Rupee to the pool, as a
+/// silver rock does. While the setting is on, a cut bush stays cut until its
+/// area's countdown, as grass does: the seed gives each one a key.
+pub const BUSHES: Kind = Kind {
+    actors: &[
+        actor::LAND_KOKIRI_ZENMAI_A_02,
+        actor::LAND_KOKIRI_PLANT_G_01,
+    ],
+    item: Some(actor::OBJ_RUPEE_GREEN),
+    field: DROP,
+    needs: None,
+    named: None,
+};
+
 /// Flying pots, enemies that break against Link and drop as pots do. The
 /// pots setting deals them.
 pub const FLYING_POTS: Kind = Kind {
@@ -288,7 +305,7 @@ pub const SILVER: Kind = Kind {
 };
 
 /// The holders Link breaks for what they drop.
-const BREAKABLE: [&Kind; 4] = [&POTS, &CRATES, &ROCKS, &GRASS];
+const BREAKABLE: [&Kind; 5] = [&POTS, &CRATES, &ROCKS, &GRASS, &BUSHES];
 
 /// Whether one of `kinds` places `holder`.
 fn any_holds(kinds: &[&Kind], holder: &str) -> bool {
@@ -304,13 +321,13 @@ pub fn within_reach(holder: &str) -> bool {
     ) || broken(holder)
 }
 
-/// Whether `holder` is broken for what it drops: a pot, crate, rock or
-/// shrub.
+/// Whether `holder` is broken for what it drops: a pot, crate, rock,
+/// shrub or bush.
 pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 19] = [
+const KINDS: [&Kind; 20] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -318,6 +335,7 @@ const KINDS: [&Kind; 19] = [
     &CRATES,
     &ROCKS,
     &GRASS,
+    &BUSHES,
     &FLYING_POTS,
     &HIVES,
     &BUTTERFLIES,
@@ -477,6 +495,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.rocks, &RED_BOULDERS),
         (new_game.rocks, &SILVER_ROCKS),
         (new_game.grass, &GRASS),
+        (new_game.bushes, &BUSHES),
         (new_game.hives, &HIVES),
         (new_game.butterfly_fairies, &BUTTERFLIES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
@@ -636,6 +655,7 @@ mod tests {
             (&CRATES, 38),
             (&ROCKS, 167),
             (&GRASS, 160),
+            (&BUSHES, 160),
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),

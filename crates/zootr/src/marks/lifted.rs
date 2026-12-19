@@ -215,10 +215,13 @@ mod tests {
     }
 
     /// Each drop table `pack` drops from: whether it's the lift's, the
-    /// name a placement picks it by, and the actors its rows name.
+    /// name a placement picks it by, and the actors its rows name. A host
+    /// with no drop of its own (a fern) has none.
     fn drops(pack: &ActorPack) -> Vec<(bool, String, Vec<String>)> {
         let param = pack.actor_param().unwrap().unwrap();
-        let drop = component(&param, field::DROP_REF).unwrap();
+        let Some(drop) = component(&param, field::DROP_REF) else {
+            return Vec::new();
+        };
         let drop = resolved(pack, &pack_path(&drop)).unwrap();
         let tables = strings(&at(&drop, field::DROP_TABLE_RESOURCE_LIST).unwrap());
         let one = |table: &String| {

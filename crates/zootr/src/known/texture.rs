@@ -14,6 +14,7 @@ pub const MT_TEETH_ANIMAL_COW_ALB: &Name = &n!(0x7f2702c1d112d818);
 pub const OBJ_BROKEN_BOX_A_04_ALB: &Name = &n!(0x6f78c80b56acdb2a);
 pub const OBJ_HIDING_HOLE_BEEHIVE_A_ALB: &Name = &n!(0x668803578cc63b91);
 pub const OBJ_PLANT_A_BILL_BOARD_ALB: &Name = &n!(0x0f2d3b473246f78a);
+pub const PLANT_KOKIRI_FERN_OSMUND_A_03_ALB: &Name = &n!(0xcf39a26cff57e087);
 pub const PLANT_LIFT_GRASS_A_02_ALB: &Name = &n!(0xc71f9302892015d9);
 pub const ROCK_POT_A_02_ALB: &Name = &n!(0x95d93ecec4fe5e41);
 pub const ROCK_POT_A_03_ALB: &Name = &n!(0x398f48a06048255e);

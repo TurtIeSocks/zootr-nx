@@ -51,7 +51,7 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
 /// The reset type of a breakable's key (pot, crate, rock, grass, hive):
 /// kept in the save, cleared by its area's own countdown (bit 64).
 /// `docs/research/tracker-flags.md` §16.
-const BREAKABLE: i64 = 88;
+pub const BREAKABLE: i64 = 88;
 /// The reset bit that clears a key on every map load, as a shop shelf's.
 const ON_LOAD: i64 = 1;
 

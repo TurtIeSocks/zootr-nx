@@ -146,6 +146,12 @@ pub(super) fn breakable_defs() -> Vec<SettingDef> {
             "Each grass shrub Link can cut or lift is a check, like those outside Saria's house",
         ),
         toggle(
+            BUSHES,
+            place::BREAKABLES,
+            "Bushes",
+            "Each fern and leafy plant Link can cut is a check, like those all over Kokiri Forest. A Deku Stick doesn't cut one",
+        ),
+        toggle(
             HIVES,
             place::BREAKABLES,
             "Beehives",

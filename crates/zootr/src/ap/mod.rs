@@ -162,6 +162,7 @@ pub const OPTIONS: &[&str] = &[
     "crates",
     "rocks",
     "grass",
+    "bushes",
     "hives",
     crate::settings::BUTTERFLY_FAIRIES,
     "loose-items",
