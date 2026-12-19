@@ -232,7 +232,11 @@ const DEFEATS: [(&str, &Name); 8] = [
 pub struct GoalProgress {
     pub met: bool,
     /// Each part the goal's top `and` joins, or the goal as one part.
+    /// Empty when the goal is an `or`.
     pub parts: Vec<GoalMark>,
+    /// When the goal is an `or`, each way it can be met, closest first:
+    /// the most of its parts met.
+    pub ways: Vec<GoalProgress>,
 }
 
 /// One part of a goal's [`GoalProgress`].
@@ -318,14 +322,19 @@ impl Goal {
             let found = found.as_mut().map_err(|e| format!("{word}: {e:#}"));
             found.map(|f| f.clone()).map_err(anyhow::Error::msg)
         };
-        let tops = match &self.part {
-            Part::All(parts) => parts.iter().collect(),
-            part => vec![part],
+        let Part::Any(ways) = &self.part else {
+            return way(&self.part, &mut look);
         };
-        let parts: Vec<GoalMark> = (tops.into_iter()).map(|p| mark(p, &mut look)).collect();
+        let mut ways: Vec<GoalProgress> = ways.iter().map(|p| way(p, &mut look)).collect();
+        let near = |w: &GoalProgress| {
+            let met = w.parts.iter().filter(|m| m.met).count();
+            met as f64 / w.parts.len().max(1) as f64
+        };
+        ways.sort_by(|a, b| near(b).total_cmp(&near(a)));
         GoalProgress {
-            met: parts.iter().all(|m| m.met),
-            parts,
+            met: ways.iter().any(|w| w.met),
+            parts: vec![],
+            ways,
         }
     }
 }
@@ -508,6 +517,20 @@ fn word_mark(word: &str, look: &mut Look) -> Result<(bool, Option<String>, Optio
     Ok((met, Some(met.to_string()), Some("true".into())))
 }
 
+/// One way to meet a goal: each part its top `and` joins, or itself.
+fn way(part: &Part, look: &mut Look) -> GoalProgress {
+    let tops = match part {
+        Part::All(parts) => parts.iter().collect(),
+        part => vec![part],
+    };
+    let parts: Vec<GoalMark> = (tops.into_iter()).map(|p| mark(p, look)).collect();
+    GoalProgress {
+        met: parts.iter().all(|m| m.met),
+        parts,
+        ways: vec![],
+    }
+}
+
 /// `part`'s mark: a word shows its value, an `N of` how many hold.
 fn mark(part: &Part, look: &mut Look) -> GoalMark {
     let read = match part {
@@ -679,6 +702,21 @@ mod tests {
     }
 
     #[test]
+    fn an_or_shows_each_way_closest_first() {
+        let p = progress(
+            "(beat:gohma and beat:morpha) or (beat:barinade and beat:twinrova and beat:bongo-bongo)",
+            &["beat:twinrova", "beat:barinade"],
+            &[],
+        );
+        assert!(!p.met && p.parts.is_empty());
+        let met = |w: &GoalProgress| w.parts.iter().filter(|m| m.met).count();
+        assert_eq!((p.ways.len(), met(&p.ways[0]), met(&p.ways[1])), (2, 2, 0));
+        assert_eq!(p.ways[0].parts[0].label, "beat:barinade");
+        let p = progress("beat:gohma or beat:morpha", &["beat:morpha"], &[]);
+        assert!(p.met && p.ways[0].met);
+    }
+
+    #[test]
     fn progress_shows_each_part_and_an_n_of_as_have_of_n() {
         let p = progress(BOSSES, &["beat:gohma", "beat:volvagia"], &[]);
         assert!(!p.met);
@@ -714,10 +752,14 @@ mod tests {
 
     #[test]
     fn a_goal_of_one_part_is_one_mark() {
-        let p = progress("beat:gohma or beat:morpha", &["beat:morpha"], &[]);
-        assert!(p.met);
+        let p = progress(
+            "2 of (beat:gohma, beat:morpha, beat:barinade)",
+            &["beat:morpha"],
+            &[],
+        );
+        assert!(!p.met);
         assert_eq!(p.parts.len(), 1);
-        assert_eq!(p.parts[0].now, None);
+        assert_eq!(p.parts[0].now.as_deref(), Some("1"));
     }
 
     #[test]
