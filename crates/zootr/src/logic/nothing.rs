@@ -54,10 +54,20 @@ pub struct Bare {
 
 impl Bare {
     pub fn build(romfs: &Romfs, book: &Book) -> Result<Self> {
-        let new_game = NewGame::from_settings(&settings(), &[])?;
+        Self::build_with(romfs, book, Settings::new())
+    }
+
+    /// [`Self::build`] with `extra` over [`settings`] (`cows` on).
+    pub fn build_with(romfs: &Romfs, book: &Book, extra: Settings) -> Result<Self> {
+        let mut settings = settings();
+        settings.extend(extra);
+        let new_game = NewGame::from_settings(&settings, &[])?;
         let ctx = Ctx::new(&new_game);
         let mut every = checks::all(romfs)?;
         every.extend(crate::pickups::every(romfs)?);
+        // The checks a setting adds, none under [`settings`].
+        every.extend(crate::cows::dealt(romfs, new_game.cows)?);
+        every.extend(crate::fish::dealt(romfs, new_game.fishsanity)?);
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;
