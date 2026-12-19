@@ -252,6 +252,9 @@ impl<'w> Round<'w> {
 pub struct Keep<'a> {
     /// Water he'd float in, from `float` deep.
     pub waters: &'a [Water],
+    /// The waters as each flag that redraws them leaves them: floor one
+    /// of them leaves dry is kept.
+    pub drained: &'a [&'a [Water]],
     pub float: f32,
     /// Link's height: room he needs over a floor.
     pub height: f32,
@@ -260,6 +263,17 @@ pub struct Keep<'a> {
     /// Every placed shape, which terrain may not run under either: a
     /// door's frame stands on it.
     pub shapes: &'a [Solid],
+}
+
+/// Whether floor at `p` lies under one of `waters` he'd float in, from
+/// `float` deep.
+pub fn floats(waters: &[Water], float: f32, [x, y, z]: [f32; 3]) -> bool {
+    (waters.iter()).any(|w| w.surface_at(x, z).is_some_and(|s| s - y >= float))
+}
+
+/// The middle of each of `patches`' triangles, in their order.
+pub fn middles(patches: &[Vec<Tri>]) -> impl Iterator<Item = [f32; 3]> + '_ {
+    patches.iter().flatten().map(middle)
 }
 
 /// How far over or under an obstacle a floor still runs under it, in m.
@@ -309,12 +323,13 @@ fn beside(solid: &Solid, t: &[[f32; 3]; 3]) -> bool {
 /// The collision floor triangles of `walls`, in patches: each a triangle
 /// that touches Link on foot and lets him stand (ridable, facing up no
 /// steeper than he walks), with `height` clear above its middle, out of
-/// water he'd float in, and no navmesh floor within [`NAVMESH_NEAR`] of
-/// its height. Triangles that share corners make a patch, and a patch
+/// water he'd float in however a flag redraws it, and no navmesh floor
+/// within [`NAVMESH_NEAR`] of its height. Triangles that share corners make a patch, and a patch
 /// under [`PATCH_MIN`] is dropped.
 pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
     let Keep {
         waters,
+        drained,
         float,
         height,
         under: obstacles,
@@ -333,9 +348,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
         walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
-    let wet = |[x, y, z]: [f32; 3]| {
-        (waters.iter()).any(|w| w.surface_at(x, z).is_some_and(|s| s - y >= float))
-    };
+    let wet = |p: [f32; 3]| floats(waters, float, p) && drained.iter().all(|w| floats(w, float, p));
     let round = Round::of(walls);
     // Stairs stand twice, as their slope and their steps: the slope until
     // a live check says which Link's controller stands on (rule 7).
@@ -551,6 +564,7 @@ impl<'a> Graph<'a> {
 mod tests {
     use super::*;
     use crate::nav::mesh::Wall;
+    use crate::nav::water::tests::{TILE, placed};
 
     fn wall(name: &str, triangles: Vec<Tri>) -> Wall {
         let mut w = Wall::new(name, triangles);
@@ -627,6 +641,7 @@ mod tests {
 
     const KEEP: Keep = Keep {
         waters: &[],
+        drained: &[],
         float: 1.0,
         height: 1.17,
         under: &[],
@@ -658,6 +673,29 @@ mod tests {
         let sliver = vec![[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0], [0.0, 0.0, 0.3]]];
         let walls = Walls::solid_only(vec![wall("FakeSliver", sliver)]);
         assert!(patches(&empty(), &walls, &KEEP).is_empty());
+    }
+
+    /// A 10 m pool over the origin, its top at `surface`.
+    fn pool(surface: f32) -> Water {
+        let (min, max) = TILE;
+        let placed = placed([0.0, surface, 0.0], 0.0, [1.0; 3]);
+        Water::of(&placed, ([min[0], -5.0, min[2]], max))
+    }
+
+    #[test]
+    fn floor_under_deep_water_is_a_patch_only_where_a_flag_sinks_the_water() {
+        let walls = Walls::solid_only(vec![wall("FakeBed", square(0.0, 0.0, 0.0))]);
+        let (full, sunk) = ([pool(3.0)], [pool(0.5)]);
+        let keep = Keep {
+            waters: &full,
+            ..KEEP
+        };
+        assert!(patches(&empty(), &walls, &keep).is_empty(), "under water");
+        let keep = Keep {
+            drained: &[&sunk[..]],
+            ..keep
+        };
+        assert_eq!(patches(&empty(), &walls, &keep).len(), 1, "sunk");
     }
 
     #[test]

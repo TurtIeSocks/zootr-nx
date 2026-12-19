@@ -243,9 +243,11 @@ mod tests {
     /// The Well's water sinks on Zelda's Lullaby, played at the mark on
     /// its north ledge: the crawl hole in the north corridor's bed lies
     /// under water until then, so the way through it to the Skulltula's
-    /// room takes the song, and the way back out nothing.
+    /// room takes the song, and the way back out nothing. So does the
+    /// crawl hole in the moat's wall, and the ledge it comes out on in
+    /// the chest's pocket.
     #[test]
-    fn the_wells_crawl_to_the_skulltula_waits_on_its_lullaby() {
+    fn the_wells_crawls_wait_on_its_lullaby() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -264,10 +266,20 @@ mod tests {
         assert!(takes.iter().all(|t| t.contains("zeldas-lullaby")));
         assert!(takes.iter().any(|t| t.contains("swim")));
         assert!(takes.iter().any(|t| t.contains("hover-jump")));
+        // The pocket's ledge is floor only the sunk water leaves dry: a
+        // zone of its own, with no way onto it before the song.
+        let bank = part([-2.0, 100.0, 14.0]);
+        let lands = |l: &&ZoneLink| (l.land[0] + 5.3).hypot(l.land[2] + 3.5) < 1.0;
+        let crawls = || parts.links.iter().filter(|l| l.via == Via::Crawl);
+        let ledge = crawls().find(lands).expect("a crawl into the pocket").to;
+        let pocket = parts.part[ledge];
+        let onto =
+            || (parts.links.iter()).filter(|l| l.to == ledge && parts.part[l.from] != pocket);
+        assert!(onto().all(|l| l.needs.contains("zeldas-lullaby")));
+        assert_eq!(need(pocket, bank).as_deref(), Some("always"));
         // A climb block sunk in the rock under the scrub's nook rises
         // under its wall, from the moat's bed as from its top: the fake
         // wall stays the nook's only way in, whatever the water does.
-        let bank = part([-2.0, 100.0, 14.0]);
         let nook = parts.zone([-33.0, 101.0, 1.0]).expect("the scrub's nook");
         let climbed = |l: &&ZoneLink| l.via == Via::Climb && l.to == nook;
         assert_eq!(parts.links.iter().filter(climbed).count(), 0);

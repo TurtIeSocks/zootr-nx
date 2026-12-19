@@ -24,6 +24,7 @@ const ABOVE: f32 = 0.5;
 /// in it within [`ROUND`], at most [`ABOVE`] over its surface, on the map
 /// floor its surface draws on: the Well's west pool runs down to its
 /// lower floor, whose face under it the upper floor's map doesn't draw.
+/// Floor only a flag's waters leave dry floors none.
 pub(super) fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> {
     let float = water::float(level.child);
     let grid = Grid::faces(&level.mesh, CELL);
@@ -41,6 +42,7 @@ pub(super) fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -
         ];
         round.iter().map(|[dx, dz]| (x + dx, z + dz)).any(|(x, z)| {
             (grid.at(x, z).iter())
+                .filter(|&&f| !level.flooded(f))
                 .filter_map(|&f| level.mesh.height_on(f, x, z))
                 .any(|h| within(h) && drawn(h) == top)
         })

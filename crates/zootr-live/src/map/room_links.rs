@@ -225,6 +225,13 @@ pub(crate) fn face_rooms(
     room: impl Fn([f32; 3]) -> Option<u32>,
 ) -> Vec<Option<u32>> {
     let mut rooms: Vec<Option<u32>> = graph.centers.iter().map(|&c| room(c)).collect();
+    spread(graph, &mut rooms);
+    rooms
+}
+
+/// Gives each face of `graph` with no room in `rooms` the nearest one a
+/// walk from it reaches first, in faces crossed.
+pub(crate) fn spread(graph: &Graph, rooms: &mut [Option<u32>]) {
     let mut next: VecDeque<usize> = (0..rooms.len()).filter(|&f| rooms[f].is_some()).collect();
     while let Some(f) = next.pop_front() {
         for arc in &graph.arcs[f] {
@@ -234,7 +241,6 @@ pub(crate) fn face_rooms(
             }
         }
     }
-    rooms
 }
 
 /// One way across a graph: the faces it leaves and lands on, where it

@@ -265,6 +265,17 @@ impl<'a> Graph<'a> {
         step_up: f32,
         gone: &[Water],
     ) -> Self {
+        Self::build_where(mesh, placed, step_up, |_, c| on_lava(gone, c))
+    }
+
+    /// [`Graph::build`], each face `no_floor` says left out, by its number
+    /// and its middle.
+    pub fn build_where(
+        mesh: &'a NavMesh,
+        placed: &[Placement],
+        step_up: f32,
+        no_floor: impl Fn(usize, [f32; 3]) -> bool,
+    ) -> Self {
         let centers: Vec<[f32; 3]> = (0..mesh.faces.len())
             .map(|f| {
                 let ring = mesh.ring(f);
@@ -275,7 +286,9 @@ impl<'a> Graph<'a> {
                 sum.map(|c| c / ring.len().max(1) as f32)
             })
             .collect();
-        let no_floor: Vec<bool> = (centers.iter()).map(|&c| on_lava(gone, c)).collect();
+        let no_floor: Vec<bool> = (centers.iter().enumerate())
+            .map(|(f, &c)| no_floor(f, c))
+            .collect();
         // A face on no floor has no corners in the grid, so no cell holds it.
         let corners = (0..mesh.faces.len()).map(|f| {
             let ring = if no_floor[f] { &[][..] } else { mesh.ring(f) };

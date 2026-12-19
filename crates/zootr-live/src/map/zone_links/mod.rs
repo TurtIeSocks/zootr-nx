@@ -22,6 +22,7 @@ use crate::known::actor;
 use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
+use crate::nav::water::Water;
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
 use crate::rules::rooms::{BEAN, UNDER, Via};
@@ -304,8 +305,10 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         opens: &named(Sets::Opens),
         beaten: &named(Sets::Defeat),
     };
-    let mut floor = Floor::as_age(romfs, game, map, child, cut)?;
     let placed = placements_in(romfs, map)?;
+    let states = states(romfs, game, map, &placed)?;
+    let drained: Vec<&[Water]> = states.iter().map(|s| s.waters.as_slice()).collect();
+    let mut floor = Floor::as_age(romfs, game, map, child, cut, &drained)?;
     let foes = gates(&book, &placed, Sets::Defeat);
     let counted = counted(romfs, map, &book, &placed)?;
     // A lens object that disappears takes the Lens by where it lies, not
@@ -322,7 +325,6 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     // Great Fairy's fountain, the moat's over the road in).
     let painted_wet = |z: usize| floor.zones[z].surface == Surface::Water;
     let doorways: BTreeSet<u64> = floor.zones.iter().filter_map(|z| z.doorway).collect();
-    let states = states(romfs, game, map, &placed)?;
     let links = {
         let graph = floor.level.graph();
         let mut seen = BTreeSet::new();

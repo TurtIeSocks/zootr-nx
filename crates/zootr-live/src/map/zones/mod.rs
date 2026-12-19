@@ -18,7 +18,7 @@ use serde::Serialize;
 use zootr::map::rooms::Lookup;
 
 use super::outlines::{central, rings};
-use super::room_links::{WIDEN, face_rooms};
+use super::room_links::{WIDEN, face_rooms, spread};
 use crate::checks::dist;
 use crate::derive::ENEMY_COUNTER;
 use crate::nav::Level;
@@ -27,6 +27,7 @@ use crate::nav::clear::grown;
 use crate::nav::graph::{Cross, DROP_MIN, Graph, RADIUS, Via};
 use crate::nav::lens;
 use crate::nav::shape::{Solid, hull, parts_of};
+use crate::nav::water::Water;
 use crate::tools::{self, Lock};
 use crate::warp::Placement;
 
@@ -85,6 +86,9 @@ struct Group {
     /// The gate whose footprint it lies in, by placement hash.
     doorway: Option<u64>,
     pit: bool,
+    /// Floor only a flag's waters leave dry ([`Level::flooded`]): a zone
+    /// of it is there only once the flag is set.
+    flooded: bool,
 }
 
 /// How far under a gate's footprint floor still lies in it, in m.
@@ -229,22 +233,24 @@ pub struct Floor {
 impl Floor {
     /// [`zones`], with the faces each is drawn from.
     pub fn of(romfs: &Romfs, game: &Path, map: &str) -> Result<Self> {
-        Self::build(romfs, game, map, None, None)
+        Self::build(romfs, game, map, None, None, &[])
     }
 
     /// The clean slate's floor (the maintainer, 2026-12-18): [`Floor::of`]
     /// with Link a child or not where `child` says (else as [`Level::of`]
     /// reads the map's name), floor the map's art leaves bare kept as
     /// zones marked so, and what each of `gates` stands on cut out as a
-    /// zone of its own: a doorway.
+    /// zone of its own: a doorway. Floor under water is kept where one
+    /// of `drained` leaves it dry ([`Level::with_floors_in`]).
     pub fn as_age(
         romfs: &Romfs,
         game: &Path,
         map: &str,
         child: Option<bool>,
         gates: Gates,
+        drained: &[&[Water]],
     ) -> Result<Self> {
-        Self::build(romfs, game, map, child, Some(gates))
+        Self::build(romfs, game, map, child, Some(gates), drained)
     }
 
     fn build(
@@ -253,6 +259,7 @@ impl Floor {
         map: &str,
         child: Option<bool>,
         gates: Option<Gates>,
+        drained: &[&[Water]],
     ) -> Result<Self> {
         let rooms = Lookup::of(romfs, game, map)?;
         let mut level = Level::of(romfs, game, map)?;
@@ -283,7 +290,7 @@ impl Floor {
                 .collect();
             level.walls = crate::nav::mesh::walls(romfs, game, map, &kept)?;
         }
-        let level = level.with_floors(romfs, &[])?;
+        let level = level.with_floors_in(romfs, &[], drained)?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref());
         let clean = gates.is_some();
@@ -313,8 +320,15 @@ impl Floor {
         let level = (level.with_faces(swum)).refined(|c| across_by(c, kind), lens::FINE);
         let navmesh = level.floors.unwrap_or(level.mesh.faces.len());
         let graph = level.graph();
+        // The level as each flag's waters leave it, for the floor only
+        // they leave dry.
+        let dry: Vec<Graph> = drained.iter().map(|w| level.graph_in(w)).collect();
         let room = match &rooms {
-            Some(r) => face_rooms(&graph, |p| r.near(p, WIDEN)),
+            Some(r) => {
+                let mut room = face_rooms(&graph, |p| r.near(p, WIDEN));
+                dry.iter().for_each(|g| spread(g, &mut room));
+                room
+            }
             None => vec![None; graph.centers.len()],
         };
         let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room).enumerate())
@@ -333,6 +347,7 @@ impl Floor {
                     bare: !shown,
                     doorway,
                     pit,
+                    flooded: level.flooded(f),
                 })
             })
             .collect();
@@ -351,10 +366,18 @@ impl Floor {
                 None => heights.at(y),
             })
         };
-        let next = match clean {
+        let mut next = match clean {
             true => walked_both_ways(&graph),
             false => with_edges(&level.mesh, walks(&graph, false)),
         };
+        for (f, to) in dry
+            .iter()
+            .flat_map(|g| walked_both_ways(g).into_iter().enumerate())
+        {
+            if level.flooded(f) {
+                next[f].extend(to.into_iter().filter(|&t| level.flooded(t)));
+            }
+        }
         let parts = joined(&groups, &next);
         let between = between_zones(&groups, &next, &which(groups.len(), &parts));
         let open = |g: &Group| g.doorway.is_some_and(|d| !between.contains(&d));
@@ -388,6 +411,7 @@ impl Floor {
                     bare,
                     doorway,
                     pit,
+                    ..
                 } = groups[faces[0]].expect("a zone's faces are floor");
                 let label = central(&graph.centers, &faces);
                 let zone = Zone {
@@ -684,6 +708,7 @@ mod tests {
             bare: false,
             doorway,
             pit: false,
+            flooded: false,
         };
         // A cracked wall (7) between the trail (0) and a bare room (2),
         // and a rock (9) the trail runs round.

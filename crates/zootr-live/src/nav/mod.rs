@@ -203,6 +203,10 @@ pub struct Level {
     /// Of the collision floor faces, from [`Level::floors`] on, which
     /// are terrain's.
     pub terrain: Vec<bool>,
+    /// Of the collision floor faces, from [`Level::floors`] on, which lie
+    /// under water he'd float in as the level stands: floor only a flag's
+    /// waters leave dry ([`Level::with_floors_in`]).
+    flooded: Vec<bool>,
     /// What [`Level::graph`] worked out of this level's mesh, kept for the
     /// next graph of it: none until the first graph, and dropped by anything
     /// that changes the mesh ([`Level::with_floors`], [`Level::refined`]).
@@ -265,6 +269,7 @@ impl Level {
             floors: None,
             sheets: None,
             terrain: vec![],
+            flooded: vec![],
             placed,
             work: OnceLock::new(),
             holes,
@@ -284,11 +289,24 @@ impl Level {
     /// under the obstacles `under` (shutters, webs). Derive
     /// uses them; the sweep and `dev go` keep the navmesh alone until a
     /// live run shows routes over them hold.
-    pub fn with_floors(mut self, romfs: &Romfs, under: &[shape::Solid]) -> Result<Self> {
+    pub fn with_floors(self, romfs: &Romfs, under: &[shape::Solid]) -> Result<Self> {
+        self.with_floors_in(romfs, under, &[])
+    }
+
+    /// [`Level::with_floors`], with the floor under water he'd float in
+    /// kept where one of `drained` leaves it dry: the level's waters as
+    /// each flag that redraws them leaves them.
+    pub fn with_floors_in(
+        mut self,
+        romfs: &Romfs,
+        under: &[shape::Solid],
+        drained: &[&[water::Water]],
+    ) -> Result<Self> {
         let height = floors::height(romfs, self.child)?;
         let float = water::float(self.child);
         let keep = floors::Keep {
             waters: &self.waters,
+            drained,
             float,
             height,
             under,
@@ -314,6 +332,9 @@ impl Level {
             })
             .collect();
         self.terrain = floors::on_terrain(&self.walls, &kept);
+        self.flooded = (floors::middles(&kept))
+            .map(|m| floors::floats(&self.waters, float, m))
+            .collect();
         self.mesh = floors::joined(&navmesh, &kept);
         // Cutting a patch leaves the floor faces short of where they were,
         // so nothing worked out of the mesh before the cut holds.
@@ -338,9 +359,12 @@ impl Level {
         let (mesh, from) = refine::refined(&self.mesh, wants, size);
         if let Some(first) = self.floors {
             let start = from.iter().position(|&f| f >= first).unwrap_or(from.len());
-            self.terrain = (from[start..].iter())
-                .map(|&f| self.terrain.get(f - first) == Some(&true))
-                .collect();
+            let kept = |of: &[bool]| -> Vec<bool> {
+                (from[start..].iter())
+                    .map(|&f| of.get(f - first) == Some(&true))
+                    .collect()
+            };
+            (self.terrain, self.flooded) = (kept(&self.terrain), kept(&self.flooded));
             self.floors = Some(start);
         }
         if let Some(first) = self.sheets {
@@ -355,6 +379,12 @@ impl Level {
     /// Whether face `f` is laid on a water's top ([`Level::sheets`]).
     pub fn on_sheet(&self, f: usize) -> bool {
         self.sheets.is_some_and(|first| f >= first)
+    }
+
+    /// Whether face `f` is collision floor under water he'd float in as
+    /// the level stands, which one of a flag's waters leaves dry.
+    pub fn flooded(&self, f: usize) -> bool {
+        (self.floors).is_some_and(|first| f >= first && self.flooded.get(f - first) == Some(&true))
     }
 
     /// Whether face `f` is collision floor on terrain.
@@ -383,6 +413,7 @@ impl Level {
             floors: None,
             sheets: None,
             terrain: vec![],
+            flooded: vec![],
             work: OnceLock::new(),
         }
     }
@@ -414,11 +445,14 @@ impl Level {
     }
 
     fn worked_in(&self, waters: &[water::Water]) -> graph::Graph<'_> {
-        let graph = graph::Graph::build_without_floor(
+        let (gone, float) = (self.gone(), water::float(self.child));
+        // Floor only a flag's waters leave dry is none under the others.
+        let under = |f, c| self.flooded(f) && floors::floats(waters, float, c);
+        let graph = graph::Graph::build_where(
             &self.mesh,
             &self.placed,
             self.step_up.unwrap_or_else(graph::step_up),
-            &self.gone(),
+            |f, c| lava::on_lava(&gone, c) || under(f, c),
         )
         .with_doors(&self.soft);
         let graph = match self.floors {
