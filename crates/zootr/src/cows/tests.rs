@@ -5,7 +5,7 @@ use ounce_formats::{
 };
 use roead::sarc::Sarc;
 
-use super::flow::{ARG_FLAG, ARG_ITEM, MILK, melodies, target};
+use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies, target};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
@@ -21,6 +21,7 @@ fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {
         file: format!("Banc/{file}.bcett.byml.zs"),
         hash,
         pos,
+        presence: None,
     }
 }
 
@@ -238,12 +239,17 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
             panic!("{asked:?}")
         };
         assert_eq!(set, right);
-        // Unset: set it, then grant the item, then the get window, then the end.
-        assert_eq!(runs(&flow, unset), flows::said(SET_BOOL));
-        let (grant, params) = next(unset);
-        assert_eq!(value(&params, GAME_DATA), Some(&argument(ARG_FLAG)));
-        assert!(params.contains(&(field::VALUE.get().into(), Value::Bool(vec![true]))));
-        let grant = grant.unwrap();
+        // Unset: set it and its held Bool, then grant the item, then the get
+        // window, then the end.
+        let mut set_at = unset;
+        for arg in [ARG_FLAG, ARG_HELD] {
+            assert_eq!(runs(&flow, set_at), flows::said(SET_BOOL));
+            let (after, params) = next(set_at);
+            assert_eq!(value(&params, GAME_DATA), Some(&argument(arg)));
+            assert!(params.contains(&(field::VALUE.get().into(), Value::Bool(vec![true]))));
+            set_at = after.unwrap();
+        }
+        let grant = set_at;
         assert_eq!(runs(&flow, grant), flows::said(flows::GRANT));
         let (mut line, params) = next(grant);
         assert_eq!(value(&params, flows::ACTOR), Some(&argument(ARG_ITEM)));
@@ -270,26 +276,31 @@ fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
             false => target(&events, &cow.event).unwrap(),
         };
         let flow = parse(&rewrites[&flows::rel(&name)]);
-        let calls = milk_calls(&flow, &entry);
-        assert!(!calls.is_empty(), "{entry} calls no milk");
         let item = format!("Item_Test_{:02}", cow.index);
-        for params in calls {
-            assert_eq!(
-                param(params, ARG_FLAG),
-                Some(cow.flag().as_str()),
-                "{entry}"
-            );
-            assert_eq!(param(params, ARG_ITEM), Some(item.as_str()), "{entry}");
-            if cow.plain() {
-                // Its clone stands in for the plain cow.
-                let clone = cow.clone_name();
-                assert_eq!(param(params, "Cow"), Some(clone.as_str()));
+        // Its own entry names its plain look, its gold copy's the copy.
+        let looks = [
+            (entry, cow.plain_look()),
+            (cow.gold_event(), cow.gold_look().unwrap()),
+        ];
+        for (entry, look) in looks {
+            let calls = milk_calls(&flow, &entry);
+            assert!(!calls.is_empty(), "{entry} calls no milk");
+            for params in calls {
+                assert_eq!(
+                    param(params, ARG_FLAG),
+                    Some(cow.flag().as_str()),
+                    "{entry}"
+                );
+                let held = look::held(cow);
+                assert_eq!(param(params, ARG_HELD), Some(held.as_str()), "{entry}");
+                assert_eq!(param(params, ARG_ITEM), Some(item.as_str()), "{entry}");
+                assert_eq!(param(params, "Cow"), Some(look.as_str()), "{entry}");
                 let actor = Value::ActorId {
-                    name: clone.clone(),
+                    name: look.clone(),
                     secondary: String::new(),
                 };
-                assert_eq!(value(params, flows::ACTOR), Some(&actor));
-                assert!(flow.actors.iter().any(|a| a.name == clone));
+                assert_eq!(value(params, flows::ACTOR), Some(&actor), "{entry}");
+                assert!(flow.actors.iter().any(|a| a.name == look), "{look}");
             }
         }
         assert!(flags.insert(cow.flag()), "{} shared", cow.flag());
@@ -347,12 +358,14 @@ fn every_cow_dealt_passes(dealt: &str, progressive: bool, passes: &[&str]) {
         };
         let flow = parse(&rewrites[&flows::rel(&name)]);
         assert_eq!(parse(&flow.to_bytes()), flow);
-        let passed: BTreeSet<_> = (milk_calls(&flow, &entry).into_iter())
-            .inspect(|p| assert_eq!(param(p, ARG_FLAG), Some(cow.flag().as_str())))
-            .map(|p| param(p, ARG_ITEM).unwrap().to_string())
-            .collect();
-        let passes = passes.iter().map(|i| i.to_string()).collect();
-        assert_eq!(passed, passes, "{entry}");
+        for entry in [entry, cow.gold_event()] {
+            let passed: BTreeSet<_> = (milk_calls(&flow, &entry).into_iter())
+                .inspect(|p| assert_eq!(param(p, ARG_FLAG), Some(cow.flag().as_str())))
+                .map(|p| param(p, ARG_ITEM).unwrap().to_string())
+                .collect();
+            let passes = passes.iter().map(|i| i.to_string()).collect();
+            assert_eq!(passed, passes, "{entry}");
+        }
     }
 }
 
@@ -376,32 +389,81 @@ fn no_cows_change_no_flow() {
 }
 
 #[test]
-fn every_placement_of_a_plain_cow_is_swapped_to_its_clone() {
+fn every_cow_stands_gold_and_a_plain_cow_s_twin_as_its_clone() {
     let Some((_, cows)) = cows() else { return };
-    let fields = fields(&cows);
-    let plain = cows.iter().filter(|c| c.plain());
-    let swapped: usize = plain.clone().map(|c| c.placements.len()).sum();
-    assert_eq!(fields.len(), swapped);
-    for cow in plain {
+    let fields = fields(&cows).unwrap();
+    let mut want = Vec::new();
+    for cow in &cows {
         for p in &cow.placements {
-            let want = format!("{}.Gyaml={}", p.hash, cow.clone_name());
-            assert!(fields.contains(&want), "{want}");
+            want.push(format!("{}.Gyaml={}", p.hash, cow.gold_look().unwrap()));
+            if cow.plain() {
+                let twin = look::twin(p.hash);
+                want.push(format!("{twin}.Gyaml={}", cow.clone_name()));
+            }
         }
     }
+    assert_eq!(fields, want);
     assert_eq!(flags(&cows).len(), 8);
+    assert_eq!(held_flags(&cows).len(), 8);
+}
+
+#[test]
+fn each_cow_placement_gets_a_twin_and_both_take_turns_by_its_bool() {
+    let Some((romfs, cows)) = cows() else { return };
+    let gd = crate::gamedata::GameData::load(&romfs).unwrap();
+    let exps: HashMap<String, Vec<crate::gamedata::Op>> =
+        exps(&cows, &gd).unwrap().into_iter().collect();
+    let gate = |a: &Byml| crate::world::presence_of(a).unwrap();
+    let mut twins = 0;
+    for cow in &cows {
+        for p in &cow.placements {
+            let mut doc = BymlDoc::parse(&romfs.read(&p.file).unwrap()).unwrap();
+            assert!(place(&mut doc.root, &cows).unwrap());
+            let found = |hash| {
+                (crate::checks::actors(&doc.root).unwrap().iter())
+                    .find(|a| crate::checks::hash_of(a) == Some(hash))
+                    .unwrap_or_else(|| panic!("no {hash}"))
+                    .clone()
+            };
+            let (gold, twin) = (found(p.hash), found(look::twin(p.hash)));
+            let (gold, twin) = (gate(&gold), gate(&twin));
+            assert!(!gold.negated && !twin.negated);
+            // Each stands by its own BoolExp, its placement's gate inside.
+            let (gold, twin) = (&exps[&gold.flag], &exps[&twin.flag]);
+            assert_eq!(gold.len(), twin.len() + 1, "only the gold one negates");
+            if let Some(own) = &p.presence {
+                let read = crate::gamedata::Op::read(&gd, &own.flag).unwrap();
+                assert_eq!((gold[0], twin[0]), (read, read), "{own}");
+            }
+            twins += 1;
+        }
+    }
+    assert_eq!(twins, 14);
+}
+
+/// A mod with `cows` written, in a scratch folder, and the tables it wrote.
+fn built(romfs: &Romfs, cows: &[Cow], name: &str) -> (scratch::Scratch, Tables) {
+    let dir = scratch::dir(name);
+    let mut builder = ModBuilder::new(romfs, &dir).unwrap();
+    let mut tables = Tables::load(romfs).unwrap();
+    let mut events = rsdb::Events::load(romfs).unwrap();
+    write(romfs, &mut builder, &mut tables, &mut events, cows).unwrap();
+    tables.write(&mut builder).unwrap();
+    events.write(&mut builder).unwrap();
+    builder.finish().unwrap();
+    (dir, tables)
+}
+
+/// File `path` of the pack in `sarc`, named `name`.
+fn pack_param(sarc: &Sarc, name: &str, path: &str) -> BymlMap {
+    let data = (sarc.get_data(path)).unwrap_or_else(|| panic!("{name} has no {path}"));
+    Byml::from_binary(data).unwrap().as_map().unwrap().clone()
 }
 
 #[test]
 fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
     let Some((romfs, cows)) = cows() else { return };
-    let dir = scratch::dir("zootr-cows");
-    let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-    let mut tables = Tables::load(&romfs).unwrap();
-    let mut events = rsdb::Events::load(&romfs).unwrap();
-    write(&romfs, &mut builder, &mut tables, &mut events, &cows).unwrap();
-    tables.write(&mut builder).unwrap();
-    events.write(&mut builder).unwrap();
-    builder.finish().unwrap();
+    let (dir, tables) = built(&romfs, &cows, "zootr-cows");
     let read = |rel: &str| crate::game::read_built(&romfs, &dir, rel);
     let events = BymlDoc::parse(&read(&rsdb::path(rsdb::EVENTS))).unwrap();
     let template = row(&events, actor::ANIMAL_COW_GIVE_MILK).unwrap();
@@ -429,12 +491,7 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
         // Its pack names that event through its own table.
         let rel = format!("Pack/Actor/{name}.pack.zs");
         let sarc = Sarc::new(read(&rel)).unwrap();
-        let param = |path: &str| -> BymlMap {
-            let data = sarc
-                .get_data(path)
-                .unwrap_or_else(|| panic!("{name} has no {path}"));
-            Byml::from_binary(data).unwrap().as_map().unwrap().clone()
-        };
+        let param = |path: &str| pack_param(&sarc, &name, path);
         let actor = param(&actor_path(&name));
         let table = pack_path(&component(&actor, TABLE).unwrap());
         assert!(table.contains(&name), "{table}");
@@ -449,5 +506,57 @@ fn each_plain_cow_gets_a_pack_rows_and_an_event_of_its_own() {
         param(&actor_path(PLAIN));
     }
     assert_eq!(names.len(), 5);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn each_cow_gets_a_gold_copy_showing_the_marked_cow_and_running_its_own_event() {
+    let Some((romfs, cows)) = cows() else { return };
+    let (dir, tables) = built(&romfs, &cows, "zootr-cows-gold");
+    let read = |rel: &str| crate::game::read_built(&romfs, &dir, rel);
+    let events = BymlDoc::parse(&read(&rsdb::path(rsdb::EVENTS))).unwrap();
+    let (project, fmdb) = crate::marks::cow().unwrap();
+    let mut names = BTreeSet::new();
+    for cow in &cows {
+        let name = cow.gold_look().unwrap();
+        assert!(names.insert(name.clone()));
+        // Its row shows the marked cow.
+        let shown = row(&tables.actor, &name).unwrap();
+        assert_eq!(
+            shown[field::FMDB_NAME.get()],
+            Byml::String(fmdb.as_str().into())
+        );
+        // Its event runs its own entry, in its own look's flow.
+        let gold = cow.gold_event();
+        let own = row(&events, &gold).unwrap();
+        assert_eq!(
+            own[field::ENTRY_POINT_NAME.get()],
+            Byml::String(gold.as_str().into())
+        );
+        let like = row(&events, &cow.event).unwrap();
+        let file = field::FLOWCHART_FILE_NAME.get();
+        assert_eq!(own.get(file), like.get(file), "{gold}");
+        // Its pack names that event and the marked model.
+        let sarc = Sarc::new(read(&format!("Pack/Actor/{name}.pack.zs"))).unwrap();
+        let param = |path: &str| pack_param(&sarc, &name, path);
+        let actor = param(&actor_path(&name));
+        let info = param(&pack_path(
+            &component(&actor, crate::standins::MODEL).unwrap(),
+        ));
+        assert_eq!(
+            info[field::FMDB_NAME.get()],
+            Byml::String(fmdb.as_str().into())
+        );
+        let model = &info[field::MODEL_PROJECT_NAME.get()];
+        assert_eq!(model, &Byml::String(project.as_str().into()));
+        let table = pack_path(&component(&actor, TABLE).unwrap());
+        let replace = pack_path(&component(&param(&table), REPLACE).unwrap());
+        let event = param(&replace)[&**EVENT_NAME]
+            .as_string()
+            .unwrap()
+            .to_string();
+        assert!(event.contains(&format!("/{gold}.")), "{event}");
+    }
+    assert_eq!(names.len(), 8);
     std::fs::remove_dir_all(dir).unwrap();
 }

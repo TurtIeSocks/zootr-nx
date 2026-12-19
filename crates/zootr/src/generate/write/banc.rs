@@ -147,6 +147,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         let twinned = twins::place(&rel, root, &parts.twins)? > 0;
         // Before the fields, so each twin keeps its holder's vanilla drop.
         let paired = picked::place(root, &parts.picked)? > 0;
+        // Before the fields, which give each cow its gold copy and each
+        // plain cow's twin its clone.
+        let cowed = crate::cows::place(root, &parts.reads.cows)?;
         // Before the step gates and the fields, which give each seat its
         // gate and its pickup.
         let seated = parts.seats.place(root)?;
@@ -221,6 +224,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         if jabu
             || twinned
             || paired
+            || cowed
             || seated
             || stepped
             || fished

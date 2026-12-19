@@ -153,6 +153,7 @@ impl<'a> Parts<'a> {
             .map(|(name, of)| (name, vec![Op::Bool(of)]))
             .collect();
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
+        exps.extend(cows::exps(&self.reads.cows, gd)?);
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
@@ -201,6 +202,7 @@ impl<'a> Parts<'a> {
         bools.extend(crate::time_savers::flags(new_game)?);
         gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
+        gamedata::add_cleared_bools(root, &cows::held_flags(&self.reads.cows))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
         let mut keyed = picked::pairs(&self.picked);
@@ -282,7 +284,7 @@ impl<'a> Parts<'a> {
         }
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
-        fields.extend(cows::fields(&self.reads.cows));
+        fields.extend(cows::fields(&self.reads.cows)?);
         fields.extend(crate::souls::gate::fields(new_game));
         fields.extend(crate::time_savers::fields(romfs, new_game)?);
         self.models(builder, tables)?;

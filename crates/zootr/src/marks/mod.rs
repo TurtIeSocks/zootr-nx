@@ -5,7 +5,8 @@
 //! keeps its host's rows, its tags among them, so it lifts and breaks the
 //! same. Every seed writes the same copies, but for the drop tables of
 //! one that drops as it's lifted ([`lifted`]), and only dealt holders name
-//! them, so a kind the shuffle leaves out stays vanilla.
+//! them, so a kind the shuffle leaves out stays vanilla. A cow holding a
+//! check shows the marked cow ([`COW`]), which `cows` points its copies at.
 
 mod files;
 mod lifted;
@@ -49,8 +50,8 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives, grass and butterflies: the whole albedo in brightened
-    /// gold.
+    /// Rocks, hives, grass, butterflies and cows: the whole albedo in
+    /// brightened gold.
     Tint,
 }
 
@@ -132,6 +133,18 @@ static BUTTERFLY: Model = Model {
     project: actor::ANIMAL_BUTTERFLY,
     fmdb: actor::ANIMAL_BUTTERFLY,
     albedos: &[texture::MT_BODY_ANIMAL_BUTTERFLY_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
+/// The cow: its hide, and its eyes and teeth.
+pub(crate) static COW: Model = Model {
+    project: actor::ANIMAL_COW,
+    fmdb: actor::ANIMAL_COW,
+    albedos: &[
+        texture::MT_BODY_ANIMAL_COW_ALB,
+        texture::MT_TEETH_ANIMAL_COW_ALB,
+    ],
     paint: Paint::Tint,
     colored: false,
 };
@@ -226,14 +239,15 @@ const FACES: [(f32, f32); 5] = [
 const FACE_STAMP_HEIGHT: f32 = 0.16;
 
 /// The kinds of texture a copy keeps its host's of: all but the albedo.
-const KEPT: [&str; 6] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0"];
+const KEPT: [&str; 7] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0", "_Tgt"];
 
 /// Words a name without a class part is marked by, each swapped for one
 /// as long.
-const WORDS: [(&str, &str); 3] = [
+const WORDS: [(&str, &str); 4] = [
     ("FlyingPot", "MarkedPot"),
     ("ButterflyToFairy", "MarkedFlyToFairy"),
     ("Butterfly", "MarkedFly"),
+    ("Cow", "Moo"),
 ];
 
 /// The marked copy of a name: its class part `A` made `Z`, or else a word
@@ -307,12 +321,10 @@ pub fn write(
     for (albedo, style) in albedos() {
         write_albedo(romfs, builder, albedo, style, &triforce)?;
     }
-    let mut done: Vec<&Name> = Vec::new();
+    for model in models() {
+        write_model(romfs, builder, model)?;
+    }
     for (host, model) in MARKED {
-        if !done.contains(&model.fmdb) {
-            write_model(romfs, builder, model)?;
-            done.push(model.fmdb);
-        }
         let name = marked(host)?;
         let (project, fmdb) = (marked(model.project)?, marked(model.fmdb)?);
         let template = ActorPack::load(romfs, host)?;
@@ -468,10 +480,27 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
+/// Each marked model, once: the breakables' in [`MARKED`]'s order, then
+/// the cow's.
+fn models() -> Vec<&'static Model> {
+    let mut all: Vec<&Model> = Vec::new();
+    for model in MARKED.iter().map(|(_, m)| *m).chain([&COW]) {
+        if !all.iter().any(|m| m.fmdb == model.fmdb) {
+            all.push(model);
+        }
+    }
+    all
+}
+
+/// The marked cow's model project and fmdb, which a cow's copy points at.
+pub(crate) fn cow() -> Result<(String, String)> {
+    Ok((marked(COW.project)?, marked(COW.fmdb)?))
+}
+
 /// Each albedo a marked model repaints, once, with its paint.
 fn albedos() -> Vec<(&'static Name, Paint)> {
     let mut all: Vec<(&Name, Paint)> = Vec::new();
-    for (_, model) in MARKED {
+    for model in models() {
         for albedo in model.albedos {
             if !all.iter().any(|(a, _)| a == albedo) {
                 all.push((albedo, model.paint));
@@ -556,13 +585,10 @@ mod tests {
             return;
         };
         let mut read: Vec<String> = Vec::new();
-        for (_, model) in MARKED {
-            let file = model_file(model.project, model.fmdb);
-            if !read.contains(&file) {
-                read.push(file);
-                if model.colored {
-                    read.push(anim_file(model.project));
-                }
+        for model in models() {
+            read.push(model_file(model.project, model.fmdb));
+            if model.colored {
+                read.push(anim_file(model.project));
             }
         }
         read.extend(
@@ -581,7 +607,15 @@ mod tests {
             return;
         };
         let has = |data: &[u8], name: &str| data.windows(name.len()).any(|w| w == name.as_bytes());
-        for model in [&BIG_CRATE, &POT_01, &SMALL_CRATE, &ROCK, &HIVE, &GRASS] {
+        for model in [
+            &BIG_CRATE,
+            &POT_01,
+            &SMALL_CRATE,
+            &ROCK,
+            &HIVE,
+            &GRASS,
+            &COW,
+        ] {
             let host = romfs.read(&model_file(model.project, model.fmdb)).unwrap();
             let copy = copy_model(&host, model).unwrap();
             assert_eq!(copy.len(), host.len());
@@ -694,17 +728,13 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let mut paths: Vec<String> = MARKED
+        let mut paths: Vec<String> = models()
             .iter()
-            .map(|(_, m)| model_file(&marked(m.project).unwrap(), &marked(m.fmdb).unwrap()))
+            .map(|m| model_file(&marked(m.project).unwrap(), &marked(m.fmdb).unwrap()))
             .collect();
-        let models = MARKED
-            .iter()
-            .map(|(_, m)| m.fmdb)
-            .collect::<std::collections::BTreeSet<_>>();
         paths.sort();
         paths.dedup();
-        assert_eq!(paths.len(), models.len());
+        assert_eq!(paths.len(), models().len());
     }
 
     #[test]
@@ -718,8 +748,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        for (host, model) in MARKED {
-            let names = [host, model.project, model.fmdb]
+        let cow: (&Name, &Model) = (actor::ANIMAL_COW, &COW);
+        for (host, model) in MARKED.iter().chain([&cow]) {
+            let names = [*host, model.project, model.fmdb]
                 .into_iter()
                 .chain(model.albedos.iter().copied());
             for name in names {

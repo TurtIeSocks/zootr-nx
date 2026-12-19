@@ -517,17 +517,22 @@ impl Bools {
         done: u16,
         first: u16,
     ) -> Result<u16> {
+        let mark = self.set(flow, name.clone(), first)?;
+        self.ask(flow, name, done, mark)
+    }
+
+    /// Push setting Bool `name`, then `next`. Returns the setter.
+    pub(crate) fn set(&self, flow: &mut Flowchart, name: Value, next: u16) -> Result<u16> {
         let mut params = self.set_bool.params.clone();
-        set(&mut params, GAME_DATA, name.clone())?;
+        set(&mut params, GAME_DATA, name)?;
         set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
         let (actor, action) = flow.action(&self.set_bool.actor, self.set_bool.name);
-        let mark = flow.push(EventKind::Action {
-            next: Some(first),
+        Ok(flow.push(EventKind::Action {
+            next: Some(next),
             actor,
             action,
             params,
-        });
-        self.ask(flow, name, done, mark)
+        }))
     }
 }
 

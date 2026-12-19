@@ -7,14 +7,15 @@
 //! (`flag::COW_GIVE_MILK`, and its Gerudo variant for the Gerudo cows). Each
 //! cow's call passes its Bool and item as arguments. The grant is inline,
 //! as the plain cows' and Link's house's events never bind
-//! `GetPouchContent`.
+//! `GetPouchContent`. The gate sets the cow's held Bool with its own, which
+//! keeps its gold copy standing until the next load (`look`).
 
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, Params, Romfs, Value};
 
-use super::{Cow, FLOW, PLAIN, event_of, item};
+use super::{Cow, FLOW, PLAIN, event_of, item, look};
 use crate::checks::Drop;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
@@ -31,6 +32,7 @@ pub(super) const MELODY: (&Name, &Name) = (
 );
 /// The arguments a cow's call passes the gate.
 pub(super) const ARG_FLAG: &str = "ZootrCowFlag";
+pub(super) const ARG_HELD: &str = "ZootrCowHeld";
 pub(crate) const ARG_ITEM: &str = "ZootrCowItem";
 /// The sub-entries every cow's song calls, which ask the melody.
 pub(super) const MILK: [&Name; 2] = [flag::COW_GIVE_MILK, flow::COW_GIVE_MILK_GERUDO];
@@ -52,14 +54,21 @@ pub(super) fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
     Ok((flow, text(ENTRY)?))
 }
 
-/// One cow's song entry, and what its milk call passes the gate.
+/// One song entry of a cow's, and what its milk call passes the gate.
 struct Call<'a> {
     entry: String,
-    /// For a plain cow: the shared entry its own is copied from, and its
-    /// clone's actor name, which the copy names in place of the plain one.
-    plain: Option<(String, String)>,
+    /// For a copy: the entry its own is copied from, and the actor that one
+    /// names, and the copy's actor name, which it names in its place.
+    copy: Option<CopyOf>,
     flag: String,
+    held: String,
     item: &'a str,
+}
+
+struct CopyOf {
+    from: String,
+    actor: String,
+    to: String,
 }
 
 /// Gate the milk on every cow's Bool, granting its item from `drops`. Ammo,
@@ -78,28 +87,38 @@ pub fn give(
     let (plain_flow, milk) = target(&events, &event_of(&ActorPack::load(romfs, PLAIN)?)?)?;
     let mut by_flow: BTreeMap<String, Vec<Call>> = BTreeMap::new();
     for cow in cows {
-        let (flow, call) = match cow.plain() {
-            true => (
-                plain_flow.clone(),
-                Call {
-                    entry: cow.event.clone(),
-                    plain: Some((milk.clone(), cow.clone_name())),
-                    flag: cow.flag(),
-                    item: item(drops, cow),
-                },
-            ),
+        let call = |entry: String, copy| Call {
+            entry,
+            copy,
+            flag: cow.flag(),
+            held: look::held(cow),
+            item: item(drops, cow),
+        };
+        // Its gold copy's entry first, copied from its own before its own
+        // passes the gate anything.
+        let (flow, gold, own) = match cow.plain() {
+            true => {
+                let copy = |to| CopyOf {
+                    from: milk.clone(),
+                    actor: PLAIN.to_string(),
+                    to,
+                };
+                let own = call(cow.event.clone(), Some(copy(cow.clone_name())));
+                (plain_flow.clone(), copy(cow.gold_look()?), own)
+            }
             false => {
                 let (flow, entry) = target(&events, &cow.event)?;
-                let call = Call {
-                    entry,
-                    plain: None,
-                    flag: cow.flag(),
-                    item: item(drops, cow),
+                let gold = CopyOf {
+                    from: entry.clone(),
+                    actor: cow.actor().to_owned(),
+                    to: cow.gold_look()?,
                 };
-                (flow, call)
+                (flow, gold, call(entry, None))
             }
         };
-        by_flow.entry(flow).or_default().push(call);
+        let calls = by_flow.entry(flow).or_default();
+        calls.push(call(cow.gold_event(), Some(gold)));
+        calls.push(own);
     }
     let (template, pouch) = grant::Models::load(romfs)?;
     let inline = grant::Models::of(&template, &pouch);
@@ -129,7 +148,8 @@ fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
         let right = cases.iter().find(|&&(case, _)| case == 0);
         let (_, right) = *right.with_context(|| format!("{FLOW} event {at} has no right side"))?;
         let grant = inline.push(flow, Value::Argument(ARG_ITEM.into()), None)?;
-        let head = bools.once(flow, Value::Argument(ARG_FLAG.into()), right, grant)?;
+        let held = bools.set(flow, Value::Argument(ARG_HELD.into()), grant)?;
+        let head = bools.once(flow, Value::Argument(ARG_FLAG.into()), right, held)?;
         let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
             unreachable!("melodies finds switches");
         };
@@ -156,26 +176,24 @@ pub(super) fn melodies(flow: &Flowchart) -> Vec<u16> {
         .collect()
 }
 
-/// Make `c`'s entry pass its Bool and item to every milk call it makes. A
-/// plain cow's entry is first copied from the shared one, its clone named
-/// in place of the plain actor. A call passing ammo or a line's item asks
-/// the pouch first and passes the step Link needs.
+/// Make `c`'s entry pass its Bools and item to every milk call it makes.
+/// A copy's entry is first copied from the one it's copied from, its own
+/// actor named in place of that one's. A call passing ammo or a line's item
+/// asks the pouch first and passes the step Link needs.
 fn pass(flow: &mut Flowchart, c: &Call, level: Level) -> Result<()> {
-    let calls: Vec<u16> = match &c.plain {
-        Some((shared, clone)) => {
-            let copy = flows::copy_entry(flow, shared, &c.entry)?;
-            let plain = flow
-                .actors
-                .iter()
-                .find(|a| a.name == PLAIN && a.secondary_name.is_empty());
-            let mut actor = plain
-                .with_context(|| format!("{} has no {PLAIN}", flow.name))?
+    let calls: Vec<u16> = match &c.copy {
+        Some(CopyOf { from, actor, to }) => {
+            let copy = flows::copy_entry(flow, from, &c.entry)?;
+            let named =
+                (flow.actors.iter()).find(|a| a.name == *actor && a.secondary_name.is_empty());
+            let mut named = named
+                .with_context(|| format!("{} has no {actor}", flow.name))?
                 .clone();
-            (actor.name, actor.actions, actor.queries) = (clone.clone(), vec![], vec![]);
-            flow.actors.push(actor);
+            (named.name, named.actions, named.queries) = (to.clone(), vec![], vec![]);
+            flow.actors.push(named);
             let calls: Vec<u16> = copy.values().copied().filter(|&e| milk(flow, e)).collect();
             for &at in &calls {
-                rename(params(flow, at), clone)?;
+                rename(params(flow, at), to)?;
             }
             calls
         }
@@ -188,6 +206,7 @@ fn pass(flow: &mut Flowchart, c: &Call, level: Level) -> Result<()> {
     for at in calls {
         let params = params(flow, at);
         params.push((ARG_FLAG.into(), string(&c.flag)));
+        params.push((ARG_HELD.into(), string(&c.held)));
         params.push((ARG_ITEM.into(), string(c.item)));
         level.chain(flow, c.item, at)?;
     }
@@ -205,14 +224,15 @@ fn params(flow: &mut Flowchart, at: u16) -> &mut Params {
     flows::params_mut(&mut flow.events[at as usize].kind)
 }
 
-/// Name `clone` where a call names the plain cow: its `Cow` and `Actor`.
-fn rename(params: &mut Params, clone: &str) -> Result<()> {
-    set(params, COW, string(clone))?;
+/// Name `copy` where a call names the cow it's copied from: its `Cow` and
+/// `Actor`.
+fn rename(params: &mut Params, copy: &str) -> Result<()> {
+    set(params, COW, string(copy))?;
     set(
         params,
         ACTOR,
         Value::ActorId {
-            name: clone.into(),
+            name: copy.into(),
             secondary: String::new(),
         },
     )
