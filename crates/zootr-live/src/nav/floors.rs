@@ -10,7 +10,7 @@ use ounce_formats::vec3::{add, cross, dot, sub};
 use ounce_formats::{Edge, Face, NavMesh, Romfs, par_map};
 
 use super::disjoint::DisjointSet;
-use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
+use super::graph::{BODY, Cross, Graph, Hop, LOOK, RADIUS, STEP_MIN, Via, body_lines};
 use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
 use super::near::Near;
 use super::shape::Solid;
@@ -185,6 +185,13 @@ impl<'w> Round<'w> {
     pub fn of(walls: &'w Walls) -> Self {
         Self {
             solid: walls.solid.near(),
+        }
+    }
+
+    /// The solid walls `graph` hits.
+    pub fn about(graph: &Graph<'w>) -> Self {
+        Self {
+            solid: graph.solid.near(),
         }
     }
 
@@ -502,6 +509,27 @@ pub fn joined(mesh: &NavMesh, patches: &[Vec<Tri>]) -> NavMesh {
 }
 
 impl<'a> Graph<'a> {
+    /// Each border edge with the floor [`LOOK`] past it, within a step of
+    /// its height: a walk no shared edge makes, off the edge's face at
+    /// the edge's middle onto that floor.
+    pub(in crate::nav) fn joins(&self) -> Vec<Hop> {
+        // The floor past each edge hangs on no link, so it's found for
+        // all of them at once, over the cores.
+        let borders = self.borders();
+        let floors = par_map(&borders, |b| self.floor(b.at(LOOK), STEP_MIN));
+        (borders.iter().zip(floors))
+            .filter_map(|(b, g)| {
+                let (past, g) = (b.at(LOOK), g?);
+                (g.face != b.face).then_some(Hop {
+                    from: b.face,
+                    to: g.face,
+                    leave: b.mid,
+                    land: [past[0], g.height, past[2]],
+                })
+            })
+            .collect()
+    }
+
     /// The graph with the collision floor faces (from `first` on) joined
     /// in: a walk both ways from each border edge to the floor [`LOOK`]
     /// past it, within a step of its height, wherever one side is a
@@ -511,21 +539,11 @@ impl<'a> Graph<'a> {
     /// or head is cut: unlike the navmesh, a floor's triangles run on
     /// under the walls stood on them.
     pub fn with_floors(mut self, first: usize, walls: &Walls) -> Self {
-        // The floor past each edge hangs on no link, so it's found for
-        // all of them at once, over the cores, before any is linked.
-        let borders = self.borders();
-        let floors = par_map(&borders, |b| self.floor(b.at(LOOK), STEP_MIN));
-        for (b, g) in borders.iter().zip(floors) {
-            let past = b.at(LOOK);
-            let Some(g) = g else {
-                continue;
-            };
-            if g.face == b.face || (b.face < first && g.face < first) {
-                continue;
+        for h in self.joins() {
+            if h.from >= first || h.to >= first {
+                self.link(h.from, h.to, Via::Walk, h.leave, h.land);
+                self.link(h.to, h.from, Via::Walk, h.land, h.leave);
             }
-            let to = [past[0], g.height, past[2]];
-            self.link(b.face, g.face, Via::Walk, b.mid, to);
-            self.link(g.face, b.face, Via::Walk, to, b.mid);
         }
         let round = Round::of(walls);
         self.keeping(|graph, f, arc| {
@@ -557,48 +575,6 @@ impl<'a> Graph<'a> {
             };
             !round.crosses_any(&body_lines(&path, &BODY))
         })
-    }
-
-    /// The graph without the walks between two faces laid on a water's
-    /// top (those from `first` on) that run through one of `walls`' solid
-    /// walls on the way from the one's middle to the other's. A walk to
-    /// the floor past a border ends short of that floor's middle, so a
-    /// face a wall stands in is walked into from one side and out of on
-    /// the other with no wall crossed: the grate across the Well's west
-    /// pool, which a face of the pool's top lies in.
-    pub fn with_sheets(self, first: usize, walls: &Walls) -> Self {
-        let round = Round::of(walls);
-        self.keeping(|graph, f, arc| {
-            let walk = matches!(arc.cross, Cross::Link { via: Via::Walk, .. });
-            let Some(path) = graph
-                .walk_path(f, arc)
-                .filter(|_| walk && f.min(arc.to) >= first)
-            else {
-                return true;
-            };
-            !graph.top_walled(&round, f, arc.to, &path)
-        })
-    }
-
-    /// Whether a solid wall stands on the way over a water's top from
-    /// face `from`'s middle, along `path`, to face `to`'s, at his waist
-    /// and his head.
-    fn top_walled(&self, round: &Round, from: usize, to: usize, path: &[[f32; 3]]) -> bool {
-        let whole = [&[self.centers[from]], path, &[self.centers[to]]].concat();
-        round.crosses_any(&body_lines(&whole, &BODY))
-    }
-
-    /// Whether a solid wall stands between faces `from` and `to` of a
-    /// water's top, on a way that leaves the one at `leave` and lands on
-    /// the other at `land`: tested from middle to middle, as its walks
-    /// are ([`Graph::with_sheets`]). A top is laid where the map paints
-    /// water, a hair past its basin's walls, so the line between two of
-    /// its edges can lie in the rock and cross no wall's face.
-    pub fn afloat_walled(&self, from: usize, to: usize, leave: [f32; 3], land: [f32; 3]) -> bool {
-        let round = Round {
-            solid: self.solid.near(),
-        };
-        self.top_walled(&round, from, to, &[leave, land])
     }
 }
 
@@ -886,37 +862,5 @@ mod tests {
             .filter(|a| matches!(a.cross, Cross::Link { via: Via::Step, .. }))
             .count();
         assert!(steps > 0, "no step up onto the patch");
-    }
-
-    #[test]
-    fn a_walk_over_a_waters_top_stops_at_a_wall_stood_in_one_of_its_faces() {
-        // Three strips of a water's top, a border apart, and a grate in
-        // the middle one, past where the walk onto it from the west lands.
-        let strip = |x0: f32, x1: f32| {
-            let (a, b) = ([x0, 0.0, -0.25], [x1, 0.0, -0.25]);
-            let (c, d) = ([x1, 0.0, 0.25], [x0, 0.0, 0.25]);
-            vec![[a, c, b], [a, d, c]]
-        };
-        let strips = [strip(-1.0, -0.5), strip(-0.4, 0.1), strip(0.2, 0.7)];
-        let mesh = joined(&empty(), &strips);
-        let grate = vec![
-            [[0.05, -1.0, -1.0], [0.05, 3.0, -1.0], [0.05, -1.0, 1.0]],
-            [[0.05, 3.0, -1.0], [0.05, 3.0, 1.0], [0.05, -1.0, 1.0]],
-        ];
-        let walls = Walls::solid_only(vec![Wall::new("FakeGrate", grate)]);
-        // Whether the west strip's first face walks to the east strip.
-        let east = |graph: &Graph| {
-            let mut seen = vec![false; graph.arcs.len()];
-            let mut next = vec![0];
-            while let Some(f) = next.pop() {
-                if !std::mem::replace(&mut seen[f], true) {
-                    next.extend(graph.arcs[f].iter().map(|a| a.to));
-                }
-            }
-            seen[4] || seen[5]
-        };
-        let graph = Graph::build(&mesh, &[], 1.0).with_floors(0, &walls);
-        assert!(east(&graph), "the walks' own lines miss the grate");
-        assert!(!east(&graph.with_sheets(0, &walls)));
     }
 }

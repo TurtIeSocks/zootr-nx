@@ -68,6 +68,16 @@ impl Dive {
             ("gold-scale", &self.gold_scale),
         ]
     }
+
+    /// What a rule asks for a dive `deep` m under the surface: the least
+    /// scale that dives so far. He swims at all with the Bronze Scale,
+    /// and the Gold Scale is the Silver Scale had twice.
+    pub fn word(&self, deep: f32) -> Option<&'static str> {
+        let words = ["swim", "silver-scale", "item:silver-scale*2"];
+        (self.all().into_iter().zip(words))
+            .find(|((_, most), _)| deep <= most.value)
+            .map(|(_, word)| word)
+    }
 }
 
 /// How far each weapon reaches from Link, keyed by its ability word.

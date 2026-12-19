@@ -21,7 +21,8 @@ use crate::keys::doors;
 use crate::known::actor;
 use crate::nav::Level;
 use crate::nav::climb::Climb;
-use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
+use crate::nav::graph::{CLIMB_REACH, Cross, Graph, Hop};
+use crate::nav::limits::limits;
 use crate::nav::water::Water;
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
@@ -345,7 +346,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .or_else(|| walked_zone(graph, zones, f))
                 .or_else(|| level_zone(graph, zones, at))
         };
-        let jump = crate::nav::limits::limits().level_jump_of(floor.level.child);
+        let jump = limits().level_jump_of(floor.level.child);
         // A wall over a climb's top stands whatever floor he starts up
         // from, and whatever a flag does to the water at its foot: the
         // Well's block under the scrub's nook, once its moat sinks.
@@ -408,11 +409,31 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 needs,
             })
         };
+        // Under a wall stood in a water's top he dives, with the scale
+        // that takes him as deep as its foot: the grate across the Well's
+        // west pool.
+        let dive = |graph: &Graph, (h, deep): (Hop, f32)| -> Option<ZoneLink> {
+            let (from, to) = (zone(graph, h.from, h.leave)?, zone(graph, h.to, h.land)?);
+            let scale = limits().dive.word(deep)?;
+            (from != to).then(|| ZoneLink {
+                from,
+                to,
+                via: Via::Dive,
+                leave: h.leave,
+                land: h.land,
+                by: None,
+                needs: Needs::from([scale.to_owned()]),
+            })
+        };
+        let moves = |graph: &Graph| -> Vec<ZoneLink> {
+            let ways = crossings(graph, jump);
+            let dives = floor.level.sheets.map(|first| graph.dives(first));
+            (ways.iter().filter_map(|c| link(graph, c)))
+                .chain(dives.into_iter().flatten().filter_map(|d| dive(graph, d)))
+                .collect()
+        };
         let key = |l: &ZoneLink| (l.from, l.to, l.via, l.needs.clone());
-        for l in crossings(&graph, jump)
-            .iter()
-            .filter_map(|c| link(&graph, c))
-        {
+        for l in moves(&graph) {
             if seen.insert(key(&l)) {
                 links.push(l);
             }
@@ -422,10 +443,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         for s in &states {
             let graph = floor.level.graph_in(&s.waters);
             let mut own = BTreeSet::new();
-            for mut l in crossings(&graph, jump)
-                .iter()
-                .filter_map(|c| link(&graph, c))
-            {
+            for mut l in moves(&graph) {
                 if !seen.contains(&key(&l)) && own.insert(key(&l)) {
                     l.needs.insert(s.held());
                     links.push(l);
@@ -815,19 +833,25 @@ mod tests {
     }
 
     /// The grate across the Well's west pool stands in a face of the
-    /// pool's top, and keeps a swimmer on his side of it.
+    /// pool's top, and keeps a swimmer on his side of it. Its foot stands
+    /// 7.3 m under the top: only the Gold Scale dives under it.
     #[test]
     fn the_wells_west_pool_parts_at_its_grate() {
         let Some(parts) = well() else {
             return;
         };
         let part = |at| parts.at(at).expect("water there");
-        assert_ne!(part([-30.0, 99.9, -18.5]), part([-35.0, 99.9, -18.5]));
+        let (east, west) = (part([-30.0, 99.9, -18.5]), part([-35.0, 99.9, -18.5]));
+        assert_ne!(east, west);
+        let gold = Some("item:silver-scale*2");
+        assert_eq!(parts.path_need(east, west).as_deref(), gold);
+        assert_eq!(parts.path_need(west, east).as_deref(), gold);
     }
 
     /// The Lullaby sinks the west pool's top some 5 m, to lie as a zone
     /// either side of the grate, which still stands in it. Each is swum
-    /// only once the song is played, off the banks over it.
+    /// only once the song is played, off the banks over it. The grate's
+    /// foot is then 2.1 m under the top, and any swimmer dives under it.
     #[test]
     fn the_wells_west_pool_sinks_with_its_lullaby() {
         let Some(parts) = well() else {
@@ -840,16 +864,18 @@ mod tests {
                 .expect("a sunk top there")
         };
         let (east, west) = (sunk(true), sunk(false));
-        assert_ne!(parts.part[east], parts.part[west]);
-        for side in [east, west] {
+        for (side, other) in [(east, west), (west, east)] {
             let onto = || parts.links.iter().filter(|l| l.to == side);
-            assert!(onto().any(|l| l.via == Via::Drop));
-            let sung = |l: &ZoneLink| {
+            let (across, down): (Vec<_>, Vec<_>) = onto().partition(|l| l.from == other);
+            assert!(!across.is_empty());
+            assert!(across.iter().all(|l| l.via == Via::Dive), "{across:?}");
+            assert!(down.iter().any(|l| l.via == Via::Drop));
+            let sung = |l: &&ZoneLink| {
                 ["swim", "zeldas-lullaby"]
                     .iter()
                     .all(|w| l.needs.contains(*w))
             };
-            assert!(onto().all(sung), "{:?}", onto().collect::<Vec<_>>());
+            assert!(down.iter().all(sung), "{down:?}");
         }
     }
 
