@@ -13,7 +13,7 @@ use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
 use super::room_links::crossings;
-use super::zones::{Floor, Gates, Surface, locked};
+use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
 use crate::derive::rooms::grotto;
@@ -25,7 +25,7 @@ use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
 use crate::rules::rooms::{BEAN, UNDER, Via};
-use crate::warp::{Placement, placements_in};
+use crate::warp::{Placement, linked, placements_in};
 use zootr::damage::breaks::BLADE;
 
 mod drawn;
@@ -83,7 +83,7 @@ fn word(via: Via) -> Option<&'static str> {
 /// obstacle that opens a way, an enemy beaten. A kind settled by its name
 /// alone (`guess`) is left out until play settles it.
 fn gates(book: &Book, placed: &[Placement], sets: Sets) -> Vec<Gate> {
-    let needs = kind_needs(book, sets);
+    let needs = kind_needs(book, sets, false);
     (placed.iter())
         .filter_map(|p| {
             let needs = needs.get(&murmur3(p.name.as_bytes()))?;
@@ -112,11 +112,36 @@ fn keyed(level: &Level) -> Vec<Gate> {
         .collect()
 }
 
+/// A gate for each enemy an enemy counter of `placed` names, at the
+/// counter: it seals its doorway until they're beaten ([`counters`]).
+/// A guessed kill counts here: the counter names its enemies, so the
+/// wall is no guess, only the word.
+fn counted(romfs: &Romfs, map: &str, book: &Book, placed: &[Placement]) -> Result<Vec<Gate>> {
+    let needs = kind_needs(book, Sets::Defeat, true);
+    let need = |foe: u64| {
+        let foe = placed.iter().find(|p| p.hash == Some(foe))?;
+        needs.get(&murmur3(foe.name.as_bytes())).copied()
+    };
+    let mut out = vec![];
+    for p in counters(placed) {
+        let Some(hash) = p.hash else {
+            continue;
+        };
+        let named = linked(romfs, map, hash, None)?;
+        out.extend(named.into_iter().filter_map(need).map(|needs| Gate {
+            hash: Some(hash),
+            at: p.pose.at,
+            needs: needs.to_owned(),
+        }));
+    }
+    Ok(out)
+}
+
 /// The need of each kind (by name hash) that `sets`, where it has one and
-/// the book doesn't guess it.
-fn kind_needs(book: &Book, sets: Sets) -> BTreeMap<u32, &str> {
+/// the book doesn't guess it, unless `guessed` takes a guess too.
+fn kind_needs(book: &Book, sets: Sets, guessed: bool) -> BTreeMap<u32, &str> {
     (book.kinds.iter())
-        .filter(|k| k.sets == sets && !k.guess && k.needs != "always")
+        .filter(|k| k.sets == sets && (guessed || !k.guess) && k.needs != "always")
         .map(|k| (k.hash, k.needs.as_str()))
         .collect()
 }
@@ -267,7 +292,7 @@ pub struct Parts {
 pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
     let book = Book::load()?;
     let named = |sets| {
-        let needs = kind_needs(&book, sets);
+        let needs = kind_needs(&book, sets, false);
         move |name: &str| needs.contains_key(&murmur3(name.as_bytes()))
     };
     let cut = Gates {
@@ -277,6 +302,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     let mut floor = Floor::as_age(romfs, game, map, child, cut)?;
     let placed = placements_in(romfs, map)?;
     let foes = gates(&book, &placed, Sets::Defeat);
+    let counted = counted(romfs, map, &book, &placed)?;
     // A lens object that disappears takes the Lens by where it lies, not
     // by its anchor: a fake wall Link walks through, a hole he drops down
     // or walks beside.
@@ -424,14 +450,20 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             .collect()
     };
     let mut links = lens.only_ways(&links, &starts);
-    // An enemy stops him at the doorway its block makes. Its word comes
-    // after the Lens rules, which read the floor as it lies: the Well's
-    // entrance is one dead end up to its fake wall, Skulltula or not.
+    // An enemy stops him at the doorway its block makes, and at the one a
+    // counter seals until it's beaten. Its word comes after the Lens
+    // rules, which read the floor as it lies: the Well's entrance is one
+    // dead end up to its fake wall, Skulltula or not.
+    let walls = sealed(romfs, &floor.level)?;
     for l in &mut links {
         let door = |z: usize| floor.zones[z].doorway;
         let crossed = |h: u64| (door(l.from) == Some(h)) != (door(l.to) == Some(h));
-        let stopped = foes.iter().filter(|f| f.hash.is_some_and(crossed));
-        l.needs.extend(stopped.map(|f| f.needs.clone()));
+        let wall = |h: u64| walls.iter().find(|w| w.hash == Some(h));
+        let sealed = |h: u64| crossed(h) || wall(h).is_some_and(|w| through(w, l.leave, l.land));
+        let stopped = (foes.iter().filter(|f| f.hash.is_some_and(crossed)))
+            .chain(counted.iter().filter(|c| c.hash.is_some_and(sealed)));
+        let stopped: Vec<String> = stopped.map(|f| f.needs.clone()).collect();
+        l.needs.extend(stopped);
     }
     // Floor the art leaves bare is kept where Link walks into it through
     // the doorway of a gate he gets to, or through a fake wall: the room
@@ -722,5 +754,25 @@ mod tests {
         for room in rooms {
             assert_eq!(parts.path_need(room, hall).as_deref(), Some("always"));
         }
+    }
+
+    /// The enemy counter across the mouth of Dead Hand's room holds Link
+    /// in until he's beaten, the way back in from the ledges behind it is
+    /// free, and the marker the game puts Link back at in there is no way
+    /// into the Well.
+    #[test]
+    fn the_wells_dead_hand_holds_link_in_his_room() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
+        let parts = parts(&romfs, game, map, Some(true)).unwrap();
+        let part = |at| parts.at(at).expect("floor there");
+        let (room, ledge) = (part([0.0, 92.3, -105.0]), part([10.0, 96.3, -85.5]));
+        let need = |a, b| parts.path_need(a, b);
+        assert_eq!(need(room, ledge).as_deref(), Some("kill-dead-hand"));
+        assert_eq!(need(ledge, room).as_deref(), Some("always"));
+        assert!(parts.starts.iter().all(|&z| parts.part[z] != room));
     }
 }

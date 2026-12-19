@@ -20,11 +20,13 @@ use zootr::map::rooms::Lookup;
 use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms};
 use crate::checks::dist;
+use crate::derive::ENEMY_COUNTER;
 use crate::nav::Level;
 use crate::nav::air::player_blocks;
+use crate::nav::clear::grown;
 use crate::nav::graph::{Cross, DROP_MIN, Graph, RADIUS, Via};
 use crate::nav::lens;
-use crate::nav::shape::{Solid, hull};
+use crate::nav::shape::{Solid, hull, parts_of};
 use crate::tools::{self, Lock};
 use crate::warp::Placement;
 
@@ -125,6 +127,36 @@ pub fn locked(level: &Level) -> BTreeMap<u64, Vec<Placement>> {
         .filter_map(|s| Some((s.hash?, locks(s))))
         .filter(|(_, locks)| !locks.is_empty())
         .collect()
+}
+
+/// The enemy counters among `placed`: each a wall across a way that
+/// stands until the enemies it names are beaten.
+pub fn counters(placed: &[Placement]) -> impl Iterator<Item = &Placement> {
+    placed.iter().filter(|p| p.name.contains(ENEMY_COUNTER))
+}
+
+/// Each enemy counter of `level` as the doorway it seals: its body, a
+/// wall thinner than Link, out to where his middle stands beside it. It
+/// cuts no mesh, so the level's solids hold none of them.
+pub fn sealed(romfs: &Romfs, level: &Level) -> Result<Vec<Solid>> {
+    let mut out = vec![];
+    for p in counters(&level.placed) {
+        let wall = |s: Solid| Solid {
+            ring: grown(&s.ring, RADIUS),
+            ..s
+        };
+        out.extend(parts_of(romfs, p)?.into_iter().map(wall));
+    }
+    Ok(out)
+}
+
+/// Whether a move from `leave` to `land` goes through `wall`: over its
+/// footprint, both ends at its height. A doorway thinner than the faces
+/// cut along it lets a step from one side land on the other.
+pub fn through(wall: &Solid, leave: [f32; 3], land: [f32; 3]) -> bool {
+    let level = |y: f32| (wall.low - UNDER_GATE..=wall.high).contains(&y);
+    let flat = |p: [f32; 3]| [p[0], p[2]];
+    level(leave[1]) && level(land[1]) && wall.over(flat(leave), flat(land)).is_some()
 }
 
 /// Where each enemy `beaten` says (by actor name) stops Link: the circle
@@ -260,6 +292,7 @@ impl Floor {
                 .filter(|s| gate(opens, &s.name, s.hash))
                 .cloned()
                 .chain(blocks(romfs, &level, beaten)?)
+                .chain(sealed(romfs, &level)?)
                 .collect(),
             None => vec![],
         };
@@ -814,6 +847,23 @@ mod tests {
                 "an area has no rooms"
             );
         }
+    }
+
+    #[test]
+    fn a_move_goes_through_a_wall_over_its_footprint_at_its_height() {
+        // A wall 3 m wide and 0.8 m thick across z, standing 5 m.
+        let wall = Solid {
+            name: String::new(),
+            hash: None,
+            ring: vec![[-1.5, -0.4], [1.5, -0.4], [1.5, 0.4], [-1.5, 0.4]],
+            low: 0.0,
+            high: 5.0,
+        };
+        let step = |x: f32, y: f32| through(&wall, [x, y, -0.6], [x, y, -0.1]);
+        assert!(step(0.0, 0.0), "a step from one side into it");
+        assert!(!step(2.0, 0.0), "past its end");
+        assert!(!step(0.0, 6.0), "over its top");
+        assert!(!through(&wall, [0.0, 0.0, -2.0], [1.0, 0.0, -1.0]));
     }
 
     #[test]
