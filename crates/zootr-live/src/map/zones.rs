@@ -173,9 +173,12 @@ impl Floor {
         let mut level = Level::of(romfs, game, map)?;
         if let Some(child) = child {
             level.child = child;
-            // The clean slate (the maintainer, 2026-12-18): his age's row.
+        }
+        // The clean slate (the maintainer, 2026-12-18): his age's row, the
+        // age read from the map's name when none is given.
+        if child.is_some() || gate.is_some() {
             let limits = crate::nav::limits::limits();
-            level.step_up = Some(limits.reach(child).step_up.value * limits.margin);
+            level.step_up = Some(limits.reach(level.child).step_up.value * limits.margin);
         }
         let level = level.with_floors(romfs, &[])?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
