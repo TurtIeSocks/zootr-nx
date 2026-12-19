@@ -20,6 +20,7 @@ pub const ACTOR_LOGIC_RESTRICTED_DOOR: &Name = &n!(0xd1b5c9effad8d1cd);
 pub const ACTOR_LOGIC_RESTRICTED_DOOR_IN_OUT_SEPARATE_CONDITION: &Name = &n!(0x78b534c3c0f91718);
 pub const ACTOR_LOGIC_SIMPLE_ACTOR: &Name = &n!(0x9ca0dd67080b6a13);
 pub const ACTOR_LOGIC_TREASURE_BOX: &Name = &n!(0x5c172d258b541a8e);
+pub const ACTOR_LOGIC_TREE: &Name = &n!(0x0c8412d4cedb7830);
 pub const ACTOR_MSG: &Name = &n!(0x064f61413859d22f);
 pub const ACTOR_NAME: &Name = &n!(0xe7ba79bb467ddd61);
 pub const ACTOR_NAME_REF: &Name = &n!(0xabd744105cf59ca6);

@@ -504,6 +504,12 @@
           }
         },
         {
+          "count": 1,
+          "when": {
+            "setting": "trees"
+          }
+        },
+        {
           "count": 2,
           "when": {
             "setting": "grass"
@@ -3593,6 +3599,12 @@
           "count": 78,
           "when": {
             "setting": "loose-items"
+          }
+        },
+        {
+          "count": 50,
+          "when": {
+            "setting": "trees"
           }
         },
         {

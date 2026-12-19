@@ -63,6 +63,8 @@ pub struct NewGame {
     pub grass: bool,
     /// Bushes are checks.
     pub bushes: bool,
+    /// The trees that drop when bonked are checks.
+    pub trees: bool,
     /// Beehives are checks.
     pub hives: bool,
     /// Each cow gives a check for Epona's Song.
@@ -433,6 +435,7 @@ impl NewGame {
             rocks: on(ROCKS),
             grass: on(GRASS),
             bushes: on(BUSHES),
+            trees: on(TREES),
             hives: on(HIVES),
             cows: on(COWS),
             fishsanity: on(FISHSANITY),
@@ -662,6 +665,7 @@ mod tests {
                 rocks: false,
                 grass: false,
                 bushes: false,
+                trees: false,
                 hives: false,
                 cows: false,
                 fishsanity: false,

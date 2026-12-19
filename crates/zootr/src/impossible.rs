@@ -142,6 +142,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
         "gold-skulltulas",
         "grass",
         "bushes",
+        "trees",
         "hives",
         "hundred-token-reward",
         "loose-items",

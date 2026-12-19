@@ -88,7 +88,7 @@ pub mod place {
     pub const BREAKABLES: Place = rows(
         group::SHUFFLES,
         "Breakables",
-        "Things Link breaks or cuts that give a check once",
+        "Things Link breaks, cuts or bonks that give a check once",
     );
     pub const ITEM_POOL: Place = rows(
         group::SHUFFLES,

@@ -370,6 +370,12 @@ fn breakable_defs() -> Vec<SettingDef> {
             "Each fern and leafy plant Link can cut is a check, like those all over Kokiri Forest. A Deku Stick doesn't cut one",
         ),
         toggle(
+            TREES,
+            place::BREAKABLES,
+            "Trees",
+            "Each tree that shakes something loose when Link rolls into it is a check, like the one by Kakariko's entrance. Trees hiding a Gold Skulltula stay as they are",
+        ),
+        toggle(
             HIVES,
             place::BREAKABLES,
             "Beehives",
