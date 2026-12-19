@@ -281,7 +281,7 @@ impl Goal {
     /// The goal as a BoolExp program over what the game stores.
     pub fn program(&self, gd: &GameData) -> Result<Vec<Op>> {
         let mut out = Vec::new();
-        ops(&self.expr, &mut |w| term(gd, w), &mut out)?;
+        ops(&self.expr, &mut |w| terms(gd, w), &mut out)?;
         Ok(out)
     }
 
@@ -294,20 +294,20 @@ impl Goal {
 
     /// The goal's progress, each value read with `read(hash)`.
     pub fn eval(&self, gd: &GameData, read: impl FnMut(u32) -> Result<String>) -> GoalProgress {
-        self.progress(|w| term(gd, w), read)
+        self.progress(|w| terms(gd, w), read)
     }
 
     /// [`Self::eval`] with each word's term from `term`.
     fn progress(
         &self,
-        term: impl Fn(&str) -> Result<Term>,
+        term: impl Fn(&str) -> Result<Vec<Term>>,
         mut read: impl FnMut(u32) -> Result<String>,
     ) -> GoalProgress {
-        let mut seen: HashMap<String, Result<(Term, String)>> = HashMap::new();
-        let mut look = |word: &str| -> Result<(Term, String)> {
+        let mut seen: HashMap<String, Result<Vec<(Term, String)>>> = HashMap::new();
+        let mut look = |word: &str| -> Result<Vec<(Term, String)>> {
             let found = seen.entry(word.into()).or_insert_with(|| {
-                let t = term(word)?;
-                Ok((t, read(t.hash)?))
+                let each = term(word)?.into_iter();
+                each.map(|t| Ok((t, read(t.hash)?))).collect()
             });
             let found = found.as_mut().map_err(|e| format!("{word}: {e:#}"));
             found.map(|f| f.clone()).map_err(anyhow::Error::msg)
@@ -367,10 +367,11 @@ fn check(word: &str) -> Result<()> {
     match word.split_once(':') {
         Some(("item", _)) => {
             let id = vocab::id(word)?;
-            let actor = id.split_once('*').map_or(id.as_str(), |(a, _)| a);
+            let (actor, n) = id.split_once('*').unzip();
+            let actor = actor.unwrap_or(id.as_str());
             ensure!(
-                crate::progressive::named(actor).is_none(),
-                "`{word}` is one level of an upgrade line, which a goal can't count"
+                n.is_none() || crate::progressive::named(actor).is_none(),
+                "`{word}` is one level of an upgrade line: it takes no count"
             );
             Ok(())
         }
@@ -410,6 +411,32 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
         Some((item, n)) => (item, n.parse::<i64>()?),
         None => (id.as_str(), 1),
     };
+    held_term(gd, word, item, n)
+}
+
+/// What `word` reads in the game: it holds when any of the terms does. A
+/// level of an upgrade line holds when it or any level above it is held,
+/// each level read by its own actor.
+fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
+    let id = (word.starts_with("item:"))
+        .then(|| vocab::id(word))
+        .transpose()?;
+    let line = id
+        .as_deref()
+        .and_then(|id| Some((id, crate::progressive::named(id)?)));
+    let Some((id, line)) = line else {
+        return Ok(vec![term(gd, word)?]);
+    };
+    let at = (line.levels.iter())
+        .position(|&(d, p)| *d == *id || *p == *id)
+        .with_context(|| format!("`{word}` isn't a level of {}", line.label))?;
+    (line.levels[at..].iter())
+        .map(|&(_, held)| held_term(gd, word, held.get(), 1))
+        .collect()
+}
+
+/// How the game says Link holds `n` of `item`, for `word`.
+fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
     // The pool's name for an item can differ from the one Link holds (the
     // Lens of Truth's), which alone has the count or the flag.
     let held = crate::inventory::pickups::grid_actor(item).map(|a| a.get());
@@ -432,10 +459,19 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
 }
 
 /// `expr`'s program, appended to `out`, each word's term from `term`.
-fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<Op>) -> Result<()> {
+fn ops(
+    expr: &Expr,
+    term: &mut impl FnMut(&str) -> Result<Vec<Term>>,
+    out: &mut Vec<Op>,
+) -> Result<()> {
     let (parts, join) = match expr {
         Expr::Word(w) => {
-            out.push(term(w)?.op());
+            for (i, t) in term(w)?.into_iter().enumerate() {
+                out.push(t.op());
+                if i > 0 {
+                    out.push(Op::Or);
+                }
+            }
             return Ok(());
         }
         Expr::All(parts) => (parts, Op::And),
@@ -451,12 +487,25 @@ fn ops(expr: &Expr, term: &mut impl FnMut(&str) -> Result<Term>, out: &mut Vec<O
 }
 
 /// A word's term and the value the game holds for it.
-type Look<'a> = dyn FnMut(&str) -> Result<(Term, String)> + 'a;
+type Look<'a> = dyn FnMut(&str) -> Result<Vec<(Term, String)>> + 'a;
+
+/// Whether a word holds, its value and what it asks: a word of one term
+/// as that term counts it, a level of a line as whether it's held.
+fn word_mark(word: &str, look: &mut Look) -> Result<(bool, Option<String>, Option<String>)> {
+    let read = look(word)?;
+    if let [(t, now)] = &read[..] {
+        return Ok((t.met(now)?, Some(now.clone()), Some(t.want())));
+    }
+    let met = read.iter().try_fold(false, |any, (t, now)| {
+        Ok::<_, anyhow::Error>(any || t.met(now)?)
+    })?;
+    Ok((met, Some(met.to_string()), Some("true".into())))
+}
 
 /// `part`'s mark: a word shows its value, an `N of` how many hold.
 fn mark(part: &Part, look: &mut Look) -> GoalMark {
     let read = match part {
-        Part::Word(w) => look(w).and_then(|(t, now)| Ok((t.met(&now)?, Some(now), Some(t.want())))),
+        Part::Word(w) => word_mark(w, look),
         Part::AtLeast { n, parts, .. } => each(parts, look).map(|each| {
             let have = each.iter().filter(|&&h| h).count();
             (have >= *n, Some(have.to_string()), Some(n.to_string()))
@@ -487,10 +536,7 @@ fn mark(part: &Part, look: &mut Look) -> GoalMark {
 /// Whether `part` holds.
 fn held(part: &Part, look: &mut Look) -> Result<bool> {
     Ok(match part {
-        Part::Word(w) => {
-            let (t, now) = look(w)?;
-            t.met(&now)?
-        }
+        Part::Word(w) => word_mark(w, look)?.0,
         Part::All(parts) => each(parts, look)?.into_iter().all(|h| h),
         Part::Any(parts) => each(parts, look)?.into_iter().any(|h| h),
         Part::AtLeast { n, parts, .. } => {
@@ -522,10 +568,10 @@ mod tests {
     fn progress(goal: &str, beaten: &[&str], unread: &[&str]) -> GoalProgress {
         let hash = |w: &str| murmur3(w.as_bytes());
         let term = |w: &str| {
-            Ok(Term {
+            Ok(vec![Term {
                 hash: hash(w),
                 above: Some(0),
-            })
+            }])
         };
         let read = |h: u32| {
             if unread.iter().any(|w| hash(w) == h) {
@@ -572,11 +618,25 @@ mod tests {
     }
 
     #[test]
-    fn an_item_in_an_upgrade_line_is_refused() {
+    fn a_level_of_an_upgrade_line_takes_no_count() {
         needs_names!();
-        let err = format!("{:#}", Goal::parse("item:hookshot").unwrap_err());
-        assert!(err.contains("upgrade line"), "{err}");
-        Goal::parse("3 of stones and item:gold-skulltula-token*50").unwrap();
+        Goal::parse("item:hookshot and item:longshot").unwrap();
+        let err = format!("{:#}", Goal::parse("item:hookshot*2").unwrap_err());
+        assert!(err.contains("takes no count"), "{err}");
+    }
+
+    #[test]
+    fn a_level_holds_with_it_or_any_level_above_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = crate::inventory::with_ours(&romfs).unwrap();
+        let read = |word: &str| terms(&gd, word).unwrap();
+        let (hookshot, longshot) = (read("item:hookshot"), read("item:longshot"));
+        assert_eq!(hookshot.len(), 2);
+        assert_eq!(hookshot[1..], longshot[..]);
+        let goal = Goal::parse("item:hookshot").unwrap();
+        let held = |h: u32| Ok(if h == longshot[0].hash { "1" } else { "0" }.to_string());
+        let p = goal.progress(|w| terms(&gd, w), held);
+        assert!(p.met, "{p:?}");
     }
 
     #[test]
@@ -585,7 +645,7 @@ mod tests {
         let gd = crate::inventory::with_ours(&romfs).unwrap();
         let words = (vocab::ITEMS.iter()).map(|(w, _)| format!("item:{w}"));
         let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
-            .filter_map(|w| term(&gd, &w).err().map(|e| format!("{e:#}")))
+            .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{e:#}")))
             .collect();
         assert!(unread.is_empty(), "{unread:#?}");
     }
@@ -660,10 +720,10 @@ mod tests {
             Goal::parse("beat:gohma and 2 of (beat:morpha, beat:twinrova, beat:barinade)").unwrap();
         let mut out = Vec::new();
         let mut term = |w: &str| {
-            Ok(Term {
+            Ok(vec![Term {
                 hash: murmur3(w.as_bytes()),
                 above: None,
-            })
+            }])
         };
         ops(&goal.expr, &mut term, &mut out).unwrap();
         let count = |op: Op| out.iter().filter(|&&o| o == op).count();
@@ -724,5 +784,10 @@ mod tests {
         };
         assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
         assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
+        let longshot = Goal::parse("item:longshot").unwrap().need(&book, &ctx).unwrap();
+        let hookshot = Goal::parse("item:hookshot").unwrap().need(&book, &ctx).unwrap();
+        let one = have(&["item:hookshot"]);
+        assert!(hookshot.met(&one, Era::Adult) && !longshot.met(&one, Era::Adult));
+        assert!(longshot.met(&have(&["item:hookshot", "item:longshot"]), Era::Adult));
     }
 }

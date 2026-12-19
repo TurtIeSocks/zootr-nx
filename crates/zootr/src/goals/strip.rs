@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
-use super::{Goal, GoalProgress, Term, term};
+use super::{Goal, GoalProgress, Term, terms};
 use crate::gamedata::GameData;
 use crate::savefile::Change;
 use crate::settings::NewGame;
@@ -57,7 +57,7 @@ pub struct GoalLine {
 pub struct Strip {
     goals: Vec<(Gate, Goal)>,
     /// Each word's term, or why it has none.
-    terms: HashMap<String, Result<Term, String>>,
+    terms: HashMap<String, Result<Vec<Term>, String>>,
     /// The terms that read a Bool, which a save keeps as 0 or 1.
     bools: HashSet<u32>,
     values: HashMap<u32, u32>,
@@ -71,10 +71,10 @@ impl Strip {
             .collect();
         let mut words = Vec::new();
         goals.iter().for_each(|(_, g)| g.part.words(&mut words));
-        let terms: HashMap<String, Result<Term, String>> = (words.into_iter())
-            .map(|w| (w.to_string(), term(gd, w).map_err(|e| format!("{e:#}"))))
+        let terms: HashMap<String, Result<Vec<Term>, String>> = (words.into_iter())
+            .map(|w| (w.to_string(), terms(gd, w).map_err(|e| format!("{e:#}"))))
             .collect();
-        let bools = (terms.values().flatten())
+        let bools = (terms.values().flatten().flatten())
             .filter(|t| t.above.is_none())
             .map(|t| t.hash)
             .collect();
@@ -87,7 +87,7 @@ impl Strip {
     }
 
     fn hashes(&self) -> impl Iterator<Item = u32> + '_ {
-        self.terms.values().flatten().map(|t| t.hash)
+        self.terms.values().flatten().flatten().map(|t| t.hash)
     }
 
     /// Takes the values a save or a running game holds.
@@ -118,7 +118,7 @@ impl Strip {
                 false => v.to_string(),
             })
         };
-        let term = |w: &str| -> Result<Term> {
+        let term = |w: &str| -> Result<Vec<Term>> {
             let found = self.terms.get(w).cloned();
             found
                 .unwrap_or_else(|| Err(format!("`{w}` wasn't read")))
@@ -142,9 +142,9 @@ mod tests {
             .map(|&(gate, t)| (gate, Goal::parse(t).unwrap()))
             .collect();
         let terms: HashMap<_, _> = (terms.iter())
-            .map(|&(w, t)| (w.to_string(), Ok(t)))
+            .map(|&(w, t)| (w.to_string(), Ok(vec![t])))
             .collect();
-        let bools = (terms.values().flatten())
+        let bools = (terms.values().flatten().flatten())
             .filter(|t: &&Term| t.above.is_none())
             .map(|t| t.hash)
             .collect();
