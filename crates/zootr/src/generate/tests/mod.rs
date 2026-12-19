@@ -400,6 +400,7 @@ fn pickups_are_checks_with_their_options_on() {
         crates: true,
         rocks: true,
         grass: true,
+        bushes: true,
         hives: true,
         ..Default::default()
     };
@@ -417,6 +418,7 @@ fn pickups_are_checks_with_their_options_on() {
     assert_eq!(of(&report, &pickups::CRATES).len(), 37);
     assert_eq!(of(&report, &pickups::ROCKS).len(), 149);
     assert_eq!(of(&report, &pickups::GRASS).len(), 160);
+    assert_eq!(of(&report, &pickups::BUSHES).len(), 160);
     assert_eq!(of(&report, &pickups::HIVES).len(), 21);
     assert_eq!(of(&report, &pickups::FREESTANDING).len(), 14);
     assert_eq!(of(&report, &pickups::SKULLTULAS).len(), 100);

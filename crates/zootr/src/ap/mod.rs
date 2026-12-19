@@ -162,6 +162,7 @@ pub const OPTIONS: &[&str] = &[
     "crates",
     "rocks",
     "grass",
+    "bushes",
     "hives",
     "loose-items",
     "shuffle-masks",

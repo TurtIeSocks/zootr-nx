@@ -46,7 +46,7 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives and grass: the whole albedo in brightened gold.
+    /// Rocks, hives, grass and ferns: the whole albedo in brightened gold.
     Tint,
 }
 
@@ -122,6 +122,15 @@ static GRASS: Model = Model {
     colored: false,
 };
 
+/// A bush's fern: its fronds.
+static FERN: Model = Model {
+    project: actor::LAND_KOKIRI_PLANTS_A,
+    fmdb: actor::LAND_KOKIRI_ZENMAI_A_02,
+    albedos: &[texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB],
+    paint: Paint::Tint,
+    colored: false,
+};
+
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
@@ -135,7 +144,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 24] = [
+pub const MARKED: [(&Name, &Model); 25] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -160,11 +169,15 @@ pub const MARKED: [(&Name, &Model); 24] = [
     (actor::OBJ_PLANT_GRASS_A_01, &GRASS),
     (actor::OBJ_PLANT_GRASS_A_01_RESPAWN, &GRASS),
     (actor::OBJ_PLANT_GRASS_A_03, &GRASS),
+    (actor::LAND_KOKIRI_ZENMAI_A_02, &FERN),
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
-/// leaves' color (`shrubs`).
-pub const SHRUBS: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03];
+/// leaves' color (`shrubs`). A bush's leafy plant is one.
+pub const SHRUBS: [&Name; 2] = [
+    actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03,
+    actor::LAND_KOKIRI_PLANT_G_01,
+];
 
 // A pot's albedo runs up the pot from its foot (v 0) to its lip (v 0.45),
 // then down its inside (`probe uvs`), the same rows on every pot, which
@@ -213,9 +226,10 @@ const FACE_STAMP_HEIGHT: f32 = 0.16;
 /// The kinds of texture a copy keeps its host's of: all but the albedo.
 const KEPT: [&str; 6] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0"];
 
-/// Words a name without a class part is marked by, each swapped for one
-/// as long.
-const WORDS: [(&str, &str); 1] = [("FlyingPot", "MarkedPot")];
+/// Words a name without a class part `A` is marked by, each swapped for
+/// one as long: a word, or another class part (a bush's leafy plant is a
+/// `G`).
+const WORDS: [(&str, &str); 2] = [("FlyingPot", "MarkedPot"), ("G", "Z")];
 
 /// The marked copy of a name: its class part `A` made `Z`, or else a word
 /// of [`WORDS`] swapped, so the copy is as long as the name, as a model's
@@ -263,7 +277,7 @@ pub(crate) fn letter_of(name: &str, host: &str) -> Option<char> {
 
 /// The marked copy `actor` stands as while it holds a check, if it's a
 /// breakable that's marked.
-fn marked_actor(actor: &str) -> Option<String> {
+pub(crate) fn marked_actor(actor: &str) -> Option<String> {
     let found = MARKED.iter().any(|(a, _)| *a == actor) || SHRUBS.iter().any(|a| *a == actor);
     found.then(|| marked(actor).ok()).flatten()
 }

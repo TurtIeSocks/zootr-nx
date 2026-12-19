@@ -893,7 +893,7 @@ export type CheckAt = {
 };
 
 /**  What holds a check, as the map draws it. */
-export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "hive" | "cow" | "scrub" | "shop" | 
+export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "bush" | "hive" | "cow" | "scrub" | "shop" | 
 /**  A heart piece lying in the world. */
 "heart" | "boss-heart" | "skulltula" | "silver-rupee" | 
 /**  A small key lying in the world, or a thief's. */

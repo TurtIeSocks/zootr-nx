@@ -496,3 +496,18 @@ name = "KF Weeding Yard Child Grass 3"
 [[check]]
 hash = 13009491718918701905
 name = "KF Weeding Yard Adult Grass 3"
+
+# The adult's two bushes on the ledge north of the boulder maze. The child
+# climbs to it by the maze's ladder (`map-child/links.toml`); the adult's
+# forest has no maze floor to climb from (no walkable part there), and
+# derive reaches the ledge only from out-of-bounds terrain. The child's own
+# two bushes there stay checks.
+[[check]]
+hash = 11827969848040669664
+name = "KF Adult Boulder Maze Ledge Bush 1"
+impossible = "Only the adult's Kokiri Forest has it, on the ledge over the boulder maze, which the adult has no way onto: the ladder climbs from the maze floor, which only the child's forest has."
+
+[[check]]
+hash = 2907419335514068420
+name = "KF Adult Boulder Maze Ledge Bush 2"
+impossible = "Only the adult's Kokiri Forest has it, on the ledge over the boulder maze, which the adult has no way onto: the ladder climbs from the maze floor, which only the child's forest has."

@@ -31,6 +31,7 @@ mod bow_ring;
 mod bridge;
 pub mod bronze_scale;
 pub mod build;
+mod bushes;
 pub mod carpenters;
 pub mod check_names;
 pub mod checks;
