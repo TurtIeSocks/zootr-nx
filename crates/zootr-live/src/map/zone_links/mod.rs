@@ -802,17 +802,33 @@ mod tests {
         );
     }
 
+    /// The Well's parts for a child, or none without the dump.
+    fn well() -> Option<Parts> {
+        let romfs = crate::game::dev_dump()?;
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
+        Some(parts(&romfs, game, map, Some(true)).unwrap())
+    }
+
+    /// The grate across the Well's west pool stands in a face of the
+    /// pool's top, and keeps a swimmer on his side of it.
+    #[test]
+    fn the_wells_west_pool_parts_at_its_grate() {
+        let Some(parts) = well() else {
+            return;
+        };
+        let part = |at| parts.at(at).expect("water there");
+        assert_ne!(part([-30.0, 99.9, -18.5]), part([-35.0, 99.9, -18.5]));
+    }
+
     /// The Skulltula over the Well's way in stops a child until he kills
     /// it, with no Lens for the fake wall behind it, and the way back out
     /// past it is free.
     #[test]
     fn the_wells_way_in_takes_its_skulltula() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(parts) = well() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
-        let parts = parts(&romfs, game, map, Some(true)).unwrap();
         let part = |at| parts.at(at).expect("floor there");
         let (start, past) = (part([0.0, 100.0, 25.0]), part([-2.0, 100.0, 14.0]));
         let need = |a, b| parts.path_need(a, b);
@@ -824,12 +840,9 @@ mod tests {
     /// own door's key, and the way back out is free.
     #[test]
     fn the_wells_locked_rooms_take_their_keys() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(parts) = well() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
-        let parts = parts(&romfs, game, map, Some(true)).unwrap();
         let part = |at| parts.at(at).expect("floor there");
         let hall = part([0.9, 100.0, -15.9]);
         let rooms = [[-7.6, 100.0, -28.0], [9.0, 100.0, -25.5]].map(part);
@@ -847,12 +860,9 @@ mod tests {
     /// into the Well.
     #[test]
     fn the_wells_dead_hand_holds_link_in_his_room() {
-        let Some(romfs) = crate::game::dev_dump() else {
+        let Some(parts) = well() else {
             return;
         };
-        let game = Path::new(crate::game::DEV_DUMP);
-        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
-        let parts = parts(&romfs, game, map, Some(true)).unwrap();
         let part = |at| parts.at(at).expect("floor there");
         let (room, ledge) = (part([0.0, 92.3, -105.0]), part([10.0, 96.3, -85.5]));
         let need = |a, b| parts.path_need(a, b);

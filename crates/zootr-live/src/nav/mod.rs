@@ -459,6 +459,10 @@ impl Level {
             Some(first) => graph.with_floors(first, &self.walls),
             None => graph,
         };
+        let graph = match self.sheets {
+            Some(first) => graph.with_sheets(first, &self.walls),
+            None => graph,
+        };
         // Swims first: a climb out of water starts from the swim sheet.
         graph
             .with_swims(waters, self.child)

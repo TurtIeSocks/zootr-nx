@@ -558,6 +558,28 @@ impl<'a> Graph<'a> {
             !round.crosses_any(&body_lines(&path, &BODY))
         })
     }
+
+    /// The graph without the walks between two faces laid on a water's
+    /// top (those from `first` on) that run through one of `walls`' solid
+    /// walls on the way from the one's middle to the other's. A walk to
+    /// the floor past a border ends short of that floor's middle, so a
+    /// face a wall stands in is walked into from one side and out of on
+    /// the other with no wall crossed: the grate across the Well's west
+    /// pool, which a face of the pool's top lies in.
+    pub fn with_sheets(self, first: usize, walls: &Walls) -> Self {
+        let round = Round::of(walls);
+        self.keeping(|graph, f, arc| {
+            let walk = matches!(arc.cross, Cross::Link { via: Via::Walk, .. });
+            let Some(path) = graph
+                .walk_path(f, arc)
+                .filter(|_| walk && f.min(arc.to) >= first)
+            else {
+                return true;
+            };
+            let whole = [&[graph.centers[f]], &path[..], &[graph.centers[arc.to]]].concat();
+            !round.crosses_any(&body_lines(&whole, &BODY))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -844,5 +866,37 @@ mod tests {
             .filter(|a| matches!(a.cross, Cross::Link { via: Via::Step, .. }))
             .count();
         assert!(steps > 0, "no step up onto the patch");
+    }
+
+    #[test]
+    fn a_walk_over_a_waters_top_stops_at_a_wall_stood_in_one_of_its_faces() {
+        // Three strips of a water's top, a border apart, and a grate in
+        // the middle one, past where the walk onto it from the west lands.
+        let strip = |x0: f32, x1: f32| {
+            let (a, b) = ([x0, 0.0, -0.25], [x1, 0.0, -0.25]);
+            let (c, d) = ([x1, 0.0, 0.25], [x0, 0.0, 0.25]);
+            vec![[a, c, b], [a, d, c]]
+        };
+        let strips = [strip(-1.0, -0.5), strip(-0.4, 0.1), strip(0.2, 0.7)];
+        let mesh = joined(&empty(), &strips);
+        let grate = vec![
+            [[0.05, -1.0, -1.0], [0.05, 3.0, -1.0], [0.05, -1.0, 1.0]],
+            [[0.05, 3.0, -1.0], [0.05, 3.0, 1.0], [0.05, -1.0, 1.0]],
+        ];
+        let walls = Walls::solid_only(vec![Wall::new("FakeGrate", grate)]);
+        // Whether the west strip's first face walks to the east strip.
+        let east = |graph: &Graph| {
+            let mut seen = vec![false; graph.arcs.len()];
+            let mut next = vec![0];
+            while let Some(f) = next.pop() {
+                if !std::mem::replace(&mut seen[f], true) {
+                    next.extend(graph.arcs[f].iter().map(|a| a.to));
+                }
+            }
+            seen[4] || seen[5]
+        };
+        let graph = Graph::build(&mesh, &[], 1.0).with_floors(0, &walls);
+        assert!(east(&graph), "the walks' own lines miss the grate");
+        assert!(!east(&graph.with_sheets(0, &walls)));
     }
 }
