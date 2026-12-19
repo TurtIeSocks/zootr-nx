@@ -157,15 +157,17 @@ impl Ammo {
         take_get(builder, &small?, [&medium?, &large?])
     }
 
+    /// Whether pouch row `row` is capped by this ammo's slot.
+    fn slot(&self, row: &BymlMap) -> bool {
+        let cap = row.get(&**field::MAX_NUM_GAME_DATA);
+        cap.and_then(|c| c.as_string().ok())
+            .is_some_and(|c| c == self.slot)
+    }
+
     /// Make every row and param of this ammo keep its bag.
     fn keep_bag(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-        let slot = |row: &BymlMap| {
-            let cap = row.get(&**field::MAX_NUM_GAME_DATA);
-            cap.and_then(|c| c.as_string().ok())
-                .is_some_and(|c| c == self.slot)
-        };
         let rows = tables.edit_pouch(|row| {
-            let hit = slot(row) && gives_bag(row);
+            let hit = self.slot(row) && gives_bag(row);
             if hit {
                 keep_bag(row);
             }
@@ -180,6 +182,23 @@ impl Ammo {
             keep_bag(map);
             Ok(doc.to_binary())
         })
+    }
+
+    /// Make every bag row of this ammo fill it on its get. The bigger
+    /// bags' rows do (`IsItemStockMaxIfGet`), but the Small bag's never
+    /// needed to, since it only came with the first one picked up.
+    fn fill_on_get(&self, tables: &mut Tables) -> Result<()> {
+        let fills = &**field::IS_ITEM_STOCK_MAX_IF_GET;
+        let rows = tables.edit_pouch(|row| {
+            let bag = self.slot(row) && row.contains_key(&**field::AFTER_EXPANSION_MAX_NUM);
+            let hit = bag && row.get(fills) != Some(&Byml::Bool(true));
+            if hit {
+                row.insert(fills.to_string().into(), Byml::Bool(true));
+            }
+            hit
+        })?;
+        ensure!(rows > 0, "every {} bag already fills on its get", self.slot);
+        Ok(())
     }
 }
 
@@ -217,7 +236,8 @@ fn shuffled(new_game: &NewGame) -> [(bool, Ammo); 2] {
 }
 
 /// With a bag setting on, its ammo stops handing the bag over, and the
-/// Small bag gets a get of its own to be dealt like any item.
+/// Small bag gets a get of its own to be dealt like any item, filling
+/// its ammo as the bigger bags do.
 pub fn write(
     romfs: &Romfs,
     new_game: &NewGame,
@@ -227,6 +247,7 @@ pub fn write(
     for (on, ammo) in shuffled(new_game) {
         if on {
             ammo.keep_bag(builder, tables)?;
+            ammo.fill_on_get(tables)?;
             ammo.take_get(romfs, builder)?;
         }
     }
@@ -570,6 +591,22 @@ mod tests {
             let doc = BymlDoc::parse(param).unwrap();
             assert!(!gives_bag(doc.root.as_map().unwrap()), "{pack}");
         }
+        // Every nut bag fills its nuts on its get, the Small one too, and
+        // the unshuffled Small Stick Bag still fills nothing.
+        let pouch = crate::game::read_built(&romfs, &dir, crate::standins::POUCH_ACTOR_INFO);
+        let pouch = BymlDoc::parse(&pouch).unwrap();
+        let fills = |id: &str| {
+            let rows = pouch.root.as_array().unwrap();
+            let row = rows.iter().find(|r| crate::standins::row_id(r) == id);
+            let row = row.unwrap_or_else(|| panic!("no {id}")).as_map().unwrap();
+            row.get(&**field::IS_ITEM_STOCK_MAX_IF_GET) == Some(&Byml::Bool(true))
+        };
+        for bag in NUTS.bags.iter().chain(&STICKS.bags[1..]) {
+            let pouched = bag.get().replacen("Item_", "Pouch_", 1);
+            assert!(fills(bag.get()) && fills(&pouched), "{bag}");
+        }
+        let unshuffled = STICKS.bags[0].get();
+        assert!(!fills(unshuffled), "{unshuffled}");
         let small = NUTS.bags[0];
         let file = ounce_formats::pack_file(small);
         let data = crate::game::read_built(&romfs, &dir, &file);
