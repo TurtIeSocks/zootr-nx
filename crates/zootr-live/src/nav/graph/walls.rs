@@ -161,6 +161,19 @@ impl<'a> Graph<'a> {
         self.walled_from(a, b, BACK)
     }
 
+    /// Whether a wall, seen or not, stands on a climb's last step between
+    /// floors `a` and `b`: from over the lower one, at the higher one's
+    /// height, level onto the higher. The face he climbs is no wall to
+    /// him. It stops [`RADIUS`] short of the floor: its edge may lie at
+    /// the foot of a wall standing behind it.
+    pub fn climb_walled(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let (low, high) = if a[1] <= b[1] { (a, b) } else { (b, a) };
+        let over = [low[0], high[1], low[2]];
+        let short = RADIUS.min(crate::checks::flat(over, high));
+        let path = [over, toward(high, over, short)];
+        walls_hit(self.walls, &path, &BODY) || walls_hit(self.solid, &path, &OVER)
+    }
+
     fn walled_from(&self, a: [f32; 3], b: [f32; 3], back: f32) -> bool {
         let path = if b[1] < a[1] - DROP_MIN {
             let Some(p) = self.ledge(a, b) else {

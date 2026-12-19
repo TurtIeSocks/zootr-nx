@@ -692,7 +692,8 @@ pub enum Probe {
         cross: bool,
     },
     /// A map's ladders and climb walls: each one's foot and top, and the
-    /// floor a route climbs between, or why it has no link.
+    /// floor a route climbs between, or why it has no link, and whether a
+    /// wall stands over its top.
     Climbs {
         /// A map, by its Banc param name.
         map: String,

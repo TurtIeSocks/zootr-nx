@@ -836,6 +836,22 @@ mod tests {
         assert!(g.leap_walled(from, to));
     }
 
+    /// A climb tops out onto the floor at its top. A wall between its
+    /// foot's side and that floor stops it, either way. One the floor's
+    /// edge stands at the foot of doesn't.
+    #[test]
+    fn a_wall_over_a_climbs_top_stops_it() {
+        let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 0.0), quad(3.0, 0.0, 5.0, 2.0, 3.0)]);
+        let (foot, top) = ([2.0, 0.0, 1.0], [4.0, 3.0, 1.0]);
+        let (between, behind) = (wall_at(3.0, 6.0), wall_at(4.0, 6.0));
+        let g = Graph::build(&m, &[], step_up());
+        assert!(!g.climb_walled(foot, top));
+        let g = Graph::build(&m, &[], step_up()).with_walls(&between);
+        assert!(g.climb_walled(foot, top) && g.climb_walled(top, foot));
+        let g = Graph::build(&m, &[], step_up()).with_walls(&behind);
+        assert!(!g.climb_walled(foot, top));
+    }
+
     /// With no floor under the edge, a fall carries Link out onto the
     /// first floor under his path, as far as a run off the edge carries
     /// him for that fall: 2 m out and 12 m down, not 7 m out.
