@@ -406,25 +406,29 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
         });
     }
     let id = vocab::id(word)?;
-    let (actor, n) = match id.split_once('*') {
-        Some((actor, n)) => (actor, n.parse::<i64>()?),
+    let (item, n) = match id.split_once('*') {
+        Some((item, n)) => (item, n.parse::<i64>()?),
         None => (id.as_str(), 1),
     };
-    if let Some(hash) = crate::inventory::stock(gd, actor)? {
-        return Ok(Term {
-            hash,
-            above: Some(n - 1),
-        });
+    // The pool's name for an item can differ from the one Link holds (the
+    // Lens of Truth's), which alone has the count or the flag.
+    let held = crate::inventory::pickups::grid_actor(item).map(|a| a.get());
+    for actor in std::iter::once(item).chain(held) {
+        if let Some(hash) = crate::inventory::stock(gd, actor)? {
+            return Ok(Term {
+                hash,
+                above: Some(n - 1),
+            });
+        }
+        if crate::inventory::has_flag(gd, actor) {
+            ensure!(n == 1, "`{word}`: the game only says whether Link has it");
+            return Ok(Term {
+                hash: murmur3(format!("IsGet.{actor}").as_bytes()),
+                above: None,
+            });
+        }
     }
-    ensure!(
-        crate::inventory::has_flag(gd, actor),
-        "`{word}` has no count and no get flag in the game's data"
-    );
-    ensure!(n == 1, "`{word}`: the game only says whether Link has it");
-    Ok(Term {
-        hash: murmur3(format!("IsGet.{actor}").as_bytes()),
-        above: None,
-    })
+    bail!("`{word}` has no count and no get flag in the game's data")
 }
 
 /// `expr`'s program, appended to `out`, each word's term from `term`.
@@ -573,6 +577,17 @@ mod tests {
         let err = format!("{:#}", Goal::parse("item:hookshot").unwrap_err());
         assert!(err.contains("upgrade line"), "{err}");
         Goal::parse("3 of stones and item:gold-skulltula-token*50").unwrap();
+    }
+
+    #[test]
+    fn every_goal_word_reads_a_value_in_the_game() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = crate::inventory::with_ours(&romfs).unwrap();
+        let words = (vocab::ITEMS.iter()).map(|(w, _)| format!("item:{w}"));
+        let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
+            .filter_map(|w| term(&gd, &w).err().map(|e| format!("{e:#}")))
+            .collect();
+        assert!(unread.is_empty(), "{unread:#?}");
     }
 
     #[test]

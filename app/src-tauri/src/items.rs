@@ -83,7 +83,8 @@ impl Grid {
         let hearts = Hearts::new(&gd, &hearts::vanilla(&romfs)?, spots, start)?;
         let listed = report.as_ref().map_or(&[][..], |r| &r.key_rings[..]);
         inv.set_rings(&romfs, listed)?;
-        let strip = Strip::new(&gd, report.as_ref().map_or(&[][..], |r| &r.goals[..]));
+        let goals = report.as_ref().map_or(&[][..], |r| &r.goals[..]);
+        let strip = Strip::new(inv.gamedata(), goals);
         let mut built = Self {
             run: tracked.map(|t| t.run.clone()),
             seed,

@@ -370,9 +370,10 @@ impl Inventory {
 }
 
 /// The game's GameData with every item of our own a seed can add, so the
-/// grid keys each by its count and `IsGet` as the game does. A seed
-/// without one loads no value for it, and [`Inventory::absent`] hides it.
-fn with_ours(romfs: &Romfs) -> Result<GameData> {
+/// grid and the goals key each by its count and `IsGet` as the game does.
+/// A seed without one loads no value for it, and [`Inventory::absent`]
+/// hides it.
+pub fn with_ours(romfs: &Romfs) -> Result<GameData> {
     GameData::edited(romfs, |root| {
         crate::magic::meter::game_data(root)?;
         crate::bombchu_bags::game_data(root)?;

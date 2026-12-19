@@ -232,7 +232,7 @@ pub(crate) fn painted(name: &str, t: &Texture) -> Option<(&'static str, Texture)
 }
 
 /// The grid actor `item` gives when the pool names it otherwise.
-pub(crate) fn grid_actor(item: &str) -> Option<&'static Name> {
+pub fn grid_actor(item: &str) -> Option<&'static Name> {
     let gear = GEAR.iter().find(|g| g.0 == item).map(|g| g.1);
     gear.or_else(|| crate::starting::grid_actor(item))
 }
