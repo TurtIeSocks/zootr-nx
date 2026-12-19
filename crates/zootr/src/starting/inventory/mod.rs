@@ -87,17 +87,17 @@ const BROUGHT: [(&Name, &Name, i32); 2] = [
 /// Heart containers, past the three hearts every new game has.
 const HEARTS: &str = "heart-containers";
 /// The hearts every new game has.
-const BASE_HEARTS: i32 = 3;
+pub(crate) const BASE_HEARTS: i32 = 3;
 /// The heart containers the game hides, one per boss.
 pub(crate) const CONTAINERS: i32 = 8;
 /// Heart pieces, the word.
 const PIECES: &str = "heart-pieces";
 /// The heart pieces the game hides.
-const MAX_PIECES: i32 = 36;
+pub(crate) const MAX_PIECES: i32 = 36;
 /// Heart pieces that make a heart.
-const PER_HEART: i32 = 4;
+pub(crate) const PER_HEART: i32 = 4;
 /// Quarters of life per heart, as the Status life fields count it.
-const LIFE_PER_HEART: i32 = 4;
+pub(crate) const LIFE_PER_HEART: i32 = 4;
 const RUPEE_WORD: &str = "rupees";
 
 /// Grid actors whose chest item has another name: what a new game is

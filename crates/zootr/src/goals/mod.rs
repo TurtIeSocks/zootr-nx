@@ -9,6 +9,7 @@
 //! word is refused: each needs a reading in all three.
 
 mod cards;
+mod counted;
 mod grid;
 mod strip;
 
@@ -300,9 +301,7 @@ impl Goal {
 
     /// What logic asks of Link for the goal.
     pub fn need(&self, book: &Book, ctx: &Ctx) -> Result<Need> {
-        let mut expr = self.expr.clone();
-        ids(&mut expr)?;
-        book.need(&expr, ctx)
+        need(&self.expr, book, ctx)
     }
 
     /// The goal's progress, each value read with `read(hash)`.
@@ -377,7 +376,6 @@ fn reads(word: &str) -> String {
     }
 }
 
-/// Why `word` can't be a goal's, if it can't.
 /// The game id `word` names, counted as written: a rule word's, or for an
 /// item the rules have no word for, the starting inventory word's actor
 /// (`item:keaton-mask`), which logic reads by that id.
@@ -395,20 +393,29 @@ fn id(word: &str) -> Result<String> {
     })
 }
 
-/// `expr` with each word swapped for the game id it names ([`id`]).
-fn ids(expr: &mut Expr) -> Result<()> {
+/// What logic asks of Link for `expr`, each word by the game id it names
+/// ([`id`]) or as [`counted`] counts it.
+fn need(expr: &Expr, book: &Book, ctx: &Ctx) -> Result<Need> {
+    let each = |exprs: &[Expr]| -> Result<Vec<Need>> {
+        exprs.iter().map(|e| need(e, book, ctx)).collect()
+    };
     match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter_mut().try_for_each(ids),
-        Expr::Word(word) => {
-            *word = id(word)?;
-            Ok(())
-        }
+        Expr::All(exprs) => Ok(Need::All(each(exprs)?)),
+        Expr::Any(exprs) => Ok(Need::Any(each(exprs)?)),
+        Expr::Word(word) => match counted::counted(word) {
+            Some(c) => Ok(c.need()),
+            None => book.need(&Expr::Word(id(word)?), ctx),
+        },
     }
 }
 
+/// Why `word` can't be a goal's, if it can't.
 fn check(word: &str) -> Result<()> {
     if lang::group(word).is_some() {
         bail!("`{word}` is a group: count it, as `N of {word}`");
+    }
+    if counted::counted(word).is_some() {
+        return Ok(());
     }
     match word.split_once(':') {
         Some(("item", _)) => {
@@ -436,6 +443,9 @@ fn defeat(boss: &str) -> Result<&'static Name> {
 
 /// What `word`, which [`check`] passed, reads in the game.
 fn term(gd: &GameData, word: &str) -> Result<Term> {
+    if let Some(c) = counted::counted(word) {
+        return c.term(gd, word);
+    }
     if let Some(boss) = word.strip_prefix("beat:") {
         let name = defeat(boss)?;
         let hash = murmur3(name.get().as_bytes());
@@ -464,7 +474,9 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
 /// level of an upgrade line holds when it or any level above it is held,
 /// each level read by its own actor.
 fn terms(gd: &GameData, word: &str) -> Result<Vec<Term>> {
-    let id = (word.starts_with("item:")).then(|| id(word)).transpose()?;
+    let id = (word.starts_with("item:") && counted::counted(word).is_none())
+        .then(|| id(word))
+        .transpose()?;
     let line = id
         .as_deref()
         .and_then(|id| Some((id, crate::progressive::named(id)?)));
@@ -701,10 +713,17 @@ mod tests {
     fn every_goal_word_reads_a_value_in_the_game() {
         let Some(romfs) = dev_dump() else { return };
         let gd = crate::inventory::with_ours(&romfs).unwrap();
-        // Every rule word, and every starting word a card can write.
+        // Every rule word, every starting word a card can write, and the
+        // words the game keeps no count for.
         let rules = vocab::ITEMS.iter().map(|(w, _)| *w);
         let start = (crate::starting::WORDS.iter()).filter_map(|(w, _)| cards::rule_word(w));
-        let words = rules.chain(start).map(|w| format!("item:{w}"));
+        let counted = lang::group("bottles")
+            .unwrap()
+            .into_iter()
+            .map(str::to_owned);
+        let words = (rules.chain(start).map(|w| format!("item:{w}")))
+            .chain(counted)
+            .chain([format!("{}*20", counted::HEARTS)]);
         let unread: Vec<String> = (words.filter(|w| check(w).is_ok()))
             .filter_map(|w| terms(&gd, &w).err().map(|e| format!("{w}: {e:#}")))
             .collect();
@@ -864,6 +883,26 @@ mod tests {
         };
         assert!(!need.met(&have(&["beat:gohma"]), Era::Adult));
         assert!(need.met(&have(&["beat:gohma", "beat:twinrova"]), Era::Adult));
+        // Hearts count containers and every four pieces past a new game's.
+        let five = Goal::parse("item:hearts*5")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        let held = |c: usize, p: usize| {
+            let mut have = Have::default();
+            (0..c).for_each(|_| have.add(crate::known::actor::OBJ_HEART_CONTAINER.get()));
+            (0..p).for_each(|_| have.add(crate::known::actor::OBJ_HEART_PIECE.get()));
+            have
+        };
+        assert!(five.met(&held(2, 0), Era::Child) && five.met(&held(1, 4), Era::Child));
+        assert!(!five.met(&held(1, 3), Era::Child) && !five.met(&held(0, 7), Era::Child));
+        // A bottle slot counts bottles of any kind.
+        let two = Goal::parse("2 of bottles")
+            .unwrap()
+            .need(&book, &ctx)
+            .unwrap();
+        assert!(two.met(&have(&["item:bottle-fairy", "item:bottle-poe"]), Era::Child));
+        assert!(!two.met(&have(&["item:bottle-fairy"]), Era::Child));
         // A word the rules don't have reads as its actor.
         let mask = Goal::parse("item:keaton-mask")
             .unwrap()

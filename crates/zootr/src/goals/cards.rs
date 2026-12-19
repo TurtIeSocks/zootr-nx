@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use anyhow::{Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
+use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
 use crate::inventory::{below, pickups};
 use crate::known::Name;
@@ -20,7 +21,14 @@ pub const MOST_CARDS: usize = 8;
 
 /// The groups a card counts, each a stepper in the grid, in the order a
 /// card's words name them. The `dungeons` group is the bosses again.
-pub const STEPPED: [&str; 5] = ["rewards", "medallions", "stones", "songs", "bosses"];
+pub const STEPPED: [&str; 6] = [
+    "rewards",
+    "medallions",
+    "stones",
+    "songs",
+    "bottles",
+    "bosses",
+];
 
 /// One card: an `and` of all it holds.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +42,8 @@ pub struct GoalCard {
     pub bosses: Vec<String>,
     /// How many of each group in [`STEPPED`] must hold. 0 is off.
     pub groups: BTreeMap<String, u32>,
+    /// The hearts Link must have, pieces' included. 0 is off.
+    pub hearts: u32,
 }
 
 /// A card with its words.
@@ -135,7 +145,9 @@ fn card_text(card: &GoalCard) -> Result<String> {
             n => format!("item:{rule}*{n}"),
         });
     }
-    let words: Vec<String> = (groups.chain(items).chain(card.bosses.iter().cloned())).collect();
+    let hearts = (card.hearts > 0).then(|| format!("{HEARTS}*{}", card.hearts));
+    let bosses = card.bosses.iter().cloned();
+    let words: Vec<String> = groups.chain(items).chain(hearts).chain(bosses).collect();
     ensure!(!words.is_empty(), "a card with nothing in it");
     Ok(words.join(" and "))
 }
@@ -245,6 +257,14 @@ fn word_card(word: &str) -> Result<GoalCard> {
         card.bosses.push(word.into());
         return Ok(card);
     }
+    if let Some(c) = counted(word) {
+        match c {
+            // Slot k filled is k bottles.
+            Counted::Slot(i) => _ = card.groups.insert("bottles".into(), i as u32 + 1),
+            Counted::Hearts(n) => card.hearts = n.max(0) as u32,
+        }
+        return Ok(card);
+    }
     let rule = word.strip_prefix("item:").unwrap_or(word);
     let (rule, n) = match rule.split_once('*') {
         Some((r, n)) => (r, n.parse::<i32>()?),
@@ -278,6 +298,7 @@ fn joined(a: &GoalCard, b: &GoalCard) -> GoalCard {
         let have = out.groups.entry(g.clone()).or_default();
         *have = (*have).max(n);
     }
+    out.hearts = out.hearts.max(b.hearts);
     out
 }
 

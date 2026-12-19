@@ -8,12 +8,13 @@ use serde::Serialize;
 use zootr_logic::lang;
 
 use super::cards::{GoalCard, STEPPED, rule_word};
+use super::counted::MOST_HEARTS;
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, Section};
-use crate::known::Name;
+use crate::known::{Name, actor};
 use crate::save_editor::ItemsView;
 use crate::settings::{BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL, Settings};
-use crate::starting::{BARRED, Start, WORDS};
+use crate::starting::{BARRED, BASE_HEARTS, Start, WORDS};
 
 /// Why a cell with no goal word is locked.
 pub const NO_WORD: &str = "A goal can't ask for this";
@@ -35,6 +36,7 @@ pub fn steps() -> Vec<GoalStep> {
         "rewards" | "stones" => Section::Stones,
         "medallions" => Section::Medallions,
         "songs" => Section::Songs,
+        "bottles" => Section::Inventory,
         _ => Section::Bosses,
     };
     (STEPPED.iter())
@@ -77,6 +79,28 @@ fn quest(at: usize) -> Option<&'static str> {
     barred.then(|| word_of(first)).flatten()
 }
 
+/// The bottle slot grid cell `at` draws, 0 to 4.
+fn bottle_slot(at: usize) -> Option<usize> {
+    let tiers = inventory::tiers_at(at);
+    let [tier] = tiers[..] else { return None };
+    crate::bottles::FIELDS.iter().position(|f| *f == tier)
+}
+
+/// Whether grid cell `at` is the heart containers', which a card counts
+/// as hearts.
+fn hearts_cell(at: usize) -> bool {
+    inventory::tiers_at(at)[..] == [actor::OBJ_HEART_CONTAINER]
+}
+
+/// `card` asking for `n` of `group`, none at 0.
+fn with_group(mut card: GoalCard, group: &str, n: u32) -> GoalCard {
+    match n {
+        0 => _ = card.groups.remove(group),
+        n => _ = card.groups.insert(group.into(), n),
+    }
+    card
+}
+
 /// What of `card` a new game can start with, for the starting
 /// inventory's grid.
 fn start(card: &GoalCard) -> Start {
@@ -107,7 +131,21 @@ pub fn view(
         .for_each(|p| p.shown = true);
     let no_word = view.bars.len() as u32;
     view.bars.push(NO_WORD.into());
+    let bottles = card.groups.get("bottles").copied().unwrap_or(0);
     for at in 0..n {
+        if let Some(i) = bottle_slot(at) {
+            view.cells[at].tier = u8::from(bottles > i as u32);
+            view.locked[at] = None;
+            continue;
+        }
+        if hearts_cell(at) {
+            let cell = &mut view.cells[at];
+            cell.label = "Hearts".into();
+            cell.count = Some(card.hearts as i32);
+            view.caps[at] = Some(MOST_HEARTS);
+            view.locked[at] = None;
+            continue;
+        }
         if let Some(word) = quest(at) {
             view.cells[at].tier = u8::from(card.items.get(word).is_some_and(|&h| h > 0));
             continue;
@@ -163,6 +201,26 @@ pub fn click(
             Some(i) => _ = out.bosses.remove(i),
             None => out.bosses.push(word.into()),
         }
+        return Ok(out);
+    }
+    if let Some(i) = bottle_slot(at) {
+        // A click asks for that many bottles, or one fewer on the last.
+        let k = i as u32 + 1;
+        let last = card.groups.get("bottles") == Some(&k);
+        return Ok(with_group(out, "bottles", if last { k - 1 } else { k }));
+    }
+    if hearts_cell(at) {
+        let (n, base) = (card.hearts as i32, BASE_HEARTS);
+        // A new game's hearts ask nothing: steps skip them.
+        out.hearts = match intent {
+            Intent::Up if n >= MOST_HEARTS => 0,
+            Intent::Up => n.max(base) + 1,
+            Intent::Down if n == 0 => MOST_HEARTS,
+            Intent::Down if n - 1 <= base => 0,
+            Intent::Down => n - 1,
+            Intent::Count(c) if c <= base => 0,
+            Intent::Count(c) => c.min(MOST_HEARTS),
+        } as u32;
         return Ok(out);
     }
     if let Some(word) = quest(at) {
@@ -236,7 +294,7 @@ mod tests {
     #[test]
     fn every_group_steps_its_whole_size() {
         let of: Vec<u32> = steps().iter().map(|s| s.of).collect();
-        assert_eq!(of, [9, 6, 3, 12, 8]);
+        assert_eq!(of, [9, 6, 3, 12, 5, 8]);
     }
 
     #[test]
@@ -251,7 +309,7 @@ mod tests {
         }
         card.groups.insert("stones".into(), 2);
         assert_eq!(
-            text(&[card.clone()]).unwrap(),
+            text(std::slice::from_ref(&card)).unwrap(),
             "2 of stones and item:hookshot and item:zora-sapphire and beat:gohma"
         );
         let shown = super::view(&gd, &inv, &pouch, &card, &[]).unwrap();
@@ -266,5 +324,38 @@ mod tests {
             Intent::Up,
         );
         assert!(!again.unwrap().items.contains_key("zora-sapphire"));
+    }
+
+    #[test]
+    fn a_bottle_asks_that_many_and_hearts_step_past_a_new_games() {
+        let Some((gd, inv, pouch)) = grid() else {
+            return;
+        };
+        let card = GoalCard::default();
+        let bottle = |k: usize| (0..inv.cells().len()).find(|&a| bottle_slot(a) == Some(k));
+        let third = bottle(2).unwrap();
+        let card = click(&gd, &inv, &pouch, &card, third, Intent::Up).unwrap();
+        assert_eq!(text(std::slice::from_ref(&card)).unwrap(), "3 of bottles");
+        let shown = view(&gd, &inv, &pouch, &card, &[]).unwrap();
+        let lit: Vec<u8> = (0..5)
+            .map(|k| shown.cells[bottle(k).unwrap()].tier)
+            .collect();
+        assert_eq!(lit, [1, 1, 1, 0, 0]);
+        let card = click(&gd, &inv, &pouch, &card, third, Intent::Up).unwrap();
+        assert_eq!(text(std::slice::from_ref(&card)).unwrap(), "2 of bottles");
+
+        let hearts = at(&shown, "Hearts");
+        assert!(shown.locked[hearts].is_none());
+        let card = click(&gd, &inv, &pouch, &card, hearts, Intent::Up).unwrap();
+        assert_eq!(card.hearts, 4);
+        let card = click(&gd, &inv, &pouch, &card, hearts, Intent::Count(10)).unwrap();
+        assert_eq!(
+            text(std::slice::from_ref(&card)).unwrap(),
+            "2 of bottles and item:hearts*10"
+        );
+        let card = click(&gd, &inv, &pouch, &card, hearts, Intent::Count(99)).unwrap();
+        assert_eq!(card.hearts, MOST_HEARTS as u32);
+        let card = click(&gd, &inv, &pouch, &card, hearts, Intent::Count(3)).unwrap();
+        assert_eq!(card.hearts, 0);
     }
 }

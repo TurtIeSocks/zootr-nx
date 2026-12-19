@@ -1659,6 +1659,8 @@ export type GoalCard = {
 	bosses: string[],
 	/**  How many of each group in [`STEPPED`] must hold. 0 is off. */
 	groups: { [key in string]: number },
+	/**  The hearts Link must have, pieces' included. 0 is off. */
+	hearts: number,
 };
 
 /**  A goal's text as the builder opens it. */

@@ -22,12 +22,13 @@ export const loadCards = ({ text, settings }: CardsKey) =>
   call(commands.goalCards(text, settings));
 
 /** A card with nothing picked, for a new goal. */
-export const EMPTY: GoalCard = { items: {}, bosses: [], groups: {} };
+export const EMPTY: GoalCard = { items: {}, bosses: [], groups: {}, hearts: 0 };
 
 /** Whether `card` asks for anything. */
 export const asksNothing = (card: GoalCard) =>
   Object.keys(card.items).length === 0 &&
   card.bosses.length === 0 &&
+  card.hearts === 0 &&
   Object.values(card.groups).every((n) => !n);
 
 /** Opens `def`'s dialog on `edit`, or closes it. */

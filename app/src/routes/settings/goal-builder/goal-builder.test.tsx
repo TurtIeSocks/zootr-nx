@@ -35,6 +35,7 @@ const card = (patch: Partial<GoalCard>): GoalCard => ({
   items: {},
   bosses: [],
   groups: {},
+  hearts: 0,
   ...patch,
 });
 

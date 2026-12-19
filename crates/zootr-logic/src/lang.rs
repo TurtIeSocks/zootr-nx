@@ -246,7 +246,7 @@ fn ways_count(n: usize, of: usize) -> u64 {
 }
 
 /// The sets `N of` counts in, by name. Each member is a rule word.
-pub const GROUPS: [(&str, &[&[&str]]); 6] = [
+pub const GROUPS: [(&str, &[&[&str]]); 7] = [
     ("medallions", &[&MEDALLIONS]),
     ("stones", &[&STONES]),
     ("rewards", &[&STONES, &MEDALLIONS]),
@@ -254,6 +254,8 @@ pub const GROUPS: [(&str, &[&[&str]]); 6] = [
     // Ship counts dungeons as the eight with a boss (`DungeonCount`).
     ("dungeons", &[&BOSSES]),
     ("songs", &[&SONGS]),
+    // Bottle slot k is filled once Link holds k bottles.
+    ("bottles", &[&BOTTLES]),
 ];
 const STONES: [&str; 3] = [
     "item:kokiri-emerald",
@@ -277,6 +279,13 @@ const BOSSES: [&str; 8] = [
     "beat:morpha",
     "beat:bongo-bongo",
     "beat:twinrova",
+];
+const BOTTLES: [&str; 5] = [
+    "item:bottle-1",
+    "item:bottle-2",
+    "item:bottle-3",
+    "item:bottle-4",
+    "item:bottle-5",
 ];
 const SONGS: [&str; 12] = [
     "item:zeldas-lullaby",

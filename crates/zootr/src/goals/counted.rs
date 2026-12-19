@@ -1,0 +1,87 @@
+//! Goal words the game keeps no count for: a bottle slot (`item:bottle-3`
+//! holds once Link has three bottles, of any kind) and hearts
+//! (`item:hearts*10`, heart pieces included).
+
+use anyhow::Result;
+
+use super::Term;
+use crate::bottles;
+use crate::gamedata::GameData;
+use crate::known::{actor, item};
+use crate::rules::Need;
+use crate::save_editor::MAX_LIFE;
+use crate::starting::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
+
+/// The hearts word, counted as `item:hearts*N`.
+pub const HEARTS: &str = "item:hearts";
+/// The most hearts Link can have.
+pub const MOST_HEARTS: i32 = BASE_HEARTS + CONTAINERS + MAX_PIECES / PER_HEART;
+
+/// A word the game keeps no count for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Counted {
+    /// Bottle slot `0` to `4` filled: at least that many bottles, plus one.
+    Slot(usize),
+    /// At least this many hearts.
+    Hearts(i32),
+}
+
+/// What `word` counts, if the game keeps no count for it.
+pub(super) fn counted(word: &str) -> Option<Counted> {
+    if let Some(n) = word.strip_prefix("item:bottle-") {
+        let n: usize = n.parse().ok()?;
+        return (1..=bottles::FIELDS.len())
+            .contains(&n)
+            .then(|| Counted::Slot(n - 1));
+    }
+    match word.strip_prefix(HEARTS)? {
+        "" => Some(Counted::Hearts(1)),
+        n => n.strip_prefix('*')?.parse().ok().map(Counted::Hearts),
+    }
+}
+
+impl Counted {
+    /// What it reads in the game: the slot's stock, or the hearts in
+    /// quarters.
+    pub(super) fn term(self, gd: &GameData, word: &str) -> Result<Term> {
+        match self {
+            Self::Slot(i) => super::held_term(gd, word, bottles::FIELDS[i].get(), 1),
+            Self::Hearts(n) => Ok(Term {
+                hash: MAX_LIFE,
+                above: Some(i64::from(n * LIFE_PER_HEART - 1)),
+            }),
+        }
+    }
+
+    /// What logic asks of Link for it.
+    pub(super) fn need(self) -> Need {
+        let items = |actors: &[&str], count: i32| Need::Items {
+            actors: actors.iter().map(|a| a.to_string()).collect(),
+            count: count.max(0) as u32,
+        };
+        match self {
+            Self::Slot(i) => {
+                let kinds = bottles::CONTENTS.iter().chain([&item::BOTTLE_LETTER]);
+                let kinds: Vec<&str> = kinds.map(|k| k.get()).collect();
+                items(&kinds, i as i32 + 1)
+            }
+            // Each split of the hearts past a new game's between containers
+            // and pieces' hearts.
+            Self::Hearts(n) => {
+                let past = n - BASE_HEARTS;
+                if past <= 0 {
+                    return Need::Always;
+                }
+                let each = (0..=past.min(CONTAINERS))
+                    .filter(|c| (past - c) * PER_HEART <= MAX_PIECES)
+                    .map(|c| {
+                        Need::All(vec![
+                            items(&[actor::OBJ_HEART_CONTAINER.get()], c),
+                            items(&[actor::OBJ_HEART_PIECE.get()], (past - c) * PER_HEART),
+                        ])
+                    });
+                Need::Any(each.collect())
+            }
+        }
+    }
+}
