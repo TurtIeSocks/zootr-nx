@@ -85,10 +85,15 @@ pub fn over(holes: &[Water], p: [f32; 3]) -> bool {
 /// (the maintainer, 2026-12-19).
 pub const PIT: f32 = 1.0;
 
-/// Whether floor at `p` lies beside one of `holes`: within [`PIT`] of its
-/// box, at its height.
+/// Whether floor at `p` lies beside one of `holes` ([`hole_beside`]).
 pub fn beside_hole(holes: &[Water], p: [f32; 3]) -> bool {
-    holes.iter().any(|h| {
+    hole_beside(holes, p).is_some()
+}
+
+/// Which of `holes` floor at `p` lies beside: within [`PIT`] of its box,
+/// at its height.
+pub fn hole_beside(holes: &[Water], p: [f32; 3]) -> Option<usize> {
+    holes.iter().position(|h| {
         let level = (p[1] - h.surface).abs() <= NEAR;
         level && (h.covers(p[0], p[2]) || off(&h.corners, [p[0], p[2]]) <= PIT)
     })

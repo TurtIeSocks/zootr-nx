@@ -5,11 +5,13 @@
 //!    the Lens.
 //! 2. So does stepping onto floor beside a hole, unless he walks along such
 //!    floor.
-//! 3. Down a hole takes none: he falls in without it, so a walk onto a
-//!    hole's rim also leads down it ([`Lens::with_falls`]).
+//! 3. So does going down a hole: logic sends no one looking for a hole he
+//!    can't see. A hole that lies across his way takes none: he falls in
+//!    without it, so a walk onto its rim also leads down it
+//!    ([`Lens::with_falls`]).
 //! 4. Nor does the only way on from a part ([`Lens::only_ways`]).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Needs, ZoneLink, parted};
 use crate::map::zones::Floor;
@@ -45,8 +47,6 @@ impl<'a> Lens<'a> {
     }
 
     /// Whether a move goes through a fake wall, its footprint included.
-    /// Down a hole is no such way: without the Lens he falls in all the
-    /// same (Dead Hand's room).
     fn hides(&self, from: usize, to: usize, leave: [f32; 3], land: [f32; 3]) -> bool {
         let door = |z: usize| self.floor.zones[z].doorway;
         let wall = |z: usize| door(z).is_some_and(|h| self.walled.contains(&h));
@@ -76,21 +76,42 @@ impl<'a> Lens<'a> {
         (self.hides(from, to, leave, land) || (self.pit(to) && !along)).then(|| LENS.to_owned())
     }
 
-    /// `links` with the falls: without the Lens he steps onto a hole's rim
-    /// and falls in, so the way onto it leads down the hole with no Lens
-    /// (Dead Hand's room).
-    pub(super) fn with_falls(&self, links: Vec<ZoneLink>) -> Vec<ZoneLink> {
+    /// Each rim, a zone of floor beside a hole, with its hole.
+    fn rims(&self) -> BTreeMap<usize, usize> {
         let holes = &self.floor.level.holes;
+        (self.floor.zones.iter().enumerate())
+            .filter(|(_, z)| z.pit)
+            .filter_map(|(i, z)| Some((i, lens::hole_beside(holes, z.label)?)))
+            .collect()
+    }
+
+    /// `links` with the falls. Down a hole takes the Lens. Where the hole
+    /// lies across his way ([`across`]) it takes none: he steps onto its
+    /// rim and falls in, so the way onto the rim leads down the hole with
+    /// no Lens either.
+    pub(super) fn with_falls(&self, mut links: Vec<ZoneLink>) -> Vec<ZoneLink> {
+        let holes = &self.floor.level.holes;
+        let fall = |l: &ZoneLink| l.via == Via::Drop && lens::down(holes, l.leave, l.land);
+        let rims = self.rims();
+        let mut ways: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for l in links.iter().filter(|l| !lens::down(holes, l.leave, l.land)) {
+            ways.entry(l.from).or_default().push(l.to);
+        }
+        let across = across(&rims, &ways);
+        let crossed = |hole: Option<usize>| hole.is_some_and(|h| across.contains(&h));
+        for l in links.iter_mut().filter(|l| fall(l)) {
+            if !crossed(lens::hole_beside(holes, l.leave)) {
+                l.needs.insert(LENS.to_owned());
+            }
+        }
         let rim = |l: &ZoneLink| {
-            self.pit(l.to)
+            crossed(rims.get(&l.to).copied())
                 && !self.pit(l.from)
                 && matches!(l.via, Via::Walk | Via::Step)
                 && !self.hidden(l)
         };
         let falls: Vec<&ZoneLink> = (links.iter())
-            .filter(|l| {
-                l.via == Via::Drop && self.pit(l.from) && lens::down(holes, l.leave, l.land)
-            })
+            .filter(|l| fall(l) && self.pit(l.from))
             .collect();
         let mut seen = BTreeSet::new();
         let fell: Vec<ZoneLink> = (links.iter().filter(|l| rim(l)))
@@ -146,5 +167,63 @@ impl<'a> Lens<'a> {
                 l
             })
             .collect()
+    }
+}
+
+/// The holes that lie across his way: one with floor beside it that he
+/// reaches from another of its `rims` (each rim's hole, by zone) only
+/// over a hole, by none of `ways` (the zones each zone's other moves
+/// lead to). Dead Hand's room lies under one, between a door and the
+/// chest past it.
+fn across(rims: &BTreeMap<usize, usize>, ways: &BTreeMap<usize, Vec<usize>>) -> BTreeSet<usize> {
+    let reached = |rim: usize| {
+        let mut seen = BTreeSet::from([rim]);
+        let mut todo = vec![rim];
+        while let Some(z) = todo.pop() {
+            let next = ways.get(&z).into_iter().flatten();
+            todo.extend(next.filter(|&&n| seen.insert(n)));
+        }
+        seen
+    };
+    (rims.iter())
+        .filter(|&(&rim, hole)| {
+            let seen = reached(rim);
+            (rims.iter()).any(|(other, h)| h == hole && !seen.contains(other))
+        })
+        .map(|(_, &hole)| hole)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Hole 0 fills the floor between its rims 1 and 2: no way round
+    /// joins them. Hole 1 has floor round it, rim 5 to rim 6 through 7.
+    #[test]
+    fn a_hole_lies_across_his_way_when_no_way_round_joins_its_rims() {
+        let rims = BTreeMap::from([(1, 0), (2, 0), (5, 1), (6, 1)]);
+        let ways = BTreeMap::from([
+            (1, vec![9]),
+            (9, vec![1]),
+            (5, vec![7]),
+            (7, vec![5, 6]),
+            (6, vec![7]),
+        ]);
+        assert_eq!(across(&rims, &ways), BTreeSet::from([0]));
+    }
+
+    /// Dead Hand's room lies under a hole that fills the floor between a
+    /// door and a chest: he falls in with no Lens, and with no walk onto
+    /// its rim first.
+    #[test]
+    fn the_fall_into_dead_hands_room_takes_no_lens() {
+        let Some(parts) = super::super::tests::well() else {
+            return;
+        };
+        let zone = |at| parts.zone(at).expect("floor there");
+        let (door, room) = (zone([0.0, 102.2, -94.4]), zone([-1.1, 92.3, -96.8]));
+        let fall = |l: &&ZoneLink| (l.from, l.to, l.via) == (door, room, Via::Drop);
+        assert!(parts.links.iter().filter(fall).any(|l| l.needs.is_empty()));
     }
 }
