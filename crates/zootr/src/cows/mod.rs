@@ -4,8 +4,9 @@
 //! The game places 8 cows, each once per era's file, so 14 placements. The
 //! 5 plain cows share one pack and one song event, so each gets a clone of
 //! the pack naming its own event. The 3 named cows already have their own.
-//! Every cow's entry asks its own GameData Bool first. How the flows change
-//! lives in `flow`, the packs, rows and Bools in `write`.
+//! Every cow's entry asks its own GameData Bool first. Each cow also gets a
+//! gold copy, which stands until it has given (`look`). How the flows
+//! change lives in `flow`, the packs, rows and Bools in `write`.
 
 use std::collections::HashMap;
 
@@ -20,14 +21,17 @@ use crate::gifts;
 use crate::known::{Name, actor, field, item};
 use crate::per_dump::PerDump;
 use crate::standins::{TABLE, component, path_of, resolved};
+use crate::world::{Presence, presence_of};
 
 mod flow;
+mod look;
 #[cfg(test)]
 mod tests;
 mod write;
 
 pub(crate) use flow::ARG_ITEM;
 pub use flow::give;
+pub use look::{exps, held_flags, place};
 pub use write::{fields, flags, write};
 
 /// Every cow actor's name starts with this, the plain one's whole name.
@@ -76,6 +80,8 @@ pub struct Placement {
     pub file: String,
     pub hash: u64,
     pub pos: [f32; 3],
+    /// Its own gate, which its gold copy and its twin both keep.
+    pub presence: Option<Presence>,
 }
 
 /// One cow, with every placement of it.
@@ -128,6 +134,25 @@ impl Cow {
     /// The clone pack a plain cow is swapped to.
     pub fn clone_name(&self) -> String {
         format!("{PLAIN}_Rando_{:02}", self.index)
+    }
+
+    /// The actor it stands as once it has given: its clone, or a named
+    /// cow's own.
+    pub fn plain_look(&self) -> String {
+        match self.plain() {
+            true => self.clone_name(),
+            false => self.actor().to_owned(),
+        }
+    }
+
+    /// The gold copy of [`Self::plain_look`] it stands as until then.
+    pub fn gold_look(&self) -> Result<String> {
+        crate::marks::marked(&self.plain_look())
+    }
+
+    /// The `EventSetting` row Epona's Song runs at its gold copy.
+    pub fn gold_event(&self) -> String {
+        format!("GiveMilk_Gold_{:02}", self.index)
     }
 
     pub fn holder(&self) -> String {
@@ -213,6 +238,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Cow>> {
                 file: file.clone(),
                 hash: hash_of(a).context("a cow without a hash")?,
                 pos: vec3(a, "Translate").unwrap_or_default(),
+                presence: presence_of(a),
             });
         }
     }

@@ -170,10 +170,21 @@ pub(crate) fn pointed_at(
     fmdb: &str,
 ) -> Result<[(String, BymlDoc, String); 2]> {
     let actor_like = actor_path(&template.name);
-    let info_like = path_of(template, MODEL)?;
-    let info_path = renamed(&info_like, name);
+    let info = model_info(template, name, project, fmdb)?;
     let actor_doc = BymlDoc::parse(&raw(template, &actor_like)?)?;
-    let actor = with_ref(actor_doc.root.as_map()?, MODEL, &info_path)?;
+    let actor = with_ref(actor_doc.root.as_map()?, MODEL, &info.0)?;
+    Ok([(actor_path(name), doc(actor, &actor_doc), actor_like), info])
+}
+
+/// `name`'s own ModelInfo: `template`'s, naming `fmdb` in model project
+/// `project`, as `(path, doc, the template file it copies)`.
+pub(crate) fn model_info(
+    template: &ActorPack,
+    name: &str,
+    project: &str,
+    fmdb: &str,
+) -> Result<(String, BymlDoc, String)> {
+    let info_like = path_of(template, MODEL)?;
     let info_doc = BymlDoc::parse(&raw(template, &info_like)?)?;
     let mut info = info_doc.root.as_map()?.clone();
     info.insert(field::FMDB_NAME.get().into(), Byml::String(fmdb.into()));
@@ -181,10 +192,7 @@ pub(crate) fn pointed_at(
         field::MODEL_PROJECT_NAME.get().into(),
         Byml::String(project.into()),
     );
-    Ok([
-        (actor_path(name), doc(actor, &actor_doc), actor_like),
-        (info_path, doc(info, &info_doc), info_like),
-    ])
+    Ok((renamed(&info_like, name), doc(info, &info_doc), info_like))
 }
 
 /// [`pointed_at`] showing `shows`, and with its `poses`, an AnimationParam

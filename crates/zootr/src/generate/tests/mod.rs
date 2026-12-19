@@ -238,7 +238,9 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
             .len()
     };
     let written = |dir: &Path| bools(&crate::game::read_built(&romfs, dir, gamedata::PATH));
-    let clone = |dir: &Path| dir.join("romfs/Pack/Actor/Animal_Cow_Rando_00.pack.zs");
+    let pack = |dir: &Path, name: &str| dir.join(format!("romfs/Pack/Actor/{name}.pack.zs"));
+    let clone = |dir: &Path| pack(dir, "Animal_Cow_Rando_00");
+    let gold = |dir: &Path| pack(dir, &crate::marks::marked("Animal_Cow_Rando_00").unwrap());
     let on = NewGame {
         cows: true,
         ..Default::default()
@@ -255,6 +257,7 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
     assert_eq!(cows(&report), 8);
     assert!(dir.join("on/romfs").join(&flow).is_file());
     assert!(clone(&dir.join("on")).is_file());
+    assert!(gold(&dir.join("on")).is_file());
     let off = &dir.join("off");
     let report = shuffle(
         &romfs,
@@ -267,10 +270,11 @@ fn cows_are_checks_and_bools_only_with_the_option_on() {
     .unwrap();
     assert_eq!(cows(&report), 0);
     // Against the seed without cows, since every seed adds Bools of its
-    // own (Dampe's race, boss key copies).
-    assert_eq!(written(&dir.join("on")), written(off) + 8);
+    // own (Dampe's race, boss key copies). Each cow's, and its held one.
+    assert_eq!(written(&dir.join("on")), written(off) + 16);
     assert!(!off.join("romfs").join(&flow).is_file());
     assert!(!clone(off).is_file());
+    assert!(!gold(off).is_file());
 }
 
 #[test]
