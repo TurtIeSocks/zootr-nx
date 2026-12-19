@@ -77,7 +77,10 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     // come back once links are redone after those steps (maintainer,
     // 2026-12-17).
     let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Swim);
-    for c in crossings(&graph).into_iter().filter(shown) {
+    for c in crossings(&graph, limits().level_jump())
+        .into_iter()
+        .filter(shown)
+    {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
         };
@@ -246,8 +249,8 @@ pub(crate) struct Crossing {
 }
 
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
-/// each level jump and leap.
-pub(crate) fn crossings(graph: &Graph) -> Vec<Crossing> {
+/// each level jump (no wider than `jump`) and leap.
+pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
         arcs.iter().map(move |arc| {
             let (leave, land, via, by) = match arc.cross {
@@ -285,7 +288,7 @@ pub(crate) fn crossings(graph: &Graph) -> Vec<Crossing> {
         }
     };
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
-    let gaps = graph.gaps(limits().level_jump()).into_iter().filter(open);
+    let gaps = graph.gaps(jump).into_iter().filter(open);
     let level = gaps.map(|h| match graph.through_fake(&h) {
         true => hop(Via::Walk)(h),
         false => hop(Via::Jump)(h),

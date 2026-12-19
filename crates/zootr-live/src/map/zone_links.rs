@@ -253,7 +253,8 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .or_else(|| walked_zone(&graph, &floor.zone, f))
                 .or_else(|| level_zone(&graph, &floor.zone, at))
         };
-        for c in crossings(&graph) {
+        let jump = crate::nav::limits::limits().level_jump_of(floor.level.child);
+        for c in crossings(&graph, jump) {
             let (Some(from), Some(to)) = (zone(c.from, c.leave), zone(c.to, c.land)) else {
                 continue;
             };

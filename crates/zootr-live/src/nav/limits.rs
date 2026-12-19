@@ -283,6 +283,13 @@ impl Limits {
         today::LEVEL_JUMP * self.margin
     }
 
+    /// The widest level gap Link jumps at his age, within `margin`: the
+    /// clean slate reads his row, as it does his step.
+    pub fn level_jump_of(&self, child: bool) -> f32 {
+        let row = self.reach(child).level_jump.as_ref();
+        row.map_or(today::LEVEL_JUMP, |l| l.value) * self.margin
+    }
+
     /// The widest level gap glitchless logic links for the Hover Boots:
     /// `margin` of [`today`]'s hover.
     pub fn hover(&self) -> f32 {
