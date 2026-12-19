@@ -10,11 +10,9 @@ use ounce_formats::Romfs;
 use crate::checks::ItemCheck;
 use crate::entrances::DUNGEONS;
 use crate::known::{Name, flag, item, map};
-use crate::rules::rooms::names_water;
 use crate::rules::{Book, Ctx, Expr, Have, Need};
-use crate::tools::Tools;
 use crate::world::{self, Era};
-use crate::{cows, gifts, shops};
+use crate::{cows, shops};
 
 pub mod added;
 pub mod always;
@@ -39,6 +37,7 @@ pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;
 pub mod sets;
+mod sources;
 pub mod spend;
 pub mod worst;
 use scan::{Scan, eras_of, places_of};
@@ -438,146 +437,6 @@ impl Build<'_> {
         }
         Ok(edges)
     }
-
-    /// The rules' sources, less those a dealt check stands for or a shop
-    /// sells.
-    fn sources(&self, checks: &[ItemCheck]) -> Result<Vec<Source>> {
-        let (book, ctx) = (self.book, self.ctx);
-        // A source a dealt check stands for, at its place with its item, or
-        // a shop check takes the place of, leaves logic: the check puts the
-        // item in the pool instead. A sale still sells what it sold.
-        let stood_for: HashSet<(&str, &str)> = checks
-            .iter()
-            .filter(|c| !gifts::of(c).is_some_and(|g| g.is_sale()))
-            .flat_map(|c| {
-                let item = gifts::egg::own(c).unwrap_or(&c.item);
-                let places = match book.check(c.hash).and_then(|e| e.place.as_ref()) {
-                    Some((place, _)) => vec![place.as_str()],
-                    // A live room's check stands in its map's node.
-                    None => (self.rooms.check(c.hash).into_iter())
-                        .map(|(_, map)| map)
-                        .collect(),
-                };
-                places.into_iter().map(move |place| (place, item))
-            })
-            .collect();
-        let sold = |item: &str| checks.iter().any(|c| shops::is_shop(c) && c.item == item);
-        let mut sources = Vec::new();
-        // A card in the pool with no check comes from where the seed put it.
-        let pooled = crate::carpenters::pooled(&ctx.on);
-        let gone = |item: &str| sold(item) || pooled == Some(item);
-        for s in book.sources.iter().filter(|s| !gone(&s.item)) {
-            if stood_for.contains(&(s.place.as_str(), s.item.as_str())) {
-                continue;
-            }
-            let place = match &s.region {
-                Some(region) => self.in_region(&s.place, region)?,
-                None => s.place.clone(),
-            };
-            let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
-            // The carpenters' keys, and a Great Fairy's offering: she asks
-            // it whether her gift is a check or her own.
-            let keys = crate::carpenters::logic::source_need(book, ctx, &s.item)?;
-            let pay = added::fairy_pay(book, ctx, s)?;
-            let more: Vec<Need> = keys.into_iter().chain(pay).collect();
-            let places = (self.pinned(&s.place, age).into_iter())
-                .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
-                .collect::<Result<_>>()?;
-            let rule = book.need(&s.expr, ctx)?;
-            sources.push(Source {
-                name: s.name.clone(),
-                places,
-                item: s.item.clone(),
-                gives: if s.flag { Gives::Flag } else { Gives::Item },
-                words: more.is_empty().then(|| s.expr.clone()),
-                need: match more.is_empty() {
-                    true => rule,
-                    false => Need::All([rule].into_iter().chain(more).collect()),
-                },
-            });
-        }
-        Ok(sources)
-    }
-
-    /// A room's flag, set once Link reaches its room and meets its needs,
-    /// and a soil's bean, planted the same way, and a silver rupee, taken.
-    fn room_flags(&self) -> Result<Vec<Source>> {
-        let mut sources = Vec::new();
-        for room in self.book.rooms.iter().filter(|r| r.live) {
-            let flags =
-                (room.file.flag.iter()).map(|f| (f.name.clone(), f.part, f.word(), &f.expr));
-            let beans = (room.file.bean.iter()).map(|b| {
-                (
-                    format!("Bean in soil {}", b.soil),
-                    b.part,
-                    b.word(),
-                    &b.expr,
-                )
-            });
-            let rupees = (room.file.rupee.iter()).map(|r| {
-                (
-                    format!("Silver rupee {}", r.rupee),
-                    r.part,
-                    r.word(),
-                    &r.expr,
-                )
-            });
-            let levels = self.rooms.levels(&room.node);
-            for (name, part, item, expr) in flags.chain(beans).chain(rupees) {
-                let part = (room.file.room, crate::rules::rooms::part_of(part));
-                // A flag set at one water level is a source at each level's
-                // copy; any other is one source over every copy.
-                let each: Vec<Vec<Option<&str>>> = match names_water(expr) {
-                    true => levels.iter().map(|&l| vec![l]).collect(),
-                    false => vec![levels.clone()],
-                };
-                for at in each {
-                    let need = match at[..] {
-                        [level] => self.book.need(expr, self.ctx_at(level))?,
-                        _ => self.book.need(expr, self.ctx)?,
-                    };
-                    let mut places = vec![];
-                    for level in at {
-                        let node = self.rooms.node_at(&room.node, part, level);
-                        for era in eras_of(&self.scan.places, &room.node) {
-                            if !self.dropped(&node, &need, era) {
-                                places.push(self.at(&node, era)?);
-                            }
-                        }
-                    }
-                    if places.is_empty() {
-                        continue;
-                    }
-                    sources.push(Source {
-                        name: name.clone(),
-                        places,
-                        item: item.clone(),
-                        gives: Gives::Flag,
-                        need,
-                        words: Some(expr.clone()),
-                    });
-                }
-            }
-        }
-        Ok(sources)
-    }
-}
-
-/// `rule` with each `switch:<actor>` swapped for what the actor's pack
-/// says hits it, or `always`.
-fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
-    let spaced = rule.replace('(', " ( ").replace(')', " ) ");
-    let mut out = Vec::new();
-    for word in spaced.split_whitespace() {
-        out.push(match word.strip_prefix("switch:") {
-            Some(actor) => match tools.of_actor(actor)? {
-                Some(tool) => format!("({tool})"),
-                None => "always".into(),
-            },
-            None => word.to_owned(),
-        });
-    }
-    Ok(out.join(" "))
 }
 
 #[cfg(test)]
@@ -587,41 +446,7 @@ pub(super) mod tests {
     use crate::checks;
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
-    use crate::scrubs;
-
-    #[test]
-    fn a_dealt_check_takes_over_from_its_source() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let sources = |on: &[&str]| {
-            let world = world(&romfs, on);
-            world
-                .sources
-                .into_iter()
-                .map(|s| s.name)
-                .collect::<Vec<_>>()
-        };
-        let off = sources(&[]);
-        let on = sources(&[crate::settings::NPC_GIFTS]);
-        for name in ["Light Arrows", "Fire Arrows", "Ruto's Letter", "Cucco"] {
-            assert!(off.iter().any(|n| n == name), "{name} without the gifts");
-            assert!(!on.iter().any(|n| n == name), "{name} with the gifts");
-        }
-        // Dampe's race is a check whatever the settings, so the Hookshot is
-        // never a source.
-        assert!(!off.iter().chain(&on).any(|n| n == "Hookshot"));
-        // The bean seller still sells beans after his first sale.
-        let sold = sources(&[crate::settings::MERCHANTS]);
-        for list in [&off, &on, &sold] {
-            assert!(list.iter().any(|n| n == "Magic Beans"));
-        }
-        // The trade chain's Biggoron check gives the Claim Check. The world
-        // builds, so every trade check has a place.
-        let traded = sources(&[crate::settings::NPC_GIFTS, crate::settings::TRADE_CHAIN]);
-        assert!(on.iter().any(|n| n == "Claim Check"));
-        assert!(!traded.iter().any(|n| n == "Claim Check"));
-    }
+    use crate::{gifts, scrubs};
 
     #[test]
     fn scrubs_sell_only_once_stunned() {
@@ -973,28 +798,5 @@ pub(super) mod tests {
         };
         assert!(talon(&met));
         assert!(!talon(&world(&romfs, &[NPC_GIFTS, SONGS])));
-    }
-
-    #[test]
-    fn switches_take_their_tool() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut tools = Tools::new(&romfs);
-        assert_eq!(
-            switches(
-                &format!("adult and switch:{}", actor::OBJ_STEP_SWITCH_A_01),
-                &mut tools
-            )
-            .unwrap(),
-            "adult and always"
-        );
-        let eye = switches(
-            &format!("switch:{} or fire", actor::OBJ_EYE_SWITCH_A_02),
-            &mut tools,
-        )
-        .unwrap();
-        assert!(eye.starts_with("(projectile"), "{eye}");
-        assert!(eye.ends_with(") or fire"), "{eye}");
     }
 }
