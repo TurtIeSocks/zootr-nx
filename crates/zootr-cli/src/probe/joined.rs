@@ -15,7 +15,7 @@ use crate::map::zone_links::{Drawn, Parts, ZoneLink, need, parts, placed_at, wal
 use crate::map::zones::Zone;
 use crate::nav::graph::Snap;
 use crate::nav::picture::{Picture, Rgb};
-use crate::probe::meets::{self, Meets, Verdict, path};
+use crate::probe::meets::{self, Meets, Verdict, opens, path};
 use crate::probe::water::print_route;
 use crate::probe::zones::write_tsv;
 use crate::world::Era;
@@ -512,5 +512,33 @@ fn score(romfs: &Romfs, map: &str, parts: &Parts, drawn: &Drawn) -> Result<()> {
         let kind = if guess { "guessed" } else { "drawn" };
         println!("{kind} links: {}", counts.join(", "));
     }
+    // What a seed's logic reads: each drawn part from each way in, by
+    // her links and by ours, whatever a way back out says on its own.
+    let arrived: BTreeSet<usize> = parts.starts.iter().map(|&z| parts.part[z]).collect();
+    let spotted = || ours.iter().filter_map(|(k, p)| Some((*k, (*p)?)));
+    let mut tally: BTreeMap<Verdict, usize> = BTreeMap::new();
+    println!("\nfrom each way in: hers | ours");
+    for (from, start) in spotted().filter(|(_, p)| arrived.contains(p)) {
+        for (to, p) in spotted().filter(|(_, p)| *p != start) {
+            let (Some(x), Some(y)) = (node(from), node(to)) else {
+                continue;
+            };
+            let (want, got) = (path(&hers, x, y), path(&ways, start, p));
+            let her_way = |have: &Set| opens(&hers, x, y, have);
+            let our_way = |have: &Set| opens(&ways, start, p, have);
+            let verdict = Verdict::along(&want, &got, [&her_way, &our_way]);
+            *tally.entry(verdict).or_default() += 1;
+            println!(
+                "{} {from} to {to}\n    hers {} | ours {}",
+                verdict.word(),
+                meets::text(&want),
+                meets::text(&got),
+            );
+        }
+    }
+    let counts: Vec<String> = (tally.iter())
+        .map(|(v, n)| format!("{n} {}", v.word()))
+        .collect();
+    println!("from each way in: {}", counts.join(", "));
     Ok(())
 }

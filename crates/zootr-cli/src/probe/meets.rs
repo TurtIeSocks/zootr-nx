@@ -2,7 +2,7 @@
 //! in different words are the same when the same items meet them
 //! (`explore-well` against `hover-jump`, a child holding no Iron Boots).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::logic::benchmark::{minimal, ways};
 use crate::logic::nothing::Set;
@@ -105,6 +105,25 @@ pub(super) fn path(ways: &BTreeMap<(usize, usize), Vec<Set>>, a: usize, b: usize
     }
 }
 
+/// Whether `have` opens a path from `a` to `b` over `ways`.
+pub(super) fn opens(
+    ways: &BTreeMap<(usize, usize), Vec<Set>>,
+    a: usize,
+    b: usize,
+    have: &Set,
+) -> bool {
+    let mut seen = BTreeSet::from([a]);
+    let mut next = vec![a];
+    while let Some(at) = next.pop() {
+        for (&(_, to), need) in ways.range((at, 0)..=(at, usize::MAX)) {
+            if need.iter().any(|s| holds(have, s)) && seen.insert(to) {
+                next.push(to);
+            }
+        }
+    }
+    seen.contains(&b)
+}
+
 /// Whether two lists hold the same sets, in any order.
 pub(super) fn same(a: &[Set], b: &[Set]) -> bool {
     a.len() == b.len() && a.iter().all(|x| b.contains(x))
@@ -170,6 +189,23 @@ impl Verdict {
             _ if same(hers, ours) => Verdict::Same,
             _ if !ours.is_empty() && under(ours, hers) => Verdict::Less,
             _ if !hers.is_empty() && under(hers, ours) => Verdict::More,
+            _ => Verdict::Other,
+        }
+    }
+
+    /// How ours stands to hers along a path, where the sets of a long
+    /// one are too many to list: whether each side's way opens (`open`,
+    /// hers then ours) to every set the other's lists.
+    pub fn along(hers: &[Set], ours: &[Set], open: [&dyn Fn(&Set) -> bool; 2]) -> Verdict {
+        let [her_way, our_way] = open;
+        let (less, more) = (hers.iter().all(our_way), ours.iter().all(her_way));
+        match (hers.is_empty(), ours.is_empty()) {
+            (true, true) => Verdict::Same,
+            (true, false) => Verdict::Less,
+            (false, true) => Verdict::More,
+            _ if less && more => Verdict::Same,
+            _ if less => Verdict::Less,
+            _ if more => Verdict::More,
             _ => Verdict::Other,
         }
     }

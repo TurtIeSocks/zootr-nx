@@ -241,6 +241,8 @@ pub struct Parts {
     /// Each zone's part.
     pub part: Vec<usize>,
     pub count: usize,
+    /// The zones Link arrives in: a start marker stands in each.
+    pub starts: Vec<usize>,
 }
 
 /// `map`'s [`Parts`], Link a child or not where `child` says.
@@ -434,6 +436,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         links,
         part,
         count,
+        starts,
     })
 }
 
