@@ -576,9 +576,29 @@ impl<'a> Graph<'a> {
             else {
                 return true;
             };
-            let whole = [&[graph.centers[f]], &path[..], &[graph.centers[arc.to]]].concat();
-            !round.crosses_any(&body_lines(&whole, &BODY))
+            !graph.top_walled(&round, f, arc.to, &path)
         })
+    }
+
+    /// Whether a solid wall stands on the way over a water's top from
+    /// face `from`'s middle, along `path`, to face `to`'s, at his waist
+    /// and his head.
+    fn top_walled(&self, round: &Round, from: usize, to: usize, path: &[[f32; 3]]) -> bool {
+        let whole = [&[self.centers[from]], path, &[self.centers[to]]].concat();
+        round.crosses_any(&body_lines(&whole, &BODY))
+    }
+
+    /// Whether a solid wall stands between faces `from` and `to` of a
+    /// water's top, on a way that leaves the one at `leave` and lands on
+    /// the other at `land`: tested from middle to middle, as its walks
+    /// are ([`Graph::with_sheets`]). A top is laid where the map paints
+    /// water, a hair past its basin's walls, so the line between two of
+    /// its edges can lie in the rock and cross no wall's face.
+    pub fn afloat_walled(&self, from: usize, to: usize, leave: [f32; 3], land: [f32; 3]) -> bool {
+        let round = Round {
+            solid: self.solid.near(),
+        };
+        self.top_walled(&round, from, to, &[leave, land])
     }
 }
 

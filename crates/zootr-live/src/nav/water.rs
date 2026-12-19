@@ -69,6 +69,13 @@ const SHEET: f32 = 0.05;
 /// top may lie, in m: two halves of one surface meet at their edges.
 const TOP: f32 = 0.01;
 
+/// Whether `p` lies on the top of one of `waters`, within [`SHEET`] of
+/// its surface there.
+pub fn on_top(waters: &[Water], p: [f32; 3]) -> bool {
+    let at = |w: &Water| w.surface_at(p[0], p[2]);
+    (waters.iter()).any(|w| at(w).is_some_and(|s| (s - p[1]).abs() <= SHEET))
+}
+
 /// A placed water plane, in the world.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Water {
@@ -176,6 +183,12 @@ impl Water {
     /// bottom (and [`IN`] under it) up to its surface, at any depth.
     pub fn floors(&self, p: [f32; 3]) -> bool {
         self.spans(p, self.depth + IN, SHEET)
+    }
+
+    /// How far it lies from `base`, the same water before a flag moved it.
+    pub fn since(&self, base: &Water) -> [f32; 3] {
+        let [x, z] = std::array::from_fn(|k| self.corners[0][k] - base.corners[0][k]);
+        [x, self.surface - base.surface, z]
     }
 
     /// It, `by` from where it's placed: where the game moves its group
@@ -522,13 +535,6 @@ impl Graph<'_> {
     /// with no floor under it within 1 m).
     pub fn deep(&self, p: [f32; 3]) -> bool {
         self.under(p, self.float - SHEET).is_some()
-    }
-
-    /// Whether `p` lies on a water's top, within [`SHEET`] of its surface
-    /// there.
-    pub fn on_top(&self, p: [f32; 3]) -> bool {
-        let at = |w: &Water| w.surface_at(p[0], p[2]);
-        (self.waters.iter()).any(|w| at(w).is_some_and(|s| (s - p[1]).abs() <= SHEET))
     }
 
     /// Which faces lie on a water's bed, under the sheet Link swims on

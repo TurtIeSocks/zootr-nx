@@ -360,6 +360,12 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             if c.via == Via::Crawl && (graph.deep(c.leave) || graph.deep(c.land)) {
                 return None;
             }
+            // Nor pass a wall stood in a water's top, from one of its
+            // faces to another.
+            let afloat = floor.level.on_sheet(c.from) && floor.level.on_sheet(c.to);
+            if afloat && graph.afloat_walled(c.from, c.to, c.leave, c.land) {
+                return None;
+            }
             // Landing afloat is a swim, whatever way he went in: on a
             // water's top, or deep in water the map paints.
             let tool = match c.via {
@@ -412,15 +418,13 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             }
         }
         // A move only a state makes takes the state's word: down onto
-        // the Well's bed once its water is sunk, with no swim. A water's
-        // top the state takes away is no floor there.
+        // the Well's bed once its water is sunk, with no swim.
         for s in &states {
             let graph = floor.level.graph_in(&s.waters);
-            let gone = |f: usize| floor.level.on_sheet(f) && !graph.on_top(graph.centers[f]);
-            let there = |c: &&Crossing| !gone(c.from) && !gone(c.to);
             let mut own = BTreeSet::new();
-            for mut l in
-                (crossings(&graph, jump).iter().filter(there)).filter_map(|c| link(&graph, c))
+            for mut l in crossings(&graph, jump)
+                .iter()
+                .filter_map(|c| link(&graph, c))
             {
                 if !seen.contains(&key(&l)) && own.insert(key(&l)) {
                     l.needs.insert(s.held());
@@ -819,6 +823,34 @@ mod tests {
         };
         let part = |at| parts.at(at).expect("water there");
         assert_ne!(part([-30.0, 99.9, -18.5]), part([-35.0, 99.9, -18.5]));
+    }
+
+    /// The Lullaby sinks the west pool's top some 5 m, to lie as a zone
+    /// either side of the grate, which still stands in it. Each is swum
+    /// only once the song is played, off the banks over it.
+    #[test]
+    fn the_wells_west_pool_sinks_with_its_lullaby() {
+        let Some(parts) = well() else {
+            return;
+        };
+        // The grate stands at x -33.
+        let sunk = |east: bool| {
+            (parts.floor.zones.iter())
+                .position(|z| (z.label[1] - 94.7).abs() < 0.1 && (z.label[0] > -33.0) == east)
+                .expect("a sunk top there")
+        };
+        let (east, west) = (sunk(true), sunk(false));
+        assert_ne!(parts.part[east], parts.part[west]);
+        for side in [east, west] {
+            let onto = || parts.links.iter().filter(|l| l.to == side);
+            assert!(onto().any(|l| l.via == Via::Drop));
+            let sung = |l: &ZoneLink| {
+                ["swim", "zeldas-lullaby"]
+                    .iter()
+                    .all(|w| l.needs.contains(*w))
+            };
+            assert!(onto().all(sung), "{:?}", onto().collect::<Vec<_>>());
+        }
     }
 
     /// The Skulltula over the Well's way in stops a child until he kills

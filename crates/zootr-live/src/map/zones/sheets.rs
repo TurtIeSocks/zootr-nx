@@ -25,44 +25,75 @@ const ABOVE: f32 = 0.5;
 /// floor its surface draws on: the Well's west pool runs down to its
 /// lower floor, whose face under it the upper floor's map doesn't draw.
 /// Floor only a flag's waters leave dry floors none.
-pub(super) fn swum(level: &Level, surfaces: &Surfaces, rooms: Option<&Lookup>) -> Vec<Tri> {
+///
+/// Then the tops as each flag's waters (`drained`) lay them, where they
+/// lie elsewhere: the Well's west pool once the Lullaby sinks it. The map
+/// paints a water a flag moves where it lies before, so its art is read
+/// there. No map floor draws it where it lies now, so what floors it is
+/// read from the floor: he floats where its bed lies his float or more
+/// under it.
+pub(super) fn swum(
+    level: &Level,
+    surfaces: &Surfaces,
+    rooms: Option<&Lookup>,
+    drained: &[&[Water]],
+) -> Vec<Tri> {
     let float = water::float(level.child);
     let grid = Grid::faces(&level.mesh, CELL);
     let drawn = |y: f32| rooms.map(|r| r.heights.at(y));
-    let floored = |w: &Water, [x, _, z]: [f32; 3]| {
-        let surface = w.surface_at(x, z).unwrap_or(w.surface);
-        let top = drawn(surface);
-        let within = |h: f32| (surface - w.depth - ROUND..=surface + ABOVE).contains(&h);
-        let round = [
-            [0.0, 0.0],
-            [ROUND, 0.0],
-            [-ROUND, 0.0],
-            [0.0, ROUND],
-            [0.0, -ROUND],
-        ];
-        round.iter().map(|[dx, dz]| (x + dx, z + dz)).any(|(x, z)| {
-            (grid.at(x, z).iter())
-                .filter(|&&f| !level.flooded(f))
-                .filter_map(|&f| level.mesh.height_on(f, x, z))
-                .any(|h| within(h) && drawn(h) == top)
-        })
-    };
+    let own = level.waters.iter().map(|w| (w, [0.0; 3], true));
+    let moved = drained.iter().flat_map(|waters| waters.iter()).map(|w| {
+        let base = |b: &&Water| b.hash.is_some() && b.hash == w.hash;
+        let by = level.waters.iter().find(base).map(|b| w.since(b));
+        (w, by.unwrap_or_default(), false)
+    });
+    let waters: Vec<(&Water, [f32; 3], bool)> = own.chain(moved).collect();
     let wet = |p| matches!(surfaces.at(p), Some(Surface::Water | Surface::PoisonWater));
     let mut out = vec![];
-    for (i, w) in level
-        .waters
-        .iter()
-        .enumerate()
-        .filter(|(_, w)| w.depth >= float)
-    {
+    for (i, &(w, by, own)) in (waters.iter().enumerate()).filter(|(_, (w, ..))| w.depth >= float) {
+        let floored = |[x, _, z]: [f32; 3]| {
+            let surface = w.surface_at(x, z).unwrap_or(w.surface);
+            let top = drawn(surface);
+            let within = |h: f32| (surface - w.depth - ROUND..=surface + ABOVE).contains(&h);
+            let round = [
+                [0.0, 0.0],
+                [ROUND, 0.0],
+                [-ROUND, 0.0],
+                [0.0, ROUND],
+                [0.0, -ROUND],
+            ];
+            let heights: Vec<f32> = (round.iter().map(|[dx, dz]| (x + dx, z + dz)))
+                .flat_map(|(x, z)| {
+                    (grid.at(x, z).iter())
+                        .filter(|&&f| !own || !level.flooded(f))
+                        .filter_map(move |&f| level.mesh.height_on(f, x, z))
+                })
+                .collect();
+            let mut heights = heights.into_iter();
+            match own {
+                true => heights.any(|h| within(h) && drawn(h) == top),
+                // He stands on floor less than his float under it, and
+                // with no bed under it it lies in the rock: under a ledge
+                // that stood in the water before it sank.
+                false => {
+                    let stood = |h: f32| (surface - float..=surface + ABOVE).contains(&h);
+                    let bed = |h: f32| within(h) && h < surface - float;
+                    let (stands, beds) =
+                        heights.fold((false, false), |(s, b), h| (s || stood(h), b || bed(h)));
+                    stands || !beds
+                }
+            }
+        };
         // Two waters at one height over one spot are one water: the
         // first's top is the one kept.
-        let before = &level.waters[..i];
+        let before = &waters[..i];
         let shared = |[x, _, z]: [f32; 3]| {
             let at = |v: &Water| v.surface_at(x, z);
-            (before.iter()).any(|v| at(v).zip(at(w)).is_some_and(|(a, b)| (a - b).abs() < ROUND))
+            (before.iter())
+                .any(|(v, ..)| at(v).zip(at(w)).is_some_and(|(a, b)| (a - b).abs() < ROUND))
         };
-        let open = |p| wet(p) && !floored(w, p) && !shared(p);
+        let painted = |p: [f32; 3]| wet(std::array::from_fn(|k| p[k] - by[k]));
+        let open = |p| painted(p) && !floored(p) && !shared(p);
         let top = floors::joined(&NavMesh::default(), &[sheet(w)]);
         let (cut, _) = refine::refined(&top, |c| across_by(c, open), lens::FINE);
         for f in 0..cut.faces.len() {

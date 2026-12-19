@@ -27,7 +27,7 @@ use crate::nav::clear::grown;
 use crate::nav::graph::{Cross, DROP_MIN, Graph, RADIUS, Via};
 use crate::nav::lens;
 use crate::nav::shape::{Solid, hull, parts_of};
-use crate::nav::water::Water;
+use crate::nav::water::{self, Water};
 use crate::tools::{self, Lock};
 use crate::warp::Placement;
 
@@ -86,8 +86,9 @@ struct Group {
     /// The gate whose footprint it lies in, by placement hash.
     doorway: Option<u64>,
     pit: bool,
-    /// Floor only a flag's waters leave dry ([`Level::flooded`]): a zone
-    /// of it is there only once the flag is set.
+    /// Floor only a flag's waters leave: what they leave dry
+    /// ([`Level::flooded`]), and their own tops where they lie elsewhere.
+    /// A zone of it is there only once the flag is set.
     flooded: bool,
 }
 
@@ -292,7 +293,7 @@ impl Floor {
         }
         let level = level.with_floors_in(romfs, &[], drained)?;
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
-        let swum = swum(&level, &surfaces, rooms.as_ref());
+        let swum = swum(&level, &surfaces, rooms.as_ref(), drained);
         let clean = gates.is_some();
         let doorways: Vec<Solid> = match gates {
             Some(Gates { opens, beaten }) => (level.solids.iter())
@@ -331,6 +332,10 @@ impl Floor {
             }
             None => vec![None; graph.centers.len()],
         };
+        // Floor only a flag's waters leave: what they leave dry, and their
+        // own tops where they lie elsewhere.
+        let sunk = |f: usize| level.on_sheet(f) && !water::on_top(&level.waters, graph.centers[f]);
+        let stated = |f: usize| level.flooded(f) || sunk(f);
         let mut groups: Vec<Option<Group>> = (graph.centers.iter().zip(&room).enumerate())
             .map(|(f, (&c, &room))| {
                 let (surface, shown, doorway, pit) = kind(c)?;
@@ -344,10 +349,12 @@ impl Floor {
                 Some(Group {
                     room,
                     surface,
-                    bare: !shown,
+                    // A water's top is painted where it lies before a
+                    // flag moves it.
+                    bare: !shown && !sunk(f),
                     doorway,
                     pit,
-                    flooded: level.flooded(f),
+                    flooded: stated(f),
                 })
             })
             .collect();
@@ -374,8 +381,8 @@ impl Floor {
             .iter()
             .flat_map(|g| walked_both_ways(g).into_iter().enumerate())
         {
-            if level.flooded(f) {
-                next[f].extend(to.into_iter().filter(|&t| level.flooded(t)));
+            if stated(f) {
+                next[f].extend(to.into_iter().filter(|&t| stated(t)));
             }
         }
         let parts = joined(&groups, &next);

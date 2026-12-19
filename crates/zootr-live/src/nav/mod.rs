@@ -446,13 +446,15 @@ impl Level {
 
     fn worked_in(&self, waters: &[water::Water]) -> graph::Graph<'_> {
         let (gone, float) = (self.gone(), water::float(self.child));
-        // Floor only a flag's waters leave dry is none under the others.
+        // Floor only a flag's waters leave dry is none under the others,
+        // nor is a water's top where none of them lies.
         let under = |f, c| self.flooded(f) && floors::floats(waters, float, c);
+        let off = |f, c| self.on_sheet(f) && !water::on_top(waters, c);
         let graph = graph::Graph::build_where(
             &self.mesh,
             &self.placed,
             self.step_up.unwrap_or_else(graph::step_up),
-            |f, c| lava::on_lava(&gone, c) || under(f, c),
+            |f, c| lava::on_lava(&gone, c) || under(f, c) || off(f, c),
         )
         .with_doors(&self.soft);
         let graph = match self.floors {
