@@ -8,6 +8,7 @@ use crate::logic::benchmark::{minimal, ways};
 use crate::logic::nothing::Set;
 use crate::map::zone_links::{Needs, Parts};
 use crate::progressive::Lines;
+use crate::rules::rooms::LOCK;
 use crate::rules::{Book, Ctx, Expr, parse, vocab};
 use crate::world::Era;
 
@@ -16,6 +17,10 @@ const MOST: usize = 64;
 
 /// The abilities the maintainer's drawn needs take as shuffled.
 const SHUFFLED: [&str; 2] = ["shuffle-swim=on", "shuffle-jump=on"];
+
+/// What the maintainer's sheet writes for every small-key door. Derive
+/// names each door (`lock:<id>`), which counts as it.
+const KEY: &str = "key";
 
 /// Sets [`text`] prints, the rest counted.
 const SHOWN: usize = 4;
@@ -53,6 +58,7 @@ impl Meets {
 
     fn expr(&self, expr: &Expr) -> Vec<Set> {
         match expr {
+            Expr::Word(word) if word.starts_with(LOCK) => vec![atom(KEY)],
             Expr::Word(word) => (self.book.resolve(word, &self.ctx).ok())
                 .and_then(|need| ways(&need, self.era).ok())
                 .unwrap_or_else(|| vec![atom(word)]),

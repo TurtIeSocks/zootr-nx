@@ -9,7 +9,7 @@
 //! keep where Link reaches them, and gives each gate's footprint a zone of
 //! its own, as it does the floor an enemy's block sweeps.
 
-use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
@@ -25,6 +25,7 @@ use crate::nav::air::player_blocks;
 use crate::nav::graph::{Cross, DROP_MIN, Graph, RADIUS, Via};
 use crate::nav::lens;
 use crate::nav::shape::{Solid, hull};
+use crate::tools::{self, Lock};
 use crate::warp::Placement;
 
 mod sheets;
@@ -100,6 +101,30 @@ pub struct Gates<'a> {
     pub opens: &'a dyn Fn(&str) -> bool,
     /// An enemy beaten: the floor its block sweeps ([`blocks`]).
     pub beaten: &'a dyn Fn(&str) -> bool,
+}
+
+/// Each solid small-key locks hang on, by hash, with those locks: a
+/// dungeon door's shutter. It's a gate as a rock is, with the floor under
+/// it for a doorway, and its locks say which key opens it. The game's
+/// floor runs under one such door and stops at another, so neither the
+/// mesh nor the shutter's name tells a locked door from an open way.
+pub fn locked(level: &Level) -> BTreeMap<u64, Vec<Placement>> {
+    let small = |name: &str| tools::lock(name) == Some(Lock::Small);
+    let on = |s: &Solid, lock: &Placement| {
+        let [x, y, z] = lock.pose.at;
+        (s.low - UNDER_GATE..=s.high).contains(&y) && s.holds([x, z])
+    };
+    let locks = |s: &Solid| -> Vec<Placement> {
+        (level.placed.iter())
+            .filter(|p| small(&p.name) && on(s, p))
+            .cloned()
+            .collect()
+    };
+    (level.solids.iter())
+        .filter(|s| !small(&s.name))
+        .filter_map(|s| Some((s.hash?, locks(s))))
+        .filter(|(_, locks)| !locks.is_empty())
+        .collect()
 }
 
 /// Where each enemy `beaten` says (by actor name) stops Link: the circle
@@ -209,10 +234,19 @@ impl Floor {
             level.step_up = Some(limits.reach(level.child).step_up.value * limits.margin);
         }
         // A gate's body is no wall: a way past it takes its word, as a walk
-        // through its doorway does (the clean slate).
+        // through its doorway does (the clean slate). A locked door's
+        // shutter is one too, whatever its name, with the locks on it.
+        let keyed = locked(&level);
+        let chains: BTreeSet<u64> = (keyed.values().flatten())
+            .filter_map(|lock| lock.hash)
+            .collect();
+        let gate = |opens: &dyn Fn(&str) -> bool, name: &str, hash: Option<u64>| {
+            opens(name) || hash.is_some_and(|h| keyed.contains_key(&h))
+        };
         if let Some(Gates { opens, .. }) = gates {
+            let chain = |p: &Placement| p.hash.is_some_and(|h| chains.contains(&h));
             let kept: Vec<_> = (level.placed.iter())
-                .filter(|p| !opens(&p.name))
+                .filter(|p| !gate(opens, &p.name, p.hash) && !chain(p))
                 .cloned()
                 .collect();
             level.walls = crate::nav::mesh::walls(romfs, game, map, &kept)?;
@@ -223,7 +257,7 @@ impl Floor {
         let clean = gates.is_some();
         let doorways: Vec<Solid> = match gates {
             Some(Gates { opens, beaten }) => (level.solids.iter())
-                .filter(|s| opens(&s.name))
+                .filter(|s| gate(opens, &s.name, s.hash))
                 .cloned()
                 .chain(blocks(romfs, &level, beaten)?)
                 .collect(),
@@ -308,7 +342,12 @@ impl Floor {
                     faces,
                 )
             })
-            .filter(|(area, faces)| faces[0] < navmesh || *area >= SMALL)
+            // A locked door's doorway is as thin as the door, and kept
+            // however small.
+            .filter(|(area, faces)| {
+                let door = groups[faces[0]].and_then(|g| g.doorway);
+                faces[0] < navmesh || *area >= SMALL || door.is_some_and(|d| keyed.contains_key(&d))
+            })
             .map(|(area, faces)| {
                 let Group {
                     room,

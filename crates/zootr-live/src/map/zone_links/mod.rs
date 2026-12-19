@@ -13,11 +13,13 @@ use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
 use super::room_links::crossings;
-use super::zones::{Floor, Gates, Surface};
+use super::zones::{Floor, Gates, Surface, locked};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
 use crate::derive::rooms::grotto;
+use crate::keys::doors;
 use crate::known::actor;
+use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph};
 use crate::rules::Book;
@@ -89,6 +91,22 @@ fn gates(book: &Book, placed: &[Placement], sets: Sets) -> Vec<Gate> {
                 hash: p.hash,
                 at: p.pose.at,
                 needs: (*needs).to_owned(),
+            })
+        })
+        .collect()
+}
+
+/// A gate for each small-key door of `level`: its shutter ([`locked`]),
+/// which the key for its own lock opens ([`doors::word`]).
+fn keyed(level: &Level) -> Vec<Gate> {
+    let door = doors::doors(&level.placed);
+    (locked(level).into_iter())
+        .filter_map(|(body, locks)| {
+            let lock = locks.first()?;
+            Some(Gate {
+                hash: Some(body),
+                at: lock.pose.at,
+                needs: doors::word(*door.get(&lock.hash?)?),
             })
         })
         .collect()
@@ -265,6 +283,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     let lens = Lens::of(&floor);
     let gates: Vec<Gate> = (gates(&book, &placed, Sets::Opens).into_iter())
         .filter(|g| !g.hash.is_some_and(|h| lens.fake(h)))
+        .chain(keyed(&floor.level))
         .collect();
     // A crawl's `child` is no need in a child's map, nor `adult` in his.
     let age = if floor.level.child { "child" } else { "adult" };
@@ -598,6 +617,7 @@ fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::rooms::LOCK;
 
     /// A gap he jumps takes `hover-jump`, as her drawn needs write it;
     /// every other way its own word.
@@ -673,5 +693,26 @@ mod tests {
         let need = |a, b| parts.path_need(a, b);
         assert_eq!(need(start, past).as_deref(), Some("kill-skulltula"));
         assert_eq!(need(past, start).as_deref(), Some("always"));
+    }
+
+    /// Each of the Well's two locked rooms opens from the corridor on its
+    /// own door's key, and the way back out is free.
+    #[test]
+    fn the_wells_locked_rooms_take_their_keys() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
+        let parts = parts(&romfs, game, map, Some(true)).unwrap();
+        let part = |at| parts.at(at).expect("floor there");
+        let hall = part([0.9, 100.0, -15.9]);
+        let rooms = [[-7.6, 100.0, -28.0], [9.0, 100.0, -25.5]].map(part);
+        let keys = rooms.map(|room| parts.path_need(hall, room).expect("a way in"));
+        assert!(keys.iter().all(|k| k.starts_with(LOCK)), "{keys:?}");
+        assert_ne!(keys[0], keys[1]);
+        for room in rooms {
+            assert_eq!(parts.path_need(room, hall).as_deref(), Some("always"));
+        }
     }
 }
