@@ -231,6 +231,9 @@ pub struct Graph<'a> {
     cells: Grid,
     /// Each face's [`NavMesh::span`].
     spans: Vec<[[f32; 2]; 2]>,
+    /// The first of its faces laid on a water's top, where it has any
+    /// ([`Graph::with_sheets`]).
+    pub(in crate::nav) sheets: Option<usize>,
 }
 
 /// What a graph worked out from a level's mesh, which borrows nothing of it:
@@ -309,6 +312,7 @@ impl<'a> Graph<'a> {
             step_up,
             cells: Grid::of(CELL, corners),
             spans: (0..mesh.faces.len()).map(|f| mesh.span(f)).collect(),
+            sheets: None,
             no_floor,
             centers,
         };
@@ -371,7 +375,10 @@ impl<'a> Graph<'a> {
         let foot = (self.nearest(c.foot, CLIMB_REACH, |_, q| low(q) && !self.sunk(q)))
             .or_else(|| self.nearest(c.foot, CLIMB_REACH, |_, q| low(q)))
             .ok_or(NoClimb::Foot)?;
-        let top = (self.nearest(c.top, CLIMB_REACH, |_, q| q[1] >= middle)).ok_or(NoClimb::Top)?;
+        // He tops out on floor, never on a water's top beside it.
+        let dry = |f: usize| self.sheets.is_none_or(|first| f < first);
+        let top = (self.nearest(c.top, CLIMB_REACH, |f, q| q[1] >= middle && dry(f)))
+            .ok_or(NoClimb::Top)?;
         if top.face == foot.face || top.at[1] - foot.at[1] < STEP_MIN {
             return Err(NoClimb::NoRise);
         }
@@ -450,6 +457,7 @@ impl<'a> Graph<'a> {
             step_up: work.step_up,
             cells: work.cells.clone(),
             spans: work.spans.clone(),
+            sheets: level.sheets,
         }
     }
 

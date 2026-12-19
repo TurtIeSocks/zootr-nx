@@ -17,8 +17,9 @@ impl Graph<'_> {
     /// face a wall stands in is walked into from one side and out of on
     /// the other with no wall crossed: the grate across the Well's west
     /// pool, which a face of the pool's top lies in.
-    pub fn with_sheets(self, first: usize, walls: &Walls) -> Self {
+    pub fn with_sheets(mut self, first: usize, walls: &Walls) -> Self {
         let round = Round::of(walls);
+        self.sheets = Some(first);
         self.keeping(|graph, f, arc| {
             let walk = matches!(arc.cross, Cross::Link { via: Via::Walk, .. });
             let Some(path) = graph
