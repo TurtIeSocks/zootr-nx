@@ -95,6 +95,14 @@ pub enum Probe {
         /// A logic data folder to read instead of the one built in.
         #[arg(long)]
         dir: Option<PathBuf>,
+        /// Search only from the ways in from a place outside whose name
+        /// holds this (`KakarikoVillage` for the trail's gate side).
+        #[arg(long)]
+        from: Option<String>,
+        /// A setting by id over the Randomizer favorite, as `shuffle`
+        /// takes it, e.g. `cows=true`. Repeatable.
+        #[arg(long = "setting", value_name = "ID=VALUE", value_parser = crate::cli::args::setting)]
+        settings: Vec<(String, serde_json::Value)>,
     },
     /// Game text whose id or English contains this, any case.
     Text {

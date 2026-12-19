@@ -20,10 +20,15 @@ use crate::logic::nothing::{self, Bare};
 use crate::logic::scope::{self, Scope};
 use crate::logic::sets::Sets;
 use crate::rules::{Book, Expr};
+use crate::settings::Settings;
 use crate::world::Era;
 
 /// Sets the search keeps a node. A check that fills it may have more.
 const KEEP: usize = 64;
+
+/// [`KEEP`] for [`place_sets`], which shows every set: a bottle's twelve
+/// kinds times a kill's items fill 64 and hide the rest.
+const SHOW: usize = 4096;
 
 /// One set: each item and its copies.
 pub type Items = Vec<(String, u32)>;
@@ -73,27 +78,59 @@ pub fn judge(romfs: &Romfs, rows: &mut [Row]) -> Result<()> {
     Ok(())
 }
 
+/// What [`place_sets`] found: the places it searched from at each era,
+/// each with the places outside it whose ways lead there, then each
+/// check.
+pub struct PlaceSets {
+    pub from: [Vec<(String, Vec<String>)>; 2],
+    pub checks: Vec<CheckSets>,
+}
+
 /// Each check of the place in folder `folder` (under `areas/`), named,
 /// with the item sets that get it at each era, searched as [`judge`]
-/// searches `book`: from the place's ways in.
-pub fn place_sets(romfs: &Romfs, book: &Book, folder: &str) -> Result<Vec<CheckSets>> {
+/// searches `book`: from the place's ways in, or with `from` only the
+/// ways in from a place outside whose name holds it (`KakarikoVillage`
+/// for Death Mountain Trail's gate side), with `extra` settings over the
+/// bare ones (a check a setting adds, like a cow).
+pub fn place_sets(
+    romfs: &Romfs,
+    book: &Book,
+    folder: &str,
+    from: Option<&str>,
+    extra: Settings,
+) -> Result<PlaceSets> {
     let id = (nothing::folders(book).into_iter())
         .find_map(|(id, f)| (f == folder).then_some(id))
         .with_context(|| format!("{folder} has no scope"))?;
-    let side = Side::new(romfs, book)?;
-    let scope = Scope::new(
-        &side.bare.world,
-        book,
-        &side.bare.ctx,
-        scope::dungeon(&id),
-        &id,
-    )?;
-    let searched = side.sets(&id)?;
-    let mut out: Vec<_> = (scope.checks.iter())
+    let side = Side::with(romfs, book, extra)?;
+    let world = &side.bare.world;
+    let mut scope = Scope::new(world, book, &side.bare.ctx, scope::dungeon(&id), &id)?;
+    let sources = |to: usize| -> Vec<String> {
+        let outside = (world.edges.iter())
+            .filter(|e| e.to == to)
+            .filter_map(|e| e.from.filter(|&f| !scope.kept[f]));
+        let mut names: Vec<String> = outside.map(|f| world.places[f].0.clone()).collect();
+        names.sort();
+        names.dedup();
+        names
+    };
+    if let Some(text) = from {
+        for starts in &mut scope.from {
+            starts.retain(|&i| sources(i).iter().any(|n| n.contains(text)));
+        }
+    }
+    let searched = side.sets_from(&scope, SHOW);
+    let mut checks: Vec<_> = (scope.checks.iter())
         .map(|(&hash, name)| (hash, name.clone(), side.of(&searched, hash)))
         .collect();
-    out.sort_by(|a, b| a.1.cmp(&b.1));
-    Ok(out)
+    checks.sort_by(|a, b| a.1.cmp(&b.1));
+    let names = |starts: &[usize]| {
+        (starts.iter())
+            .map(|&i| (world.places[i].0.clone(), sources(i)))
+            .collect()
+    };
+    let from = [names(&scope.from[0]), names(&scope.from[1])];
+    Ok(PlaceSets { from, checks })
 }
 
 /// One book's world.
@@ -104,24 +141,35 @@ struct Side<'b> {
 
 impl<'b> Side<'b> {
     fn new(romfs: &Romfs, book: &'b Book) -> Result<Self> {
-        let bare = Bare::build(romfs, book)?;
+        Self::with(romfs, book, Settings::new())
+    }
+
+    /// [`Self::new`] with `extra` settings over the bare ones.
+    fn with(romfs: &Romfs, book: &'b Book, extra: Settings) -> Result<Self> {
+        let bare = Bare::build_with(romfs, book, extra)?;
         Ok(Self { book, bare })
     }
 
     /// Place `id`'s sets at each era Link has a way into it at, searched
     /// from its ways in holding what its inside rule asks at least.
     fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
-        let (world, pool) = (&self.bare.world, self.bare.pool());
+        let world = &self.bare.world;
         let scope = Scope::new(world, self.book, &self.bare.ctx, scope::dungeon(id), id)?;
+        Ok(self.sets_from(&scope, KEEP))
+    }
+
+    /// [`Self::sets`] from `scope`'s starts, keeping `keep` sets a node.
+    fn sets_from(&self, scope: &Scope, keep: usize) -> Vec<(Era, Sets)> {
+        let (world, pool) = (&self.bare.world, self.bare.pool());
         let mut out = vec![];
         for era in Era::BOTH {
-            let Some(start) = self.bare.at(&scope, era) else {
+            let Some(start) = self.bare.at(scope, era) else {
                 continue;
             };
             let (from, inside) = (&scope.from[era as usize], |i| scope.inside(i, era));
-            out.push((era, Sets::within(world, &start, &pool, KEEP, from, &inside)));
+            out.push((era, Sets::within(world, &start, &pool, keep, from, &inside)));
         }
-        Ok(out)
+        out
     }
 
     /// The sets that get `check` at each era of `searched`.

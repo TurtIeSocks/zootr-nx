@@ -74,13 +74,32 @@ fn canon(need: &Need) -> String {
 }
 
 /// Each check of `place` with the item sets that get it at each age, one
-/// line a set, read from `dir`'s logic data or the one built in.
-pub(super) fn sets(romfs: &Romfs, place: &str, dir: Option<&Path>) -> Result<()> {
+/// line a set, read from `dir`'s logic data or the one built in, from its
+/// ways in or those `from` names. The places searched from come first.
+pub(super) fn sets(
+    romfs: &Romfs,
+    place: &str,
+    dir: Option<&Path>,
+    from: Option<&str>,
+    settings: Vec<(String, serde_json::Value)>,
+) -> Result<()> {
     let book = match dir {
         Some(dir) => Book::load_from(dir)?,
         None => Book::load()?,
     };
-    for (hash, name, eras) in zootr::logic::benchmark::whole::place_sets(romfs, &book, place)? {
+    let found = zootr::logic::benchmark::whole::place_sets(
+        romfs,
+        &book,
+        place,
+        from,
+        settings.into_iter().collect(),
+    )?;
+    for (era, starts) in Era::BOTH.into_iter().zip(&found.from) {
+        for (start, sources) in starts {
+            println!("# from\t{era}\t{start}\t<- {}", sources.join(", "));
+        }
+    }
+    for (hash, name, eras) in found.checks {
         if eras.values().all(Vec::is_empty) {
             println!("{hash}\t{name}\t-\tnever");
         }
