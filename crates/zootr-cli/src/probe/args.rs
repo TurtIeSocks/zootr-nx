@@ -793,6 +793,16 @@ pub enum Probe {
         #[arg(long)]
         tagged: Option<String>,
     },
+    /// Each terrain a map lays (its scene's and each placed terrain
+    /// actor's), held to its navmesh: the corners over it, those on it,
+    /// and the gaps down to it.
+    Terrain {
+        /// A map, by its Banc param name.
+        map: String,
+        /// The corners on this terrain and no other instead, one a line.
+        #[arg(long)]
+        alone: Option<String>,
+    },
     /// A map's navmesh (`Phive/NavMesh/MAP`): counts and bounds, or with
     /// `--at`, the face under a point and the mesh's edges near it.
     Nav {

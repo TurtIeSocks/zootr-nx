@@ -48,6 +48,7 @@ mod shapes;
 mod silver;
 mod spawn_pool;
 mod strikes;
+mod terrain;
 mod text;
 mod unmapped;
 mod uvs;
@@ -232,6 +233,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             near,
             ..
         } => collision::collision(romfs, game, &map, under, at, near),
+        Probe::Terrain { map, alone } => terrain::terrain(romfs, game, &map, alone.as_deref()),
         Probe::Nav {
             map,
             types,

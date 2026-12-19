@@ -321,6 +321,22 @@ fn triangles_at(
             }
         }
     }
+    // Terrain has no placed mesh: its walls are the heightmap's.
+    let terrain = (walls.solid.iter()).filter(|w| w.name.ends_with(crate::nav::terrain::SUFFIX));
+    for w in terrain {
+        for t in &w.triangles {
+            let Some(h) =
+                mesh::height_in(t, x, z).filter(|h| near.is_some() || (h - y).abs() <= LOOK)
+            else {
+                continue;
+            };
+            let (rise, heading) = lean(t);
+            found.push((
+                h,
+                format!("{} terrain lean {rise:+.0} to {heading:.0}", w.name),
+            ));
+        }
+    }
     let round = crate::nav::floors::Round::of(walls);
     let rays_from = if near.is_some() { &[][..] } else { &found[..] };
     for (h, _) in rays_from.iter().filter(|(h, _)| (h - y).abs() <= 0.5) {
