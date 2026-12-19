@@ -114,12 +114,18 @@ pub(crate) fn program<'a>(root: &'a mut Byml, name: &str) -> Result<&'a mut Vec<
 
 /// Instruction `code`, with `operand` if any, in the integer types of
 /// `template`, an instruction of the same program that has an operand.
+/// An Int constant is an I32 whatever `template` holds, as the game keeps
+/// its own: one in a read's type reads as 0, so `x > 4` held at 1.
 pub(crate) fn instruction(template: &[Byml], code: i64, operand: Option<i64>) -> Result<Byml> {
     let [op, arg] = template else {
         bail!("a template instruction takes an operand")
     };
+    let typed = |n: i64| match code {
+        op::INT_CONSTANT => Ok(Byml::I32(i32::try_from(n)?)),
+        _ => like(arg, n),
+    };
     let mut out = vec![like(op, code)?];
-    out.extend(operand.map(|n| like(arg, n)).transpose()?);
+    out.extend(operand.map(typed).transpose()?);
     Ok(Byml::Array(out))
 }
 
@@ -143,6 +149,30 @@ pub fn never(root: &mut Byml, name: &str) -> Result<()> {
 mod tests {
     use super::*;
     use ounce_formats::BymlDoc;
+
+    /// The game's own `x > 4` (`#15a92b27`) keeps its constant in the type
+    /// ours takes, whatever the read before it holds.
+    #[test]
+    fn an_int_constant_takes_the_game_s_own_type() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut doc = BymlDoc::parse(&romfs.read(PATH).unwrap()).unwrap();
+        let table = table(&mut doc.root, BOOL_EXP.get()).unwrap();
+        let exp = table.iter().find(|e| has_hash(e, 0x15a9_2b27)).unwrap();
+        let values = exp.as_map().unwrap()["Values"].as_array().unwrap();
+        let [read, constant, _] = &values[..] else {
+            panic!("#15a92b27 is `!(x > 4)`: {values:?}")
+        };
+        let read = read.as_array().unwrap();
+        let ours = instruction(read, op::INT_CONSTANT, Some(4)).unwrap();
+        assert_eq!(&ours, constant);
+        assert_ne!(
+            std::mem::discriminant(&read[1]),
+            std::mem::discriminant(&constant.as_array().unwrap()[1]),
+            "the read's operand and the constant differ in type"
+        );
+    }
 
     #[test]
     fn an_exp_reads_its_bools() {
