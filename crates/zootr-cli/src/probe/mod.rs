@@ -140,7 +140,10 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Guard(p) => guard::run(p),
         Probe::WarpSpots(p) => warp_spots::run(romfs, game, p),
         Probe::Rooms { map } => rooms::rooms(romfs, game, &map),
-        Probe::Zones { map, tsv } => zones::zones_of(romfs, game, &map, tsv.as_deref()),
+        Probe::Zones {
+            map, at: Some(at), ..
+        } => zones::ask_at(romfs, game, &map, &at),
+        Probe::Zones { map, tsv, at: None } => zones::zones_of(romfs, game, &map, tsv.as_deref()),
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),

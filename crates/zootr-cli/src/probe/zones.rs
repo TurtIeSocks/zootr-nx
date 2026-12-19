@@ -8,7 +8,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use crate::checks::xyz;
-use crate::map::zones::{Surface, zones};
+use crate::map::zones::{Surface, ask, zones};
 
 /// Prints how many zones each room holds of each surface and their area,
 /// then every zone under the small size, where it lies. With `tsv`, also
@@ -57,5 +57,31 @@ pub(super) fn zones_of(romfs: &Romfs, game: &Path, map: &str, tsv: Option<&Path>
             xyz(z.label)
         );
     }
+    Ok(())
+}
+
+/// Prints what the zone builder reads at the point `at` (`X,Y,Z`).
+pub(super) fn ask_at(romfs: &Romfs, game: &Path, map: &str, at: &str) -> Result<()> {
+    let p: Vec<f32> = at.split(',').map(str::parse).collect::<Result<_, _>>()?;
+    let [x, y, z] = p[..] else {
+        anyhow::bail!("--at takes X,Y,Z");
+    };
+    let asked = ask(romfs, game, map, [x, y, z])?;
+    let art = match asked.art {
+        None => "none on this map",
+        Some(true) => "painted",
+        Some(false) => "bare",
+    };
+    println!("{map} at {at}");
+    println!(
+        "art\t{art}\nroom plan\t{}\nlens hole\t{}",
+        asked.planned, asked.hole
+    );
+    let surface = asked.surface.map_or("none: no zone", Surface::name);
+    let surface = match asked.art == Some(false) && !asked.planned {
+        true => format!("{surface} (bare: only the clean slate's floor keeps it)"),
+        false => surface.to_owned(),
+    };
+    println!("surface\t{surface}");
     Ok(())
 }

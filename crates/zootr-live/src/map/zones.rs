@@ -320,6 +320,32 @@ impl Floor {
     }
 }
 
+/// What the zone builder reads at one point: whether the map's art
+/// paints it, whether a room plan draws it, whether a lens hole takes it,
+/// and its surface (none in a lens hole). [`Floor::of`] leaves out the
+/// floor the art leaves bare, outside room plans; the clean slate's
+/// floor keeps it.
+#[derive(Debug)]
+pub struct Asked {
+    pub art: Option<bool>,
+    pub planned: bool,
+    pub hole: bool,
+    pub surface: Option<Surface>,
+}
+
+/// What the zone builder reads at `p` on `map` ([`Asked`]).
+pub fn ask(romfs: &Romfs, game: &Path, map: &str, p: [f32; 3]) -> Result<Asked> {
+    let rooms = Lookup::of(romfs, game, map)?;
+    let level = Level::of(romfs, game, map)?.with_floors(romfs, &[])?;
+    let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
+    Ok(Asked {
+        art: surfaces.paints.as_ref().map(|paints| paints.painted(p)),
+        planned: surfaces.planned.holds(p),
+        hole: on_lava(&surfaces.holes, p),
+        surface: surfaces.read(p).map(|(surface, _)| surface),
+    })
+}
+
 /// What says each face's surface: the level's lava, lens holes, waters
 /// and bog, and which of its waters the game marks as poison. Lava and
 /// bog planes carry their models' triangles, so each reaches only as far
