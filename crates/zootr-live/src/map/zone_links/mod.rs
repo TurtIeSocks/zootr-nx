@@ -434,12 +434,17 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         l.needs.extend(stopped.map(|f| f.needs.clone()));
     }
     // Floor the art leaves bare is kept where Link walks into it through
-    // the doorway of a gate he gets to: the room behind a cracked wall, not
+    // the doorway of a gate he gets to, or through a fake wall: the room
+    // behind a cracked wall and the ladder out of Dead Hand's room, not
     // the mountain past the trail's edge.
     let zones = &floor.zones;
     let reached = reach(zones.len(), &links, |z| starts.contains(&z), |_| true);
-    let doorway = |z: usize| reached[z] && zones[z].doorway.is_some();
-    let behind = reach(zones.len(), &links, doorway, |z| zones[z].bare);
+    let unseen: BTreeSet<usize> = (links.iter())
+        .filter(|l| reached[l.from] && zones[l.to].bare && lens.hidden(l))
+        .map(|l| l.to)
+        .collect();
+    let way_in = |z: usize| reached[z] && zones[z].doorway.is_some() || unseen.contains(&z);
+    let behind = reach(zones.len(), &links, way_in, |z| zones[z].bare);
     let new = floor.keep(|z, zone| !zone.bare || behind[z]);
     let mut links: Vec<ZoneLink> = (links.into_iter())
         .filter_map(|l| {

@@ -54,7 +54,7 @@ impl<'a> Lens<'a> {
             || (door(from) != door(to) && (wall(from) || wall(to)))
     }
 
-    fn hidden(&self, l: &ZoneLink) -> bool {
+    pub(super) fn hidden(&self, l: &ZoneLink) -> bool {
         self.hides(l.from, l.to, l.leave, l.land)
     }
 
