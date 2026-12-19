@@ -7,6 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
+use super::needs::{covers, lean};
 use super::{Needs, ZoneLink};
 use crate::nav::kinds;
 use crate::nav::water::{self, Water};
@@ -99,11 +100,11 @@ fn ways(links: &[ZoneLink], starts: &[usize], to: &[usize]) -> Vec<Needs> {
     for l in links {
         out[l.from].push(l);
     }
-    // The fewer words win: a set is kept only while no other is all in it.
+    // The fewer words win: a set is kept only while it covers no other.
     let add = |sets: &mut Vec<Needs>, new: Needs| {
-        let fresh = !sets.iter().any(|s| s.is_subset(&new));
+        let fresh = !sets.iter().any(|s| covers(&new, s));
         if fresh {
-            sets.retain(|s| !new.is_subset(s));
+            sets.retain(|s| !covers(s, &new));
             sets.push(new);
         }
         fresh
@@ -116,7 +117,7 @@ fn ways(links: &[ZoneLink], starts: &[usize], to: &[usize]) -> Vec<Needs> {
     while let Some(z) = todo.pop() {
         for l in &out[z] {
             for held in at[z].clone() {
-                let next: Needs = held.union(&l.needs).cloned().collect();
+                let next = lean(held.union(&l.needs).cloned().collect());
                 if next.len() <= WORDS && add(&mut at[l.to], next) {
                     todo.push(l.to);
                 }
@@ -148,7 +149,7 @@ pub(super) fn settled(
     let base: Vec<ZoneLink> = links.iter().filter(|l| !held(l)).cloned().collect();
     let done = |l: &ZoneLink| {
         let same = base.iter().filter(|b| (b.from, b.to) == (l.from, l.to));
-        same.clone().any(|b| b.needs.is_subset(&l.needs))
+        same.clone().any(|b| covers(&l.needs, &b.needs))
     };
     let mut links = links;
     let mut set = vec![];
@@ -164,7 +165,7 @@ pub(super) fn settled(
                     return vec![l];
                 }
                 let with = |take: &Needs| ZoneLink {
-                    needs: l.needs.union(take).cloned().collect(),
+                    needs: lean(l.needs.union(take).cloned().collect()),
                     ..l.clone()
                 };
                 takes.iter().map(with).filter(|l| !done(l)).collect()
@@ -262,9 +263,10 @@ mod tests {
         let [(_, takes)] = &parts.states[..] else {
             panic!("one state: {:?}", parts.states);
         };
-        // The mark is swum to, or reached over the gaps round the centre.
+        // The mark is reached through the moat, afloat or on its bed in
+        // the Iron Boots, or over the gaps round the centre.
         assert!(takes.iter().all(|t| t.contains("zeldas-lullaby")));
-        assert!(takes.iter().any(|t| t.contains("swim")));
+        assert!(takes.iter().any(|t| t.contains("dive")));
         assert!(takes.iter().any(|t| t.contains("hover-jump")));
         // The pocket's ledge is floor only the sunk water leaves dry: a
         // zone of its own, with no way onto it before the song.

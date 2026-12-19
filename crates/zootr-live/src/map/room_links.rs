@@ -11,6 +11,7 @@ use zootr::map::rooms::Lookup;
 
 use crate::derive::rooms::{exit_markers, key_doors, via_of};
 use crate::nav::Level;
+use crate::nav::climb::Climb;
 use crate::nav::graph::{Cross, Graph, Hop};
 use crate::nav::limits::limits;
 use crate::rules::Book;
@@ -262,6 +263,15 @@ impl Crossing {
             false => self.from,
         }
     }
+
+    /// Whether it's the way ashore at the top of one of `climbs` that
+    /// goes down into water: the nav graph joins the top to the shore he
+    /// swims to it from, both ends above the climb's middle.
+    pub fn ashore(&self, climbs: &[Climb]) -> bool {
+        let by = |k: &&Climb| self.by.is_some() && k.hash == self.by;
+        let over = |k: &Climb| self.leave[1].min(self.land[1]) > (k.foot[1] + k.top[1]) / 2.0;
+        self.via == Via::Climb && climbs.iter().find(by).is_some_and(over)
+    }
 }
 
 /// Each arc of `graph`, as a way across it.
@@ -297,9 +307,12 @@ fn arcs<'a>(graph: &'a Graph) -> impl Iterator<Item = Crossing> + 'a {
 /// The climb tops of `graph` a wall stands over, each as its climb's
 /// placement and the face at its top: where the walls refuse one of the
 /// climb's links ([`Graph::climb_walled`]). A climb has a link from each
-/// floor at its foot, the bed and the water's top over it.
-pub(crate) fn walled_tops(graph: &Graph) -> BTreeSet<(u64, usize)> {
-    let walled = |c: &Crossing| c.via == Via::Climb && graph.climb_walled(c.leave, c.land);
+/// floor at its foot, the bed and the water's top over it. Its way
+/// ashore ([`Crossing::ashore`]) says nothing of its top: that one starts
+/// wherever the shore lies.
+pub(crate) fn walled_tops(graph: &Graph, climbs: &[Climb]) -> BTreeSet<(u64, usize)> {
+    let up = |c: &Crossing| c.via == Via::Climb && !c.ashore(climbs);
+    let walled = |c: &Crossing| up(c) && graph.climb_walled(c.leave, c.land);
     let tops = arcs(graph).filter(walled);
     tops.filter_map(|c| Some((c.by?, c.top()))).collect()
 }

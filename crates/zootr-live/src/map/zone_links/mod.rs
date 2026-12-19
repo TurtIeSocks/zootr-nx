@@ -37,6 +37,7 @@ use held::drop_held;
 mod lens;
 use lens::Lens;
 mod needs;
+use needs::DIVE;
 pub use needs::{Needs, need, reach_need};
 mod states;
 use states::{held, settled, states};
@@ -350,7 +351,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         // A wall over a climb's top stands whatever floor he starts up
         // from, and whatever a flag does to the water at its foot: the
         // Well's block under the scrub's nook, once its moat sinks.
-        let shut = walled_tops(&graph);
+        let shut = walled_tops(&graph, &floor.level.climbs);
         let walled = |c: &Crossing| c.by.is_some_and(|by| shut.contains(&(by, c.top())));
         let link = |graph: &Graph, c: &Crossing| -> Option<ZoneLink> {
             if c.via == Via::Climb && walled(c) {
@@ -368,11 +369,17 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 return None;
             }
             // Landing afloat is a swim, whatever way he went in: on a
-            // water's top, or deep in water the map paints.
+            // water's top. On a bed he floats over it's a dive: the Iron
+            // Boots stand him on it. A climb off a bank is a swim too:
+            // its foot stands in water he floats in, and the nav graph
+            // joins its top to the shore he swims to it from (the Well's
+            // moat, between its front bank and the centre's south strip).
+            let ashore = c.ashore(&floor.level.climbs);
             let tool = match c.via {
                 Via::Swim | Via::Dive | Via::Sink => word(c.via),
                 _ if floor.level.on_sheet(c.to) => word(Via::Swim),
-                _ if painted_wet(to) && graph.deep(c.land) => word(Via::Swim),
+                _ if painted_wet(to) && graph.deep(c.land) => Some(DIVE),
+                _ if ashore && !floor.level.on_sheet(c.from) => word(Via::Swim),
                 _ => word(c.via),
             };
             let tool = tool.filter(|&t| t != age).map(str::to_owned);
@@ -825,11 +832,27 @@ mod tests {
     }
 
     /// The Well's parts for a child, or none without the dump.
-    fn well() -> Option<Parts> {
+    pub(super) fn well() -> Option<Parts> {
         let romfs = crate::game::dev_dump()?;
         let game = Path::new(crate::game::DEV_DUMP);
         let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
         Some(parts(&romfs, game, map, Some(true)).unwrap())
+    }
+
+    /// The Well's front bank and its centre's south strip lie either side
+    /// of the moat, at one height. A climb's block stands in the water
+    /// under the strip. Off the bank he swims to it, or walks the bed to
+    /// it in the Iron Boots, or jumps the moat: never a walk.
+    #[test]
+    fn the_wells_centre_is_no_walk_from_its_front_bank() {
+        let Some(parts) = well() else {
+            return;
+        };
+        let part = |at| parts.at(at).expect("floor there");
+        let (bank, strip) = (part([3.8, 100.0, 1.8]), part([0.0, 100.1, -4.0]));
+        let need = parts.path_need(bank, strip).expect("a way over");
+        let ways: BTreeSet<&str> = need.split(" or ").collect();
+        assert_eq!(ways, BTreeSet::from(["dive", "hover-jump", "swim"]));
     }
 
     /// The grate across the Well's west pool stands in a face of the

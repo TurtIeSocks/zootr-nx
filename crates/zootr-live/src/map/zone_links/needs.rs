@@ -6,6 +6,41 @@ use std::ops::Bound::{Excluded, Unbounded};
 /// Ability words, all needed at once: empty needs nothing.
 pub type Needs = BTreeSet<String>;
 
+/// The word landing in water he floats in takes, where its bed is floor:
+/// he swims, or stands on the bed in the Iron Boots. Without either he's
+/// put back where he fell from (the maintainer, 2026-12-19).
+pub const DIVE: &str = "dive";
+
+/// A word and the one whoever has it has too: a swimmer dives.
+const GIVES: [(&str, &str); 1] = [("swim", DIVE)];
+
+/// `needs` less each word another of its words gives.
+pub fn lean(mut needs: Needs) -> Needs {
+    for (word, gives) in GIVES {
+        if needs.contains(word) {
+            needs.remove(gives);
+        }
+    }
+    needs
+}
+
+/// `needs` with each word they give.
+pub fn having(mut needs: Needs) -> Needs {
+    for (word, gives) in GIVES {
+        if needs.contains(word) {
+            needs.insert(gives.to_owned());
+        }
+    }
+    needs
+}
+
+/// Whether whoever has `needs` has `other` too: each of its words is one
+/// of `needs`, or one a word of `needs` gives.
+pub fn covers(needs: &Needs, other: &Needs) -> bool {
+    let given = |w: &str| (GIVES.iter()).any(|(has, gives)| *gives == w && needs.contains(*has));
+    other.iter().all(|w| needs.contains(w) || given(w))
+}
+
 /// What a path from `a` to `b` needs over `ways` (each pair of nodes
 /// joined, by what each way between them needs): `always` when ways that
 /// need nothing reach it, else each word that alone opens a path, else

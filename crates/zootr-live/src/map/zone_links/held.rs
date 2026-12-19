@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::needs::having;
 use super::{Needs, ZoneLink};
 use crate::rules::rooms::Via;
 
@@ -33,8 +34,8 @@ fn shared(sets: &[Needs]) -> Needs {
 
 /// Drops from each way out of a part the words Link holds in it, and says
 /// whether any went. He holds in a part what a way into it gives: the
-/// way's own words and what he held where it starts, none in a part a
-/// start marker (of `starts`, by zone) stands in. Leaving the room behind
+/// way's own words, what they give ([`having`]) and what he held where it
+/// starts, none in a part a start marker (of `starts`, by zone) stands in. Leaving the room behind
 /// a cracked wall, or the Great Fairy's nook past its pool, needs no
 /// explosive again.
 ///
@@ -59,7 +60,8 @@ pub(super) fn drop_held(links: &mut Vec<ZoneLink>, part: &[usize], starts: &[usi
         let mut changed = false;
         for &(a, b, needs) in &ways {
             for came in held[a].clone() {
-                changed |= add(&mut held[b], needs.union(&came).cloned().collect());
+                let holds = having(needs.union(&came).cloned().collect());
+                changed |= add(&mut held[b], holds);
             }
         }
         if !changed {
