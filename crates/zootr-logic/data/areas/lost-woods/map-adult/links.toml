@@ -26,3 +26,28 @@ evidence = [
     "playtest 2026-12-01, Lost Woods round 2, a slot, both ages: the rock wall stopped Link 11 m short of the token, 5.3 to 5.6 m under it",
     "logic explain: the jump's start is main floor at y 110.3 on the rock beside the ledge (faces 9670, 9834)",
 ]
+
+# Adult Mido's passage (spots.toml's wall): the woods past him open once
+# he stands aside. The same two spots both ways: the first on the floor
+# at his first air wall, the second 2.2 m past his second.
+[[link]]
+from = "47.9,100.15,-29.5"
+to = "48.3,100.4,-32.5"
+needs = "setting:open-forest or sarias-song"
+via = "walk"
+why = "adult Mido blocks the tunnel until Saria's Song is played to him, and the Open Forest preset clears his blocker flag at the start"
+evidence = [
+    "game data: the Mido blocker bool (KokiriForest Npc Kokiri Mido Adult Blocker) starts true, the forest sage's flow turns it false after Saria's Song, the Open Forest preset turns it false at the start, and the two air walls across the tunnel stand only while it is set",
+    "guide (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:228-248): Mido blocks the way deeper into the woods until Saria's Song is played to him, and the Gold Skulltula's bean patch past him is reached after",
+    "Archipelago (worlds/oot/data/World/Overworld.json:262,274) and Ship (lost_woods.cpp:63,90) gate the same region on the song",
+]
+
+[[link]]
+from = "48.3,100.4,-32.5"
+to = "47.9,100.15,-29.5"
+needs = "setting:open-forest or sarias-song"
+via = "walk"
+why = "the way back through the same tunnel: his air walls stand across it from both sides while his blocker flag is set"
+evidence = [
+    "game data: the two air walls (FldObj AirWall Player GenerateNavMesh, 47.8, 100.0, -29.5 and -30.3) block the tunnel whichever way Link walks, and drop with the same flag",
+]
