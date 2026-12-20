@@ -389,7 +389,8 @@ impl Synth<'_> {
     /// Notes `what` once, with the update it first ran in.
     fn odd(&mut self, what: String) {
         if !self.odd.iter().any(|o| o.starts_with(&what)) {
-            self.odd.push(format!("{what}, update {}", self.updates));
+            self.odd
+                .push(format!("{what}, update {}", self.clock.updates));
         }
     }
 }
