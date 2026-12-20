@@ -24,6 +24,7 @@ mod exefs;
 mod filter;
 mod formats;
 mod gamedata;
+mod gaps;
 mod guard;
 mod heights;
 mod hooks;
@@ -155,6 +156,11 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Objects { map } => objects::objects_of(romfs, game, &map),
         Probe::Hooks { map } => hooks::hooks_of(romfs, game, &map),
         Probe::Parts { map } => parts::parts(romfs, game, &map),
+        Probe::Gaps { place, reach } => match reach.as_str() {
+            "child" => gaps::gaps(romfs, game, &place, true),
+            "adult" => gaps::gaps(romfs, game, &place, false),
+            other => anyhow::bail!("--reach is child or adult, not {other}"),
+        },
         Probe::Joined {
             map,
             child,

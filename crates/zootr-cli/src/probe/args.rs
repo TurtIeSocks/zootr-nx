@@ -675,6 +675,16 @@ pub enum Probe {
         #[arg(long)]
         moves: Option<std::path::PathBuf>,
     },
+    /// What the engine can't reach in a dungeon, in a player's words: the
+    /// writer's parts, those its links reach from the way in, and each
+    /// island of the rest, with what it holds and its nearest approaches.
+    Gaps {
+        /// A dungeon, by its place id (`deku-tree`).
+        place: String,
+        /// The reach its parts are read at: `child` or `adult`.
+        #[arg(long, default_value = "child")]
+        reach: String,
+    },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no
     /// need merge.

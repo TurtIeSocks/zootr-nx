@@ -29,6 +29,26 @@ mod rooms;
 mod shut;
 mod spots;
 
+/// A dungeon map's parts as the writer reads one both ages enter, at the
+/// child's reach or the adult's (`child`), before your entries: the
+/// engine's links with the hook's pulls, the parts cut by room
+/// ([`rooms::cut`]). Each part's room, by part, beside them.
+pub fn read(
+    romfs: &Romfs,
+    game: &Path,
+    map: &str,
+    child: bool,
+) -> Result<(Parts, Vec<Option<u32>>)> {
+    let mut parts = parts_both(romfs, game, map, child)?;
+    let pulls = pulls::pulls(romfs, map, &parts)?;
+    parts.links.extend(pulls);
+    let zones: Vec<Option<u32>> = parts.floor.zones.iter().map(|z| z.room).collect();
+    let cut = rooms::cut(&zones, &parts.part, &parts.links);
+    parts.part = cut.part;
+    parts.count = cut.count;
+    Ok((parts, cut.room))
+}
+
 /// Whether `scope` is written from zones: its place in `places` says so.
 pub fn writes(scope: &Scope, places: &[Place]) -> bool {
     scope.place(places).is_some_and(|p| p.zones)
