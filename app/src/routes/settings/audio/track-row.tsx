@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import type { TrackView } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { TipButton } from "@/components/tip-button";
@@ -26,6 +26,7 @@ import { PlayButton } from "@/routes/settings/audio/play-button";
 import {
   donorOf,
   draftOf,
+  useDonors,
   useTrackPick,
 } from "@/routes/settings/audio/track-pick";
 import type { usePlayer } from "@/routes/settings/audio/use-player";
@@ -86,7 +87,7 @@ interface PartProps {
 
 /** The track's length, or its picked song's. Subscribes to the pick. */
 function TrackLength({ track, catalog }: PartProps) {
-  const donor = donorOf(catalog, track, useTrackPick(track.id));
+  const donor = donorOf(useDonors(catalog), track, useTrackPick(track.id));
 
   return <code>{length(donor ?? track)}</code>;
 }
@@ -127,8 +128,6 @@ function SongSelect({ track, catalog }: PartProps) {
   const busy = useBusy();
   const pick = useTrackPick(track.id);
 
-  const songs = useMemo(() => songsFor(catalog, track), [catalog, track]);
-
   if (trackMode(draftOf(track.id, pick), track.id) !== "pick") return null;
 
   return (
@@ -140,18 +139,33 @@ function SongSelect({ track, catalog }: PartProps) {
       <SelectTrigger className="w-full" aria-label={`${track.label}'s song`}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent align="start">
-        {songs.map((s) => (
-          <SelectItem key={s.id} value={s.id}>
-            {s.label}
-            <span className="ml-2 text-ink-faint text-xs">
-              {length(s)}
-              {bandNote(track, s) && " · other length"}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
+      <SongOptions track={track} catalog={catalog} />
     </Select>
+  );
+}
+
+/** The songs the track may pick: its pool's, the custom folder's among
+ * them. Subscribes to the folder's songs. */
+function SongOptions({ track, catalog }: PartProps) {
+  const donors = useDonors(catalog);
+
+  const songs = songsFor(donors, track);
+
+  return (
+    <SelectContent align="start">
+      {songs.map((s) => (
+        <SelectItem key={s.id} value={s.id}>
+          {s.label}
+          {s.custom && (
+            <span className="ml-2 text-primary-ink text-xs">custom</span>
+          )}
+          <span className="ml-2 text-ink-faint text-xs">
+            {length(s)}
+            {bandNote(track, s) && " · other length"}
+          </span>
+        </SelectItem>
+      ))}
+    </SelectContent>
   );
 }
 
@@ -180,7 +194,7 @@ function ResetTrack({ track }: Pick<PartProps, "track">) {
 /** What differs about the picked song's length, when anything does.
  * Subscribes to the pick. */
 function TrackNote({ track, catalog }: PartProps) {
-  const donor = donorOf(catalog, track, useTrackPick(track.id));
+  const donor = donorOf(useDonors(catalog), track, useTrackPick(track.id));
   const note = donor && bandNote(track, donor);
 
   return note ? <p className="text-ink-muted text-xs">{note}</p> : null;

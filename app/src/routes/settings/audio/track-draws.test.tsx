@@ -32,6 +32,7 @@ const track = (id: string, label: string): TrackView => ({
   looping: true,
   song: true,
   gives_none: null,
+  custom: false,
 });
 
 vi.mock("@/bindings", () => ({

@@ -1,0 +1,144 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import type { FolderView, Pool, TrackView } from "@/bindings";
+import { type FullConfig, full } from "@/lib/config";
+import { Audio as AudioPane } from "@/routes/settings/audio/audio";
+import { useConfig } from "@/stores/config";
+import { useCustomSongs } from "@/stores/custom-songs";
+import { useSeeds } from "@/stores/seeds";
+
+const FOLDER = "/fake/music";
+
+const track = (
+  id: string,
+  label: string,
+  more: Partial<TrackView> = {},
+): TrackView => ({
+  id,
+  label,
+  pool: "area",
+  band: 0,
+  band_label: "-",
+  ms: 60000,
+  looping: true,
+  song: true,
+  gives_none: null,
+  custom: false,
+  ...more,
+});
+
+const CATALOG = [track("kokiri-forest", "Kokiri Forest")];
+
+const VIEW: FolderView = {
+  songs: [
+    {
+      path: "town/Fake Town.ogg",
+      title: "Fake Town",
+      pools: ["area"],
+      ms: 42000,
+      looping: true,
+      loop_ms: 3000,
+    },
+  ],
+  tracks: [track("custom:0badf00d", "Fake Town", { ms: 42000, custom: true })],
+  left_out: [{ path: "Tick.wav", why: "shorter than 0.25 s" }],
+};
+
+const setConfig = vi.fn((_c: FullConfig) =>
+  Promise.resolve({ status: "ok", data: [] }),
+);
+const customSongs = vi.fn(async (_folder: string) => ({
+  status: "ok",
+  data: VIEW,
+}));
+const setSongPools = vi.fn(
+  async (_folder: string, _path: string, pools: Pool[]) => ({
+    status: "ok",
+    data: { ...VIEW, songs: [{ ...VIEW.songs[0], pools }] },
+  }),
+);
+
+vi.mock("@/bindings", () => ({
+  commands: {
+    audioCatalog: async () => CATALOG,
+    setConfig: (c: FullConfig) => setConfig(c),
+    customSongs: (f: string) => customSongs(f),
+    setSongPools: (f: string, p: string, pools: Pool[]) =>
+      setSongPools(f, p, pools),
+  },
+}));
+
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.releasePointerCapture = () => {};
+Element.prototype.scrollIntoView = () => {};
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  useCustomSongs.setState({ folders: {}, errors: {} });
+});
+
+function show(config: FullConfig) {
+  useSeeds.setPath("status", { game: true, targets: [] });
+  useConfig.setPath("config", config);
+  render(<AudioPane />);
+}
+
+test("with no folder, nothing is read", async () => {
+  show(full({}));
+  await screen.findByText("Kokiri Forest");
+  expect(screen.getByRole("button", { name: /Choose folder/ })).toBeTruthy();
+  expect(customSongs).not.toHaveBeenCalled();
+});
+
+test("a folder lists its songs, their pools and the files left out", async () => {
+  show(full({ music: FOLDER }));
+  expect(await screen.findByText("Fake Town")).toBeTruthy();
+  expect(customSongs).toHaveBeenCalledWith(FOLDER);
+  expect(screen.getByText(/loops from 0:03/)).toBeTruthy();
+  expect(screen.getByText(/shorter than 0.25 s/)).toBeTruthy();
+  const pools = screen.getByRole("combobox", { name: "Fake Town's pools" });
+  expect(pools.textContent).toBe("Area");
+  fireEvent.click(pools);
+  fireEvent.click(
+    await screen.findByRole("option", { name: "Area and Battle" }),
+  );
+  await waitFor(() =>
+    expect(setSongPools).toHaveBeenCalledWith(FOLDER, "town/Fake Town.ogg", [
+      "area",
+      "battle",
+    ]),
+  );
+});
+
+test("Clear drops the folder from the draft", async () => {
+  show(full({ music: FOLDER }));
+  await screen.findByText("Fake Town");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Clear the custom music folder" }),
+  );
+  await waitFor(() => expect(setConfig.mock.lastCall?.[0].music).toBeNull());
+});
+
+test("a pick offers the folder's songs, marked as custom", async () => {
+  show(
+    full({
+      music: FOLDER,
+      audio: { tracks: { "kokiri-forest": "custom:0badf00d" } },
+    }),
+  );
+  // The row's length is the custom song's.
+  const lengths = await screen.findAllByText("0:42 loop");
+  expect(lengths.some((e) => e.tagName === "CODE")).toBe(true);
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "Kokiri Forest's song" }),
+  );
+  const option = await screen.findByRole("option", { name: /Fake Town/ });
+  expect(option.textContent).toContain("custom");
+});

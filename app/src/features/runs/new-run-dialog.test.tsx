@@ -205,7 +205,9 @@ test("Create from another playthrough loads that run's draft", async () => {
     audio: {},
   };
   useRunDrafts.setState({
-    drafts: { r1: { ...draft, overlays: [], no_randomizer_tab: false } },
+    drafts: {
+      r1: { ...draft, overlays: [], music: null, no_randomizer_tab: false },
+    },
   });
   show([runRow({ id: "r1", name: "Gauntlet" })]);
   fireEvent.click(radio(/Another playthrough/));

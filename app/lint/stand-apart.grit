@@ -20,6 +20,7 @@ pattern store() {
     "useBench",
     "useChecks",
     "useConfig",
+    "useCustomSongs",
     "useDev",
     "useGameFrame",
     "useHeld",
