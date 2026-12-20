@@ -77,7 +77,7 @@ pub fn known(links: &[Link], ways: &[Way]) -> Vec<Link> {
 
 /// How far each of `spots` (a check, its map, where it stands) is from
 /// Link in `map` at `at`, over `links`. A check with no way to it, or no
-/// spot, is left out.
+/// spot, is left out. A hash given more than once keeps its nearest.
 pub fn nearby<'s>(
     links: &[Link],
     map: &str,
@@ -126,7 +126,10 @@ pub fn nearby<'s>(
             offer(k, near, &mut best, &mut queue);
         }
     }
-    (spots.into_iter())
+    // A check pinned in several maps (a child's and an adult's copy of it)
+    // is as near as its nearest pin.
+    let mut found: HashMap<u64, Near> = HashMap::new();
+    let pins = (spots.into_iter())
         .filter(|(_, _, spot)| spot.iter().all(|c| c.is_finite()))
         .filter_map(|(hash, in_map, spot)| {
             let here = (in_map == map).then(|| Near {
@@ -142,8 +145,14 @@ pub fn nearby<'s>(
                 .chain(over)
                 .min_by(|a, b| a.metres.total_cmp(&b.metres))?;
             Some((hash, near))
-        })
-        .collect()
+        });
+    for (hash, near) in pins {
+        let best = found.entry(hash).or_insert(near);
+        if near.metres < best.metres {
+            *best = near;
+        }
+    }
+    found
 }
 
 /// Landing in a map: the cost so far, and where (none in a map with no
@@ -312,5 +321,112 @@ mod tests {
             found: None,
         };
         assert!(known(&world(), &[way]).is_empty());
+    }
+
+    #[test]
+    fn a_check_pinned_twice_keeps_its_nearest_pin_whatever_the_order() {
+        let links = world();
+        for spots in [
+            [
+                (1, "FakeVale", [0.0, 0.0, 20.0]),
+                (1, "FakeHill", [3.0, 4.0, 0.0]),
+            ],
+            [
+                (1, "FakeHill", [3.0, 4.0, 0.0]),
+                (1, "FakeVale", [0.0, 0.0, 20.0]),
+            ],
+        ] {
+            let near = nearby(&links, "FakeHill", [0.0; 3], spots);
+            assert_eq!(
+                near[&1],
+                Near {
+                    metres: 5.0,
+                    doors: 0
+                }
+            );
+        }
+    }
+
+    /// What the app builds for `checks_nearby`: every link, and every
+    /// check pinned, as one run's spots would be.
+    fn dump_world() -> Option<(Vec<Link>, Vec<super::super::pins::Pin>)> {
+        use super::super::pins;
+        let romfs = crate::game::dev_dump()?;
+        if crate::game::no_names() {
+            return None;
+        }
+        let game = std::path::Path::new(crate::game::DEV_DUMP);
+        let floors = pins::dungeon_floors(&romfs, game).unwrap();
+        let regions = super::super::regions::Regions::all(&romfs).unwrap();
+        let links = super::super::links::links(&romfs, &floors, &regions).unwrap();
+        let spots = pins::every_check(&romfs).unwrap();
+        Some((links, pins::pins_on(&romfs, &floors, &spots).unwrap()))
+    }
+
+    /// Link at the first way out of `map`, and how near each check is, as
+    /// `checks_nearby` asks.
+    fn from_map(
+        (links, pins): &(Vec<Link>, Vec<super::super::pins::Pin>),
+        map: &str,
+    ) -> HashMap<u64, Near> {
+        let at = links.iter().find(|l| l.map == map).unwrap().at;
+        let spots = (pins.iter())
+            .flat_map(|p| {
+                std::iter::once(p.hash)
+                    .chain(p.also.iter().copied())
+                    .map(move |h| (h, p))
+            })
+            .map(|(hash, p)| (hash, p.map.as_str(), p.at));
+        nearby(links, map, at, spots)
+    }
+
+    /// The Pool Blue Rupee 1 and 2, both ages' maps pin them.
+    const POOL_RUPEES: [u64; 2] = [6454478348589065391, 10666689264325218801];
+    /// The Gold Skulltula behind the frozen waterfall (adult map only), and
+    /// the torches chest (child map only).
+    const FROZEN_WATERFALL: u64 = 9600417828645642589;
+    const TORCHES_CHEST: u64 = 3130048366421939233;
+    /// The river's Open Grotto Chest and the heart piece near the domain,
+    /// both ages' maps pin them.
+    const RIVER_BOTH: [u64; 2] = [8838426083116998768, 4189391771527808272];
+
+    #[test]
+    fn adult_link_reads_the_adult_pin_of_a_check_both_ages_pin() {
+        use crate::known::map;
+        let Some(world) = dump_world() else { return };
+        let near = from_map(&world, map::ZORA_DOMAIN_ADULT.get());
+        for h in POOL_RUPEES {
+            let n = near[&h];
+            assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
+        }
+        let river = from_map(&world, map::ZORA_RIVER_ADULT.get());
+        for h in RIVER_BOTH {
+            let n = river[&h];
+            assert!(n.doors == 0 && n.metres < 300.0, "{h}: {n:?}");
+        }
+    }
+
+    #[test]
+    fn child_link_reads_the_child_pin() {
+        use crate::known::map;
+        let Some(world) = dump_world() else { return };
+        let near = from_map(&world, map::ZORA_DOMAIN_CHILD.get());
+        for h in POOL_RUPEES {
+            let n = near[&h];
+            assert!(n.doors == 0 && n.metres < 60.0, "{h}: {n:?}");
+        }
+    }
+
+    #[test]
+    fn a_check_with_one_pin_keeps_its_distance() {
+        use crate::known::map;
+        let Some(world) = dump_world() else { return };
+        let near = from_map(&world, map::ZORA_DOMAIN_ADULT.get());
+        let close = near[&FROZEN_WATERFALL];
+        assert_eq!(close.doors, 0);
+        assert!((close.metres - 21.973139).abs() < 0.01, "{close:?}");
+        let far = near[&TORCHES_CHEST];
+        assert_eq!(far.doors, 4);
+        assert!((far.metres - 290.3797).abs() < 0.01, "{far:?}");
     }
 }
