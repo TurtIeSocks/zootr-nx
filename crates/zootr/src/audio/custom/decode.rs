@@ -165,7 +165,7 @@ fn two(mut planes: Vec<Vec<f32>>) -> Result<[Vec<f32>; 2]> {
 }
 
 /// A header's sample rate, when it's one a song may have.
-fn rate(rate: Option<u32>) -> Result<u32> {
+pub(super) fn rate(rate: Option<u32>) -> Result<u32> {
     let rate = rate.context("no sample rate")?;
     ensure!(
         RATES.contains(&rate),

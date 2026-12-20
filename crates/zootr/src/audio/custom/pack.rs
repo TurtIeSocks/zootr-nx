@@ -86,8 +86,12 @@ pub fn decode(file: &Path, track: &Track, secs: f32) -> Result<Pcm> {
     for part in &track.parts {
         let bytes = pack.read(&part.audio)?;
         let info = decode::info(&bytes, &part.ext)?;
-        let rate = (part.tuning * TUNED / info.channels as f32).round() as u32;
-        ensure!(rate > 0, "{} has a tuning of {}", part.audio, part.tuning);
+        // Held to a song's rates, as a file's own rate is: a tuning far off
+        // would choke the resampler or decode for ever.
+        let rate = decode::rate(Some(
+            (part.tuning * TUNED / info.channels as f32).round() as u32
+        ))
+        .with_context(|| format!("{} tuned to {}", part.audio, part.tuning))?;
         let mut pcm = decode::decode(&bytes, &part.ext, secs * info.rate as f32 / rate as f32)?;
         pcm.rate = rate;
         pcm.looped = (part.looped).map(|(start, end)| Loop {
@@ -470,12 +474,18 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_tuning_off_the_files_rate_plays_it_faster() {
+    fn a_tuning_off_the_files_rate_plays_it_faster_within_a_songs_rates() {
         let (_dir, file) = written("zootr-custom-pack-tuning");
         let mut chest = tracks(&file).unwrap().swap_remove(1).1.unwrap();
         for part in &mut chest.parts {
             part.tuning = 3.0;
         }
         assert_eq!(decode(&file, &chest, 1.0).unwrap().rate, 96_000);
+        for tuning in [1e5, 1e-4] {
+            for part in &mut chest.parts {
+                part.tuning = tuning;
+            }
+            assert!(decode(&file, &chest, 1.0).is_err(), "{tuning}");
+        }
     }
 }
