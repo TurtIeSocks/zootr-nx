@@ -757,7 +757,7 @@ fn parted(count: usize, links: &[ZoneLink]) -> Vec<usize> {
 
 /// Each of `n` nodes' strongly connected component under `edges`,
 /// numbered from 0 (Kosaraju's, without recursion).
-fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
+pub(crate) fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
     let mut out = vec![vec![]; n];
     let mut into = vec![vec![]; n];
     for &(a, b) in edges {

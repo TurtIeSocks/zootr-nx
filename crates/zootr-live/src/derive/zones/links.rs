@@ -8,14 +8,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Result, ensure};
 
 use super::hand::Hand;
+use super::rooms::Node;
 use crate::map::zone_links::{ZoneLink, need};
-use crate::rules::rooms::{Key, SpotLink, Via};
+use crate::rules::rooms::{SpotLink, Via};
 
 /// The ways the clean slate found from one written part to another by
 /// one kind of move.
 pub(super) struct Move<'p> {
-    pub from: Key,
-    pub to: Key,
+    pub from: Node,
+    pub to: Node,
     pub via: Via,
     pub ways: Vec<&'p ZoneLink>,
     /// Your spot link that stands for it, in place of any ways.
@@ -23,14 +24,15 @@ pub(super) struct Move<'p> {
 }
 
 /// Each move by `links` between two of the parts `key` letters (`part`
-/// gives each zone's), in key order, with `hand`'s links laid over them.
+/// gives each zone's), in room and key order, with `hand`'s links laid
+/// over them.
 pub(super) fn moves<'p>(
     links: &'p [ZoneLink],
     part: &[usize],
-    key: &[Option<Key>],
+    key: &[Option<Node>],
     hand: &[Hand<'p>],
 ) -> Result<Vec<Move<'p>>> {
-    let mut by: BTreeMap<(Key, Key, Via), Move> = BTreeMap::new();
+    let mut by: BTreeMap<(Node, Node, Via), Move> = BTreeMap::new();
     for l in links {
         let (a, b) = (part[l.from], part[l.to]);
         if let (Some(from), Some(to)) = (key[a], key[b])
@@ -153,7 +155,7 @@ fn span(values: &[f32]) -> String {
 /// What cuts part `k` off from the rest: each kind of move into it and
 /// out of it, with its need. One no way in `reached` is written only for
 /// your pin in it.
-pub(super) fn cut_off(moves: &[Move], k: Key, reached: bool) -> String {
+pub(super) fn cut_off(moves: &[Move], k: Node, reached: bool) -> String {
     let side = |into: bool| {
         let ends = |m: &&Move| if into { m.to == k } else { m.from == k };
         let words: BTreeSet<String> = (moves.iter().filter(ends))
@@ -177,6 +179,15 @@ pub(super) fn cut_off(moves: &[Move], k: Key, reached: bool) -> String {
 mod tests {
     use super::*;
     use crate::map::zone_links::Needs;
+    use crate::rules::rooms::Key;
+
+    /// Part `k` of room 1.
+    fn at(k: u16) -> Node {
+        Node {
+            room: 1,
+            key: Key(k),
+        }
+    }
 
     fn way(via: Via, leave: [f32; 3], land: [f32; 3], needs: &[&str]) -> ZoneLink {
         ZoneLink {
@@ -200,8 +211,8 @@ mod tests {
         ];
         let jump = way(Via::Jump, [0.0, 3.0, 0.0], [3.0, 2.0, 4.0], &["hover-jump"]);
         let drop = Move {
-            from: Key(0),
-            to: Key(1),
+            from: at(0),
+            to: at(1),
             via: Via::Drop,
             ways: drops.iter().collect(),
             hand: None,
@@ -215,9 +226,9 @@ mod tests {
         };
         assert_eq!(leap.needs(), "hover-jump");
         assert_eq!(leap.why(), "gap 5.0 m, falling up to 1.0 m");
-        let off = cut_off(&[leap], Key(1), true);
+        let off = cut_off(&[leap], at(1), true);
         assert_eq!(off, "zones: in by jump (hover-jump); out by nothing");
-        let pinned = cut_off(&[], Key(1), false);
+        let pinned = cut_off(&[], at(1), false);
         assert!(
             pinned.starts_with("zones: no move derive knows leads in"),
             "{pinned}"
@@ -237,7 +248,7 @@ mod tests {
             },
         ];
         let part = [0, 1, 2];
-        let key = [Some(Key(0)), Some(Key(1)), Some(Key(2))];
+        let key = [Some(at(0)), Some(at(1)), Some(at(2))];
         let climb = super::super::hand::fake("1,0,1", "2,0,1", "climb", "drop");
         let pull = super::super::hand::fake("1,0,1", "3,0,1", "hookshot", "hookshot");
         let cut = super::super::hand::fake("1,0,1", "3,0,1", "never", "jump");
@@ -249,15 +260,15 @@ mod tests {
             &[hand(&climb, 1), hand(&pull, 2), hand(&cut, 2)],
         )
         .unwrap();
-        let words: Vec<(Key, &str, String, String)> = (laid.iter())
+        let words: Vec<(Node, &str, String, String)> = (laid.iter())
             .map(|m| (m.to, m.via.word(), m.needs(), m.why()))
             .collect();
         assert_eq!(
             words,
             [
-                (Key(1), "drop", "climb".into(), "confirmed: fake".into()),
+                (at(1), "drop", "climb".into(), "confirmed: fake".into()),
                 (
-                    Key(2),
+                    at(2),
                     "hookshot",
                     "hookshot".into(),
                     "confirmed: fake".into()

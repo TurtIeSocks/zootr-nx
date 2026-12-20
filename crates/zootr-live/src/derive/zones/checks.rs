@@ -5,11 +5,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
 
 use super::Lettered;
-use crate::derive::rooms::confirmed::{node, split};
+use super::rooms::Node;
 use crate::derive::rooms::hand::{holder, is_chest};
 use crate::derive::rooms::inputs::Whole;
 use crate::derive::rooms::locks::locks_in;
@@ -23,11 +23,11 @@ use crate::map::zone_links::Parts;
 use crate::nav::graph::dist;
 use crate::nav::limits::limits;
 use crate::pickups::{LOOSE, SKULLTULAS, broken};
-use crate::rules::rooms::Key;
+use crate::rules::rooms::MAIN;
 
 /// A check as the leaf writes it, in its part.
 pub(super) struct Taken {
-    pub key: Key,
+    pub node: Node,
     pub hash: u64,
     pub needs: String,
     pub why: String,
@@ -39,26 +39,28 @@ const NO_WAY: &str =
     "no way found: no part Link reaches from a way in holds the floor it's taken from";
 
 /// Each check of `map` today's derive lists, in the part `lettered` writes
-/// that Link takes it from, by key and then hash. One taken from no
-/// written part is `never` in the main part, and named in `never`.
+/// that Link takes it from, by part and then hash. One taken from no
+/// written part is `never` in the main part of `home`, an area map's
+/// room, else of the room nearest it, and named in `never`.
 pub(super) fn checks(
     romfs: &Romfs,
     map: &str,
     parts: &Parts,
     lettered: &Lettered,
+    home: Option<u32>,
     whole: &Whole,
     never: &mut Vec<u64>,
 ) -> Result<Vec<Taken>> {
     let level = &parts.floor.level;
     let graph = level.graph();
     let pops_out = crate::warp::pops_out(romfs, map)?;
-    let key_of = |f: usize| parts.floor.zone[f].and_then(|z| lettered.key[parts.part[z]]);
+    let key_of = |f: usize| parts.floor.zone[f].and_then(|z| lettered.node[parts.part[z]]);
     let dry = |f: usize| !graph.deep(graph.centers[f]);
     let written = |f: usize| key_of(f).is_some() && dry(f);
-    let in_part = |k: Key| move |f: usize| key_of(f) == Some(k) && dry(f);
-    // Each written face's node, one room's, for today's helpers.
+    let in_part = |k: Node| move |f: usize| key_of(f) == Some(k) && dry(f);
+    // Each written face's node, for today's helpers.
     let room: Vec<Option<u32>> = (0..graph.centers.len())
-        .map(|f| key_of(f).map(|k| node(0, k)))
+        .map(|f| key_of(f).map(Node::number))
         .collect();
     let mut out = vec![];
     let mut seen = BTreeSet::new();
@@ -87,7 +89,7 @@ pub(super) fn checks(
                     &graph,
                     &room,
                     dry,
-                    node(0, k),
+                    k.number(),
                     at,
                     &reach.needs,
                     &whole.kills,
@@ -157,7 +159,7 @@ pub(super) fn checks(
             })
         } else {
             let under = lettered
-                .key_at(parts, at)
+                .node_at(parts, at)
                 .map(|k| (k, "on this part's floor".to_owned()));
             under.or_else(|| {
                 let n = graph.nearest_floor(at, HOLDER_NEAR, written)?;
@@ -169,8 +171,10 @@ pub(super) fn checks(
         };
         let Some((key, mut why)) = taken else {
             never.push(check.hash);
+            let room = (home.or_else(|| lettered.nearest_room(at)))
+                .with_context(|| format!("{map}: no written part to hold check {}", check.hash))?;
             out.push(Taken {
-                key: Key(0),
+                node: Node { room, key: MAIN },
                 hash: check.hash,
                 needs: "never".into(),
                 why: NO_WAY.into(),
@@ -185,7 +189,7 @@ pub(super) fn checks(
         let needs = all_of(&uses);
         for (n, d) in also {
             out.push(Taken {
-                key: split(n).1,
+                node: Node::of(n),
                 hash: check.hash,
                 needs: needs.clone(),
                 why: format!(
@@ -195,15 +199,15 @@ pub(super) fn checks(
             });
         }
         out.push(Taken {
-            key,
+            node: key,
             hash: check.hash,
             needs,
             why,
             guess,
         });
     }
-    out.sort_by_key(|t| (t.key, t.hash));
-    out.dedup_by_key(|t| (t.key, t.hash));
+    out.sort_by_key(|t| (t.node, t.hash));
+    out.dedup_by_key(|t| (t.node, t.hash));
     Ok(out)
 }
 

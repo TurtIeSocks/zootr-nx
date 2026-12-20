@@ -11,16 +11,18 @@ use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
 use self::hand::Hand;
+use self::rooms::Node;
 use super::rooms::inputs::Whole;
 use super::rooms::{Derived, Scope};
 use crate::map::zone_links::{Parts, parts};
-use crate::rules::rooms::{Key, MAIN, Place, Via, tree};
+use crate::rules::rooms::{Key, MAIN, Place, Point, Via, tree};
 use crate::rules::{Book, quote};
 
 mod checks;
 mod hand;
 mod links;
 mod pulls;
+mod rooms;
 mod spots;
 
 /// Whether `scope` is written from zones: its place in `places` says so.
@@ -28,18 +30,22 @@ pub fn writes(scope: &Scope, places: &[Place]) -> bool {
     scope.place(places).is_some_and(|p| p.zones)
 }
 
-/// The derived files of `scope`, an area whose place derives from zones:
-/// each map's parts, the links between them, its spots and its checks.
-/// A check no written part holds is named in `roomless`.
+/// The derived files of `scope`, whose place derives from zones: an
+/// area's maps, each one room, or a dungeon's map, cut by its zones'
+/// rooms ([`rooms::cut`]); each room's parts, the links between them, its
+/// spots and its checks. A check no written part holds
+/// is named in `roomless`.
 pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<Derived> {
     anyhow::ensure!(
-        scope.is_area(),
-        "{}: the zones writer writes an area's maps, not a dungeon's rooms",
-        scope.label
+        scope.is_area() || scope.maps.len() == 1,
+        "{}: the zones writer writes a dungeon of one map, and it has {}",
+        scope.label,
+        scope.maps.len()
     );
     let place = scope
         .place(&book.places)
         .with_context(|| format!("{}: no place holds it", scope.label))?;
+    let child = rooms::age(scope, &book.insides)?;
     let whole = Whole::of(romfs)?;
     let mut out = Derived {
         place: place.path(),
@@ -52,22 +58,68 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         .maps
         .iter()
         .filter(|(m, _)| !place.zones_skip.contains(m));
-    for (map, room) in zoned {
-        let leaf = place
-            .map_leaf(map)
-            .with_context(|| format!("{}: no leaf for {map}", place.folder))?;
-        let room = room.context("an area's map is one room")?;
-        let mut parts = parts(romfs, game, map, None)?;
+    for (map, seed) in zoned {
+        // An area's map is one room, at its leaf; a dungeon's rooms are
+        // its folders, else `room-NN`.
+        let leaf = |room: u32| -> Result<String> {
+            match seed {
+                Some(_) => place
+                    .map_leaf(map)
+                    .with_context(|| format!("{}: no leaf for {map}", place.folder)),
+                None => Ok((book.rooms.iter())
+                    .find(|r| r.node == scope.node && r.file.room == room)
+                    .map_or_else(
+                        || format!("{}/room-{room:02}", place.path()),
+                        |r| r.leaf.clone(),
+                    )),
+            }
+        };
+        let folders: BTreeSet<u32> = match seed {
+            Some(room) => BTreeSet::from([*room]),
+            None => (book.rooms.iter())
+                .filter(|r| r.node == scope.node)
+                .map(|r| r.file.room)
+                .collect(),
+        };
+        let leaves: Vec<(u32, String)> = (folders.iter())
+            .map(|&r| Ok((r, leaf(r)?)))
+            .collect::<Result<_>>()?;
+        let mut parts = parts(romfs, game, map, child)?;
         let pulls = pulls::pulls(romfs, map, &parts)?;
         parts.links.extend(pulls);
-        let hand = hand::links(book, &leaf, &parts)?;
-        let pins = hand::pins(book, &leaf, &parts)?;
-        let lettered = Lettered::of(&parts, &hand, &pins);
-        let moves = links::moves(&parts.links, &parts.part, &lettered.key, &hand)?;
+        let room_of = match seed {
+            Some(room) => vec![Some(*room); parts.count],
+            None => {
+                let zones: Vec<Option<u32>> = parts.floor.zones.iter().map(|z| z.room).collect();
+                let cut = rooms::cut(&zones, &parts.part, &parts.links);
+                if !cut.roomless.is_empty() {
+                    let at: Vec<String> = (cut.roomless.iter())
+                        .map(|&z| Point(parts.floor.zones[z].label).to_string())
+                        .collect();
+                    out.warnings.push(format!(
+                        "{map}: {} zones no room holds, left out: {}",
+                        at.len(),
+                        at.join("; ")
+                    ));
+                }
+                parts.part = cut.part;
+                parts.count = cut.count;
+                cut.room
+            }
+        };
+        let mut hand = vec![];
+        let mut pins = vec![];
+        for (room, leaf) in &leaves {
+            hand.extend(hand::links(book, leaf, &parts)?);
+            pins.push((leaf, hand::pins(book, leaf, *room, &parts)?));
+        }
+        let all_pins: Vec<&hand::Pin> = pins.iter().flat_map(|(_, p)| p).collect();
+        let lettered = Lettered::of(&parts, &room_of, &hand, &all_pins);
+        let moves = links::moves(&parts.links, &parts.part, &lettered.node, &hand)?;
         let mut never = vec![];
-        let taken = checks::checks(romfs, map, &parts, &lettered, &whole, &mut never)?;
-        let held: Vec<(Key, u64)> = taken.iter().map(|t| (t.key, t.hash)).collect();
-        let mut files = Files::new(room);
+        let home = *seed;
+        let taken = checks::checks(romfs, map, &parts, &lettered, home, &whole, &mut never)?;
+        let held: Vec<(Node, u64)> = taken.iter().map(|t| (t.node, t.hash)).collect();
         let on = spots::On {
             romfs,
             scope,
@@ -77,38 +129,45 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             parts: &parts,
             lettered: &lettered,
         };
-        on.write(&moves, &held, &mut files, &mut out.exitless)?;
-        for m in &moves {
-            let mut fields: Vec<(&str, String)> = from(m.from).into_iter().collect();
-            fields.extend([
-                ("to", to(room, m.to)),
-                ("needs", quote(&m.needs())),
-                ("via", quote(m.via.word())),
-                ("why", quote(&m.why())),
-            ]);
-            files.entry("link", &fields, m.guess());
-        }
-        for t in &taken {
-            let mut fields = vec![
-                ("hash", t.hash.to_string()),
-                ("needs", quote(&t.needs)),
-                ("why", quote(&t.why)),
-            ];
-            fields.extend(spots::part(t.key));
-            files.entry("check", &fields, t.guess);
+        let placed = on.placed(&mut out.exitless)?;
+        let written: BTreeSet<u32> = folders.iter().copied().chain(lettered.rooms()).collect();
+        for room in written {
+            let mut files = Files::new(seed.map(|_| room));
+            on.write(room, &moves, &held, &placed, &mut files);
+            for m in moves.iter().filter(|m| m.from.room == room) {
+                let mut fields: Vec<(&str, String)> = from(m.from.key).into_iter().collect();
+                fields.extend([
+                    ("to", to(room, m.to)),
+                    ("needs", quote(&m.needs())),
+                    ("via", quote(m.via.word())),
+                    ("why", quote(&m.why())),
+                ]);
+                files.entry("link", &fields, m.guess());
+            }
+            for t in taken.iter().filter(|t| t.node.room == room) {
+                let mut fields = vec![
+                    ("hash", t.hash.to_string()),
+                    ("needs", quote(&t.needs)),
+                    ("why", quote(&t.why)),
+                ];
+                fields.extend(spots::part(t.node.key));
+                files.entry("check", &fields, t.guess);
+            }
+            out.files.extend(files.at(&leaf(room)?));
         }
         out.warnings.push(format!(
             "{map}: {} parts, {} written; {} links, {} checks, {} never",
             parts.count,
-            lettered.at.len(),
+            lettered.count(),
             moves.len(),
             taken.len(),
             never.len()
         ));
         out.warnings.push(tally(&parts, &lettered, &moves));
         out.roomless.extend(never);
-        out.warnings.extend(hand::moved(&leaf, &pins, &lettered));
-        out.files.extend(files.at(&leaf));
+        for (leaf, pins) in &pins {
+            out.warnings.extend(hand::moved(leaf, pins, &lettered));
+        }
     }
     out.files
         .sort_by(|(a, _), (b, _)| Path::new(a).cmp(Path::new(b)));
@@ -126,7 +185,7 @@ fn tally(parts: &Parts, lettered: &Lettered, moves: &[links::Move]) -> String {
     };
     let areas = parts.areas();
     let written: Vec<f32> = (0..parts.count)
-        .filter(|&p| lettered.key[p].is_some())
+        .filter(|&p| lettered.node[p].is_some())
         .map(|p| areas[p])
         .collect();
     let under = |m2: f32| written.iter().filter(|&&a| a < m2).count();
@@ -145,33 +204,38 @@ fn from(k: Key) -> Option<(&'static str, String)> {
     (k != MAIN).then(|| ("from", quote(&k.to_string())))
 }
 
-/// A link's `to` for part `k` of `room`: the room's number for its main
-/// part, else the part's key.
-fn to(room: u32, k: Key) -> String {
-    match k == MAIN {
-        true => room.to_string(),
-        false => quote(&k.to_string()),
+/// A link's `to`, in a file of room `here`, for written part `n`: its
+/// room's number for its main part, else the part's key, after its
+/// room's number where that's another room.
+fn to(here: u32, n: Node) -> String {
+    match (n.key == MAIN, n.room == here) {
+        (true, _) => n.room.to_string(),
+        (false, true) => quote(&n.key.to_string()),
+        (false, false) => quote(&format!("{}{}", n.room, n.key)),
     }
 }
 
-/// The parts of a map that are written, each lettered by its floor area,
-/// largest first, with a spot inside it: those Link reaches from a part he
-/// arrives in, by any chain of the engine's moves and your spot links at
-/// any price ([`reached`]), and each one of your entries pins by a spot
-/// on its floor ([`hand::pins`]), reached or not. The engine's numbers
-/// shift as its zones do, so a part is only ever named by its letter and
-/// its spot.
+/// The parts of a map that are written, each lettered by its floor area
+/// within its room, largest first, with a spot inside it: those Link
+/// reaches from a part he arrives in, by any chain of the engine's moves
+/// and your spot links at any price ([`reached`]), and each one of your
+/// entries pins by a spot on its floor ([`hand::pins`]), reached or not.
+/// A part no room holds isn't written. The engine's numbers shift as its
+/// zones do, so a part is only ever named by its room, its letter and its
+/// spot.
 struct Lettered {
-    /// Each of the engine's parts' key, where it's written.
-    pub key: Vec<Option<Key>>,
-    /// Each written part's spot, by its key.
-    pub at: Vec<[f32; 3]>,
-    /// The written parts no way in reaches, by key: written for a pin.
-    pub unreached: BTreeSet<Key>,
+    /// Each of the engine's parts' room and key, where it's written.
+    pub node: Vec<Option<Node>>,
+    /// Each written part's spot, by its room and its key.
+    pub at: BTreeMap<u32, Vec<[f32; 3]>>,
+    /// The written parts no way in reaches: written for a pin.
+    pub unreached: BTreeSet<Node>,
 }
 
 impl Lettered {
-    pub fn of(parts: &Parts, hand: &[Hand], pins: &[hand::Pin]) -> Self {
+    /// The written parts of `parts`, each in its room in `room` (by
+    /// part).
+    pub fn of(parts: &Parts, room: &[Option<u32>], hand: &[Hand], pins: &[&hand::Pin]) -> Self {
         let starts = parts.starts.iter().map(|&z| parts.part[z]);
         let moves = (parts.links.iter()).map(|l| (parts.part[l.from], parts.part[l.to], l.via));
         let reached = reached(parts.count, starts, moves, hand);
@@ -191,39 +255,79 @@ impl Lettered {
             z.map_or([0.0; 3], |z| zones[z].label)
         };
         let areas = parts.areas();
-        let mut order: Vec<(usize, [f32; 3])> = (0..parts.count)
+        let mut order: Vec<(u32, usize, [f32; 3])> = (0..parts.count)
             .filter(|&p| reached[p] || pinned.contains(&p))
-            .map(|p| (p, spot(p)))
+            .filter_map(|p| Some((room[p]?, p, spot(p))))
             .collect();
-        order.sort_by(|(a, sa), (b, sb)| {
-            (areas[*b].total_cmp(&areas[*a]))
+        order.sort_by(|(ra, a, sa), (rb, b, sb)| {
+            (ra.cmp(rb))
+                .then(areas[*b].total_cmp(&areas[*a]))
                 .then(sa[0].total_cmp(&sb[0]))
                 .then(sa[2].total_cmp(&sb[2]))
         });
-        let mut key = vec![None; parts.count];
+        let mut node = vec![None; parts.count];
+        let mut at: BTreeMap<u32, Vec<[f32; 3]>> = BTreeMap::new();
         let mut unreached = BTreeSet::new();
-        for (i, &(p, _)) in order.iter().enumerate() {
-            let k = Key(u16::try_from(i).expect("fewer parts than keys"));
-            key[p] = Some(k);
+        for (room, p, spot) in order {
+            let here = at.entry(room).or_default();
+            let key = Key(u16::try_from(here.len()).expect("fewer parts than keys"));
+            here.push(spot);
+            let n = Node { room, key };
+            node[p] = Some(n);
             if !reached[p] {
-                unreached.insert(k);
+                unreached.insert(n);
             }
         }
         Self {
-            key,
-            at: order.into_iter().map(|(_, at)| at).collect(),
+            node,
+            at,
             unreached,
         }
     }
 
-    /// Whether a way in reaches written part `k`.
-    pub fn reached(&self, k: Key) -> bool {
-        !self.unreached.contains(&k)
+    /// Whether a way in reaches written part `n`.
+    pub fn reached(&self, n: Node) -> bool {
+        !self.unreached.contains(&n)
     }
 
-    /// The key of the part at `at`, where it's written.
-    pub fn key_at(&self, parts: &Parts, at: [f32; 3]) -> Option<Key> {
-        parts.at(at).and_then(|p| self.key[p])
+    /// The written part at `at`, where it's written.
+    pub fn node_at(&self, parts: &Parts, at: [f32; 3]) -> Option<Node> {
+        parts.at(at).and_then(|p| self.node[p])
+    }
+
+    /// Written part `n`'s spot.
+    pub fn spot(&self, n: Node) -> Option<[f32; 3]> {
+        self.at.get(&n.room)?.get(usize::from(n.key.0)).copied()
+    }
+
+    /// Room `room`'s written parts, by key.
+    pub fn of_room(&self, room: u32) -> impl Iterator<Item = (Node, [f32; 3])> + '_ {
+        (self.at.get(&room).into_iter().flatten().enumerate()).map(move |(i, &at)| {
+            let key = Key(u16::try_from(i).expect("fewer parts than keys"));
+            (Node { room, key }, at)
+        })
+    }
+
+    /// The rooms with a written part.
+    pub fn rooms(&self) -> impl Iterator<Item = u32> + '_ {
+        self.at.keys().copied()
+    }
+
+    /// How many parts are written.
+    pub fn count(&self) -> usize {
+        self.at.values().map(Vec::len).sum()
+    }
+
+    /// The room of the written part whose spot lies nearest `at`.
+    pub fn nearest_room(&self, at: [f32; 3]) -> Option<u32> {
+        (self.at.iter())
+            .flat_map(|(&room, spots)| {
+                spots
+                    .iter()
+                    .map(move |s| (room, crate::nav::graph::dist(*s, at)))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(room, _)| room)
     }
 }
 
@@ -262,10 +366,13 @@ fn reached(
 struct Files(BTreeMap<&'static str, String>);
 
 impl Files {
-    /// Its spots file, which every leaf has, with an area map's room.
-    fn new(room: u32) -> Self {
+    /// Its spots file, which every leaf has, with an area map's room: a
+    /// dungeon's room is its folder's.
+    fn new(room: Option<u32>) -> Self {
         let mut spots = tree::header("spots");
-        writeln!(spots, "room = {room}").expect("a string takes it");
+        if let Some(room) = room {
+            writeln!(spots, "room = {room}").expect("a string takes it");
+        }
         Self(BTreeMap::from([("spots", spots)]))
     }
 
@@ -344,31 +451,33 @@ mod tests {
         let book = Book::load().unwrap();
         let leaf = "areas/kakariko-village/map-child";
         let hand = hand::links(&book, leaf, &parts).unwrap();
-        let pins = hand::pins(&book, leaf, &parts).unwrap();
+        let pins = hand::pins(&book, leaf, 0, &parts).unwrap();
         assert!(!hand.is_empty() && !pins.is_empty());
-        let lettered = Lettered::of(&parts, &hand, &pins);
-        assert!(pins.iter().all(|p| lettered.key[p.part].is_some()));
-        let led = |h: &Hand| lettered.key[h.from].is_none() || lettered.key[h.to].is_some();
+        let pinned: Vec<&hand::Pin> = pins.iter().collect();
+        let lettered = Lettered::of(&parts, &vec![Some(0); parts.count], &hand, &pinned);
+        assert!(pins.iter().all(|p| lettered.node[p.part].is_some()));
+        let led = |h: &Hand| lettered.node[h.from].is_none() || lettered.node[h.to].is_some();
         assert!(hand.iter().all(led));
         assert!(
             parts
                 .starts
                 .iter()
-                .all(|&z| lettered.key[parts.part[z]].is_some())
+                .all(|&z| lettered.node[parts.part[z]].is_some())
         );
         let areas = parts.areas();
-        let mut by_key: Vec<(Key, usize)> = (0..parts.count)
-            .filter_map(|p| Some((lettered.key[p]?, p)))
+        let mut by_key: Vec<(Node, usize)> = (0..parts.count)
+            .filter_map(|p| Some((lettered.node[p]?, p)))
             .collect();
         by_key.sort_unstable();
         assert!(by_key.windows(2).all(|w| areas[w[0].1] >= areas[w[1].1]));
-        for (k, p) in by_key {
-            let at = lettered.at[usize::from(k.0)];
-            assert_eq!(parts.at(at), Some(p), "part {k} at {at:?}");
+        for (n, p) in by_key {
+            let at = lettered.spot(n).unwrap();
+            assert_eq!(parts.at(at), Some(p), "part {} at {at:?}", n.key);
         }
         let whole = Whole::of(&romfs).unwrap();
         let mut never = vec![];
-        let taken = checks::checks(&romfs, map, &parts, &lettered, &whole, &mut never).unwrap();
+        let taken =
+            checks::checks(&romfs, map, &parts, &lettered, Some(0), &whole, &mut never).unwrap();
         let level = &parts.floor.level;
         let listed: BTreeSet<u64> = (whole.checks.iter())
             .filter(|c| (whole.placements(c.hash).into_iter()).any(|h| level.placement(h).is_ok()))
@@ -457,7 +566,7 @@ mod tests {
     /// the spots file first with its room.
     #[test]
     fn a_leafs_tables_go_to_their_kinds_files() {
-        let mut files = Files::new(3);
+        let mut files = Files::new(Some(3));
         files.entry("link", &[("to", "\"b\"".into())], true);
         files.entry("part", &[("key", "\"b\"".into())], false);
         let files: Vec<(String, String)> = files.at("areas/fake-hill/map-child").collect();
@@ -475,5 +584,71 @@ mod tests {
             spot.ends_with("room = 3\n\n[[part]]\nkey = \"b\"\n"),
             "{spot}"
         );
+    }
+
+    /// A dungeon's spots file says no room, its folder numbers it, and an
+    /// area's says its map's.
+    #[test]
+    fn a_dungeons_spots_file_says_no_room_and_an_areas_does() {
+        let spots = |room| {
+            let files: Vec<(String, String)> = Files::new(room).at("areas/fake-cave").collect();
+            files[0].1.clone()
+        };
+        assert!(
+            spots(Some(3)).contains("\nroom = 3\n"),
+            "{}",
+            spots(Some(3))
+        );
+        let cave = spots(None);
+        assert!(!cave.contains("room ="), "{cave}");
+        assert_eq!(cave, tree::header("spots"));
+    }
+
+    /// A link's far end: its room's number for another room's main part,
+    /// the number and letter for another part there, the letter alone for
+    /// a part of its own room, and its own number for its own main part.
+    #[test]
+    fn a_links_far_end_names_its_room_where_its_another() {
+        let n = |room, key| Node {
+            room,
+            key: Key(key),
+        };
+        assert_eq!(to(1, n(5, 0)), "5");
+        assert_eq!(to(1, n(5, 1)), "\"5b\"");
+        assert_eq!(to(1, n(1, 1)), "\"b\"");
+        assert_eq!(to(1, n(1, 0)), "1");
+    }
+
+    /// The Well, from the dump: read as a child's dungeon, every room
+    /// folder its place has gets a spots file with no room line, and the
+    /// hall's links carry the words of both its locked doors, into the
+    /// inner rooms west and east.
+    #[test]
+    fn the_wells_rooms_each_get_their_files_and_the_hall_its_doors() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let book = Book::load().unwrap();
+        let scope = Scope::of(&romfs, "bottom-of-the-well").unwrap();
+        let out = derive(&romfs, game, &scope, &book).unwrap();
+        let file = |path: &str| (out.files.iter()).find(|(p, _)| p == path).map(|(_, t)| t);
+        let folders: Vec<&str> = (book.rooms.iter())
+            .filter(|r| r.node == scope.node)
+            .map(|r| r.leaf.as_str())
+            .collect();
+        assert!(folders.len() >= 12, "{folders:?}");
+        for leaf in &folders {
+            let spots = file(&format!("{leaf}/spots{}", tree::DERIVED));
+            let spots = spots.unwrap_or_else(|| panic!("{leaf}: no spots file"));
+            assert!(!spots.contains("\nroom ="), "{leaf}: {spots}");
+        }
+        let hall = (folders.iter())
+            .find(|l| l.ends_with("/room-01-main-hall"))
+            .unwrap();
+        let links = file(&format!("{hall}/links{}", tree::DERIVED)).unwrap();
+        for door in ["lock:3319209815529016108", "lock:6473379215105332547"] {
+            assert!(links.contains(door), "{door}: {links}");
+        }
     }
 }

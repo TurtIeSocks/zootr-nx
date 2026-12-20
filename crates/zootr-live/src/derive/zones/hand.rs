@@ -70,16 +70,18 @@ pub(super) fn links<'b>(book: &'b Book, leaf: &'b str, parts: &Parts) -> Result<
 pub(super) struct Pin {
     /// The entry, in words.
     pub what: String,
+    /// The room of its leaf.
+    pub room: u32,
     pub key: Key,
     pub at: Point,
     /// The engine part whose floor holds `at`.
     pub part: usize,
 }
 
-/// Your entries at `leaf` that pin a part past `a`: a check's `part-at`,
-/// a link's `from-at`, and its `to-at` into this leaf's room. One whose
-/// spot is on no zone's floor is an error.
-pub(super) fn pins(book: &Book, leaf: &str, parts: &Parts) -> Result<Vec<Pin>> {
+/// Your entries at `leaf`, room `room`'s, that pin a part past `a`: a
+/// check's `part-at`, a link's `from-at`, and its `to-at` into this
+/// leaf's room. One whose spot is on no zone's floor is an error.
+pub(super) fn pins(book: &Book, leaf: &str, room: u32, parts: &Parts) -> Result<Vec<Pin>> {
     let graph = parts.floor.level.graph();
     let mut named: BTreeSet<(String, Key, String)> = BTreeSet::new();
     let mut out = vec![];
@@ -101,6 +103,7 @@ pub(super) fn pins(book: &Book, leaf: &str, parts: &Parts) -> Result<Vec<Pin>> {
             })?;
             out.push(Pin {
                 what,
+                room,
                 key,
                 at,
                 part,
@@ -115,10 +118,14 @@ pub(super) fn pins(book: &Book, leaf: &str, parts: &Parts) -> Result<Vec<Pin>> {
 pub(super) fn moved(leaf: &str, pins: &[Pin], lettered: &super::Lettered) -> Vec<String> {
     (pins.iter())
         .filter_map(|p| {
-            let k = lettered.key[p.part]?;
-            let at = Point(lettered.at[usize::from(k.0)]);
-            let now = format!("part {k} at {at}");
-            (k != p.key || at.to_string() != p.at.to_string()).then(|| {
+            let n = lettered.node[p.part]?;
+            let at = Point(lettered.spot(n)?);
+            let k = n.key;
+            let now = match n.room == p.room {
+                true => format!("part {k} at {at}"),
+                false => format!("room {}'s part {k} at {at}", n.room),
+            };
+            (n.room != p.room || k != p.key || at.to_string() != p.at.to_string()).then(|| {
                 format!(
                     "{leaf}: your {} pins part {} at {}: {now} holds it now",
                     p.what, p.key, p.at
