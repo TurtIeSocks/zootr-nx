@@ -1,10 +1,15 @@
 //! A leaf's links: one per from part, to part and kind of move, its need
-//! every way the clean slate found between the two by that kind.
+//! every way the clean slate found between the two by that kind. Your
+//! spot link stands in for the moves between its parts by its `via`, or
+//! adds one, as it does in today's derive: `needs = "never"` only removes.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::map::zone_links::{Parts, ZoneLink, need};
-use crate::rules::rooms::{Key, Via};
+use anyhow::{Result, ensure};
+
+use super::hand::Hand;
+use crate::map::zone_links::{ZoneLink, need};
+use crate::rules::rooms::{Key, SpotLink, Via};
 
 /// The ways the clean slate found from one written part to another by
 /// one kind of move.
@@ -13,37 +18,82 @@ pub(super) struct Move<'p> {
     pub to: Key,
     pub via: Via,
     pub ways: Vec<&'p ZoneLink>,
+    /// Your spot link that stands for it, in place of any ways.
+    pub hand: Option<&'p SpotLink>,
 }
 
-/// Each move between two of `parts`' parts `key` letters, in key order.
-pub(super) fn moves<'p>(parts: &'p Parts, key: &[Option<Key>]) -> Vec<Move<'p>> {
-    let mut by: BTreeMap<(Key, Key, Via), Vec<&ZoneLink>> = BTreeMap::new();
-    for l in &parts.links {
-        let (a, b) = (parts.part[l.from], parts.part[l.to]);
-        if let (Some(ka), Some(kb)) = (key[a], key[b])
+/// Each move by `links` between two of the parts `key` letters (`part`
+/// gives each zone's), in key order, with `hand`'s links laid over them.
+pub(super) fn moves<'p>(
+    links: &'p [ZoneLink],
+    part: &[usize],
+    key: &[Option<Key>],
+    hand: &[Hand<'p>],
+) -> Result<Vec<Move<'p>>> {
+    let mut by: BTreeMap<(Key, Key, Via), Move> = BTreeMap::new();
+    for l in links {
+        let (a, b) = (part[l.from], part[l.to]);
+        if let (Some(from), Some(to)) = (key[a], key[b])
             && a != b
         {
-            by.entry((ka, kb, l.via)).or_default().push(l);
+            let way = Move {
+                from,
+                to,
+                via: l.via,
+                ways: vec![],
+                hand: None,
+            };
+            by.entry((from, to, l.via)).or_insert(way).ways.push(l);
         }
     }
-    (by.into_iter())
-        .map(|((from, to, via), ways)| Move {
-            from,
-            to,
-            via,
-            ways,
-        })
-        .collect()
+    for h in hand {
+        let (Some(from), Some(to)) = (key[h.from], key[h.to]) else {
+            continue;
+        };
+        let via = h.link.via;
+        let took = by.remove(&(from, to, via)).is_some();
+        ensure!(
+            took || !h.never(),
+            "{}: needs \"never\", but derive has no move there by {} to remove",
+            h.link.origin,
+            via.word()
+        );
+        if !h.never() {
+            let link = Some(h.link);
+            let way = Move {
+                from,
+                to,
+                via,
+                ways: vec![],
+                hand: link,
+            };
+            by.insert((from, to, via), way);
+        }
+    }
+    Ok(by.into_values().collect())
 }
 
 impl Move<'_> {
-    /// Every way's need joined by `or`, as the clean slate joins them.
+    /// Every way's need joined by `or`, as the clean slate joins them, or
+    /// your link's.
     pub fn needs(&self) -> String {
-        need(&self.ways.iter().map(|l| l.needs.clone()).collect())
+        match self.hand {
+            Some(l) => l.needs.clone(),
+            None => need(&self.ways.iter().map(|l| l.needs.clone()).collect()),
+        }
     }
 
-    /// The move in words, with the numbers it has.
+    /// Whether it's a guess: only your link can say so.
+    pub fn guess(&self) -> bool {
+        self.hand.is_some_and(|l| l.guess)
+    }
+
+    /// The move in words, with the numbers it has, or your link's why as
+    /// today's derive writes it.
     pub fn why(&self) -> String {
+        if let Some(l) = self.hand {
+            return format!("confirmed: {}", l.why);
+        }
         let ways = &self.ways;
         let rise = |l: &&ZoneLink| l.land[1] - l.leave[1];
         let flat = |l: &&ZoneLink| (l.land[0] - l.leave[0]).hypot(l.land[2] - l.leave[2]);
@@ -147,6 +197,7 @@ mod tests {
             to: Key(1),
             via: Via::Drop,
             ways: drops.iter().collect(),
+            hand: None,
         };
         assert_eq!(drop.needs(), "always");
         assert_eq!(drop.why(), "drop 1.8 to 2.6 m, 2 ways");
@@ -159,5 +210,50 @@ mod tests {
         assert_eq!(leap.why(), "gap 5.0 m, falling up to 1.0 m");
         let off = cut_off(&[leap], Key(1));
         assert_eq!(off, "zones: in by jump (hover-jump); out by nothing");
+    }
+
+    /// Your spot link stands in for the moves between its parts by its
+    /// via, adds one where there's none, and one that needs `never` only
+    /// removes.
+    #[test]
+    fn your_spot_link_takes_the_place_of_the_moves_by_its_via() {
+        let links = [
+            way(Via::Drop, [0.0, 3.0, 0.0], [1.0, 1.2, 0.0], &[]),
+            ZoneLink {
+                to: 2,
+                ..way(Via::Jump, [0.0, 3.0, 0.0], [3.0, 3.0, 0.0], &[])
+            },
+        ];
+        let part = [0, 1, 2];
+        let key = [Some(Key(0)), Some(Key(1)), Some(Key(2))];
+        let climb = super::super::hand::fake("1,0,1", "2,0,1", "climb", "drop");
+        let pull = super::super::hand::fake("1,0,1", "3,0,1", "hookshot", "hookshot");
+        let cut = super::super::hand::fake("1,0,1", "3,0,1", "never", "jump");
+        let hand = |link, to| Hand { from: 0, to, link };
+        let laid = moves(
+            &links,
+            &part,
+            &key,
+            &[hand(&climb, 1), hand(&pull, 2), hand(&cut, 2)],
+        )
+        .unwrap();
+        let words: Vec<(Key, &str, String, String)> = (laid.iter())
+            .map(|m| (m.to, m.via.word(), m.needs(), m.why()))
+            .collect();
+        assert_eq!(
+            words,
+            [
+                (Key(1), "drop", "climb".into(), "confirmed: fake".into()),
+                (
+                    Key(2),
+                    "hookshot",
+                    "hookshot".into(),
+                    "confirmed: fake".into()
+                ),
+            ]
+        );
+        let again = moves(&links, &part, &key, &[hand(&cut, 2), hand(&cut, 2)]);
+        let err = format!("{:#}", again.err().expect("a second removal finds nothing"));
+        assert!(err.contains("no move there by jump"), "{err}");
     }
 }

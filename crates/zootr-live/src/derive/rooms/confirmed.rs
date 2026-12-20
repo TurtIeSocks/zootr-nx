@@ -21,12 +21,12 @@ use super::label::Labels;
 use super::locks::Lock;
 
 /// How far under a spot its floor may be, in m (room reach rule 8).
-const BELOW: f32 = 0.3;
+pub(in crate::derive) const BELOW: f32 = 0.3;
 /// A spot written to a decimal may sit this far under its floor, in m.
 const ROUNDING: f32 = 0.05;
 
 /// The face under spot `p`.
-fn floor_at(graph: &Graph, p: Point) -> Option<Snap> {
+pub(in crate::derive) fn floor_at(graph: &Graph, p: Point) -> Option<Snap> {
     let [x, y, z] = p.0;
     graph.nearest_floor([x, y + ROUNDING, z], BELOW + ROUNDING, |_| true)
 }

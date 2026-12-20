@@ -17,6 +17,7 @@ use crate::rules::rooms::{Key, MAIN, Place, tree};
 use crate::rules::{Book, quote};
 
 mod checks;
+mod hand;
 mod links;
 mod spots;
 
@@ -48,8 +49,9 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             .with_context(|| format!("{}: no leaf for {map}", place.folder))?;
         let room = room.context("an area's map is one room")?;
         let parts = parts(romfs, game, map, None)?;
+        let hand = hand::links(book, &leaf, &parts)?;
         let lettered = Lettered::of(&parts);
-        let moves = links::moves(&parts, &lettered.key);
+        let moves = links::moves(&parts.links, &parts.part, &lettered.key, &hand)?;
         let mut never = vec![];
         let taken = checks::checks(romfs, map, &parts, &lettered, &whole, &mut never)?;
         let held: Vec<(Key, u64)> = taken.iter().map(|t| (t.key, t.hash)).collect();
@@ -72,7 +74,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
                 ("via", quote(m.via.word())),
                 ("why", quote(&m.why())),
             ]);
-            files.entry("link", &fields, false);
+            files.entry("link", &fields, m.guess());
         }
         for t in &taken {
             let mut fields = vec![
