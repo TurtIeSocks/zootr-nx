@@ -367,13 +367,18 @@ fn slice<'a>(file: &'a [u8], entry: &Entry) -> Result<&'a [u8]> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// The dev's N64 ROM, beside the dump, if it has one.
     pub(crate) fn dump_rom() -> Option<Rom> {
+        Some(Rom::open(&dump_rom_path()?).unwrap())
+    }
+
+    /// Where the dev's N64 ROM is, if it has one beside the dump.
+    pub(crate) fn dump_rom_path() -> Option<std::path::PathBuf> {
         let dir = Path::new(crate::game::DEV_DUMP).parent()?;
-        let path = std::fs::read_dir(dir)
+        std::fs::read_dir(dir)
             .ok()?
             .flatten()
             .map(|e| e.path())
@@ -381,11 +386,10 @@ mod tests {
                 p.extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| KINDS.contains(&e))
-            })?;
-        Some(Rom::open(&path).unwrap())
+            })
     }
 
-    pub(crate) const FAKE: Build = Build {
+    pub(super) const FAKE: Build = Build {
         name: "Fake",
         sha1: "",
         files: 0x40,

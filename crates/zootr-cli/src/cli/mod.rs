@@ -85,9 +85,11 @@ pub fn run() -> Result<()> {
             audio_list(pool);
             Ok(())
         }
-        Command::Audio(AudioCommand::Songs { dir, n64_rom }) => {
-            audio_songs(&dir, n64_rom.as_deref())
-        }
+        Command::Audio(AudioCommand::Songs {
+            dir,
+            n64_rom,
+            n64_music,
+        }) => audio_songs(&dir, n64_rom.as_deref(), n64_music),
         Command::Audio(AudioCommand::Play { song, out }) => {
             std::fs::write(&out, crate::audio::wav(&path()?, &song)?)?;
             println!("wrote {}", out.display());
@@ -437,8 +439,8 @@ fn colors_list() {
 }
 
 /// `audio songs`: one song a line, then each file left out.
-fn audio_songs(dir: &Path, n64_rom: Option<&Path>) -> Result<()> {
-    let found = crate::audio::custom::found(dir, n64_rom)?;
+fn audio_songs(dir: &Path, n64_rom: Option<&Path>, n64_music: bool) -> Result<()> {
+    let found = crate::audio::custom::found(Some(dir), n64_rom, n64_music)?;
     for song in &found.songs {
         let pools: Vec<_> = song.pools.iter().map(|p| p.name()).collect();
         let plays = match (song.looping(), song.loop_start) {

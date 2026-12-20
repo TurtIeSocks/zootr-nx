@@ -336,7 +336,7 @@ mod tests {
     #[test]
     fn the_spoiler_names_a_custom_song_by_its_title() {
         let folder = custom::tests::folder("zootr-custom-spoiler", &[("Woods.wav", 1.0)], "");
-        let songs = custom::found(&folder, None).unwrap().songs;
+        let songs = custom::found(Some(&*folder), None, false).unwrap().songs;
         let audio = Audio::from([
             ("kokiri-forest".into(), songs[0].donor().into()),
             ("drugstore".into(), "goron-city".into()),

@@ -2,9 +2,10 @@
 //! with the instruments of the player's own N64 ROM (`audio::n64`). See
 //! `superpowers/specs/2026-12-20-n64-sequence-packs-design.md`.
 
+use std::collections::HashMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, ensure};
 use sha2::{Digest, Sha256};
@@ -92,6 +93,11 @@ impl Shared {
         digest.finalize().to_vec()
     }
 
+    /// The ROM's own sequence `i`, with its fonts.
+    pub fn song(&self, i: usize) -> Result<Sequence> {
+        self.0.song(i)
+    }
+
     /// `seq` checked to play with this ROM's instruments: how long it
     /// plays up to `most` seconds, and where it loops back to.
     pub fn measure(&self, seq: &Sequence, most: f32) -> Result<(f32, Option<f32>)> {
@@ -104,7 +110,20 @@ impl Shared {
             seq.fonts.iter().all(|&f| usize::from(f) < self.0.fonts()),
             "brings its own instruments, which aren't read yet"
         );
-        let length = synth::measure(&self.0, seq.clone(), updates(most))?;
+        // Kept for the process: the pane reads its folder again on every
+        // change, and the N64 game's songs alone are some seventy.
+        type Measured = HashMap<(Vec<u8>, u32), synth::Length>;
+        static MEASURED: LazyLock<Mutex<Measured>> = LazyLock::new(Mutex::default);
+        let key = (self.digest(seq), most.to_bits());
+        let kept = MEASURED.lock().unwrap().get(&key).copied();
+        let length = match kept {
+            Some(length) => length,
+            None => {
+                let length = synth::measure(&self.0, seq.clone(), updates(most))?;
+                MEASURED.lock().unwrap().insert(key, length);
+                length
+            }
+        };
         let secs = |samples: usize| samples as f32 / RATE as f32;
         Ok((
             secs(length.samples).min(most),

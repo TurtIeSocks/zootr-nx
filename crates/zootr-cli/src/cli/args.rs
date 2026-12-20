@@ -611,6 +611,9 @@ pub(super) enum AudioCommand {
         /// Your N64 ROM, whose instruments play the packs' N64 sequences.
         #[arg(long, value_name = "FILE")]
         n64_rom: Option<PathBuf>,
+        /// List the N64 game's own songs after the folder's.
+        #[arg(long)]
+        n64_music: bool,
     },
 }
 
