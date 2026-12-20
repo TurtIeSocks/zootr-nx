@@ -300,6 +300,25 @@ pub struct Parts {
 
 /// `map`'s [`Parts`], Link a child or not where `child` says.
 pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Result<Parts> {
+    parts_by(romfs, game, map, child, false)
+}
+
+/// `map`'s [`Parts`] for a dungeon both ages enter, read at the child's
+/// reach (`child`), whose every jump, hover and climb the adult makes
+/// too, or else the adult's. A crawl, which only the child fits, names
+/// `child` either way.
+pub fn parts_both(romfs: &Romfs, game: &Path, map: &str, child: bool) -> Result<Parts> {
+    parts_by(romfs, game, map, Some(child), true)
+}
+
+/// [`parts`], the age's own word kept where `both` ages enter.
+fn parts_by(
+    romfs: &Romfs,
+    game: &Path,
+    map: &str,
+    child: Option<bool>,
+    both: bool,
+) -> Result<Parts> {
     let book = Book::load()?;
     let named = |sets| {
         let needs = kind_needs(&book, sets, false);
@@ -323,8 +342,13 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         .filter(|g| !g.hash.is_some_and(|h| lens.fake(h)))
         .chain(keyed(&floor.level))
         .collect();
-    // A crawl's `child` is no need in a child's map, nor `adult` in his.
-    let age = if floor.level.child { "child" } else { "adult" };
+    // A crawl's `child` is no need in a child's map, nor `adult` in his,
+    // but it is where both ages enter.
+    let age = match (both, floor.level.child) {
+        (true, _) => None,
+        (false, true) => Some("child"),
+        (false, false) => Some("adult"),
+    };
     // The map paints it water: a water box also spans dry floor (the
     // Great Fairy's fountain, the moat's over the road in).
     let painted_wet = |z: usize| floor.zones[z].surface == Surface::Water;
@@ -409,7 +433,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 _ if ashore && !floor.level.on_sheet(c.from) => word(Via::Swim),
                 _ => word(c.via),
             };
-            let tool = tool.filter(|&t| t != age).map(str::to_owned);
+            let tool = tool.filter(|&t| Some(t) != age).map(str::to_owned);
             // Into or out of a gate's doorway takes the gate (a room
             // only the gate opens drops it on the way out, `drop_held`);
             // a gate with none, one its way passes.
@@ -1014,6 +1038,29 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let map = crate::known::map::BOTTOM_OF_THE_WELL.get();
         Some(parts(&romfs, game, map, Some(true)).unwrap())
+    }
+
+    /// A crawl names `child` in a dungeon both ages enter, read at the
+    /// child's reach (the Deku Tree's), and no age in the Well, which only
+    /// he enters.
+    #[test]
+    fn a_crawl_names_child_where_both_ages_enter() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let deku = crate::known::flag::INSIDE_THE_DEKU_TREE.get();
+        let deku = parts_both(&romfs, game, deku, true);
+        let child = |p: &Parts| -> Vec<bool> {
+            (p.links.iter())
+                .filter(|l| l.via == Via::Crawl)
+                .map(|l| l.needs.contains("child"))
+                .collect()
+        };
+        let deku = child(&deku.unwrap());
+        assert!(!deku.is_empty() && deku.iter().all(|&c| c), "{deku:?}");
+        let well = child(&well().unwrap());
+        assert!(!well.is_empty() && well.iter().all(|&c| !c), "{well:?}");
     }
 
     /// The Well's front bank and its centre's south strip lie either side

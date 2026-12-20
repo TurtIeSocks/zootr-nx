@@ -15,7 +15,7 @@ use self::rooms::Node;
 use super::rooms::floor::Floor;
 use super::rooms::inputs::Whole;
 use super::rooms::{Derived, Scope};
-use crate::map::zone_links::{Parts, parts};
+use crate::map::zone_links::{Parts, parts, parts_both};
 use crate::rules::kinds::Kind;
 use crate::rules::rooms::{Key, MAIN, Place, Point, Via, tree};
 use crate::rules::{Book, quote};
@@ -54,7 +54,7 @@ pub fn derive(
     let place = scope
         .place(&book.places)
         .with_context(|| format!("{}: no place holds it", scope.label))?;
-    let child = rooms::age(scope, &book.insides)?;
+    let age = rooms::age(scope, &book.insides, place.zones_reach)?;
     let whole = Whole::of(romfs)?;
     let kinds: HashMap<u32, &Kind> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let mut out = Derived {
@@ -94,7 +94,10 @@ pub fn derive(
         let leaves: Vec<(u32, String)> = (folders.iter())
             .map(|&r| Ok((r, leaf(r)?)))
             .collect::<Result<_>>()?;
-        let mut parts = parts(romfs, game, map, child)?;
+        let mut parts = match age.both {
+            true => parts_both(romfs, game, map, age.child == Some(true))?,
+            false => parts(romfs, game, map, age.child)?,
+        };
         let pulls = pulls::pulls(romfs, map, &parts)?;
         parts.links.extend(pulls);
         let room_of = match seed {
@@ -556,6 +559,7 @@ mod tests {
             drawn: false,
             zones,
             zones_skip: vec![],
+            zones_reach: None,
             rooms: None,
             maps: vec![("map-child".into(), "FakeHill_Child".into())],
             water: None,

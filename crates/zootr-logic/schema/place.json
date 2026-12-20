@@ -4051,6 +4051,13 @@
       "default": false,
       "type": "boolean"
     },
+    "zones-reach": {
+      "description": "The reach a zones dungeon both ages enter is read at: `child`, for a\nchild's dungeon. An adult's names its one age in its `[[inside]]`\nrule instead; `adult` here is for measuring a child's dungeon at the\nadult's reach.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "zones-skip": {
       "default": [],
       "description": "The `[maps]` folders of a zones place left on today's derive.",

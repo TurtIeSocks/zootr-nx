@@ -126,6 +126,12 @@ pub(in crate::rules) struct RawPlace {
     /// The `[maps]` folders of a zones place left on today's derive.
     #[serde(default, rename = "zones-skip")]
     zones_skip: Vec<String>,
+    /// The reach a zones dungeon both ages enter is read at: `child`, for a
+    /// child's dungeon. An adult's names its one age in its `[[inside]]`
+    /// rule instead; `adult` here is for measuring a child's dungeon at the
+    /// adult's reach.
+    #[serde(rename = "zones-reach")]
+    zones_reach: Option<String>,
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
@@ -169,6 +175,10 @@ pub struct Place {
     /// The maps, by node, whose leaves derive writes with today's derive
     /// though the place derives from zones.
     pub zones_skip: Vec<String>,
+    /// The reach the zones writer reads this dungeon at, which both ages
+    /// enter: the child's (`zones-reach = "child"`, true) or the adult's
+    /// (`"adult"`, false).
+    pub zones_reach: Option<bool>,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
     /// Each map's leaf, its folder under the place's (empty for the
@@ -258,6 +268,16 @@ impl Place {
             raw.zones || raw.zones_skip.is_empty(),
             "{origin}: `zones-skip` leaves a leaf on today's derive, and the place doesn't derive from zones"
         );
+        if let Some(reach) = &raw.zones_reach {
+            ensure!(
+                reach == "child" || reach == "adult",
+                "{origin}: `zones-reach` is `child` or `adult`, not `{reach}`"
+            );
+            ensure!(
+                raw.zones && rooms.is_some(),
+                "{origin}: `zones-reach` is a zones dungeon's, and it isn't one"
+            );
+        }
         let mut zones_skip = vec![];
         for dir in &raw.zones_skip {
             let w = raw.maps.get(dir);
@@ -291,6 +311,7 @@ impl Place {
             drawn: raw.drawn,
             zones: raw.zones,
             zones_skip,
+            zones_reach: raw.zones_reach.as_deref().map(|r| r == "child"),
             rooms,
             maps,
             water: raw.water,
@@ -731,6 +752,24 @@ pub(in crate::rules) mod tests {
         );
         assert!(read(&place("zones-skip = [\"map-adult\"]\n")).is_err());
         assert!(read(&place("zones = true\nzones-skip = [\"map-fake\"]\n")).is_err());
+    }
+
+    /// A zones dungeon may say the reach it's read at, a child's or an
+    /// adult's.
+    #[test]
+    fn a_zones_dungeon_is_read_at_the_childs_reach_where_it_says() {
+        let read = |text: &str| Place::read("areas/deku-tree/place.toml", text);
+        let place = |extra: &str| {
+            format!("name = \"Fake\"\nderived = true\nrooms = \"deku-tree\"\n{extra}")
+        };
+        let reach = |extra: &str| read(&place(extra)).map(|p| p.zones_reach);
+        assert_eq!(reach("zones = true\n").unwrap(), None);
+        let child = reach("zones = true\nzones-reach = \"child\"\n");
+        assert_eq!(child.unwrap(), Some(true));
+        let adult = reach("zones = true\nzones-reach = \"adult\"\n");
+        assert_eq!(adult.unwrap(), Some(false));
+        assert!(reach("zones = true\nzones-reach = \"both\"\n").is_err());
+        assert!(read(&place("zones-reach = \"child\"\n")).is_err());
     }
 
     #[test]

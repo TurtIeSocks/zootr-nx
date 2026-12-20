@@ -32,23 +32,43 @@ impl Node {
     }
 }
 
+/// The age a scope's zones are read at: `child` as [`parts`] takes it,
+/// and whether both ages enter it ([`parts_both`]).
+///
+/// [`parts`]: crate::map::zone_links::parts
+/// [`parts_both`]: crate::map::zone_links::parts_both
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Age {
+    pub child: Option<bool>,
+    pub both: bool,
+}
+
 /// The age `scope`'s zones are read at: an area's by its map's name
-/// (none), a dungeon's by its `[[inside]]` rule in `insides`, which must
-/// be `child` or `adult` alone.
-pub(super) fn age(scope: &Scope, insides: &[PlaceRule]) -> Result<Option<bool>> {
+/// (none), a dungeon's by its `[[inside]]` rule in `insides`. One that
+/// says `child` or `adult` alone reads the dungeon at that age. One both
+/// ages enter (`always`, or no rule) is read at the reach its place names
+/// (`reach`, the child's where true): the child's for a child's dungeon,
+/// whose every jump, hover and climb the adult makes too.
+pub(super) fn age(scope: &Scope, insides: &[PlaceRule], reach: Option<bool>) -> Result<Age> {
+    let one = |child| Ok(Age { child, both: false });
     if scope.is_area() {
-        return Ok(None);
+        return one(None);
     }
     let rule = insides.iter().find(|r| r.place == scope.node);
-    match rule.map(|r| r.needs.trim()) {
-        Some("child") => Ok(Some(true)),
-        Some("adult") => Ok(Some(false)),
-        needs => bail!(
-            "{}: the zones writer reads a dungeon at one age, from an [[inside]] rule that says `child` or `adult` alone, and {}",
+    let needs = rule.map(|r| r.needs.trim());
+    match needs {
+        Some("child") => one(Some(true)),
+        Some("adult") => one(Some(false)),
+        Some("always") | None if reach.is_some() => Ok(Age {
+            child: reach,
+            both: true,
+        }),
+        _ => bail!(
+            "{}: the zones writer reads a dungeon at one age, and {}: a child's dungeon both ages enter says so in its place.toml (`zones-reach = \"child\"`), an adult's names his age alone in its [[inside]] rule",
             scope.label,
             match needs {
                 Some(needs) => format!("its rule says `{needs}`"),
-                None => "it has none".to_owned(),
+                None => "it has no rule".to_owned(),
             }
         ),
     }
@@ -180,10 +200,12 @@ mod tests {
     }
 
     /// The age of a dungeon's zones comes from its `[[inside]]` rule, the
-    /// Well's a child's; an area's from its map; a dungeon whose rule
-    /// names no one age is refused.
+    /// Well's a child's; an area's from its map. A dungeon both ages enter
+    /// (`always`, or no rule) is read at the child's reach where its place
+    /// says so, and refused where it doesn't, the message naming both ways
+    /// out.
     #[test]
-    fn the_well_is_read_as_a_childs_and_a_dungeon_of_both_ages_refused() {
+    fn a_dungeon_both_ages_enter_is_read_at_the_childs_reach_where_it_says() {
         let book = crate::rules::Book::load().unwrap();
         let dungeon = |node: &str| Scope {
             node: node.into(),
@@ -192,21 +214,33 @@ mod tests {
             boss: None,
         };
         let well = crate::known::map::BOTTOM_OF_THE_WELL.get();
-        assert_eq!(age(&dungeon(well), &book.insides).unwrap(), Some(true));
+        let one = |child| Age { child, both: false };
+        let well = age(&dungeon(well), &book.insides, None).unwrap();
+        assert_eq!(well, one(Some(true)));
         let hill = Scope {
             maps: vec![("FakeHill_Child".into(), Some(1))],
             ..dungeon("FakeHill")
         };
-        assert_eq!(age(&hill, &[]).unwrap(), None);
+        assert_eq!(age(&hill, &[], None).unwrap(), one(None));
         let rule = |needs: &str| -> PlaceRule {
             toml::from_str(&format!("place = \"FakeCave\"\nneeds = \"{needs}\"\n")).unwrap()
         };
-        assert_eq!(
-            age(&dungeon("FakeCave"), &[rule("adult")]).unwrap(),
-            Some(false)
-        );
-        for rules in [vec![rule("child or adult")], vec![]] {
-            let err = age(&dungeon("FakeCave"), &rules).unwrap_err();
+        let cave = |rules: &[PlaceRule], reach| age(&dungeon("FakeCave"), rules, reach);
+        assert_eq!(cave(&[rule("adult")], None).unwrap(), one(Some(false)));
+        let both = Age {
+            child: Some(true),
+            both: true,
+        };
+        for rules in [vec![rule("always")], vec![]] {
+            assert_eq!(cave(&rules, Some(true)).unwrap(), both);
+            let err = format!("{:#}", cave(&rules, None).unwrap_err());
+            assert!(
+                err.contains("zones-reach") && err.contains("[[inside]]"),
+                "{err}"
+            );
+        }
+        for rules in [vec![rule("child or adult")]] {
+            let err = cave(&rules, Some(true)).unwrap_err();
             assert!(format!("{err:#}").contains("one age"), "{err:#}");
         }
     }
