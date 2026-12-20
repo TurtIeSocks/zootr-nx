@@ -2482,6 +2482,12 @@
     {
       "adds": [
         {
+          "count": 199,
+          "when": {
+            "setting": "fairies"
+          }
+        },
+        {
           "count": 22,
           "when": {
             "setting": "butterfly-fairies"
