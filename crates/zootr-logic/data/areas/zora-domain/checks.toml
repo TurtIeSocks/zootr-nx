@@ -151,3 +151,34 @@ name = "ZD Pool Blue Rupee 5"
 [[check]]
 hash = 13117411709061323811
 name = "ZD Pool Blue Rupee 6"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 13598363673889215394
+name = "ZD Near Diving Game Adult Sign 1"
+
+[[check]]
+hash = 4502004966063059489
+name = "ZD Near Diving Game Adult Sign 2"
+
+[[check]]
+hash = 3909653742291084654
+name = "ZD Near Diving Game Child Sign 1"
+
+[[check]]
+hash = 5153177414555846433
+name = "ZD Near Diving Game Child Sign 2"
+
+[[check]]
+hash = 5960747006494997598
+name = "ZD Near Diving Game Frozen Sign 1"
+
+[[check]]
+hash = 9326622770992329232
+name = "ZD Near Diving Game Frozen Sign 2"
+
+[[check]]
+hash = 2857216360414218383
+name = "ZD Near Diving Game Sign 3"

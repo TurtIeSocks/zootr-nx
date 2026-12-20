@@ -555,3 +555,70 @@ name = "Kak Near Gossip Stone Child Butterfly"
 [[check]]
 hash = 3799718328804501607
 name = "Kak Near Potion Shop Child Butterfly"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 8309968976205804778
+name = "Kak Bazaar Adult Sign"
+
+[[check]]
+hash = 16206101463308204390
+name = "Kak Bazaar Adult Tree"
+
+[[check]]
+hash = 197687225905667631
+name = "Kak Bazaar Burned Sign"
+
+[[check]]
+hash = 17337529934879425827
+name = "Kak Bazaar Burned Tree"
+
+[[check]]
+hash = 8753029953447716912
+name = "Kak Bazaar Child Sign"
+
+[[check]]
+hash = 18032039765922360284
+name = "Kak Near Gate Guard Adult Sign"
+
+[[check]]
+hash = 15340056358865565566
+name = "Kak Near Gate Guard Burned Sign"
+
+[[check]]
+hash = 17283701103558446183
+name = "Kak Near Gate Guard Child Sign"
+
+[[check]]
+hash = 7049727275234683631
+name = "Kak Near Impas House Adult Sign"
+
+[[check]]
+hash = 8169901424931893792
+name = "Kak Near Impas House Burned Sign"
+
+[[check]]
+hash = 12058401379789003498
+name = "Kak Near Odd Medicine Building Sign 1"
+
+[[check]]
+hash = 2205513830557597893
+name = "Kak Near Odd Medicine Building Sign 2"
+
+[[check]]
+hash = 3442052719725122607
+name = "Kak Near Odd Medicine Building Sign 3"
+
+[[check]]
+hash = 13439481562897846880
+name = "Kak Skulltula House Grotto Adult Sign"
+
+[[check]]
+hash = 14554018320219760870
+name = "Kak Skulltula House Grotto Burned Sign"
+
+[[check]]
+hash = 11870383802563788462
+name = "Kak Skulltula House Grotto Child Sign"

@@ -170,3 +170,18 @@ name = "Deku Tree B2 Boss Room Grass 7"
 [[check]]
 hash = 4629107463458964273
 name = "Deku Tree B2 Boss Room Grass 8"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 14342114593347752532
+name = "Deku Tree B1 Basement Bush 1"
+
+[[check]]
+hash = 8413914397635103517
+name = "Deku Tree B1 Basement Bush 2"
+
+[[check]]
+hash = 8055375360805889001
+name = "Deku Tree B1 Basement Bush 3"

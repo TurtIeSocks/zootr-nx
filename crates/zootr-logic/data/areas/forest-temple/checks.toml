@@ -207,3 +207,42 @@ name = "Forest Temple B2 Basement Pot 3"
 [[check]]
 hash = 8451893348143348779
 name = "Forest Temple B2 Basement Pot 4"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 5527919640857176200
+name = "Forest Temple 1F First Room Bush 1"
+
+[[check]]
+hash = 14599207202198465458
+name = "Forest Temple 1F First Room Bush 2"
+
+[[check]]
+hash = 17137439950799288731
+name = "Forest Temple 1F First Room Bush 3"
+
+[[check]]
+hash = 14686185358641410460
+name = "Forest Temple 1F First Room Bush 4"
+
+[[check]]
+hash = 3957182595638854650
+name = "Forest Temple 1F First Room Bush 5"
+
+[[check]]
+hash = 18402577627121483824
+name = "Forest Temple 1F First Room Bush 6"
+
+[[check]]
+hash = 13371956606267437079
+name = "Forest Temple 1F First Room Bush 7"
+
+[[check]]
+hash = 844387013531335578
+name = "Forest Temple 1F First Room Bush 8"
+
+[[check]]
+hash = 4012152163825394053
+name = "Forest Temple 1F First Room Bush 9"

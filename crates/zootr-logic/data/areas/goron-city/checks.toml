@@ -452,3 +452,22 @@ name = "GC Maze Adult Silver Rock 17"
 [[check]]
 hash = 2869001768010422195
 name = "GC Maze Adult Silver Rock 18"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 7874983413962315152
+name = "GC Entrance Adult Sign"
+
+[[check]]
+hash = 201205598754057614
+name = "GC Entrance Child Sign"
+
+[[check]]
+hash = 2504148361865537705
+name = "GC Near Lost Woods Sign 1"
+
+[[check]]
+hash = 5027760269036258092
+name = "GC Near Lost Woods Sign 2"

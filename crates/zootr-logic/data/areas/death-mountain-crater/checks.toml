@@ -346,3 +346,10 @@ name = "DMC Near Deku Scrub Boulder"
 [[check]]
 hash = 2109842002649137583
 name = "DMC Near DMT Boulder"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 1233567783471664958
+name = "DMC Near GC Adult Sign"
