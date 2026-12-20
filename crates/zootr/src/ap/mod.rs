@@ -167,6 +167,7 @@ pub const OPTIONS: &[&str] = &[
     "trees",
     "hives",
     crate::settings::BUTTERFLY_FAIRIES,
+    crate::settings::FAIRIES,
     "loose-items",
     "shuffle-masks",
     "ice-traps",

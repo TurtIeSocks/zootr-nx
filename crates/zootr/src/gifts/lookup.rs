@@ -77,6 +77,7 @@ pub fn is_gift(check: &ItemCheck) -> bool {
         || cows::is_cow(check)
         || crate::fish::is_fish(check)
         || crate::signs::is_sign(check)
+        || crate::fairies::is_fairy(check)
         || crate::goron_pot::is_pot(check)
 }
 
@@ -89,6 +90,7 @@ pub fn is_giver(holder: &str) -> bool {
         || cows::is_holder(holder)
         || crate::fish::is_holder(holder)
         || crate::signs::is_holder(holder)
+        || crate::fairies::is_holder(holder)
         || holder == pickups::THIEF
         || crate::goron_pot::is_holder(holder)
 }

@@ -134,6 +134,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
     const KINDS: &[&str] = &[
         "boss-hearts",
         "butterfly-fairies",
+        "fairies",
         "chests",
         "cows",
         "crates",

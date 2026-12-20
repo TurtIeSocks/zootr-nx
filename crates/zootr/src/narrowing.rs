@@ -150,6 +150,7 @@ pub(crate) fn asks_at(check: &ItemCheck, item: &str, progressive: bool) -> bool 
         || cows::is_cow(check)
         || crate::fish::is_fish(check)
         || crate::signs::is_sign(check)
+        || crate::fairies::is_fairy(check)
         || shops::is_shop(check)
         || gifts::is_prize(check)
         || pickups::is_pickup(check)

@@ -360,6 +360,7 @@ pub fn dealt_of(
     out.extend(crate::cows::dealt(romfs, new_game.cows)?);
     out.extend(crate::fish::dealt(romfs, new_game.fishsanity)?);
     out.extend(crate::signs::dealt(romfs, new_game.signs)?);
+    out.extend(crate::fairies::dealt(romfs, new_game.fairies)?);
     Ok(out)
 }
 

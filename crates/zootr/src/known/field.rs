@@ -583,6 +583,7 @@ pub const MT_FUR_BOOTS_ALPHA_MASK: &Name = &n!(0xf9f0893bfa52e7cb);
 pub const MT_HEART_PIECE_GLASS: &Name = &n!(0xc1f9d4d5cd563a05);
 pub const MT_HEART_PIECE_GLASS_INNER: &Name = &n!(0xfe59a49242d6cf7e);
 pub const MT_VEST: &Name = &n!(0x2621a07f8f4d9057);
+pub const MT_WINGS: &Name = &n!(0x3547f51d1e6f3f57);
 pub const NAVI_GUIDE_GATHERING_TOKEN_GOLD: &Name = &n!(0x81c4cda7eee36b34);
 pub const NAVI_GUIDE_SHEIK_SPIRIT_TEMPLE: &Name = &n!(0x27a134c3971f2325);
 pub const NAVI_GUIDE_SHEIK_UNDER_WELL: &Name = &n!(0x066f988099a38a35);

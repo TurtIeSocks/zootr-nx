@@ -910,6 +910,7 @@
       "vanilla",
       "shuffled"
     ],
+    "fairies": "toggle",
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
     "fishermans-hat": "toggle",

@@ -950,7 +950,9 @@ export type CheckAt = {
 /**  What holds a check, as the map draws it. */
 export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "bush" | "tree" | "hive" | 
 /**  A butterfly that turns into what it holds. */
-"butterfly" | "cow" | 
+"butterfly" | 
+/**  A fairy that gives what it holds at a touch. */
+"fairy" | "cow" | 
 /**  A sign Link reads. */
 "sign" | "scrub" | "shop" | 
 /**  A heart piece lying in the world. */

@@ -58,6 +58,7 @@ mod durable;
 pub mod enemies;
 pub mod entrances;
 pub mod events;
+pub mod fairies;
 pub mod fill;
 pub mod fish;
 mod fishing;
