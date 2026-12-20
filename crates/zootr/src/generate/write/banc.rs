@@ -160,6 +160,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // picked, and before the fields, which give each step its stand-in.
         let stepped = parts.steps.place(root)?;
         let fished = parts.fish.place_in(root)?;
+        let fairied = parts.fairies.place_in(root)?;
         let grouped = pickups::groups::copy(root, &self.ran)?
             | self
                 .wiring
@@ -245,6 +246,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || seated
             || stepped
             || fished
+            || fairied
             || grouped
             || shelved
             || resized
@@ -320,6 +322,7 @@ impl<'p, 'a> Banc<'p, 'a> {
                 || parts.reads.cows.iter().any(|c| c.hash() == *h)
                 || parts.reads.fish.iter().any(|f| f.hash == *h)
                 || parts.reads.signs.iter().any(|s| s.hash == *h)
+                || parts.reads.fairies.iter().any(|f| f.hash == *h)
                 || *h == goron_pot::HASH
         };
         let found = &self.found;
