@@ -9,6 +9,21 @@ evidence = [
     "Archipelago: LH Sun asks the Bow and the Water Temple cleared; Ship the same",
 ]
 
+# The chest on Lake Hylia's far south-west shore, where the child's three
+# pots stand. The adult's lake is drained until the Water Temple's boss
+# falls, and the shore is a cliff over the dry bed until it fills again.
+[[check]]
+hash = 17023457248274633121
+needs = "beat:morpha and swim"
+why = "with the lake filled again, Link swims over to the south-west shore, as the child does; the walk derive finds from the lab with the lake drained (a 7.2 m drop onto floor at y 130, then about 12 hops) ends in the dry bed"
+guess = true
+evidence = [
+    "issue #1676, a player: the chest \"does need a raised water level to reach\", marked available with the lake low",
+    "guides, for the child's pots on the same spot (-297.3, 131.3, 557.7): IGN raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:160 \"start swimming for the far shores to the southwest\"; Zelda Central raw/zeldacentral/lake-hylia.md:89 \"Swim across the lake to the small outcrop at its far southwest corner\"; Polygon raw/polygon/gold-skulltulas.md:210. No guide names the adult's chest",
+    "played 2026-12-20 (step1-lake-sw-shore-drained), adult, lake drained: the play server found no route to the chest from the lab's door, from a shelf at y 130.6 or from the bed; by hand Link dropped 7 m onto the shelf at (-153.5, 130.6, 431.6), walked on toward (-202.8, 130, 489.6) and fell 17.5 m into the dry bed at (-189.5, 113.1, 470.6). A weak no: one route tried, and the edge at (-201.4, 137.2, 462.5) not stood on",
+    "the islet link beside it (links.toml, from -283.9, 130.95, 592.1) asks swim and beat:morpha: the lake's water planes are dynamic, the full lake's at y 132.6 and the drained lake's at 112.5",
+]
+
 # Tektite Grotto Crate 1, on the floor of the grotto's pond.
 [[check]]
 hash = 13942975907881711341
