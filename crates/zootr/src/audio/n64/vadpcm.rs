@@ -70,7 +70,7 @@ pub fn decode(codec: Codec, data: &[u8], book: &Book, tail: bool) -> Result<Vec<
 /// A frame's 16 residuals, each shifted up to the top of 16 bits, then
 /// down by what its scale leaves: the microcode caps the scale, so a
 /// residual never rises past its top bit.
-fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
+pub(super) fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
     let bits = match codec {
         Codec::Adpcm => 4,
         Codec::Small => 2,
@@ -88,7 +88,7 @@ fn residuals(codec: Codec, scale: u8, body: &[u8]) -> [i16; 16] {
 
 /// Eight samples from eight residuals, the two samples before them and a
 /// predictor's two rows of coefficients.
-fn predict(residuals: &[i16], coefs: &[i16], last: [i16; 2]) -> [i16; 8] {
+pub(super) fn predict(residuals: &[i16], coefs: &[i16], last: [i16; 2]) -> [i16; 8] {
     let (first, second) = coefs.split_at(8);
     let mut out = [0i16; 8];
     for i in 0..8 {

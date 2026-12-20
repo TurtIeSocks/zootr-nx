@@ -16,9 +16,12 @@ pub enum Source {
     #[default]
     None,
     Tuned(TunedRef),
+    /// Wave 8 is the game's code read as samples: `noise` is where in it,
+    /// past the audio thread's update, fixed when the note took the wave.
     Wave {
         id: u8,
         harmonic: u8,
+        noise: u16,
     },
 }
 
@@ -451,11 +454,17 @@ impl Driver<'_> {
         if id > 8 {
             bail!("synthetic wave {id}, past the game's nine");
         }
+        self.notes[i].harmonic = harmonic;
+        let noise = if id == 8 {
+            self.random() as u16 & 0xFFF0
+        } else {
+            0
+        };
         let note = &mut self.notes[i];
-        note.harmonic = harmonic;
         note.sample.source = Source::Wave {
             id: id as u8,
             harmonic,
+            noise,
         };
         Ok(harmonic)
     }

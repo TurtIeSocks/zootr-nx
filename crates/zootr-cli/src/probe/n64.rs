@@ -3,18 +3,25 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use zootr::audio::n64::Rom;
+use zootr::audio::n64::{Rom, synth};
 
 /// The output rate a tuning of 1 plays at.
 const OUTPUT_RATE: f32 = 32_000.0;
 
+/// The longest render: ten minutes of updates.
+const LONGEST: u32 = 60 * 600;
+
 /// Prints the ROM's build, each font's contents and each sequence's size
 /// and fonts. With `sample` (`FONT:INSTRUMENT`), writes that instrument's
 /// normal sample to `out` as a WAV instead, at the rate its tuning gives.
-pub fn n64(rom: &Path, sample: Option<&str>, out: &Path) -> Result<()> {
+/// With `render`, writes that sequence as the console plays it.
+pub fn n64(rom: &Path, sample: Option<&str>, render: Option<usize>, out: &Path) -> Result<()> {
     let rom = Rom::open(rom)?;
     if let Some(pick) = sample {
         return write(&rom, pick, out);
+    }
+    if let Some(seq) = render {
+        return write_render(&rom, seq, out);
     }
     println!("build {}", rom.build);
     for i in 0..rom.fonts() {
@@ -56,5 +63,24 @@ fn write(rom: &Rom, pick: &str, out: &Path) -> Result<()> {
         out.display(),
         tuned.sample.looped
     );
+    Ok(())
+}
+
+fn write_render(rom: &Rom, seq: usize, out: &Path) -> Result<()> {
+    let render = synth::render(rom, seq, LONGEST)?;
+    let rate = zootr::audio::n64::driver::RATE;
+    let wav = ounce_formats::bwav::wav(&[render.left.clone(), render.right], rate);
+    std::fs::write(out, wav)?;
+    let seconds = render.left.len() as f32 / rate as f32;
+    match render.looped {
+        Some((start, end)) => println!(
+            "{}: {seconds:.1} s, loops from sample {start} to {end}",
+            out.display()
+        ),
+        None => println!("{}: {seconds:.1} s, no loop", out.display()),
+    }
+    for odd in &render.odd {
+        println!("not modelled: {odd}");
+    }
     Ok(())
 }

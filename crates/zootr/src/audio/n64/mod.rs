@@ -6,6 +6,7 @@
 
 mod bank;
 pub mod driver;
+pub mod synth;
 mod tables;
 mod vadpcm;
 mod yaz0;
@@ -45,9 +46,8 @@ struct Build {
     seq_fonts: u32,
     seqs: u32,
     banks: u32,
-    /// The driver's tables (`tables.rs`) and the opcodes' argument shapes.
-    driver: u32,
-    args: u32,
+    /// The driver's tables and the rest `tables.rs` reads.
+    places: tables::Places,
 }
 
 /// Every build read so far. Another joins once a dump of it is checked.
@@ -61,8 +61,13 @@ const BUILDS: &[Build] = &[Build {
     seq_fonts: 0x8011_39B0,
     seqs: 0x8011_3B70,
     banks: 0x8011_4260,
-    driver: 0x800F_F3A0,
-    args: 0x8010_1830,
+    places: tables::Places {
+        block: 0x800F_F3A0,
+        args: 0x8010_1830,
+        resample: 0x8011_43C0,
+        specs: 0x8010_4778,
+        noise: 0x800B_A5A0,
+    },
 }];
 
 /// A table entry: where its data sits in the file and how big it is, plus
@@ -135,7 +140,7 @@ impl Rom {
             seqs,
             banks: table(build.banks)?,
             seq_fonts,
-            tables: Tables::read(&code, build.vram, build.driver, build.args)?,
+            tables: Tables::read(&code, build.vram, build.places)?,
         })
     }
 
@@ -202,20 +207,32 @@ impl Rom {
     /// into it: the game's driver reads whole frames, so that frame takes
     /// its other bytes from whatever follows in the bank, as here.
     pub fn decode(&self, sample: &Sample) -> Result<Vec<i16>> {
-        let bank = usize::from(sample.bank);
-        let entry = real(&self.banks, bank).with_context(|| format!("sample bank {bank}"))?;
-        let bank = slice(&self.samples_file, entry)?;
-        let (at, size) = (sample.at as usize, sample.size as usize);
-        ensure!(
-            at + size <= bank.len(),
-            "a sample at {at:#x} past its bank's {:#x} bytes",
-            bank.len()
-        );
+        let (bank, at) = self.sample_bank(sample)?;
+        let size = sample.size as usize;
         let read = size.next_multiple_of(sample.codec.frame_bytes());
         let mut data = bank[at..bank.len().min(at + read)].to_vec();
         data.resize(read, 0);
         let tail = read != size;
         vadpcm::decode(sample.codec, &data, &sample.book, tail)
+    }
+
+    /// `sample`'s bank, from its start in the samples file (a 16-byte
+    /// boundary in the ROM), and where the sample starts in it.
+    pub fn sample_bank(&self, sample: &Sample) -> Result<(&[u8], usize)> {
+        let bank = usize::from(sample.bank);
+        let entry = real(&self.banks, bank).with_context(|| format!("sample bank {bank}"))?;
+        let data = slice(&self.samples_file, entry)?;
+        let (at, size) = (sample.at as usize, sample.size as usize);
+        ensure!(
+            at + size <= data.len(),
+            "a sample at {at:#x} past its bank's {:#x} bytes",
+            data.len()
+        );
+        ensure!(
+            entry.at.is_multiple_of(16),
+            "sample bank {bank} off a 16-byte boundary"
+        );
+        Ok((data, at))
     }
 }
 
@@ -362,8 +379,7 @@ mod tests {
         seq_fonts: 0x8000_0040,
         seqs: 0x8000_0050,
         banks: 0x8000_0080,
-        driver: 0x8000_0100,
-        args: 0x8000_2500,
+        places: tables::tests::FAKE,
     };
 
     /// A table of `rows` (at, size, data) as the code holds it.
@@ -383,9 +399,8 @@ mod tests {
     /// an alias of the first), two sample banks (the second an alias), and
     /// its code kept in Yaz0.
     pub(crate) fn fake_rom() -> Vec<u8> {
-        let mut code = vec![0u8; 0x2600];
-        let (block, args) = code.split_at_mut(0x2500);
-        tables::tests::fake(&mut block[0x100..], args);
+        let mut code = vec![0u8; tables::tests::FAKE_CODE];
+        tables::tests::fake(&mut code);
         let mut put = |at: usize, v: Vec<u8>| code[at..at + v.len()].copy_from_slice(&v);
         put(0x00, table_bytes(&[(0, 0x100, [0x01FF, 0x0101, 1])]));
         put(0x40, vec![0, 4, 0, 4, 1, 0]);

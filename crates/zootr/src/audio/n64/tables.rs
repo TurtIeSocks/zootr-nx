@@ -2,7 +2,9 @@
 //! and bend ratios, pan curves, the short-note tables, the default
 //! envelope, the filters, the synthetic waves and the sequence opcodes'
 //! argument shapes. They sit in one block, in the order the driver's data
-//! file lays them out, so a build names the block's address alone.
+//! file lays them out, so a build names the block's address alone. Beside
+//! them: the audio microcode's resample taps, the first audio spec's
+//! reverbs, and the code wave 8 reads as noise.
 
 use anyhow::{Context, Result};
 
@@ -25,6 +27,40 @@ pub const WAVE: usize = 256;
 
 /// The opcodes with arguments start here; the table runs to the last.
 pub const ARGS_FIRST: u8 = 0xB0;
+
+/// Where a build keeps what `Tables` reads, as load addresses.
+#[derive(Clone, Copy, Debug)]
+pub struct Places {
+    pub block: u32,
+    pub args: u32,
+    /// The audio microcode's resample taps, in its data.
+    pub resample: u32,
+    /// The audio specs; the first one's reverbs are read.
+    pub specs: u32,
+    /// The code wave 8 reads as noise, from a random place past here.
+    pub noise: u32,
+}
+
+/// A reverb as an audio spec sets it (`ReverbSettings`). The fields the
+/// decomp leaves unnamed keep its offsets.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Reverb {
+    pub downsample: u8,
+    pub window: u16,
+    pub decay: u16,
+    pub unk_6: u16,
+    pub unk_8: u16,
+    pub volume: u16,
+    pub leak_rtl: u16,
+    pub leak_ltr: u16,
+    pub unk_10: i8,
+    pub unk_12: u16,
+    pub low_pass_left: i16,
+    pub low_pass_right: i16,
+}
+
+/// A reverb's size in a spec's list.
+const REVERB: usize = 0x18;
 
 #[derive(Clone, Debug)]
 pub struct Tables {
@@ -52,18 +88,23 @@ pub struct Tables {
     /// Each opcode from `ARGS_FIRST` on: bits 0-1 its argument count, and
     /// from bit 7 down, one bit an argument, set for two bytes.
     pub args: [u8; 0x50],
+    /// Four taps for each of 64 steps between two samples.
+    pub resample: [[i16; 4]; 64],
+    /// The first audio spec's reverbs.
+    pub reverbs: Vec<Reverb>,
+    /// The code from wave 8's start to the code's end.
+    pub noise: Vec<u8>,
 }
 
 impl Tables {
-    /// The tables in `code` (loaded at `vram`), from the block at `block`
-    /// and the argument shapes at `args`.
-    pub fn read(code: &[u8], vram: u32, block: u32, args: u32) -> Result<Tables> {
+    /// The tables in `code`, loaded at `vram`.
+    pub fn read(code: &[u8], vram: u32, places: Places) -> Result<Tables> {
         let at = |addr: u32| {
             addr.checked_sub(vram)
                 .map(|a| a as usize)
                 .context("a driver table before the code")
         };
-        let (block, args) = (at(block)?, at(args)?);
+        let (block, args) = (at(places.block)?, at(places.args)?);
         let bytes = |from: usize, len: usize| {
             code.get(from..from + len)
                 .context("a driver table past the code")
@@ -85,6 +126,25 @@ impl Tables {
             low_pass: fixed(code, block + LOW_PASS, i16::from_be_bytes)?,
             high_pass: fixed(code, block + HIGH_PASS, i16::from_be_bytes)?,
             args: bytes(args, 0x50)?.try_into()?,
+            resample: {
+                let taps = halves(bytes(at(places.resample)?, 64 * 4 * 2)?);
+                std::array::from_fn(|i| std::array::from_fn(|j| taps[i * 4 + j]))
+            },
+            reverbs: {
+                let spec = bytes(at(places.specs)?, 0x10)?;
+                let count = usize::from(spec[9]);
+                let list = u32::from_be_bytes(spec[12..16].try_into()?);
+                let list = bytes(at(list)?, count * REVERB)?;
+                list.as_chunks::<REVERB>()
+                    .0
+                    .iter()
+                    .map(|r| reverb(r))
+                    .collect()
+            },
+            noise: code
+                .get(at(places.noise)?..)
+                .context("wave 8's code past the code")?
+                .to_vec(),
         })
     }
 
@@ -92,6 +152,25 @@ impl Tables {
     pub fn wave(&self, id: usize, harmonic: usize) -> &[i16] {
         let at = id * WAVE + harmonic * 64;
         &self.waves[at..at + 64]
+    }
+}
+
+/// A reverb from its 0x18 bytes.
+fn reverb(b: &[u8]) -> Reverb {
+    let h = |at: usize| u16::from_be_bytes([b[at], b[at + 1]]);
+    Reverb {
+        downsample: b[0],
+        window: h(2),
+        decay: h(4),
+        unk_6: h(6),
+        unk_8: h(8),
+        volume: h(0xA),
+        leak_rtl: h(0xC),
+        leak_ltr: h(0xE),
+        unk_10: b[0x10] as i8,
+        unk_12: h(0x12),
+        low_pass_left: h(0x14) as i16,
+        low_pass_right: h(0x16) as i16,
     }
 }
 
@@ -124,10 +203,40 @@ fn fixed<const N: usize, const W: usize, T: Copy + Default>(
 pub(super) mod tests {
     use super::*;
 
+    /// Where `fake` puts each table in a fake code file.
+    pub const FAKE: Places = Places {
+        block: 0x8000_0100,
+        args: 0x8000_2500,
+        resample: 0x8000_2600,
+        specs: 0x8000_2800,
+        noise: 0x8000_2900,
+    };
+    /// The fake code's size.
+    pub const FAKE_CODE: usize = 0x2A00;
+
     /// Made-up tables for a fake ROM's code: equal-tempered pitches, a
-    /// sine for vibrato, level pans, and argument shapes for the opcodes
-    /// the tests run (one byte unless marked two).
-    pub fn fake(block: &mut [u8], args: &mut [u8]) {
+    /// sine for vibrato, level pans, argument shapes for the opcodes the
+    /// tests run (one byte unless marked two), resample taps that take
+    /// the nearer sample, and one reverb.
+    pub fn fake(code: &mut [u8]) {
+        let at = |a: u32| (a - 0x8000_0000) as usize;
+        let mut taps = Vec::new();
+        for i in 0..64 {
+            let near: i16 = if i < 32 { 0x7FFF } else { 0 };
+            for t in [0, near, 0x7FFF - near, 0] {
+                taps.extend(t.to_be_bytes());
+            }
+        }
+        code[at(FAKE.resample)..][..taps.len()].copy_from_slice(&taps);
+        let spec = at(FAKE.specs);
+        code[spec + 9] = 1;
+        code[spec + 12..spec + 16].copy_from_slice(&(FAKE.specs + 0x40).to_be_bytes());
+        let reverb = [
+            1u8, 0, 0, 0x30, 0x30, 0, 0, 0, 0, 0, 0x7F, 0xFF, 0, 0, 0, 0, 0xFF, 0, 0x30, 0,
+        ];
+        code[spec + 0x40..][..reverb.len()].copy_from_slice(&reverb);
+        let (head, args) = code.split_at_mut(at(FAKE.args));
+        let block = &mut head[at(FAKE.block)..];
         let mut put = |at: usize, bytes: &[u8]| block[at..at + bytes.len()].copy_from_slice(bytes);
         let floats = |f: &dyn Fn(f32) -> f32, n: usize| -> Vec<u8> {
             (0..n).flat_map(|i| f(i as f32).to_be_bytes()).collect()
