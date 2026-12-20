@@ -478,6 +478,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::draw::dev_delete_link,
             map_dev::draw::dev_delete_zone,
             map_dev::draw::dev_review,
+            map_dev::draw::dev_rule_check,
+            map_dev::draw::dev_rule_words,
             map_dev::draw::dev_set_both,
             map_dev::draw::dev_set_check,
             map_dev::draw::dev_set_exit_zone,

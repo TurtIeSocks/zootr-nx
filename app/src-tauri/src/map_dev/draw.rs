@@ -1,16 +1,19 @@
 //! The editor's writes to a hand-owned place (hand-owned places spec,
 //! C1): links, zones, checks, switches and exits, and marking them
-//! reviewed. Each writes the checkout's drawn files, all or nothing.
+//! reviewed, each writing the checkout's drawn files all or nothing;
+//! and the rule box's words and check (C2).
 
 use anyhow::Context;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::{AppHandle, Manager};
 use zootr::rules::rooms::draw::{self, Entry, LinkChange, NewLink, Rule};
 use zootr::rules::rooms::edit::LinkAt;
 use zootr::rules::rooms::{Key, Point};
+use zootr::rules::rule_box;
 
-use super::checkout;
 use super::rooms::link_key;
+use super::{DevLogics, checkout};
 use crate::{Res, blocking};
 
 /// A link as the front end names it: the room at `leaf`, the part it
@@ -209,6 +212,49 @@ pub(crate) async fn dev_review(entry: DevEntry) -> Res<()> {
             DevEntry::Room { leaf } => Entry::Room(leaf),
         };
         draw::review(&checkout()?, &entry).map(drop)
+    })
+    .await
+}
+
+/// A word a rule may say, with what it means.
+#[derive(Serialize, Type)]
+pub(crate) struct RuleWord {
+    word: String,
+    doc: String,
+}
+
+/// What a rule in place `place` may say: the needs words, each ability
+/// with what it stands for, the place's switches by name and its key
+/// doors.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_rule_words(app: AppHandle, place: String) -> Res<Vec<RuleWord>> {
+    blocking(move || {
+        let (logic, _) = app.state::<DevLogics>().logic()?;
+        let words = rule_box::words(&logic.book, &place)?;
+        Ok((words.into_iter())
+            .map(|w| RuleWord {
+                word: w.word,
+                doc: w.doc,
+            })
+            .collect())
+    })
+    .await
+}
+
+/// The first thing rule `text` says in place `place` that doesn't read,
+/// or nothing when it reads.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_rule_check(
+    app: AppHandle,
+    place: String,
+    text: String,
+) -> Res<Option<String>> {
+    blocking(move || {
+        let (logic, _) = app.state::<DevLogics>().logic()?;
+        let refused = rule_box::check(&logic.book, &place, &text).err();
+        Ok(refused.map(|e| format!("{e:#}")))
     })
     .await
 }

@@ -40,6 +40,7 @@ pub mod tree;
 pub mod write;
 pub(super) use layer::overlay;
 pub(super) use load::load;
+pub(in crate::rules) use locks::says_small_key;
 pub(super) use named::check_book_water;
 pub use named::names_water;
 pub(super) use parse::{rule, unique};

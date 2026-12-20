@@ -462,6 +462,17 @@ export const commands = {
 	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**  Marks `entry` reviewed. */
 	devReview: (entry: DevEntry) => typedError<null, string>(__TAURI_INVOKE("dev_review", { entry })),
+	/**
+	 *  The first thing rule `text` says in place `place` that doesn't read,
+	 *  or nothing when it reads.
+	 */
+	devRuleCheck: (place: string, text: string) => typedError<string | null, string>(__TAURI_INVOKE("dev_rule_check", { place, text })),
+	/**
+	 *  What a rule in place `place` may say: the needs words, each ability
+	 *  with what it stands for, the place's switches by name and its key
+	 *  doors.
+	 */
+	devRuleWords: (place: string) => typedError<RuleWord[], string>(__TAURI_INVOKE("dev_rule_words", { place })),
 	/**  Makes link `at` go both ways, or one way. */
 	devSetBoth: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_both", { at, both })),
 	/**
@@ -2827,6 +2838,12 @@ export type RuleLine = {
 	/**  One of your entries, not derive's. */
 	yours: boolean,
 	at: At,
+};
+
+/**  A word a rule may say, with what it means. */
+export type RuleWord = {
+	word: string,
+	doc: string,
 };
 
 /**  What a run's seed is made from. */
