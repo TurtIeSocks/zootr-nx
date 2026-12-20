@@ -13,30 +13,13 @@
 //! arrival on its own side: its area, its door, its two anchors, its
 //! arrival point and the logic group tying them together.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, DUNGEONS, Role, blows, intros, leave};
-use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
-use crate::known::{actor, field, scene};
-use crate::start_pos;
+use super::made::{self, Doorway, Side, Way};
+use super::{BLOCK, Block, DUNGEONS, Role, blows, intros};
+use crate::known::{field, scene};
 use crate::world::{Era, Exit, node_of};
-
-/// A boss doorway, between its dungeon's hallway and the boss's room.
-/// Each distance is in metres past the doorway, into the room.
-struct Doorway {
-    /// The doorway's middle, on the floor.
-    at: [f32; 3],
-    /// The way into the room, along X or Z.
-    way: [f32; 2],
-    /// Where the way in's area starts and ends, then the way back's. Deep
-    /// where Link may run through: a thin one misses him.
-    zones: [[f32; 2]; 2],
-    /// Where Link lands in the hallway, then in the room.
-    lands: [f32; 2],
-    /// The floor's height past the way back, where it isn't the doorway's.
-    room_floor: Option<f32>,
-}
 
 /// How far outside an area Link's body still touches it.
 #[cfg(test)]
@@ -155,7 +138,7 @@ pub fn sides(way: Role) -> (&'static str, String) {
 /// The name of `way`'s door, which is the arrival point's beside it: the
 /// way in stands on the hallway's side.
 pub fn name(way: Role) -> &'static str {
-    NAMES[way.dungeon()][side(way)]
+    NAMES[way.dungeon()][side(way).index()]
 }
 
 /// Each boss door as the exits the game's data would have for it, leading
@@ -203,101 +186,29 @@ pub(super) fn block(way: Role) -> Block {
 
 /// Where Link lands beside `way`'s door.
 pub(super) fn lands(way: Role) -> [f32; 3] {
-    let d = &DOORWAYS[way.dungeon()];
-    d.spot(d.lands[side(way)], d.floor(way))
+    DOORWAYS[way.dungeon()].lands(side(way))
 }
 
-impl Doorway {
-    /// How far in Link walks as either zone's screen fades: between the
-    /// two. Walked on into the other zone, he'd set off both, and neither
-    /// takes him.
-    fn between(&self) -> f32 {
-        let [[_, into], [out, _]] = self.zones;
-        (into + out) / 2.0
-    }
-
-    /// How far past the doorway [`blows::INSIDE`] reaches, for `way`: over
-    /// the room's side of it, or around where Link lands in the room.
-    fn inside(&self, way: Role) -> [f32; 2] {
-        let ([_, [_, out]], [_, lands]) = (self.zones, self.lands);
-        match way {
-            Role::Into(_) => [lands - 0.5, lands + 1.5],
-            Role::OutOf(_) => [0.5, out],
-        }
-    }
-
-    /// The point `past` metres past the doorway, at height `y`.
-    fn point(&self, past: f32, y: f32) -> Byml {
-        triple(self.spot(past, y))
-    }
-
-    /// [`Self::point`], as numbers.
-    fn spot(&self, past: f32, y: f32) -> [f32; 3] {
-        let [x, _, z] = self.at;
-        [x + self.way[0] * past, y, z + self.way[1] * past]
-    }
-
-    /// The floor's height on `way`'s side.
-    fn floor(&self, way: Role) -> f32 {
-        match way {
-            Role::Into(_) => self.at[1],
-            Role::OutOf(_) => self.room_floor.unwrap_or(self.at[1]),
-        }
-    }
-
-    /// Where Link lands beside `way`'s door, and the turn he lands with:
-    /// away from the door.
-    fn landing(&self, way: Role) -> (Byml, Byml) {
-        (triple(lands(way)), self.facing(back(way)))
-    }
-
-    /// The turn of one walking `way`.
-    fn facing(&self, way: Role) -> Byml {
-        triple([0.0, self.yaw(way), 0.0])
-    }
-
-    fn yaw(&self, way: Role) -> f32 {
-        let s = sign(way);
-        (self.way[0] * s).atan2(self.way[1] * s)
-    }
-}
-
-/// `way`'s side of the doorway, as a place in a [`Doorway`]'s pairs.
-fn side(way: Role) -> usize {
+/// `way`'s side of the doorway: the way in stands in the hallway.
+fn side(way: Role) -> Side {
     match way {
-        Role::Into(_) => 0,
-        Role::OutOf(_) => 1,
+        Role::Into(_) => Side::Near,
+        Role::OutOf(_) => Side::Far,
     }
 }
 
-/// 1 into the room, -1 out of it.
-fn sign(way: Role) -> f32 {
-    match way {
-        Role::Into(_) => 1.0,
-        Role::OutOf(_) => -1.0,
-    }
-}
-
-/// How far behind each zone its horse would wait.
-const HORSE: f32 = 3.0;
-
-/// The pieces of one zone, by their place in its run of hashes.
-#[derive(Clone, Copy)]
-enum Piece {
-    Go,
-    Horse,
-    Area,
-    Door,
-    Landing,
-    Group,
-    Inside,
-}
-
-/// The hash of `piece` of `way`'s zone, which no placement of the game's
-/// has.
-fn hash(way: Role, piece: Piece) -> u64 {
+/// `way` as a made way, its hashes a run of its own.
+fn made(way: Role) -> Result<Way<'static>> {
     const BASE: u64 = 0x5a6f_6f74_7262_0000;
-    BASE + way.dungeon() as u64 * 32 + side(way) as u64 * 8 + piece as u64
+    let side = side(way);
+    Ok(Way {
+        doorway: &DOORWAYS[way.dungeon()],
+        side,
+        name: name(way),
+        block: block(way),
+        hash: BASE + way.dungeon() as u64 * 32 + side.index() as u64 * 8,
+        module: made::module(blows::module(way))?,
+    })
 }
 
 /// Puts both zones of the boss doorway in Banc `rel`'s map in `root`,
@@ -309,142 +220,19 @@ pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
     if !rel.contains("_Static") {
         return Ok(false);
     }
-    let ways: Vec<Role> = ways().filter(here).collect();
+    let ways: Vec<Way> = ways().filter(here).map(made).collect::<Result<_>>()?;
     if !ways.is_empty() {
         intros::open_plainly(root)?;
     }
-    for &way in &ways {
-        let (actors, group) = zone(way)?;
-        let map = root.as_mut_map()?;
-        for (key, more) in [("Actors", actors), ("AiGroups", vec![group])] {
-            let list = map
-                .get_mut(key)
-                .with_context(|| format!("{rel}: no {key}"))?;
-            list.as_mut_array()?.extend(more);
-        }
-    }
+    made::place(rel, root, &ways)?;
     Ok(!ways.is_empty())
-}
-
-/// `way`'s zone: its placements and its logic group.
-fn zone(way: Role) -> Result<(Vec<Byml>, Byml)> {
-    let d = &DOORWAYS[way.dungeon()];
-    let ([from, to], floor) = (d.zones[side(way)], d.floor(way));
-    let past = (from + to) / 2.0;
-    let behind = past - sign(way) * HORSE;
-    let placed = |piece, gyaml: &str, at: Byml, turn: Byml, more: Vec<(&str, Byml)>| {
-        placement(gyaml, hash(way, piece), at, turn, more)
-    };
-    let named = |name: &str| vec![("Name", Byml::from(name))];
-    let name = name(way);
-    // An area is a box of its scale each way.
-    let area = |piece, [from, to]: [f32; 2], floor: f32| {
-        let depth = (to - from) / 2.0;
-        let wide = |along: f32| if along == 0.0 { 2.0 } else { depth };
-        let size = triple([wide(d.way[0]), 2.0, wide(d.way[1])]);
-        let at = d.point((from + to) / 2.0, floor - 0.5);
-        let turn = triple([0.0; 3]);
-        placed(piece, actor::AREA.get(), at, turn, vec![(SCALE, size)])
-    };
-    let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()).zip(block(way)))
-        .filter_map(|(k, v)| Some((k, v?)))
-        .collect();
-    dynamic.push((field::FIRST_EVENT_NAME.get(), leave::EVENT.into()));
-    let link = |to| {
-        let reference = field::REFERENCE.get();
-        Byml::from_iter([
-            ("Dst", Byml::U64(hash(way, to))),
-            (GYAML, reference.into()),
-            ("Name", reference.into()),
-            ("Src", Byml::U64(hash(way, Piece::Door))),
-        ])
-    };
-    let mut door = named(name);
-    door.push((DYNAMIC, Byml::from_iter(dynamic)));
-    door.push((
-        "Links",
-        Byml::Array(vec![link(Piece::Go), link(Piece::Horse)]),
-    ));
-    let anchor = field::DESTINATION_ANCHOR.get();
-    let (lands, turn) = d.landing(way);
-    let actors = vec![
-        placed(
-            Piece::Go,
-            anchor,
-            d.point(d.between(), floor),
-            d.facing(way),
-            named(field::FIELD_DUNGEON_ENTRANCE_GO.get()),
-        ),
-        placed(
-            Piece::Horse,
-            anchor,
-            d.point(behind, floor),
-            d.facing(back(way)),
-            named(field::HORSE_POS.get()),
-        ),
-        area(Piece::Area, d.zones[side(way)], floor),
-        area(Piece::Inside, d.inside(way), d.floor(Role::OutOf(0))),
-        placed(
-            Piece::Door,
-            DOOR_ACTOR.get(),
-            d.point(past, floor + 4.0),
-            d.facing(way),
-            door,
-        ),
-        placed(
-            Piece::Landing,
-            actor::START_POS.get(),
-            lands,
-            turn,
-            named(name),
-        ),
-    ];
-    let reference = |slot: &str, piece| {
-        Byml::from_iter([
-            ("Id", Byml::from(slot)),
-            ("Path", slot.into()),
-            ("Reference", Byml::U64(hash(way, piece))),
-        ])
-    };
-    let references = vec![
-        reference(field::AREA_6674.get(), Piece::Area),
-        reference(blows::INSIDE, Piece::Inside),
-        reference(
-            field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR_57CF.get(),
-            Piece::Door,
-        ),
-    ];
-    let group = Byml::from_iter([
-        ("Hash", Byml::U64(hash(way, Piece::Group))),
-        ("Logic", module(way)?.into()),
-        ("References", Byml::Array(references)),
-    ]);
-    Ok((actors, group))
-}
-
-/// `way`'s logic module, as a group names it.
-fn module(way: Role) -> Result<String> {
-    let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
-    let (set, _) = class.rsplit_once('_').context("the module is in no set")?;
-    let module = blows::module(way);
-    Ok(format!("Logic/Module/{set}/{module}.logic.module.ain"))
 }
 
 /// Adds each boss doorway's two arrival points to `root`, the arrival
 /// points by map, like another of its map's.
 pub fn arrivals(root: &mut Byml) -> Result<()> {
-    let maps = root.as_mut_map()?;
     for way in ways() {
-        let map = DUNGEONS[way.dungeon()].node.get();
-        let spots = maps.get_mut(map).with_context(|| format!("no {map}"))?;
-        let spots = spots.as_mut_map()?;
-        let like = spots.values().next();
-        let mut spot = like.with_context(|| format!("{map} has no spot"))?.clone();
-        let (at, turn) = DOORWAYS[way.dungeon()].landing(way);
-        let keys = spot.as_mut_map()?;
-        keys.insert(start_pos::TRANS.into(), at);
-        keys.insert(start_pos::ROT.into(), turn);
-        spots.insert(name(way).into(), spot);
+        made::arrival(root, DUNGEONS[way.dungeon()].node.get(), &made(way)?)?;
     }
     Ok(())
 }
@@ -454,10 +242,13 @@ pub(super) mod tests {
     use ounce_formats::{BymlDoc, Romfs};
 
     use super::*;
-    use crate::checks::{actors, load_banc, str_field, vec3};
+    use crate::checks::{DYNAMIC, GYAML, actors, load_banc, str_field, vec3};
+    use crate::entrances::DOOR_ACTOR;
     use crate::entrances::roll::tests::beside;
     use crate::entrances::{Entrances, Kind, Shuffle, Table, rewrite};
+    use crate::known::actor;
     use crate::rng::Rng;
+    use crate::start_pos;
 
     const BOSSES: Shuffle = Shuffle {
         dungeons: crate::settings::DungeonEntrances::Off,
@@ -610,7 +401,7 @@ pub(super) mod tests {
             assert!(into[1] + REACH < between, "{d}: {between}");
             assert!(between + REACH < out[0], "{d}: {between}");
             // He faces on from the door he came through.
-            assert!((door.yaw(Role::Into(d)) - door.yaw(Role::OutOf(d))).abs() > 3.0);
+            assert!((door.yaw(Side::Near) - door.yaw(Side::Far)).abs() > 3.0);
         }
     }
 
