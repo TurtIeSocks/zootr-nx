@@ -101,6 +101,7 @@ pub mod key_tints;
 pub mod keys;
 pub mod report_bundle;
 pub mod rocs_feather;
+mod song_events;
 mod songbook;
 mod znx_menu;
 #[macro_use]

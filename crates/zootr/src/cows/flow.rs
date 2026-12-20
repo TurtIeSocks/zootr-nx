@@ -15,13 +15,14 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, BymlDoc, EventKind, Flowchart, Params, Romfs, Value};
 
-use super::{Cow, FLOW, PLAIN, event_of, item, look};
+use super::{Cow, FLOW, PLAIN, item, look};
 use crate::checks::Drop;
 use crate::flows::{self, ACTOR, Rewrites, set, string};
 use crate::gifts::levels::Level;
 use crate::grant;
 use crate::known::{Name, field, flag, flow};
 use crate::rsdb;
+use crate::song_events::{self, event_of, target};
 
 /// Whether the melody just played was the one the event asked for. Case 0
 /// is the right one.
@@ -37,9 +38,6 @@ pub(crate) const ARG_ITEM: &str = "ZootrCowItem";
 pub(super) const MILK: [&Name; 2] = [flag::COW_GIVE_MILK, flow::COW_GIVE_MILK_GERUDO];
 /// The milk sub-entries' argument naming the cow by actor name.
 const COW: &str = "Cow";
-
-pub(super) use crate::standins::target;
-
 /// One song entry of a cow's, and what its milk call passes the gate.
 struct Call<'a> {
     entry: String,
@@ -169,14 +167,7 @@ pub(super) fn melodies(flow: &Flowchart) -> Vec<u16> {
 fn pass(flow: &mut Flowchart, c: &Call, level: Level) -> Result<()> {
     let calls: Vec<u16> = match &c.copy {
         Some(CopyOf { from, actor, to }) => {
-            let copy = flows::copy_entry(flow, from, &c.entry)?;
-            let named =
-                (flow.actors.iter()).find(|a| a.name == *actor && a.secondary_name.is_empty());
-            let mut named = named
-                .with_context(|| format!("{} has no {actor}", flow.name))?
-                .clone();
-            (named.name, named.actions, named.queries) = (to.clone(), vec![], vec![]);
-            flow.actors.push(named);
+            let copy = song_events::copy_entry(flow, from, &c.entry, actor, to)?;
             let calls: Vec<u16> = copy.values().copied().filter(|&e| milk(flow, e)).collect();
             for &at in &calls {
                 rename(params(flow, at), to)?;
