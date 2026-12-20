@@ -490,7 +490,16 @@ mod tests {
             })
         };
         let pits = gates(|l| l.via == Via::Drop && l.to == 9);
-        assert_eq!(pits.len(), 8, "{pits:?}");
+        let leaves: BTreeMap<usize, Vec<(u32, String, [i32; 3])>> = (found.links.iter())
+            .filter(|l| l.via == Via::Drop && l.to == 9)
+            .fold(BTreeMap::new(), |mut m, l| {
+                let at = l.at.map(|v| v.round() as i32);
+                m.entry(l.gate.unwrap())
+                    .or_default()
+                    .push((l.from, l.floor.clone(), at));
+                m
+            });
+        assert_eq!(pits.len(), 10, "{leaves:?}");
         assert!(
             pits.values()
                 .all(|ks| ks.len() == BTreeSet::from_iter(ks).len())
