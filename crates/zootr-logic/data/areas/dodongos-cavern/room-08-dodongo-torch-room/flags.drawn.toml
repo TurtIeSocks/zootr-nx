@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x67b834a5
+name = "Dodongo Cavern Candle Stick"
+needs = "sticks or fire"
+why = "Candle Stick Time Extinguish A 01 sets it (3): sticks or fire"
+guess = true

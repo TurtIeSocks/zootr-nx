@@ -1,0 +1,49 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 8470399761714006011
+needs = "melee or smash or projectile or dins-fire"
+why = "the skulltula hangs on the vines 5 m over the stair's top landing, reached past the broken stair"
+part = "b"
+guess = true
+evidence = [
+    "game data: Enemy Skulltula Gold 8470399761714006011 at -48.4, 120.3, -40.1 with Spider Web 12909887148018217554 at -48.3, 120.3, -40.4; the top landing (wf 9374, room 10 part b) is y 112.75 to 115.36 under it",
+    "both references: Archipelago GS Vines Above Stairs is at('Dodongos Cavern Climb', True) (the longshot from the stair's foot is a trick); Ship reaches it from Stairs Upper",
+    "not walked here: whether the vines climb to it and what kills it there",
+]
+
+# Settled by game data and both references.
+# The closet at the very top: its floor is room-10 scraps (wf 10467 and
+# the crack's shards), so the baseline puts the chest in main and the
+# hall's side of the room reaches it.
+[[check]]
+hash = 12253889300578348965
+needs = "smash"
+why = "the chest stands in a closet behind Wall Crack 13980282214128670992, at the top of the stair"
+part = "b"
+guess = true
+evidence = [
+    "game data: Treasure Box A 01 12253889300578348965 at -49.0, 116.0, -63.9 and Wall Crack 13980282214128670992 at -49.0, 115.8, -64.0; the closet floor (wf 10467, y 115.3 to 116.1, z -61.3 to -59.3) walks to roomless faces 25548 and by climb 1553792366831309427 from (-51.5, 108.9, -55.3) to (-49.6, 114.6, -57.1) to the top's wf 9374",
+    "not walked here: whether that climb is passable with nothing",
+]
+
+[[check]]
+hash = 1095569754766380995
+part = "b"
+guess = true
+
+[[check]]
+hash = 1786052373103713076
+part = "b"
+guess = true
+
+[[check]]
+hash = 9597464827066038162
+part = "b"
+guess = true
+
+[[check]]
+hash = 12200381569168299500
+part = "b"
+guess = true

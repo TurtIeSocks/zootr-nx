@@ -1,0 +1,147 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = 14
+needs = "smash or goron-bracelet"
+via = "walk"
+why = "walk, 2 edges; Wall Crack 4510904998256755578: smash or goron-bracelet, a bomb flower in reach"
+guess = true
+
+[[link]]
+to = "1b"
+needs = "always"
+via = "walk"
+why = "walk, 23 edges"
+guess = true
+
+[[link]]
+to = "1b"
+needs = "always"
+via = "drop"
+why = "drop 0.6 to 1.1 m"
+guess = true
+
+# Settled by game data and both references.
+# The ledge from below: the float or the Longshot.
+[[link]]
+to = "b"
+needs = "longshot or hover-boots"
+via = "walk"
+why = "the Far Bridge's ledge is 4.5 m over the blade hall: only the Hover Boots or the Longshot reach it from below, and the cracked wall at its west edge is not in the way"
+evidence = [
+    "game data: Wall Crack 13202633467597206724 at 30.2, 115.0, -23.0 stands on the ledge's own floor: its shards (14548 at 32.8, 115.3, -21.3; 14637 at 31.5, 115.3, -26.3; 14650 at 30.7, 115.24, -25.8) are one-face floors at the ledge's height (y 115.2 to 115.35), 4.5 m over the blade hall (wf 291, y 110.8), which derive labelled room 13 main",
+    "Ship: Bomb Room Lower to Bomb Room Upper is the Hover Boots or the Longshot (or a trick); Archipelago: from the Climb up to that ledge on is_adult and the Hover Boots or the Longshot, no blast",
+]
+
+[[link]]
+to = "b"
+needs = "longshot or hover-boots"
+via = "jump"
+why = "the same ledge by a jump: the pocket by the crack is on the ledge's side, so only the float or the Longshot gets Link up"
+evidence = [
+    "game data and references: as the walk link",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "smash"
+via = "walk"
+why = "walk, 6 edges; Wall Crack 13202633467597206724: smash"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 4.5 m"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "smash"
+via = "jump"
+why = "gap 0.8 to 1.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); no jump: over the seam the navmesh leaves under Wall Crack 13202633467597206724; Wall Crack 13202633467597206724: smash"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 11582649900854566065 from 9.8 to 10.1 m, within its reach (11.4 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 11582649900854566065 from 12.9 to 20.2 m, within its reach (21.4 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 14
+needs = "jump"
+via = "jump"
+why = "gap 1.0 to 3.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 17
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = 17
+needs = "jump"
+via = "jump"
+why = "gap 1.8 to 3.0 m, falling up to 2.1 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = 18
+needs = "always"
+via = "walk"
+why = "walk, 16 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = 18
+needs = "jump"
+via = "jump"
+why = "gap 1.0 to 1.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = "1b"
+needs = "jump"
+via = "jump"
+why = "gap 0.8 to 1.0 m, falling up to 1.9 m: within a running jump off the edge (3.6 m for that fall); on terrain floor no live run has walked"
+guess = true

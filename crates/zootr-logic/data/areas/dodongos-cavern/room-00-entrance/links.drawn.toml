@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "smash or goron-bracelet"
+via = "walk"
+why = "walk, 1 edges; Wall Crack 17059737893961516233: smash or goron-bracelet, a bomb flower in reach"
+guess = true
