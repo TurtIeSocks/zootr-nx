@@ -12,6 +12,7 @@ mod cue;
 pub mod custom;
 mod files;
 pub mod listen;
+pub mod n64;
 mod pick;
 mod voice;
 mod write;
