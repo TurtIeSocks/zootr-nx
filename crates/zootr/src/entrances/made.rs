@@ -11,7 +11,7 @@
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 
-use super::{BLOCK, Block, DOOR_ACTOR, blows, leave};
+use super::{BLOCK, Block, DOOR_ACTOR, blows};
 use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
 use crate::known::{actor, field};
 use crate::start_pos;
@@ -77,6 +77,8 @@ pub(super) struct Way<'a> {
     pub module: String,
     /// Whether its module wants [`blows::INSIDE`] too.
     pub inside: bool,
+    /// The event its zone starts.
+    pub event: &'a str,
 }
 
 impl Doorway {
@@ -187,7 +189,7 @@ impl Way<'_> {
             .zip(self.block.clone())
             .filter_map(|(k, v)| Some((k, v?)))
             .collect();
-        dynamic.push((field::FIRST_EVENT_NAME.get(), leave::EVENT.into()));
+        dynamic.push((field::FIRST_EVENT_NAME.get(), self.event.into()));
         let link = |to| {
             let reference = field::REFERENCE.get();
             Byml::from_iter([

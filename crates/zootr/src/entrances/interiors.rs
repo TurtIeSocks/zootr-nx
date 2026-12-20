@@ -34,7 +34,8 @@ const HOUSE: Doorway = Doorway {
 };
 
 /// Each room, its doorway's way in read off its door: a Kokiri door turns
-/// its back to the room, a Kakariko one faces in.
+/// its back to the room, a Kakariko one faces in. A door turned (pi, Y, pi)
+/// faces yaw pi - Y.
 pub const INTERIORS: [Interior; 4] = [
     Interior {
         id: "links-house",
@@ -42,7 +43,7 @@ pub const INTERIORS: [Interior; 4] = [
         map: map::KOKIRI_FOREST_CHILD,
         doorway: Doorway {
             at: [-41.298, 118.379, 13.088],
-            way: [-0.9132, -0.4075],
+            way: [-0.9132, 0.4075],
             ..HOUSE
         },
     },
@@ -136,7 +137,9 @@ fn made(way: Role, block: Block) -> Result<Way<'static>> {
     const BASE: u64 = 0x5a6f_6f74_7262_1000;
     let side = side(way);
     let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
-    let module = class.strip_suffix(".logic.module").context("not a logic module")?;
+    let module = class
+        .strip_suffix(".logic.module")
+        .context("not a logic module")?;
     Ok(Way {
         doorway: &INTERIORS[way.dungeon()].doorway,
         side,
@@ -145,6 +148,8 @@ fn made(way: Role, block: Block) -> Result<Way<'static>> {
         hash: BASE + way.dungeon() as u64 * 16 + side.index() as u64 * 8,
         module: made::module(module)?,
         inside: false,
+        // A room's door has no shutter to end a section for.
+        event: scene::SY_BANC_CHANGE_GO.get(),
     })
 }
 

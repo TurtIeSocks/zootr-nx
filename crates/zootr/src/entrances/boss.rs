@@ -17,7 +17,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::made::{self, Doorway, Side, Way};
-use super::{BLOCK, Block, DUNGEONS, Role, blows, intros};
+use super::{BLOCK, Block, DUNGEONS, Role, blows, intros, leave};
 use crate::known::{field, scene};
 use crate::world::{Era, Exit, node_of};
 
@@ -211,6 +211,7 @@ fn made(way: Role) -> Result<Way<'static>> {
         hash: BASE + way.dungeon() as u64 * 32 + side.index() as u64 * 8,
         module: made::module(blows::module(way))?,
         inside: true,
+        event: leave::EVENT,
     })
 }
 
