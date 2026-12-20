@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs};
+use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_path};
 use zootr_hook::Spot;
 
 use super::look::{self, Host, Shown};
@@ -21,10 +21,13 @@ use super::{Fish, VANILLA};
 use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
 use crate::gamedata::Op;
 use crate::gifts;
+use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
 use crate::shows::{self, and, by_name, copy_hash, not};
-use crate::standins::{Tables, write_clone};
+use crate::standins::{
+    TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
+};
 
 /// One clone: the host it's like, its look's number, and what it draws.
 struct Clone {
@@ -260,13 +263,47 @@ impl Display {
             }
             let template = ActorPack::load(romfs, host)?;
             let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
-            let files = crate::copies::pointed_at(&template, &c.actor, project, &model)?;
+            let mut files =
+                crate::copies::pointed_at(&template, &c.actor, project, &model)?.to_vec();
+            if let Some([table, assign]) = unbottled(&template, &c.actor)? {
+                let actor = &mut files[0].1;
+                actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.0)?);
+                files.extend([table, assign]);
+            }
             write_clone(builder, &template, &c.actor, files)?;
             tables.copy(&c.actor, host)?;
             tables.point_at(&c.actor, project, &model)?;
         }
         Ok(())
     }
+}
+
+/// Clone `name`'s own parameter table and assignable item param, when
+/// `template`'s lets Link bottle it: refusing the bottle, since a clone shows
+/// another item than the one a bottle would hold.
+fn unbottled(template: &ActorPack, name: &str) -> Result<Option<[(String, BymlDoc, String); 2]>> {
+    let table_like = path_of(template, TABLE)?;
+    let table_doc = BymlDoc::parse(&raw(template, &table_like)?)?;
+    let Some(assign) = component(&resolved(template, &table_like)?, ASSIGNABLE_ITEM_PARAM) else {
+        return Ok(None);
+    };
+    let like = pack_path(&assign);
+    let bottles =
+        resolved(template, &like)?.get(&**IS_POSSIBLE_TO_BOTTLE) == Some(&Byml::Bool(true));
+    if !bottles {
+        return Ok(None);
+    }
+    let assign_doc = BymlDoc::parse(&raw(template, &like)?)?;
+    let mut own = assign_doc.root.as_map()?.clone();
+    own.insert(IS_POSSIBLE_TO_BOTTLE.get().into(), Byml::Bool(false));
+    let assign = (renamed(&like, name), doc(own, &assign_doc), like);
+    let table = with_ref(table_doc.root.as_map()?, ASSIGNABLE_ITEM_PARAM, &assign.0)?;
+    let table = (
+        renamed(&table_like, name),
+        doc(table, &table_doc),
+        table_like,
+    );
+    Ok(Some([table, assign]))
 }
 
 fn host_of(f: &Fish) -> &'static Host {
@@ -371,5 +408,24 @@ mod tests {
         let f = &fish[0];
         let got = Op::Bool(murmur3(f.got().as_bytes()));
         assert_eq!(exp(&d, f.hash), [got, Op::Not]);
+    }
+
+    /// A fairy's clone refuses the bottle: Link can't bottle a fairy
+    /// showing another item. A bass has nothing to refuse.
+    #[test]
+    fn a_fairy_clone_refuses_the_bottle() {
+        let Some(romfs) = dev_dump() else { return };
+        let fairy = ActorPack::load(&romfs, actor::OBJ_FAIRY).unwrap();
+        let [(table_at, table, _), (assign_at, assign, _)] =
+            unbottled(&fairy, "FakeFairy_Rando").unwrap().unwrap();
+        assert!(table_at.contains("FakeFairy_Rando") && assign_at.contains("FakeFairy_Rando"));
+        assert_eq!(
+            component(table.root.as_map().unwrap(), ASSIGNABLE_ITEM_PARAM).map(|r| pack_path(&r)),
+            Some(assign_at)
+        );
+        let own = assign.root.as_map().unwrap();
+        assert_eq!(own.get(&**IS_POSSIBLE_TO_BOTTLE), Some(&Byml::Bool(false)));
+        let bass = ActorPack::load(&romfs, actor::ANIMAL_FISH_BASS).unwrap();
+        assert!(unbottled(&bass, "FakeBass_Rando").unwrap().is_none());
     }
 }
