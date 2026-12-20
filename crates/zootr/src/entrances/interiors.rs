@@ -134,7 +134,8 @@ fn side(way: Role) -> Side {
 fn made(way: Role, block: Block) -> Result<Way<'static>> {
     const BASE: u64 = 0x5a6f_6f74_7262_1000;
     let side = side(way);
-    let module = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
+    let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
+    let module = class.strip_suffix(".logic.module").context("not a logic module")?;
     Ok(Way {
         doorway: &INTERIORS[way.dungeon()].doorway,
         side,
@@ -247,6 +248,9 @@ mod tests {
             &e,
             &format!("Banc/KakarikoVillage/{alt}_Static.bcett.byml.zs"),
         );
+        // The plain entrance set's module, as the game's own doors name it.
+        let module = made(Role::Into(0), Default::default()).unwrap().module;
+        assert!(module.ends_with("_bad1.logic.module.ain"), "{module}");
         assert_eq!(
             village,
             [
