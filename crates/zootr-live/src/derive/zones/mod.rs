@@ -19,6 +19,7 @@ use crate::rules::rooms::{Key, MAIN, Place, Point, Via, tree};
 use crate::rules::{Book, quote};
 
 mod checks;
+mod flags;
 mod hand;
 mod links;
 mod pulls;
@@ -35,7 +36,13 @@ pub fn writes(scope: &Scope, places: &[Place]) -> bool {
 /// rooms ([`rooms::cut`]); each room's parts, the links between them, its
 /// spots and its checks. A check no written part holds
 /// is named in `roomless`.
-pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<Derived> {
+pub fn derive(
+    romfs: &Romfs,
+    game: &Path,
+    scope: &Scope,
+    book: &Book,
+    flagmap: &crate::flagmap::Graph,
+) -> Result<Derived> {
     anyhow::ensure!(
         scope.is_area() || scope.maps.len() == 1,
         "{}: the zones writer writes a dungeon of one map, and it has {}",
@@ -118,6 +125,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         let home = *seed;
         let none = BTreeSet::new();
         let first = Lettered::of(&parts, &room_of, &hand, &all_pins, &none);
+        let mut set = vec![];
         let gone = {
             let on = spots::On {
                 romfs,
@@ -134,6 +142,32 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             let moves = links::moves(&parts.links, &parts.part, &first.node, &hand)?;
             let taken = checks::checks(romfs, map, &parts, &first, home, &whole, &mut vec![])?;
             let placed = on.placed(&mut vec![])?;
+            // The flags your entries and the written rules name.
+            let yours = (book.rooms.iter())
+                .filter(|r| leaves.iter().any(|(_, l)| *l == r.leaf))
+                .flat_map(|r| {
+                    let checks = r.file.check.iter().map(|c| (&c.origin, c.needs.as_str()));
+                    let links = r.file.link.iter().map(|l| (&l.origin, l.needs.as_str()));
+                    let spots = r.spots.link.iter().map(|l| (&l.origin, l.needs.as_str()));
+                    checks.chain(links).chain(spots).collect::<Vec<_>>()
+                })
+                .filter(|(o, _)| !o.path.contains(tree::DERIVED))
+                .map(|(_, n)| n.to_owned());
+            let written =
+                (taken.iter().map(|t| t.needs.clone())).chain(moves.iter().map(|m| m.needs()));
+            let needs: Vec<String> = yours.chain(written).collect();
+            let named = flags::named(needs.iter().map(String::as_str));
+            let mut unset = vec![];
+            set = flags::sets(
+                romfs, map, book, &whole, flagmap, &parts, &named, &mut unset,
+            )?;
+            if !unset.is_empty() {
+                let each: Vec<String> = unset.iter().map(|h| format!("#{h:08x}")).collect();
+                out.warnings.push(format!(
+                    "{map}: flags named that no setter on a part sets: {}",
+                    each.join(", ")
+                ));
+            }
             let mut held: BTreeSet<usize> = (taken.iter().map(|t| t.node))
                 .chain(placed.keys().map(|(n, _)| Node::of(*n)))
                 .chain(on.regions().into_keys())
@@ -142,6 +176,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             held.extend(all_pins.iter().map(|p| p.part));
             held.extend(hand.iter().flat_map(|h| [h.from, h.to]));
             held.extend(parts.starts.iter().map(|&z| parts.part[z]));
+            held.extend(set.iter().map(|f| f.part));
             let joined: Vec<(usize, usize)> = (moves.iter())
                 .map(|m| (part_of[&m.from], part_of[&m.to]))
                 .collect();
@@ -193,6 +228,23 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
                 ];
                 fields.extend(spots::part(t.node.key));
                 files.entry("check", &fields, t.guess);
+            }
+            for f in &set {
+                let Some(n) = lettered.node[f.part].filter(|n| n.room == room) else {
+                    continue;
+                };
+                let mut fields = vec![
+                    ("hash", format!("0x{:08x}", f.hash)),
+                    ("name", quote(&f.name)),
+                    ("needs", quote(&f.needs)),
+                    ("why", quote(&f.why)),
+                ];
+                fields.extend(spots::part(n.key));
+                if !f.defeats.is_empty() {
+                    let each: Vec<String> = f.defeats.iter().map(u64::to_string).collect();
+                    fields.push(("defeats", format!("[{}]", each.join(", "))));
+                }
+                files.entry("flag", &fields, f.guess);
             }
             out.files.extend(files.at(&leaf(room)?));
         }
@@ -704,7 +756,8 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let book = Book::load().unwrap();
         let scope = Scope::of(&romfs, "bottom-of-the-well").unwrap();
-        let out = derive(&romfs, game, &scope, &book).unwrap();
+        let flagmap = crate::flagmap::Graph::dev().unwrap();
+        let out = derive(&romfs, game, &scope, &book, &flagmap).unwrap();
         let file = |path: &str| (out.files.iter()).find(|(p, _)| p == path).map(|(_, t)| t);
         let folders: Vec<&str> = (book.rooms.iter())
             .filter(|r| r.node == scope.node)
@@ -723,6 +776,14 @@ mod tests {
         for door in ["lock:3319209815529016108", "lock:6473379215105332547"] {
             assert!(links.contains(door), "{door}: {links}");
         }
+        // Dead Hand's defeat, which your entries in his room name, is set
+        // in the part he stands in, by his kill.
+        let flags = (out.files.iter())
+            .filter(|(p, _)| p.ends_with(&format!("/flags{}", tree::DERIVED)))
+            .map(|(_, t)| t.as_str())
+            .collect::<String>();
+        assert!(flags.contains("hash = 0xf2a863c4"), "{flags}");
+        assert!(flags.contains("needs = \"kill-dead-hand\""), "{flags}");
     }
 
     /// A bare part at the end of one link goes with it, and so does a

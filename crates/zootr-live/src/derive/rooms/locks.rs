@@ -25,7 +25,7 @@ use crate::warp::Placement;
 
 /// A flag a shutter waits on.
 #[derive(Clone, Default)]
-pub(super) struct Lock {
+pub(in crate::derive) struct Lock {
     /// The game's name: code only, never written (the hook blocks it).
     pub name: String,
     /// The placements that set it: through a graph, or playing an event
@@ -139,7 +139,7 @@ fn walk(expr: &GateExpr, negated: bool, out: &mut BTreeMap<String, BTreeSet<u64>
 /// its links (`links`) name: it stands in its doorway until they're beaten,
 /// with no flag between (the Ice Cavern's Freezard bars), so they set its
 /// lock as they would a flag.
-pub(super) fn counter_locks(
+pub(in crate::derive) fn counter_locks(
     placed: &[Placement],
     links: impl Fn(u64) -> Result<Vec<u64>>,
 ) -> Result<Vec<(u64, String, BTreeSet<u64>)>> {
@@ -153,7 +153,7 @@ pub(super) fn counter_locks(
 /// A flag's needs, why and whether it's a guess, from what sets it. A
 /// silver counter sets it once its puzzle's rupees are taken: `silver:`
 /// its slug, each rupee named from `sets` (each puzzle's, by its slug).
-pub(super) fn flag_rule(
+pub(in crate::derive) fn flag_rule(
     lock: &Lock,
     kinds: &[&Kind],
     sets: &BTreeMap<String, Vec<u64>>,
@@ -224,7 +224,7 @@ pub(super) fn flag_rule(
 
 /// What a map's locks read of it: the flag map, its placements, its graph
 /// and its rooms.
-pub(super) struct Setters<'a, 'k> {
+pub(in crate::derive) struct Setters<'a, 'k> {
     pub flagmap: &'a crate::flagmap::Graph,
     pub level: &'a Level,
     pub graph: &'a Graph<'a>,
@@ -336,7 +336,7 @@ impl<'k> Setters<'_, 'k> {
 
     /// Each shutter's flags, and the rooms that set them, then each enemy
     /// counter's, which its enemies set, into `traced` for `map`.
-    pub fn gates(
+    pub(super) fn gates(
         &self,
         romfs: &Romfs,
         map: &str,

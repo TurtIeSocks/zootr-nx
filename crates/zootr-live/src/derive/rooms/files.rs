@@ -58,7 +58,10 @@ fn derive_one<G: std::borrow::Borrow<crate::flagmap::Graph> + Send>(
     flagmap: impl FnOnce() -> Result<G> + Send,
 ) -> Result<Derived> {
     match crate::derive::zones::writes(scope, &book.places) {
-        true => crate::derive::zones::derive(romfs, game, scope, book),
+        true => {
+            let flagmap = flagmap()?;
+            crate::derive::zones::derive(romfs, game, scope, book, flagmap.borrow())
+        }
         false => derive(romfs, game, scope, book, flagmap),
     }
 }
