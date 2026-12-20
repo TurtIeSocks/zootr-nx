@@ -489,11 +489,13 @@ fn parts(data: &[u8], hidden: &BTreeSet<String>) -> Result<Vec<Part>> {
         }
     }
     let shells: Vec<_> = glass.iter().map(Part::bounds).collect();
+    // A point draws nothing: a song's note empties its heart and frame so.
     parts.retain(|p| {
         let b = p.bounds();
-        !shells.iter().any(|s| {
-            (0..3).all(|a| (s.0[a] - b.0[a]).abs() < SAME && (s.1[a] - b.1[a]).abs() < SAME)
-        })
+        (0..3).any(|a| b.1[a] - b.0[a] > 0.0)
+            && !shells.iter().any(|s| {
+                (0..3).all(|a| (s.0[a] - b.0[a]).abs() < SAME && (s.1[a] - b.1[a]).abs() < SAME)
+            })
     });
     Ok(if parts.is_empty() { glass } else { parts })
 }
@@ -786,5 +788,25 @@ mod tests {
         assert!((longest - SIZE).abs() < 0.01, "{longest}");
         let held = weights(model, &BASS.body()).unwrap();
         assert!(held.iter().all(|w| w[0] == u8::MAX));
+    }
+
+    /// A song's note is a heart piece whose glass draws the note, its heart
+    /// and frame each a point: a seed dealing a song to a fish failed, its
+    /// look drawn from the two points alone.
+    #[test]
+    fn a_songs_note_draws_its_glass() {
+        let Some(romfs) = dev_dump() else { return };
+        let made: BTreeMap<String, Vec<u8>> = (notes::models(&romfs).unwrap().into_iter())
+            .map(|(name, model)| (model_file(&name, &name), model))
+            .chain(notes::normal_maps(&romfs).unwrap())
+            .collect();
+        let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
+        let song = crate::known::item::MELODY_STORM_SONG.get();
+        let shown = Shown::of_item(&romfs, song, &NewGame::default()).unwrap();
+        let name = BASS.look_name(1).unwrap();
+        let files = BASS.build(&read, &shown, &name).unwrap();
+        let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body()).unwrap());
+        let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
+        assert!((longest - SIZE).abs() < 0.01, "{longest}");
     }
 }
