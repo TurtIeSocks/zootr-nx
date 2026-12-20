@@ -53,6 +53,9 @@ pub(crate) struct DevRoom {
     switches: Vec<DevSwitch>,
     /// The game's exits that leave from here.
     exits: Vec<DevExit>,
+    /// Its outline drawn by hand, x and z: empty where its floor floods
+    /// from its spot.
+    outline: Vec<[f32; 2]>,
 }
 
 /// A check's entry, as its card edits it.
@@ -163,6 +166,10 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                         name: e.name.clone(),
                     })
                     .collect(),
+                outline: (room.file.part.iter())
+                    .find(|p| p.key == key)
+                    .map(|p| p.outline.clone())
+                    .unwrap_or_default(),
             }
         })
         .collect()

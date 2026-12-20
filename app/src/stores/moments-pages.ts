@@ -1,4 +1,4 @@
-import type { SaveEdit, SlotRow } from "@/bindings";
+import type { DevSorted, SaveEdit, SlotRow } from "@/bindings";
 import type { Level } from "@/lib/map/levels";
 
 /** A switch of save slots waiting on Discard: the slot asked for, the one
@@ -42,6 +42,24 @@ export interface MapViewMoments {
   back?: Level[];
 }
 
+/** A zone's outline being drawn on the map (hand-owned places spec, C4). */
+export interface OutlineDraft {
+  map: string;
+  /** The room's leaf, which the save writes in. */
+  leaf: string;
+  room: number;
+  /** The zone outlined, or none for a new one, named at the save. */
+  zone: string | null;
+  /** The floor it's drawn on, none off a dungeon. */
+  floor: string | null;
+  /** Its corners, x and z. */
+  points: [number, number][];
+  /** Its ring is closed: its corners drag, and it can be saved. */
+  closed: boolean;
+  /** What its save moved, once saved. */
+  sorted?: DevSorted;
+}
+
 /** Save's, the map view's, the items editor's, setup's and the targets' dialogs and drafts: state one part of a page writes and another reads, kept in
  * the shell store (`useShell.pages`) so each reader subscribes for itself.
  * Not saved. */
@@ -60,6 +78,8 @@ export type PagesMoments = {
     /** Dungeons picked by hand, by seed: they stop following the game. */
     manual?: Record<string, boolean | undefined>;
   };
+  /** The outline being drawn, while the card that started it is open. */
+  outline?: OutlineDraft;
   /** The Summed up step of a check's card. */
   summedUp?: {
     /** Every set shows, not the cheapest few. */

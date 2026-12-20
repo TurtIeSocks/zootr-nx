@@ -26,6 +26,7 @@ use zootr::shops;
 use crate::{Res, blocking, editor, romfs};
 
 pub(crate) mod draw;
+pub(crate) mod outline;
 pub(crate) mod parts;
 pub(crate) mod rooms;
 pub(crate) mod shortcuts;

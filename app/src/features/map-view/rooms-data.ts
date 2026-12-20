@@ -8,6 +8,7 @@ import {
 } from "@/bindings";
 import { type PanelState, usePanel } from "@/features/map-view/panel-store";
 import { call } from "@/lib/api";
+import { isDungeon } from "@/lib/map/levels";
 import { type Loaded, useLoad } from "@/lib/use-load";
 import { useChecks } from "@/stores/checks";
 
@@ -104,6 +105,12 @@ const versionOf = (s: PanelState) => s.dev.logic?.version ?? 0;
 /** The game map a panel shows at its level, if any. */
 const mapOf = (s: PanelState) =>
   s.state.areas.find((a) => a.name === s.level.area)?.maps[s.level.age] ?? null;
+
+/** The floor panel `s` shows, none off a dungeon. */
+export function floorOf(s: PanelState) {
+  const area = s.state.areas.find((a) => a.name === s.level.area);
+  return area && isDungeon(area) ? s.level.floor : null;
+}
 
 /** The version of the logic dev mode reads. */
 export const useVersion = () => usePanel(versionOf);

@@ -20,6 +20,10 @@ use crate::rules::data::{self, Origin};
 use crate::rules::set::{entry_at, file_at, quote, set_lines, write_checked};
 use crate::rules::switches::Switches;
 
+mod outline;
+
+pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
+
 /// The data's files, by path, with their text.
 type Files = Vec<(String, String)>;
 
@@ -413,6 +417,17 @@ pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
 /// [`MAIN`]): its fields set and its keys dropped. An entry of yours
 /// pins the zone's spot beside its letter.
 fn zone(book: &Book, room: &Room, o: &Origin, zone: Key) -> Result<(Fields, Vec<&'static str>)> {
+    zone_at(book, room, o, zone, None)
+}
+
+/// [`zone`], the zone's spot `at` when the same save moves it.
+fn zone_at(
+    book: &Book,
+    room: &Room,
+    o: &Origin,
+    zone: Key,
+    at: Option<Point>,
+) -> Result<(Fields, Vec<&'static str>)> {
     if zone == MAIN {
         return Ok((vec![], vec!["part", "part-at"]));
     }
@@ -423,7 +438,10 @@ fn zone(book: &Book, room: &Room, o: &Origin, zone: Key) -> Result<(Fields, Vec<
     );
     let mut fields = vec![("part", quote(&zone.to_string()))];
     if !is_baseline(&o.path) {
-        let spot = pins::spot(&book.rooms, room, room.file.room, zone)?;
+        let spot = match at {
+            Some(at) => at,
+            None => pins::spot(&book.rooms, room, room.file.room, zone)?,
+        };
         fields.push(("part-at", quote(&spot.to_string())));
     }
     Ok((fields, vec![]))
@@ -542,7 +560,7 @@ mod tests {
     use super::*;
 
     /// The leaf of the moved Deku Tree's room `n`.
-    fn deku(book: &Book, n: u32) -> String {
+    pub(super) fn deku(book: &Book, n: u32) -> String {
         (book.rooms.iter())
             .find(|r| r.drawn && r.leaf.contains("deku-tree") && r.file.room == n)
             .expect("the Deku Tree moved")

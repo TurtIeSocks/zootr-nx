@@ -460,6 +460,13 @@ export const commands = {
 	 *  it.
 	 */
 	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
+	/**
+	 *  Outlines zone `zone` of the room at `leaf` in `map` with `points` on
+	 *  floor `floor`, then sorts the room's entries by where they stand: a
+	 *  check by its pin, a switch by its spot, an exit by where Link lands
+	 *  beside it, else its trigger.
+	 */
+	devOutlineZone: (map: string, leaf: string, zone: string, points: ([(number | null), (number | null)])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, points, floor })),
 	/**  Marks `entry` reviewed. */
 	devReview: (entry: DevEntry) => typedError<null, string>(__TAURI_INVOKE("dev_review", { entry })),
 	/**
@@ -1237,6 +1244,11 @@ export type DevRoom = {
 	switches: DevSwitch[],
 	/**  The game's exits that leave from here. */
 	exits: DevExit[],
+	/**
+	 *  Its outline drawn by hand, x and z: empty where its floor floods
+	 *  from its spot.
+	 */
+	outline: ([(number | null), (number | null)])[],
 };
 
 /**  A map's parts and every room link between them. */
@@ -1263,6 +1275,16 @@ export type DevSets = {
 	 *  with no seed.
 	 */
 	in_logic: boolean | null,
+};
+
+/**  What saving an outline moved. */
+export type DevSorted = {
+	/**  How many entries joined the zone. */
+	joined: number,
+	/**  How many of the zone's went back to the room. */
+	left: number,
+	/**  The entries with no position, left where they were. */
+	unplaced: string[],
 };
 
 /**

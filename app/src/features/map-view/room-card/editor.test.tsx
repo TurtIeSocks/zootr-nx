@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,6 +20,11 @@ import type { DevView } from "@/features/map-view/dev-view";
 import { state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
 import {
+  addCorner,
+  closeRing,
+  startOutline,
+} from "@/features/map-view/outline-draft";
+import {
   createPanel,
   type Panel,
   PanelContext,
@@ -27,11 +33,13 @@ import { RoomCard } from "@/features/map-view/room-card";
 import { roomKey } from "@/features/map-view/rooms-data";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
+import { useShell } from "@/stores/shell";
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useChecks.setState({ picked: null });
+  useShell.setPath("pages.outline", undefined);
 });
 
 const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
@@ -59,6 +67,7 @@ const part = (
   rules: [],
   switches: [],
   exits: [],
+  outline: [],
   ...patch,
 });
 
@@ -155,18 +164,30 @@ const mock = (rooms = ROOMS) => {
     );
 };
 
-const card = (store: StoreApi<Panel>, part = "a") =>
-  render(
-    <PanelContext value={store}>
-      <FlatCards value>
-        <RoomCard
-          at={{ map: MAP, room: 2, part }}
-          anchor={null}
-          onClose={() => {}}
-        />
-      </FlatCards>
-    </PanelContext>,
-  );
+const shown = (store: StoreApi<Panel>, part: string) => (
+  <PanelContext value={store}>
+    <FlatCards value>
+      <RoomCard
+        at={{ map: MAP, room: 2, part }}
+        anchor={null}
+        onClose={() => {}}
+      />
+    </FlatCards>
+  </PanelContext>
+);
+
+const card = (store: StoreApi<Panel>, part = "a") => render(shown(store, part));
+
+const outline = () => useShell.getState().pages?.outline;
+
+/** Draws a square ring from the map's side and closes it. */
+const square = () =>
+  act(() => {
+    addCorner([0, 0]);
+    addCorner([4, 0]);
+    addCorner([4, 4]);
+    closeRing();
+  });
 
 const LINK = "the link to 3 Fake Stair by walk";
 
@@ -324,4 +345,109 @@ test("in a place not moved, adding waits for the move", async () => {
   const add = await screen.findByRole("button", { name: "Add a link" });
   expect(add.hasAttribute("disabled")).toBe(true);
   expect(screen.getByText("Move this place first")).toBeTruthy();
+});
+
+test("a new zone's outline is named at its save, which adds it and sorts its room", async () => {
+  mock();
+  const add = vi
+    .spyOn(commands, "devAddZone")
+    .mockImplementation(() => ok("c"));
+  const sort = vi
+    .spyOn(commands, "devOutlineZone")
+    .mockImplementation(() => ok({ joined: 1, left: 0, unplaced: [] }));
+  card(panel(10));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Outline a zone" }),
+  );
+  expect(outline()).toMatchObject({ zone: null, floor: "1F", points: [] });
+  await screen.findByText(/Click the map for each corner/);
+  square();
+  const name = await screen.findByRole("textbox", {
+    name: "Name of the new zone",
+  });
+  fireEvent.change(name, { target: { value: "Fake Shelf" } });
+  const form = name.closest("form");
+  if (!form) throw new Error("no form");
+  await waitFor(() =>
+    expect(
+      within(form)
+        .getByRole("button", { name: "Save" })
+        .hasAttribute("disabled"),
+    ).toBe(false),
+  );
+  fireEvent.click(within(form).getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(useChecks.getState().picked).toBe(
+      roomKey({ map: MAP, room: 2, part: "c" }),
+    ),
+  );
+  expect(add).toHaveBeenCalledWith(HALL, "Fake Shelf", [10, 2, 30]);
+  const ring = [
+    [0, 0],
+    [4, 0],
+    [4, 4],
+  ];
+  expect(sort).toHaveBeenCalledWith(MAP, HALL, "c", ring, "1F");
+  expect(outline()).toMatchObject({ zone: "c", sorted: { joined: 1 } });
+});
+
+test("a zone's outline saves on it, says what moved, and goes with the card", async () => {
+  mock();
+  const sort = vi
+    .spyOn(commands, "devOutlineZone")
+    .mockImplementation(() =>
+      ok({ joined: 2, left: 1, unplaced: ["Fake gate"] }),
+    );
+  const view = card(panel(11));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Outline Fake Ledge" }),
+  );
+  expect(outline()).toMatchObject({ zone: "b", closed: false });
+  view.rerender(shown(panel(11), "b"));
+  square();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Save the outline" }),
+  );
+  await screen.findByText("2 joined the zone, 1 went back to the room.");
+  screen.getByText("No position, left where they were: Fake gate");
+  expect(sort).toHaveBeenCalledWith(
+    MAP,
+    HALL,
+    "b",
+    [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+    ],
+    "1F",
+  );
+  act(() =>
+    startOutline({ map: MAP, leaf: HALL, room: 2, zone: "b", floor: "1F" }),
+  );
+  view.unmount();
+  expect(outline()).toBeUndefined();
+});
+
+test("a zone's saved outline opens closed, its corners to drag", async () => {
+  mock({
+    ...ROOMS,
+    rooms: ROOMS.rooms.map((r) =>
+      r.part === "b"
+        ? {
+            ...r,
+            outline: [
+              [1, 1],
+              [3, 1],
+              [3, 3],
+            ],
+          }
+        : r,
+    ),
+  });
+  card(panel(12));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Outline Fake Ledge" }),
+  );
+  expect(outline()).toMatchObject({ zone: "b", closed: true });
+  expect(outline()?.points).toHaveLength(3);
 });

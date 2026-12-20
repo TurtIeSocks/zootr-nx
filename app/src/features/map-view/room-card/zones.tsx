@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react";
 import { commands, type DevRoom } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { AddZone } from "@/features/map-view/room-card/add-zone";
+import { OutlineButton } from "@/features/map-view/room-card/outline-button";
 import { Section } from "@/features/map-view/room-card/section";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { zonesOf } from "@/features/map-view/room-card/zones-of";
@@ -16,9 +17,9 @@ interface ZonesProps {
   rooms: DevRoom[];
 }
 
-/** The zones of a room or an area: each opens its card, and goes on a
- * delete, which the writer refuses while a link names it. Then a new one
- * to add. */
+/** The zones of a room or an area: each opens its card, is outlined on
+ * the map, and goes on a delete, which the writer refuses while a link
+ * names it. Then a new one to add, by name or by its outline. */
 export function Zones({ map, room, rooms }: ZonesProps) {
   const zones = zonesOf(rooms, room).filter((z) => z.id !== "a");
 
@@ -33,10 +34,11 @@ export function Zones({ map, room, rooms }: ZonesProps) {
           >
             {z.label}
           </button>
+          <span className="ml-auto" />
+          <OutlineButton map={map} room={room} zone={z} />
           <Tip tip={room.drawn ? null : "Move this place first"} wrap>
             <WriteButton
               icon
-              className="ml-auto"
               disabled={!room.drawn}
               aria-label={`Delete ${z.label}`}
               write={() => call(commands.devDeleteZone(room.leaf, z.id))}
@@ -47,6 +49,9 @@ export function Zones({ map, room, rooms }: ZonesProps) {
         </li>
       ))}
       <AddZone map={map} room={room} />
+      <li>
+        <OutlineButton map={map} room={room} />
+      </li>
     </Section>
   );
 }

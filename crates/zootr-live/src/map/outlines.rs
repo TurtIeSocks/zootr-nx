@@ -120,7 +120,7 @@ pub fn outlines(
             faces.entry(g.clone()).or_default().push(f);
         }
     }
-    let shapes = (faces.into_iter())
+    let mut shapes: Vec<RoomShape> = (faces.into_iter())
         .map(|((room, part, floor), fs)| RoomShape {
             rings: rings(&level.mesh, &groups, &fs),
             label: central(&graph.centers, &fs),
@@ -129,6 +129,20 @@ pub fn outlines(
             floor,
         })
         .collect();
+    // A zone outlined by hand draws its outline in place of its flood.
+    for room in &rooms {
+        for p in room.file.part.iter().filter(|p| !p.outline.is_empty()) {
+            let (n, key) = (room.file.room, p.key.to_string());
+            shapes.retain(|s| (s.room, &s.part) != (n, &key));
+            shapes.push(RoomShape {
+                room: n,
+                part: key,
+                floor: floors.and(p.floor.clone()),
+                rings: vec![p.outline.clone()],
+                label: p.at.0,
+            });
+        }
+    }
     let mut locks: BTreeMap<u64, Vec<[f32; 3]>> = BTreeMap::new();
     let at: HashMap<u64, [f32; 3]> = (level.placed.iter())
         .filter_map(|p| Some((p.hash?, p.pose.at)))
