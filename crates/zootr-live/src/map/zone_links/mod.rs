@@ -13,27 +13,28 @@ use ounce_formats::{Romfs, murmur3};
 
 use super::objects::{edge, holds, zone_of};
 use super::room_links::{Crossing, crossings, walled_tops};
-use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
+use super::zones::{Floor, Gates, Surface, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
 use crate::derive::rooms::buildings::{self, Insides};
 use crate::door_keys::doors as lockable;
-use crate::derive::rooms::grotto;
-use crate::keys::doors;
 use crate::known::actor;
-use crate::nav::Level;
 use crate::nav::climb::Climb;
 use crate::nav::graph::{CLIMB_REACH, Cross, Graph, Hop};
 use crate::nav::limits::limits;
 use crate::nav::water::Water;
 use crate::rules::Book;
 use crate::rules::kinds::Sets;
-use crate::rules::rooms::{BEAN, UNDER, Via};
-use crate::warp::{Placement, linked, placements_in};
-use zootr::damage::breaks::BLADE;
+use crate::rules::rooms::{BEAN, Via};
+use crate::warp::placements_in;
 
 mod drawn;
 pub use drawn::{Drawn, DrawnCheck, DrawnLink, placed_at};
+mod gates;
+pub use gates::passes;
+use gates::{Gate, counted, gates, keyed, kind_needs, past, up_past};
+mod grottos;
+use grottos::grottos;
 mod held;
 use held::drop_held;
 mod lens;
@@ -41,6 +42,9 @@ use lens::Lens;
 mod needs;
 use needs::DIVE;
 pub use needs::{Needs, need, reach_need};
+mod paths;
+pub(crate) use paths::strong;
+use paths::{parted, reach, way};
 mod states;
 use states::{held, settled, states};
 
@@ -60,21 +64,6 @@ pub struct ZoneLink {
     pub needs: Needs,
 }
 
-/// An obstacle that opens a way (its kind's `sets = "opens"`): a move
-/// setting off within [`GATE_REACH`] of it needs what it needs.
-struct Gate {
-    /// Its placement, by hash.
-    hash: Option<u64>,
-    at: [f32; 3],
-    needs: String,
-}
-
-/// How far from an obstacle, across and up or down, a move sets off past
-/// it, in m: a crawl hole's rock stands half a metre from its anchor, a
-/// grotto's cover over its mouth.
-const GATE_REACH: f32 = 2.0;
-const GATE_RISE: f32 = 1.5;
-
 /// The ability word going `via` takes in the clean slate: a jump's is
 /// `hover-jump`, as the maintainer's drawn needs write every gap he
 /// jumps, since the Hover Boots float further than he jumps, and a
@@ -84,116 +73,6 @@ fn word(via: Via) -> Option<&'static str> {
         Via::Jump => Some("hover-jump"),
         _ => via.tool(),
     }
-}
-
-/// Each of `placed` whose kind `sets` what it does with a need: an
-/// obstacle that opens a way, an enemy beaten. A kind settled by its name
-/// alone (`guess`) is left out until play settles it.
-fn gates(book: &Book, placed: &[Placement], sets: Sets) -> Vec<Gate> {
-    let needs = kind_needs(book, sets, false);
-    (placed.iter())
-        .filter_map(|p| {
-            let needs = needs.get(&murmur3(p.name.as_bytes()))?;
-            Some(Gate {
-                hash: p.hash,
-                at: p.pose.at,
-                needs: (*needs).to_owned(),
-            })
-        })
-        .collect()
-}
-
-/// A gate for each small-key door of `level`: its shutter ([`locked`]),
-/// which the key for its own lock opens ([`doors::word`]).
-fn keyed(level: &Level) -> Vec<Gate> {
-    let door = doors::doors(&level.placed);
-    (locked(level).into_iter())
-        .filter_map(|(body, locks)| {
-            let lock = locks.first()?;
-            Some(Gate {
-                hash: Some(body),
-                at: lock.pose.at,
-                needs: doors::word(*door.get(&lock.hash?)?),
-            })
-        })
-        .collect()
-}
-
-/// A gate for each enemy an enemy counter of `placed` names, at the
-/// counter: it seals its doorway until they're beaten ([`counters`]).
-/// A guessed kill counts here: the counter names its enemies, so the
-/// wall is no guess, only the word.
-fn counted(romfs: &Romfs, map: &str, book: &Book, placed: &[Placement]) -> Result<Vec<Gate>> {
-    let needs = kind_needs(book, Sets::Defeat, true);
-    let need = |foe: u64| {
-        let foe = placed.iter().find(|p| p.hash == Some(foe))?;
-        needs.get(&murmur3(foe.name.as_bytes())).copied()
-    };
-    let mut out = vec![];
-    for p in counters(placed) {
-        let Some(hash) = p.hash else {
-            continue;
-        };
-        let named = linked(romfs, map, hash, None)?;
-        out.extend(named.into_iter().filter_map(need).map(|needs| Gate {
-            hash: Some(hash),
-            at: p.pose.at,
-            needs: needs.to_owned(),
-        }));
-    }
-    Ok(out)
-}
-
-/// The need of each kind (by name hash) that `sets`, where it has one and
-/// the book doesn't guess it, unless `guessed` takes a guess too.
-fn kind_needs(book: &Book, sets: Sets, guessed: bool) -> BTreeMap<u32, &str> {
-    (book.kinds.iter())
-        .filter(|k| k.sets == sets && (guessed || !k.guess) && k.needs != "always")
-        .map(|k| (k.hash, k.needs.as_str()))
-        .collect()
-}
-
-/// Which of `count` zones Link reaches by `links`, whatever they need,
-/// from those `root` says, going into only those `into` says.
-fn reach(
-    count: usize,
-    links: &[ZoneLink],
-    root: impl Fn(usize) -> bool,
-    into: impl Fn(usize) -> bool,
-) -> Vec<bool> {
-    let mut out: Vec<Vec<usize>> = vec![vec![]; count];
-    for l in links {
-        out[l.from].push(l.to);
-    }
-    let mut reached: Vec<bool> = (0..count).map(root).collect();
-    let mut todo: Vec<usize> = (0..count).filter(|&z| reached[z]).collect();
-    while let Some(z) = todo.pop() {
-        for &to in &out[z] {
-            if !reached[to] && into(to) {
-                reached[to] = true;
-                todo.push(to);
-            }
-        }
-    }
-    reached
-}
-
-/// What climbing up `c` takes past the enemies on it, `foes`: each one it
-/// holds is killed from the floor at its foot before Link climbs into it,
-/// by its kind's `-far` word (where the book has one) once it hangs past
-/// a blade's reach over the foot.
-fn up_past(c: &Climb, foes: &[Gate], book: &Book) -> Vec<String> {
-    (foes.iter())
-        .filter(|f| c.holds(f.at))
-        .map(|f| {
-            let far = format!("{}-far", f.needs);
-            let high = f.at[1] - c.foot[1] > BLADE;
-            match high && book.ability_origin(&far).is_some() {
-                true => far,
-                false => f.needs.clone(),
-            }
-        })
-        .collect()
 }
 
 /// The climb a move up from `leave` to `land` goes by: of `climbs`, the
@@ -207,85 +86,6 @@ fn climb_of(climbs: &[Climb], leave: [f32; 3], land: [f32; 3]) -> Option<&Climb>
             let gap = |c: &Climb| flat(c.foot, leave) + flat(c.top, land);
             gap(a).total_cmp(&gap(b))
         })
-}
-
-/// A grotto: the floor down a hole, which the game enters with a fade
-/// and not through open air (Hyrule Castle's lies under a gap in the
-/// moat's ground). Link gets in only down its mouth, and out only back
-/// up to it.
-struct Grotto {
-    /// Its mouth's marker, [`actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE`].
-    hash: Option<u64>,
-    mouth: [f32; 3],
-    /// The zone round the mouth he steps in from and comes back to.
-    rim: usize,
-    /// The zone he lands in, and where.
-    land: usize,
-    landing: [f32; 3],
-    /// Its zones: the landing's, and those its moves reach that lie all
-    /// more than [`UNDER`] under the mouth.
-    zones: BTreeSet<usize>,
-}
-
-/// Each grotto in `placed` with a rim round its mouth and a floor under
-/// it ([`grotto::mouths`]: under the grotto's model, where one stands
-/// there).
-fn grottos(
-    graph: &Graph,
-    zone: &[Option<usize>],
-    placed: &[Placement],
-    links: &[ZoneLink],
-) -> Vec<Grotto> {
-    (grotto::mouths(graph, placed, |f| zone[f].is_some()).into_iter())
-        .filter_map(|(p, hop)| {
-            let at = p.pose.at;
-            let (rim, land) = (zone[hop.from]?, zone[hop.to]?);
-            // The room: what its floor reaches on, under the mouth. Not
-            // what falls into it: the trail over Death Mountain's grottos
-            // falls in past their walls.
-            let deep = |z: usize| z != rim;
-            let mut zones = BTreeSet::from([land]);
-            let mut todo = vec![land];
-            while let Some(z) = todo.pop() {
-                for l in links.iter().filter(|l| l.from == z) {
-                    let low = l.leave[1].max(l.land[1]) < at[1] - UNDER;
-                    if low && deep(l.to) && zones.insert(l.to) {
-                        todo.push(l.to);
-                    }
-                }
-            }
-            (rim != land).then_some(Grotto {
-                hash: p.hash,
-                mouth: at,
-                rim,
-                land,
-                landing: hop.land,
-                zones,
-            })
-        })
-        .collect()
-}
-
-/// Whether a move from `leave` to `land` goes past `gate`: its way,
-/// flat, passes within [`GATE_REACH`] of it, at its height give or take
-/// [`GATE_RISE`]. A jump that sets off further from a cracked wall still
-/// lands through it.
-fn past(gate: &Gate, leave: [f32; 3], land: [f32; 3]) -> bool {
-    passes(gate.at, leave, land)
-}
-
-/// Whether a move from `leave` to `land` goes past what stands at `at`,
-/// as it goes past a gate there ([`past`]).
-pub fn passes(at: [f32; 3], leave: [f32; 3], land: [f32; 3]) -> bool {
-    let (dx, dz) = (land[0] - leave[0], land[2] - leave[2]);
-    let long = dx * dx + dz * dz;
-    let t = match long > 0.0 {
-        true => (((at[0] - leave[0]) * dx + (at[2] - leave[2]) * dz) / long).clamp(0.0, 1.0),
-        false => 0.0,
-    };
-    let across = (at[0] - leave[0] - t * dx).hypot(at[2] - leave[2] - t * dz);
-    let (lo, hi) = (leave[1].min(land[1]), leave[1].max(land[1]));
-    across <= GATE_REACH && (lo - GATE_RISE..=hi + GATE_RISE).contains(&at[1])
 }
 
 /// A map's zones, the links between them and the parts they make.
@@ -748,93 +548,6 @@ impl Parts {
     }
 }
 
-/// One way from zone `a` to zone `b` by `links`, move by move: the one
-/// taking the fewest moves that need anything, then the fewest moves.
-fn way(links: &[ZoneLink], a: usize, b: usize) -> Option<Vec<&ZoneLink>> {
-    let mut best: BTreeMap<usize, ((usize, usize), Option<&ZoneLink>)> = BTreeMap::new();
-    best.insert(a, ((0, 0), None));
-    let mut todo = BTreeSet::from([((0, 0), a)]);
-    while let Some((cost, z)) = todo.pop_first() {
-        for l in links.iter().filter(|l| l.from == z) {
-            let next = (cost.0 + usize::from(!l.needs.is_empty()), cost.1 + 1);
-            if best.get(&l.to).is_none_or(|(c, _)| next < *c) {
-                best.insert(l.to, (next, Some(l)));
-                todo.insert((next, l.to));
-            }
-        }
-    }
-    let mut out = vec![];
-    let mut z = b;
-    while let Some(l) = best.get(&z)?.1 {
-        out.push(l);
-        z = l.from;
-    }
-    out.reverse();
-    Some(out)
-}
-
-/// Each of `count` zones' part under `links`: zones joined both ways by
-/// links that need nothing are one part.
-fn parted(count: usize, links: &[ZoneLink]) -> Vec<usize> {
-    let free: Vec<_> = (links.iter())
-        .filter(|l| l.needs.is_empty())
-        .map(|l| (l.from, l.to))
-        .collect();
-    strong(count, &free)
-}
-
-/// Each of `n` nodes' strongly connected component under `edges`,
-/// numbered from 0 (Kosaraju's, without recursion).
-pub(crate) fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
-    let mut out = vec![vec![]; n];
-    let mut into = vec![vec![]; n];
-    for &(a, b) in edges {
-        out[a].push(b);
-        into[b].push(a);
-    }
-    let mut seen = vec![false; n];
-    let mut order = Vec::with_capacity(n);
-    for s in 0..n {
-        if seen[s] {
-            continue;
-        }
-        seen[s] = true;
-        let mut stack = vec![(s, 0)];
-        while let Some(top) = stack.last_mut() {
-            let v = top.0;
-            if let Some(&w) = out[v].get(top.1) {
-                top.1 += 1;
-                if !seen[w] {
-                    seen[w] = true;
-                    stack.push((w, 0));
-                }
-            } else {
-                order.push(v);
-                stack.pop();
-            }
-        }
-    }
-    let mut comp = vec![usize::MAX; n];
-    let mut count = 0;
-    for &s in order.iter().rev() {
-        if comp[s] != usize::MAX {
-            continue;
-        }
-        comp[s] = count;
-        let mut stack = vec![s];
-        while let Some(v) = stack.pop() {
-            for &w in &into[v] {
-                if comp[w] == usize::MAX {
-                    comp[w] = count;
-                    stack.push(w);
-                }
-            }
-        }
-        count += 1;
-    }
-    comp
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -848,33 +561,6 @@ mod tests {
         assert_eq!(word(Via::Jump), Some("hover-jump"));
         assert_eq!(word(Via::Swim), Some("swim"));
         assert_eq!(word(Via::Walk), None);
-    }
-
-    #[test]
-    fn a_one_way_drop_keeps_two_parts_and_a_loop_makes_one() {
-        // 0 <-> 1 walk both ways, 1 -> 2 a drop only.
-        let comp = strong(3, &[(0, 1), (1, 0), (1, 2)]);
-        assert_eq!(comp[0], comp[1]);
-        assert_ne!(comp[1], comp[2]);
-        let comp = strong(3, &[(0, 1), (1, 2), (2, 0)]);
-        assert!(comp.iter().all(|&c| c == comp[0]));
-    }
-
-    #[test]
-    fn a_jump_landing_through_a_gate_goes_past_it_and_one_wide_of_it_does_not() {
-        let wall = Gate {
-            hash: None,
-            at: [0.0, 0.0, 0.0],
-            needs: "smash".into(),
-        };
-        // Sets off 2.3 m out and lands 1.3 m past it, as by the trail's
-        // cracked wall.
-        assert!(past(&wall, [-2.2, 0.0, 0.5], [-0.6, 0.6, 1.1]));
-        assert!(!past(&wall, [-3.0, 0.0, 3.0], [3.0, 0.0, 3.0]));
-        assert!(
-            !past(&wall, [-1.0, 5.0, 0.0], [1.0, 5.0, 0.0]),
-            "far over it"
-        );
     }
 
     /// The adult rides the bean the child planted on Death Mountain Trail
