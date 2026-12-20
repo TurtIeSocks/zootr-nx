@@ -105,3 +105,23 @@ why = "back up the same rock steps to the road"
 evidence = [
     "play (2026-12-07, the maintainer, a screenshot): she walked the steps back up from the pillar's ledge",
 ]
+
+# A pull to the chest under the grotto's pool: derive finds it as a hook
+# target, which no guide or play backs.
+[[link]]
+from = "33.497395,-20.210938,39.497395"
+to = "27.870312,-22.684376,39.109375"
+needs = "never"
+via = "hookshot"
+why = "a hook pull to a chest 3 m under water is in no guide and unplayed"
+guess = true
+evidence = ["guide (raw/ign/grottos.md:253-257): the Iron Boots open the chest under the water; no guide or play hooks it"]
+
+[[link]]
+from = "33.497395,-20.210938,39.497395"
+to = "27.870312,-22.684376,39.109375"
+needs = "never"
+via = "longshot"
+why = "a long pull to a chest 3 m under water is in no guide and unplayed"
+guess = true
+evidence = ["guide (raw/ign/grottos.md:253-257): the Iron Boots open the chest under the water; no guide or play hooks it"]
