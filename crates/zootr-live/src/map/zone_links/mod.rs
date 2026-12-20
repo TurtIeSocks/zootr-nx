@@ -16,7 +16,7 @@ use super::room_links::{Crossing, crossings, walled_tops};
 use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
-use crate::derive::rooms::buildings::Insides;
+use crate::derive::rooms::buildings::{self, Insides};
 use crate::door_keys::doors as lockable;
 use crate::derive::rooms::grotto;
 use crate::keys::doors;
@@ -333,8 +333,21 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         let graph = floor.level.graph();
         // A building's inside is entered by its door alone.
         let navmesh = floor.level.floors.unwrap_or(floor.level.mesh.faces.len());
-        let insides = Insides::of(&graph, &floor.level.doorways, navmesh);
+        let ins = buildings::ways_in(&floor.level.placed);
+        let insides = Insides::of(&graph, &floor.level.doorways, navmesh, &ins);
         let outside = insides.outside();
+        // Each zone's building. A face with no zone of its own, a scrap
+        // the fine cut round a door leaves, takes the zone its floor walks
+        // into, so a move is judged by its zones as well as its faces.
+        let mut building: Vec<Option<&str>> = vec![None; floor.zones.len()];
+        for (f, z) in floor.zone.iter().enumerate() {
+            if let (Some(z), Some(b)) = (z, insides.of_face(f)) {
+                building[*z] = Some(b);
+            }
+        }
+        let apart = |from: usize, to: usize, by: Option<u64>| {
+            building[from] != building[to] && !by.is_some_and(|h| insides.opens(h))
+        };
         let mut seen = BTreeSet::new();
         let mut links: Vec<ZoneLink> = vec![];
         // A scrap of a water's top is afloat: it belongs to the water it
@@ -368,6 +381,9 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 return None;
             }
             let (from, to) = (zone(graph, c.from, c.leave)?, zone(graph, c.to, c.land)?);
+            if apart(from, to, by_door) {
+                return None;
+            }
             // He doesn't crawl where he floats.
             if c.via == Via::Crawl && (graph.deep(c.leave) || graph.deep(c.land)) {
                 return None;
@@ -440,6 +456,9 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 return None;
             }
             let (from, to) = (zone(graph, h.from, h.leave)?, zone(graph, h.to, h.land)?);
+            if apart(from, to, None) {
+                return None;
+            }
             let scale = limits().dive.word(deep)?;
             (from != to).then(|| ZoneLink {
                 from,
@@ -872,13 +891,11 @@ mod tests {
         assert_eq!(parts.path_need(windmill, street).as_deref(), Some("always"));
     }
 
-    /// Every face of Kakariko's floor that joins a building's inside is
-    /// inside or outside by the navmesh, and no move the engine finds
-    /// joins an inside to the street: the House of Skulltula's floor runs
-    /// on under its walls, and the cow pen behind Impa's House is reached
-    /// from the street only by your link.
+    /// No move the engine finds joins a building's inside to Kakariko's
+    /// street: the House of Skulltula's floor runs on under its walls, and
+    /// the cow pen behind Impa's House is reached from the street only by
+    /// your link.
     #[test]
-    #[ignore = "the inside isn't read past the door's own navmesh floor yet"]
     fn kakarikos_buildings_are_entered_by_their_doors_alone() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -888,36 +905,18 @@ mod tests {
             (crate::known::map::KAKARIKO_VILLAGE_CHILD, true),
             (crate::known::map::KAKARIKO_VILLAGE_ADULT, false),
         ];
-        let mut bad = vec![];
         for (map, child) in maps {
             let map = map.get();
             let parts = parts(&romfs, game, map, Some(child)).unwrap();
-            let level = &parts.floor.level;
-            let graph = level.graph();
-            let navmesh = level.floors.unwrap_or(level.mesh.faces.len());
-            let insides = Insides::of(&graph, &level.doorways, navmesh);
-            let torn: Vec<[f32; 3]> = (insides.torn().iter())
-                .map(|&f| graph.centers[f])
-                .collect();
-            if !torn.is_empty() {
-                let span = |i: usize| {
-                    let (lo, hi) = (torn.iter()).fold((f32::MAX, f32::MIN), |(lo, hi), p| {
-                        (lo.min(p[i]), hi.max(p[i]))
-                    });
-                    format!("{lo:.1}..{hi:.1}")
-                };
-                bad.push(format!("{map}: {} torn, over {} {} {}", torn.len(), span(0), span(1), span(2)));
-            }
             let part = |at| parts.at(at).expect("floor there");
             let (a, b) = match child {
                 true => ([-7.8, 104.6, 44.06], [-30.81, 102.9, 62.45]),
                 false => ([-55.5, 104.8, 93.8], [-44.2, 108.0, 111.6]),
             };
-            if part(a) == part(b) {
-                bad.push(format!("{map}: {a:?} and {b:?} are one part"));
-            }
+            let (za, zb) = (parts.zone(a).expect("a"), parts.zone(b).expect("b"));
+            let way = parts.route(za, zb).unwrap_or_default();
+            assert_ne!(part(a), part(b), "{map}: the way in {way:?}");
         }
-        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     /// The Well's parts for a child, or none without the dump.

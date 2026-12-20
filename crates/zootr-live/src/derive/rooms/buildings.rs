@@ -5,7 +5,7 @@
 //! The door's own link is then the one way between them, and asks the key
 //! from outside.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use super::confirmed::split;
 use super::doors::{Door, HALF_WIDTH, TALL, Walls, spare};
@@ -13,7 +13,9 @@ use super::label::Labels;
 use super::reach::REACH_MAX;
 use super::{HOLDER_NEAR, Parts};
 use crate::door_keys::{doors as lockable, front_door};
-use crate::nav::graph::{Cross, Graph, Via};
+use crate::known::actor;
+use crate::nav::disjoint::DisjointSet;
+use crate::nav::graph::{Cross, Graph, Via, dist};
 use crate::nav::shape::{self, Solid};
 use crate::rules::rooms::{self, Point};
 use crate::warp::{self, Placement, Pose, Side};
@@ -101,13 +103,19 @@ pub(super) fn wall_and_cut(
 /// with a link through each, each doorway walled where that parts the
 /// floor, as [`wall_and_cut`] walls it, and every other way between a
 /// building's inside and anything else refused ([`Insides`]). Its faces
-/// from `navmesh` on are collision floor and water.
-pub(crate) fn walled<'a>(graph: Graph<'a>, doors: &[Placement], navmesh: usize) -> Graph<'a> {
+/// from `navmesh` on are collision floor and water, and the map's ways in
+/// lie at `ins`.
+pub(crate) fn walled<'a>(
+    graph: Graph<'a>,
+    doors: &[Placement],
+    navmesh: usize,
+    ins: &[[f32; 3]],
+) -> Graph<'a> {
     if doors.is_empty() {
         return graph;
     }
     let mut graph = linked(graph, doors);
-    let insides = Insides::of(&graph, doors, navmesh);
+    let insides = Insides::of(&graph, doors, navmesh, ins);
     insides.walls.wall(&mut graph);
     for f in 0..graph.arcs.len() {
         let start = graph.centers[f];
@@ -131,81 +139,182 @@ pub(crate) fn walled<'a>(graph: Graph<'a>, doors: &[Placement], navmesh: usize) 
 }
 
 /// The clean slate's buildings, as [`Closed::off`] keeps them: each
-/// lockable building's inside is the navmesh's floor behind its walled
-/// door, entered by that door's own link alone, never by a move the
-/// engine finds. A hand link still joins it.
+/// lockable building's inside is entered by its door's own link alone,
+/// never by a move the engine finds. A hand link still joins it.
+///
+/// What is inside is read from the navmesh's own floors, its faces joined
+/// by their shared edges through no walled doorway, as today's derive
+/// reads it, never from the clean slate's moves. Floor the navmesh
+/// doesn't cover, collision floor and water, comes in stretches the nav
+/// graph joins both ways, labelled in turn:
+///
+/// 1. a navmesh floor holding the outer side of a walled door, or one of
+///    the map's ways in, is outside; one holding a door's inner side is
+///    that building's inside;
+/// 2. a stretch joining navmesh floors of one label only takes it, and so
+///    does every unlabelled navmesh floor it joins, until nothing changes;
+/// 3. an unlabelled navmesh floor a stretch joins to a building's inside
+///    is that building's: unsure is closed;
+/// 4. a stretch still joining an inside and anything else is labelled
+///    face by face, by the nearest navmesh face it joins, a tie inside;
+/// 5. anything else is outside.
 pub(crate) struct Insides {
     walls: Walls,
-    /// Each face's floor: the navmesh's through no walled doorway. A
-    /// stretch of collision floor or water takes the one navmesh floor it
-    /// joins.
-    floor: Vec<usize>,
-    /// The floors behind the walled doors.
-    inside: HashSet<usize>,
-    /// The faces of collision floor or water joining two navmesh floors or
-    /// more, one a building's inside: neither inside nor outside, in order.
-    torn: Vec<usize>,
+    /// Each face's building, by its region: none outside.
+    of: Vec<Option<String>>,
 }
 
 impl Insides {
     /// The buildings of `graph` at `doors`, its faces from `navmesh` on
-    /// collision floor and water.
-    pub fn of(graph: &Graph, doors: &[Placement], navmesh: usize) -> Self {
+    /// collision floor and water, and the map's ways in at `ins`.
+    pub fn of(graph: &Graph, doors: &[Placement], navmesh: usize, ins: &[[f32; 3]]) -> Self {
         let mut walls = walls(graph, doors);
         if walls.0.is_empty() {
-            return Self {
-                walls,
-                floor: vec![],
-                inside: HashSet::new(),
-                torn: vec![],
-            };
+            return Self { walls, of: vec![] };
         }
-        let shut = |_: &[[f32; 3]]| false;
-        let ways: HashSet<(usize, usize)> = walls.ways(graph, true, &shut).into_iter().collect();
+        let n = graph.centers.len();
         let on = |f: usize| f < navmesh;
-        let mut floor = floors(&walls, graph, &shut, &on);
-        // Each stretch of collision floor or water, by the navmesh floors
-        // it joins either way.
-        let off = floors(&walls, graph, &shut, &|f| !on(f));
-        let mut joins: HashMap<usize, BTreeSet<usize>> = HashMap::new();
-        for &(a, b) in &ways {
-            for (x, y) in [(a, b), (b, a)] {
-                if !on(x) && on(y) {
-                    joins.entry(off[x]).or_default().insert(floor[y]);
+        // Every join of the nav graph's own links, through no walled
+        // doorway: the door's link neither.
+        let mut ways: HashSet<(usize, usize)> = HashSet::new();
+        for (f, out) in graph.arcs.iter().enumerate() {
+            for arc in out {
+                let (a, b) = match arc.cross {
+                    Cross::Link { from, to, .. } => (from, to),
+                    Cross::Edge(_) => (graph.centers[f], graph.centers[f]),
+                };
+                if !walls.cuts(&[graph.centers[f], a, b, graph.centers[arc.to]], None) {
+                    ways.insert((f, arc.to));
                 }
             }
         }
-        let mut size: HashMap<usize, usize> = HashMap::new();
-        for f in (0..floor.len()).filter(|&f| on(f)) {
-            *size.entry(floor[f]).or_default() += 1;
-        }
-        for f in (0..floor.len()).filter(|&f| !on(f)) {
-            if let Some(j) = joins.get(&off[f]).filter(|j| j.len() == 1) {
-                floor[f] = *j.first().expect("one floor");
+        let edges: HashSet<(usize, usize)> = (graph.arcs.iter().enumerate())
+            .flat_map(|(f, out)| {
+                (out.iter())
+                    .filter(|a| matches!(a.cross, Cross::Edge(_)))
+                    .map(move |a| (f, a.to))
+            })
+            .filter(|w| ways.contains(w))
+            .collect();
+        let mut sets = DisjointSet::new(n);
+        for &(a, b) in &edges {
+            if on(a) && on(b) && edges.contains(&(b, a)) {
+                sets.union(a, b);
             }
         }
+        for &(a, b) in &ways {
+            if !on(a) && !on(b) && ways.contains(&(b, a)) {
+                sets.union(a, b);
+            }
+        }
+        let set = sets.roots();
+        // The navmesh's floors either side of each door: the outside the
+        // larger, as derive reads it.
+        let mut size: HashMap<usize, usize> = HashMap::new();
+        for f in (0..n).filter(|&f| on(f)) {
+            *size.entry(set[f]).or_default() += 1;
+        }
         walls.0.retain_mut(|door| {
-            let [a, b] = door.ends.map(|f| floor[f]);
-            let size = |n| size.get(&n).copied().unwrap_or(0);
+            let [a, b] = door.ends.map(|f| set[f]);
+            let size = |s| size.get(&s).copied().unwrap_or(0);
             if size(a) < size(b) {
                 door.ends.reverse();
             }
             a != b
         });
-        let inside: HashSet<usize> = walls.0.iter().map(|d| floor[d.ends[1]]).collect();
-        let torn = (0..floor.len())
-            .filter(|&f| !on(f))
-            .filter(|&f| {
-                let joined = joins.get(&off[f]);
-                joined.is_some_and(|j| j.len() > 1 && j.iter().any(|n| inside.contains(n)))
+        // 1. Outside where a door's outer side or a way in lies; inside
+        // where a door's inner side does.
+        let mut label: HashMap<usize, Option<String>> = HashMap::new();
+        for d in &walls.0 {
+            label.insert(set[d.ends[1]], lockable::inside(d.hash));
+        }
+        let outer = (walls.0.iter().map(|d| d.ends[0]))
+            .chain(ins.iter().filter_map(|&at| Some(graph.locate(at)?.face)));
+        for f in outer.filter(|&f| on(f)) {
+            label.insert(set[f], None);
+        }
+        // Each stretch, by the navmesh faces it joins.
+        let mut joins: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
+        for &(a, b) in &ways {
+            for (x, y) in [(a, b), (b, a)] {
+                if !on(x) && on(y) {
+                    joins.entry(set[x]).or_default().insert(y);
+                }
+            }
+        }
+        let floors_of = |s: &usize| -> BTreeSet<usize> { joins[s].iter().map(|&f| set[f]).collect() };
+        let labels_of = |label: &HashMap<usize, Option<String>>, s: &usize| {
+            let floors = floors_of(s);
+            let labels: BTreeSet<Option<String>> =
+                floors.iter().filter_map(|f| label.get(f).cloned()).collect();
+            (floors, labels)
+        };
+        loop {
+            // 2. A stretch of one label gives it to the floors it joins.
+            loop {
+                let mut changed = false;
+                for s in joins.keys() {
+                    let (floors, labels) = labels_of(&label, s);
+                    let Some(take) = (labels.len() == 1).then(|| labels.first().cloned()).flatten()
+                    else {
+                        continue;
+                    };
+                    for f in floors {
+                        if !label.contains_key(&f) {
+                            label.insert(f, take.clone());
+                            changed = true;
+                        }
+                    }
+                }
+                if !changed {
+                    break;
+                }
+            }
+            // 3. One joining a building's inside gives it to the floors
+            // no one labelled: unsure is closed.
+            let mut changed = false;
+            for s in joins.keys() {
+                let (floors, labels) = labels_of(&label, s);
+                let Some(inside) = labels.into_iter().flatten().next() else {
+                    continue;
+                };
+                for f in floors {
+                    if !label.contains_key(&f) {
+                        label.insert(f, Some(inside.clone()));
+                        changed = true;
+                    }
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let of = (0..n)
+            .map(|f| match on(f) {
+                true => label.get(&set[f]).cloned().flatten(),
+                false => {
+                    let Some(near) = joins.get(&set[f]) else {
+                        return None;
+                    };
+                    let labels: BTreeSet<Option<String>> = (near.iter())
+                        .map(|&g| label.get(&set[g]).cloned().flatten())
+                        .collect();
+                    if labels.len() < 2 {
+                        return labels.into_iter().next().flatten();
+                    }
+                    // 4. Face by face, by the nearest navmesh face it
+                    // joins, a tie inside.
+                    let c = graph.centers[f];
+                    let far = |g: usize| dist(c, graph.centers[g]);
+                    let best = near.iter().map(|&g| far(g)).fold(f32::MAX, f32::min);
+                    (near.iter())
+                        .filter(|&&g| far(g) == best)
+                        .filter_map(|&g| label.get(&set[g]).cloned().flatten())
+                        .next()
+                }
             })
             .collect();
-        Self {
-            walls,
-            floor,
-            inside,
-            torn,
-        }
+        Self { walls, of }
     }
 
     /// The face outside each walled door, by the door: its link from there
@@ -216,22 +325,31 @@ impl Insides {
 
     /// Whether a way from face `a` to face `b`, through door `by` if by
     /// one, goes between a building's inside and anything else other than
-    /// by a walled door. A torn face is left as it is.
+    /// by a walled door of it.
     pub fn refuses(&self, a: usize, b: usize, by: Option<u64>) -> bool {
-        let (Some(&x), Some(&y)) = (self.floor.get(a), self.floor.get(b)) else {
+        let (Some(x), Some(y)) = (self.of.get(a), self.of.get(b)) else {
             return false;
         };
-        let torn = |f: usize| self.torn.binary_search(&f).is_ok();
-        let own = by.is_some_and(|h| self.walls.0.iter().any(|d| d.hash == h));
-        let parts = x != y && (self.inside.contains(&x) || self.inside.contains(&y));
-        parts && !own && !torn(a) && !torn(b)
+        x != y && !by.is_some_and(|h| self.opens(h))
     }
 
-    /// The faces neither inside nor outside a building, in order.
-    #[cfg(test)]
-    pub fn torn(&self) -> &[usize] {
-        &self.torn
+    /// Each face's building, by its region: none outside.
+    pub fn of_face(&self, f: usize) -> Option<&str> {
+        self.of.get(f)?.as_deref()
     }
+
+    /// Whether `h` is a walled door's: its own link goes in.
+    pub fn opens(&self, h: u64) -> bool {
+        self.walls.0.iter().any(|d| d.hash == h)
+    }
+}
+
+/// Where Link comes into `placed`'s map: its start markers.
+pub(crate) fn ways_in(placed: &[Placement]) -> Vec<[f32; 3]> {
+    (placed.iter())
+        .filter(|p| p.name == actor::START_POS.get())
+        .map(|p| p.pose.at)
+        .collect()
 }
 
 /// Each of `doors` with a link in `graph` that parts its floor, walled
@@ -243,7 +361,7 @@ fn parting(
     shut: &dyn Fn(&[[f32; 3]]) -> bool,
 ) -> (Walls, Vec<usize>) {
     let mut walls = walls(graph, doors);
-    let floor = floors(&walls, graph, shut, &|_| true);
+    let floor = floors(&walls, graph, shut);
     let mut size: HashMap<usize, usize> = HashMap::new();
     for &f in &floor {
         *size.entry(f).or_default() += 1;
@@ -376,16 +494,10 @@ fn line(p: &Placement) -> [[f32; 3]; 2] {
 
 /// Each face's floor, by its lowest face: what Link walks to and back from
 /// through none of `walls`.
-fn floors(
-    walls: &Walls,
-    graph: &Graph,
-    shut: &dyn Fn(&[[f32; 3]]) -> bool,
-    keep: &dyn Fn(usize) -> bool,
-) -> Vec<usize> {
+fn floors(walls: &Walls, graph: &Graph, shut: &dyn Fn(&[[f32; 3]]) -> bool) -> Vec<usize> {
     let ways: HashSet<(usize, usize)> = walls.ways(graph, true, shut).into_iter().collect();
     let mut near: Vec<Vec<usize>> = vec![vec![]; graph.centers.len()];
-    let both = |&&(a, b): &&(usize, usize)| ways.contains(&(b, a)) && keep(a) && keep(b);
-    for &(a, b) in ways.iter().filter(both) {
+    for &(a, b) in ways.iter().filter(|&&(a, b)| ways.contains(&(b, a))) {
         near[a].push(b);
     }
     let mut floor = vec![usize::MAX; near.len()];
@@ -604,7 +716,7 @@ mod tests {
             );
             let doors = doors(&[placed]);
             let bare = Graph::build(&floor, std::slice::from_ref(&hinge), graph::step_up());
-            let g = walled(bare, &doors, usize::MAX);
+            let g = walled(bare, &doors, usize::MAX, &[]);
             let into: Vec<Cross> = (0..3)
                 .flat_map(|f| g.arcs[f].iter().filter(|a| a.to == 3).map(|a| a.cross))
                 .collect();
@@ -616,7 +728,7 @@ mod tests {
             };
             assert!(into.iter().all(own), "yaw {yaw}: {into:?}");
             let hash = hash.expect("a hash");
-            let insides = Insides::of(&g, &doors, usize::MAX);
+            let insides = Insides::of(&g, &doors, usize::MAX, &[]);
             assert_eq!(insides.outside(), HashMap::from([(hash, 0)]));
             assert!(insides.refuses(1, 3, None), "a way in past the door");
             assert!(!insides.refuses(0, 3, Some(hash)), "the door's own");
@@ -624,24 +736,28 @@ mod tests {
         }
         let open = street(true);
         let doors = doors(&[door(0.0)]);
-        let g = walled(Graph::build(&open, &[], graph::step_up()), &doors, usize::MAX);
-        assert!(Insides::of(&g, &doors, usize::MAX).outside().is_empty());
+        let g = walled(Graph::build(&open, &[], graph::step_up()), &doors, usize::MAX, &[]);
+        assert!(Insides::of(&g, &doors, usize::MAX, &[]).outside().is_empty());
         let walk = (g.arcs[0].iter()).any(|a| a.to == 3 && matches!(a.cross, Cross::Edge(_)));
         assert!(walk, "the doorway stays open");
     }
 
-    /// The second way in is collision floor, which joins the building's
-    /// floor and the street's: the navmesh doesn't say which it is.
+    /// The second way in is collision floor under the wall, joining the
+    /// building's floor and the street's: each of its faces is labelled by
+    /// the nearest navmesh face it joins, a tie inside.
     #[test]
-    fn collision_floor_joining_a_building_to_the_street_is_torn() {
+    fn collision_floor_under_a_wall_is_labelled_face_by_face() {
         needs_names!();
         let open = street(true);
         let doors = doors(&[door(0.0)]);
-        let g = walled(Graph::build(&open, &[], graph::step_up()), &doors, 4);
-        let insides = Insides::of(&g, &doors, 4);
-        assert_eq!(insides.torn(), [4, 5]);
-        assert_eq!(insides.outside().len(), 1);
-        assert!(!insides.refuses(3, 4, None), "a torn face is left as it is");
+        let bare = Graph::build(&open, &[], graph::step_up());
+        let insides = Insides::of(&linked(bare, &doors), &doors, 4, &[]);
+        let region = doors[0].hash.and_then(lockable::inside);
+        assert_eq!(insides.of_face(3), region.as_deref());
+        assert_eq!(insides.of_face(4), region.as_deref());
+        assert_eq!(insides.of_face(5), None);
+        assert!(insides.refuses(4, 5, None) && insides.refuses(1, 4, None));
+        assert!(!insides.refuses(0, 1, None));
     }
 
     #[test]

@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 use anyhow::{Context, Result};
 use ounce_formats::{NavMesh, Romfs};
 
+use crate::derive::rooms::buildings;
 use crate::dev::Dev;
 // One file of the dump by a piece of its path, which lives with the dump.
 pub use crate::game::dump_file;
@@ -480,7 +481,8 @@ impl Level {
             .with_walls(&self.walls)
             .with_solids(&self.solids);
         let navmesh = self.floors.unwrap_or(self.mesh.faces.len());
-        crate::derive::rooms::buildings::walled(graph, &self.doorways, navmesh)
+        let ins = buildings::ways_in(&self.placed);
+        buildings::walled(graph, &self.doorways, navmesh, &ins)
     }
 
     /// The placement with `hash`.
