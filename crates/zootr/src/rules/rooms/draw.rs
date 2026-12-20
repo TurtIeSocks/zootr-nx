@@ -18,6 +18,7 @@ use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
 use crate::rules::set::{entry_at, file_at, quote, set_lines, write_checked};
+use crate::rules::switches::Switches;
 
 /// The data's files, by path, with their text.
 type Files = Vec<(String, String)>;
@@ -150,6 +151,12 @@ fn load(dir: &Path) -> Result<(Files, Book)> {
     Ok((files, book))
 }
 
+/// `needs` as `room`'s files keep it: each switch named by its hash.
+fn kept(book: &Book, room: &Room, needs: &str) -> Result<String> {
+    let place = book.places.iter().find(|p| p.holds(&room.node));
+    Switches::of(book, place).store(needs)
+}
+
 /// The room at `leaf`, its place moved.
 fn drawn<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
     let room = room_at(book, leaf)?;
@@ -229,15 +236,16 @@ pub fn add_link(dir: &Path, new: &NewLink) -> Result<Vec<PathBuf>> {
         (n, at.from) != (at.to, at.to_part),
         "a link leads somewhere else"
     );
+    let needs = &kept(&book, room, new.needs)?;
     let mut edits = Edits::default();
-    let lines = link_lines(at.from, at.to, at.to_part, at.via, new.needs, new.why);
+    let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
     edits.add(at.leaf, "links", "[[link]]", lines);
     if new.both {
         let key = (at.to_part, n, at.from, at.via);
         match (far.file.link.iter()).find(|b| (b.from, b.to, b.to_part, b.via) == key) {
-            Some(b) => edits.change(&b.origin, "[[link]]", rule(new.needs, new.why), saved(&[])),
+            Some(b) => edits.change(&b.origin, "[[link]]", rule(needs, new.why), saved(&[])),
             None => {
-                let lines = link_lines(at.to_part, n, at.from, at.via, new.needs, new.why);
+                let lines = link_lines(at.to_part, n, at.from, at.via, needs, new.why);
                 edits.add(&far.leaf, "links", "[[link]]", lines);
             }
         }
@@ -262,7 +270,9 @@ pub fn change_link(dir: &Path, at: &LinkAt, change: &LinkChange) -> Result<Vec<P
     let room = drawn(&book, at.leaf)?;
     let l = link(room, at)?;
     let mut fields = vec![];
-    fields.extend(change.needs.as_deref().map(|n| ("needs", quote(n))));
+    if let Some(needs) = &change.needs {
+        fields.push(("needs", quote(&kept(&book, room, needs)?)));
+    }
     fields.extend(change.why.as_deref().map(|w| ("why", quote(w))));
     fields.extend(change.via.map(|v| ("via", quote(v.word()))));
     fields.extend(change.off.filter(|&o| o).map(|_| ("off", "true".into())));
@@ -437,7 +447,7 @@ pub fn set_check(
     let (mut fields, mut drop) = zone(&book, room, &c.origin, zone_)?;
     match to {
         Rule::Kind => drop.extend(["needs", "why"]),
-        Rule::Own { needs, why } => fields.extend(rule(needs, why)),
+        Rule::Own { needs, why } => fields.extend(rule(&kept(&book, room, needs)?, why)),
     }
     let mut edits = Edits::default();
     edits.change(&c.origin, "[[check]]", fields, saved(&drop));
@@ -459,7 +469,7 @@ pub fn set_switch(
         .find(|f| f.hash == hash)
         .with_context(|| format!("{leaf} has no switch {hash:08x}"))?;
     let (mut fields, drop) = zone(&book, room, &f.origin, zone_)?;
-    fields.push(("needs", quote(needs)));
+    fields.push(("needs", quote(&kept(&book, room, needs)?)));
     let mut edits = Edits::default();
     edits.change(&f.origin, "[[flag]]", fields, saved(&drop));
     edits.write(dir, files)
@@ -673,6 +683,44 @@ mod tests {
         let room = room_at(&book, &lobby).unwrap();
         let c = room.file.check.iter().find(|c| c.hash == check).unwrap();
         assert!(!c.own(), "its kind's need again");
+    }
+
+    /// A rule typed with a switch's name is kept by the switch's hash.
+    #[test]
+    fn a_switch_typed_by_name_is_kept_by_its_hash() {
+        needs_names!();
+        let dir = scratch("draw-switch");
+        let book = Book::load_from(&dir).unwrap();
+        let lobby = deku(&book, 0);
+        let room = room_at(&book, &lobby).unwrap();
+        let place = book.places.iter().find(|p| p.holds(&room.node));
+        let (hash, name) = Switches::of(&book, place)
+            .names()
+            .next()
+            .map(|(h, n)| (h, n.to_owned()))
+            .unwrap();
+        let at = LinkAt {
+            leaf: &lobby,
+            from: MAIN,
+            to: 1,
+            to_part: MAIN,
+            via: Via::Ride,
+        };
+        let needs = format!("switch:{name}");
+        let new = NewLink {
+            at: LinkAt { ..at },
+            needs: &needs,
+            why: "Fake ride",
+            both: false,
+        };
+        add_link(&dir, &new).unwrap();
+        let l = found(
+            &Book::load_from(&dir).unwrap(),
+            &lobby,
+            (MAIN, 1, MAIN, Via::Ride),
+        )
+        .unwrap();
+        assert_eq!(l.needs, format!("flag:#{hash:08x}"));
     }
 
     /// One entry reviewed loses its mark alone; a room reviewed, all its

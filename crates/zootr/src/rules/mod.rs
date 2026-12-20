@@ -22,6 +22,7 @@ pub mod kinds;
 mod lang;
 pub mod quest_gates;
 pub mod rooms;
+pub mod rule_box;
 pub mod schema;
 mod set;
 pub mod switches;

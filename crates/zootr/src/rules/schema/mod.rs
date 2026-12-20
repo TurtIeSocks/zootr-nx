@@ -26,7 +26,7 @@ use super::rooms::tree::{KINDS, RawPlace};
 
 #[cfg(test)]
 mod valid;
-mod values;
+pub(super) mod values;
 
 /// The committed schemas' folder.
 pub const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../zootr-logic/schema");

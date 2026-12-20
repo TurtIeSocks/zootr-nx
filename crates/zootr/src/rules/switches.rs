@@ -43,6 +43,11 @@ impl Switches {
         Self { names }
     }
 
+    /// Each switch's hash and short name.
+    pub fn names(&self) -> impl Iterator<Item = (u32, &str)> {
+        self.names.iter().map(|(&h, n)| (h, n.as_str()))
+    }
+
     /// `rule` with each `flag:#hash` of a switch shown by its name.
     pub fn show(&self, rule: &str) -> String {
         let mut out = String::new();

@@ -10,11 +10,18 @@ use super::super::{ALWAYS, Book, kinds, rooms, vocab};
 
 /// A field's values, each with its hover, in order.
 #[derive(Default)]
-pub(super) struct Values(Vec<(Value, String)>);
+pub(in crate::rules) struct Values(Vec<(Value, String)>);
 
 impl Values {
     fn push(&mut self, value: impl Into<Value>, doc: impl Into<String>) {
         self.0.push((value.into(), doc.into()));
+    }
+
+    /// Each value as a word, with its hover.
+    pub(in crate::rules) fn words(self) -> Vec<(String, String)> {
+        (self.0.into_iter())
+            .filter_map(|(v, doc)| Some((v.as_str()?.to_owned(), doc)))
+            .collect()
     }
 
     /// The schema of a field that holds one of them: Taplo completes each
@@ -63,7 +70,7 @@ pub(super) fn undealt(book: &Book) -> Values {
 
 /// A `needs` of one word: `always`, an era, an ability word (hovering its
 /// rule), or an item, boss or event word.
-pub(super) fn needs() -> Values {
+pub(in crate::rules) fn needs() -> Values {
     let mut out = Values::default();
     out.push(ALWAYS, "Always met");
     out.push("child", "Link is a child");
