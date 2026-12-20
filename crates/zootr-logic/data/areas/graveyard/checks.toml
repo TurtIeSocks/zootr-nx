@@ -146,66 +146,114 @@ name = "Graveyard Entrance Sign 2"
 [[check]]
 hash = 18109097529513687226
 name = "Graveyard Shield Grave Adult Fairy 1"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 14077495013710646229
 name = "Graveyard Shield Grave Adult Fairy 2"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 9456547997056756143
 name = "Graveyard Shield Grave Adult Fairy 3"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 2202856610243107035
 name = "Graveyard Shield Grave Adult Fairy 4"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 17888525114706968659
 name = "Graveyard Shield Grave Adult Fairy 5"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 8745985053799966926
 name = "Graveyard Shield Grave Adult Fairy 6"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 4696222269372925061
 name = "Graveyard Shield Grave Adult Fairy 7"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 17486389458720697256
 name = "Graveyard Shield Grave Adult Fairy 8"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 1020914043477519065
 name = "Graveyard Shield Grave Child Fairy 1"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 1105358938569144968
 name = "Graveyard Shield Grave Child Fairy 2"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 14897359309854857679
 name = "Graveyard Shield Grave Child Fairy 3"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 7342264898685718387
 name = "Graveyard Shield Grave Child Fairy 4"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 987980089633611946
 name = "Graveyard Shield Grave Child Fairy 5"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 9553441962472003848
 name = "Graveyard Shield Grave Child Fairy 6"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 10568417727059289584
 name = "Graveyard Shield Grave Child Fairy 7"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 1100733085501561356
 name = "Graveyard Shield Grave Child Fairy 8"
+needs = "smash"
+why = "the fountain lies behind a cracked wall to bomb"
+evidence = ["guides/raw/game8/kakariko-graveyard.md:63: pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain", "SoH graveyard.cpp:60: the Shield Grave's back, past CanBreakMudWalls"]
 
 [[check]]
 hash = 10995441423953847187
