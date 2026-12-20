@@ -438,6 +438,41 @@ export const commands = {
 	 *  its needs filled in, then opens it.
 	 */
 	devOverrideLink: (leaf: string, from: string, to: number, toPart: string, via: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_link", { leaf, from, to, toPart, via })),
+	/**
+	 *  Adds the link `at` with its rule and note, and the link back when
+	 *  `both`.
+	 */
+	devAddLink: (at: DevLinkAt, needs: string, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
+	/**
+	 *  Adds a zone named `name` to the room at `leaf`, its spot `at`.
+	 *  Returns its key.
+	 */
+	devAddZone: (leaf: string, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_add_zone", { leaf, name, at })),
+	/**
+	 *  Changes link `at`: each of its rule, note, way and switch given is
+	 *  set, the link back with it while the two are a pair.
+	 */
+	devChangeLink: (at: DevLinkAt, needs: string | null, why: string | null, via: string | null, off: boolean | null) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, needs, why, via, off })),
+	/**  Deletes link `at`, and the link back while the two are a pair. */
+	devDeleteLink: (at: DevLinkAt) => typedError<null, string>(__TAURI_INVOKE("dev_delete_link", { at })),
+	/**
+	 *  Deletes zone `zone` of the room at `leaf`, refused while a link names
+	 *  it.
+	 */
+	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
+	/**  Marks `entry` reviewed. */
+	devReview: (entry: DevEntry) => typedError<null, string>(__TAURI_INVOKE("dev_review", { entry })),
+	/**  Makes link `at` go both ways, or one way. */
+	devSetBoth: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_both", { at, both })),
+	/**
+	 *  Sets check `hash`, standing in part `part` of the room at `leaf`: a
+	 *  rule of its own with its note, or its kind's with none, and its zone.
+	 */
+	devSetCheck: (leaf: string, hash: string, part: string, needs: string | null, why: string | null, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_check", { leaf, hash, part, needs, why, zone })),
+	/**  Puts exit `hash` of the room at `leaf` in zone `zone`. */
+	devSetExitZone: (leaf: string, hash: number, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_exit_zone", { leaf, hash, zone })),
+	/**  Sets switch `hash` of the room at `leaf`: its rule and its zone. */
+	devSetSwitch: (leaf: string, hash: number, needs: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_switch", { leaf, hash, needs, zone })),
 	/**  Every part of the map a warp lands in, for the logic dev mode reads. */
 	devMapParts: () => typedError<MapPart[], string>(__TAURI_INVOKE("dev_map_parts")),
 	/**
@@ -1092,6 +1127,23 @@ export type DevCard = {
 	added_error: string | null,
 	/**  Files open and take overrides: the logic is the checkout's. */
 	disk: boolean,
+};
+
+/**  An entry to mark reviewed. */
+export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: string; hash: string; part: string } | { kind: "switch"; leaf: string; hash: number } | 
+/**  Every entry of the room at `leaf`. */
+{ kind: "room"; leaf: string };
+
+/**
+ *  A link as the front end names it: the room at `leaf`, the part it
+ *  leaves from, the room and part it goes to, and its way.
+ */
+export type DevLinkAt = {
+	leaf: string,
+	from: string,
+	to: number,
+	to_part: string,
+	via: string,
 };
 
 /**  The logic dev mode draws from. */

@@ -33,7 +33,7 @@ pub struct CheckEdit {
 }
 
 /// The room at `leaf` in `book`.
-fn room_at<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
+pub(super) fn room_at<'b>(book: &'b Book, leaf: &str) -> Result<&'b Room> {
     (book.rooms.iter())
         .find(|r| r.leaf == leaf)
         .with_context(|| format!("{leaf} is no room's leaf"))
