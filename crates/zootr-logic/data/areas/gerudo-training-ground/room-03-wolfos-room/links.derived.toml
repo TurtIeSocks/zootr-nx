@@ -34,9 +34,9 @@ guess = true
 
 [[link]]
 to = "b"
-needs = "hookshot"
+needs = "hookshot and lens"
 via = "hookshot"
-why = "confirmed: a hookshot target stands on the ledge over the gap: the Hookshot alone takes Link up"
+why = "confirmed: a hookshot target stands on the ledge over the gap: the Hookshot takes Link up through the hole above the fake door, which only the Lens shows; the Lens is asked to find it, not to hook it"
 
 [[link]]
 to = "c"

@@ -31,7 +31,7 @@ pub const TREES: Kind = Kind {
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: DROP,
-    needs: None,
+    needs: Some("roll"),
     named: None,
 };
 

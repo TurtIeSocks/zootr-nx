@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 2004752143010431306
-needs = "always"
+needs = "break-pot"
 why = "no floor of its room within a pot's reach (1.04 m); no floor of its room within 1.04 m: whatever breaks it"
 guess = true
 
@@ -20,6 +20,6 @@ guess = true
 
 [[check]]
 hash = 18305487040364591494
-needs = "always"
+needs = "break-pot"
 why = "no floor of its room within a pot's reach (1.04 m); no floor of its room within 1.04 m: whatever breaks it"
 guess = true

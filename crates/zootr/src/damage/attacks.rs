@@ -322,7 +322,7 @@ mod tests {
             .expect("a move with an impact");
         assert_eq!(
             (roll.word.as_str(), roll.from().unwrap()),
-            ("always", From::Link)
+            ("roll", From::Link)
         );
         let din = table.attack.iter().find(|a| a.word == "dins-fire").unwrap();
         assert!(din.burns);
