@@ -145,7 +145,7 @@ impl Book {
             book.add(name, text)
                 .with_context(|| format!("logic/{name}"))?;
         }
-        book.take_room_checks();
+        book.take_room_checks()?;
         book.validate()?;
         Ok(book)
     }
@@ -153,7 +153,7 @@ impl Book {
     /// Each live room's check in place of the hand rule for it. A check
     /// both of an area's age maps place takes each map's rule in that
     /// map's era.
-    fn take_room_checks(&mut self) {
+    fn take_room_checks(&mut self) -> Result<()> {
         let mut copies: BTreeMap<u64, Vec<(&rooms::Room, &rooms::Check)>> = BTreeMap::new();
         for room in self.rooms.iter().filter(|r| r.live) {
             // Each part of a map a check is taken from holds one rule.
@@ -166,6 +166,7 @@ impl Book {
         }
         let mut entries = vec![];
         for (hash, copies) in copies {
+            let takes = takes(&copies)?;
             let needs = match &copies[..] {
                 [(_, c)] => c.expr.clone(),
                 many => Expr::Any(
@@ -188,12 +189,14 @@ impl Book {
                 // hash is a placement's: the fresh derive test keeps it so.
                 optional: true,
                 room: true,
+                takes,
                 quest_gate_ok: check.quest_gate_ok.clone(),
                 origin: check.origin.clone(),
             };
             entries.push((hash, entry));
         }
         self.checks.extend(entries);
+        Ok(())
     }
 
     /// The book with the dungeon or area in `folder` (its derive scope's,
@@ -203,7 +206,8 @@ impl Book {
         for room in self.rooms.iter_mut().filter(|r| r.folder == folder) {
             room.live = true;
         }
-        self.take_room_checks();
+        self.take_room_checks()
+            .expect("a book that loaded keeps its checks' kinds");
         self
     }
 
@@ -225,7 +229,7 @@ impl Book {
             }
             ensure!(laid, "no rule `{key}` in room {room} at {leaf}");
         }
-        self.take_room_checks();
+        self.take_room_checks()?;
         Ok(self)
     }
 
@@ -294,6 +298,7 @@ impl Book {
                 region: rule.region,
                 optional: rule.setting.is_some(),
                 room: false,
+                takes: super::Takes::Measured,
                 quest_gate_ok: rule.quest_gate_ok,
                 origin,
             };
@@ -531,6 +536,28 @@ impl Book {
 
 /// Sets `expr` as the rule of each link, check, flag and rupee in `file`
 /// keyed `key`: whether there was one.
+/// How the kind's need joins a check's rule, from its `copies` in live
+/// rooms: one way for all, or the load fails.
+fn takes(copies: &[(&rooms::Room, &rooms::Check)]) -> Result<super::Takes> {
+    use super::Takes;
+    let of = |(r, c): &(&rooms::Room, &rooms::Check)| match (r.drawn, c.own()) {
+        (false, _) => Takes::Measured,
+        (true, true) => Takes::Own,
+        (true, false) => Takes::Kind,
+    };
+    let first = of(&copies[0]);
+    if let Some(other) = copies.iter().find(|c| of(c) != first) {
+        bail!(
+            "{}: check {} takes its kind's need in one copy and not another ({}): \
+             write its rule in both, or in neither",
+            other.1.origin,
+            other.1.hash,
+            copies[0].1.origin
+        );
+    }
+    Ok(first)
+}
+
 fn set_rule(file: &mut rooms::RoomFile, key: &str, expr: &Expr) -> bool {
     use rooms::Entry;
     let links = (file.link.iter_mut()).filter(|e| e.key() == key);

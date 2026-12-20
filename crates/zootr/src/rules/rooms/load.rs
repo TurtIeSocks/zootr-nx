@@ -108,13 +108,27 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
     for k in &file.knowledge {
         k.shaped().with_context(|| at(k))?;
     }
+    for p in &file.part {
+        p.outlined().with_context(|| p.origin.to_string())?;
+    }
     for l in &mut file.link {
         l.expr = rule(&l.needs).with_context(|| at(l))?;
+        if l.off {
+            l.expr = Expr::Word(crate::rules::NEVER.to_owned());
+        }
     }
     for l in &mut file.spot_link {
         l.expr = rule(&l.needs).with_context(|| at(l))?;
     }
     for c in &mut file.check {
+        ensure!(
+            c.own() == !c.why.is_empty(),
+            "{}: `needs` and `why` come together, or neither for its kind's need",
+            at(c)
+        );
+        if !c.own() {
+            continue;
+        }
         c.expr = rule(&c.needs).with_context(|| at(c))?;
         defeat::scope(&mut c.expr, &c.hash.to_string());
     }
@@ -137,6 +151,19 @@ pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
         l.expr = rule(&l.needs).with_context(|| at(l))?;
     }
     Ok(())
+}
+
+/// Every check of `file` has a rule of its own: only a moved place's
+/// drawn file leaves one to its kind (hand-owned places spec, A1).
+pub(super) fn own_rules(file: &RoomFile) -> Result<()> {
+    match file.check.iter().find(|c| !c.own()) {
+        Some(c) => bail!(
+            "{}: {} has no `needs`: only a moved place's drawn check takes its kind's",
+            c.origin,
+            c.key()
+        ),
+        None => Ok(()),
+    }
 }
 
 /// Every room, yours over derived, each rule parsed, and the places
@@ -168,6 +195,9 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             );
         }
         parse_rules(&mut file).with_context(at)?;
+        if !tree.places[leaf.place].drawn {
+            own_rules(&file).with_context(at)?;
+        }
         let spotted = !file.spot_link.is_empty()
             || !file.floor.is_empty()
             || !file.wall.is_empty()
@@ -240,6 +270,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             };
             Room {
                 live: place.derived,
+                drawn: place.drawn,
                 overruled: overruled.remove(&(node.clone(), n)).unwrap_or_default(),
                 leaf: leaf.to_owned(),
                 node,
@@ -459,6 +490,44 @@ pub(in crate::rules) mod tests {
         );
         assert_eq!(file.check[0].part, Some(k("b")));
         assert_eq!(file.link[2].key(), "link from b to 0c by Walk");
+    }
+
+    /// A link switched off loads as `never` and keeps its own rule in
+    /// the file, which must still read (hand-owned places spec, A3).
+    #[test]
+    fn a_link_switched_off_needs_never_and_keeps_its_rule() {
+        let off = PARTS.replacen(
+            "needs = \"hookshot\"\n        via = \"hookshot\"",
+            "needs = \"hookshot\"\n        off = true\n        via = \"hookshot\"",
+            1,
+        );
+        let rooms = loaded(&[base(&off)]).unwrap();
+        let link = &rooms[0].file.link[0];
+        assert!(link.off);
+        assert_eq!((link.needs.as_str(), link.expr.to_string()), ("hookshot", "never".into()));
+        assert!(!rooms[0].file.link[1].off);
+        assert_eq!(rooms[0].file.link[1].expr.to_string(), "always");
+        let unread = off.replacen("needs = \"hookshot\"", "needs = \"(hookshot\"", 1);
+        assert!(loaded(&[base(&unread)]).is_err());
+    }
+
+    /// A zone's outline and its floor come together, and logic reads
+    /// neither (hand-owned places spec, A4).
+    #[test]
+    fn a_parts_outline_names_its_floor() {
+        let with = |lines: &str| PARTS.replacen("why = \"fake ledge\"", &format!("why = \"fake ledge\"\n{lines}"), 1);
+        let drawn = with("outline = [[0, 0], [4, 0], [4, 5]]\nfloor = \"B1\"");
+        let rooms = loaded(&[base(&drawn)]).unwrap();
+        let part = &rooms[0].file.part[0];
+        assert_eq!((part.outline.len(), part.floor.as_deref()), (3, Some("B1")));
+        assert!(loaded(&[base(PARTS)]).unwrap()[0].file.part[0].outline.is_empty());
+        for bad in [
+            "outline = [[0, 0], [4, 0], [4, 5]]",
+            "floor = \"B1\"",
+            "outline = [[0, 0], [4, 0]]\nfloor = \"B1\"",
+        ] {
+            assert!(loaded(&[base(&with(bad))]).is_err(), "{bad}");
+        }
     }
 
     #[test]

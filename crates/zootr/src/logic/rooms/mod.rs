@@ -251,6 +251,7 @@ mod tests {
             leaf: String::new(),
             file,
             live: true,
+            drawn: false,
             spots: Default::default(),
             overruled: vec![],
         }

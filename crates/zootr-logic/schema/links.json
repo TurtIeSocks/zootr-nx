@@ -81,6 +81,11 @@
         "needs": {
           "$ref": "#/definitions/needs"
         },
+        "off": {
+          "default": false,
+          "description": "Switched off: logic reads it as `never`, its rule kept for when\nit's switched back on (hand-owned places spec, A3).",
+          "type": "boolean"
+        },
         "to": {
           "$ref": "#/definitions/To"
         },

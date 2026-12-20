@@ -98,6 +98,15 @@ pub struct Part {
     pub region: Option<String>,
     #[serde(default)]
     pub evidence: Vec<String>,
+    /// A zone's outline on the map, drawn by hand: its corners on the
+    /// ground, x and z in the map's own metres. Only the map reads it
+    /// (hand-owned places spec, A4).
+    #[serde(default)]
+    pub outline: Vec<[f32; 2]>,
+    /// The floor its outline is drawn on, by its label (`B1`): given with
+    /// `outline` or not at all.
+    #[serde(default)]
+    pub floor: Option<String>,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -107,8 +116,27 @@ debug_but_origin!(Part {
     at,
     why,
     region,
-    evidence
+    evidence,
+    outline,
+    floor
 });
+
+impl Part {
+    /// An outline and its floor come together, the outline with three
+    /// corners at least.
+    pub fn outlined(&self) -> Result<()> {
+        match (self.outline.len(), &self.floor) {
+            (0, None) => Ok(()),
+            (3.., Some(f)) if !f.trim().is_empty() => Ok(()),
+            (0, Some(_)) => bail!("part {}: a `floor` with no `outline`", self.key),
+            (_, None) => bail!("part {}: an `outline` names its `floor`", self.key),
+            _ => bail!(
+                "part {}: an outline has three corners at least, and its floor a label",
+                self.key
+            ),
+        }
+    }
+}
 
 /// A part's name in words (map rooms layer spec): `part`'s, or with
 /// `at`, the part whose spot that is, so the name stays on its floor when
@@ -209,6 +237,10 @@ struct RawLink {
     why: String,
     #[serde(default)]
     guess: bool,
+    /// Switched off: logic reads it as `never`, its rule kept for when
+    /// it's switched back on (hand-owned places spec, A3).
+    #[serde(default)]
+    off: bool,
     #[serde(default)]
     evidence: Vec<String>,
 }
@@ -349,6 +381,7 @@ impl RoomFile {
                 via,
                 why,
                 guess,
+                off,
                 evidence,
             } = l;
             let to = match to {
@@ -370,12 +403,16 @@ impl RoomFile {
                     via,
                     why,
                     guess,
+                    off,
                     evidence,
                     expr: always(),
                     origin,
                 }),
                 (End::Part(Some(n), _), _) => {
                     bail!("a link's `from` is a part of its own room, not room {n}")
+                }
+                (End::Spot(..), End::Spot(..)) if off => {
+                    bail!("a spot link isn't switched off: derive reads it, logic never does")
                 }
                 (End::Spot(from), End::Spot(to)) => spot_link.push(SpotLink {
                     from,

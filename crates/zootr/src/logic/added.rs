@@ -11,7 +11,7 @@ use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::prices::{self, Seller};
-use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule};
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 /// One thing the solver adds to a check.
@@ -160,28 +160,17 @@ pub fn price_word(hash: u64, tier: usize) -> String {
     format!("price@{hash}={tier}")
 }
 
-/// Its kind's word: a scrub's `stun-scrub`, a beehive's, or what breaks
-/// a pot, a crate, a small rock or grass (its kind row, from the damage
-/// model). A room rule measured what breaks those from where Link stands
-/// and what hits a gold skulltula, which the kind's blanket word would
-/// only narrow. It measures reaching a boulder, a beehive or a butterfly,
-/// not lifting, knocking it down or turning it, so their words stand.
-pub(super) fn kind(
-    book: &Book,
-    ctx: &Ctx,
-    check: &ItemCheck,
-    rule: Option<&CheckEntry>,
-) -> Result<Option<Added>> {
-    let derived = pickups::broken(&check.holder) && breaks::modeled(&check.holder);
-    let measured = rule.is_some_and(|r| r.room)
-        && !pickups::seats::holds(check)
-        && (derived || !pickups::lifted(check))
-        && !pickups::HIVES.holds(check)
-        && !pickups::BUTTERFLIES.holds(check);
+/// Its kind's need as rule text, whatever its room measured: a scrub's
+/// `stun-scrub`, what breaks a pot, a crate, a small rock, grass or a bush
+/// (its kind row, from the damage model), else its pickup kind's word
+/// (a beehive's, a tree's). With the code that works it out. `None` for a
+/// kind that asks nothing past reaching it. Logic, `logic show` and the
+/// map's card all read a check's kind need here (hand-owned places spec,
+/// A1).
+pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
         Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
-        None if measured => (None, ""),
-        None if derived => {
+        None if derived_kind(check) => {
             let hash = murmur3(check.holder.as_bytes());
             let row = book.kinds.iter().find(|k| k.hash == hash);
             (row.map(|k| k.needs.clone()), "damage::breaks")
@@ -193,7 +182,42 @@ pub(super) fn kind(
             "pickups::kind_of",
         ),
     };
-    let Some(word) = word.filter(|w| w != ALWAYS) else {
+    word.filter(|w| w != ALWAYS).map(|w| (w, code))
+}
+
+/// Whether what breaks `check`'s holder is its kind row's, from the
+/// damage model.
+fn derived_kind(check: &ItemCheck) -> bool {
+    pickups::broken(&check.holder) && breaks::modeled(&check.holder)
+}
+
+/// Its kind's word, by how its `rule` takes it ([`Takes`]). In a moved
+/// place, a rule of its own replaces it, and a check without one takes it.
+/// Elsewhere, a room rule measured what breaks a pot, a crate, a small
+/// rock or grass from where Link stands and what hits a gold skulltula,
+/// which the kind's blanket word would only narrow. It measures reaching
+/// a boulder, a beehive or a butterfly, not lifting, knocking it down or
+/// turning it, so their words stand, as a scrub's does.
+pub(super) fn kind(
+    book: &Book,
+    ctx: &Ctx,
+    check: &ItemCheck,
+    rule: Option<&CheckEntry>,
+) -> Result<Option<Added>> {
+    let measured = |r: &CheckEntry| {
+        r.room
+            && scrubs::of(check).is_none()
+            && !pickups::seats::holds(check)
+            && (derived_kind(check) || !pickups::lifted(check))
+            && !pickups::HIVES.holds(check)
+            && !pickups::BUTTERFLIES.holds(check)
+    };
+    let takes = match rule {
+        Some(r) if r.takes == Takes::Own => false,
+        Some(r) if r.takes == Takes::Measured => !measured(r),
+        _ => true,
+    };
+    let Some((word, code)) = kind_need(book, check).filter(|_| takes) else {
         return Ok(None);
     };
     let need = book.resolve(&word, ctx)?;

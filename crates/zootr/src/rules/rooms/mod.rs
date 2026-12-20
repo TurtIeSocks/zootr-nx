@@ -248,6 +248,8 @@ pub struct Link {
     pub why: String,
     /// Nothing measured settles it yet.
     pub guess: bool,
+    /// Switched off: `expr` is `never`, and `needs` the rule it had.
+    pub off: bool,
     pub evidence: Vec<String>,
     pub expr: Expr,
     pub origin: Origin,
@@ -263,6 +265,7 @@ debug_but_origin!(Link {
     via,
     why,
     guess,
+    off,
     evidence,
     expr
 });
@@ -275,7 +278,11 @@ pub struct Check {
     /// writes one only for a check players have no name for.
     #[serde(default)]
     pub name: String,
+    /// Its own rule. Empty only in a moved place's drawn file, with `why`:
+    /// then it takes its kind's need (hand-owned places spec, A1).
+    #[serde(default)]
     pub needs: String,
+    #[serde(default)]
     pub why: String,
     /// The superset of the tools there, since nothing settled it.
     #[serde(default)]
@@ -362,6 +369,13 @@ debug_but_origin!(Flag {
     defeats,
     expr
 });
+
+impl Check {
+    /// Whether it has a rule of its own, not its kind's.
+    pub fn own(&self) -> bool {
+        !self.needs.is_empty()
+    }
+}
 
 impl Flag {
     /// How rules name it: `flag:#1a2b3c4d`.
@@ -881,6 +895,8 @@ pub struct Room {
     /// Whether its place's derived files drive logic (`derived` in its
     /// `place.toml`).
     pub live: bool,
+    /// Whether its place is hand-owned (`drawn` in its `place.toml`).
+    pub drawn: bool,
     /// Its entries of yours that name a spot, for derive.
     pub spots: Spots,
     /// Each derived rule one of yours replaced here.

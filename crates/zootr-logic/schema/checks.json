@@ -26,7 +26,8 @@
           "type": "string"
         },
         "needs": {
-          "$ref": "#/definitions/needs"
+          "$ref": "#/definitions/needs",
+          "description": "Its own rule. Empty only in a moved place's drawn file, with `why`:\nthen it takes its kind's need (hand-owned places spec, A1)."
         },
         "part": {
           "description": "The part of the room it stands in, when not [`MAIN`].",
@@ -52,13 +53,12 @@
           ]
         },
         "why": {
+          "default": "",
           "type": "string"
         }
       },
       "required": [
-        "hash",
-        "needs",
-        "why"
+        "hash"
       ],
       "type": "object"
     },
@@ -5521,7 +5521,8 @@
             "type": "string"
           },
           "needs": {
-            "$ref": "#/definitions/needs"
+            "$ref": "#/definitions/needs",
+            "description": "Its own rule. Empty only in a moved place's drawn file, with `why`:\nthen it takes its kind's need (hand-owned places spec, A1)."
           },
           "part": {
             "description": "The part of the room it stands in, when not [`MAIN`].",
@@ -5565,6 +5566,7 @@
             ]
           },
           "why": {
+            "default": "",
             "type": "string"
           }
         },
