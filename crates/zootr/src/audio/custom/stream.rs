@@ -17,14 +17,8 @@ const FADE: f32 = 1.0;
 
 /// `song`'s stream, from the cache or made now.
 pub fn stream(song: &Song) -> Result<Vec<u8>> {
-    let kind = if song.looping() { "loop" } else { "once" };
+    let file = cached(song)?;
     let limit = limit(&song.pools);
-    let name = format!(
-        "{}-{kind}-{}-v{VERSION}.bwav",
-        song.id,
-        (limit * 1000.0) as u32
-    );
-    let file = crate::game::cache()?.join("custom-music").join(name);
     if let Ok(made) = std::fs::read(&file) {
         return Ok(made);
     }
@@ -39,6 +33,49 @@ pub fn stream(song: &Song) -> Result<Vec<u8>> {
     std::fs::write(&part, &made)?;
     std::fs::rename(&part, &file)?;
     Ok(made)
+}
+
+/// Where the cache keeps `song`'s stream.
+fn cached(song: &Song) -> Result<std::path::PathBuf> {
+    let kind = if song.looping() { "loop" } else { "once" };
+    let limit = limit(&song.pools);
+    let name = format!(
+        "{}-{kind}-{}-v{VERSION}.bwav",
+        song.id,
+        (limit * 1000.0) as u32
+    );
+    Ok(crate::game::cache()?.join("custom-music").join(name))
+}
+
+/// Makes the streams of `songs` the cache lacks, telling `say` which one
+/// it makes as it goes: a seed's build then finds each made.
+pub fn prepare(songs: &[&Song], say: impl Fn(String)) -> Result<()> {
+    let due: Vec<_> = (songs.iter())
+        .filter_map(|s| match cached(s) {
+            Ok(file) if file.exists() => None,
+            other => Some(other.map(|_| *s)),
+        })
+        .collect::<Result<_>>()?;
+    for (i, song) in due.iter().enumerate() {
+        say(format!(
+            "encoding {} ({} of {})",
+            song.title,
+            i + 1,
+            due.len()
+        ));
+        stream(song)?;
+    }
+    Ok(())
+}
+
+/// `song` as the game will play it, as a WAV file: its stream, decoded.
+pub fn wav(song: &Song) -> Result<Vec<u8>> {
+    let stream = stream(song)?;
+    let rate = ounce_formats::bwav::header(&stream)?.rate;
+    Ok(ounce_formats::bwav::wav(
+        &ounce_formats::bwav::decode(&stream)?,
+        rate,
+    ))
 }
 
 /// `pcm` as a stream, looping from its loop start (or the start) when

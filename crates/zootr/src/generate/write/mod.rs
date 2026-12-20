@@ -476,6 +476,10 @@ pub fn write_mod(
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     // After ageless items, which add to the same sound users.
     let songs = crate::audio::custom::played(&new_game.audio, new_game.music.as_deref())?;
+    let due: Vec<_> = (songs.iter())
+        .filter(|s| new_game.audio.values().any(|d| d == s.donor()))
+        .collect();
+    crate::audio::custom::prepare(&due, |text| run.detail(text))?;
     crate::audio::write(&mut builder, &new_game.audio, &songs, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
     let mut custom_files = laid.notes;

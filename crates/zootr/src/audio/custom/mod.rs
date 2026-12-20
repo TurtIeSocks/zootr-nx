@@ -19,7 +19,7 @@ use ounce_formats::crc32;
 use sha2::{Digest, Sha256};
 
 pub use decode::KINDS;
-pub use stream::stream;
+pub use stream::{prepare, stream, wav};
 pub use write::write;
 
 use super::{Pool, TRACKS};
@@ -105,12 +105,7 @@ pub fn played(audio: &super::Audio, folder: Option<&Path>) -> Result<Vec<Song>> 
 /// The songs in `folder` and its subfolders, with their pools from its
 /// [`LIST`], or the default.
 pub fn found(folder: &Path) -> Result<Found> {
-    let list = folder.join(LIST);
-    let pools: BTreeMap<String, Vec<Pool>> = match list.exists() {
-        true => toml::from_str(&std::fs::read_to_string(&list)?)
-            .with_context(|| format!("{} isn't a list of pools", list.display()))?,
-        false => BTreeMap::new(),
-    };
+    let pools = list(folder)?;
     let mut found = Found::default();
     for file in files(folder)? {
         let path = (file.strip_prefix(folder)?.components())
@@ -128,6 +123,27 @@ pub fn found(folder: &Path) -> Result<Found> {
         }
     }
     Ok(found)
+}
+
+/// Sets the song at `path` in `folder` to join `pools`, in the folder's
+/// [`LIST`], the other songs' pools kept.
+pub fn set_pools(folder: &Path, path: &str, pools: &[Pool]) -> Result<()> {
+    let pools = checked(pools)?;
+    let mut all = list(folder)?;
+    all.insert(path.to_owned(), pools);
+    let file = folder.join(LIST);
+    std::fs::write(&file, toml::to_string(&all)?)
+        .with_context(|| format!("writing {}", file.display()))
+}
+
+/// Each song's pools as `folder`'s [`LIST`] names them.
+fn list(folder: &Path) -> Result<BTreeMap<String, Vec<Pool>>> {
+    let list = folder.join(LIST);
+    match list.exists() {
+        true => toml::from_str(&std::fs::read_to_string(&list)?)
+            .with_context(|| format!("{} isn't a list of pools", list.display())),
+        false => Ok(BTreeMap::new()),
+    }
 }
 
 /// The song in `file`, at `path` in its folder, joining `pools`.
@@ -301,6 +317,34 @@ pub(crate) mod tests {
         assert_eq!(
             found.songs[1].donor(),
             format!("custom:{}", found.songs[1].id)
+        );
+    }
+
+    #[test]
+    fn a_songs_pools_are_written_beside_the_others() {
+        let dir = folder(
+            "zootr-custom-set-pools",
+            &[("Town.wav", 1.0), ("boss/Big.wav", 1.0)],
+            "\"Town.wav\" = [\"battle\"]\n",
+        );
+        set_pools(&dir, "boss/Big.wav", &[Pool::Fanfare, Pool::Event]).unwrap();
+        let pools = |path: &str| {
+            let found = found(&dir).unwrap();
+            found
+                .songs
+                .into_iter()
+                .find(|s| s.path == path)
+                .unwrap()
+                .pools
+        };
+        assert_eq!(pools("Town.wav"), [Pool::Battle]);
+        assert_eq!(pools("boss/Big.wav"), [Pool::Fanfare, Pool::Event]);
+        let refused = set_pools(&dir, "Town.wav", &[Pool::Area, Pool::Fanfare]);
+        assert!(refused.is_err(), "a loop and a one-shot pool together");
+        assert_eq!(
+            pools("Town.wav"),
+            [Pool::Battle],
+            "a refused set writes nothing"
         );
     }
 

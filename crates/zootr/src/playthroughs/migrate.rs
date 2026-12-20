@@ -94,6 +94,7 @@ fn draft(entry: &Entry) -> Draft {
                 on: true,
             })
             .collect(),
+        music: extras.music.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
     }
 }

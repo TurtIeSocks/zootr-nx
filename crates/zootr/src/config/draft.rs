@@ -36,6 +36,10 @@ pub struct Draft {
     /// file or line, the higher wins.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<Overlay>,
+    /// The custom music folder: songs that join the music pools
+    /// (`crate::audio::custom`). None plays the game's songs alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub music: Option<std::path::PathBuf>,
     /// Leave the − menu's Randomizer tab out of every seed's code patch,
     /// for a game whose other mods hook the same − menu. Inverted so the
     /// derived `Default` keeps the tab.
@@ -44,7 +48,7 @@ pub struct Draft {
 
 impl Draft {
     /// What Generate builds with besides the settings: the plando draft,
-    /// the mods switched on and the tab.
+    /// the mods switched on, the music folder and the tab.
     pub fn extras(&self) -> Extras {
         Extras {
             place: self.place.clone(),
@@ -53,6 +57,7 @@ impl Draft {
                 .filter(|o| o.on)
                 .map(|o| o.path.clone())
                 .collect(),
+            music: self.music.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
         }
