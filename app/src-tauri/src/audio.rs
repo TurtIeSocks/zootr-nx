@@ -91,6 +91,11 @@ pub struct SongView {
     looping: bool,
     /// Where its file says it loops back to, in milliseconds.
     loop_ms: Option<u32>,
+    /// Its id as a donor, `custom:<id>`: its tracks' id.
+    donor: String,
+    /// One of the N64 game's own songs: its pool's tab lists it, not the
+    /// folder's list.
+    n64: bool,
 }
 
 /// A file the folder holds that isn't a song, and why.
@@ -121,6 +126,8 @@ impl From<&Found> for FolderView {
                     ms: ms(s.secs),
                     looping: s.looping(),
                     loop_ms: s.loop_start.map(ms),
+                    donor: s.donor().to_owned(),
+                    n64: s.n64,
                 })
                 .collect(),
             tracks: (songs.iter())

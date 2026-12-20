@@ -45,10 +45,34 @@ const VIEW: FolderView = {
       ms: 42000,
       looping: true,
       loop_ms: 3000,
+      donor: "custom:0badf00d",
+      n64: false,
     },
   ],
   tracks: [track("custom:0badf00d", "Fake Town", { ms: 42000, custom: true })],
   left_out: [{ path: "Tick.wav", why: "shorter than 0.25 s" }],
+};
+
+/** The folder with N64 music on: one N64 song beside its own. */
+const WITH_N64: FolderView = {
+  songs: [
+    ...VIEW.songs,
+    {
+      path: "N64/Fake Field",
+      title: "N64: Fake Field",
+      pools: ["area"],
+      ms: 600000,
+      looping: true,
+      loop_ms: null,
+      donor: "custom:f00dcafe",
+      n64: true,
+    },
+  ],
+  tracks: [
+    ...VIEW.tracks,
+    track("custom:f00dcafe", "N64: Fake Field", { ms: 600000, custom: true }),
+  ],
+  left_out: [],
 };
 
 const setConfig = vi.fn((_c: FullConfig) =>
@@ -96,6 +120,7 @@ Element.prototype.scrollIntoView = () => {};
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  customSongs.mockImplementation(async () => ({ status: "ok", data: VIEW }));
   useCustomSongs.setState({ folders: {}, errors: {} });
 });
 
@@ -156,12 +181,43 @@ test("the N64 ROM reads the folder with it, and Clear drops it", async () => {
   await waitFor(() => expect(setConfig.mock.lastCall?.[0].n64_rom).toBeNull());
 });
 
-test("N64 music reads its songs with no folder, their pools fixed", async () => {
+test("N64 songs show in their pool's tab, with no pools menu without a folder", async () => {
+  customSongs.mockImplementation(async () => ({
+    status: "ok",
+    data: { ...WITH_N64, songs: WITH_N64.songs.slice(1) },
+  }));
   show(full({ n64_rom: ROM, audio: { n64: true } }));
-  await screen.findByText("Fake Town");
+  await screen.findByText("N64: Fake Field");
   expect(customSongs).toHaveBeenCalledWith(null, ROM, true);
-  const pools = screen.getByRole("combobox", { name: "Fake Town's pools" });
-  expect(pools.hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText("N64 songs")).toBeTruthy();
+  expect(
+    screen.queryByRole("combobox", { name: /Fake Field's pools/ }),
+  ).toBeNull();
+  expect(screen.queryByText("No songs in this folder.")).toBeNull();
+});
+
+test("with a folder, an N64 song keeps its pools menu in its tab, out of the folder's list", async () => {
+  customSongs.mockImplementation(async () => ({
+    status: "ok",
+    data: WITH_N64,
+  }));
+  show(full({ music: FOLDER, n64_rom: ROM, audio: { n64: true } }));
+  await screen.findByText("N64: Fake Field");
+  expect(screen.getAllByText("N64: Fake Field")).toHaveLength(1);
+  expect(screen.queryByText("N64/Fake Field")).toBeNull();
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "N64: Fake Field's pools" }),
+  );
+  fireEvent.click(await screen.findByRole("option", { name: "Battle" }));
+  await waitFor(() =>
+    expect(setSongPools).toHaveBeenCalledWith(
+      FOLDER,
+      "N64/Fake Field",
+      ["battle"],
+      ROM,
+      true,
+    ),
+  );
 });
 
 test("the N64 music switch saves to the audio draft", async () => {

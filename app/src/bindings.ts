@@ -3139,6 +3139,13 @@ export type SongView = {
 	looping: boolean,
 	/**  Where its file says it loops back to, in milliseconds. */
 	loop_ms: number | null,
+	/**  Its id as a donor, `custom:<id>`: its tracks' id. */
+	donor: string,
+	/**
+	 *  One of the N64 game's own songs: its pool's tab lists it, not the
+	 *  folder's list.
+	 */
+	n64: boolean,
 };
 
 /**  What a landmark is, for its icon. */

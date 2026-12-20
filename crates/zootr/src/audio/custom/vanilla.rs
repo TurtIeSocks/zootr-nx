@@ -125,7 +125,8 @@ pub(super) fn songs(
                 let heard = sequence_heard(rom.clone(), rom.song(usize::from(seq))?, LONGEST_LOOP)?;
                 let looping = heard.loop_start.is_some();
                 let pools = set.unwrap_or_else(|| vec![default(role, looping)]);
-                made(heard, &path, format!("{FOLDER}: {title}"), pools)
+                let song = made(heard, &path, format!("{FOLDER}: {title}"), pools)?;
+                Ok(Song { n64: true, ..song })
             })();
             (path, song)
         })
@@ -162,6 +163,7 @@ mod tests {
         for ((path, song), &(_, title, role)) in read.iter().zip(SONGS) {
             let song = (song.as_ref()).unwrap_or_else(|e| panic!("{path}: {e:#}"));
             assert_eq!(song.title, format!("N64: {title}"));
+            assert!(song.n64, "{title} is marked as the N64 game's");
             let looping = song.loop_start.is_some();
             assert_eq!(song.pools, [default(role, looping)], "{title}");
         }

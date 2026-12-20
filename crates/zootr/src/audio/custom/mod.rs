@@ -65,6 +65,8 @@ pub struct Song {
     pub secs: f32,
     /// Where its file says it loops back to, in seconds.
     pub loop_start: Option<f32>,
+    /// One of the N64 game's own songs ([`vanilla`]), not the folder's.
+    pub n64: bool,
     source: Source,
     donor: String,
 }
@@ -295,6 +297,7 @@ fn made(heard: Heard, path: &str, title: String, pools: Vec<Pool>) -> Result<Son
         secs: heard.secs.min(limit(&pools)),
         loop_start: heard.loop_start,
         pools,
+        n64: false,
         source: heard.source,
     })
 }
