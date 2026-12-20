@@ -10,6 +10,8 @@
 //! it marks isn't known: it's kept as it is, and a file [`add`] adds stays
 //! out of it. An AMTA holds its name's crc32 at 0x28.
 
+use std::collections::HashMap;
+
 use anyhow::{Result, ensure};
 
 use crate::crc32::crc32;
@@ -227,15 +229,21 @@ fn lay(bank: &Bank, files: Vec<Laid>) -> Result<Vec<u8>> {
         amtas.push(out.len() as u32);
         out.extend_from_slice(&file.amta);
     }
-    let mut wavs = vec![];
+    // Files that share one BWAV in `bank` (the game's shops share a song)
+    // keep sharing it: the same bytes, by where they sit, are laid once.
+    let (mut wavs, mut laid) = (vec![], HashMap::new());
     for file in &files {
         let Some(wav) = file.wav else {
             wavs.push(u32::MAX);
             continue;
         };
-        out.resize(out.len().next_multiple_of(64), 0);
-        wavs.push(out.len() as u32);
-        out.extend_from_slice(wav);
+        let at = *laid.entry((wav.as_ptr(), wav.len())).or_insert_with(|| {
+            out.resize(out.len().next_multiple_of(64), 0);
+            let at = out.len() as u32;
+            out.extend_from_slice(wav);
+            at
+        });
+        wavs.push(at);
     }
     for (i, (amta, wav)) in amtas.into_iter().zip(wavs).enumerate() {
         out[table + 8 * i..][..4].copy_from_slice(&amta.to_le_bytes());
