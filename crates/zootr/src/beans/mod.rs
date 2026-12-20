@@ -163,7 +163,7 @@ pub fn plant(root: &mut Byml) -> Result<()> {
 }
 
 /// The bean's `IsGet` entry.
-fn got_a_bean() -> u32 {
+pub(crate) fn got_a_bean() -> u32 {
     murmur3(format!("{}.{}", gamedata::IS_GET, item::MAGIC_BEAN).as_bytes())
 }
 

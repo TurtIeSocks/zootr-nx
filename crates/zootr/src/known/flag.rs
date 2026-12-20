@@ -189,6 +189,7 @@ pub const LOST_WOOD_HIT_TARGET_OF_DEKU_SCRUB_FIRST_CLEAR: &Name = &n!(0xeaa5cb46
 pub const LOST_WOOD_SCRUB_FOREST_STAGE_SKULL_MASK_EVENT_LAUNCHED: &Name = &n!(0x50b6fce4931941dd);
 pub const LOST_WOOD_SCRUB_FOREST_STAGE_TRUE_MASK_EVENT_LAUNCHED: &Name = &n!(0xb52a696cac95d31e);
 pub const MAGIC_BEAN: &Name = &n!(0x31dc0b1bfa002eee);
+pub const MAGIC_BEAN_FAIRY_SPIRIT_APPEAR: &Name = &n!(0xf86ca9b3cbec5cf0);
 pub const MARKET: &Name = &n!(0xd645883eef83d0f1);
 pub const MARKET_ADULT: &Name = &n!(0x6e4cea6a414fb276);
 pub const MARKET_ADULT_GET_LIGHT_PRELUDE: &Name = &n!(0xcbc76d634e80ba48);

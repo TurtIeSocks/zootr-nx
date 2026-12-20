@@ -29,7 +29,7 @@ pub(crate) use tables::PLAIN_DEAL;
 pub use tables::Tables;
 use tables::number;
 pub use tables::row;
-pub(crate) use tables::{insert, row_id, target};
+pub(crate) use tables::{insert, row_id, runs, target};
 
 pub(crate) const COMPONENTS: &str = "Components";
 /// An ActorParam's RESTBL cost per component, beyond its bytes (shops.md).

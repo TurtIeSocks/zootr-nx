@@ -65,15 +65,26 @@ pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
 
 /// The flow and the entry an `EventSetting` row runs.
 pub(crate) fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
+    let (flow, entry) = runs(events, id)?;
+    let entry = entry.with_context(|| format!("{id} has no {}", field::ENTRY_POINT_NAME))?;
+    Ok((flow, entry))
+}
+
+/// The flow an `EventSetting` row runs, and its entry when it names one:
+/// a row naming none runs the flow's first.
+pub(crate) fn runs(events: &BymlDoc, id: &str) -> Result<(String, Option<String>)> {
     let row = row(events, id)?;
     let text = |key: &str| {
         row.get(key)
             .and_then(|v| v.as_string().ok())
             .map(|s| s.to_string())
-            .with_context(|| format!("{id} has no {key}"))
     };
-    let flow = rsdb::flow_name(&text(crate::known::field::FLOWCHART_FILE_NAME)?).to_owned();
-    Ok((flow, text(crate::known::field::ENTRY_POINT_NAME)?))
+    let file = text(field::FLOWCHART_FILE_NAME)
+        .with_context(|| format!("{id} has no {}", field::FLOWCHART_FILE_NAME))?;
+    Ok((
+        rsdb::flow_name(&file).to_owned(),
+        text(field::ENTRY_POINT_NAME),
+    ))
 }
 
 pub(crate) fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {

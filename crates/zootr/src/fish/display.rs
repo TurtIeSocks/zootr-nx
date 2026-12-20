@@ -124,13 +124,13 @@ impl Display {
         (host, plain): (&'static Host, &str),
         hash: u64,
         item: &str,
-        (got, called): (&str, &str),
+        (got, call): (&str, Vec<Op>),
         at: [f32; 3],
         new_game: &NewGame,
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
-        let stand = and(by_name(called, Op::Bool), not(got.clone()));
+        let stand = and(call, not(got.clone()));
         self.place(hash, 0, plain.to_owned(), got, spot(plain));
         let end = self.steps(romfs, host, (hash, 1), item, &stand, new_game, &spot)?;
         (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));

@@ -18,7 +18,7 @@ use crate::standins::{
 pub(crate) const REPLACE: &Name = field::REPLACE_EVENT_PARAM;
 pub(crate) const EVENT_NAME: &Name = crate::known::flow::EVENT_NAME;
 
-pub(crate) use crate::standins::target;
+pub(crate) use crate::standins::{runs, target};
 
 /// The `EventSetting` row a song runs at `pack`'s actor.
 pub(crate) fn event_of(pack: &ActorPack) -> Result<String> {
