@@ -531,6 +531,7 @@ mod tests {
                 settings::COWS,
                 settings::SKIP_ALL,
                 "open-forest",
+                "open-forest-adult",
                 "kakariko-gate",
             ];
             let mut settings: crate::settings::Settings =

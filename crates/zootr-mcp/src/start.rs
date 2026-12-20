@@ -17,7 +17,7 @@ use zootr::world::Era;
 const STANDARD: &str = r#"
 favorite = "randomizer"
 skip = ["all"]
-preset = ["open-forest", "kakariko-gate"]
+preset = ["open-forest", "open-forest-adult", "kakariko-gate"]
 start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina", "boomerang"]
 "#;
 
@@ -387,9 +387,9 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
     }
 
     const STANDARD_LINE: &str = "--favorite randomizer --skip all \
-        --preset open-forest --preset kakariko-gate --start kokiri-sword \
-        --start deku-shield --start slingshot --start bomb-bag \
-        --start fairy-ocarina --start boomerang";
+        --preset open-forest --preset open-forest-adult --preset kakariko-gate \
+        --start kokiri-sword --start deku-shield --start slingshot \
+        --start bomb-bag --start fairy-ocarina --start boomerang";
 
     #[test]
     fn a_start_names_its_build_or_leaves_it_out() {
