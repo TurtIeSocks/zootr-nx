@@ -5,6 +5,8 @@
 //! `superpowers/specs/2026-12-20-n64-sequence-packs-design.md`.
 
 mod bank;
+pub mod driver;
+mod tables;
 mod vadpcm;
 mod yaz0;
 
@@ -14,6 +16,7 @@ use anyhow::{Context, Result, bail, ensure};
 use sha1::{Digest, Sha1};
 
 pub use bank::{Drum, Envelope, Font, Instrument, Loop, Sample, Tuned};
+pub use tables::Tables;
 pub use vadpcm::{Book, Codec};
 
 /// The ROM files a player may pick: big-endian, little-endian by word, and
@@ -42,6 +45,9 @@ struct Build {
     seq_fonts: u32,
     seqs: u32,
     banks: u32,
+    /// The driver's tables (`tables.rs`) and the opcodes' argument shapes.
+    driver: u32,
+    args: u32,
 }
 
 /// Every build read so far. Another joins once a dump of it is checked.
@@ -55,6 +61,8 @@ const BUILDS: &[Build] = &[Build {
     seq_fonts: 0x8011_39B0,
     seqs: 0x8011_3B70,
     banks: 0x8011_4260,
+    driver: 0x800F_F3A0,
+    args: 0x8010_1830,
 }];
 
 /// A table entry: where its data sits in the file and how big it is, plus
@@ -77,6 +85,7 @@ pub struct Rom {
     seqs: Vec<Entry>,
     banks: Vec<Entry>,
     seq_fonts: Vec<Vec<u8>>,
+    pub tables: Tables,
 }
 
 impl Rom {
@@ -126,6 +135,7 @@ impl Rom {
             seqs,
             banks: table(build.banks)?,
             seq_fonts,
+            tables: Tables::read(&code, build.vram, build.driver, build.args)?,
         })
     }
 
@@ -145,6 +155,19 @@ impl Rom {
         bank::read(slice(&self.fonts_file, entry)?, shape).with_context(|| format!("font {i}"))
     }
 
+    /// The font `i` stands for: itself, or the one it's an alias of.
+    pub fn real_font(&self, i: usize) -> Result<usize> {
+        let entry = self
+            .fonts
+            .get(i)
+            .with_context(|| format!("font {i} past its table"))?;
+        Ok(if entry.size == 0 {
+            entry.at as usize
+        } else {
+            i
+        })
+    }
+
     pub fn sequences(&self) -> usize {
         self.seqs.len()
     }
@@ -152,6 +175,21 @@ impl Rom {
     pub fn sequence(&self, i: usize) -> Result<&[u8]> {
         let entry = real(&self.seqs, i).with_context(|| format!("sequence {i}"))?;
         slice(&self.seqs_file, entry).with_context(|| format!("sequence {i}"))
+    }
+
+    /// Sequence `i` as the game's slow load copies it: its size rounded up
+    /// to 16 bytes, so a few of whatever follows it.
+    pub fn sequence_aligned(&self, i: usize) -> Result<Vec<u8>> {
+        let entry = real(&self.seqs, i).with_context(|| format!("sequence {i}"))?;
+        let size = (entry.size as usize + 15) & !15;
+        let mut bytes: Vec<u8> = (self.seqs_file.get(entry.at as usize..))
+            .unwrap_or_default()
+            .iter()
+            .take(size)
+            .copied()
+            .collect();
+        bytes.resize(size, 0);
+        Ok(bytes)
     }
 
     /// The fonts sequence `i` loads, the one it plays first last.
@@ -300,7 +338,7 @@ mod tests {
     use super::*;
 
     /// The dev's N64 ROM, beside the dump, if it has one.
-    fn dump_rom() -> Option<Rom> {
+    pub(crate) fn dump_rom() -> Option<Rom> {
         let dir = Path::new(crate::game::DEV_DUMP).parent()?;
         let path = std::fs::read_dir(dir)
             .ok()?
@@ -314,7 +352,7 @@ mod tests {
         Some(Rom::open(&path).unwrap())
     }
 
-    const FAKE: Build = Build {
+    pub(crate) const FAKE: Build = Build {
         name: "Fake",
         sha1: "",
         files: 0x40,
@@ -324,6 +362,8 @@ mod tests {
         seq_fonts: 0x8000_0040,
         seqs: 0x8000_0050,
         banks: 0x8000_0080,
+        driver: 0x8000_0100,
+        args: 0x8000_2500,
     };
 
     /// A table of `rows` (at, size, data) as the code holds it.
@@ -342,11 +382,13 @@ mod tests {
     /// A ROM with one font (the bank fixture's), two sequences (the second
     /// an alias of the first), two sample banks (the second an alias), and
     /// its code kept in Yaz0.
-    fn fake_rom() -> Vec<u8> {
-        let mut code = [0u8; 0xC0];
+    pub(crate) fn fake_rom() -> Vec<u8> {
+        let mut code = vec![0u8; 0x2600];
+        let (block, args) = code.split_at_mut(0x2500);
+        tables::tests::fake(&mut block[0x100..], args);
         let mut put = |at: usize, v: Vec<u8>| code[at..at + v.len()].copy_from_slice(&v);
         put(0x00, table_bytes(&[(0, 0x100, [0x01FF, 0x0101, 1])]));
-        put(0x40, vec![0, 4, 0, 4, 1, 7]);
+        put(0x40, vec![0, 4, 0, 4, 1, 0]);
         put(0x50, table_bytes(&[(0, 4, [0; 3]), (0, 0, [0; 3])]));
         put(0x80, table_bytes(&[(0x10, 0x60, [0; 3]), (0, 0, [0; 3])]));
         // Yaz0 of the code, all literals.
@@ -370,7 +412,7 @@ mod tests {
             (&samples, false),
             (&yaz, true),
         ];
-        let mut rom = vec![0u8; 0x1000];
+        let mut rom = vec![0u8; 0x4000];
         rom[..4].copy_from_slice(&[0x80, 0x37, 0x12, 0x40]);
         let mut at = 0x200;
         for (i, (data, packed)) in files.iter().enumerate() {
@@ -399,8 +441,8 @@ mod tests {
         assert_eq!((rom.fonts(), rom.sequences()), (1, 2));
         assert_eq!(rom.sequence(0).unwrap(), &[0xD3, 0x60, 0xFF, 0x00]);
         assert_eq!(rom.sequence(1).unwrap(), rom.sequence(0).unwrap());
-        assert_eq!(rom.sequence_fonts(0), &[7]);
-        assert_eq!(rom.sequence_fonts(1), &[7]);
+        assert_eq!(rom.sequence_fonts(0), &[0]);
+        assert_eq!(rom.sequence_fonts(1), &[0]);
         let font = rom.font(0).unwrap();
         let sample = &font.instruments[0].as_ref().unwrap().normal.sample;
         // Bank 1 is an alias of bank 0, which starts at 0x10: the sample's
