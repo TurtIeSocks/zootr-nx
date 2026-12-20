@@ -1,0 +1,14 @@
+# The domain's adult Gossip Stone stands only once the Water Temple's
+# quest is done: its presence flag is a BoolExp, the Sage of Water's step
+# past Step08 and not the stone's own disappear Bool, which nothing sets.
+# Derive sees no event set it, so its rule is here.
+[[flag]]
+hash = 0x9d5b8333
+name = "Is Appear Gossip Stone Zora Domain Adult"
+needs = "beat:morpha"
+at = "56.0,114.5,5.8"
+why = "the Sage of Water's step passes Step08 once Morpha falls: Complete, as Link arrives back with the Serenade (Dm SY BancChange EscapeDungeon, #78)"
+evidence = [
+    "probe data: the flag's program reads the Sage of Water's step greater than Step08, and not a disappear Bool",
+    "flagmap writers: Morpha's defeat moves the step to Step08 (SageOfWater #4), the Serenade's arrival to Complete (#78)",
+]

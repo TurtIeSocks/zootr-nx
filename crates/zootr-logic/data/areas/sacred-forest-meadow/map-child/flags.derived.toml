@@ -13,5 +13,5 @@ hash = 0xe93c9183
 name = "Sacred Forest Meadow Field Wolfos Defeat 02"
 needs = "defeat"
 why = "Enemy Wolfos sets it (4): kill-wolfos"
-part = "x"
+part = "y"
 defeats = [2984701310024756335, 9279649981051854896]

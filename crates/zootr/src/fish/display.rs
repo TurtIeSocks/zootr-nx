@@ -7,35 +7,38 @@
 //! its item, and a plain fish, one more copy, stands from then on. The
 //! gates are lazy, so a fish already swimming swaps once Link levels up.
 //! Every placement is a spot of the fish's, so the hook names the fish
-//! whichever is landed.
+//! whichever is landed. The fairies show theirs the same way
+//! ([`Display::holder`]).
 
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs};
+use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_path};
 use zootr_hook::Spot;
 
 use super::look::{self, Host, Shown};
 use super::{Fish, VANILLA};
-use crate::checks::{Drop, GYAML, actors_mut, hash_of};
+use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
 use crate::gamedata::Op;
 use crate::gifts;
+use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
 use crate::shows::{self, and, by_name, copy_hash, not};
-use crate::standins::{Tables, write_clone};
+use crate::standins::{
+    TABLE, Tables, component, doc, path_of, raw, renamed, resolved, with_ref, write_clone,
+};
 
-/// One fish clone: the fish it's like, its look's model, and what it draws.
+/// One clone: the host it's like, its look's number, and what it draws.
 struct Clone {
     host: &'static Host,
     actor: String,
-    model: String,
+    look: usize,
     shown: Shown,
 }
 
-/// Every fish's placements: each copy, what each is drawn as, and the
-/// BoolExp each stands by.
-#[derive(Default)]
+/// Every placement of one kind of holder: each copy, what each is drawn
+/// as, and the BoolExp each stands by.
 pub struct Display {
     /// Each placement past a fish's own, by the placement it copies.
     copies: Vec<(u64, u64)>,
@@ -48,6 +51,10 @@ pub struct Display {
     pub exps: Vec<(String, Vec<Op>)>,
     pub spots: Vec<Spot>,
     clones: Vec<Clone>,
+    /// Where each copy standing apart from its holder stands, by its hash.
+    moves: HashMap<u64, [f32; 3]>,
+    /// The BoolExp a placement stands by, by its hash.
+    gate: fn(u64) -> String,
 }
 
 /// The BoolExp a fish's placement stands by.
@@ -56,6 +63,20 @@ pub(crate) fn gate(placement: u64) -> String {
 }
 
 impl Display {
+    /// No placements yet, each to stand by the BoolExp `gate` names.
+    pub fn empty(gate: fn(u64) -> String) -> Self {
+        Self {
+            copies: Vec::new(),
+            gyamls: HashMap::new(),
+            gates: HashMap::new(),
+            exps: Vec::new(),
+            spots: Vec::new(),
+            clones: Vec::new(),
+            moves: HashMap::new(),
+            gate,
+        }
+    }
+
     /// Each of `fish` placed a step at a time, as `drops` deals them.
     pub fn new(
         romfs: &Romfs,
@@ -63,26 +84,95 @@ impl Display {
         drops: &HashMap<u64, Drop>,
         new_game: &NewGame,
     ) -> Result<Self> {
-        let mut display = Self::default();
+        let mut display = Self::empty(gate);
         for f in fish {
-            let host = host_of(f);
             let item = gifts::item_at(drops, f.hash, VANILLA);
-            let got = by_name(&f.got(), Op::Bool);
-            let steps =
-                shows::steps(item, Lines::of(new_game)).unwrap_or_else(|| vec![(item, Vec::new())]);
-            let plain = steps.len();
-            for (k, (shows, program)) in steps.into_iter().enumerate() {
-                let program = match program.is_empty() {
-                    true => not(got.clone()),
-                    false => and(program, not(got.clone())),
-                };
-                let shown = Shown::of_item(romfs, shows, new_game)?;
-                let actor = display.clone_of(host, shown)?;
-                display.place(f, k, actor, program);
-            }
-            display.place(f, plain, host.actor.get().to_owned(), got);
+            let spot = f.spot();
+            let host = (host_of(f), f.actor.as_str());
+            display.holder(romfs, host, f.hash, item, &f.got(), new_game, |_| spot)?;
         }
         Ok(display)
+    }
+
+    /// Holder `hash` dealt `item`, drawn by `host`: a clone a step, each
+    /// standing while its step is the one and `got` isn't set, then itself,
+    /// drawn as `plain`, once it is. `spot` is a placement's spot by the
+    /// actor it's drawn as.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn holder(
+        &mut self,
+        romfs: &Romfs,
+        (host, plain): (&'static Host, &str),
+        hash: u64,
+        item: &str,
+        got: &str,
+        new_game: &NewGame,
+        spot: impl Fn(&str) -> Spot,
+    ) -> Result<()> {
+        let got = by_name(got, Op::Bool);
+        let stand = not(got.clone());
+        let k = self.steps(romfs, host, (hash, 0), item, &stand, new_game, &spot)?;
+        self.place(hash, k, plain.to_owned(), got, spot(plain));
+        Ok(())
+    }
+
+    /// Holder `hash`, which shows only once it's called up: itself, drawn
+    /// as `plain`, once `got` is set, and before that a clone of `host` a
+    /// step after it, at `at`, each standing while its step is the one and
+    /// `called` is set.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn called(
+        &mut self,
+        romfs: &Romfs,
+        (host, plain): (&'static Host, &str),
+        hash: u64,
+        item: &str,
+        (got, call): (&str, Vec<Op>),
+        at: [f32; 3],
+        new_game: &NewGame,
+        spot: impl Fn(&str) -> Spot,
+    ) -> Result<()> {
+        let got = by_name(got, Op::Bool);
+        let stand = and(call, not(got.clone()));
+        self.place(hash, 0, plain.to_owned(), got, spot(plain));
+        let end = self.steps(romfs, host, (hash, 1), item, &stand, new_game, &spot)?;
+        (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
+        Ok(())
+    }
+
+    /// `item`'s steps at holder `hash`, from placement `from` on, each a
+    /// clone of `host` standing while its step is the one and `stand` holds.
+    /// The placement after the last.
+    #[allow(clippy::too_many_arguments)]
+    fn steps(
+        &mut self,
+        romfs: &Romfs,
+        host: &'static Host,
+        (hash, from): (u64, usize),
+        item: &str,
+        stand: &[Op],
+        new_game: &NewGame,
+        spot: &impl Fn(&str) -> Spot,
+    ) -> Result<usize> {
+        let steps =
+            shows::steps(item, Lines::of(new_game)).unwrap_or_else(|| vec![(item, Vec::new())]);
+        let end = from + steps.len();
+        for (k, (shows, program)) in (from..).zip(steps) {
+            let program = match program.is_empty() {
+                true => stand.to_vec(),
+                false => and(program, stand.to_vec()),
+            };
+            let shown = Shown::of_item(romfs, shows, new_game)?;
+            let actor = self.clone_of(host, shown)?;
+            let spot = spot(&actor);
+            self.place(hash, k, actor, program, spot);
+        }
+        Ok(end)
+    }
+
+    /// Draw placement `hash` as `actor`, ungated.
+    pub(crate) fn draw(&mut self, hash: u64, actor: String) {
+        self.gyamls.insert(hash, actor);
     }
 
     /// The clone of `host` drawing `shown`, made the first time it's asked.
@@ -92,53 +182,63 @@ impl Display {
         {
             return Ok(c.actor.clone());
         }
-        let n = self
-            .clones
-            .iter()
-            .filter(|c| std::ptr::eq(c.host, host))
+        // Hosts sharing their maps' names number their looks together.
+        let n = (self.clones.iter())
+            .filter(|c| c.host.shares_maps(host))
             .count()
             + 1;
         let actor = format!("{}_Rando{n:03}", host.actor.get());
-        let model = host.look_name(n)?;
         self.clones.push(Clone {
             host,
             actor: actor.clone(),
-            model,
+            look: n,
             shown,
         });
         Ok(actor)
     }
 
-    /// Fish `f`'s placement `k`, drawn as `actor`, standing by `program`.
-    fn place(&mut self, f: &Fish, k: usize, actor: String, program: Vec<Op>) {
-        let hash = copy_hash(f.hash, k);
+    /// Holder `holder`'s placement `k`, drawn as `actor`, standing by
+    /// `program`, found by the hook as `spot`.
+    fn place(&mut self, holder: u64, k: usize, actor: String, program: Vec<Op>, spot: Spot) {
+        let hash = copy_hash(holder, k);
         if k > 0 {
-            self.copies.push((f.hash, hash));
+            self.copies.push((holder, hash));
         }
+        let gate = (self.gate)(hash);
         self.gyamls.insert(hash, actor);
-        self.gates.insert(hash, gate(hash));
-        self.exps.push((gate(hash), program));
+        self.gates.insert(hash, gate.clone());
+        self.exps.push((gate, program));
         self.spots.push(Spot {
             placed: hash,
-            ..f.spot()
+            ..spot
         });
     }
 
     /// Copy in each fish's placements past its own, draw each as its
-    /// actor, and gate each on its BoolExp. Whether `root`, a map's doc,
+    /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
         let copied = shows::copy_in(root, &self.copies)?;
         let mut drawn = false;
         for actor in actors_mut(root)? {
-            if let Some(gyaml) = hash_of(actor).and_then(|h| self.gyamls.get(&h)) {
-                actor
-                    .as_mut_map()?
-                    .insert(GYAML.into(), Byml::String(gyaml.as_str().into()));
+            let Some(hash) = hash_of(actor) else {
+                continue;
+            };
+            let map = actor.as_mut_map()?;
+            if let Some(gyaml) = self.gyamls.get(&hash) {
+                map.insert(GYAML.into(), Byml::String(gyaml.as_str().into()));
                 drawn = true;
+            }
+            if let Some(at) = self.moves.get(&hash) {
+                map.insert(TRANSLATE.into(), triple(*at));
             }
         }
         Ok(shows::gate(root, &self.gates)? || copied || drawn)
+    }
+
+    /// Each placement past a holder's own, by the placement it copies.
+    pub fn copies(&self) -> &[(u64, u64)] {
+        &self.copies
     }
 
     /// Each clone's files: its look, read as the mod has it so far (a key
@@ -155,20 +255,55 @@ impl Display {
             let host = c.host.actor.get();
             let files = {
                 let read = |p: &str| builder.read(p);
-                c.host.build(&read, &c.shown, &c.model)
+                c.host.build(&read, &c.shown, c.look)
             };
             let files = files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
             for (path, bytes, like) in files {
                 builder.add(&path, &bytes, &like)?;
             }
             let template = ActorPack::load(romfs, host)?;
-            let files = crate::copies::pointed_at(&template, &c.actor, host, &c.model)?;
+            let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
+            let mut files =
+                crate::copies::pointed_at(&template, &c.actor, project, &model)?.to_vec();
+            if let Some([table, assign]) = unbottled(&template, &c.actor)? {
+                let actor = &mut files[0].1;
+                actor.root = Byml::Map(with_ref(actor.root.as_map()?, TABLE, &table.0)?);
+                files.extend([table, assign]);
+            }
             write_clone(builder, &template, &c.actor, files)?;
             tables.copy(&c.actor, host)?;
-            tables.point_at(&c.actor, host, &c.model)?;
+            tables.point_at(&c.actor, project, &model)?;
         }
         Ok(())
     }
+}
+
+/// Clone `name`'s own parameter table and assignable item param, when
+/// `template`'s lets Link bottle it: refusing the bottle, since a clone shows
+/// another item than the one a bottle would hold.
+fn unbottled(template: &ActorPack, name: &str) -> Result<Option<[(String, BymlDoc, String); 2]>> {
+    let table_like = path_of(template, TABLE)?;
+    let table_doc = BymlDoc::parse(&raw(template, &table_like)?)?;
+    let Some(assign) = component(&resolved(template, &table_like)?, ASSIGNABLE_ITEM_PARAM) else {
+        return Ok(None);
+    };
+    let like = pack_path(&assign);
+    let bottles =
+        resolved(template, &like)?.get(&**IS_POSSIBLE_TO_BOTTLE) == Some(&Byml::Bool(true));
+    if !bottles {
+        return Ok(None);
+    }
+    let assign_doc = BymlDoc::parse(&raw(template, &like)?)?;
+    let mut own = assign_doc.root.as_map()?.clone();
+    own.insert(IS_POSSIBLE_TO_BOTTLE.get().into(), Byml::Bool(false));
+    let assign = (renamed(&like, name), doc(own, &assign_doc), like);
+    let table = with_ref(table_doc.root.as_map()?, ASSIGNABLE_ITEM_PARAM, &assign.0)?;
+    let table = (
+        renamed(&table_like, name),
+        doc(table, &table_doc),
+        table_like,
+    );
+    Ok(Some([table, assign]))
 }
 
 fn host_of(f: &Fish) -> &'static Host {
@@ -273,5 +408,24 @@ mod tests {
         let f = &fish[0];
         let got = Op::Bool(murmur3(f.got().as_bytes()));
         assert_eq!(exp(&d, f.hash), [got, Op::Not]);
+    }
+
+    /// A fairy's clone refuses the bottle: Link can't bottle a fairy
+    /// showing another item. A bass has nothing to refuse.
+    #[test]
+    fn a_fairy_clone_refuses_the_bottle() {
+        let Some(romfs) = dev_dump() else { return };
+        let fairy = ActorPack::load(&romfs, actor::OBJ_FAIRY).unwrap();
+        let [(table_at, table, _), (assign_at, assign, _)] =
+            unbottled(&fairy, "FakeFairy_Rando").unwrap().unwrap();
+        assert!(table_at.contains("FakeFairy_Rando") && assign_at.contains("FakeFairy_Rando"));
+        assert_eq!(
+            component(table.root.as_map().unwrap(), ASSIGNABLE_ITEM_PARAM).map(|r| pack_path(&r)),
+            Some(assign_at)
+        );
+        let own = assign.root.as_map().unwrap();
+        assert_eq!(own.get(&**IS_POSSIBLE_TO_BOTTLE), Some(&Byml::Bool(false)));
+        let bass = ActorPack::load(&romfs, actor::ANIMAL_FISH_BASS).unwrap();
+        assert!(unbottled(&bass, "FakeBass_Rando").unwrap().is_none());
     }
 }

@@ -40,6 +40,12 @@ why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "b"
 
 [[check]]
+hash = 11490269965996667291
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
 hash = 2109842002649137583
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 2109842002649137583 in front: smash"
@@ -202,6 +208,12 @@ why = "broken from the floor beside it; Lift Rock A 01 7564605921637587273 in fr
 part = "e"
 
 [[check]]
+hash = 9702003817802877918
+needs = "always"
+why = "in reach from its room"
+part = "e"
+
+[[check]]
 hash = 10206985919030447838
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 10206985919030447838 in front: break-rock"
@@ -290,3 +302,9 @@ hash = 9128916506605227251
 needs = "flag:#86f8511a"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #86f8511a"
 part = "o"
+
+[[check]]
+hash = 5410020083547675993
+needs = "smash"
+why = "it stands in a part of its room closed off; Wall Crack 18030667990041421780 in front: smash"
+part = "s"

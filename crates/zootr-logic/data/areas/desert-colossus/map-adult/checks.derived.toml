@@ -26,9 +26,24 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 7189120978405291373 in front: break-rock"
 
 [[check]]
+hash = 7666297495265703641
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 7870431591836220528
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 8801611424590464863
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 03 8801611424590464863 in front: break-rock"
+
+[[check]]
+hash = 8855282470631212691
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 10395622039634609957
@@ -46,15 +61,51 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 11645809275165132302 in front: break-rock"
 
 [[check]]
+hash = 11710221749816862261
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 13530057790717272110
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 13955096480912121171
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 14443911642890230191
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 15057756765324812936
 needs = "kill-gold-skulltula-far"
 why = "4.4 m from this part's floor: its token stays there, in each one's range"
+
+[[check]]
+hash = 15970014625782082343
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 18210543972858010314
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 15057756765324812936
 needs = "kill-gold-skulltula-far"
 why = "3.9 m from its room's floor: its token stays there, in each one's range"
 part = "b"
+
+[[check]]
+hash = 1395611497713269696
+needs = "always"
+why = "in reach from its room"
+part = "d"
 
 [[check]]
 hash = 2490063409521505179

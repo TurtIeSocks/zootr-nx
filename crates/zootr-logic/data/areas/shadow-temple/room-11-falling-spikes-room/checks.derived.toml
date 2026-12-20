@@ -12,6 +12,11 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m), but n
 guess = true
 
 [[check]]
+hash = 7883384495393380768
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 8858270325665149688
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"

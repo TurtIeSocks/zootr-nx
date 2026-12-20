@@ -88,6 +88,12 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "g"
 
 [[check]]
+hash = 11842640254522016966
+needs = "always"
+why = "in reach from its room"
+part = "g"
+
+[[check]]
 hash = 12582170880756375404
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 03 12582170880756375404 in front: break-rock"
@@ -245,103 +251,109 @@ why = "broken from the floor beside it; Lift Rock B 01 11319019839937808 in fron
 part = "bm"
 
 [[check]]
+hash = 10483416391555327612
+needs = "always"
+why = "in reach from its room"
+part = "bo"
+
+[[check]]
 hash = 350218654240957402
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 350218654240957402 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 568594831719413463
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 568594831719413463 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 1326474780527120523
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 1326474780527120523 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 1493583863851704702
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 1493583863851704702 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 2214331431043654664
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 2214331431043654664 in front: hammer"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 2852929314039658159
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 2852929314039658159 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 2869001768010422195
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 2869001768010422195 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 3559172832032073716
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 3559172832032073716 in front: hammer"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 4657754202940185213
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 4657754202940185213 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 11667504005524267399
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11667504005524267399 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 12350172607562201215
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 12350172607562201215 in front: hammer"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 13404489088146365032
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 13404489088146365032 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 13752329688808041417
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 13752329688808041417 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 13961964070919136206
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 13961964070919136206 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 15323459835074052276
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 15323459835074052276 in front: silver-gauntlets"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 15677699532769498187
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 15677699532769498187 in front: smash"
-part = "bq"
+part = "br"
 
 [[check]]
 hash = 16929684490549965748
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 16929684490549965748 in front: smash"
-part = "bq"
+part = "br"

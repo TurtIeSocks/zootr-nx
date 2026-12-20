@@ -123,6 +123,12 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "d"
 
 [[check]]
+hash = 8189258299741917296
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 569390966671955163
 needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
@@ -144,6 +150,12 @@ part = "e"
 hash = 8694345348366441423
 needs = "break-box"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "e"
+
+[[check]]
+hash = 9001524868718833088
+needs = "always"
+why = "in reach from its room"
 part = "e"
 
 [[check]]

@@ -29,12 +29,12 @@ pub const SCHEMA: u32 = 1;
 /// and the `accounting` test fails one that adds debt.
 pub const BASELINE: Debt = Debt {
     refused: 6,
-    left_out: 232,
+    left_out: 33,
 };
 
 /// Placements `left_out` calls no holder that aren't breakables, by
 /// holder, and why.
-const NOT_HOLDERS: [(&Name, Why); 21] = [
+const NOT_HOLDERS: [(&Name, Why); 18] = [
     // Furniture in the Iron Knuckle rooms and a cow bone.
     (actor::OBJ_IRON_KNUCKLE_PILLAR_A_01, Why::Scenery),
     (actor::OBJ_IRON_KNUCKLE_CHAIR_A_02, Why::Scenery),
@@ -50,13 +50,6 @@ const NOT_HOLDERS: [(&Name, Why); 21] = [
     // The boss rush's copies of the pots before Ganondorf, in Ganon's
     // Castle and the Dream World's stage: only the rush places them.
     (actor::OBJ_POT_A_06_DREAM, Why::Maintainer),
-    // The fairies Link touches or bottles: the fairies spec (EIE row 20).
-    (actor::OBJ_FAIRY, Why::Eie { eie: 20 }),
-    (actor::OBJ_FAIRY_SPIRIT, Why::Eie { eie: 20 }),
-    (
-        actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN,
-        Why::Eie { eie: 20 },
-    ),
     // Blue Fire: a refill source that never runs out, not a holder of one
     // thing, and Ice Cavern's red ice needs it to stay (the maintainer,
     // fairies spec).
@@ -719,6 +712,8 @@ fn kind(c: &ItemCheck) -> &'static str {
         "fish"
     } else if crate::signs::is_sign(c) {
         "sign"
+    } else if crate::fairies::is_fairy(c) {
+        "fairy"
     } else if pickups::is_pickup(c) || c.item.is_empty() {
         "pickup"
     } else if gifts::of(c).is_some() {

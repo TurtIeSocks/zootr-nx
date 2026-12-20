@@ -58,6 +58,7 @@ mod durable;
 pub mod enemies;
 pub mod entrances;
 pub mod events;
+pub mod fairies;
 pub mod fill;
 pub mod fish;
 mod fishing;
@@ -100,6 +101,7 @@ pub mod key_tints;
 pub mod keys;
 pub mod report_bundle;
 pub mod rocs_feather;
+mod song_events;
 mod songbook;
 mod znx_menu;
 #[macro_use]

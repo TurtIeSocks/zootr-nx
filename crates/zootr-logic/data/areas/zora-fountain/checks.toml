@@ -206,3 +206,33 @@ name = "ZF Butterfly"
 [[check]]
 hash = 13900228636579078839
 name = "ZF Near Jabu Sign"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 4534058693020697448
+name = "ZF Gossip Stone 1 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 14550468904672764621
+name = "ZF Gossip Stone 1 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 3668679160653433921
+name = "ZF Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 16104987164384252147
+name = "ZF Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

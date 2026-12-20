@@ -170,14 +170,15 @@ fn map_names(romfs: &Romfs) -> Result<BTreeSet<String>> {
 /// The placements standing for a check in each map it's in, by its hash.
 type StandIns = HashMap<u64, Vec<u64>>;
 
-/// Every check, every pickup kind and every shop slot included whatever
-/// the settings deal, with the placements standing for each shop slot. A
-/// slot left out here gets no part, and logic would ask for every
-/// obstacle in its map.
+/// Every check, every pickup kind, every fairy and every shop slot
+/// included whatever the settings deal, with the placements standing for
+/// each shop slot. A check left out here gets no part, and logic would ask
+/// for every obstacle in its map.
 fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
     let mut checks = crate::checks::all(romfs)?;
     checks.extend(crate::pickups::every(romfs)?);
     checks.extend(crate::signs::dealt(romfs, true)?);
+    checks.extend(crate::fairies::dealt(romfs, true)?);
     let slots = crate::shops::slots(romfs)?;
     checks.extend(crate::shops::checks(&slots, crate::shops::Counts::EVERY));
     let stand_ins = (slots.into_iter())
@@ -202,6 +203,8 @@ pub(super) struct Whole {
     /// Each silver rupee spot's check, by its hash: the rupee it copies,
     /// which stands for it, and the rupee's puzzle number.
     copies: HashMap<u64, (u64, usize)>,
+    /// The Gossip Stone each stone's spirit is called at, by its hash.
+    stones: HashMap<u64, u64>,
     pub game_data: GameData,
     pub exits: BTreeSet<Exit>,
     /// What breaks each breakable holder, from the damage model.
@@ -212,10 +215,14 @@ pub(super) struct Whole {
 
 impl Whole {
     /// The placements standing for check `hash`: its own, else those of
-    /// its shop slot, or the silver rupee its spot copies.
+    /// its shop slot, the silver rupee its spot copies, or the Gossip
+    /// Stone its fairy is called at.
     pub fn placements(&self, hash: u64) -> Vec<u64> {
         if let Some((rupee, _)) = self.copies.get(&hash) {
             return vec![*rupee];
+        }
+        if let Some(stone) = self.stones.get(&hash) {
+            return vec![*stone];
         }
         (self.stand_ins.get(&hash)).map_or_else(|| vec![hash], Vec::clone)
     }
@@ -259,6 +266,7 @@ impl Whole {
             checks,
             stand_ins,
             copies,
+            stones: crate::fairies::stones(romfs)?,
             game_data: game_data?,
             exits: exits?,
             breaks: crate::derive::breakables(romfs)?,

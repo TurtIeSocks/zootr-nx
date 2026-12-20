@@ -14,6 +14,8 @@ pub(super) struct Parts<'a> {
     pub(super) steps: pickups::steps::Steps,
     /// What each fish shows, a step at a time.
     pub(super) fish: fish::Display,
+    /// What each fairy shows, a step at a time.
+    pub(super) fairies: fish::Display,
     /// Each holder whose step copies stand by their module's own gate, with
     /// the program each waits on (`pickups::nodes::gates`).
     pub(super) gates: HashMap<u64, Vec<Op>>,
@@ -76,6 +78,7 @@ impl<'a> Parts<'a> {
             pickups::steps::Steps::new(pieces, drops, Lines::of(new_game), &picked, gd, &gates)?;
         let seats = pickups::seats::Seats::new(pieces, drops, Lines::of(new_game));
         let fish = fish::Display::new(romfs, &reads.fish, drops, new_game)?;
+        let fairies = crate::fairies::display(romfs, &reads.fairies, drops, new_game)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
         let stand_ins = pickups::stand_ins(pieces, drops, Lines::of(new_game));
         let dealt: HashSet<u64> = (checks::dealt(romfs, new_game)?.iter())
@@ -96,6 +99,7 @@ impl<'a> Parts<'a> {
             picked,
             steps,
             fish,
+            fairies,
             gates,
             seats,
             copies,
@@ -122,6 +126,7 @@ impl<'a> Parts<'a> {
         bools.extend(cows::flags(&self.reads.cows));
         bools.extend(fish::flags(&self.reads.fish));
         bools.extend(self.reads.signs.iter().map(crate::signs::Sign::flag));
+        bools.extend(crate::fairies::flags(&self.reads.fairies));
         bools.extend(picked::flags(&self.picked));
         bools.extend(picked::known_flags(&self.reads.pieces));
         if new_game.shop_slots.is_some() {
@@ -159,8 +164,14 @@ impl<'a> Parts<'a> {
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
+        exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.push(crate::goal_key::exp(ours, self.new_game)?);
+        exps.push(crate::fairies::give::exp(
+            ours,
+            &self.reads.fairies,
+            self.drops,
+        )?);
         exps.push(crate::hunt::exp(ours, self.new_game.hunt)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
@@ -219,6 +230,9 @@ impl<'a> Parts<'a> {
                 .filter(|&(of, _)| pickups::variants::canonical(of) == of),
         );
         keyed.extend(trap_chests::keyed(self.drops));
+        // A fairy's copy is taken once, as its fairy: its key is how the
+        // hook hears of the take.
+        keyed.extend(crate::fairies::keyed(&self.fairies, &self.reads.fairies)?);
         // Each silver rupee's spot copy is a pickup taken once, as its rupee.
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
@@ -285,6 +299,9 @@ impl<'a> Parts<'a> {
         if new_game.hunt.is_some() {
             crate::hunt::ending::event(&mut events)?;
         }
+        if crate::fairies::give::due(&self.reads.fairies, drops) {
+            crate::fairies::give::event(&mut events)?;
+        }
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;
         }
@@ -299,6 +316,8 @@ impl<'a> Parts<'a> {
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
+        let calls = crate::fairies::call::calls(&self.reads.fairies, drops);
+        crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {
@@ -374,6 +393,7 @@ impl<'a> Parts<'a> {
         crate::silver::write(romfs, builder, tables, new_game.silver_rupees)?;
         // Last, so a look reads every model the seed makes.
         self.fish.write(romfs, builder, tables)?;
+        self.fairies.write(romfs, builder, tables)?;
         tables.write(builder)?;
         Ok((fields, look, cursors))
     }

@@ -123,8 +123,9 @@ pub struct Store {
     pub system_ms: u64,
     /// The wait before the card that tells of it.
     pub card: Settle,
-    /// The wait before Ganon's Boss Key comes from its goal.
-    pub goal_key: Settle,
+    /// The wait before an event the hook asks for once it's due: Ganon's
+    /// Boss Key from its goal, a touched fairy's give.
+    pub asks: Settle,
     /// Triforce Hunt's win, as the hook plays it.
     pub hunt: crate::hunt::Hunt,
 }

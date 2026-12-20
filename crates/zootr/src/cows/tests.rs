@@ -5,7 +5,7 @@ use ounce_formats::{
 };
 use roead::sarc::Sarc;
 
-use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies, target};
+use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
@@ -13,6 +13,8 @@ use crate::game::dev_dump;
 use crate::gifts::levels;
 use crate::known::{actor, field, flag, item};
 use crate::rsdb;
+use crate::song_events::target;
+use crate::song_events::{EVENT_NAME, REPLACE};
 use crate::standins::{TABLE, Tables, actor_path, component, row};
 
 fn at(actor: &str, file: &str, hash: u64, pos: [f32; 3]) -> Placement {

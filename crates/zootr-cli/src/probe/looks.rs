@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::Result;
 use ounce_formats::Romfs;
 
-use crate::fish::look::{self, BASS, LOACH, Shown};
+use crate::fish::look::{self, HOSTS, Shown};
 use crate::settings::NewGame;
 
 const HEADER: &str = "//! Written by `zootr probe looks`, from the dump: rerun it when the pool
@@ -42,7 +42,7 @@ pub(super) fn looks(romfs: &Romfs, game: &Path) -> Result<()> {
             Ok(())
         },
     )?;
-    let mut files: BTreeSet<String> = [BASS, LOACH].iter().flat_map(|h| h.files()).collect();
+    let mut files: BTreeSet<String> = HOSTS.iter().flat_map(|h| h.files()).collect();
     for s in &shown {
         let read = |p: &str| -> Result<Vec<u8>> {
             models

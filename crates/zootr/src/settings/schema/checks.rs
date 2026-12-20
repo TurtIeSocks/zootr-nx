@@ -80,6 +80,12 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy",
         ),
         toggle(
+            FAIRIES,
+            place::CHECKS,
+            "Fairies",
+            "Each fairy is a check: the loose ones, those at fairy fountains, and those a song calls from a Gossip Stone, a song spot or a bean sprout. It wears the item it holds, and Link gets it by touching it",
+        ),
+        toggle(
             COWS,
             place::CHECKS,
             "Cows",

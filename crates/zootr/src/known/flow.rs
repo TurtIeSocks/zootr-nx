@@ -48,6 +48,7 @@ pub const EVENT_MEMBER_CREATE_METHOD: &Name = &n!(0x21eefe405563cba0);
 pub const EVENT_MINI_GAME_DIGGING_HOLE_DIG_OUT: &Name = &n!(0x0d69d67d47c840af);
 pub const EVENT_MOVE_TO_TARGET_POS_CAMERA: &Name = &n!(0x89e0dc9aed88f573);
 pub const EVENT_NAME: &Name = &n!(0x754e6ac9142bf21c);
+pub const EVENT_NAME_FOR_REPLACE_EVENT: &Name = &n!(0xc273fee0fc6cba47);
 pub const EVENT_NAVI_WARP_TO_PLAYER_HOME_POSITION: &Name = &n!(0x5d21611ac0f94055);
 pub const EVENT_OPEN_NUM_DISPLAY_FOR_SHOP: &Name = &n!(0x7a9f48ee6267e1c0);
 pub const EVENT_PLAYER_SLOW_WALK_STOP: &Name = &n!(0x4e550fb06380aa9a);

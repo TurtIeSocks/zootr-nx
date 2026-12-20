@@ -152,6 +152,7 @@ bushes = true
 trees = true
 hives = true
 butterfly-fairies = true
+fairies = true
 loose-items = true
 shuffle-masks = true
 ice-traps = "mayhem"

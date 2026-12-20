@@ -6,6 +6,11 @@ needs = "kill-gold-skulltula"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
 
 [[check]]
+hash = 664363917114433340
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 1846829036121299313
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 1846829036121299313 in front: break-rock"
@@ -21,14 +26,39 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 3794108288976088388 in front: break-rock"
 
 [[check]]
+hash = 7702252484762086076
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 9098182495644025696
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 9098182495644025696 in front: break-rock"
 
 [[check]]
+hash = 10017336613126849599
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 12476546951712559797
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 12476546951712559797 in front: silver-gauntlets"
+
+[[check]]
+hash = 12928721161946828851
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 13454474116913167882
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 13476132299769541072
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 15057756765324812936
@@ -41,9 +71,24 @@ needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 17030155793043366699 in front: break-rock"
 
 [[check]]
+hash = 17221903240487382210
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 17637777006256219215
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 17758323757509734186
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 17758323757509734186 in front: break-rock"
+
+[[check]]
+hash = 18009355257141828241
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 18192086157806368451
@@ -60,6 +105,12 @@ part = "b"
 hash = 2490063409521505179
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "d"
+
+[[check]]
+hash = 4782329610070097577
+needs = "always"
+why = "in reach from its room"
 part = "d"
 
 [[check]]

@@ -40,6 +40,7 @@ pub mod clock;
 mod cursors;
 pub mod dream;
 pub mod entry;
+pub mod fairies;
 #[cfg(target_os = "none")]
 mod game;
 mod gear;

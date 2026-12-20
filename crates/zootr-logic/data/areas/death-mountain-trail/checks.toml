@@ -287,3 +287,41 @@ name = "DMT Summit Adult Sign"
 [[check]]
 hash = 16960070018301249213
 name = "DMT Summit Child Sign"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 3659972394505899282
+name = "DMT Gossip Stone 1 Adult Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 3757442303961399399
+name = "DMT Gossip Stone 1 Child Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 16731437031572268791
+name = "DMT Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 8823310265824293194
+name = "DMT Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 11832380105004662555
+name = "DMT Bean Sprout Adult Fairy"
+needs = "bean:18350441421271687772 and song-of-storms"
+setting = "fairies"
+
+[[check]]
+hash = 4545918888952337662
+name = "DMT Bean Sprout Child Fairy"
+needs = "bean:18350441421271687772 and song-of-storms"
+setting = "fairies"

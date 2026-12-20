@@ -167,8 +167,7 @@ mod tests {
     }
 
     /// Every grotto both ages visit stands under its hole in each of its
-    /// folder's live maps, and no two holes take one room. The child's
-    /// meadow has no room under its fairy grotto, which holds no check.
+    /// folder's live maps, and no two holes take one room.
     #[test]
     fn each_grotto_s_room_stands_under_its_hole_in_each_map() {
         needs_names!();
@@ -192,11 +191,7 @@ mod tests {
                 }
             }
         }
-        let meadow = format!(
-            "{} Sacred Forest Meadow Fairy Grotto",
-            crate::known::map::SACRED_FOREST_MEADOW_CHILD
-        );
-        assert_eq!(missing, [meadow]);
+        assert!(missing.is_empty(), "{missing:?}");
     }
 
     /// A grotto's room is a dead end but for its fall: no link leaves it,

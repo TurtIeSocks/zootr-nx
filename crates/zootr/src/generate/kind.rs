@@ -26,6 +26,8 @@ pub enum CheckKind {
     Hive,
     /// A butterfly that turns into what it holds.
     Butterfly,
+    /// A fairy that gives what it holds at a touch.
+    Fairy,
     Cow,
     /// A sign Link reads.
     Sign,
@@ -66,6 +68,9 @@ pub fn of(c: &ItemCheck) -> CheckKind {
     }
     if crate::signs::is_sign(c) {
         return CheckKind::Sign;
+    }
+    if crate::fairies::is_fairy(c) {
+        return CheckKind::Fairy;
     }
     if let Some(k) = kind_of(c) {
         return match k {
@@ -141,6 +146,7 @@ mod tests {
             CheckKind::Tree,
             CheckKind::Hive,
             CheckKind::Butterfly,
+            CheckKind::Fairy,
             CheckKind::Cow,
             CheckKind::Scrub,
             CheckKind::Shop,

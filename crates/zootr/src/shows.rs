@@ -17,7 +17,7 @@ use crate::world::Presence;
 use crate::{ammo, progressive};
 
 /// A placement's instance name, which an event binds it by.
-const NAME: &str = "Name";
+pub(crate) const NAME: &str = "Name";
 
 /// What a holder of `item` gives as Link's pouch grows, lowest first, each
 /// with the program that's true while it's the one. `None` when it always

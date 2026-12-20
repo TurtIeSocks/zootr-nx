@@ -1,7 +1,7 @@
 //! Ganon's Boss Key from a goal (`ganons-boss-key`). Every seed adds
 //! [`GOAL`], false unless a goal gives the key. Once it holds and [`HELD`]
 //! doesn't, Link's update asks for [`EVENT`], which grants the key with
-//! its get window. See `game/goal_key.rs`.
+//! its get window. See `game/ask.rs`.
 
 /// The seed's event that grants the key, in the map change flow.
 pub const EVENT: &[u8] = b"Rando_GoalKey\0";

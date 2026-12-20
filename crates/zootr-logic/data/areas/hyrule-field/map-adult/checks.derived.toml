@@ -128,6 +128,11 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 3457371092072497190
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 3734365673621498795
 needs = "always"
 why = "in reach from its room"
@@ -244,6 +249,11 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 7538428638976016389
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 7910060671215256572
 needs = "always"
 why = "in reach from its room"
@@ -298,6 +308,11 @@ hash = 9989181491842997674
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 11.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
 guess = true
+
+[[check]]
+hash = 10053315457338840852
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 10199745910279377367
@@ -446,6 +461,11 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 16955417463308629906
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 17023457248274633121
 needs = "always"
 why = "0.8 m from its room's floor, within a small chest's reach (1.25 m)"
@@ -485,6 +505,12 @@ why = "in reach from its room"
 part = "z"
 
 [[check]]
+hash = 10363477588884556729
+needs = "always"
+why = "in reach from its room"
+part = "z"
+
+[[check]]
 hash = 13785854691967032815
 needs = "always"
 why = "in reach from its room"
@@ -515,6 +541,12 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its g
 part = "ai"
 
 [[check]]
+hash = 7286515971998656446
+needs = "always"
+why = "in reach from its room"
+part = "ao"
+
+[[check]]
 hash = 9047381233010434881
 needs = "kill-gold-skulltula"
 why = "0.3 m from its room's floor, within a blade's reach (2 m)"
@@ -531,6 +563,12 @@ hash = 5755485285664292988
 needs = "(flag:#f3f1f35e) and (flag:#016e6bba) and (flag:#bdbf9ba5)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f3f1f35e; its graph waits on flag #016e6bba; its graph waits on flag #bdbf9ba5"
 part = "ar"
+
+[[check]]
+hash = 18167082932616157498
+needs = "always"
+why = "in reach from its room"
+part = "at"
 
 [[check]]
 hash = 12007978132755687032
@@ -567,6 +605,54 @@ hash = 9816312395494594323
 needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 part = "bx"
+
+[[check]]
+hash = 238778574730601349
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 443893773014039177
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 619009332850314533
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 2073897973628180976
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 4699156828051497868
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 15562570820027773545
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 16507256983121476024
+needs = "always"
+why = "in reach from its room"
+part = "cf"
+
+[[check]]
+hash = 17930136037688504948
+needs = "always"
+why = "in reach from its room"
+part = "cf"
 
 [[check]]
 hash = 13469300937852836203
@@ -632,6 +718,12 @@ part = "cj"
 hash = 2768742205155026921
 needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+part = "cj"
+
+[[check]]
+hash = 6368009573580964774
+needs = "always"
+why = "in reach from its room"
 part = "cj"
 
 [[check]]

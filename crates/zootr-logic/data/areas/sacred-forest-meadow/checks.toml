@@ -99,3 +99,133 @@ name = "SFM Near Fairy Grotto Child Grass 2"
 [[check]]
 hash = 1288408765345426328
 name = "SFM Near Fairy Grotto Adult Grass 2"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 15675234467850971301
+name = "SFM Gossip Stone 1 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 8932753446385548243
+name = "SFM Gossip Stone 1 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 4153678475246149981
+name = "SFM Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 14696302493181620463
+name = "SFM Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 14696302493181620463
+gap = "The child map's maze stones stand 4 m over the meadow floor, on parts only a jump or the Hover Boots enter, from parts logic doesn't reach either: derive finds no way up the child's maze yet. The adult's copies are reached."
+
+[[check]]
+hash = 8315278179082353321
+name = "SFM Gossip Stone 3 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 1076336974579543803
+name = "SFM Gossip Stone 3 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 1076336974579543803
+gap = "The child map's maze stones stand 4 m over the meadow floor, on parts only a jump or the Hover Boots enter, from parts logic doesn't reach either: derive finds no way up the child's maze yet. The adult's copies are reached."
+
+[[check]]
+hash = 15333343948066881025
+name = "SFM Gossip Stone 4 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 10323972300708376147
+name = "SFM Gossip Stone 4 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 13887020432657372520
+name = "SFM Fairy Fountain Adult Fairy 1"
+
+[[check]]
+hash = 14539226745088726730
+name = "SFM Fairy Fountain Adult Fairy 2"
+
+[[check]]
+hash = 11879317753076613171
+name = "SFM Fairy Fountain Adult Fairy 3"
+
+[[check]]
+hash = 13264260958138129256
+name = "SFM Fairy Fountain Adult Fairy 4"
+
+[[check]]
+hash = 14205386506913637989
+name = "SFM Fairy Fountain Adult Fairy 5"
+
+[[check]]
+hash = 16889474053191932167
+name = "SFM Fairy Fountain Adult Fairy 6"
+
+[[check]]
+hash = 15858840607803277543
+name = "SFM Fairy Fountain Adult Fairy 7"
+
+[[check]]
+hash = 227341238052702575
+name = "SFM Fairy Fountain Adult Fairy 8"
+
+[[check]]
+hash = 10485424843175798020
+name = "SFM Fairy Fountain Child Fairy 1"
+
+[[check]]
+hash = 13203290215784056698
+name = "SFM Fairy Fountain Child Fairy 2"
+
+[[check]]
+hash = 8261050707881963721
+name = "SFM Fairy Fountain Child Fairy 3"
+
+[[check]]
+hash = 5261614353059417044
+name = "SFM Fairy Fountain Child Fairy 4"
+
+[[check]]
+hash = 10658522224119608855
+name = "SFM Fairy Fountain Child Fairy 5"
+
+[[check]]
+hash = 5231288304006744633
+name = "SFM Fairy Fountain Child Fairy 6"
+
+[[check]]
+hash = 7724744776448495793
+name = "SFM Fairy Fountain Child Fairy 7"
+
+[[check]]
+hash = 17305477984215726365
+name = "SFM Fairy Fountain Child Fairy 8"

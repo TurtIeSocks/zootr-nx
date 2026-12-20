@@ -259,3 +259,9 @@ name = "BotW Basement Silver Rupee 4"
 [[check]]
 hash = 14948798438618573732
 name = "BotW Basement Silver Rupee 5"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 12747907714764648698
+name = "BotW Song of Storms Fairy"

@@ -36,9 +36,20 @@ needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 15675234467850971301
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 17032648015876276563
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 4153678475246149981
+needs = "always"
+why = "in reach from its room"
+part = "b"
 
 [[check]]
 hash = 14473218207379268379
@@ -53,6 +64,18 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "j"
 
 [[check]]
+hash = 15333343948066881025
+needs = "always"
+why = "in reach from its room"
+part = "j"
+
+[[check]]
+hash = 8315278179082353321
+needs = "always"
+why = "in reach from its room"
+part = "m"
+
+[[check]]
 hash = 14473218207379268379
 needs = "kill-gold-skulltula-far"
 why = "4.7 m from this part's floor: its token stays there, in each one's range"
@@ -63,3 +86,51 @@ hash = 7995233962349162969
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
 part = "u"
+
+[[check]]
+hash = 227341238052702575
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 11879317753076613171
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 13264260958138129256
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 13887020432657372520
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 14205386506913637989
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 14539226745088726730
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 15858840607803277543
+needs = "always"
+why = "in reach from its room"
+part = "v"
+
+[[check]]
+hash = 16889474053191932167
+needs = "always"
+why = "in reach from its room"
+part = "v"

@@ -12,9 +12,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
     ActorPack, AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Romfs, Vertex, attribute,
-    bone_visibility, lods, material_anim, materials, model_vertices, pack, positions, redraw,
-    rename, replace_mesh_like, set_material_param, shapes_of, skeleton, top_level, triangles,
-    weights,
+    attributes, bone_visibility, lods, material_anim, materials, model_vertices, pack, positions,
+    redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
+    top_level, triangles, weights,
 };
 
 use crate::colors::{from_linear, to_linear};
@@ -25,31 +25,89 @@ use crate::progressive;
 use crate::settings::NewGame;
 use crate::standins::{self, MODEL, path_of, resolved};
 
-/// A fish's model: the actor's, its one body shape and that shape's
-/// material.
+/// A model a look draws an item into: the actor's, its one body shape and
+/// that shape's material, the maps it samples, and where the item stands.
 pub struct Host {
     pub(crate) actor: &'static Name,
-    /// The body's mesh: its shape is named for it and its material.
-    mesh: &'static str,
+    /// Its model, named for its project: the actor's own, or one it shares.
+    pub(crate) model: &'static Name,
+    /// The name its maps are named for: its own, or the actor's whose maps
+    /// it samples.
+    stem: &'static Name,
     material: &'static Name,
+    /// The maps the body samples, each the stem's file renamed, and what a
+    /// tile holds where the item has no map of that kind.
+    kinds: &'static [(&'static str, [u8; 4])],
+    /// The materials of the shapes a look hides: they sample the body's
+    /// maps, which the look retiles.
+    hides: &'static [&'static Name],
+    /// The kinds of the stem's maps only a hidden shape samples, kept under
+    /// their own names.
+    kept: &'static [&'static str],
+    /// The longest side the item is drawn at, in metres.
+    size: f32,
+    /// Where the item stands in the host's model.
+    middle: [f32; 3],
 }
 
-pub const BASS: Host = Host {
-    actor: actor::ANIMAL_FISH_BASS,
-    mesh: "Body",
-    material: field::MT_BODY,
-};
+/// A bass is about 0.9 m long, so the item fills its middle. Statics, not
+/// consts: a display tells its hosts apart by address.
+pub static BASS: Host = fish(actor::ANIMAL_FISH_BASS);
+pub static LOACH: Host = fish(actor::ANIMAL_FISH_LOACH);
 
-pub const LOACH: Host = Host {
-    actor: actor::ANIMAL_FISH_LOACH,
-    mesh: "Body",
-    material: field::MT_BODY,
-};
+/// Every host, for the files a look reads.
+pub static HOSTS: [&Host; 4] = [&BASS, &LOACH, &FAIRY, &SPIRIT];
 
-/// The maps a fish's material samples, each the host's file renamed, and
-/// what a tile holds where the item has no map of that kind: a flat normal,
-/// no occlusion, middling roughness, no metal, no light through it.
-const KINDS: [(&str, [u8; 4]); 6] = [
+/// The loose fairy: an oasis's, and a fountain's drawing another item,
+/// as its own respawns unkeyed ([`crate::fairies::keyed`]).
+pub static FAIRY: Host = obj_fairy(actor::OBJ_FAIRY);
+/// A fairy a song calls up: a body alone, sampling the loose fairy's maps.
+pub static SPIRIT: Host = fairy(actor::OBJ_FAIRY_SPIRIT);
+
+const fn fish(actor: &'static Name) -> Host {
+    Host {
+        actor,
+        model: actor,
+        stem: actor,
+        material: field::MT_BODY,
+        kinds: &FISH_KINDS,
+        hides: &[],
+        kept: &[],
+        size: 0.5,
+        middle: [0.0, 0.0, -0.05],
+    }
+}
+
+/// A fairy is about 8 cm across, and its glow hides anything inside it:
+/// the item stands well past the glow, to read from Link's camera.
+const fn fairy(actor: &'static Name) -> Host {
+    Host {
+        actor,
+        model: actor,
+        stem: actor::OBJ_FAIRY,
+        material: field::MT_BODY,
+        kinds: &FAIRY_KINDS,
+        hides: &[],
+        kept: &[],
+        size: 0.4,
+        middle: [0.0, 0.0, 0.0],
+    }
+}
+
+/// The loose fairy's model: its wings sample its body's maps.
+const fn obj_fairy(actor: &'static Name) -> Host {
+    Host {
+        hides: &[field::MT_WINGS],
+        kept: &["Mtl", "Emc"],
+        model: actor::OBJ_FAIRY,
+        ..fairy(actor)
+    }
+}
+
+/// The maps a fish's material samples, and what a tile holds where the
+/// item has no map of that kind: a flat normal, no occlusion, middling
+/// roughness, no metal, no light through it.
+const FISH_KINDS: [(&str, [u8; 4]); 6] = [
     ("Alb", [128, 128, 128, 255]),
     ("Nrm", [128, 128, 255, 255]),
     ("Rgh", [128, 128, 128, 255]),
@@ -58,15 +116,17 @@ const KINDS: [(&str, [u8; 4]); 6] = [
     ("Trs", [0, 0, 0, 255]),
 ];
 
+/// The maps a fairy's body samples: no glow where the item has none.
+const FAIRY_KINDS: [(&str, [u8; 4]); 4] = [
+    ("Alb", [128, 128, 128, 255]),
+    ("Nrm", [128, 128, 255, 255]),
+    ("Rgh", [128, 128, 128, 255]),
+    ("Emm", [0, 0, 0, 255]),
+];
+
 /// The map a variation's color is painted into: the fish's shader reads
 /// the item's color parameter as something else.
 const ALBEDO: &str = "Alb";
-
-/// The longest side the item is drawn at, in metres: a bass is about 0.9 m
-/// long, so the item fills its middle.
-const SIZE: f32 = 0.5;
-/// Where the item stands in the fish's model: its body's middle.
-const MIDDLE: [f32; 3] = [0.0, 0.0, -0.05];
 
 /// A file the look writes: its path, its bytes, and the dump file it's
 /// like.
@@ -79,38 +139,60 @@ pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
 impl Host {
     /// The host's model and texture files.
     pub fn files(&self) -> Vec<String> {
-        let name = self.actor.get();
+        let name = self.model.get();
         let mut files = vec![model_file(name, name)];
-        files.extend(KINDS.iter().map(|(k, _)| self.texture(name, k)));
+        files.extend(
+            self.kinds
+                .iter()
+                .map(|(k, _)| self.texture(self.stem.get(), k)),
+        );
         files
     }
 
-    /// The body's shape, `<mesh>__<material>`.
-    fn body(&self) -> String {
-        format!("{}__{}", self.mesh, self.material)
+    /// Whether `other` samples maps of the same names, so their looks
+    /// share a numbering.
+    pub(crate) fn shares_maps(&self, other: &Host) -> bool {
+        self.stem == other.stem
+    }
+
+    /// The body's shape: the model's one shape of the host's material.
+    fn body(&self, model: &[u8]) -> Result<String> {
+        let mats = materials(model)?;
+        let mut bodies = (shapes_of(model)?.into_iter())
+            .filter(|s| (mats.get(s.material)).is_some_and(|m| m.name == self.material.get()));
+        let body = (bodies.next()).with_context(|| format!("no shape of {}", self.material))?;
+        ensure!(bodies.next().is_none(), "two shapes of {}", self.material);
+        Ok(body.name)
     }
 
     fn texture(&self, name: &str, kind: &str) -> String {
         format!("Tex/{}_{name}_{kind}.bntx.zs", self.material)
     }
 
-    /// A name for look `n`, as long as the host's, as a rename needs.
-    pub(crate) fn look_name(&self, n: usize) -> Result<String> {
-        let host = self.actor.get();
+    /// The name look `n`'s maps are named for, as long as the stem, as a
+    /// rename needs. Looks of hosts sharing a stem are numbered together.
+    fn look_stem(&self, n: usize) -> Result<String> {
+        let stem = self.stem.get();
         let tail = format!("R{n:03}");
-        ensure!(tail.len() < host.len(), "look {n}: too many looks");
-        let name = format!("{}{tail}", &host[..host.len() - tail.len()]);
-        ensure!(name != host, "look {n}: named as its host");
+        ensure!(tail.len() < stem.len(), "look {n}: too many looks");
+        let name = format!("{}{tail}", &stem[..stem.len() - tail.len()]);
+        ensure!(name != stem, "look {n}: named as its host");
         Ok(name)
     }
 
-    /// Look `name`'s files: the host's model drawing `item`'s shapes, and
-    /// its maps. The model stays in the host's project, so it plays the
-    /// host's animations: without them the fish never bites down on the
-    /// lure.
-    pub(crate) fn build(&self, read: Read, item: &Shown, name: &str) -> Result<Vec<File>> {
-        let host = self.actor.get();
-        let host_model = read(&model_file(host, host))?;
+    /// Look `n`'s model's name: the host's, its stem renamed as its maps.
+    pub(crate) fn look_name(&self, n: usize) -> Result<String> {
+        Ok((self.model.get()).replacen(self.stem.get(), &self.look_stem(n)?, 1))
+    }
+
+    /// Look `n`'s files: the host's model drawing `item`'s shapes, and its
+    /// maps. The model stays in the host's project, so it plays the host's
+    /// animations: without them the fish never bites down on the lure.
+    pub(crate) fn build(&self, read: Read, item: &Shown, n: usize) -> Result<Vec<File>> {
+        let host = self.model.get();
+        let stem = self.stem.get();
+        let (name, look) = (self.look_name(n)?, self.look_stem(n)?);
+        let host_model = self.hide(&read(&model_file(host, host))?)?;
         let data = read(&item.model())?;
         let parts = parts(&data, &item.hidden(read)?)?;
         ensure!(!parts.is_empty(), "{}: no shapes", item.fmdb);
@@ -118,20 +200,24 @@ impl Host {
         let tiles = Tiles::new(&parts, &materials(&data)?, &varied);
         let mut model = self.draw(&host_model, &parts, &tiles)?;
         model = self.take_values(&model, &data, &parts, &varied)?;
+        let kept: Vec<String> = (self.kept.iter())
+            .map(|k| format!("{}_{stem}_{k}", self.material))
+            .collect();
+        let kept: Vec<&str> = kept.iter().map(String::as_str).collect();
         let mut files = vec![(
-            model_file(host, name),
-            rename(&model, host, name)?,
+            model_file(host, &name),
+            rename_keeping(&model, stem, &look, &kept)?,
             model_file(host, host),
         )];
-        for (kind, blank) in KINDS {
-            let like = self.texture(host, kind);
-            let texture = rename(&read(&like)?, host, name)?;
+        for &(kind, blank) in self.kinds {
+            let like = self.texture(stem, kind);
+            let texture = rename(&read(&like)?, stem, &look)?;
             let top = top_level(&texture)?;
             let maps = tiles.maps(read, kind)?;
             let rgba = tiles.paint(&maps, top.width, top.height, blank, kind == ALBEDO);
             let drawn = redraw(&texture, &rgba, |_, _| false)
                 .with_context(|| format!("{name}'s {kind}"))?;
-            files.push((self.texture(name, kind), drawn, like));
+            files.push((self.texture(&look, kind), drawn, like));
         }
         Ok(files)
     }
@@ -147,34 +233,68 @@ impl Host {
         let (lo, hi) = bounds(&all);
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
         ensure!(longest > 0.0, "a look with no size");
-        let scale = SIZE / longest;
+        let scale = self.size / longest;
         let centre: [f32; 3] = std::array::from_fn(|a| (lo[a] + hi[a]) / 2.0);
         let mut one = Lod::default();
         for (p, part) in parts.iter().enumerate() {
             let base = u16::try_from(one.vertices.len())?;
             one.indices.extend(part.indices.iter().map(|i| i + base));
             one.vertices.extend(part.vertices.iter().map(|v| Vertex {
-                position: std::array::from_fn(|a| (v.position[a] - centre[a]) * scale + MIDDLE[a]),
+                position: std::array::from_fn(|a| {
+                    (v.position[a] - centre[a]) * scale + self.middle[a]
+                }),
                 uv: tiles.place(p, v.uv),
                 ..*v
             }));
         }
-        let levels = lods(model, &self.body())?.len();
-        let rigid = self.rigid(model)?;
+        let body = self.body(model)?;
+        let levels = lods(model, &body)?.len();
+        let rigid = self.rigid(model, &body)?;
         let like = vec![vec![rigid; one.vertices.len()]; levels];
-        replace_mesh_like(model, &self.body(), &vec![one; levels], &like)
+        replace_mesh_like(model, &body, &vec![one; levels], &like)
+    }
+
+    /// `model` with each shape of a material in `hides` drawn as nothing:
+    /// one triangle with no area.
+    fn hide(&self, model: &[u8]) -> Result<Vec<u8>> {
+        let mats = materials(model)?;
+        let mut out = model.to_vec();
+        for shape in shapes_of(model)? {
+            let hidden = (mats.get(shape.material))
+                .is_some_and(|m| self.hides.iter().any(|h| m.name == h.get()));
+            if !hidden {
+                continue;
+            }
+            let levels = lods(&out, &shape.name)?;
+            let first = (levels.first())
+                .and_then(|l| l.vertices.first())
+                .with_context(|| format!("{}: no vertices", shape.name))?;
+            let none = Lod {
+                vertices: vec![*first],
+                indices: vec![0, 0, 0],
+            };
+            let like = vec![vec![0]; levels.len()];
+            out = replace_mesh_like(&out, &shape.name, &vec![none; levels.len()], &like)?;
+        }
+        Ok(out)
     }
 
     /// The body's vertex nearest its middle that one bone holds alone.
-    fn rigid(&self, model: &[u8]) -> Result<usize> {
-        let held = weights(model, &self.body())?;
-        let at = positions(model, &self.body())?;
-        let distance = |p: &[f32; 3]| (0..3).map(|a| (p[a] - MIDDLE[a]).powi(2)).sum::<f32>();
+    fn rigid(&self, model: &[u8], body: &str) -> Result<usize> {
+        let at = positions(model, body)?;
+        // A rigid skin (a fairy's) has no weights: each vertex is wholly on
+        // its one bone.
+        let weighed = (attributes(model, body)?.iter()).any(|a| a.name == "_w0");
+        let held = match weighed {
+            true => weights(model, body)?,
+            false => vec![[u8::MAX, 0, 0, 0]; at.len()],
+        };
+        let distance = |p: &[f32; 3]| (0..3).map(|a| (p[a] - self.middle[a]).powi(2)).sum::<f32>();
         (at.iter().zip(&held).enumerate())
             .filter(|(_, (_, w))| w[0] == u8::MAX)
             .min_by(|(_, (a, _)), (_, (b, _))| distance(a).total_cmp(&distance(b)))
             .map(|(k, _)| k)
-            .with_context(|| format!("{}: no vertex on one bone", self.body()))
+            .with_context(|| format!("{body}: no vertex on one bone"))
     }
 
     /// `model` with the host's material holding the values of the item's
@@ -410,10 +530,12 @@ fn variation(entry: &Byml) -> Option<Variation> {
     })
 }
 
-/// A map's kind, as its texture's name ends: one a fish's material samples.
+/// A map's kind, as its texture's name ends: one a host's material samples.
 fn kind_of(texture: &str) -> Option<&'static str> {
     let kind = texture.rsplit('_').next()?;
-    KINDS.iter().map(|(k, _)| *k).find(|k| *k == kind)
+    (FISH_KINDS.iter().chain(&FAIRY_KINDS))
+        .map(|(k, _)| *k)
+        .find(|k| *k == kind)
 }
 
 fn texture_file(texture: &str) -> String {
@@ -662,7 +784,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let new_game = NewGame::default();
         let read = |p: &str| romfs.read(p);
-        let mut want: BTreeSet<String> = [BASS, LOACH].iter().flat_map(|h| h.files()).collect();
+        let mut want: BTreeSet<String> = HOSTS.iter().flat_map(|h| h.files()).collect();
         for item in items(&romfs).unwrap() {
             let shown = Shown::of_item(&romfs, &item, &new_game).unwrap();
             if !shown.made() {
@@ -769,24 +891,25 @@ mod tests {
         let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
         let shown = Shown::of(&pack).unwrap();
         let name = BASS.look_name(1).unwrap();
-        let files = BASS.build(&|p| romfs.read(p), &shown, &name).unwrap();
-        assert_eq!(files.len(), 1 + KINDS.len());
+        let files = BASS.build(&|p| romfs.read(p), &shown, 1).unwrap();
+        assert_eq!(files.len(), 1 + FISH_KINDS.len());
         // In the bass's project, so it plays the bass's animations.
-        assert_eq!(files[0].0, model_file(BASS.actor.get(), &name));
+        assert_eq!(files[0].0, model_file(BASS.model.get(), &name));
         let model = &files[0].1;
         let rupee = romfs
             .read(&model_file(&shown.project, &shown.fmdb))
             .unwrap();
-        let drawn = positions(model, &BASS.body()).unwrap();
-        let levels = lods(model, &BASS.body()).unwrap().len();
+        let body = BASS.body(model).unwrap();
+        let drawn = positions(model, &body).unwrap();
+        let levels = lods(model, &body).unwrap().len();
         assert_eq!(
             drawn.len(),
             positions(&rupee, "BodyMesh__Mt_Body").unwrap().len() * levels
         );
         let (lo, hi) = bounds(&drawn);
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
-        assert!((longest - SIZE).abs() < 0.01, "{longest}");
-        let held = weights(model, &BASS.body()).unwrap();
+        assert!((longest - BASS.size).abs() < 0.01, "{longest}");
+        let held = weights(model, &body).unwrap();
         assert!(held.iter().all(|w| w[0] == u8::MAX));
     }
 
@@ -803,10 +926,41 @@ mod tests {
         let read = |p: &str| made.get(p).cloned().map_or_else(|| romfs.read(p), Ok);
         let song = crate::known::item::MELODY_STORM_SONG.get();
         let shown = Shown::of_item(&romfs, song, &NewGame::default()).unwrap();
-        let name = BASS.look_name(1).unwrap();
-        let files = BASS.build(&read, &shown, &name).unwrap();
-        let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body()).unwrap());
+        let files = BASS.build(&read, &shown, 1).unwrap();
+        let (lo, hi) = bounds(&positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
-        assert!((longest - SIZE).abs() < 0.01, "{longest}");
+        assert!((longest - BASS.size).abs() < 0.01, "{longest}");
+    }
+
+    #[test]
+    fn a_fairy_look_draws_the_item_in_its_glow_its_wings_hidden() {
+        let Some(romfs) = dev_dump() else { return };
+        let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
+        let shown = Shown::of(&pack).unwrap();
+        for (n, host) in [&FAIRY, &SPIRIT].into_iter().enumerate() {
+            let files = host.build(&|p| romfs.read(p), &shown, n + 1).unwrap();
+            assert_eq!(files.len(), 1 + FAIRY_KINDS.len());
+            let model = &files[0].1;
+            assert_eq!(
+                files[0].0,
+                model_file(host.model.get(), &host.look_name(n + 1).unwrap())
+            );
+            let (lo, hi) = bounds(&positions(model, &host.body(model).unwrap()).unwrap());
+            let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
+            assert!((longest - host.size).abs() < 0.01, "{longest}");
+            let mats = materials(model).unwrap();
+            let hidden: Vec<_> = (shapes_of(model).unwrap().into_iter())
+                .filter(|s| host.hides.iter().any(|h| mats[s.material].name == h.get()))
+                .collect();
+            assert_eq!(hidden.len(), host.hides.len());
+            for shape in hidden {
+                let levels = lods(model, &shape.name).unwrap();
+                assert!(
+                    levels.iter().all(|l| l.vertices.len() == 1),
+                    "{}",
+                    shape.name
+                );
+            }
+        }
     }
 }

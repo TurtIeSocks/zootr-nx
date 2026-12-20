@@ -18,8 +18,9 @@ use crate::checks::{
 };
 use crate::flows;
 use crate::gifts;
-use crate::known::{Name, actor, field, item};
+use crate::known::{Name, actor, item};
 use crate::per_dump::PerDump;
+use crate::song_events::event_of;
 use crate::world::{Presence, presence_of};
 
 mod flow;
@@ -67,9 +68,6 @@ const CHECKS: [u64; 8] = [
     11142894434822030727,
     11341244778524449886,
 ];
-/// The pack component naming the event Epona's Song runs.
-const REPLACE: &Name = field::REPLACE_EVENT_PARAM;
-const EVENT_NAME: &Name = crate::known::flow::EVENT_NAME;
 
 /// One placement of a cow, in one file.
 #[derive(Clone, Debug, PartialEq)]
@@ -201,11 +199,6 @@ fn group(placed: Vec<Placement>) -> Vec<Cow> {
         cow.index = i;
     }
     cows
-}
-
-/// The `EventSetting` row Epona's Song runs at `pack`'s actor.
-fn event_of(pack: &ActorPack) -> Result<String> {
-    crate::standins::event_in(pack, REPLACE)
 }
 
 /// Every cow the game places, each with the event its song will run. Kept

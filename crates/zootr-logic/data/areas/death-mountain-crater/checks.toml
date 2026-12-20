@@ -353,3 +353,53 @@ name = "DMC Near DMT Boulder"
 [[check]]
 hash = 1233567783471664958
 name = "DMC Near GC Adult Sign"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 12960547196297036508
+name = "DMC Gossip Stone 1 Adult Fairy"
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
+
+[[check]]
+hash = 5410020083547675993
+name = "DMC Gossip Stone 1 Child Fairy"
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
+
+[[check]]
+hash = 10978770931857326044
+name = "DMC Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 9702003817802877918
+name = "DMC Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 6686679322197761182
+name = "DMC Bean Sprout Adult Fairy"
+needs = "bean:12044463103654268862 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 11490269965996667291
+name = "DMC Bean Sprout Child Fairy"
+needs = "bean:12044463103654268862 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]

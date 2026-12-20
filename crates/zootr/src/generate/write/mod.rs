@@ -33,8 +33,8 @@ use crate::starter_bags;
 use crate::world::Era;
 use crate::{
     ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels, chest_twins,
-    cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fish, foreign, gamedata, gifts,
-    goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
+    cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish, foreign, gamedata,
+    gifts, goron_door, goron_pot, held, hints, ice_traps, jabu_mood, jabu_mouth, key_tints, keys,
     map_copies, navi, notes, notice, patch, picked, pickups, presets, retry, rsdb, scrubs,
     sheik_crater, shops, spawn, standins, starting, steps, text, tracker, trade_chain, trap_chests,
     twins, woods_tunnel,
@@ -49,6 +49,8 @@ pub(super) struct Reads {
     fish: Vec<fish::Fish>,
     /// The readable signs, when they give what's dealt.
     signs: Vec<crate::signs::Sign>,
+    /// The fairies, when they give what's dealt.
+    fairies: Vec<fairies::Fairy>,
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
@@ -106,6 +108,10 @@ impl Reads {
             },
             signs: match new_game.signs {
                 true => crate::signs::find(romfs)?,
+                false => Vec::new(),
+            },
+            fairies: match new_game.fairies {
+                true => fairies::find(romfs)?,
                 false => Vec::new(),
             },
             pieces: pickups::dealt(romfs, new_game)?,
@@ -304,6 +310,9 @@ fn deals(
     }
     fish::give(romfs, rewrites, &reads.fish, drops, level)?;
     crate::signs::give(romfs, rewrites, &reads.signs, drops, level)?;
+    let calls = fairies::call::calls(&reads.fairies, drops);
+    fairies::call::give(romfs, rewrites, &calls)?;
+    fairies::give::entry(romfs, rewrites, &reads.fairies, drops, level)?;
     if new_game.fortress_keys.moved() {
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
@@ -444,6 +453,7 @@ pub fn write_mod(
     }
     let (actors, mut spots) = maps.finish(&mut builder)?;
     spots.extend(parts.fish.spots.iter().copied());
+    spots.extend(parts.fairies.spots.iter().copied());
     // Last, once every holder's spot is known.
     picked::alone(&mut spots, &stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;

@@ -71,6 +71,8 @@ pub struct NewGame {
     pub hives: bool,
     /// The butterflies that turn into fairies are checks.
     pub butterfly_fairies: bool,
+    /// Each fairy lying in the world is a check.
+    pub fairies: bool,
     /// Each cow gives a check for Epona's Song.
     pub cows: bool,
     /// Each readable sign gives a check the first time it's read.
