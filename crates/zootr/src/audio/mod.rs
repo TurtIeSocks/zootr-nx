@@ -300,12 +300,16 @@ pub fn track(id: &str) -> Result<&'static Track> {
         .with_context(|| format!("no track {id}: `zootr audio list` names them"))
 }
 
-/// The spoiler's section: each slot a seed changed and the song it plays.
-/// Nothing for a seed in vanilla music.
-pub fn spoiler(audio: &Audio) -> String {
+/// The spoiler's section: each slot a seed changed and the song it plays,
+/// a custom song by its title from `songs`. Nothing for a seed in vanilla
+/// music.
+pub fn spoiler(audio: &Audio, songs: &[custom::Song]) -> String {
     let width = audio.keys().map(|id| id.len()).max().unwrap_or(0);
     let lines = audio.iter().map(|(slot, donor)| {
-        let label = track(donor).map_or("?", |t| t.label);
+        let label = match songs.iter().find(|s| s.donor() == donor) {
+            Some(song) => &song.title,
+            None => track(donor).map_or("?", |t| t.label),
+        };
         format!("  {slot:<width$}  {donor} ({label})\n")
     });
     match audio.is_empty() {
@@ -320,6 +324,22 @@ mod tests {
 
     use super::*;
     use crate::ageless_items::SOUNDS;
+
+    #[test]
+    fn the_spoiler_names_a_custom_song_by_its_title() {
+        let folder = custom::tests::folder("zootr-custom-spoiler", &[("Woods.wav", 1.0)], "");
+        let songs = custom::found(&folder).unwrap().songs;
+        let audio = Audio::from([
+            ("kokiri-forest".into(), songs[0].donor().into()),
+            ("drugstore".into(), "goron-city".into()),
+        ]);
+        let spoiler = spoiler(&audio, &songs);
+        assert!(
+            spoiler.contains(&format!("{} (Woods)", songs[0].donor())),
+            "{spoiler}"
+        );
+        assert!(spoiler.contains("goron-city (Goron City)"), "{spoiler}");
+    }
 
     #[test]
     fn ids_are_unique_and_every_shuffled_track_has_a_band() {

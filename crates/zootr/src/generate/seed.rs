@@ -540,7 +540,10 @@ fn build(
         report.spoiler(&icons),
         crate::enemies::shuffle::spoiler(&dump, &drawn)?,
         crate::colors::spoiler(&extras.colors),
-        crate::audio::spoiler(&extras.audio)
+        crate::audio::spoiler(
+            &extras.audio,
+            &crate::audio::custom::played(&extras.audio, extras.music.as_deref())?
+        )
     );
     std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
     Ok(report)
