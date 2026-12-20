@@ -13,7 +13,7 @@ use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR, blows};
 use crate::checks::{DYNAMIC, GYAML, SCALE, placement, triple};
-use crate::known::{actor, field};
+use crate::known::{actor, field, scene};
 use crate::start_pos;
 
 /// A doorway a made door stands in, between its near side (a hallway, the
@@ -274,6 +274,22 @@ pub(super) fn module(module: &str) -> Result<String> {
     Ok(format!("Logic/Module/{set}/{module}.logic.module.ain"))
 }
 
+/// `like`, a door's way into some map, aimed at that map's arrival
+/// `arrival` instead, which the plain map change's arrival walks out of.
+pub(super) fn aimed(like: &Block, arrival: &str) -> Block {
+    let mut block = like.clone();
+    for (key, value) in BLOCK.iter().zip(&mut block) {
+        if *key == field::NEXT_START_POS_NAME {
+            *value = Some(Byml::String(arrival.into()));
+        } else if *key == field::NEXT_EVENT_NAME {
+            *value = Some(Byml::String(scene::SY_BANC_CHANGE_ARRIVE.get().into()));
+        } else if *key == field::INIT_EVENT_NAME || *key == field::INIT_EVENT_FLAG {
+            *value = None;
+        }
+    }
+    block
+}
+
 /// Puts `ways`' zones in the static map `root`, from Banc `rel`.
 pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
     for way in ways {
@@ -292,15 +308,21 @@ pub(super) fn place(rel: &str, root: &mut Byml, ways: &[Way]) -> Result<()> {
 /// Adds `way`'s arrival point to `root`, the arrival points by map, in
 /// `map`'s, like another of that map's.
 pub(super) fn arrival(root: &mut Byml, map: &str, way: &Way) -> Result<()> {
+    let (at, turn) = way.doorway.landing(way.side);
+    arrive(root, map, way.name, at, turn)
+}
+
+/// Adds an arrival point named `name` at `at`, turned by `turn`, to
+/// `map`'s in the arrival points by map, like another of that map's.
+pub(super) fn arrive(root: &mut Byml, map: &str, name: &str, at: Byml, turn: Byml) -> Result<()> {
     let maps = root.as_mut_map()?;
     let spots = maps.get_mut(map).with_context(|| format!("no {map}"))?;
     let spots = spots.as_mut_map()?;
     let like = spots.values().next();
     let mut spot = like.with_context(|| format!("{map} has no spot"))?.clone();
-    let (at, turn) = way.doorway.landing(way.side);
     let keys = spot.as_mut_map()?;
     keys.insert(start_pos::TRANS.into(), at);
     keys.insert(start_pos::ROT.into(), turn);
-    spots.insert(way.name.into(), spot);
+    spots.insert(name.into(), spot);
     Ok(())
 }

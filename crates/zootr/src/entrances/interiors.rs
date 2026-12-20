@@ -8,7 +8,7 @@ use ounce_formats::Byml;
 
 use super::made::{self, Doorway, Side, Way};
 use super::table::folder;
-use super::{BLOCK, Block, Role, Table};
+use super::{Block, Role, Table};
 use crate::known::{Name, field, map, scene};
 use crate::world::{Era, node_of};
 
@@ -112,17 +112,7 @@ pub(super) fn back(way: Role) -> Role {
 /// Where `way` leads until a roll moves it: `like`, a door into its maps,
 /// aimed at the arrival beside its own way back.
 pub(super) fn block(way: Role, like: &Block) -> Block {
-    let mut block = like.clone();
-    for (key, value) in BLOCK.iter().zip(&mut block) {
-        if *key == field::NEXT_START_POS_NAME {
-            *value = Some(Byml::String(name(back(way)).into()));
-        } else if *key == field::NEXT_EVENT_NAME {
-            *value = Some(Byml::String(scene::SY_BANC_CHANGE_ARRIVE.get().into()));
-        } else if *key == field::INIT_EVENT_NAME || *key == field::INIT_EVENT_FLAG {
-            *value = None;
-        }
-    }
-    block
+    made::aimed(like, name(back(way)))
 }
 
 fn side(way: Role) -> Side {
