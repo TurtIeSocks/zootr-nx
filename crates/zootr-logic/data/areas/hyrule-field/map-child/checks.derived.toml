@@ -59,6 +59,11 @@ needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 2927201946036992775
+needs = "break-plant"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
 hash = 2967378296224661060
 needs = "always"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m)"
@@ -72,6 +77,11 @@ why = "in reach from its room; 8.5 m from its room's floor: what breaks it from 
 hash = 3210871505869713729
 needs = "break-grass"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 3522555714770917005
+needs = "break-plant"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 3689958676603857333
@@ -103,6 +113,11 @@ why = "in reach from its room; 25.6 m from its room's floor: what breaks it from
 hash = 4849451237618976647
 needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 5050951361196597537
+needs = "break-plant"
+why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 5127423624846795718
@@ -205,6 +220,11 @@ needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 9323131588974653130
+needs = "break-plant"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
 hash = 9602474208541439570
 needs = "swim or iron-boots"
 why = "in reach from its room; lies 13.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
@@ -265,6 +285,11 @@ why = "in reach from its room; lies 6.4 m from its room's floor, past a walk's r
 guess = true
 
 [[check]]
+hash = 12202367928795118152
+needs = "break-plant"
+why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+
+[[check]]
 hash = 12870146517126532303
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
@@ -278,6 +303,11 @@ why = "in reach from its room; 25.5 m from its room's floor: what breaks it from
 hash = 13686347745953642981
 needs = "always"
 why = "in reach from its room"
+
+[[check]]
+hash = 13894849852094795317
+needs = "break-plant"
+why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 13944703896577680014

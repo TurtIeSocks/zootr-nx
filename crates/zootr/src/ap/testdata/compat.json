@@ -885,6 +885,7 @@
       "min": 100,
       "step": 10
     },
+    "bushes": "toggle",
     "butterfly-fairies": "toggle",
     "chest-game-sure-win": "toggle",
     "chest-looks": "toggle",

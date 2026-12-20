@@ -11,9 +11,24 @@ needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 8055375360805889001
+needs = "break-plant"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 8413914397635103517
+needs = "break-plant"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
 hash = 12889104996486369065
 needs = "explosives or fire or sticks"
 why = "0.2 m from its room's floor, within a small chest's reach (1.25 m); Inside The Deku Tree Spider Web A 02 108641270484685267 in front: explosives or fire or sticks"
+
+[[check]]
+hash = 14342114593347752532
+needs = "break-plant"
+why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16101480770659370603
