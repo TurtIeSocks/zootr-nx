@@ -4,6 +4,11 @@
 //! each at a multiple of 64. An AMTA ends with its file's name, at 0x24
 //! plus the offset there: the name of the stream the file plays, when its
 //! BWAV is only a prefetch (flag 1 at 0x0C).
+//!
+//! The music bank also holds a second sorted hash list (a count, then
+//! hashes: 95 of its 347 files) between the table and the first AMTA. What
+//! it marks isn't known: it's kept as it is, and a file [`add`] adds stays
+//! out of it. An AMTA holds its name's crc32 at 0x28.
 
 use anyhow::{Result, ensure};
 
@@ -70,6 +75,12 @@ impl<'a> Bank<'a> {
         (self.data.get(at..end)).ok_or_else(|| anyhow::anyhow!("BARS cut short at {at:#x}"))
     }
 
+    /// A file's AMTA, by the size it gives at 0x08.
+    fn amta(&self, file: &File) -> Result<&'a [u8]> {
+        let size = u32_at(self.data, file.amta + 8)? as usize;
+        (self.blob(file.amta)?.get(..size)).ok_or_else(|| anyhow::anyhow!("AMTA cut short"))
+    }
+
     fn wav(&self, file: &File) -> Result<Option<&'a [u8]>> {
         if file.wav == u32::MAX {
             return Ok(None);
@@ -115,36 +126,116 @@ pub struct Swap<'a> {
 /// name's crc32, a [`Swap`], or None to keep its own. Each file keeps its
 /// place and its hash, which the game looks it up by.
 pub fn rebuild<'a>(bank: &'a [u8], new: impl Fn(u32) -> Option<Swap<'a>>) -> Result<Vec<u8>> {
-    let bank = Bank::new(bank)?;
-    let table = HASHES + 4 * bank.files.len();
-    let first = (bank.files.iter().map(|f| f.amta).min()).unwrap_or(table + 8 * bank.files.len());
-    let mut out = bank.data[..first].to_vec();
+    let parsed = Bank::new(bank)?;
+    let mut files = vec![];
+    for file in &parsed.files {
+        let amta = parsed.amta(file)?;
+        files.push(match new(file.hash) {
+            None => Laid {
+                hash: file.hash,
+                amta: amta.to_vec(),
+                wav: parsed.wav(file)?,
+            },
+            Some(swap) => Laid {
+                hash: file.hash,
+                amta: named(amta, swap.name, None)?,
+                wav: parsed.wav(file)?.map(|_| swap.wav),
+            },
+        });
+    }
+    lay(&parsed, files)
+}
+
+/// A file [`add`] adds: its name, the AMTA of a file of the same kind in
+/// the bank (`like`, a name) to give it, and its head ([`crate::bwav::head`]).
+pub struct New<'a> {
+    pub name: &'a str,
+    pub like: &'a str,
+    pub head: &'a [u8],
+}
+
+/// The bank with `new` files added, each in its hash's sorted place, with
+/// `like`'s AMTA renamed to it. The files already there stay as they were.
+pub fn add(bank: &[u8], new: &[New]) -> Result<Vec<u8>> {
+    let parsed = Bank::new(bank)?;
+    let mut files = vec![];
+    for file in &parsed.files {
+        files.push(Laid {
+            hash: file.hash,
+            amta: parsed.amta(file)?.to_vec(),
+            wav: parsed.wav(file)?,
+        });
+    }
+    for n in new {
+        let hash = crc32(n.name.as_bytes());
+        ensure!(
+            files.iter().all(|f| f.hash != hash),
+            "the bank already has a file hashed as {}",
+            n.name
+        );
+        let like = (parsed.files.iter())
+            .find(|f| f.hash == crc32(n.like.as_bytes()))
+            .ok_or_else(|| anyhow::anyhow!("the bank has no {}", n.like))?;
+        let amta = named(parsed.amta(like)?, n.name, Some(hash))?;
+        files.push(Laid {
+            hash,
+            amta,
+            wav: Some(n.head),
+        });
+    }
+    files.sort_by_key(|f| f.hash);
+    lay(&parsed, files)
+}
+
+/// `amta` naming `name` at its end, its size fixed, and its name's hash at
+/// 0x28 set to `hash` when one is given.
+fn named(amta: &[u8], name: &str, hash: Option<u32>) -> Result<Vec<u8>> {
+    let mut out = amta[..0x24 + u32_at(amta, 0x24)? as usize].to_vec();
+    out.extend_from_slice(name.as_bytes());
+    out.push(0);
+    out.resize(out.len().next_multiple_of(4), 0);
+    let size = out.len() as u32;
+    out[8..12].copy_from_slice(&size.to_le_bytes());
+    if let Some(hash) = hash {
+        out[0x28..0x2C].copy_from_slice(&hash.to_le_bytes());
+    }
+    Ok(out)
+}
+
+/// One file as [`lay`] writes it.
+struct Laid<'a> {
+    hash: u32,
+    amta: Vec<u8>,
+    wav: Option<&'a [u8]>,
+}
+
+/// `files`, sorted by hash, laid out as the game's banks are: `bank`'s
+/// header and what sits between its table and its first AMTA, then the
+/// hashes and table, the AMTAs, and the BWAVs each on a 64-byte line.
+fn lay(bank: &Bank, files: Vec<Laid>) -> Result<Vec<u8>> {
+    let old_table = HASHES + 12 * bank.files.len();
+    let first = (bank.files.iter().map(|f| f.amta).min()).unwrap_or(old_table);
+    let n = files.len();
+    let table = HASHES + 4 * n;
+    let mut out = bank.data[..HASHES].to_vec();
+    out[0x0C..0x10].copy_from_slice(&(n as u32).to_le_bytes());
+    out.extend(files.iter().flat_map(|f| f.hash.to_le_bytes()));
+    out.resize(table + 8 * n, 0);
+    out.extend_from_slice(&bank.data[old_table..first]);
     let mut amtas = vec![];
-    for file in &bank.files {
+    for file in &files {
         amtas.push(out.len() as u32);
-        let size = u32_at(bank.data, file.amta + 8)? as usize;
-        let amta = &bank.blob(file.amta)?[..size];
-        let Some(swap) = new(file.hash) else {
-            out.extend_from_slice(amta);
-            continue;
-        };
-        let start = out.len();
-        out.extend_from_slice(&amta[..0x24 + u32_at(amta, 0x24)? as usize]);
-        out.extend_from_slice(swap.name.as_bytes());
-        out.push(0);
-        out.resize(out.len().next_multiple_of(4), 0);
-        let size = (out.len() - start) as u32;
-        out[start + 8..][..4].copy_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&file.amta);
     }
     let mut wavs = vec![];
-    for file in &bank.files {
-        let Some(own) = bank.wav(file)? else {
+    for file in &files {
+        let Some(wav) = file.wav else {
             wavs.push(u32::MAX);
             continue;
         };
         out.resize(out.len().next_multiple_of(64), 0);
         wavs.push(out.len() as u32);
-        out.extend_from_slice(new(file.hash).map_or(own, |s| s.wav));
+        out.extend_from_slice(wav);
     }
     for (i, (amta, wav)) in amtas.into_iter().zip(wavs).enumerate() {
         out[table + 8 * i..][..4].copy_from_slice(&amta.to_le_bytes());
@@ -200,7 +291,10 @@ mod tests {
             bank[table + 8 * i..][..4].copy_from_slice(&(at as u32).to_le_bytes());
             bank.extend(b"AMTA\xff\xfe\0\x05");
             bank.resize(at + 0x24, 0);
-            bank.extend(4u32.to_le_bytes());
+            // The name 0x38 past 0x24, as the game's are: the fields
+            // between hold its hash (0x28) and loudness.
+            bank.extend(0x38u32.to_le_bytes());
+            bank.resize(at + 0x24 + 0x38, 0);
             bank.extend(name.as_bytes());
             bank.push(0);
             bank.resize(bank.len().next_multiple_of(4), 0);
@@ -241,9 +335,59 @@ mod tests {
         assert_eq!(names, ["Fake_B", "Fake_Donor_With_A_Long_Name"]);
         assert_eq!(u32_at(&out, 4).unwrap() as usize, out.len());
         let unchanged = rebuild(&bank, |_| None).unwrap();
+        let added = add(&unchanged, &[]).unwrap();
+        assert_eq!(added, bank, "adding nothing changes nothing");
         assert_eq!(
             unchanged, bank,
             "a bank given nothing new comes back as it was"
+        );
+    }
+
+    #[test]
+    fn an_added_file_takes_its_sorted_place_and_a_renamed_amta() {
+        let bank = fake_bank(&[("Fake_A", b"BWAV a"), ("Fake_B", b"BWAV b")]);
+        let head = b"BWAV new head".to_vec();
+        let new = New {
+            name: "Fake_Custom_Song",
+            like: "Fake_B",
+            head: &head,
+        };
+        let out = add(&bank, &[new]).unwrap();
+        assert_eq!(u32_at(&out, 0x0C).unwrap(), 3);
+        let hashes: Vec<u32> = (0..3)
+            .map(|i| u32_at(&out, HASHES + 4 * i).unwrap())
+            .collect();
+        assert!(hashes.is_sorted(), "{hashes:x?}");
+        assert!(
+            bwav(&out, "Fake_Custom_Song")
+                .unwrap()
+                .unwrap()
+                .starts_with(&head)
+        );
+        assert!(
+            bwav(&out, "Fake_A")
+                .unwrap()
+                .unwrap()
+                .starts_with(b"BWAV a")
+        );
+        let mut names = names(&out).unwrap();
+        names.sort();
+        assert_eq!(names, ["Fake_A", "Fake_B", "Fake_Custom_Song"]);
+        let parsed = Bank::new(&out).unwrap();
+        let file = (parsed.files.iter())
+            .find(|f| f.hash == crc32(b"Fake_Custom_Song"))
+            .unwrap();
+        let amta = parsed.amta(file).unwrap();
+        assert_eq!(u32_at(amta, 0x28).unwrap(), crc32(b"Fake_Custom_Song"));
+        assert_eq!(u32_at(&out, 4).unwrap() as usize, out.len());
+        let twice = New {
+            name: "Fake_A",
+            like: "Fake_B",
+            head: &head,
+        };
+        assert!(
+            add(&bank, &[twice]).is_err(),
+            "a name the bank has is refused"
         );
     }
 }
