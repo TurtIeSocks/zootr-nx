@@ -5,3 +5,7 @@
 key = "b"
 at = "-10.26875,100.035934,-21.910938"
 why = "derived: behind small-key door 6473379215105332547"
+
+[[part-name]]
+part = "b"
+name = "west inner room's doorstep, over the hall's invisible floor"

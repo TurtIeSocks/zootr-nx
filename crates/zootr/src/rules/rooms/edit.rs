@@ -311,8 +311,9 @@ mod tests {
         let dir = scratch("set-part-name");
         let book = Book::load_from(&dir).unwrap();
         let (leaf, part) = (book.rooms.iter())
+            .filter(|r| r.file.part_name.is_empty())
             .find_map(|r| Some((r.leaf.clone(), r.file.part.first()?.key)))
-            .expect("a room of two parts");
+            .expect("a room of two parts, none named");
         set_part_name(&dir, &leaf, part, "Fake Ledge").unwrap();
         set_part_name(&dir, &leaf, MAIN, "Fake Floor").unwrap();
         let book = Book::load_from(&dir).unwrap();

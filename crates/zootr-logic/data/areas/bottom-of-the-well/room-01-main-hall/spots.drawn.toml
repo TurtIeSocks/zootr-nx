@@ -16,6 +16,10 @@ evidence = [
     "game data: the lock (Door Chain Lock A 01 3319209815529016108) at 11.3, 100.0, -22.5, the room's anchor at 8.3, 100.0, -27.8; logic explain: walk floor 134 (faces 134, 144, 159, 686) is the door's far side",
 ]
 
+[[part-name]]
+part = "k"
+name = "east inner room: the landing inside its locked door"
+
 [[part]]
 key = "l"
 at = "11.9,100,-27.1"
@@ -28,3 +32,7 @@ evidence = [
     "also its seed at 4.4,99.99,-31.6: the east inner room's invisible path, west side, under its Gold Skulltula",
     "game data: the Gold Skulltula (2.6, 103.8, -30.5) hangs on the room's west wall over this floor (walk floor 187: faces 187, 199, 753)",
 ]
+
+[[part-name]]
+part = "l"
+name = "east inner room: the invisible path round its pit to the Gold Skulltula"
