@@ -172,6 +172,8 @@ pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
 pub const BOSS_ENTRANCES: &str = "shuffle-boss-entrances";
 pub const SPAWNS: &str = "shuffle-spawns";
+pub const SHUFFLE_WARP_SONGS: &str = "shuffle-warp-songs";
+pub const SHUFFLE_OWL_DROPS: &str = "shuffle-owl-drops";
 pub(crate) const MIXED_ENTRANCES: &str = "mixed-entrance-pools";
 pub(crate) const DECOUPLED_ENTRANCES: &str = "decoupled-entrances";
 /// Dungeon Entrances' pick that shuffles nothing.

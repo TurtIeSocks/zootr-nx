@@ -466,6 +466,8 @@ pub(super) mod tests {
         mixed: false,
         decoupled: false,
         spawns: false,
+        songs: false,
+        owls: false,
     };
 
     fn roll(table: &Table, shuffle: Shuffle, seed: u64) -> Entrances {

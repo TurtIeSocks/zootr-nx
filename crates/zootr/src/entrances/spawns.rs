@@ -50,6 +50,15 @@ impl Start {
     pub fn area(&self) -> &str {
         folder(&self.map)
     }
+
+    /// The event a map change boots on arrival here: the warp songs' for a
+    /// warp's spot, else the one an exit boots, as the dev teleport does.
+    pub fn boot(&self) -> &'static crate::known::Name {
+        match self.warp {
+            true => crate::known::scene::OCARINA_WARP_ARRIVE,
+            false => crate::known::scene::SY_BANC_CHANGE_ARRIVE,
+        }
+    }
 }
 
 /// Each age's start.

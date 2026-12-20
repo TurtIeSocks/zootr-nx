@@ -7,7 +7,7 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, boss, pool, public};
+use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, pool, public};
 use crate::rng::Rng;
 use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
 
@@ -24,6 +24,10 @@ pub struct Shuffle {
     pub decoupled: bool,
     /// Each age's start rolls ([`super::spawns`]).
     pub spawns: bool,
+    /// Each warp song lands somewhere else ([`super::warps`]).
+    pub songs: bool,
+    /// Each owl lands somewhere else ([`super::warps`]).
+    pub owls: bool,
 }
 
 impl Shuffle {
@@ -35,6 +39,8 @@ impl Shuffle {
             mixed: new_game.mixed_entrances,
             decoupled: new_game.decoupled_entrances,
             spawns: new_game.shuffle_spawns,
+            songs: new_game.shuffle_warp_songs,
+            owls: new_game.shuffle_owl_drops,
         }
     }
 
@@ -72,10 +78,15 @@ impl Shuffle {
         self.dungeons != DungeonEntrances::Off || self.overworld || self.bosses
     }
 
-    /// Whether anything rolls: an exit or a start. A seed rolls again
-    /// until logic can beat what this rolls.
+    /// Whether anything rolls: an exit, a start, a warp song or an owl. A
+    /// seed rolls again until logic can beat what this rolls.
     pub fn rolls(&self) -> bool {
-        self.any() || self.spawns
+        self.any() || self.spawns || self.warps()
+    }
+
+    /// Whether a warp song or an owl rolls.
+    pub fn warps(&self) -> bool {
+        self.songs || self.owls
     }
 
     /// The pools exits trade targets in.
@@ -134,6 +145,8 @@ pub struct Entrances {
     open: BTreeMap<String, BTreeSet<String>>,
     /// Where each age starts.
     pub spawns: Spawns,
+    /// Where each warp song and owl lands.
+    pub warps: Warps,
 }
 
 /// Exits still to land, after the pins. Each of `from` lands beside one of

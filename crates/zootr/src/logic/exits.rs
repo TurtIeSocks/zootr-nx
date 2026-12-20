@@ -760,6 +760,8 @@ pub(super) mod tests {
                 mixed,
                 decoupled,
                 spawns: false,
+                songs: false,
+                owls: false,
             };
             for _ in 0..3 {
                 let rolled = Entrances::roll(&table, shuffle, &[], &mut rng).unwrap();

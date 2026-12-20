@@ -24,6 +24,7 @@ use crate::world::Era;
 /// Each age as the spoiler names it, in [`Era::BOTH`]'s order.
 const AGES: [&str; 2] = ["Child", "Adult"];
 /// Where the warp songs boot Link in, which a warp to a start does too.
+#[cfg(test)]
 const WARP_ARRIVE: &Name = scene::OCARINA_WARP_ARRIVE;
 /// Where an exit boots Link in, as the dev teleport does.
 const EXIT_ARRIVE: &Name = scene::SY_BANC_CHANGE_ARRIVE;
@@ -89,7 +90,7 @@ pub fn seed_starts(spawns: &Spawns) -> Vec<StartSpec<'_>> {
             let to = Arrival {
                 map: start.map.as_str(),
                 spot: start.spot.as_str(),
-                boot: if start.warp { WARP_ARRIVE } else { EXIT_ARRIVE }.get(),
+                boot: start.boot().get(),
                 ask: PROMPTS[i].1.as_str(),
                 warp: start.warp,
             };

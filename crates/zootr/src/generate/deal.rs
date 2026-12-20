@@ -8,7 +8,7 @@ use ounce_formats::Romfs;
 
 use super::Report;
 use crate::checks::ItemCheck;
-use crate::entrances::{Entrances, Shuffle, SpawnPool, Table, leaves};
+use crate::entrances::{Entrances, Shuffle, SpawnPool, Spawns, Table, Warps, leaves};
 use crate::logic::spend::Sim;
 use crate::logic::{Data, World};
 use crate::progress::{Run, Step};
@@ -57,7 +57,7 @@ pub(super) fn deal<'a>(
     let mut doors = Rng::new(seed.rotate_left(29));
     let table = Table::read(romfs)?;
     let shuffles = Shuffle::of(new_game);
-    let starts = match shuffles.spawns {
+    let starts = match shuffles.spawns || shuffles.warps() {
         true => Some(SpawnPool::read(romfs, &table, book)?),
         false => None,
     };
@@ -71,10 +71,20 @@ pub(super) fn deal<'a>(
     // Starts roll after the doors, from the same RNG, so a seed with them
     // off rolls the doors it always did. A seed whose fill reads logic
     // rolls only a start Link leaves on its doors ([`leaves`]).
+    // Warps roll last, from the same RNG, or come from a replayed report.
+    let warps = |pool: &SpawnPool, rng: &mut Rng, spawns: Option<&Spawns>| match &new_game.warp_pins
+    {
+        Some(pins) => pins.clone(),
+        None => Warps::roll(pool, rng, (shuffles.songs, shuffles.owls), spawns),
+    };
     let spawned = |mut entrances: Entrances, rng: &mut Rng, data: Option<&mut Data>| {
         let Some(pool) = &starts else {
             return Ok(entrances);
         };
+        if !shuffles.spawns {
+            entrances.warps = warps(pool, rng, None);
+            return Ok(entrances);
+        }
         entrances.spawns = match (&new_game.spawn_pins, data) {
             (Some(pins), _) => pool.pinned(pins)?,
             (None, None) => pool.roll(rng, &|_| true),
@@ -88,6 +98,7 @@ pub(super) fn deal<'a>(
                 pool.roll(rng, &keep)
             }
         };
+        entrances.warps = warps(pool, rng, Some(&entrances.spawns));
         Ok::<_, anyhow::Error>(entrances)
     };
     let roll = |rng: &mut Rng, data: Option<&mut Data>| {

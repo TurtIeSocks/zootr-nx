@@ -230,6 +230,18 @@ fn logic_defs() -> Vec<SettingDef> {
             "Overworld Spawns",
             "Child Link and adult Link each start somewhere else in the overworld: where an exit, a warp song or the owl lands, never in a dungeon, and never both in one area. A new file starts at its age's spot, and Warp (N64) takes Link back to it",
         )),
+        experimental(toggle(
+            SHUFFLE_WARP_SONGS,
+            place::ENTRANCES,
+            "Warp Songs",
+            "Each warp song takes Link somewhere else in the overworld, the same spot for both ages: where an exit or another song lands, never in a dungeon, and never two songs into one area. The song's question names where it goes",
+        )),
+        experimental(toggle(
+            SHUFFLE_OWL_DROPS,
+            place::ENTRANCES,
+            "Owl Drops",
+            "Kaepora Gaebora's two rides, from Death Mountain's summit and from Lake Hylia, each set child Link down somewhere else in the overworld, never in a dungeon and never two into one area",
+        )),
         experimental(any_of(
             &[
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),

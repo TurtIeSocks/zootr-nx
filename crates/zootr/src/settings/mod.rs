@@ -671,6 +671,8 @@ mod tests {
                 OVERWORLD_ENTRANCES,
                 BOSS_ENTRANCES,
                 SPAWNS,
+                SHUFFLE_WARP_SONGS,
+                SHUFFLE_OWL_DROPS,
                 MIXED_ENTRANCES,
                 DECOUPLED_ENTRANCES
             ]

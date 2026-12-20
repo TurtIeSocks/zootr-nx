@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::entrances::Spawns;
+use crate::entrances::{Spawns, Warps};
 use crate::game::Release;
 use crate::names::{Names, pretty};
 use crate::shuffle::Placement;
@@ -268,6 +268,11 @@ pub struct Report {
     #[serde(default, skip_serializing_if = "Spawns::is_vanilla")]
     #[cfg_attr(feature = "specta", specta(skip))]
     pub spawns: Spawns,
+    /// Where each warp song and owl lands. Vanilla for seeds from before
+    /// they shuffled.
+    #[serde(default, skip_serializing_if = "Warps::is_vanilla")]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub warps: Warps,
     /// Each gate's goal, Random's as rolled. Empty when no gate waits on
     /// one, and for seeds from before goals.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -441,7 +446,7 @@ impl Report {
             .into_iter()
             .flatten()
             .map(|(from, to)| (from.to_owned(), to.name.clone()));
-        let rows: Vec<(String, String)> = doors.chain(spawns).collect();
+        let rows: Vec<(String, String)> = doors.chain(spawns).chain(self.warps.rows()).collect();
         if !rows.is_empty() {
             let width = rows.iter().map(|(from, _)| from.chars().count());
             let width = width.max().unwrap_or(0);
@@ -598,6 +603,7 @@ mod tests {
             stones: vec![],
             return_to: vec![],
             spawns: Default::default(),
+            warps: Default::default(),
             goals: vec![],
             spots: vec![Spot {
                 hash: u64::MAX - 1,
