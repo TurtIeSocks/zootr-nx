@@ -36,7 +36,7 @@ mod derived;
 mod doors;
 mod entries;
 pub mod explain;
-mod files;
+pub(in crate::derive) mod files;
 mod flames;
 mod floor;
 pub(crate) mod grotto;
@@ -975,6 +975,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
     Ok(Derived {
         place: place_path,
         files,
+        kept: vec![],
         // `each` sets it: whether a scope is written is its call.
         written: false,
         faces,

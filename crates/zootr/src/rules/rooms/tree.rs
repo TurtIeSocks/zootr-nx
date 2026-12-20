@@ -123,6 +123,9 @@ pub(in crate::rules) struct RawPlace {
     drawn: bool,
     #[serde(default)]
     zones: bool,
+    /// The `[maps]` folders of a zones place left on today's derive.
+    #[serde(default, rename = "zones-skip")]
+    zones_skip: Vec<String>,
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
@@ -163,6 +166,9 @@ pub struct Place {
     /// Whether derive writes its rooms from the clean slate's floor zones
     /// and the parts they join into, in place of today's rooms.
     pub zones: bool,
+    /// The maps, by node, whose leaves derive writes with today's derive
+    /// though the place derives from zones.
+    pub zones_skip: Vec<String>,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
     /// Each map's leaf, its folder under the place's (empty for the
@@ -248,6 +254,18 @@ impl Place {
                 ensure!(seen.insert(l), "{origin}: water level `{l}` twice");
             }
         }
+        ensure!(
+            raw.zones || raw.zones_skip.is_empty(),
+            "{origin}: `zones-skip` leaves a leaf on today's derive, and the place doesn't derive from zones"
+        );
+        let mut zones_skip = vec![];
+        for dir in &raw.zones_skip {
+            let w = raw.maps.get(dir);
+            let w = w.with_context(|| {
+                format!("{origin}: `zones-skip` names `{dir}`, no `[maps]` folder")
+            })?;
+            zones_skip.push(word(w)?);
+        }
         let mut maps = vec![];
         for (dir, w) in &raw.maps {
             let bare = ["-adult-alternative", "-adult", "-child"]
@@ -272,6 +290,7 @@ impl Place {
             derived: raw.derived,
             drawn: raw.drawn,
             zones: raw.zones,
+            zones_skip,
             rooms,
             maps,
             water: raw.water,
@@ -691,6 +710,27 @@ pub(in crate::rules) mod tests {
         assert!(read(&place("zones = true\n")).unwrap().zones);
         assert!(read(&place("drawn = true\n")).is_ok());
         assert!(read(&place("drawn = true\nzones = true\n")).is_err());
+    }
+
+    /// A zones place may leave a leaf on today's derive, by its `[maps]`
+    /// folder: one it has, and only where it derives from zones.
+    #[test]
+    fn a_zones_place_leaves_a_leaf_on_todays_derive_by_its_folder() {
+        let read = |text: &str| Place::read("areas/kokiri-forest/place.toml", text);
+        let place = |extra: &str| {
+            let maps = "[maps]\nmap-child = \"kokiri-forest-child\"\nmap-adult = \"kokiri-forest-adult\"\n";
+            format!("name = \"Fake\"\nderived = true\n{extra}{maps}")
+        };
+        let skip = read(&place("zones = true\nzones-skip = [\"map-adult\"]\n")).unwrap();
+        assert_eq!(skip.zones_skip, [crate::known::map::KOKIRI_FOREST_ADULT.get()]);
+        assert!(
+            read(&place("zones = true\n"))
+                .unwrap()
+                .zones_skip
+                .is_empty()
+        );
+        assert!(read(&place("zones-skip = [\"map-adult\"]\n")).is_err());
+        assert!(read(&place("zones = true\nzones-skip = [\"map-fake\"]\n")).is_err());
     }
 
     #[test]

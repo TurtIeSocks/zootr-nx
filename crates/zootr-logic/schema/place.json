@@ -4050,6 +4050,14 @@
     "zones": {
       "default": false,
       "type": "boolean"
+    },
+    "zones-skip": {
+      "default": [],
+      "description": "The `[maps]` folders of a zones place left on today's derive.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     }
   },
   "required": [

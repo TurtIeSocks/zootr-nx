@@ -44,7 +44,14 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         place: place.path(),
         ..Derived::default()
     };
-    for (map, room) in &scope.maps {
+    out.kept = (place.zones_skip.iter())
+        .filter_map(|m| place.map_leaf(m))
+        .collect();
+    let zoned = scope
+        .maps
+        .iter()
+        .filter(|(m, _)| !place.zones_skip.contains(m));
+    for (map, room) in zoned {
         let leaf = place
             .map_leaf(map)
             .with_context(|| format!("{}: no leaf for {map}", place.folder))?;
@@ -297,6 +304,7 @@ mod tests {
             derived: true,
             drawn: false,
             zones,
+            zones_skip: vec![],
             rooms: None,
             maps: vec![("map-child".into(), "FakeHill_Child".into())],
             water: None,
@@ -400,6 +408,46 @@ mod tests {
         let reach = |hand: &[Hand]| reached(6, [0, 4].into_iter(), moves.into_iter(), hand);
         assert_eq!(reach(&links[..1]), [true, true, true, true, true, true]);
         assert_eq!(reach(&links), [true, false, false, false, true, true]);
+    }
+
+    /// A zones place's leaf left out keeps its derived files as they
+    /// were, and every other leaf's are written anew.
+    #[test]
+    fn a_leaf_left_out_of_zones_keeps_its_derived_files() {
+        let dir = std::env::temp_dir().join(format!("zones-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let hill = "areas/fake-hill/map-adult";
+        let write = |rel: &str, text: &str| {
+            let path = dir.join(rel);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        };
+        let read = |rel: &str| std::fs::read_to_string(dir.join(rel)).ok();
+        write(&format!("{hill}/spots.derived.toml"), "old adult");
+        write(
+            &format!("{hill}/map-burned/spots.derived.toml"),
+            "burned as it was",
+        );
+        write(
+            &format!("{hill}/map-burned/links.derived.toml"),
+            "burned links as they were",
+        );
+        let derived = Derived {
+            place: "areas/fake-hill".into(),
+            files: vec![(format!("{hill}/spots.derived.toml"), "zones".into())],
+            kept: vec![format!("{hill}/map-burned")],
+            ..Derived::default()
+        };
+        crate::derive::rooms::files::put(&dir, &derived).unwrap();
+        assert_eq!(
+            read(&format!("{hill}/spots.derived.toml")).as_deref(),
+            Some("zones")
+        );
+        let burned = read(&format!("{hill}/map-burned/spots.derived.toml"));
+        assert_eq!(burned.as_deref(), Some("burned as it was"));
+        let links = read(&format!("{hill}/map-burned/links.derived.toml"));
+        assert_eq!(links.as_deref(), Some("burned links as they were"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// A leaf's tables go to their kinds' files, each under its header,

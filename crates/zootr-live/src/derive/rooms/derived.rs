@@ -11,6 +11,9 @@ pub struct Derived {
     /// the derived files of.
     pub place: String,
     pub files: Vec<(String, String)>,
+    /// Leaves whose derived files stay as they are: those a zones place
+    /// leaves out (`zones-skip`).
+    pub kept: Vec<String>,
     /// Whether its files were written, to drive logic, or are a report.
     pub written: bool,
     pub faces: usize,

@@ -163,6 +163,7 @@ mod tests {
             derived: true,
             drawn: false,
             zones: false,
+            zones_skip: vec![],
             rooms: Some("FakeWater".into()),
             maps: vec![],
             water: Some(Water {

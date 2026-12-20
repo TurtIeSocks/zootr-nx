@@ -1,7 +1,7 @@
 //! A scope's derived files as derive writes them, at its place's leaves,
 //! and the committed ones checked against a fresh derive.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
@@ -64,12 +64,13 @@ fn derive_one<G: std::borrow::Borrow<crate::flagmap::Graph> + Send>(
 }
 
 /// Puts `derived`'s files under the data folder `dir`, first clearing
-/// every derived file under its place, so a renamed room leaves none
-/// stale. Your files stay, and a folder left empty goes.
-fn put(dir: &Path, derived: &Derived) -> Result<()> {
+/// every derived file under its place but its kept leaves', so a renamed
+/// room leaves none stale. Your files stay, and a folder left empty goes.
+pub(in crate::derive) fn put(dir: &Path, derived: &Derived) -> Result<()> {
     let place = dir.join(&derived.place);
+    let kept: Vec<PathBuf> = derived.kept.iter().map(|l| dir.join(l)).collect();
     if place.exists() {
-        clear(&place)?;
+        clear(&place, &kept)?;
     }
     for (rel, text) in &derived.files {
         let path = dir.join(rel);
@@ -79,9 +80,10 @@ fn put(dir: &Path, derived: &Derived) -> Result<()> {
     Ok(())
 }
 
-/// Removes every derived file under `folder` but its keys file, and each
-/// folder that leaves empty below it.
-fn clear(folder: &Path) -> Result<()> {
+/// Removes every derived file under `folder` but its keys file and those
+/// right in a `kept` folder, and each folder that leaves empty below it.
+fn clear(folder: &Path, kept: &[PathBuf]) -> Result<()> {
+    let keep = kept.iter().any(|k| k == folder);
     for entry in std::fs::read_dir(folder)? {
         let path = entry?.path();
         let name = path
@@ -89,11 +91,11 @@ fn clear(folder: &Path) -> Result<()> {
             .and_then(|n| n.to_str())
             .unwrap_or_default();
         if path.is_dir() {
-            clear(&path)?;
+            clear(&path, kept)?;
             if std::fs::read_dir(&path)?.next().is_none() {
                 std::fs::remove_dir(&path)?;
             }
-        } else if name.ends_with(tree::DERIVED) && !tree::is_derived_keys(name) {
+        } else if name.ends_with(tree::DERIVED) && !tree::is_derived_keys(name) && !keep {
             std::fs::remove_file(&path)?;
         }
     }
@@ -118,6 +120,10 @@ mod tests {
         let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))
             .filter(|(path, _)| !tree::is_derived_keys(path))
+            .filter(|(path, _)| {
+                let leaf = Path::new(path).parent().and_then(|p| p.to_str());
+                !leaf.is_some_and(|l| fresh.kept.iter().any(|k| k == l))
+            })
             .map(|&(p, t)| (p.to_owned(), t.to_owned()))
             .collect();
         assert!(
