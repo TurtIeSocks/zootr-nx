@@ -23,16 +23,24 @@ pub fn reviewed(
     let place = (book.places.iter())
         .find(|p| p.folder == folder)
         .with_context(|| format!("no place {folder}"))?;
-    let mut marked: BTreeMap<&str, BTreeSet<usize>> = BTreeMap::new();
-    for r in (book.rooms.iter())
+    let origins: Vec<&Origin> = (book.rooms.iter())
         .filter(|r| place.holds(&r.node) && room.is_none_or(|n| r.file.room == n))
-    {
-        for o in guessed(r) {
-            if !o.path.ends_with(DERIVED) {
-                let line = usize::try_from(o.line)?.saturating_sub(1);
-                marked.entry(&o.path).or_default().insert(line);
-            }
-        }
+        .flat_map(guessed)
+        .filter(|o| !o.path.ends_with(DERIVED))
+        .collect();
+    cleared(tree, &origins)
+}
+
+/// Each file of `tree` holding one of `origins`' entries, with its text
+/// after those entries lose their `guess = true`.
+pub(crate) fn cleared(
+    tree: &[(String, String)],
+    origins: &[&Origin],
+) -> Result<Vec<(String, String)>> {
+    let mut marked: BTreeMap<&str, BTreeSet<usize>> = BTreeMap::new();
+    for o in origins {
+        let line = usize::try_from(o.line)?.saturating_sub(1);
+        marked.entry(&o.path).or_default().insert(line);
     }
     let mut out = vec![];
     for (path, at) in marked {
@@ -45,7 +53,7 @@ pub fn reviewed(
 }
 
 /// Where each entry of `r` marked unreviewed came from.
-fn guessed(r: &Room) -> Vec<&Origin> {
+pub(crate) fn guessed(r: &Room) -> Vec<&Origin> {
     let f = &r.file;
     let marks = (f.link.iter().map(|e| (e.guess, &e.origin)))
         .chain(f.check.iter().map(|e| (e.guess, &e.origin)))

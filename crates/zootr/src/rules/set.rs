@@ -148,7 +148,7 @@ pub(super) fn file_at(tree: &[(String, String)], path: &str) -> Result<usize> {
 
 /// The lines of the `table` entry whose table line is line `line`, from
 /// 1, of `text`.
-fn entry_at(text: &str, table: &str, line: u32) -> Option<Range<usize>> {
+pub(super) fn entry_at(text: &str, table: &str, line: u32) -> Option<Range<usize>> {
     let start = usize::try_from(line).ok()?.checked_sub(1)?;
     entries(text, table).find(|r| r.start == start)
 }
@@ -260,7 +260,11 @@ pub(super) fn set_in(text: &str, range: Range<usize>, fields: Vec<(&str, String)
 
 /// Each `key = value` set in `range`: replaced where its line is, added
 /// at the end of the entry where it isn't.
-fn set_lines(lines: &mut Vec<String>, mut range: Range<usize>, fields: Vec<(&str, String)>) {
+pub(super) fn set_lines(
+    lines: &mut Vec<String>,
+    mut range: Range<usize>,
+    fields: Vec<(&str, String)>,
+) {
     for (key, value) in fields {
         let line = format!("{key} = {value}");
         let prefix = format!("{key} = ");
