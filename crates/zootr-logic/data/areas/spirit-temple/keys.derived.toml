@@ -13,7 +13,7 @@ why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "desert-colossus-adult#01h"
-needs = "keys:spirit-temple:4"
+needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirror-shield) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
@@ -28,7 +28,7 @@ why = "the door from 5 to 5b, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "desert-colossus-child#02h"
-needs = "keys:spirit-temple:4"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
@@ -66,6 +66,13 @@ why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "7b"
+era = "child"
+needs = "(keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "7b"
+era = "adult"
 needs = "keys:spirit-temple:3"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
@@ -135,12 +142,56 @@ needs = "(keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defea
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
+part = "13"
+era = "child"
+needs = "silver-gauntlets or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "14"
+era = "child"
+needs = "silver-gauntlets or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "15"
+era = "child"
+needs = "silver-gauntlets or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "16"
+era = "child"
+needs = "silver-gauntlets or keys:spirit-temple:5"
+why = ""
+
+[[part]]
+part = "16"
+era = "adult"
+needs = "jump or hover-boots or keys:spirit-temple:5"
+why = ""
+
+[[part]]
 part = "17"
+era = "child"
+needs = "(keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "17"
+era = "adult"
 needs = "keys:spirit-temple:3"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "18"
+era = "child"
+needs = "(keys:spirit-temple:3 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
+
+[[part]]
+part = "18"
+era = "adult"
 needs = "keys:spirit-temple:3"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
@@ -153,16 +204,30 @@ why = "no order spends a key before it's out of reach"
 [[part]]
 part = "19"
 era = "adult"
-needs = "keys:spirit-temple:3"
+needs = "(keys:spirit-temple:3 and hammer) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
 
 [[part]]
 part = "20"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "20"
+era = "adult"
 needs = "keys:spirit-temple:4"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "21"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "21"
+era = "adult"
 needs = "keys:spirit-temple:4"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
@@ -173,27 +238,62 @@ why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, th
 
 [[part]]
 part = "22"
-needs = "keys:spirit-temple:4"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "22"
+era = "adult"
+needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirror-shield) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "23"
-needs = "keys:spirit-temple:4"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "23"
+era = "adult"
+needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirror-shield) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "24"
-needs = "keys:spirit-temple:4"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "24"
+era = "adult"
+needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirror-shield) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "25"
-needs = "keys:spirit-temple:4"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "25"
+era = "adult"
+needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirror-shield) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "26"
-needs = "keys:spirit-temple:4"
+era = "child"
+needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
+why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
+
+[[part]]
+part = "26"
+era = "adult"
+needs = "(keys:spirit-temple:4 and explosives and light) or (keys:spirit-temple:4 and mirror-shield and light) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e and light) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
@@ -218,7 +318,7 @@ why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, th
 
 [[part]]
 part = "31"
-needs = "(keys:spirit-temple:5 and bombchus and push and damage and silver-gauntlets) or (keys:spirit-temple:5 and push and damage and silver-gauntlets and longshot) or (keys:spirit-temple:5 and dins-fire and hammer and push and damage and silver-gauntlets) or (keys:spirit-temple:5 and dins-fire and push and bow and damage and silver-gauntlets) or (keys:spirit-temple:5 and dins-fire and push and hookshot and damage and silver-gauntlets) or (keys:spirit-temple:5 and hammer and push and damage and silver-gauntlets and bombs) or (keys:spirit-temple:5 and push and bow and damage and silver-gauntlets and bombs) or (keys:spirit-temple:5 and push and hookshot and damage and silver-gauntlets and bombs) or (keys:spirit-temple:5 and hammer and push and damage and silver-gauntlets and nuts) or (keys:spirit-temple:5 and push and bow and damage and silver-gauntlets and nuts) or (keys:spirit-temple:5 and push and hookshot and damage and silver-gauntlets and nuts)"
+needs = "keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17, the door from 7b to 20 first, then out of reach"
 
 [[part]]

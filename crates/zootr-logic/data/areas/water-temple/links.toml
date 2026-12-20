@@ -17,7 +17,13 @@ to = "morpha-room"
 added = true
 needs = "always"
 
-# Flooded: the lake bottom's boots and tunic.
+# Flooded: the lake bottom's boots and tunic. The scale is asked here for
+# the lobby's swims, which today's floor doesn't tell from its walks, and
+# not for the corridor: played 2026-12-19 with swimming shuffled and no
+# scale, the boots stop at a wall 10 m in, and with them off Link rises
+# and swims to the lobby's ledge with no void, since a Link who arrives
+# in the water swims to shore first. So the ledge itself asks no scale:
+# take this word off once the lobby's swims carry it themselves.
 [[inside]]
 place = "water-temple"
-needs = "iron-boots and zora-tunic"
+needs = "iron-boots and zora-tunic and swim"

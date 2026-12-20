@@ -163,22 +163,37 @@ name = "Gerudo Training Ground Boulder Room Stalfos Door Silver Rupee 5"
 [[check]]
 hash = 4848750683706652384
 name = "Gerudo Training Ground Underwater Room Silver Rupee 1"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+evidence = ["playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)", "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots"]
 
 [[check]]
 hash = 15033911767537537068
 name = "Gerudo Training Ground Underwater Room Silver Rupee 2"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+evidence = ["playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)", "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots"]
 
 [[check]]
 hash = 11173738815177823867
 name = "Gerudo Training Ground Underwater Room Silver Rupee 3"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+evidence = ["playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)", "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots"]
 
 [[check]]
 hash = 16697926999004944220
 name = "Gerudo Training Ground Underwater Room Silver Rupee 4"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+evidence = ["playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)", "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots"]
 
 [[check]]
 hash = 7081832400545952953
 name = "Gerudo Training Ground Underwater Room Silver Rupee 5"
+needs = "song-of-time and iron-boots and zora-tunic"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+evidence = ["playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)", "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots"]
 
 # Lava Room: silver rupee spots, by their copy's hash. The first, in a ring
 # of fire, takes the Hover Boots from every door (the Song of Time only
