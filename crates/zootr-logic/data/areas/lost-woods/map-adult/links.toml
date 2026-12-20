@@ -33,11 +33,11 @@ evidence = [
 [[link]]
 from = "47.9,100.15,-29.5"
 to = "48.3,100.4,-32.5"
-needs = "setting:open-forest or sarias-song"
+needs = "setting:open-forest-adult or sarias-song"
 via = "walk"
-why = "adult Mido blocks the tunnel until Saria's Song is played to him, and the Open Forest preset clears his blocker flag at the start"
+why = "adult Mido blocks the tunnel until Saria's Song is played to him, and the Open Forest (Adult) preset clears his blocker flag at the start"
 evidence = [
-    "game data: the Mido blocker bool (KokiriForest Npc Kokiri Mido Adult Blocker) starts true, the forest sage's flow turns it false after Saria's Song, the Open Forest preset turns it false at the start, and the two air walls across the tunnel stand only while it is set",
+    "game data: the Mido blocker bool (KokiriForest Npc Kokiri Mido Adult Blocker) starts true, the forest sage's flow turns it false after Saria's Song, the Open Forest (Adult) preset turns it false at the start, and the two air walls across the tunnel stand only while it is set",
     "guide (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:228-248): Mido blocks the way deeper into the woods until Saria's Song is played to him, and the Gold Skulltula's bean patch past him is reached after",
     "Archipelago (worlds/oot/data/World/Overworld.json:262,274) and Ship (lost_woods.cpp:63,90) gate the same region on the song",
 ]
@@ -45,7 +45,7 @@ evidence = [
 [[link]]
 from = "48.3,100.4,-32.5"
 to = "47.9,100.15,-29.5"
-needs = "setting:open-forest or sarias-song"
+needs = "setting:open-forest-adult or sarias-song"
 via = "walk"
 why = "the way back through the same tunnel: his air walls stand across it from both sides while his blocker flag is set"
 evidence = [

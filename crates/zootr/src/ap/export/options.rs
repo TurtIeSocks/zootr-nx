@@ -16,7 +16,7 @@ pub(super) fn options() -> Value {
     let rows = rows.map(|d| {
         let mut row = match &d.kind {
             Kind::Toggle { .. } => json!({
-                "id": d.id, "label": d.label, "description": d.description,
+                "id": d.id, "label": d.label, "description": described(&d.id, d.description),
                 "kind": "toggle", "default": default_of(d),
             }),
             Kind::Choice { default, .. } => json!({

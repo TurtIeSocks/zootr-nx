@@ -527,6 +527,8 @@ mod tests {
         assert!(new_game.open_door);
         let opened = [DOOR_OPEN, presets::OPEN_FOREST];
         assert!(opened.iter().all(|id| new_game.on.contains(*id)));
+        // Adult Mido's gate stays the player's own setting.
+        assert!(!new_game.on.contains(presets::OPEN_FOREST_ADULT));
         // Only the start inventory gives it: the pedestal waits for a pull.
         assert!(!new_game.start.holds("master-sword"));
         let closed = Settings::from([

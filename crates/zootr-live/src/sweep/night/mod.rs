@@ -63,10 +63,11 @@ pub(super) const RESULTS: &str = "results.jsonl";
 
 /// What every round's seed has: the test seed rules, and no enemies in
 /// the harness's way.
-pub const BASE: [&str; 4] = [
+pub const BASE: [&str; 5] = [
     settings::SKIP_ALL,
     "enemies=none",
     "open-forest",
+    "open-forest-adult",
     "kakariko-gate",
 ];
 

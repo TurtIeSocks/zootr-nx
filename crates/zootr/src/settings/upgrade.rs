@@ -11,6 +11,7 @@ use super::{
     MapsCompasses, NPC_GIFTS, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS,
     Trials, choice_id,
 };
+use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT};
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
 use crate::time_savers;
@@ -310,7 +311,9 @@ impl SettingsVersion {
     pub const RETURN: Self = Self(9);
     /// The frogs' two heart pieces left [`NPC_GIFTS`] for [`FROGS`].
     pub const FROGS: Self = Self(10);
-    pub const CURRENT: Self = Self::FROGS;
+    /// [`OPEN_FOREST`] left adult Mido to [`OPEN_FOREST_ADULT`].
+    pub const FOREST_BY_AGE: Self = Self(11);
+    pub const CURRENT: Self = Self::FOREST_BY_AGE;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -424,6 +427,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     }
     if from < SettingsVersion::FROGS {
         frogs_with_gifts(settings);
+    }
+    // Open Forest moved adult Mido aside too.
+    if from < SettingsVersion::FOREST_BY_AGE && settings.get(OPEN_FOREST) == Some(&true.into()) {
+        (settings.entry(OPEN_FOREST_ADULT.into())).or_insert(true.into());
     }
     if from < SettingsVersion::RETURN {
         (settings.entry(super::RETURN_TO_START.into())).or_insert(true.into());
@@ -648,6 +655,21 @@ mod tests {
         assert_eq!(saved(SettingsVersion::BEANS), Some(true.into()));
         assert_eq!(saved(SettingsVersion::BOSS_KEYS), Some(true.into()));
         assert_eq!(saved(SettingsVersion::EARLY_GRANNY), None);
+    }
+
+    /// Open Forest on from before it split by age keeps adult Mido out of
+    /// the way too, and a newer Open Forest on doesn't.
+    #[test]
+    fn old_open_forest_opens_it_for_both_ages() {
+        let saved = |on: bool, from| {
+            let mut s = Settings::from([(OPEN_FOREST.to_owned(), on.into())]);
+            upgrade(&mut s, from);
+            s.get(OPEN_FOREST_ADULT).cloned()
+        };
+        assert_eq!(saved(true, SettingsVersion::FROGS), Some(true.into()));
+        assert_eq!(saved(true, SettingsVersion::RANDOMIZER), Some(true.into()));
+        assert_eq!(saved(false, SettingsVersion::FROGS), None);
+        assert_eq!(saved(true, SettingsVersion::FOREST_BY_AGE), None);
     }
 
     /// Keys from before Boss Keys put the boss keys where they put the

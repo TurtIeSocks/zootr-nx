@@ -1,7 +1,7 @@
 [
   {
     "default": false,
-    "description": "Mido and the forest exit stop blocking Link, as child or adult",
+    "description": "Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link. Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
     "id": "open-forest",
     "kind": "toggle",
     "label": "Open Forest"
@@ -1472,7 +1472,8 @@
       {
         "forces": [
           "door-of-time=open",
-          "open-forest"
+          "open-forest",
+          "open-forest-adult"
         ],
         "id": "adult",
         "label": "Adult",

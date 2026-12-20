@@ -263,7 +263,8 @@ What stands open from the start, and at which age.
 
 | Setting | What it does |
 |---|---|
-| Open Forest | Mido and the forest exit stop blocking Link, as child or adult |
+| Open Forest | Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link |
+| Open Forest (Adult) | Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song |
 | Open Kakariko Gate | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
 | King Zora Moved | King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake |
 | Jabu-Jabu Open | Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish |
