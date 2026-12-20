@@ -78,8 +78,8 @@ const fn fish(actor: &'static Name) -> Host {
     }
 }
 
-/// A fairy is about 8 cm across: the item stands a little past its body,
-/// inside its glow.
+/// A fairy is about 8 cm across, and its glow hides anything inside it:
+/// the item stands well past the glow, to read from Link's camera.
 const fn fairy(actor: &'static Name) -> Host {
     Host {
         actor,
@@ -89,7 +89,7 @@ const fn fairy(actor: &'static Name) -> Host {
         kinds: &FAIRY_KINDS,
         hides: &[],
         kept: &[],
-        size: 0.12,
+        size: 0.4,
         middle: [0.0, 0.0, 0.0],
     }
 }
