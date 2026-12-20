@@ -85,16 +85,14 @@ mod tests {
             ),
         ];
         assert_eq!(calls_to(&flow, &fills).len(), 2);
-        // Every event but the first win's hand-over is the game's own.
-        let changed: Vec<usize> = (0..flow.events.len())
-            .filter(|&i| flow.events[i] != vanilla.events[i])
+        // Every event but the first win's hand-over and the talks naming
+        // its prize is the game's own.
+        let talks = super::super::lines::talks(&flow, HEART);
+        assert_eq!(talks.len(), 2, "the prize is named twice");
+        let changed: Vec<u16> = (0..flow.events.len() as u16)
+            .filter(|&i| flow.events[i as usize] != vanilla.events[i as usize])
+            .filter(|i| !talks.contains(i))
             .collect();
-        assert_eq!(
-            changed,
-            calls_to(&flow, CALL)
-                .iter()
-                .map(|&i| i as usize)
-                .collect::<Vec<_>>()
-        );
+        assert_eq!(changed, calls_to(&flow, CALL));
     }
 }
