@@ -1,7 +1,7 @@
 //! Interiors (total entrance spec, stage 5): a house's room is part of its
 //! village's map, behind a door with no loading zone. With the setting on,
-//! each doorway gets two made ways ([`super::made`]): the way in just
-//! outside the door, so Link never opens it, and the way back just inside.
+//! each doorway gets two made ways ([`super::made`]): the way in outside
+//! the door, so Link never opens it, and the way back inside.
 
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
@@ -22,13 +22,14 @@ pub struct Interior {
     doorway: Doorway,
 }
 
-/// What a house's doorway measures.
+/// What a house's doorway measures. A box under about 1.5 m deep lets a
+/// running Link pass it between checks (boss rooms note).
 const HOUSE: Doorway = Doorway {
     at: [0.0; 3],
     way: [0.0, -1.0],
     wide: 1.2,
-    zones: [[-1.4, -0.4], [0.6, 1.6]],
-    lands: [-3.0, 3.0],
+    zones: [[-2.4, -0.4], [0.4, 2.4]],
+    lands: [-3.6, 3.6],
     room_floor: None,
 };
 
