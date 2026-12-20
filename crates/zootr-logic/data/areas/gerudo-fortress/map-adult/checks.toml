@@ -148,3 +148,71 @@ evidence = [
     "guide (raw/game8/gerudo-s-fortress.md:36): go through the room to get to the top of the jail cell",
     "Archipelago: GF Above Jail Crate stands on GF Balcony, past the hideout's hall, and every item set reaching it holds the Hookshot",
 ]
+
+# The 2 Torches jail: ours walks past the guards by a hop to the roof, which no
+# guide or play shows; the checks ask the guard word as the other guarded rooms do.
+
+[[check]]
+hash = 16619432200060282313
+part = "ax"
+part-at = "37.54948,89.072914,-66.36719"
+needs = "pass-gerudo-guards"
+why = "the guards patrol the way to the 2 Torches jail and catch Link; the Hookshot, the Bow or the Gerudo Card gets past them"
+guess = true
+evidence = [
+    "guides: the Hookshot or Longshot stuns the guards (raw/game8/gerudo-s-fortress.md:57-59, 83, 109; raw/zeldadungeon/gerudo-s-fortress.md:32-42, 53-76), the Gerudo Card makes them friendly (raw/ign/missing-in-the-desert-gerudo-fortress.md:218-224)",
+    "maintainer's call (2026-12-06): the kitchen, break room and tent need pass-gerudo-guards",
+    "closeout-play.md:21,57: the guard caught Link twice at the gate; Archipelago and Ship ask nothing for the jails, so the guides are the target",
+]
+
+[[check]]
+hash = 13384456307225149229
+part = "ax"
+part-at = "37.54948,89.072914,-66.36719"
+needs = "pass-gerudo-guards"
+why = "the guards patrol the way to the 2 Torches jail and catch Link; the Hookshot, the Bow or the Gerudo Card gets past them"
+guess = true
+evidence = [
+    "guides: the Hookshot or Longshot stuns the guards (raw/game8/gerudo-s-fortress.md:57-59, 83, 109; raw/zeldadungeon/gerudo-s-fortress.md:32-42, 53-76), the Gerudo Card makes them friendly (raw/ign/missing-in-the-desert-gerudo-fortress.md:218-224)",
+    "maintainer's call (2026-12-06): the kitchen, break room and tent need pass-gerudo-guards",
+    "closeout-play.md:21,57: the guard caught Link twice at the gate; Archipelago and Ship ask nothing for the jails, so the guides are the target",
+]
+
+[[check]]
+hash = 10448629319757216336
+part = "ax"
+part-at = "37.54948,89.072914,-66.36719"
+needs = "pass-gerudo-guards"
+why = "the guards patrol the way to the 2 Torches jail and catch Link; the Hookshot, the Bow or the Gerudo Card gets past them"
+guess = true
+evidence = [
+    "guides: the Hookshot or Longshot stuns the guards (raw/game8/gerudo-s-fortress.md:57-59, 83, 109; raw/zeldadungeon/gerudo-s-fortress.md:32-42, 53-76), the Gerudo Card makes them friendly (raw/ign/missing-in-the-desert-gerudo-fortress.md:218-224)",
+    "maintainer's call (2026-12-06): the kitchen, break room and tent need pass-gerudo-guards",
+    "closeout-play.md:21,57: the guard caught Link twice at the gate; Archipelago and Ship ask nothing for the jails, so the guides are the target",
+]
+
+[[check]]
+hash = 1503765887478653725
+part = "ax"
+part-at = "37.54948,89.072914,-66.36719"
+needs = "pass-gerudo-guards"
+why = "the guards patrol the way to the 2 Torches jail and catch Link; the Hookshot, the Bow or the Gerudo Card gets past them"
+guess = true
+evidence = [
+    "guides: the Hookshot or Longshot stuns the guards (raw/game8/gerudo-s-fortress.md:57-59, 83, 109; raw/zeldadungeon/gerudo-s-fortress.md:32-42, 53-76), the Gerudo Card makes them friendly (raw/ign/missing-in-the-desert-gerudo-fortress.md:218-224)",
+    "maintainer's call (2026-12-06): the kitchen, break room and tent need pass-gerudo-guards",
+    "closeout-play.md:21,57: the guard caught Link twice at the gate; Archipelago and Ship ask nothing for the jails, so the guides are the target",
+]
+
+[[check]]
+hash = 5126034700935231136
+part = "m"
+part-at = "31.020834,102.5,-67.74479"
+needs = "pass-gerudo-guards and damage"
+why = "the guards patrol the way to the 2 Torches jail and catch Link; the Hookshot, the Bow or the Gerudo Card gets past them"
+guess = true
+evidence = [
+    "guides: the Hookshot or Longshot stuns the guards (raw/game8/gerudo-s-fortress.md:57-59, 83, 109; raw/zeldadungeon/gerudo-s-fortress.md:32-42, 53-76), the Gerudo Card makes them friendly (raw/ign/missing-in-the-desert-gerudo-fortress.md:218-224)",
+    "maintainer's call (2026-12-06): the kitchen, break room and tent need pass-gerudo-guards",
+    "closeout-play.md:21,57: the guard caught Link twice at the gate; Archipelago and Ship ask nothing for the jails, so the guides are the target",
+]
