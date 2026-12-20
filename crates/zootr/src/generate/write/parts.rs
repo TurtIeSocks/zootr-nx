@@ -417,6 +417,9 @@ impl<'a> Parts<'a> {
         if new_game.bushes {
             crate::bushes::write(romfs, builder)?;
         }
+        if new_game.trees {
+            crate::pickups::trees::write(romfs, builder)?;
+        }
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
         tags.write(builder)?;

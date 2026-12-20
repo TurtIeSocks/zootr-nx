@@ -240,11 +240,13 @@ pub fn write(
     for c in kept(checks, drops, lines) {
         fields.push(format!("{}.{}={}", c.hash, key(DROP, placed(c)), c.item));
     }
-    // A boulder's item lies in its seat, so the boulder drops nothing.
-    let boulders: BTreeSet<u64> = (checks.iter().filter(|c| seats::drops(c)))
+    // A boulder's item lies in its seat, so the boulder drops nothing,
+    // and a tree drops its item alone, never a resource beside it.
+    let emptied: BTreeSet<u64> = (checks.iter())
+        .filter(|c| seats::drops(c) || super::TREES.holds(c))
         .map(|c| c.hash)
         .collect();
-    fields.extend(boulders.into_iter().map(seats::no_drop));
+    fields.extend(emptied.into_iter().map(seats::no_drop));
     Ok(fields)
 }
 

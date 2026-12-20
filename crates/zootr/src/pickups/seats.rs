@@ -104,8 +104,9 @@ pub fn seat(of: u64, k: usize) -> u64 {
     copy_hash(of, SEAT + k)
 }
 
-/// The field that keeps the boulder placed as `of` from dropping its
-/// Green Rupee: the empty table some boulders already name.
+/// The field that keeps the holder placed as `of` from rolling its pack's
+/// table: the empty table some boulders and the Gold Skulltula trees
+/// already name.
 pub fn no_drop(of: u64) -> String {
     format!("{of}.{DYNAMIC}.{}=None", field::DROP_DROP_TABLE)
 }

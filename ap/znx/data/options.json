@@ -1265,6 +1265,13 @@
   },
   {
     "default": false,
+    "description": "Each tree that shakes something loose when Link rolls into it is a check, like the one by Kakariko's entrance. Trees hiding a Gold Skulltula stay as they are",
+    "id": "trees",
+    "kind": "toggle",
+    "label": "Trees"
+  },
+  {
+    "default": false,
     "description": "Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down",
     "id": "hives",
     "kind": "toggle",

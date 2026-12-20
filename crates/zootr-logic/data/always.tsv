@@ -64,14 +64,50 @@ goron-city	GC Upper Staircase Adult Pot 1	adult	1
 goron-city	GC Upper Staircase Adult Pot 2	adult	1
 goron-city	GC Upper Staircase Child Pot 1	child	2c
 goron-city	GC Upper Staircase Child Pot 2	child	2c
+hyrule-castle	14682910199250480023	child	1c
+hyrule-castle	6668469451194880309	child	1d
 hyrule-castle	HC Gate Pot 1	child	1c
 hyrule-castle	HC Gate Pot 2	child	1c
 hyrule-castle	HC Malon Egg	child	-
 hyrule-field	10199745910279377367	adult	1
+hyrule-field	10879618382927558545	child	2
+hyrule-field	11360839127659481687	child	2
+hyrule-field	11911719197298195722	child	2
+hyrule-field	12137861042058028060	adult	1
+hyrule-field	12827680079997267992	child	2
+hyrule-field	12901759018495139016	child	2
+hyrule-field	13290121916491266930	child	2
+hyrule-field	13370813738128397064	adult	1
 hyrule-field	13504697191706796964	adult	1
+hyrule-field	13625730132309156416	adult	1
+hyrule-field	14746004663600537193	child	2
+hyrule-field	14949060154181808701	child	2
 hyrule-field	15817802658703341502	adult	1
+hyrule-field	17772713014165831816	child	2
 hyrule-field	1914729457670664658	adult	1
+hyrule-field	2057863984925335673	child	2
+hyrule-field	2274960724750589737	adult	1
 hyrule-field	249294272578451861	adult	1
+hyrule-field	3033051943232834543	adult	1
+hyrule-field	3818811429225407652	adult	1
+hyrule-field	4202610557562597895	adult	1
+hyrule-field	4218584745687975386	adult	1
+hyrule-field	4854833651331764551	child	2
+hyrule-field	5458351023770449749	adult	1
+hyrule-field	5614088541996338867	adult	1
+hyrule-field	6065203273564369222	adult	1
+hyrule-field	6223660235487685854	adult	1
+hyrule-field	6329660253565517319	child	2
+hyrule-field	6634328619385342310	child	2
+hyrule-field	7072875581016876419	adult	1
+hyrule-field	7165623237974597787	adult	1
+hyrule-field	7401731690452636829	adult	1
+hyrule-field	7474322845678586878	adult	1
+hyrule-field	7635614797851048491	child	2
+hyrule-field	7910060671215256572	adult	1
+hyrule-field	8872817083316962397	adult	1
+hyrule-field	9244209797274743608	child	2
+hyrule-field	9436671947768854950	adult	1
 hyrule-field	9622133786004310365	adult	1
 hyrule-field	9860797772243961676	child	2
 hyrule-field	HF GS Lone Tree	adult	1
@@ -121,6 +157,8 @@ inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
+kakariko-village	16206101463308204390	adult	1b
+kakariko-village	17337529934879425827	adult	2b
 kakariko-village	Kak Anju as Adult	adult	-
 kakariko-village	Kak Impas House Freestanding PoH	child	3n
 kakariko-village	Kak Near Gate Guard Adult Pot	adult	1b
@@ -162,6 +200,7 @@ kokiri-forest	12355632729724711158	adult	1c
 kokiri-forest	12527921113285160232	adult	1c
 kokiri-forest	12796853590364405235	adult	1c
 kokiri-forest	13259330253258068	adult	1c
+kokiri-forest	13406223599913557	child	2c
 kokiri-forest	13413159120285196151	adult	1c
 kokiri-forest	13778803542945058223	adult	1c
 kokiri-forest	14115105872866006822	adult	1c
@@ -173,12 +212,15 @@ kokiri-forest	15383682241969040702	adult	1c
 kokiri-forest	15506611386414983258	adult	1c
 kokiri-forest	15795061164827856737	adult	1c
 kokiri-forest	15915318177887212412	adult	1c
+kokiri-forest	16289857062629223401	adult	1d
 kokiri-forest	16546580919157165870	adult	1c
 kokiri-forest	166071131996456792	adult	1c
+kokiri-forest	16679436462789486217	adult	1c
 kokiri-forest	16811734300719872101	adult	1c
 kokiri-forest	17001748869981043024	adult	1c
 kokiri-forest	17525193027297104033	adult	1c
 kokiri-forest	17557934515923014600	adult	1c
+kokiri-forest	1776403076916983857	child	2c
 kokiri-forest	18213094189736854241	adult	1c
 kokiri-forest	1823941126315872887	adult	1c
 kokiri-forest	1834615854170064909	adult	1c
@@ -200,6 +242,7 @@ kokiri-forest	644876229711560923	adult	1d
 kokiri-forest	6628388314893685210	adult	1q
 kokiri-forest	6654691297283629478	adult	1c
 kokiri-forest	6684599278182857115	adult	1c
+kokiri-forest	6773253737981046726	adult	1c
 kokiri-forest	6923760925141878997	adult	1c
 kokiri-forest	6926868366253239443	adult	1c
 kokiri-forest	6927061778154644120	adult	1c
@@ -210,11 +253,14 @@ kokiri-forest	751239788218575742	adult	1c
 kokiri-forest	7778877303003601696	adult	1c
 kokiri-forest	7900217589744099725	adult	1c
 kokiri-forest	7984347446131154770	adult	1d
+kokiri-forest	8081385000376875395	child	2c
 kokiri-forest	8189254417112233022	adult	1c
 kokiri-forest	8340540408389676416	adult	1c
 kokiri-forest	8593954554659891445	adult	1c
 kokiri-forest	8619980395589713070	adult	1c
 kokiri-forest	8720445305493882069	adult	1c
+kokiri-forest	8791123278103287700	adult	1c
+kokiri-forest	960339589683708397	child	2d
 kokiri-forest	9876264371625629595	adult	1c
 kokiri-forest	9974235452449538269	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 1	adult	1c
@@ -260,6 +306,7 @@ kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1c
 kokiri-forest	Market Gift from Rauru	child	-
 lost-woods	14467088215184572686	adult	1b
 lost-woods	5970533362585379007	adult	1b
+market	15208331741259317796	child	2
 market	Market Back Alley Pot 1	child	2
 market	Market Back Alley Pot 2	child	2
 market	Market Back Alley Pot 3	child	2

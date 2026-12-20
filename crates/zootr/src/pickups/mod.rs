@@ -1,6 +1,6 @@
 //! Placed actors that hold an item as a check without a chest: freestanding
 //! heart pieces, Gold Skulltulas, whose kill drops their token, the
-//! pots, crates, rocks, grass, bushes, hives and flying pots that drop something
+//! pots, crates, rocks, grass, bushes, trees, hives and flying pots that drop something
 //! when broken, the boulders whose item lies where they stood
 //! ([`seats`]), the Gerudo thieves' keys, and the rupees, hearts and other
 //! pickups lying loose. One
@@ -33,6 +33,7 @@ pub(crate) mod shared;
 mod stale;
 pub mod steps;
 pub mod taken;
+pub mod trees;
 pub(crate) mod variants;
 
 use drops::own_drop;
@@ -42,6 +43,7 @@ pub use drops::pickup_for;
 pub const TEMPLATES: [&Name; 3] = [drops::TEMPLATE, drops::DROPPED, actor::OBJ_TOKEN_GOLD];
 pub use moves::{lifter_drops, moved, stand_ins, tabled, write};
 pub use seats::{BOULDERS, RED_BOULDERS, SILVER_ROCKS};
+pub use trees::{RUPEE_TREE, TREES};
 
 /// One kind of placed holder.
 #[derive(PartialEq)]
@@ -327,7 +329,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 20] = [
+const KINDS: [&Kind; 21] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -336,6 +338,7 @@ const KINDS: [&Kind; 20] = [
     &ROCKS,
     &GRASS,
     &BUSHES,
+    &TREES,
     &FLYING_POTS,
     &HIVES,
     &BUTTERFLIES,
@@ -403,6 +406,11 @@ impl Kind {
         let held =
             (dynamic.and_then(|d| str_field(d, DROP_ACTOR))).filter(|d| !d.starts_with(ANIMAL));
         let table = dynamic.and_then(|d| str_field(d, fields::DROP_DROP_TABLE));
+        if *self == TREES && !trees::dealt(hash_of(actor).unwrap_or_default(), table) {
+            return Ok(None);
+        }
+        // A tree already dropping an item of its own keeps it.
+        let fixed = held.filter(|_| *self == TREES);
         let own = self.owns_drop().then(|| own_drop(table, file).get());
         let (holder, item) = match &self.named {
             Some(Named { prefix, holder }) => {
@@ -414,7 +422,11 @@ impl Kind {
             None => {
                 // A placement that is its own pickup holds itself.
                 let itself = (self.field == GYAML).then_some(gyaml);
-                let Some(item) = self.item.map(|i| i.get()).or(held).or(own).or(itself) else {
+                let Some(item) = (fixed.or(self.item.map(|i| i.get())))
+                    .or(held)
+                    .or(own)
+                    .or(itself)
+                else {
                     return Ok(None);
                 };
                 (gyaml, item)
@@ -496,6 +508,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.rocks, &SILVER_ROCKS),
         (new_game.grass, &GRASS),
         (new_game.bushes, &BUSHES),
+        (new_game.trees, &TREES),
         (new_game.hives, &HIVES),
         (new_game.butterfly_fairies, &BUTTERFLIES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
@@ -656,6 +669,7 @@ mod tests {
             (&ROCKS, 167),
             (&GRASS, 160),
             (&BUSHES, 160),
+            (&TREES, 51),
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),
@@ -676,7 +690,10 @@ mod tests {
                     .iter()
                     .all(|c| kind.holds(c) && !c.file.starts_with(REMIX))
             );
-            assert!(checks.iter().all(|c| kind.item.is_none_or(|i| c.item == i)));
+            // The Blue Rupee tree keeps its rupee.
+            let fixed =
+                |c: &ItemCheck| kind.item.is_none_or(|i| c.item == i) || c.hash == RUPEE_TREE;
+            assert!(checks.iter().all(fixed));
         }
     }
 

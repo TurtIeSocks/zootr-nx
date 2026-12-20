@@ -21,6 +21,24 @@ why = "on the bridge, by the gate"
 part = "c"
 
 [[check]]
+hash = 14682910199250480023
+needs = "always"
+why = "the garden's tree with no Gold Skulltula: Link bonks it with a roll"
+part = "c"
+evidence = [
+    "game data: the tree at -16.2, 114.1, -63.6, level with the garden's Gold Skulltula tree (-12.6, 114.1, -94.5)",
+]
+
+[[check]]
+hash = 6668469451194880309
+needs = "always"
+why = "the moat's tree, over the Song of Storms grotto: Link bonks it with a roll"
+part = "d"
+evidence = [
+    "game data: the tree at 33.4, 117.3, -106.4, on room 4's spot (36.8, 117.3, -106.0), above the grotto (41.2, 96.8, -105.2)",
+]
+
+[[check]]
 hash = 5507607260679107783
 needs = "always"
 why = "in the courtyard"

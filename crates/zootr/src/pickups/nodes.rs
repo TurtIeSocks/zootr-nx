@@ -447,7 +447,9 @@ mod tests {
         // Thirteen wait on another placement's life: the four Gold
         // Skulltulas hidden in a crate and the crate each one's death
         // makes, and five pots made once another breaks.
-        assert_eq!((loud.len(), by_graph.len()), (98, 32));
+        // Three are trees: Kokiri Forest's tutorial tree in each age, whose
+        // bonk a Navi tip follows, and Hyrule Field's Blue Rupee tree.
+        assert_eq!((loud.len(), by_graph.len()), (101, 34));
         let donor = donor(&romfs).unwrap();
         for (graph, nodes) in &by_graph {
             let rel = format!("{LOGIC}/{graph}.ainb");

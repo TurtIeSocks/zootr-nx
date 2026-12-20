@@ -58,7 +58,7 @@ use crate::pickups::steps::asks;
 use crate::pickups::{
     BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
     FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER,
-    SKULLTULAS,
+    SKULLTULAS, TREES,
 };
 use crate::world::Presence;
 
@@ -86,13 +86,14 @@ fn taken(lies: bool, item: &str) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 10] = [
+const KINDS: [&Kind; 11] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
     &ROCKS,
     &GRASS,
     &BUSHES,
+    &TREES,
     &HIVES,
     &BUTTERFLIES,
     &RUTOS_LETTER,
@@ -134,7 +135,8 @@ pub enum After {
     Gone,
     /// Nothing, as it's a Gold Skulltula. It keeps its own gate, if any.
     Killed(Option<Presence>),
-    /// Nothing, as its logic module deletes it (Ruto's letter).
+    /// Nothing, as its logic module deletes it (Ruto's letter, and the
+    /// Blue Rupee tree, which its module swaps for a plain one).
     Deleted,
     /// Nothing, as it's a pickup lying in place, dealt what might show a
     /// step at a time (`pickups::steps`). It keeps its own gate, if any.
@@ -239,7 +241,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> Vec<Holder> 
     };
     let after = |c: &ItemCheck| match () {
         _ if seats::holds(c) => After::Seated,
-        _ if RUTOS_LETTER.holds(c) => After::Deleted,
+        _ if RUTOS_LETTER.holds(c) || c.hash == crate::pickups::RUPEE_TREE => After::Deleted,
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
         _ if c.presence.is_some() => After::Gone,

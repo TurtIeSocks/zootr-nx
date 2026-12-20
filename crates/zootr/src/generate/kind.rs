@@ -22,6 +22,7 @@ pub enum CheckKind {
     Rock,
     Grass,
     Bush,
+    Tree,
     Hive,
     /// A butterfly that turns into what it holds.
     Butterfly,
@@ -68,6 +69,7 @@ pub fn of(c: &ItemCheck) -> CheckKind {
             k if *k == ROCKS => CheckKind::Rock,
             k if *k == GRASS => CheckKind::Grass,
             k if *k == BUSHES => CheckKind::Bush,
+            k if *k == TREES => CheckKind::Tree,
             k if *k == HIVES => CheckKind::Hive,
             k if *k == BUTTERFLIES => CheckKind::Butterfly,
             k if *k == SKULLTULAS => CheckKind::Skulltula,
@@ -131,6 +133,7 @@ mod tests {
             CheckKind::Rock,
             CheckKind::Grass,
             CheckKind::Bush,
+            CheckKind::Tree,
             CheckKind::Hive,
             CheckKind::Butterfly,
             CheckKind::Cow,

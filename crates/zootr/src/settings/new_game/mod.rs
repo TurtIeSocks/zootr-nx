@@ -65,6 +65,8 @@ pub struct NewGame {
     pub grass: bool,
     /// Bushes are checks.
     pub bushes: bool,
+    /// The trees that drop when bonked are checks.
+    pub trees: bool,
     /// Beehives are checks.
     pub hives: bool,
     /// The butterflies that turn into fairies are checks.
