@@ -622,3 +622,47 @@ name = "Kak Skulltula House Grotto Burned Sign"
 [[check]]
 hash = 11870383802563788462
 name = "Kak Skulltula House Grotto Child Sign"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 7168078533571944007
+name = "Kak Gossip Stone 1 Burned Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 10151824042463628101
+name = "Kak Gossip Stone 1 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 4807861298321887887
+name = "Kak Gossip Stone 1 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 16430125269459960783
+name = "Kak Gossip Stone 2 Burned Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 15743570121750519601
+name = "Kak Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 10331248278174776727
+name = "Kak Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

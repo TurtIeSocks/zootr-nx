@@ -471,3 +471,37 @@ name = "GC Near Lost Woods Sign 1"
 [[check]]
 hash = 5027760269036258092
 name = "GC Near Lost Woods Sign 2"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 10483416391555327612
+name = "GC Gossip Stone 1 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 10483416391555327612
+gap = "Derive cuts the adult map's floor under the stone into a part of its own, 12 faces with no link in. The child map's stone, at the same spot, stands on the city's floor."
+
+[[check]]
+hash = 8189258299741917296
+name = "GC Gossip Stone 1 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 11842640254522016966
+name = "GC Gossip Stone 2 Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 9001524868718833088
+name = "GC Gossip Stone 2 Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

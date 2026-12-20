@@ -135,6 +135,11 @@ gold-gauntlets = "adult and item:golden-gauntlets"
 
 goron-bracelet = "item:goron-bracelet"
 goron-tunic = "setting:trick-no-goron-tunic or ((adult or setting:both-ages-goron-tunic) and (item:goron-tunic or item:goron-tunic-pickup))"
+
+# A song a Gossip Stone answers with a fairy: any but Saria's Song and the
+# warps (`GossipStone`'s `BlewOcarinaByPlayer`).
+gossip-stone-song = "zeldas-lullaby or eponas-song or suns-song or song-of-time or song-of-storms"
+
 hammer = "(adult or setting:both-ages-hammer) and item:megaton-hammer"
 hookshot = "(adult or setting:both-ages-hookshot) and item:hookshot"
 hover-boots = "(adult or setting:both-ages-hover-boots) and item:hover-boots"

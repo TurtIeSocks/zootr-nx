@@ -238,3 +238,47 @@ name = "LW Near Shortcuts Grotto Child Bush 1"
 [[check]]
 hash = 17684550240786197397
 name = "LW Near Shortcuts Grotto Child Bush 2"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 16206524054809825970
+name = "LW Bean Sprout 1 Adult Fairy"
+needs = "bean:176409868210268833 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 936815762843461724
+name = "LW Bean Sprout 1 Child Fairy"
+needs = "bean:176409868210268833 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 6499487144714479198
+name = "LW Bean Sprout 2 Adult Fairy"
+needs = "bean:5234955674857122897 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 17561907250024722164
+name = "LW Bean Sprout 2 Child Fairy"
+needs = "bean:5234955674857122897 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 15741166174361400910
+name = "LW Gossip Stone Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 5466923490406803604
+name = "LW Gossip Stone Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

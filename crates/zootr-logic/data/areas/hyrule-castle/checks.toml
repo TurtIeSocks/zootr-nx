@@ -123,3 +123,23 @@ name = "HC Castle Door Tree"
 [[check]]
 hash = 14682910199250480023
 name = "HC Gate Tree"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 8320038610585452943
+name = "HC Gossip Stone 1 Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 12087999330076279372
+name = "HC Gossip Stone 2 Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"
+
+[[check]]
+hash = 7042116817046170529
+name = "HC Gossip Stone 3 Fairy"
+needs = "gossip-stone-song"
+setting = "fairies"

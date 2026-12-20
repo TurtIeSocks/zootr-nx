@@ -282,3 +282,37 @@ name = "Ganons Castle Forest Trial Bush 1"
 [[check]]
 hash = 3921825286090075269
 name = "Ganons Castle Forest Trial Bush 2"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 14536278178788223727
+name = "Ganons Castle Fairy Fountain Fairy 1"
+
+[[check]]
+hash = 13876666781743632271
+name = "Ganons Castle Fairy Fountain Fairy 2"
+
+[[check]]
+hash = 12639405344925295526
+name = "Ganons Castle Fairy Fountain Fairy 3"
+
+[[check]]
+hash = 12738561966989502979
+name = "Ganons Castle Fairy Fountain Fairy 4"
+
+[[check]]
+hash = 14860959497459253724
+name = "Ganons Castle Fairy Fountain Fairy 5"
+
+[[check]]
+hash = 16272086560440261363
+name = "Ganons Castle Fairy Fountain Fairy 6"
+
+[[check]]
+hash = 15339993592984101765
+name = "Ganons Castle Fairy Fountain Fairy 7"
+
+[[check]]
+hash = 4259846702316657354
+name = "Ganons Castle Fairy Fountain Fairy 8"

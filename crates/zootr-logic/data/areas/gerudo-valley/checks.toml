@@ -326,3 +326,33 @@ name = "GV Near Small Bridge Child Sign"
 [[check]]
 hash = 9682345145482839817
 name = "GV Near Tent Adult Sign"
+
+# The fairies (fairies setting).
+
+[[check]]
+hash = 7320279038967913956
+name = "GV Gossip Stone Adult Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 18014964102650084104
+name = "GV Gossip Stone Child Fairy"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+
+[[check]]
+hash = 12457021451122950150
+name = "GV Bean Sprout Adult Fairy"
+needs = "bean:10857724324414230743 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
+
+[[check]]
+hash = 7456892186485218710
+name = "GV Bean Sprout Child Fairy"
+needs = "bean:10857724324414230743 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
