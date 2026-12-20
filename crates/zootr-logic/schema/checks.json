@@ -5476,8 +5476,32 @@
           "$ref": "#/definitions/CheckRule"
         },
         "if": {
-          "required": [
-            "why"
+          "anyOf": [
+            {
+              "required": [
+                "evidence"
+              ]
+            },
+            {
+              "required": [
+                "guess"
+              ]
+            },
+            {
+              "required": [
+                "part"
+              ]
+            },
+            {
+              "required": [
+                "part-at"
+              ]
+            },
+            {
+              "required": [
+                "why"
+              ]
+            }
           ]
         },
         "properties": {
@@ -5523,12 +5547,12 @@
           },
           "name": {
             "default": "",
-            "description": "Its name for players (`check_names`), filled in at load. A file\nwrites one only for a check players have no name for.",
+            "description": "Its name for players, written once (`check_names`).",
             "type": "string"
           },
           "needs": {
             "$ref": "#/definitions/needs",
-            "description": "Its own rule. Empty only in a moved place's drawn file, with `why`:\nthen it takes its kind's need (hand-owned places spec, A1)."
+            "description": "None in an entry that only names the check, or says why it's\nimpossible or a gap, which leaves its rule to the room layer or\nanother entry."
           },
           "part": {
             "description": "The part of the room it stands in, when not [`MAIN`].",
