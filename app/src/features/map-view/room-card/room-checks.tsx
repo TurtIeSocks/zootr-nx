@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
+import { usePanel } from "@/features/map-view/panel-store";
+import { SelectAll } from "@/features/map-view/room-card/select-all";
 import { nameOf } from "@/lib/checks/rows";
 import { useChecks } from "@/stores/checks";
 
@@ -7,8 +7,6 @@ import { useChecks } from "@/stores/checks";
  * that selects them all for the Selection card. */
 export function RoomChecks({ hashes }: { hashes: string[] }) {
   const all = usePanel((s) => s.all);
-
-  const store = usePanelStore();
 
   const rows = all.filter((r) => hashes.includes(r.spot.hash));
 
@@ -33,16 +31,7 @@ export function RoomChecks({ hashes }: { hashes: string[] }) {
           {hashes.length - rows.length} not on this map's list
         </li>
       )}
-      <li>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="mt-1 h-6 px-2 text-xs"
-          onClick={() => store.getState().select(hashes, false)}
-        >
-          Select all here
-        </Button>
-      </li>
+      <SelectAll hashes={hashes} />
     </>
   );
 }

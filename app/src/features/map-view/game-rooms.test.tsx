@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { OFF } from "@/features/map-view/dev-view";
 import { keep } from "@/features/map-view/fixture";
 import { GameRooms } from "@/features/map-view/game-rooms";
+import { createPanel, PanelContext } from "@/features/map-view/panel-store";
+import { roomKey } from "@/features/map-view/rooms-data";
+import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
 vi.mock("@/bindings", () => ({
@@ -73,6 +77,7 @@ vi.mock("@/bindings", () => ({
 afterEach(() => {
   cleanup();
   useUi.setState({ mapGameRooms: false });
+  useChecks.setState({ picked: null });
 });
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
@@ -114,4 +119,36 @@ test("the layer draws a dot where each link crosses, a pit's lettered and openin
   expect(screen.getByRole("button", { name: "B: Up from B1" })).toBeTruthy();
   fireEvent.click(pit);
   expect(onLevel).toHaveBeenCalledWith({ ...level, floor: "B1" });
+});
+
+test("in dev mode a click on a room opens the room itself", async () => {
+  useUi.setState({ mapGameRooms: true });
+  render(
+    <PanelContext value={createPanel({ dev: { ...OFF, on: true } })}>
+      <svg role="img" aria-label="map">
+        <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+      </svg>
+    </PanelContext>,
+  );
+  await screen.findByText("3 Fake Hall");
+  const hall = document.querySelector('[data-game-room="3"]');
+  if (!hall) throw new Error("no room 3");
+  fireEvent.click(hall);
+  expect(useChecks.getState().picked).toBe(
+    roomKey({ map: "FakeKeep", room: 3, part: "a" }),
+  );
+});
+
+test("out of dev mode a room takes no clicks", async () => {
+  useUi.setState({ mapGameRooms: true });
+  render(
+    <svg role="img" aria-label="map">
+      <GameRooms area={keep()} level={level} r={1} onLevel={onLevel} />
+    </svg>,
+  );
+  await screen.findByText("3 Fake Hall");
+  const hall = document.querySelector('[data-game-room="3"]');
+  if (!hall) throw new Error("no room 3");
+  fireEvent.click(hall);
+  expect(useChecks.getState().picked).toBeNull();
 });

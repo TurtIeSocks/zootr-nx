@@ -1140,10 +1140,30 @@ export type DevCard = {
 	disk: boolean,
 };
 
+/**  A check's entry, as its card edits it. */
+export type DevCheckRule = {
+	hash: string,
+	/**  Its own rule, switches by name: empty where it takes its kind's. */
+	needs: string,
+	why: string,
+	guess: boolean,
+	/**
+	 *  Its kind's need, shown under an empty rule. None where its kind
+	 *  asks nothing, or the game isn't read.
+	 */
+	kind: string | null,
+};
+
 /**  An entry to mark reviewed. */
 export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: string; hash: string; part: string } | { kind: "switch"; leaf: string; hash: number } | 
 /**  Every entry of the room at `leaf`. */
 { kind: "room"; leaf: string };
+
+/**  An exit, as its card moves it between zones. */
+export type DevExit = {
+	hash: number,
+	name: string,
+};
 
 /**
  *  A link as the front end names it: the room at `leaf`, the part it
@@ -1205,6 +1225,16 @@ export type DevRoom = {
 	keys: string[],
 	/**  Its place's derived files drive logic. */
 	live: boolean,
+	/**  Its place's folder, which a rule typed here is read in. */
+	place: string,
+	/**  Its place is hand-owned: the editor adds and deletes there. */
+	drawn: boolean,
+	/**  Its checks' entries, in the order of `checks`. */
+	rules: DevCheckRule[],
+	/**  The switches set here. */
+	switches: DevSwitch[],
+	/**  The game's exits that leave from here. */
+	exits: DevExit[],
 };
 
 /**  A map's parts and every room link between them. */
@@ -1244,6 +1274,16 @@ export type DevState = {
 	/**  An event is playing. */
 	event: boolean,
 	switches: DevSwitches,
+};
+
+/**  A switch, as its card edits it. */
+export type DevSwitch = {
+	hash: number,
+	name: string,
+	/**  Its rule, switches by name. */
+	needs: string,
+	why: string,
+	guess: boolean,
 };
 
 /**  The dev switches: what the hook keeps at its cap on Link's update. */
@@ -2062,6 +2102,8 @@ export type LinkLine = {
 	to: number,
 	to_part: string,
 	via: string,
+	/**  Switched off: it loads as `never`, its rule kept. */
+	off: boolean,
 };
 
 /**  A mod's files, as the app lists them. */

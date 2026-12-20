@@ -10,9 +10,13 @@ use serde::de::IntoDeserializer;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr::checks::ItemCheck;
 use zootr::config::Config;
+use zootr::logic::added;
+use zootr::rules::Book;
 use zootr::rules::rooms::edit::{self, CheckEdit, LinkAt};
 use zootr::rules::rooms::{Key, Room, Via, part_of, room_part};
+use zootr::rules::switches::Switches;
 use zootr::rules::waterfall::{LinkLine, links_of};
 use zootr_live::map::outlines::{RoomOutlines, outlines};
 use zootr_live::nav::bounds::rooms_on;
@@ -39,6 +43,47 @@ pub(crate) struct DevRoom {
     keys: Vec<String>,
     /// Its place's derived files drive logic.
     live: bool,
+    /// Its place's folder, which a rule typed here is read in.
+    place: String,
+    /// Its place is hand-owned: the editor adds and deletes there.
+    drawn: bool,
+    /// Its checks' entries, in the order of `checks`.
+    rules: Vec<DevCheckRule>,
+    /// The switches set here.
+    switches: Vec<DevSwitch>,
+    /// The game's exits that leave from here.
+    exits: Vec<DevExit>,
+}
+
+/// A check's entry, as its card edits it.
+#[derive(Serialize, Type)]
+pub(crate) struct DevCheckRule {
+    hash: String,
+    /// Its own rule, switches by name: empty where it takes its kind's.
+    needs: String,
+    why: String,
+    guess: bool,
+    /// Its kind's need, shown under an empty rule. None where its kind
+    /// asks nothing, or the game isn't read.
+    kind: Option<String>,
+}
+
+/// A switch, as its card edits it.
+#[derive(Serialize, Type)]
+pub(crate) struct DevSwitch {
+    hash: u32,
+    name: String,
+    /// Its rule, switches by name.
+    needs: String,
+    why: String,
+    guess: bool,
+}
+
+/// An exit, as its card moves it between zones.
+#[derive(Serialize, Type)]
+pub(crate) struct DevExit {
+    hash: u32,
+    name: String,
 }
 
 /// A map's parts and every room link between them.
@@ -54,12 +99,20 @@ pub(crate) struct KeptOutlines {
     held: Mutex<HashMap<String, (u32, Arc<RoomOutlines>)>>,
 }
 
-/// Each part of `room`, with its checks and key rules from `book`.
-fn parts_of(book: &zootr::rules::Book, room: &Room) -> Vec<DevRoom> {
+/// Each part of `room`, with its checks and key rules from `book`, and
+/// each check's kind need from `game`'s, where it's read.
+fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom> {
     let n = room.file.room;
     let names = room.file.part_names();
+    let place = book.places.iter().find(|p| p.holds(&room.node));
+    let switches = Switches::of(book, place);
+    let kind = |hash: u64| {
+        let item = game?.iter().find(|c| c.hash == hash)?;
+        added::kind_need(book, item).map(|(word, _)| switches.show(&word))
+    };
     (room.file.parts().into_iter())
         .map(|key| {
+            let here = |part: Option<Key>| part_of(part) == key;
             let spot = room_part(n, key);
             let keys = (book.places.iter())
                 .flat_map(|p| &p.keys)
@@ -76,11 +129,40 @@ fn parts_of(book: &zootr::rules::Book, room: &Room) -> Vec<DevRoom> {
                 name: room.file.name.clone(),
                 part_name: names.get(&key).map(|s| (*s).to_owned()),
                 checks: (room.file.check.iter())
-                    .filter(|c| part_of(c.part) == key)
+                    .filter(|c| here(c.part))
                     .map(|c| c.hash.to_string())
                     .collect(),
                 keys,
                 live: room.live,
+                place: place.map(|p| p.folder.clone()).unwrap_or_default(),
+                drawn: room.drawn,
+                rules: (room.file.check.iter())
+                    .filter(|c| here(c.part))
+                    .map(|c| DevCheckRule {
+                        hash: c.hash.to_string(),
+                        needs: switches.show(&c.needs),
+                        why: c.why.clone(),
+                        guess: c.guess,
+                        kind: kind(c.hash),
+                    })
+                    .collect(),
+                switches: (room.file.flag.iter())
+                    .filter(|f| here(f.part))
+                    .map(|f| DevSwitch {
+                        hash: f.hash,
+                        name: f.name.clone(),
+                        needs: switches.show(&f.needs),
+                        why: f.why.clone(),
+                        guess: f.guess,
+                    })
+                    .collect(),
+                exits: (room.file.exit.iter())
+                    .filter(|e| here(e.part))
+                    .map(|e| DevExit {
+                        hash: e.hash,
+                        name: e.name.clone(),
+                    })
+                    .collect(),
             }
         })
         .collect()
@@ -92,13 +174,17 @@ fn parts_of(book: &zootr::rules::Book, room: &Room) -> Vec<DevRoom> {
 #[specta::specta]
 pub(crate) async fn dev_map_rooms(app: AppHandle, map: String) -> Res<DevRooms> {
     blocking(move || {
-        let (logic, _) = app.state::<DevLogics>().logic()?;
+        let state = app.state::<DevLogics>();
+        let (logic, _) = state.logic()?;
+        // Without the dump, a check's card shows no kind need.
+        let game = state.game().ok();
+        let checks = game.as_deref().map(|g| g.checks.as_slice());
         let rooms = rooms_on(&logic.book, &map);
         Ok(DevRooms {
             rooms: (rooms.iter())
-                .flat_map(|r| parts_of(&logic.book, r))
+                .flat_map(|r| parts_of(&logic.book, checks, r))
                 .collect(),
-            links: links_of(&rooms),
+            links: shown(&logic.book, &rooms, links_of(&rooms)),
         })
     })
     .await
@@ -129,6 +215,21 @@ pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOut
     .await
 }
 
+/// `links` with their rules' switches by name, each in its own place's.
+fn shown(book: &Book, rooms: &[&Room], mut links: Vec<LinkLine>) -> Vec<LinkLine> {
+    let mut by_place: HashMap<String, Switches> = HashMap::new();
+    for l in &mut links {
+        let place = (rooms.iter())
+            .find(|r| r.leaf == l.leaf)
+            .and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
+        let Some(place) = place else { continue };
+        let switches = (by_place.entry(place.folder.clone()))
+            .or_insert_with(|| Switches::of(book, Some(place)));
+        l.line.needs = switches.show(&l.line.needs);
+    }
+    links
+}
+
 /// A link as the front end names it: the part it leaves from, the part it
 /// goes to, and its way, each as a room file writes it.
 pub(super) fn link_key(from: &str, to_part: &str, via: &str) -> anyhow::Result<(Key, Key, Via)> {
@@ -143,6 +244,7 @@ pub(super) fn link_key(from: &str, to_part: &str, via: &str) -> anyhow::Result<(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_link(
+    app: AppHandle,
     leaf: String,
     from: String,
     to: u32,
@@ -159,7 +261,13 @@ pub(crate) async fn dev_set_link(
             to_part,
             via,
         };
-        edit::set_link(&checkout()?, &at, needs.trim()).map(drop)
+        let (logic, _) = app.state::<DevLogics>().logic()?;
+        let book = &logic.book;
+        let place = (book.rooms.iter())
+            .find(|r| r.leaf == leaf)
+            .and_then(|r| book.places.iter().find(|p| p.holds(&r.node)));
+        let needs = Switches::of(book, place).store(needs.trim())?;
+        edit::set_link(&checkout()?, &at, &needs).map(drop)
     })
     .await
 }

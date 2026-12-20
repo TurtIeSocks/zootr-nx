@@ -19,6 +19,11 @@ const room = (n: number, part: string, checks: string[]): DevRoom => ({
   checks,
   keys: [],
   live: true,
+  place: "fake-keep",
+  drawn: false,
+  rules: [],
+  switches: [],
+  exits: [],
 });
 
 const link = (
@@ -41,6 +46,7 @@ const link = (
   to: to[0],
   to_part: to[1],
   via: "walk",
+  off: false,
 });
 
 test("a room pick names its map, room and part, and a check's pick none", () => {
