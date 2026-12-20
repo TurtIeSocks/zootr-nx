@@ -1,0 +1,12 @@
+# Settled by the guides and both references; the Longshot from the floor is
+# unplayed.
+
+[[check]]
+hash = 2014780391754316762
+needs = "hookshot and scarecrows-song"
+why = "the guides and both references take the token with the Hookshot, the guides from the Scarecrow's perch, and the Longshot from the floor at 10.7 m is unplayed"
+guess = true
+evidence = [
+    "game data: derive reads the token 10.7 m up, within a Longshot's reach from the floor, and no play pulls it at this spot",
+    "both references: Archipelago Forest Temple.json:79-85 and Ship forest_temple.cpp:140,203 ask the Hookshot",
+]
