@@ -267,6 +267,65 @@ mod tests {
     use crate::prices::{Part, Pricing};
     use crate::settings::{self, NPC_GIFTS, NewGame, Settings};
 
+    /// A check of `holder`'s, and a room rule for it that takes its kind
+    /// as `takes` does.
+    fn held(holder: &str, takes: Takes) -> (ItemCheck, CheckEntry) {
+        let check = ItemCheck {
+            file: String::new(),
+            area: String::new(),
+            hash: 1,
+            holder: holder.to_owned(),
+            item: String::new(),
+            get_event: None,
+            substitute: None,
+            presence: None,
+            watched: Default::default(),
+            room: None,
+        };
+        let rule = CheckEntry {
+            name: String::new(),
+            needs: crate::rules::parse(ALWAYS).unwrap(),
+            place: None,
+            region: None,
+            optional: true,
+            room: true,
+            takes,
+            quest_gate_ok: None,
+            origin: Default::default(),
+        };
+        (check, rule)
+    }
+
+    /// In a moved place, a check's own rule replaces its kind's need, and
+    /// one without takes it. Elsewhere a room measured what breaks a pot,
+    /// and not what knocks a beehive down (hand-owned places spec, A1).
+    #[test]
+    fn a_moved_places_check_takes_its_kinds_need_only_without_its_own() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let ctx = Ctx::new(&NewGame::default());
+        let word = |holder: &crate::known::Name, takes: Takes| {
+            let (check, rule) = held(holder.get(), takes);
+            kind(&book, &ctx, &check, Some(&rule))
+                .unwrap()
+                .and_then(|a| a.word)
+        };
+        let hive = crate::known::actor::OBJ_KOKIRI_BEEHIVE_A_01;
+        assert_eq!(word(hive, Takes::Own), None);
+        assert_eq!(word(hive, Takes::Kind).as_deref(), Some("knock-down"));
+        assert_eq!(word(hive, Takes::Measured).as_deref(), Some("knock-down"));
+        let (check, _) = held(hive.get(), Takes::Kind);
+        assert_eq!(
+            kind_need(&book, &check),
+            Some(("knock-down".to_owned(), "pickups::kind_of"))
+        );
+        let pot = crate::known::actor::OBJ_POT_A_01;
+        assert_eq!(word(pot, Takes::Measured), None);
+        assert_eq!(word(pot, Takes::Own), None);
+        let (check, _) = held(pot.get(), Takes::Kind);
+        assert_eq!(word(pot, Takes::Kind), kind_need(&book, &check).map(|(w, _)| w));
+    }
+
     /// A seed whose Great Fairies each ask 600 rupees, past the Adult's
     /// Wallet, with NPC Gifts `gifts`.
     fn dear(gifts: bool) -> NewGame {
