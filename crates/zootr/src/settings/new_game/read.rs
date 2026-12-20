@@ -525,7 +525,7 @@ mod tests {
         let new_game = NewGame::from_settings(&adult, &[]).unwrap();
         assert_eq!(new_game.age, Era::Adult);
         assert!(new_game.open_door);
-        let opened = [DOOR_OPEN, presets::OPEN_FOREST];
+        let opened = [DOOR_OPEN, presets::OPEN_FOREST, presets::OPEN_FOREST_ADULT];
         assert!(opened.iter().all(|id| new_game.on.contains(*id)));
         // Only the start inventory gives it: the pedestal waits for a pull.
         assert!(!new_game.start.holds("master-sword"));
@@ -552,7 +552,7 @@ mod tests {
         assert_eq!(ages, [Era::Child, Era::Adult].into());
         // An adult roll opens the door and the forest, and a child roll
         // leaves both as the game has them.
-        let opened = [DOOR_OPEN, presets::OPEN_FOREST];
+        let opened = [DOOR_OPEN, presets::OPEN_FOREST, presets::OPEN_FOREST_ADULT];
         for seed in 0..16 {
             let (settings, _) = super::super::roll_age(&random, seed);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
