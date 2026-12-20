@@ -34,6 +34,9 @@ pub const NAME: &str = "BGM_Custom_";
 const SHORTEST: f32 = 0.25;
 /// A loop longer than this is cut to it.
 const LONGEST_LOOP: f32 = 600.0;
+/// The largest song file read, in bytes: ten minutes of 24-bit stereo at
+/// 192 kHz fit, and a file past it is a mistake.
+const LARGEST: u64 = 1 << 30;
 
 /// A song in the folder.
 #[derive(Clone, Debug, PartialEq)]
@@ -134,11 +137,11 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
         Some(pools) => checked(pools)?,
         None => default_pools(&title),
     };
-    let bytes = std::fs::read(file)?;
+    let bytes = read(file)?;
     let info = decode::info(&bytes, &ext)?;
     let frames = match info.frames {
         Some(frames) => frames,
-        None => decode::decode(&bytes, &ext)?.channels[0].len() as u64,
+        None => decode::decode(&bytes, &ext, limit(&pools))?.channels[0].len() as u64,
     };
     let whole = frames as f32 / info.rate as f32;
     anyhow::ensure!(whole >= SHORTEST, "shorter than {SHORTEST} s");
@@ -153,6 +156,13 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
         pools,
         file: file.to_owned(),
     })
+}
+
+/// The bytes of song file `file`, when it's no larger than [`LARGEST`].
+fn read(file: &Path) -> Result<Vec<u8>> {
+    let size = std::fs::metadata(file)?.len();
+    anyhow::ensure!(size <= LARGEST, "{size} bytes, over {LARGEST}");
+    Ok(std::fs::read(file)?)
 }
 
 /// The id of a song of `bytes`: the crc32 of their SHA-256.

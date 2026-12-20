@@ -2,8 +2,9 @@
 //! where it loops. Two channels always: mono doubled, past two dropped.
 
 use std::io::Cursor;
+use std::ops::RangeInclusive;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::errors::Error;
 use symphonia::core::formats::probe::Hint;
@@ -13,6 +14,9 @@ use symphonia::core::meta::{MetadataOptions, RawValue};
 
 /// The file kinds a song folder reads, by extension.
 pub const KINDS: [&str; 3] = ["wav", "ogg", "flac"];
+/// The sample rates a song may have. Outside them, a file is a mistake or
+/// made to choke the resampler (its filter widens with the rate).
+const RATES: RangeInclusive<u32> = 8_000..=192_000;
 
 /// A song's samples, at its own rate.
 pub struct Pcm {
@@ -47,21 +51,23 @@ pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
         .context("no audio in it")?;
     let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
     Ok(Info {
-        rate: params.sample_rate.context("no sample rate")?,
+        rate: rate(params.sample_rate)?,
         frames: track.num_frames,
         looped: looped(bytes, ext, &mut *format),
     })
 }
 
-/// `bytes`, a file of kind `ext`, decoded whole.
-pub fn decode(bytes: &[u8], ext: &str) -> Result<Pcm> {
+/// `bytes`, a file of kind `ext`, decoded up to `secs` seconds: no more is
+/// ever played, and a small file can hold hours.
+pub fn decode(bytes: &[u8], ext: &str, secs: f32) -> Result<Pcm> {
     let mut format = open(bytes, ext)?;
     let track = format
         .default_track(TrackType::Audio)
         .context("no audio in it")?;
     let id = track.id;
     let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
-    let rate = params.sample_rate.context("no sample rate")?;
+    let rate = rate(params.sample_rate)?;
+    let most = (secs * rate as f32).ceil() as usize;
     let mut decoder = symphonia::default::get_codecs()
         .make_audio_decoder(params, &AudioDecoderOptions::default())?;
     let looped = looped(bytes, ext, &mut *format);
@@ -83,7 +89,11 @@ pub fn decode(bytes: &[u8], ext: &str) -> Result<Pcm> {
         }
         planes.resize_with(scratch.len(), Vec::new);
         for (plane, more) in planes.iter_mut().zip(&scratch) {
-            plane.extend_from_slice(more);
+            let room = most.saturating_sub(plane.len());
+            plane.extend_from_slice(&more[..more.len().min(room)]);
+        }
+        if planes.first().is_some_and(|p| p.len() >= most) {
+            break;
         }
     }
     let channels = match planes.len() {
@@ -100,6 +110,16 @@ pub fn decode(bytes: &[u8], ext: &str) -> Result<Pcm> {
         rate,
         looped,
     })
+}
+
+/// A header's sample rate, when it's one a song may have.
+fn rate(rate: Option<u32>) -> Result<u32> {
+    let rate = rate.context("no sample rate")?;
+    ensure!(
+        RATES.contains(&rate),
+        "a sample rate of {rate} Hz, outside {RATES:?}"
+    );
+    Ok(rate)
 }
 
 fn open(bytes: &[u8], ext: &str) -> Result<Box<dyn FormatReader>> {
@@ -171,6 +191,7 @@ fn smpl(bytes: &[u8]) -> Option<Loop> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use crate::audio::custom::LONGEST_LOOP;
 
     /// A 16-bit WAV of `channels`, with a `smpl` loop when given one.
     pub(crate) fn wav(channels: &[Vec<i16>], rate: u32, looped: Option<(u32, u32)>) -> Vec<u8> {
@@ -217,7 +238,7 @@ pub(crate) mod tests {
             .map(|i| ((i % 100) * 300 - 15000) as i16)
             .collect();
         let file = wav(&[tone.clone()], 44_100, Some((1000, 3999)));
-        let pcm = decode(&file, "wav").unwrap();
+        let pcm = decode(&file, "wav", LONGEST_LOOP).unwrap();
         assert_eq!(pcm.rate, 44_100);
         assert_eq!(pcm.channels[0], pcm.channels[1]);
         assert_eq!(pcm.channels[0].len(), tone.len());
@@ -238,8 +259,21 @@ pub(crate) mod tests {
     fn a_stereo_wav_without_a_loop_has_none() {
         let left: Vec<i16> = (0..960).map(|i| i as i16).collect();
         let right: Vec<i16> = left.iter().map(|s| -s).collect();
-        let pcm = decode(&wav(&[left, right], 48_000, None), "wav").unwrap();
+        let pcm = decode(&wav(&[left, right], 48_000, None), "wav", LONGEST_LOOP).unwrap();
         assert_eq!(pcm.looped, None);
         assert!(pcm.channels[1][5] < 0.0 && pcm.channels[0][5] > 0.0);
+    }
+
+    /// A file decodes no further than it's asked to, and a rate outside
+    /// [`RATES`] is refused before anything is decoded.
+    #[test]
+    fn decoding_stops_at_its_length_and_odd_rates_are_refused() {
+        let long = wav(&[vec![100; 48_000 * 3]], 48_000, None);
+        assert_eq!(decode(&long, "wav", 1.0).unwrap().channels[0].len(), 48_000);
+        for rate in [4_000, 384_000] {
+            let odd = wav(&[vec![100; 4000]], rate, None);
+            assert!(info(&odd, "wav").is_err(), "{rate}");
+            assert!(decode(&odd, "wav", 1.0).is_err(), "{rate}");
+        }
     }
 }
