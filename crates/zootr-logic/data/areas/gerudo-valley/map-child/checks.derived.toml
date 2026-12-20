@@ -69,7 +69,7 @@ part = "e"
 
 [[check]]
 hash = 946934829814115422
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "g"
 
@@ -82,13 +82,13 @@ guess = true
 
 [[check]]
 hash = 9231973890535833762
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "g"
 
 [[check]]
 hash = 13179280208744162657
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "g"
 
@@ -112,7 +112,7 @@ part = "p"
 
 [[check]]
 hash = 14928885472468269852
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "ac"
 

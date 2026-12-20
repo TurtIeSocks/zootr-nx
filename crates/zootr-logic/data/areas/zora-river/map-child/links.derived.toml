@@ -156,9 +156,9 @@ why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge
 [[link]]
 from = "d"
 to = "u"
-needs = "always"
+needs = "lift"
 via = "walk"
-why = "confirmed: across the river's shallows (a walk floor at y 100.3 between them) to the foot of the vines up to the raised land"
+why = "confirmed: a Cucco carried from the river's entrance glides Link over the water to the foot of the vines up to the raised land; with none he drops into deep water and the current carries him off"
 guess = true
 
 [[link]]

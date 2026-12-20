@@ -180,7 +180,7 @@ why = "in reach from its room; 25.5 m from its room's floor: what breaks it from
 
 [[check]]
 hash = 4947448008209653397
-needs = "always"
+needs = "break-box"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -337,7 +337,7 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 
 [[check]]
 hash = 12081469056021144650
-needs = "always"
+needs = "break-box"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -522,7 +522,7 @@ part = "ao"
 
 [[check]]
 hash = 14654205574115276454
-needs = "always"
+needs = "break-box"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
 part = "ao"
 
@@ -540,13 +540,13 @@ part = "bh"
 
 [[check]]
 hash = 12433346503492556092
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "bj"
 
 [[check]]
 hash = 17838365680427384562
-needs = "always"
+needs = "break-pot"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "bj"
 
@@ -656,7 +656,7 @@ guess = true
 
 [[check]]
 hash = 16274291912323313727
-needs = "always"
+needs = "break-box"
 why = "in reach from its room; no floor of its room within 30 m: whatever breaks it"
 part = "cx"
 guess = true

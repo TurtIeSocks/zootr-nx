@@ -2,5 +2,5 @@
 
 [[check]]
 hash = 9187095075410950305
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"

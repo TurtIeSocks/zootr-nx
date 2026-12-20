@@ -8,25 +8,25 @@ part = "b"
 
 [[check]]
 hash = 4262639976510329423
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 6663933541925368008
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 7120300037202526714
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
 [[check]]
 hash = 7213843677856822468
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "b"
 
@@ -44,7 +44,7 @@ part = "b"
 
 [[check]]
 hash = 14889198299869016305
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "b"
 
@@ -56,7 +56,7 @@ part = "b"
 
 [[check]]
 hash = 17332353328325691959
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "b"
 
@@ -80,25 +80,25 @@ part = "d"
 
 [[check]]
 hash = 2664667477796335039
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
 [[check]]
 hash = 10132571390884605046
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
 [[check]]
 hash = 14020355262484604054
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
 [[check]]
 hash = 17417703929745359430
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 part = "n"
 
