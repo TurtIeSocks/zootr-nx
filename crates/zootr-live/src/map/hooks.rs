@@ -36,6 +36,10 @@ pub struct Hook {
     pub floor: Option<String>,
     /// The zone its pull lands Link in, none where no floor is under it.
     pub lands: Option<usize>,
+    /// Where on that floor its pull lands him.
+    pub landing: Option<[f32; 3]>,
+    /// Whether it's Pierre, whom the Scarecrow's Song calls.
+    pub pierre: bool,
     /// The Hookshot's, then the Longshot's.
     pub reach: Vec<Reach>,
 }
@@ -65,6 +69,13 @@ pub struct Part {
 /// and its floor zones, which `lands` and `zones` index.
 pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zone>)> {
     let floor = Floor::of(romfs, game, map)?;
+    let out = on(romfs, map, &floor)?;
+    Ok((out, floor.zones))
+}
+
+/// `map`'s hookshot targets on `floor`, whose zones `lands` and `zones`
+/// index.
+pub fn on(romfs: &Romfs, map: &str, floor: &Floor) -> Result<Vec<Hook>> {
     let graph = floor.level.graph();
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
@@ -81,7 +92,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
         kind.is_some_and(|k| k.needs == hook::PIERRE)
     };
     let mut out = vec![];
-    for t in hook::targets(romfs, &placed, pierre)? {
+    for t in hook::targets(romfs, &placed, &pierre)? {
         let (p, at, faces) = (t.placement, t.at, &t.faces[..]);
         let spread = spread(faces, &p.pose, at);
         let hand = |q: [f32; 3]| [q[0], q[1] + HAND, q[2]];
@@ -137,17 +148,20 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
                 }
             })
             .collect();
+        let landing = graph.pull_land(at, drop);
         out.push(Hook {
             name: p.name.clone(),
             hash: p.hash.map(|h| h.to_string()),
             label: p.label.clone(),
             at,
             floor: (floor.rooms.as_ref()).map(|l| l.heights.at(at[1])),
-            lands: graph.pull_land(at, drop).and_then(|s| floor.zone[s.face]),
+            lands: landing.as_ref().and_then(|s| floor.zone[s.face]),
+            landing: landing.map(|s| s.at),
+            pierre: pierre(p),
             reach,
         });
     }
-    Ok((out, floor.zones))
+    Ok(out)
 }
 
 /// Face `f`'s middle: the mean of its corners.

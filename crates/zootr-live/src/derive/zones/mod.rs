@@ -20,6 +20,7 @@ use crate::rules::{Book, quote};
 mod checks;
 mod hand;
 mod links;
+mod pulls;
 mod spots;
 
 /// Whether `scope` is written from zones: its place in `places` says so.
@@ -56,7 +57,9 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             .map_leaf(map)
             .with_context(|| format!("{}: no leaf for {map}", place.folder))?;
         let room = room.context("an area's map is one room")?;
-        let parts = parts(romfs, game, map, None)?;
+        let mut parts = parts(romfs, game, map, None)?;
+        let pulls = pulls::pulls(romfs, map, &parts)?;
+        parts.links.extend(pulls);
         let hand = hand::links(book, &leaf, &parts)?;
         let pins = hand::pins(book, &leaf, &parts)?;
         let lettered = Lettered::of(&parts, &hand, &pins);
