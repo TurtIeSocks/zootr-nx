@@ -741,7 +741,10 @@ mod tests {
         assert_eq!(super::followed(OPEN_FOREST_ADULT), OPEN_FOREST);
         let off = format!("{OPEN_FOREST_ADULT}=off");
         assert_eq!(super::followed(&off), format!("{OPEN_FOREST}=off"));
-        assert_eq!(super::followed("open-forest-adultfake"), "open-forest-adultfake");
+        assert_eq!(
+            super::followed("open-forest-adultfake"),
+            "open-forest-adultfake"
+        );
         assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
         let open = super::seed::open();
         assert!(open.contains(OPEN_FOREST_ADULT) && open.contains(&off));
