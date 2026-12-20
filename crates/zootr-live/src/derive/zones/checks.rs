@@ -23,7 +23,25 @@ use crate::map::zone_links::Parts;
 use crate::nav::graph::dist;
 use crate::nav::limits::limits;
 use crate::pickups::{LOOSE, SKULLTULAS, broken};
+use crate::rules::kinds::Kind;
 use crate::rules::rooms::MAIN;
+
+/// What stands on the way from one spot to another, each with whether
+/// its body itself meets the way ([`crate::derive::rooms::floor::Floor::on_body`]).
+pub(super) type OnWay<'a, 'k> = &'a dyn Fn([f32; 3], [f32; 3]) -> Vec<(u64, &'k Kind, bool)>;
+
+/// What a check asks for what stands between its holder at `at` and the
+/// floor `from` it's taken from, as today's derive prices it: each
+/// one's need, the why, and whether one meets the way only by the
+/// slack round its body.
+pub(super) fn front(on: OnWay, at: [f32; 3], from: [f32; 3]) -> (Vec<String>, String, bool) {
+    let blocking = on(at, from);
+    let uses = blocking.iter().map(|(_, k, _)| k.needs.clone()).collect();
+    let pairs: Vec<(u64, &Kind)> = blocking.iter().map(|(h, k, _)| (*h, *k)).collect();
+    let why = crate::derive::rooms::hand::in_front(&pairs);
+    let guess = (blocking.iter()).any(|(_, k, body)| k.guess || !body);
+    (uses, why, guess)
+}
 
 /// A check as the leaf writes it, in its part.
 pub(super) struct Taken {
@@ -41,7 +59,9 @@ const NO_WAY: &str =
 /// Each check of `map` today's derive lists, in the part `lettered` writes
 /// that Link takes it from, by part and then hash. One taken from no
 /// written part is `never` in the main part of `home`, an area map's
-/// room, else of the room nearest it, and named in `never`.
+/// room, else of the room nearest it, and named in `never`. What stands
+/// between a holder and the floor it's taken from (`on`) adds its need.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn checks(
     romfs: &Romfs,
     map: &str,
@@ -49,6 +69,7 @@ pub(super) fn checks(
     lettered: &Lettered,
     home: Option<u32>,
     whole: &Whole,
+    on: OnWay,
     never: &mut Vec<u64>,
 ) -> Result<Vec<Taken>> {
     let level = &parts.floor.level;
@@ -96,7 +117,8 @@ pub(super) fn checks(
                 );
                 guess |= reach.guess;
                 uses.push(reach.needs);
-                (k, reach.why)
+                // A token's reach is its own: nothing is priced in front.
+                (k, reach.why, None)
             })
         } else if let Some(kind) = by_hand {
             // The adult's big chest reach isn't measured: the child's.
@@ -126,7 +148,7 @@ pub(super) fn checks(
                     guess |= b.guess;
                     uses.push(b.needs);
                 }
-                (k, why)
+                (k, why, Some(n.at))
             })
         } else if broken(&check.holder) {
             floor_near(&graph, at, REACH_MAX, written).and_then(|n| {
@@ -141,7 +163,7 @@ pub(super) fn checks(
                 )?;
                 guess |= b.guess;
                 uses.push(b.needs);
-                Some((k, b.why))
+                Some((k, b.why, Some(n.at)))
             })
         } else if LOOSE.holds(check) {
             floor_near(&graph, at, REACH_MAX, written).and_then(|n| {
@@ -155,21 +177,22 @@ pub(super) fn checks(
                     uses.push(UNDER_WATER.to_owned());
                     why.push_str("; under deep water");
                 }
-                Some((k, why))
+                Some((k, why, Some(n.at)))
             })
         } else {
             let under = lettered
                 .node_at(parts, at)
-                .map(|k| (k, "on this part's floor".to_owned()));
+                .map(|k| (k, "on this part's floor".to_owned(), None));
             under.or_else(|| {
                 let n = graph.nearest_floor(at, HOLDER_NEAR, written)?;
                 Some((
                     key_of(n.face)?,
                     format!("{:.1} m from this part's floor", dist(n.at, at)),
+                    Some(n.at),
                 ))
             })
         };
-        let Some((key, mut why)) = taken else {
+        let Some((key, mut why, from)) = taken else {
             never.push(check.hash);
             let room = (home.or_else(|| lettered.nearest_room(at)))
                 .with_context(|| format!("{map}: no written part to hold check {}", check.hash))?;
@@ -182,6 +205,14 @@ pub(super) fn checks(
             });
             continue;
         };
+        if let Some(from) = from {
+            let (more, blocked, unsure) = front(on, at, from);
+            if !more.is_empty() {
+                write!(why, "; {blocked}").expect("a string takes it");
+                uses.extend(more);
+                guess |= unsure;
+            }
+        }
         if is_chest(&check.holder) {
             gated(whole, check.hash, &mut uses, &mut why, &mut guess);
         }
@@ -229,5 +260,45 @@ fn gated(whole: &Whole, hash: u64, uses: &mut Vec<String>, why: &mut String, gue
         uses.push(format!("flag:#{flag:08x}"));
         // Where its setters stand isn't traced here.
         *guess = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::derive::rooms::floor::meets_by;
+    use crate::nav::shape::Solid;
+    use crate::rules::Book;
+
+    /// A rock between the floor a holder is taken from and the holder
+    /// adds what smashes it; the same rock beside the way adds nothing;
+    /// one the way passes only within the slack over its top is a guess.
+    #[test]
+    fn a_rock_between_the_floor_and_a_holder_adds_its_need() {
+        let book = Book::load().unwrap();
+        let rock = (book.kinds.iter())
+            .find(|k| k.needs == "smash" && !k.guess)
+            .expect("a kind that asks to smash it");
+        let body = Solid {
+            name: "rock".into(),
+            hash: Some(7),
+            ring: vec![[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]],
+            low: 0.0,
+            high: 2.0,
+        };
+        let on = |a: [f32; 3], b: [f32; 3]| -> Vec<(u64, &Kind, bool)> {
+            match meets_by(&body, a, b, 0.5) {
+                true => vec![(7, rock, meets_by(&body, a, b, 0.0))],
+                false => vec![],
+            }
+        };
+        let (uses, why, guess) = front(&on, [3.0, 0.5, 0.0], [-3.0, 0.0, 0.0]);
+        assert_eq!(uses, ["smash"]);
+        assert!(why.contains("in front: smash") && !guess, "{why}");
+        let (uses, why, _) = front(&on, [3.0, 0.5, 5.0], [-3.0, 0.0, 5.0]);
+        assert!(uses.is_empty() && why.is_empty(), "{why}");
+        let (uses, _, guess) = front(&on, [3.0, 2.3, 0.0], [-3.0, 2.3, 0.0]);
+        assert_eq!(uses, ["smash"]);
+        assert!(guess);
     }
 }

@@ -120,6 +120,12 @@ fn span(xs: impl Iterator<Item = f32>) -> (f32, f32) {
 
 /// Whether the straight path from `a` to `b` passes through `solid`.
 fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
+    meets_by(solid, a, b, ON)
+}
+
+/// Whether the straight path from `a` to `b` passes through `solid`, or
+/// within `slack` m over or under it.
+pub(in crate::derive) fn meets_by(solid: &Solid, a: [f32; 3], b: [f32; 3], slack: f32) -> bool {
     // Exactly, not by samples: a Deku shutter is 0.11 m thick, and the
     // collision floors' small triangles make short paths that step over it.
     let Some((t0, t1)) = solid.over([a[0], a[2]], [b[0], b[2]]) else {
@@ -127,12 +133,12 @@ fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
     };
     let y = |t: f32| a[1] + (b[1] - a[1]) * t;
     let (lo, hi) = (y(t0).min(y(t1)), y(t0).max(y(t1)));
-    lo <= solid.high + ON && hi >= solid.low - ON
+    lo <= solid.high + slack && hi >= solid.low - slack
 }
 
 /// One map as derive reads it: its level, the rooms its placements
 /// number, and the obstacles placed in it with their collision.
-pub(super) struct Floor<'k> {
+pub(in crate::derive) struct Floor<'k> {
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
     pub obstacles: Vec<(u64, &'k Kind, Vec<Solid>)>,
@@ -269,6 +275,21 @@ impl<'k> Floor<'k> {
             .collect()
     }
 
+    /// The obstacles standing on the way from `a` to `b` ([`Floor::on`]),
+    /// each with whether its body itself meets the way, rather than only
+    /// the slack over and under it ([`ON`]).
+    pub fn on_body(&self, a: [f32; 3], b: [f32; 3]) -> Vec<(u64, &'k Kind, bool)> {
+        let body = |h: u64| {
+            (self.obstacles.iter())
+                .filter(|(o, ..)| *o == h)
+                .flat_map(|(_, _, solids)| solids)
+                .any(|s| meets_by(s, a, b, 0.0))
+        };
+        (self.on(a, b).into_iter())
+            .map(|(h, k)| (h, k, body(h)))
+            .collect()
+    }
+
     /// Whether obstacle `h` is a block Link moves aside.
     pub fn is_block(&self, h: u64) -> bool {
         self.blocks.contains(&h)
@@ -276,7 +297,7 @@ impl<'k> Floor<'k> {
 
     /// Each face's room, labelled over `graph`, nothing crossing a way
     /// `walled` says a confirmed wall stands on.
-    pub fn labels(
+    pub(super) fn labels(
         &self,
         graph: &crate::nav::graph::Graph,
         walled: impl Fn(&[[f32; 3]]) -> bool + Sync,

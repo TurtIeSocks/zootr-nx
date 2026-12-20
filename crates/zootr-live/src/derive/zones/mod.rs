@@ -3,7 +3,7 @@
 //! written from [`Parts`], in place of today's rooms. Every other place
 //! stays with today's derive.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -12,9 +12,11 @@ use ounce_formats::Romfs;
 
 use self::hand::Hand;
 use self::rooms::Node;
+use super::rooms::floor::Floor;
 use super::rooms::inputs::Whole;
 use super::rooms::{Derived, Scope};
 use crate::map::zone_links::{Parts, parts};
+use crate::rules::kinds::Kind;
 use crate::rules::rooms::{Key, MAIN, Place, Point, Via, tree};
 use crate::rules::{Book, quote};
 
@@ -54,6 +56,7 @@ pub fn derive(
         .with_context(|| format!("{}: no place holds it", scope.label))?;
     let child = rooms::age(scope, &book.insides)?;
     let whole = Whole::of(romfs)?;
+    let kinds: HashMap<u32, &Kind> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let mut out = Derived {
         place: place.path(),
         ..Derived::default()
@@ -123,6 +126,9 @@ pub fn derive(
         }
         let all_pins: Vec<&hand::Pin> = pins.iter().flat_map(|(_, p)| p).collect();
         let home = *seed;
+        // What stands in front of a holder, as today's derive reads it.
+        let blockers = Floor::of(romfs, game, map, *seed, &kinds)?;
+        let on_way = &|a, b| blockers.on_body(a, b);
         let none = BTreeSet::new();
         let first = Lettered::of(&parts, &room_of, &hand, &all_pins, &none);
         let mut set = vec![];
@@ -140,7 +146,16 @@ pub fn derive(
                 .filter_map(|(p, n)| Some(((*n)?, p)))
                 .collect();
             let moves = links::moves(&parts.links, &parts.part, &first.node, &hand)?;
-            let taken = checks::checks(romfs, map, &parts, &first, home, &whole, &mut vec![])?;
+            let taken = checks::checks(
+                romfs,
+                map,
+                &parts,
+                &first,
+                home,
+                &whole,
+                on_way,
+                &mut vec![],
+            )?;
             let placed = on.placed(&mut vec![])?;
             // The flags your entries and the written rules name.
             let yours = (book.rooms.iter())
@@ -194,7 +209,9 @@ pub fn derive(
         let lettered = Lettered::of(&parts, &room_of, &hand, &all_pins, &gone);
         let moves = links::moves(&parts.links, &parts.part, &lettered.node, &hand)?;
         let mut never = vec![];
-        let taken = checks::checks(romfs, map, &parts, &lettered, home, &whole, &mut never)?;
+        let taken = checks::checks(
+            romfs, map, &parts, &lettered, home, &whole, on_way, &mut never,
+        )?;
         let held: Vec<(Node, u64)> = taken.iter().map(|t| (t.node, t.hash)).collect();
         let on = spots::On {
             romfs,
@@ -600,9 +617,21 @@ mod tests {
             assert_eq!(parts.at(at), Some(p), "part {} at {at:?}", n.key);
         }
         let whole = Whole::of(&romfs).unwrap();
+        let kinds: HashMap<u32, &Kind> = book.kinds.iter().map(|k| (k.hash, k)).collect();
+        let blockers = Floor::of(&romfs, game, map, Some(0), &kinds).unwrap();
         let mut never = vec![];
-        let taken =
-            checks::checks(&romfs, map, &parts, &lettered, Some(0), &whole, &mut never).unwrap();
+        let on = &|a, b| blockers.on_body(a, b);
+        let taken = checks::checks(
+            &romfs,
+            map,
+            &parts,
+            &lettered,
+            Some(0),
+            &whole,
+            on,
+            &mut never,
+        )
+        .unwrap();
         let level = &parts.floor.level;
         let listed: BTreeSet<u64> = (whole.checks.iter())
             .filter(|c| (whole.placements(c.hash).into_iter()).any(|h| level.placement(h).is_ok()))
@@ -784,6 +813,24 @@ mod tests {
             .collect::<String>();
         assert!(flags.contains("hash = 0xf2a863c4"), "{flags}");
         assert!(flags.contains("needs = \"kill-dead-hand\""), "{flags}");
+        // The chest only the Lens shows asks for the Lens: its own body
+        // stands between it and the floor it's taken from.
+        let checks = (out.files.iter())
+            .filter(|(p, _)| p.ends_with(&format!("/checks{}", tree::DERIVED)))
+            .map(|(_, t)| t.as_str())
+            .collect::<String>();
+        let needs = |hash: u64| -> Vec<&str> {
+            (checks.split("[[check]]"))
+                .filter(|c| c.contains(&format!("\nhash = {hash}\n")))
+                .filter_map(|c| c.lines().find_map(|l| l.strip_prefix("needs = ")))
+                .collect()
+        };
+        let invisible = needs(11718708984125260282);
+        assert!(!invisible.is_empty(), "the Invisible Chest: unwritten");
+        assert!(
+            invisible.iter().all(|n| n.contains("lens")),
+            "{invisible:?}"
+        );
     }
 
     /// A bare part at the end of one link goes with it, and so does a

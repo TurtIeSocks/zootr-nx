@@ -168,7 +168,7 @@ pub(super) fn way<'a, 'k>(
 }
 
 /// "NAME HASH in front: USES" for each of `blocking`.
-pub(super) fn in_front(blocking: &[(u64, &Kind)]) -> String {
+pub(in crate::derive) fn in_front(blocking: &[(u64, &Kind)]) -> String {
     (blocking.iter())
         .map(|(h, k)| format!("{} {h} in front: {}", k.name, k.needs))
         .collect::<Vec<_>>()

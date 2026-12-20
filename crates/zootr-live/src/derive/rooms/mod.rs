@@ -38,7 +38,7 @@ mod entries;
 pub mod explain;
 pub(in crate::derive) mod files;
 mod flames;
-mod floor;
+pub(in crate::derive) mod floor;
 pub(crate) mod grotto;
 pub(in crate::derive) mod hand;
 pub(crate) mod heat;
