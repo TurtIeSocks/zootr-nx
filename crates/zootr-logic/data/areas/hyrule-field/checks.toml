@@ -1245,3 +1245,322 @@ name = "LH Near Scarecrows Butterfly"
 [[check]]
 hash = 8066692015120655907
 name = "HF South Butterfly"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 10199745910279377367
+name = "HF East Adult Bush 1"
+
+[[check]]
+hash = 9622133786004310365
+name = "HF East Adult Bush 2"
+
+[[check]]
+hash = 1914729457670664658
+name = "HF East Adult Bush 3"
+
+[[check]]
+hash = 13504697191706796964
+name = "HF East Adult Bush 4"
+
+[[check]]
+hash = 15817802658703341502
+name = "HF East Adult Bush 5"
+
+[[check]]
+hash = 249294272578451861
+name = "HF East Adult Bush 6"
+
+[[check]]
+hash = 3522555714770917005
+name = "HF East Child Bush 1"
+
+[[check]]
+hash = 2927201946036992775
+name = "HF East Child Bush 2"
+
+[[check]]
+hash = 13894849852094795317
+name = "HF East Child Bush 3"
+
+[[check]]
+hash = 5050951361196597537
+name = "HF East Child Bush 4"
+
+[[check]]
+hash = 9323131588974653130
+name = "HF East Child Bush 5"
+
+[[check]]
+hash = 12202367928795118152
+name = "HF East Child Bush 6"
+
+[[check]]
+hash = 3734365673621498795
+name = "HF Marsh Adult Sign"
+
+[[check]]
+hash = 10993813070340168297
+name = "HF Marsh Child Sign"
+
+[[check]]
+hash = 15277669839758391085
+name = "HF Near Lake Grotto Entrance Adult Sign"
+
+[[check]]
+hash = 5919933315796470839
+name = "HF Near Lake Grotto Entrance Child Sign"
+
+[[check]]
+hash = 6065203273564369222
+name = "HF Near Zora River Adult Tree 1"
+
+[[check]]
+hash = 4202610557562597895
+name = "HF Near Zora River Adult Tree 2"
+
+[[check]]
+hash = 13370813738128397064
+name = "HF Near Zora River Adult Tree 3"
+
+[[check]]
+hash = 12137861042058028060
+name = "HF Near Zora River Adult Tree 4"
+
+[[check]]
+hash = 12827680079997267992
+name = "HF Near Zora River Child Tree 1"
+
+[[check]]
+hash = 14949060154181808701
+name = "HF Near Zora River Child Tree 2"
+
+[[check]]
+hash = 4854833651331764551
+name = "HF Near Zora River Child Tree 3"
+
+[[check]]
+hash = 12901759018495139016
+name = "HF Near Zora River Child Tree 4"
+
+[[check]]
+hash = 16513811889051143913
+name = "HF North Adult Sign 2"
+
+[[check]]
+hash = 16552914287092300474
+name = "HF North Adult Sign 3"
+
+[[check]]
+hash = 12510169937864154282
+name = "HF North Adult Sign 5"
+
+[[check]]
+hash = 6223660235487685854
+name = "HF North Adult Tree 1"
+
+[[check]]
+hash = 5614088541996338867
+name = "HF North Adult Tree 2"
+
+[[check]]
+hash = 5458351023770449749
+name = "HF North Adult Tree 3"
+
+[[check]]
+hash = 7401731690452636829
+name = "HF North Adult Tree 4"
+
+[[check]]
+hash = 7474322845678586878
+name = "HF North Adult Tree 5"
+
+[[check]]
+hash = 4218584745687975386
+name = "HF North Adult Tree 6"
+
+[[check]]
+hash = 9944773521768662647
+name = "HF North Child Sign 2"
+
+[[check]]
+hash = 681099264417154066
+name = "HF North Child Sign 5"
+
+[[check]]
+hash = 13290121916491266930
+name = "HF North Child Tree 1"
+
+[[check]]
+hash = 10879618382927558545
+name = "HF North Child Tree 2"
+
+[[check]]
+hash = 11911719197298195722
+name = "HF North Child Tree 3"
+
+[[check]]
+hash = 9244209797274743608
+name = "HF North Child Tree 4"
+
+[[check]]
+hash = 11360839127659481687
+name = "HF North Child Tree 5"
+
+[[check]]
+hash = 14746004663600537193
+name = "HF North Child Tree 6"
+
+[[check]]
+hash = 15392240691556369609
+name = "HF North Sign 1"
+
+[[check]]
+hash = 17882738011250794122
+name = "HF North Sign 4"
+
+[[check]]
+hash = 8209561174948594227
+name = "HF Northeast Adult Sign"
+
+[[check]]
+hash = 7910060671215256572
+name = "HF Northeast Adult Tree"
+
+[[check]]
+hash = 16994544654427161298
+name = "HF Northeast Child Sign"
+
+[[check]]
+hash = 17772713014165831816
+name = "HF Northeast Child Tree"
+
+[[check]]
+hash = 3992846659391376106
+name = "HF Northwest Adult Sign"
+
+[[check]]
+hash = 5592196231598013091
+name = "HF Northwest Child Sign"
+
+[[check]]
+hash = 8019151792827448575
+name = "HF South Adult Sign"
+
+[[check]]
+hash = 317479552250561685
+name = "HF South Child Sign"
+
+[[check]]
+hash = 7072875581016876419
+name = "HF Southwest Adult Tree"
+
+[[check]]
+hash = 944053536421371717
+name = "HF Southwest Child Tree"
+
+[[check]]
+hash = 8872817083316962397
+name = "HF Stone Bridge Adult Tree"
+
+[[check]]
+hash = 9860797772243961676
+name = "HF Stone Bridge Child Tree"
+
+[[check]]
+hash = 221338763435564151
+name = "HF Storms Grotto Entrance Adult Sign"
+
+[[check]]
+hash = 11903063644363392220
+name = "HF Storms Grotto Entrance Child Sign"
+
+[[check]]
+hash = 9436671947768854950
+name = "HF Tektite Grotto Adult Tree 1"
+
+[[check]]
+hash = 13625730132309156416
+name = "HF Tektite Grotto Adult Tree 2"
+
+[[check]]
+hash = 7635614797851048491
+name = "HF Tektite Grotto Child Tree 1"
+
+[[check]]
+hash = 6329660253565517319
+name = "HF Tektite Grotto Child Tree 2"
+
+[[check]]
+hash = 4223595286686604440
+name = "HF West Adult Sign"
+
+[[check]]
+hash = 5806021194354934731
+name = "HF West Child Sign"
+
+[[check]]
+hash = 6970701387844926836
+name = "LH Lab Adult Sign"
+
+[[check]]
+hash = 14316541403328496656
+name = "LH Lab Child Sign"
+
+[[check]]
+hash = 4334253562778201227
+name = "LH Near Scarecrows Adult Sign 1"
+
+[[check]]
+hash = 1421777352075326477
+name = "LH Near Scarecrows Adult Sign 2"
+
+[[check]]
+hash = 7165623237974597787
+name = "LH Near Scarecrows Adult Tree 1"
+
+[[check]]
+hash = 3033051943232834543
+name = "LH Near Scarecrows Adult Tree 2"
+
+[[check]]
+hash = 9872071526812939716
+name = "LH Near Scarecrows Child Sign 1"
+
+[[check]]
+hash = 13666673271945493718
+name = "LH Near Scarecrows Child Sign 2"
+
+[[check]]
+hash = 2057863984925335673
+name = "LH Near Scarecrows Child Tree 1"
+
+[[check]]
+hash = 6634328619385342310
+name = "LH Near Scarecrows Child Tree 2"
+
+[[check]]
+hash = 3818811429225407652
+name = "LH Southwest Shore Adult Tree 1"
+
+[[check]]
+hash = 2274960724750589737
+name = "LH Southwest Shore Adult Tree 2"
+
+[[check]]
+hash = 3738284544038345833
+name = "LH Southwest Shore Child Tree 1"
+
+[[check]]
+hash = 8498469865312032287
+name = "LH Southwest Shore Child Tree 2"
+
+[[check]]
+hash = 12334051181793794980
+name = "LH Sun Adult Sign"
+
+[[check]]
+hash = 2104658804090987961
+name = "LH Sun Child Sign"

@@ -224,3 +224,66 @@ name = "DMT Above Signposts Boulder 4"
 [[check]]
 hash = 5803622411498968148
 name = "DMT Falling Rocks Path Red Boulder"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 16066779026321047403
+name = "DMT Above Dodongos Cavern Adult Sign 2"
+
+[[check]]
+hash = 2344650054052972238
+name = "DMT Above Dodongos Cavern Child Sign 2"
+
+[[check]]
+hash = 6683122206402815530
+name = "DMT Above Dodongos Cavern Sign 1"
+
+[[check]]
+hash = 7940732200336528641
+name = "DMT Above Signposts Adult Sign"
+
+[[check]]
+hash = 14993245899814928797
+name = "DMT Above Signposts Child Sign"
+
+[[check]]
+hash = 12736637884387668781
+name = "DMT Near Dodongos Cavern Adult Sign 1"
+
+[[check]]
+hash = 8298060003093197217
+name = "DMT Near Dodongos Cavern Adult Sign 2"
+
+[[check]]
+hash = 13159993630639803112
+name = "DMT Near Dodongos Cavern Child Sign 1"
+
+[[check]]
+hash = 17679742966781617260
+name = "DMT Near Dodongos Cavern Child Sign 2"
+
+[[check]]
+hash = 6129321961332280965
+name = "DMT Near Signposts Adult Sign 1"
+
+[[check]]
+hash = 8926802055659397042
+name = "DMT Near Signposts Adult Sign 2"
+
+[[check]]
+hash = 15221227183670920944
+name = "DMT Near Signposts Child Sign 1"
+
+[[check]]
+hash = 17691242496466314249
+name = "DMT Near Signposts Child Sign 2"
+
+[[check]]
+hash = 1526470097010610521
+name = "DMT Summit Adult Sign"
+
+[[check]]
+hash = 16960070018301249213
+name = "DMT Summit Child Sign"

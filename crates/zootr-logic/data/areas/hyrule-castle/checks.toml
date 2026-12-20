@@ -112,3 +112,14 @@ name = "HC Zeldas Courtyard Butterfly 1"
 [[check]]
 hash = 13512404507962685409
 name = "HC Zeldas Courtyard Butterfly 2"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 6668469451194880309
+name = "HC Castle Door Tree"
+
+[[check]]
+hash = 14682910199250480023
+name = "HC Gate Tree"

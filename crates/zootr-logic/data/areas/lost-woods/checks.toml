@@ -211,3 +211,30 @@ impossible = "Only the adult's Lost Woods has it, and only a Deku Stick held sti
 [[check]]
 hash = 12302030190286938663
 name = "LW Above Theater Child Butterfly"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 3728673768612622977
+name = "LW Above Theater Adult Sign"
+
+[[check]]
+hash = 11144330341581953867
+name = "LW Above Theater Child Sign"
+
+[[check]]
+hash = 14467088215184572686
+name = "LW Near Shortcuts Grotto Adult Bush 1"
+
+[[check]]
+hash = 5970533362585379007
+name = "LW Near Shortcuts Grotto Adult Bush 2"
+
+[[check]]
+hash = 1522525432494363728
+name = "LW Near Shortcuts Grotto Child Bush 1"
+
+[[check]]
+hash = 17684550240786197397
+name = "LW Near Shortcuts Grotto Child Bush 2"

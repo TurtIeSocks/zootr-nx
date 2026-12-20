@@ -199,3 +199,10 @@ name = "ZF Adult Silver Rock 3"
 [[check]]
 hash = 8934070999893489886
 name = "ZF Butterfly"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 13900228636579078839
+name = "ZF Near Jabu Sign"

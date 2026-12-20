@@ -129,3 +129,14 @@ name = "Graveyard Entrance Adult Rock"
 [[check]]
 hash = 9364011807493436645
 name = "Graveyard Butterfly"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 17299801829333422935
+name = "Graveyard Entrance Sign 1"
+
+[[check]]
+hash = 522739397298734070
+name = "Graveyard Entrance Sign 2"

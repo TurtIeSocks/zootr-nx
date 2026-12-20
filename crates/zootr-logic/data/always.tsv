@@ -34,15 +34,15 @@ deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
 deku-tree	Deku Tree 2F Map Chest	child,adult	0
 deku-tree	Enemy Skulltula	adult	0
 desert-colossus	Colossus Sheik at Colossus	adult	-
-forest-temple	13371956606267437079	adult	0
-forest-temple	14599207202198465458	adult	0
-forest-temple	14686185358641410460	adult	0
-forest-temple	17137439950799288731	adult	0
-forest-temple	18402577627121483824	adult	0
-forest-temple	3957182595638854650	adult	0
-forest-temple	4012152163825394053	adult	0
-forest-temple	5527919640857176200	adult	0
-forest-temple	844387013531335578	adult	0
+forest-temple	Forest Temple 1F First Room Bush 1	adult	0
+forest-temple	Forest Temple 1F First Room Bush 2	adult	0
+forest-temple	Forest Temple 1F First Room Bush 3	adult	0
+forest-temple	Forest Temple 1F First Room Bush 4	adult	0
+forest-temple	Forest Temple 1F First Room Bush 5	adult	0
+forest-temple	Forest Temple 1F First Room Bush 6	adult	0
+forest-temple	Forest Temple 1F First Room Bush 7	adult	0
+forest-temple	Forest Temple 1F First Room Bush 8	adult	0
+forest-temple	Forest Temple 1F First Room Bush 9	adult	0
 forest-temple	Forest Temple 1F First Room Chest	adult	0
 forest-temple	Forest Temple 1F First Stalfos Chest	adult	4
 gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1j
@@ -64,52 +64,17 @@ goron-city	GC Upper Staircase Adult Pot 1	adult	1
 goron-city	GC Upper Staircase Adult Pot 2	adult	1
 goron-city	GC Upper Staircase Child Pot 1	child	2c
 goron-city	GC Upper Staircase Child Pot 2	child	2c
-hyrule-castle	14682910199250480023	child	1c
-hyrule-castle	6668469451194880309	child	1d
+hyrule-castle	HC Castle Door Tree	child	1d
 hyrule-castle	HC Gate Pot 1	child	1c
 hyrule-castle	HC Gate Pot 2	child	1c
+hyrule-castle	HC Gate Tree	child	1c
 hyrule-castle	HC Malon Egg	child	-
-hyrule-field	10199745910279377367	adult	1
-hyrule-field	10879618382927558545	child	2
-hyrule-field	11360839127659481687	child	2
-hyrule-field	11911719197298195722	child	2
-hyrule-field	12137861042058028060	adult	1
-hyrule-field	12827680079997267992	child	2
-hyrule-field	12901759018495139016	child	2
-hyrule-field	13290121916491266930	child	2
-hyrule-field	13370813738128397064	adult	1
-hyrule-field	13504697191706796964	adult	1
-hyrule-field	13625730132309156416	adult	1
-hyrule-field	14746004663600537193	child	2
-hyrule-field	14949060154181808701	child	2
-hyrule-field	15817802658703341502	adult	1
-hyrule-field	17772713014165831816	child	2
-hyrule-field	1914729457670664658	adult	1
-hyrule-field	2057863984925335673	child	2
-hyrule-field	2274960724750589737	adult	1
-hyrule-field	249294272578451861	adult	1
-hyrule-field	3033051943232834543	adult	1
-hyrule-field	3818811429225407652	adult	1
-hyrule-field	4202610557562597895	adult	1
-hyrule-field	4218584745687975386	adult	1
-hyrule-field	4854833651331764551	child	2
-hyrule-field	5458351023770449749	adult	1
-hyrule-field	5614088541996338867	adult	1
-hyrule-field	6065203273564369222	adult	1
-hyrule-field	6223660235487685854	adult	1
-hyrule-field	6329660253565517319	child	2
-hyrule-field	6634328619385342310	child	2
-hyrule-field	7072875581016876419	adult	1
-hyrule-field	7165623237974597787	adult	1
-hyrule-field	7401731690452636829	adult	1
-hyrule-field	7474322845678586878	adult	1
-hyrule-field	7635614797851048491	child	2
-hyrule-field	7910060671215256572	adult	1
-hyrule-field	8872817083316962397	adult	1
-hyrule-field	9244209797274743608	child	2
-hyrule-field	9436671947768854950	adult	1
-hyrule-field	9622133786004310365	adult	1
-hyrule-field	9860797772243961676	child	2
+hyrule-field	HF East Adult Bush 1	adult	1
+hyrule-field	HF East Adult Bush 2	adult	1
+hyrule-field	HF East Adult Bush 3	adult	1
+hyrule-field	HF East Adult Bush 4	adult	1
+hyrule-field	HF East Adult Bush 5	adult	1
+hyrule-field	HF East Adult Bush 6	adult	1
 hyrule-field	HF GS Lone Tree	adult	1
 hyrule-field	HF Marsh Grass	adult	1
 hyrule-field	HF Marsh Grotto Entrance Adult Grass 1	adult	1
@@ -119,11 +84,36 @@ hyrule-field	HF Marsh Grotto Entrance Adult Grass 4	adult	1
 hyrule-field	HF Marsh Grotto Entrance Adult Grass 5	adult	1
 hyrule-field	HF Marsh Grotto Entrance Grass 6	adult	1
 hyrule-field	HF Near Lake Grotto Entrance Grass	adult	1
+hyrule-field	HF Near Zora River Adult Tree 1	adult	1
+hyrule-field	HF Near Zora River Adult Tree 2	adult	1
+hyrule-field	HF Near Zora River Adult Tree 3	adult	1
+hyrule-field	HF Near Zora River Adult Tree 4	adult	1
+hyrule-field	HF Near Zora River Child Tree 1	child	2
+hyrule-field	HF Near Zora River Child Tree 2	child	2
+hyrule-field	HF Near Zora River Child Tree 3	child	2
+hyrule-field	HF Near Zora River Child Tree 4	child	2
 hyrule-field	HF Near Zora River Crate	adult	1
+hyrule-field	HF North Adult Tree 1	adult	1
+hyrule-field	HF North Adult Tree 2	adult	1
+hyrule-field	HF North Adult Tree 3	adult	1
+hyrule-field	HF North Adult Tree 4	adult	1
+hyrule-field	HF North Adult Tree 5	adult	1
+hyrule-field	HF North Adult Tree 6	adult	1
+hyrule-field	HF North Child Tree 1	child	2
+hyrule-field	HF North Child Tree 2	child	2
+hyrule-field	HF North Child Tree 3	child	2
+hyrule-field	HF North Child Tree 4	child	2
+hyrule-field	HF North Child Tree 5	child	2
+hyrule-field	HF North Child Tree 6	child	2
+hyrule-field	HF Northeast Adult Tree	adult	1
+hyrule-field	HF Northeast Child Tree	child	2
 hyrule-field	HF Northwest Crate	adult	1
 hyrule-field	HF Northwest Grass	adult	1
 hyrule-field	HF South Chest	adult	1
+hyrule-field	HF Southwest Adult Tree	adult	1
+hyrule-field	HF Stone Bridge Adult Tree	adult	1
 hyrule-field	HF Stone Bridge Chest	adult	1
+hyrule-field	HF Stone Bridge Child Tree	child	2
 hyrule-field	HF Storms Grotto Entrance Adult Grass 1	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 10	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 11	adult	1
@@ -134,9 +124,19 @@ hyrule-field	HF Storms Grotto Entrance Adult Grass 3	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
+hyrule-field	HF Tektite Grotto Adult Tree 1	adult	1
+hyrule-field	HF Tektite Grotto Adult Tree 2	adult	1
+hyrule-field	HF Tektite Grotto Child Tree 1	child	2
+hyrule-field	HF Tektite Grotto Child Tree 2	child	2
 hyrule-field	HF West Grass	adult	1
 hyrule-field	LH Island Adult Grass 1	adult	1
 hyrule-field	LH Island Adult Grass 2	adult	1
+hyrule-field	LH Near Scarecrows Adult Tree 1	adult	1
+hyrule-field	LH Near Scarecrows Adult Tree 2	adult	1
+hyrule-field	LH Near Scarecrows Child Tree 1	child	2
+hyrule-field	LH Near Scarecrows Child Tree 2	child	2
+hyrule-field	LH Southwest Shore Adult Tree 1	adult	1
+hyrule-field	LH Southwest Shore Adult Tree 2	adult	1
 hyrule-field	LLR GS Tree	adult	1
 ice-cavern	Ice Cavern Hall Pot 1	adult	2
 ice-cavern	Ice Cavern Hall Pot 2	adult	2
@@ -150,16 +150,16 @@ ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 2	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 3	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 4	adult	3
 ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 5	adult	3
-inside-ganons-castle	1754011131817271436	adult	2
-inside-ganons-castle	3921825286090075269	adult	2
+inside-ganons-castle	Ganons Castle Forest Trial Bush 1	adult	2
+inside-ganons-castle	Ganons Castle Forest Trial Bush 2	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	16
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
-kakariko-village	16206101463308204390	adult	1b
-kakariko-village	17337529934879425827	adult	2b
 kakariko-village	Kak Anju as Adult	adult	-
+kakariko-village	Kak Bazaar Adult Tree	adult	1b
+kakariko-village	Kak Bazaar Burned Tree	adult	2b
 kakariko-village	Kak Impas House Freestanding PoH	child	3n
 kakariko-village	Kak Near Gate Guard Adult Pot	adult	1b
 kakariko-village	Kak Near Gate Guard Burned Pot	adult	2b
@@ -192,98 +192,82 @@ kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2b
 kakariko-village	Kak Near Potion Shop Child Pot 1	child	3b
 kakariko-village	Kak Near Potion Shop Child Pot 2	child	3b
 kakariko-village	Kak Near Windmill Crate	child	3b
-kokiri-forest	11110960567956598409	adult	1d
-kokiri-forest	11365446939472698535	adult	1q
-kokiri-forest	11508132070060109448	adult	1c
-kokiri-forest	11797321714191499630	adult	1c
-kokiri-forest	12355632729724711158	adult	1c
-kokiri-forest	12527921113285160232	adult	1c
-kokiri-forest	12796853590364405235	adult	1c
-kokiri-forest	13259330253258068	adult	1c
-kokiri-forest	13406223599913557	child	2c
-kokiri-forest	13413159120285196151	adult	1c
-kokiri-forest	13778803542945058223	adult	1c
-kokiri-forest	14115105872866006822	adult	1c
-kokiri-forest	15055650094581416808	adult	1c
-kokiri-forest	15107609205726903281	adult	1c
-kokiri-forest	1520731286772866080	adult	1c
-kokiri-forest	15286383117795848152	adult	1c
-kokiri-forest	15383682241969040702	adult	1c
-kokiri-forest	15506611386414983258	adult	1c
-kokiri-forest	15795061164827856737	adult	1c
-kokiri-forest	15915318177887212412	adult	1c
-kokiri-forest	16289857062629223401	adult	1d
-kokiri-forest	16546580919157165870	adult	1c
-kokiri-forest	166071131996456792	adult	1c
-kokiri-forest	16679436462789486217	adult	1c
-kokiri-forest	16811734300719872101	adult	1c
-kokiri-forest	17001748869981043024	adult	1c
-kokiri-forest	17525193027297104033	adult	1c
-kokiri-forest	17557934515923014600	adult	1c
-kokiri-forest	1776403076916983857	child	2c
-kokiri-forest	18213094189736854241	adult	1c
-kokiri-forest	1823941126315872887	adult	1c
-kokiri-forest	1834615854170064909	adult	1c
-kokiri-forest	2724525287901588833	adult	1c
-kokiri-forest	3263363107880688423	adult	1d
-kokiri-forest	3417140189442156382	adult	1c
-kokiri-forest	3419651046902363061	adult	1c
-kokiri-forest	4068532364222059721	adult	1c
-kokiri-forest	4231167462806647899	adult	1c
-kokiri-forest	4237206202869396037	adult	1d
-kokiri-forest	465289475225597219	adult	1d
-kokiri-forest	4826126339495299992	adult	1c
-kokiri-forest	4933515722776471142	adult	1c
-kokiri-forest	5027321577910501647	adult	1c
-kokiri-forest	513772360661908991	adult	1c
-kokiri-forest	5221224797375616247	adult	1c
-kokiri-forest	6214567070950339415	adult	1c
-kokiri-forest	644876229711560923	adult	1d
-kokiri-forest	6628388314893685210	adult	1q
-kokiri-forest	6654691297283629478	adult	1c
-kokiri-forest	6684599278182857115	adult	1c
-kokiri-forest	6773253737981046726	adult	1c
-kokiri-forest	6923760925141878997	adult	1c
-kokiri-forest	6926868366253239443	adult	1c
-kokiri-forest	6927061778154644120	adult	1c
-kokiri-forest	6994819841930803378	adult	1c
-kokiri-forest	744128476989326193	adult	1d
-kokiri-forest	7472633274348897398	adult	1c
-kokiri-forest	751239788218575742	adult	1c
-kokiri-forest	7778877303003601696	adult	1c
-kokiri-forest	7900217589744099725	adult	1c
-kokiri-forest	7984347446131154770	adult	1d
-kokiri-forest	8081385000376875395	child	2c
-kokiri-forest	8189254417112233022	adult	1c
-kokiri-forest	8340540408389676416	adult	1c
-kokiri-forest	8593954554659891445	adult	1c
-kokiri-forest	8619980395589713070	adult	1c
-kokiri-forest	8720445305493882069	adult	1c
-kokiri-forest	8791123278103287700	adult	1c
-kokiri-forest	960339589683708397	child	2d
-kokiri-forest	9876264371625629595	adult	1c
-kokiri-forest	9974235452449538269	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 1	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 2	adult	1c
 kokiri-forest	KF Behind Shop Adult Grass 3	adult	1c
 kokiri-forest	KF Boulder Maze Blue Rupee 1	child	2g
 kokiri-forest	KF Boulder Maze Blue Rupee 2	child	2g
+kokiri-forest	KF End of Bridge Adult Bush 1	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 2	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 3	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 4	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 5	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 6	adult	1c
+kokiri-forest	KF End of Bridge Adult Bush 7	adult	1c
 kokiri-forest	KF End of Bridge Blue Rupee	child	2c
 kokiri-forest	KF Midos Bottom Left Chest	child,adult	1c,2c
 kokiri-forest	KF Midos Bottom Right Chest	child,adult	1c,2c
 kokiri-forest	KF Midos Top Left Chest	child,adult	1c,2c
 kokiri-forest	KF Midos Top Right Chest	child,adult	1c,2c
+kokiri-forest	KF Near House of Twins Adult Bush 1	adult	1c
+kokiri-forest	KF Near House of Twins Adult Bush 2	adult	1c
+kokiri-forest	KF Near House of Twins Adult Bush 3	adult	1c
 kokiri-forest	KF Near House of Twins Adult Pot 1	adult	1c
 kokiri-forest	KF Near House of Twins Adult Pot 2	adult	1c
 kokiri-forest	KF Near House of Twins Child Pot 1	child	2c
 kokiri-forest	KF Near House of Twins Child Pot 2	child	2c
+kokiri-forest	KF Near Know It All House Adult Bush 1	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 10	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 11	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 12	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 13	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 14	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 15	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 2	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 3	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 4	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 5	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 6	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 7	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 8	adult	1c
+kokiri-forest	KF Near Know It All House Adult Bush 9	adult	1c
 kokiri-forest	KF Near Know It All House Adult Pot 1	adult	1c
 kokiri-forest	KF Near Know It All House Adult Pot 2	adult	1c
+kokiri-forest	KF Near Know It All House Adult Tree	adult	1c
 kokiri-forest	KF Near Know It All House Child Pot 1	child	2c
 kokiri-forest	KF Near Know It All House Child Pot 2	child	2c
+kokiri-forest	KF Near Know It All House Child Tree	child	2c
+kokiri-forest	KF Near Midos House Adult Bush 1	adult	1c
+kokiri-forest	KF Near Midos House Adult Bush 10	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 11	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 12	adult	1q
+kokiri-forest	KF Near Midos House Adult Bush 2	adult	1c
+kokiri-forest	KF Near Midos House Adult Bush 3	adult	1c
+kokiri-forest	KF Near Midos House Adult Bush 4	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 5	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 6	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 7	adult	1q
+kokiri-forest	KF Near Midos House Adult Bush 8	adult	1d
+kokiri-forest	KF Near Midos House Adult Bush 9	adult	1d
 kokiri-forest	KF Near Midos House Adult Grass 1	adult	1q
 kokiri-forest	KF Near Midos House Adult Grass 2	adult	1q
 kokiri-forest	KF Near Midos House Adult Grass 3	adult	1q
+kokiri-forest	KF Near Midos House Adult Tree 1	adult	1c
+kokiri-forest	KF Near Midos House Adult Tree 2	adult	1c
+kokiri-forest	KF Near Midos House Adult Tree 3	adult	1d
+kokiri-forest	KF Near Midos House Child Tree 1	child	2c
+kokiri-forest	KF Near Midos House Child Tree 2	child	2c
+kokiri-forest	KF Near Midos House Child Tree 3	child	2d
+kokiri-forest	KF Rock Circle Adult Bush 1	adult	1c
+kokiri-forest	KF Rock Circle Adult Bush 2	adult	1c
+kokiri-forest	KF Rock Circle Adult Bush 3	adult	1c
+kokiri-forest	KF Rock Circle Adult Bush 4	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 1	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 2	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 3	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 4	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 5	adult	1c
+kokiri-forest	KF Sarias House Adult Bush 6	adult	1c
 kokiri-forest	KF Sarias House Adult Recovery Heart 1	adult	1c
 kokiri-forest	KF Sarias House Adult Recovery Heart 2	adult	1c
 kokiri-forest	KF Sarias House Adult Recovery Heart 3	adult	1c
@@ -294,25 +278,41 @@ kokiri-forest	KF Sarias House Child Recovery Heart 3	child	2c
 kokiri-forest	KF Sarias House Child Recovery Heart 4	child	2c
 kokiri-forest	KF Shop Blue Rupee	child	2c
 kokiri-forest	KF Shopkeeper Gift	child	-
+kokiri-forest	KF Stream Adult Bush 1	adult	1c
+kokiri-forest	KF Stream Adult Bush 10	adult	1c
+kokiri-forest	KF Stream Adult Bush 2	adult	1c
+kokiri-forest	KF Stream Adult Bush 3	adult	1c
+kokiri-forest	KF Stream Adult Bush 4	adult	1c
+kokiri-forest	KF Stream Adult Bush 5	adult	1c
+kokiri-forest	KF Stream Adult Bush 6	adult	1c
+kokiri-forest	KF Stream Adult Bush 7	adult	1c
+kokiri-forest	KF Stream Adult Bush 8	adult	1c
+kokiri-forest	KF Stream Adult Bush 9	adult	1c
 kokiri-forest	KF Top of Sarias Adult Recovery Heart 1	adult	1c
 kokiri-forest	KF Top of Sarias Adult Recovery Heart 2	adult	1c
 kokiri-forest	KF Top of Sarias Adult Recovery Heart 3	adult	1c
 kokiri-forest	KF Top of Sarias Child Recovery Heart 1	child	2c
 kokiri-forest	KF Top of Sarias Child Recovery Heart 2	child	2c
 kokiri-forest	KF Top of Sarias Child Recovery Heart 3	child	2c
+kokiri-forest	KF Weeding Yard Adult Bush 1	adult	1c
+kokiri-forest	KF Weeding Yard Adult Bush 2	adult	1c
+kokiri-forest	KF Weeding Yard Adult Bush 3	adult	1c
+kokiri-forest	KF Weeding Yard Adult Bush 4	adult	1c
+kokiri-forest	KF Weeding Yard Adult Bush 5	adult	1c
+kokiri-forest	KF Weeding Yard Adult Bush 6	adult	1c
 kokiri-forest	KF Weeding Yard Adult Grass 1	adult	1c
 kokiri-forest	KF Weeding Yard Adult Grass 2	adult	1c
 kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1c
 kokiri-forest	Market Gift from Rauru	child	-
-lost-woods	14467088215184572686	adult	1b
-lost-woods	5970533362585379007	adult	1b
-market	15208331741259317796	child	2
+lost-woods	LW Near Shortcuts Grotto Adult Bush 1	adult	1b
+lost-woods	LW Near Shortcuts Grotto Adult Bush 2	adult	1b
 market	Market Back Alley Pot 1	child	2
 market	Market Back Alley Pot 2	child	2
 market	Market Back Alley Pot 3	child	2
 market	Market Bombchu Bowling Pot 1	child	2
 market	Market Bombchu Bowling Pot 2	child	2
 market	Market Bombchu Bowling Pot 3	child	2
+market	Market Bombchu Bowling Tree	child	2
 market	Market Guard House Adult Pot 1	adult	1m
 market	Market Guard House Adult Pot 2	adult	1m
 market	Market Guard House Adult Pot 3	adult	1m

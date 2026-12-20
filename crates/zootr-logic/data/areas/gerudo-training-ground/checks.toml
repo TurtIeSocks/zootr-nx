@@ -219,3 +219,10 @@ name = "Gerudo Training Ground Lava Room Silver Rupee 4"
 [[check]]
 hash = 2368579369146395445
 name = "Gerudo Training Ground Lava Room Silver Rupee 5"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 3503380089493286148
+name = "Gerudo Training Ground Entrance Sign"

@@ -518,3 +518,658 @@ impossible = "Only the adult's Kokiri Forest has it, on the ledge over the bould
 hash = 7071676746472606685
 name = "KF Adult Boulder Maze Sign"
 impossible = "The adult's copy of the sign on the boulder maze's floor, which only the child's forest has. The child's copy stays a check."
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 6881218948268799970
+name = "KF Child Boulder Maze Ledge Bush 1"
+
+[[check]]
+hash = 5099381808895352971
+name = "KF Child Boulder Maze Ledge Bush 2"
+
+[[check]]
+hash = 9279178524893356349
+name = "KF Child Boulder Maze Sign"
+
+[[check]]
+hash = 7900217589744099725
+name = "KF End of Bridge Adult Bush 1"
+
+[[check]]
+hash = 12527921113285160232
+name = "KF End of Bridge Adult Bush 2"
+
+[[check]]
+hash = 7778877303003601696
+name = "KF End of Bridge Adult Bush 3"
+
+[[check]]
+hash = 12796853590364405235
+name = "KF End of Bridge Adult Bush 4"
+
+[[check]]
+hash = 6994819841930803378
+name = "KF End of Bridge Adult Bush 5"
+
+[[check]]
+hash = 4933515722776471142
+name = "KF End of Bridge Adult Bush 6"
+
+[[check]]
+hash = 6926868366253239443
+name = "KF End of Bridge Adult Bush 7"
+
+[[check]]
+hash = 13403199535231177921
+name = "KF End of Bridge Child Bush 1"
+
+[[check]]
+hash = 6260054248604416874
+name = "KF End of Bridge Child Bush 2"
+
+[[check]]
+hash = 662079046893630562
+name = "KF End of Bridge Child Bush 3"
+
+[[check]]
+hash = 6781683843181759444
+name = "KF End of Bridge Child Bush 4"
+
+[[check]]
+hash = 9428938259478766876
+name = "KF End of Bridge Child Bush 5"
+
+[[check]]
+hash = 7943730935648391843
+name = "KF End of Bridge Child Bush 6"
+
+[[check]]
+hash = 215894811726151724
+name = "KF End of Bridge Child Bush 7"
+
+[[check]]
+hash = 18213094189736854241
+name = "KF Near House of Twins Adult Bush 1"
+
+[[check]]
+hash = 11508132070060109448
+name = "KF Near House of Twins Adult Bush 2"
+
+[[check]]
+hash = 4826126339495299992
+name = "KF Near House of Twins Adult Bush 3"
+
+[[check]]
+hash = 3237808072420952257
+name = "KF Near House of Twins Adult Sign"
+
+[[check]]
+hash = 785671904047298529
+name = "KF Near House of Twins Child Bush 1"
+
+[[check]]
+hash = 11885010954823733707
+name = "KF Near House of Twins Child Bush 2"
+
+[[check]]
+hash = 7026465492503125695
+name = "KF Near House of Twins Child Bush 3"
+
+[[check]]
+hash = 217689930190083205
+name = "KF Near House of Twins Child Sign"
+
+[[check]]
+hash = 15795061164827856737
+name = "KF Near Know It All House Adult Bush 1"
+
+[[check]]
+hash = 13413159120285196151
+name = "KF Near Know It All House Adult Bush 10"
+
+[[check]]
+hash = 17557934515923014600
+name = "KF Near Know It All House Adult Bush 11"
+
+[[check]]
+hash = 15506611386414983258
+name = "KF Near Know It All House Adult Bush 12"
+
+[[check]]
+hash = 6684599278182857115
+name = "KF Near Know It All House Adult Bush 13"
+
+[[check]]
+hash = 9876264371625629595
+name = "KF Near Know It All House Adult Bush 14"
+
+[[check]]
+hash = 13259330253258068
+name = "KF Near Know It All House Adult Bush 15"
+
+[[check]]
+hash = 1834615854170064909
+name = "KF Near Know It All House Adult Bush 2"
+
+[[check]]
+hash = 16811734300719872101
+name = "KF Near Know It All House Adult Bush 3"
+
+[[check]]
+hash = 13778803542945058223
+name = "KF Near Know It All House Adult Bush 4"
+
+[[check]]
+hash = 6923760925141878997
+name = "KF Near Know It All House Adult Bush 5"
+
+[[check]]
+hash = 2724525287901588833
+name = "KF Near Know It All House Adult Bush 6"
+
+[[check]]
+hash = 5027321577910501647
+name = "KF Near Know It All House Adult Bush 7"
+
+[[check]]
+hash = 513772360661908991
+name = "KF Near Know It All House Adult Bush 8"
+
+[[check]]
+hash = 15107609205726903281
+name = "KF Near Know It All House Adult Bush 9"
+
+[[check]]
+hash = 15704995521200105239
+name = "KF Near Know It All House Adult Sign 1"
+
+[[check]]
+hash = 10601949812094993407
+name = "KF Near Know It All House Adult Sign 2"
+
+[[check]]
+hash = 16314530014716380118
+name = "KF Near Know It All House Adult Sign 3"
+
+[[check]]
+hash = 14249210521244509656
+name = "KF Near Know It All House Adult Sign 4"
+
+[[check]]
+hash = 8791123278103287700
+name = "KF Near Know It All House Adult Tree"
+
+[[check]]
+hash = 14307331892178912614
+name = "KF Near Know It All House Child Bush 1"
+
+[[check]]
+hash = 6448955637797546330
+name = "KF Near Know It All House Child Bush 10"
+
+[[check]]
+hash = 1497398113238286614
+name = "KF Near Know It All House Child Bush 11"
+
+[[check]]
+hash = 12812283241265042616
+name = "KF Near Know It All House Child Bush 12"
+
+[[check]]
+hash = 7034071692033429349
+name = "KF Near Know It All House Child Bush 13"
+
+[[check]]
+hash = 11293156580574689639
+name = "KF Near Know It All House Child Bush 14"
+
+[[check]]
+hash = 3404982654878439294
+name = "KF Near Know It All House Child Bush 15"
+
+[[check]]
+hash = 3770466346930512968
+name = "KF Near Know It All House Child Bush 2"
+
+[[check]]
+hash = 448699502307466343
+name = "KF Near Know It All House Child Bush 3"
+
+[[check]]
+hash = 15126548593888802739
+name = "KF Near Know It All House Child Bush 4"
+
+[[check]]
+hash = 9426962097623538744
+name = "KF Near Know It All House Child Bush 5"
+
+[[check]]
+hash = 4680922599050860450
+name = "KF Near Know It All House Child Bush 6"
+
+[[check]]
+hash = 7196904221794629195
+name = "KF Near Know It All House Child Bush 7"
+
+[[check]]
+hash = 2414798294418645722
+name = "KF Near Know It All House Child Bush 8"
+
+[[check]]
+hash = 17472877710208805909
+name = "KF Near Know It All House Child Bush 9"
+
+[[check]]
+hash = 3444569822631615540
+name = "KF Near Know It All House Child Sign 1"
+
+[[check]]
+hash = 15131690039555192282
+name = "KF Near Know It All House Child Sign 2"
+
+[[check]]
+hash = 14822900610639623669
+name = "KF Near Know It All House Child Sign 3"
+
+[[check]]
+hash = 16141375720525496314
+name = "KF Near Know It All House Child Sign 4"
+
+[[check]]
+hash = 1776403076916983857
+name = "KF Near Know It All House Child Tree"
+
+[[check]]
+hash = 6654691297283629478
+name = "KF Near Midos House Adult Bush 1"
+
+[[check]]
+hash = 4237206202869396037
+name = "KF Near Midos House Adult Bush 10"
+
+[[check]]
+hash = 7984347446131154770
+name = "KF Near Midos House Adult Bush 11"
+
+[[check]]
+hash = 11365446939472698535
+name = "KF Near Midos House Adult Bush 12"
+
+[[check]]
+hash = 17001748869981043024
+name = "KF Near Midos House Adult Bush 2"
+
+[[check]]
+hash = 9974235452449538269
+name = "KF Near Midos House Adult Bush 3"
+
+[[check]]
+hash = 11110960567956598409
+name = "KF Near Midos House Adult Bush 4"
+
+[[check]]
+hash = 3263363107880688423
+name = "KF Near Midos House Adult Bush 5"
+
+[[check]]
+hash = 744128476989326193
+name = "KF Near Midos House Adult Bush 6"
+
+[[check]]
+hash = 6628388314893685210
+name = "KF Near Midos House Adult Bush 7"
+
+[[check]]
+hash = 465289475225597219
+name = "KF Near Midos House Adult Bush 8"
+
+[[check]]
+hash = 644876229711560923
+name = "KF Near Midos House Adult Bush 9"
+
+[[check]]
+hash = 14787307060976847957
+name = "KF Near Midos House Adult Sign 1"
+
+[[check]]
+hash = 8426613726792257310
+name = "KF Near Midos House Adult Sign 2"
+
+[[check]]
+hash = 6773253737981046726
+name = "KF Near Midos House Adult Tree 1"
+
+[[check]]
+hash = 16679436462789486217
+name = "KF Near Midos House Adult Tree 2"
+
+[[check]]
+hash = 16289857062629223401
+name = "KF Near Midos House Adult Tree 3"
+
+[[check]]
+hash = 5122019658999373731
+name = "KF Near Midos House Child Bush 1"
+
+[[check]]
+hash = 14494716149643414147
+name = "KF Near Midos House Child Bush 10"
+
+[[check]]
+hash = 141818095319704847
+name = "KF Near Midos House Child Bush 11"
+
+[[check]]
+hash = 9470745442647209771
+name = "KF Near Midos House Child Bush 12"
+
+[[check]]
+hash = 11402322169810529910
+name = "KF Near Midos House Child Bush 2"
+
+[[check]]
+hash = 11003868131903583481
+name = "KF Near Midos House Child Bush 3"
+
+[[check]]
+hash = 12163970118030580298
+name = "KF Near Midos House Child Bush 4"
+
+[[check]]
+hash = 15197287789497921691
+name = "KF Near Midos House Child Bush 5"
+
+[[check]]
+hash = 6688337258207834526
+name = "KF Near Midos House Child Bush 6"
+
+[[check]]
+hash = 5091144595038174456
+name = "KF Near Midos House Child Bush 7"
+
+[[check]]
+hash = 16410903587414999969
+name = "KF Near Midos House Child Bush 8"
+
+[[check]]
+hash = 3157125145981267448
+name = "KF Near Midos House Child Bush 9"
+
+[[check]]
+hash = 2015691413204231997
+name = "KF Near Midos House Child Sign 1"
+
+[[check]]
+hash = 12237388174863825652
+name = "KF Near Midos House Child Sign 2"
+
+[[check]]
+hash = 8081385000376875395
+name = "KF Near Midos House Child Tree 1"
+
+[[check]]
+hash = 13406223599913557
+name = "KF Near Midos House Child Tree 2"
+
+[[check]]
+hash = 960339589683708397
+name = "KF Near Midos House Child Tree 3"
+
+[[check]]
+hash = 8720445305493882069
+name = "KF Rock Circle Adult Bush 1"
+
+[[check]]
+hash = 751239788218575742
+name = "KF Rock Circle Adult Bush 2"
+
+[[check]]
+hash = 7472633274348897398
+name = "KF Rock Circle Adult Bush 3"
+
+[[check]]
+hash = 12355632729724711158
+name = "KF Rock Circle Adult Bush 4"
+
+[[check]]
+hash = 18308701163849829275
+name = "KF Rock Circle Adult Sign"
+
+[[check]]
+hash = 1921673827642714160
+name = "KF Rock Circle Child Bush 1"
+
+[[check]]
+hash = 1675634376031375644
+name = "KF Rock Circle Child Bush 2"
+
+[[check]]
+hash = 213929524682240084
+name = "KF Rock Circle Child Bush 3"
+
+[[check]]
+hash = 14142471155129081307
+name = "KF Rock Circle Child Bush 4"
+
+[[check]]
+hash = 11623315614926186744
+name = "KF Rock Circle Child Sign"
+
+[[check]]
+hash = 1520731286772866080
+name = "KF Sarias House Adult Bush 1"
+
+[[check]]
+hash = 14115105872866006822
+name = "KF Sarias House Adult Bush 2"
+
+[[check]]
+hash = 8593954554659891445
+name = "KF Sarias House Adult Bush 3"
+
+[[check]]
+hash = 3417140189442156382
+name = "KF Sarias House Adult Bush 4"
+
+[[check]]
+hash = 15915318177887212412
+name = "KF Sarias House Adult Bush 5"
+
+[[check]]
+hash = 6214567070950339415
+name = "KF Sarias House Adult Bush 6"
+
+[[check]]
+hash = 6805664850540403446
+name = "KF Sarias House Adult Sign 1"
+
+[[check]]
+hash = 6380876661006626566
+name = "KF Sarias House Adult Sign 2"
+
+[[check]]
+hash = 2921301137951320167
+name = "KF Sarias House Child Bush 1"
+
+[[check]]
+hash = 16269111226825703904
+name = "KF Sarias House Child Bush 2"
+
+[[check]]
+hash = 11269602139000288466
+name = "KF Sarias House Child Bush 3"
+
+[[check]]
+hash = 15078298025355504957
+name = "KF Sarias House Child Bush 4"
+
+[[check]]
+hash = 16417471616996997477
+name = "KF Sarias House Child Bush 5"
+
+[[check]]
+hash = 8169903761867828779
+name = "KF Sarias House Child Bush 6"
+
+[[check]]
+hash = 12912552292955267819
+name = "KF Sarias House Child Sign 1"
+
+[[check]]
+hash = 5337883246609832515
+name = "KF Sarias House Child Sign 2"
+
+[[check]]
+hash = 11797321714191499630
+name = "KF Stream Adult Bush 1"
+
+[[check]]
+hash = 8619980395589713070
+name = "KF Stream Adult Bush 10"
+
+[[check]]
+hash = 4231167462806647899
+name = "KF Stream Adult Bush 2"
+
+[[check]]
+hash = 8189254417112233022
+name = "KF Stream Adult Bush 3"
+
+[[check]]
+hash = 166071131996456792
+name = "KF Stream Adult Bush 4"
+
+[[check]]
+hash = 5221224797375616247
+name = "KF Stream Adult Bush 5"
+
+[[check]]
+hash = 6927061778154644120
+name = "KF Stream Adult Bush 6"
+
+[[check]]
+hash = 1823941126315872887
+name = "KF Stream Adult Bush 7"
+
+[[check]]
+hash = 4068532364222059721
+name = "KF Stream Adult Bush 8"
+
+[[check]]
+hash = 3419651046902363061
+name = "KF Stream Adult Bush 9"
+
+[[check]]
+hash = 9003996086529893327
+name = "KF Stream Adult Sign 1"
+
+[[check]]
+hash = 11427440099789284834
+name = "KF Stream Adult Sign 2"
+
+[[check]]
+hash = 13892600537243966572
+name = "KF Stream Child Bush 1"
+
+[[check]]
+hash = 1877145282742086068
+name = "KF Stream Child Bush 10"
+
+[[check]]
+hash = 14775189623721662654
+name = "KF Stream Child Bush 2"
+
+[[check]]
+hash = 6664752093518487581
+name = "KF Stream Child Bush 3"
+
+[[check]]
+hash = 16677442245646499197
+name = "KF Stream Child Bush 4"
+
+[[check]]
+hash = 11119013433398901016
+name = "KF Stream Child Bush 5"
+
+[[check]]
+hash = 9605211128617777019
+name = "KF Stream Child Bush 6"
+
+[[check]]
+hash = 17759238070150582035
+name = "KF Stream Child Bush 7"
+
+[[check]]
+hash = 1638636770548709636
+name = "KF Stream Child Bush 8"
+
+[[check]]
+hash = 8772870826126493271
+name = "KF Stream Child Bush 9"
+
+[[check]]
+hash = 12227463716384829579
+name = "KF Stream Child Sign 1"
+
+[[check]]
+hash = 7498143092772391584
+name = "KF Stream Child Sign 2"
+
+[[check]]
+hash = 15055650094581416808
+name = "KF Weeding Yard Adult Bush 1"
+
+[[check]]
+hash = 16546580919157165870
+name = "KF Weeding Yard Adult Bush 2"
+
+[[check]]
+hash = 17525193027297104033
+name = "KF Weeding Yard Adult Bush 3"
+
+[[check]]
+hash = 15383682241969040702
+name = "KF Weeding Yard Adult Bush 4"
+
+[[check]]
+hash = 15286383117795848152
+name = "KF Weeding Yard Adult Bush 5"
+
+[[check]]
+hash = 8340540408389676416
+name = "KF Weeding Yard Adult Bush 6"
+
+[[check]]
+hash = 7695476520426704947
+name = "KF Weeding Yard Adult Sign"
+
+[[check]]
+hash = 15261853285621716523
+name = "KF Weeding Yard Child Bush 1"
+
+[[check]]
+hash = 10324467420032301805
+name = "KF Weeding Yard Child Bush 2"
+
+[[check]]
+hash = 10865899203931079742
+name = "KF Weeding Yard Child Bush 3"
+
+[[check]]
+hash = 15218635908188169745
+name = "KF Weeding Yard Child Bush 4"
+
+[[check]]
+hash = 17980623402708182522
+name = "KF Weeding Yard Child Bush 5"
+
+[[check]]
+hash = 10445359133587337797
+name = "KF Weeding Yard Child Bush 6"
+
+[[check]]
+hash = 13229770413301941392
+name = "KF Weeding Yard Child Sign"

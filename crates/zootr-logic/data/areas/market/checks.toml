@@ -490,3 +490,22 @@ name = "Market Bombchu Shop Item 7"
 [[check]]
 hash = 12535663762055135836
 name = "Market Bombchu Shop Item 8"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 7765672504758317189
+name = "Market Bombchu Bowling Sign"
+
+[[check]]
+hash = 15208331741259317796
+name = "Market Bombchu Bowling Tree"
+
+[[check]]
+hash = 13661147823472757198
+name = "Market Near Castle Sign"
+
+[[check]]
+hash = 6553846784439837397
+name = "Market Shooting Gallery Sign"

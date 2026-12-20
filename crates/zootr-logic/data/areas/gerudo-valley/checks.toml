@@ -311,3 +311,18 @@ hash = 9796879244811108931
 name = "GV Cow"
 needs = "eponas-song"
 setting = "cows"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 2908902184936313888
+name = "GV Near Small Bridge Adult Sign"
+
+[[check]]
+hash = 13241287171005251470
+name = "GV Near Small Bridge Child Sign"
+
+[[check]]
+hash = 9682345145482839817
+name = "GV Near Tent Adult Sign"

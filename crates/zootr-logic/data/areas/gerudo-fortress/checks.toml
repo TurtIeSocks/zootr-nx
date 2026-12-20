@@ -223,3 +223,14 @@ name = "GF GS Top Floor"
 [[check]]
 hash = 13037049463363052038
 name = "GF GS Archery Range"
+
+# Bushes, trees and signs, named from the nearest named check in the
+# same place (guess: each spot is a neighbour's, not checked by eye).
+
+[[check]]
+hash = 14148127861371835940
+name = "GF Near Training Ground Sign"
+
+[[check]]
+hash = 2022455741532544974
+name = "GF Near Valley Gate Sign"
