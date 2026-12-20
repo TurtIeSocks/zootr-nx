@@ -825,6 +825,19 @@ mod tests {
                 .filter_map(|c| c.lines().find_map(|l| l.strip_prefix("needs = ")))
                 .collect()
         };
+        // A pot out of a hand's reach of every written floor is broken
+        // from afar, never left `never`.
+        let pots = [
+            7012036174293450012,
+            11422150025867601433,
+            2976328581859030383,
+            5999281521813032298,
+        ];
+        for pot in pots {
+            let each = needs(pot);
+            assert!(!each.is_empty(), "{pot}: unwritten");
+            assert!(!each.contains(&"\"never\""), "{pot}: {each:?}");
+        }
         let invisible = needs(11718708984125260282);
         assert!(!invisible.is_empty(), "the Invisible Chest: unwritten");
         assert!(

@@ -97,6 +97,24 @@ pub(super) fn checks(
         let skulltula = SKULLTULAS.holds(check);
         let by_hand = (!skulltula).then(|| holder(check)).flatten();
         let mut also = vec![];
+        // What breaks a holder from the nearest written floor, within the
+        // farthest reach of any tool.
+        let far = |uses: &mut Vec<String>, guess: &mut bool| {
+            floor_near(&graph, at, REACH_MAX, written).and_then(|n| {
+                let k = key_of(n.face)?;
+                let b = break_reach(
+                    &graph,
+                    in_part(k),
+                    at,
+                    REACH_MAX,
+                    &whole.breaks,
+                    &check.holder,
+                )?;
+                *guess |= b.guess;
+                uses.push(b.needs);
+                Some((k, b.why, Some(n.at)))
+            })
+        };
         let taken = if skulltula {
             graph.nearest_floor(at, REACH_MAX, written).map(|n| {
                 let k = key_of(n.face).expect("a written face");
@@ -131,7 +149,7 @@ pub(super) fn checks(
             let floor = graph
                 .nearest_floor(at, reach, written)
                 .filter(|n| flat(n.at) <= reach);
-            floor.map(|n| {
+            let floor = floor.map(|n| {
                 let k = key_of(n.face).expect("a written face");
                 let word = kind.word();
                 let mut why = format!(
@@ -149,22 +167,12 @@ pub(super) fn checks(
                     uses.push(b.needs);
                 }
                 (k, why, Some(n.at))
-            })
+            });
+            // One that breaks, with no floor in a hand's reach, is broken
+            // from afar.
+            floor.or_else(|| broken(&check.holder).then(|| far(&mut uses, &mut guess))?)
         } else if broken(&check.holder) {
-            floor_near(&graph, at, REACH_MAX, written).and_then(|n| {
-                let k = key_of(n.face)?;
-                let b = break_reach(
-                    &graph,
-                    in_part(k),
-                    at,
-                    REACH_MAX,
-                    &whole.breaks,
-                    &check.holder,
-                )?;
-                guess |= b.guess;
-                uses.push(b.needs);
-                Some((k, b.why, Some(n.at)))
-            })
+            far(&mut uses, &mut guess)
         } else if LOOSE.holds(check) {
             floor_near(&graph, at, REACH_MAX, written).and_then(|n| {
                 let k = key_of(n.face)?;
