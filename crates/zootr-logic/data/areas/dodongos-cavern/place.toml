@@ -1,3 +1,4 @@
 name = "Dodongo's Cavern"
 derived = true
+drawn = true
 rooms = "dodongos-cavern"

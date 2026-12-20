@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 6
+needs = "smash"
+via = "walk"
+why = "walk, 9 edges; Wall Crack 14949303250999372259: smash"
+guess = true

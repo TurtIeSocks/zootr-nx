@@ -1,0 +1,10 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x41795c40
+name = "Dodongo Cavern Start Pos Get Stone Of Fire"
+
+[[exit]]
+hash = 0x198f98cd
+name = "Dodongo Stage"

@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by game data and both references.
+# The pocket's chest is on the upper walkway's side of the crack.
+[[check]]
+hash = 7524527082521156886
+needs = "smash"
+why = "the chest stands in the pocket behind Wall Crack 17959350160153264456, reached from the upper walkway"
+part = "b"
+evidence = [
+    "game data: Treasure Box A 06 7524527082521156886 at -20.8, 113.3, -36.5; Wall Crack 17959350160153264456 at -19.8, 113.3, -36.5 between it and the walkway (face 8703 at -17.0, 113.4, -35.7)",
+]
+
+[[check]]
+hash = 8291119063305855945
+guess = true
+
+[[check]]
+hash = 8607798771661947511
+needs = "smash"
+why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: smash"
+guess = true

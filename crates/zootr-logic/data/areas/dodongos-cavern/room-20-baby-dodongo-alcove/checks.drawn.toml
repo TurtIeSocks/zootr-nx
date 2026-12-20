@@ -1,0 +1,8 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 13690401647626643497
+needs = "kill-gold-skulltula"
+why = "1.1 m from its room's floor, within a blade's reach (2 m)"
+guess = true
