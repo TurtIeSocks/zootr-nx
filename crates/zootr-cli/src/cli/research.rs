@@ -477,6 +477,13 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 println!("{}", dir.join(format!("{name}.json")).display());
             }
         }
+        LogicCommand::Sets { place, dir } => super::logic_sets::run(romfs, &place, &dir)?,
+        LogicCommand::Move {
+            place,
+            all,
+            dry_run,
+            dir,
+        } => super::logic_move::run(romfs, place.as_deref(), all, dry_run, &dir)?,
         LogicCommand::QuestGates => {
             let (graph, book) = (
                 crate::flagmap::Graph::build(romfs)?,

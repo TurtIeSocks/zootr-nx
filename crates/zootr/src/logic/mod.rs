@@ -27,6 +27,7 @@ pub use exits::Via;
 pub use fewest::Fewest;
 mod goal;
 mod locations;
+pub mod moving;
 pub mod nothing;
 pub mod opened;
 mod play;

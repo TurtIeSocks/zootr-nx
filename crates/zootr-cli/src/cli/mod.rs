@@ -37,6 +37,8 @@ pub(crate) mod args;
 mod dev_args;
 mod flagmap;
 mod logic_args;
+mod logic_move;
+mod logic_sets;
 mod model;
 mod new_game;
 mod play;

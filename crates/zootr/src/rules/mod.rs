@@ -15,7 +15,7 @@ pub mod data;
 pub mod defeat;
 mod expand;
 pub(crate) mod files;
-mod halves;
+pub(crate) mod halves;
 mod item;
 pub(crate) use item::{item, names as names_held};
 pub mod kinds;
