@@ -24,6 +24,9 @@ serde_json.workspace = true
 # The hash a launcher profile keeps of the mod code it accepted
 sha2.workspace = true
 symphonia.workspace = true
+opus-pure.workspace = true
+roxmltree.workspace = true
+zip.workspace = true
 toml.workspace = true
 specta = { workspace = true, optional = true }
 # For the `fixture` helpers that hand out a scratch folder

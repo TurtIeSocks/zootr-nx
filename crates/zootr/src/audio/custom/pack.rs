@@ -1,0 +1,481 @@
+//! Ship's `.o2r` music packs: zip files of resource descriptions (XML)
+//! beside their audio. A streamed song is a sequence in [`MUSIC`] that
+//! names its font by the CRC-64 of the font's path. The font's first
+//! instrument is the song, or its left channel when the song is stereo
+//! and the second is its right. Each instrument's sample names its audio
+//! file, the file's kind and its loop. Read from Ship's resource loaders
+//! and the packing tool's output, never from either one's code.
+
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+use anyhow::{Context, Result, bail, ensure};
+use roxmltree::{Document, Node};
+use sha2::{Digest, Sha256};
+
+use super::LARGEST;
+use super::decode::{self, Loop, Pcm};
+
+/// A pack's extension.
+pub const KIND: &str = "o2r";
+/// The older packs' extension, an archive kind we don't read.
+pub const OLD: &str = "otr";
+/// Where a pack keeps its songs' sequences.
+const MUSIC: &str = "custom/music/";
+/// The rate a tuning of 1 plays a sample at: Ship's audio output rate.
+const TUNED: f32 = 32_000.0;
+
+/// A streamed song in a pack.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Track {
+    /// Its sequence's file name in [`MUSIC`].
+    pub name: String,
+    /// The name's first `_` word, as Ship titles it.
+    pub title: String,
+    /// How long it plays, from its sequence.
+    pub secs: f32,
+    /// Where it loops back to, in seconds, when its sample says.
+    pub loop_start: Option<f32>,
+    /// The SHA-256 of every file it reads, in order.
+    pub digest: Vec<u8>,
+    /// Its sample, or its left and right samples.
+    parts: Vec<Part>,
+}
+
+/// A sample of a song.
+#[derive(Clone, Debug, PartialEq)]
+struct Part {
+    /// Its audio file's path in the pack.
+    audio: String,
+    /// The audio's kind, as [`decode::decode`] takes it.
+    ext: String,
+    /// What its instrument multiplies [`TUNED`] by: it plays
+    /// `tuning * TUNED / channels` frames a second.
+    tuning: f32,
+    /// Its loop as Ship counts it: in samples of every channel.
+    looped: Option<(u64, u64)>,
+}
+
+/// The songs in the pack at `file`, each by its sequence's name, or why
+/// it's left out.
+pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
+    let mut pack = Pack::open(file)?;
+    let by_crc: HashMap<u64, String> = (pack.names.iter())
+        .map(|name| (crc64(name.as_bytes()), name.clone()))
+        .collect();
+    let songs: Vec<String> = (pack.names.iter())
+        .filter_map(|name| name.strip_prefix(MUSIC))
+        .filter(|name| !name.is_empty() && !name.contains('/'))
+        .map(str::to_owned)
+        .collect();
+    Ok((songs.into_iter())
+        .map(|name| {
+            let track = track(&mut pack, &by_crc, &name);
+            (name, track)
+        })
+        .collect())
+}
+
+/// `track` from the pack at `file`, decoded up to `secs` seconds as Ship
+/// plays it: its two samples as its two channels, each at its tuned rate.
+pub fn decode(file: &Path, track: &Track, secs: f32) -> Result<Pcm> {
+    let mut pack = Pack::open(file)?;
+    let mut parts = vec![];
+    for part in &track.parts {
+        let bytes = pack.read(&part.audio)?;
+        let info = decode::info(&bytes, &part.ext)?;
+        let rate = (part.tuning * TUNED / info.channels as f32).round() as u32;
+        ensure!(rate > 0, "{} has a tuning of {}", part.audio, part.tuning);
+        let mut pcm = decode::decode(&bytes, &part.ext, secs * info.rate as f32 / rate as f32)?;
+        pcm.rate = rate;
+        pcm.looped = (part.looped).map(|(start, end)| Loop {
+            start: start / info.channels as u64,
+            end: Some(end / info.channels as u64),
+        });
+        parts.push(pcm);
+    }
+    let mut first = parts.remove(0);
+    if let Some(right) = parts.pop() {
+        ensure!(
+            right.rate == first.rate,
+            "its two channels play at two rates"
+        );
+        let [left, _] = first.channels;
+        let [right, _] = right.channels;
+        let len = left.len().min(right.len());
+        first.channels = [left[..len].to_vec(), right[..len].to_vec()];
+    }
+    Ok(first)
+}
+
+/// The streamed song whose sequence is `name` in [`MUSIC`].
+fn track(pack: &mut Pack, by_crc: &HashMap<u64, String>, name: &str) -> Result<Track> {
+    let mut digest = Sha256::new();
+    let text = pack.xml(&format!("{MUSIC}{name}"), &mut digest)?;
+    let seq = Document::parse(&text)?;
+    let seq = root(&seq, "Sequence")?;
+    ensure!(
+        seq.attribute("Streamed") == Some("true"),
+        "an N64 sequence, not streamed audio: not read yet"
+    );
+    let secs: f32 = number(seq, "Length")?;
+    let stereo = seq.attribute("Stereo") == Some("true");
+    let bytes = (seq.descendants())
+        .filter(|n| n.has_tag_name("FontIndex"))
+        .map(|n| number::<u8>(n, "FontIdx"))
+        .collect::<Result<Vec<u8>>>()?;
+    let crc = u64::from_le_bytes(bytes.try_into().ok().context("not 8 font indices")?);
+    let font = by_crc.get(&crc).context("its font isn't in the pack")?;
+    let text = pack.xml(font, &mut digest)?;
+    let font = Document::parse(&text)?;
+    let sounds: Vec<Node> = (root(&font, "SoundFont")?.descendants())
+        .filter(|n| n.has_tag_name("Instrument"))
+        .filter_map(|n| n.children().find(|c| c.has_tag_name("NormalNotesSound")))
+        .take(if stereo { 2 } else { 1 })
+        .collect();
+    ensure!(
+        sounds.len() == if stereo { 2 } else { 1 },
+        "its font lacks an instrument"
+    );
+    let mut parts = vec![];
+    for sound in sounds {
+        let at = sound
+            .attribute("SampleRef")
+            .context("a sound without a sample")?;
+        parts.push(part(pack, at, number(sound, "Tuning")?, &mut digest)?);
+    }
+    let loop_start = parts[0].looped.map(|(start, _)| start);
+    let title = name.split('_').next().unwrap_or(name).trim().to_owned();
+    Ok(Track {
+        name: name.to_owned(),
+        title,
+        secs,
+        loop_start: loop_start.map(|s| s as f32 / (parts[0].tuning * TUNED)),
+        digest: digest.finalize().to_vec(),
+        parts,
+    })
+}
+
+/// The sample at `at`, its instrument tuned to `tuning`.
+fn part(pack: &mut Pack, at: &str, tuning: f32, digest: &mut Sha256) -> Result<Part> {
+    let text = pack.xml(at, digest)?;
+    let sample = Document::parse(&text)?;
+    let sample = root(&sample, "Sample")?;
+    let audio = sample.attribute("Path").context("a sample without audio")?;
+    let bytes = pack.read(audio)?;
+    digest.update(&bytes);
+    let ext = match sample.attribute("CustomFormat") {
+        Some("ogg") if opus(&bytes) => "opus",
+        Some(kind @ ("wav" | "mp3" | "ogg" | "flac")) => kind,
+        Some(kind) => bail!("{audio} is {kind}, a kind Ship doesn't play"),
+        None => bail!("{audio} is an N64 sample, not streamed audio: not read yet"),
+    };
+    let looped = match sample.children().find(|n| n.has_tag_name("ADPCMLoop")) {
+        Some(l) if l.attribute("Count").is_some_and(|c| c != "0") => {
+            Some((number(l, "Start")?, number(l, "End")?))
+        }
+        _ => None,
+    };
+    // Ship tunes a WAV to its own rate, whatever its font says.
+    let tuning = match ext {
+        "wav" => {
+            let info = decode::info(&bytes, ext)?;
+            (info.rate * info.channels as u32) as f32 / TUNED
+        }
+        _ => tuning,
+    };
+    Ok(Part {
+        audio: audio.to_owned(),
+        ext: ext.to_owned(),
+        tuning,
+        looped,
+    })
+}
+
+/// Whether Ogg `bytes` hold Opus: its first page is an Opus header.
+fn opus(bytes: &[u8]) -> bool {
+    bytes[..bytes.len().min(300)]
+        .windows(8)
+        .any(|w| w == b"OpusHead")
+}
+
+/// A pack open for reading.
+struct Pack {
+    zip: zip::ZipArchive<File>,
+    /// Its files' paths.
+    names: Vec<String>,
+}
+
+impl Pack {
+    fn open(file: &Path) -> Result<Self> {
+        let zip = zip::ZipArchive::new(File::open(file)?).context("not a zip")?;
+        let names = (zip.file_names())
+            .map(|n| n.map(|n| n.into_owned()))
+            .collect::<Result<_, _>>()?;
+        Ok(Self { zip, names })
+    }
+
+    /// The file at `path`, when it's no larger than [`LARGEST`].
+    fn read(&mut self, path: &str) -> Result<Vec<u8>> {
+        let file = (self.zip.by_name(path)).with_context(|| format!("no {path} in the pack"))?;
+        ensure!(file.size() <= LARGEST, "{path} is over {LARGEST} bytes");
+        let mut bytes = Vec::with_capacity(file.size() as usize);
+        file.take(LARGEST).read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+
+    /// The resource description at `path`, counted in `digest`.
+    fn xml(&mut self, path: &str, digest: &mut Sha256) -> Result<String> {
+        let bytes = self.read(path)?;
+        digest.update(&bytes);
+        ensure!(bytes.first() == Some(&b'<'), "{path} isn't a description");
+        String::from_utf8(bytes).with_context(|| format!("{path} isn't text"))
+    }
+}
+
+/// `doc`'s root, which must be a `tag`.
+fn root<'a>(doc: &'a Document, tag: &str) -> Result<Node<'a, 'a>> {
+    let root = doc.root_element();
+    ensure!(
+        root.has_tag_name(tag),
+        "a {}, not a {tag}",
+        root.tag_name().name()
+    );
+    Ok(root)
+}
+
+/// `node`'s `attribute`, read as a number.
+fn number<T: std::str::FromStr>(node: Node, attribute: &str) -> Result<T> {
+    (node.attribute(attribute))
+        .and_then(|v| v.trim().parse().ok())
+        .with_context(|| format!("no {attribute} on its {}", node.tag_name().name()))
+}
+
+/// CRC-64/ECMA-182 as Ship's resource manager keys its files: from all
+/// ones, not reflected, nothing out.
+fn crc64(bytes: &[u8]) -> u64 {
+    const POLY: u64 = 0x42f0_e1eb_a9ea_3693;
+    (bytes.iter()).fold(u64::MAX, |crc, &b| {
+        let mut x = crc ^ (u64::from(b) << 56);
+        for _ in 0..8 {
+            x = match x >> 63 {
+                1 => (x << 1) ^ POLY,
+                _ => x << 1,
+            };
+        }
+        x
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::io::Write;
+
+    use opus_pure::{Application, MAX_PACKET_BYTES, OggOpusWriter, OpusEncoder, OpusHead};
+
+    use super::*;
+    use crate::audio::custom::LONGEST_LOOP;
+    use crate::audio::custom::decode::tests::wav;
+
+    /// A tone of `secs` at `rate`, `pitch` cycles a second.
+    fn tone(rate: u32, secs: f32, pitch: f32) -> Vec<f32> {
+        (0..(rate as f32 * secs) as usize)
+            .map(|i| (std::f32::consts::TAU * pitch * i as f32 / rate as f32).sin() * 0.25)
+            .collect()
+    }
+
+    /// `pcm` as a mono Ogg Opus file at 48 kHz, as the packing tool makes one.
+    fn opus_file(pcm: &[f32]) -> Vec<u8> {
+        let mut encoder = OpusEncoder::new(48_000, 1, Application::Audio).unwrap();
+        let head = OpusHead::for_encoder(&encoder, 48_000);
+        let mut writer = OggOpusWriter::new(Vec::new(), head).unwrap();
+        let mut packet = vec![0u8; MAX_PACKET_BYTES];
+        for block in pcm.as_chunks::<960>().0 {
+            let n = encoder.encode(block, 960, &mut packet).unwrap();
+            writer.write_packet(&packet[..n]).unwrap();
+        }
+        writer.finish().unwrap()
+    }
+
+    fn sequence(font: &str, length: u32, looped: bool, stereo: bool, streamed: bool) -> String {
+        let indices: String = (crc64(font.as_bytes()).to_le_bytes().iter())
+            .map(|b| format!("<FontIndex FontIdx=\"{b}\"/>"))
+            .collect();
+        format!(
+            "<Sequence Index=\"0\" Medium=\"Cart\" CachePolicy=\"Temporary\" Size=\"0\" \
+             Streamed=\"{streamed}\" Length=\"{length}\" Looped=\"{looped}\" \
+             Stereo=\"{stereo}\"><FontIndicies>{indices}</FontIndicies></Sequence>"
+        )
+    }
+
+    fn font(sounds: &[(&str, f32)]) -> String {
+        let instruments: String = (sounds.iter())
+            .map(|(sample, tuning)| {
+                format!(
+                    "<Instrument IsValid=\"true\" Loaded=\"false\" NormalRangeLo=\"0\" \
+                     NormalRangeHi=\"127\" ReleaseRate=\"239\"><Envelopes>\
+                     <Envelope Delay=\"1\" Arg=\"32000\"/></Envelopes>\
+                     <NormalNotesSound SampleRef=\"{sample}\" Tuning=\"{tuning}\"/></Instrument>"
+                )
+            })
+            .collect();
+        format!(
+            "<SoundFont Version=\"0\" Num=\"0\" Medium=\"Cart\" CachePolicy=\"Either\" \
+             Data1=\"511\" Data2=\"3840\" Data3=\"0\"><Drums/>\
+             <Instruments>{instruments}</Instruments></SoundFont>"
+        )
+    }
+
+    fn sample(kind: &str, audio: &str, looped: Option<(u64, u64)>) -> String {
+        let (start, end, count) = looped.map_or((0, 0, 0), |(s, e)| (s, e, -1));
+        format!(
+            "<Sample Version=\"0\" Codec=\"S16\" Medium=\"Cart\" bit26=\"0\" \
+             CustomFormat=\"{kind}\" Size=\"0\" Path=\"{audio}\">\
+             <ADPCMLoop Start=\"{start}\" End=\"{end}\" Count=\"{count}\"/></Sample>"
+        )
+    }
+
+    /// A pack laid out as Ship's packing tool lays one out: `Town`, a mono
+    /// WAV looping from 0.5 s; `Chest`, a stereo Opus fanfare; a song whose
+    /// font is missing; and an N64 sequence.
+    pub(crate) fn fixture() -> Vec<u8> {
+        let town: Vec<i16> = (tone(32_000, 2.0, 440.0).iter())
+            .map(|s| (s * 32767.0) as i16)
+            .collect();
+        let mut files: Vec<(String, Vec<u8>)> = vec![
+            (
+                "custom/music/Town_SEQ.xml".into(),
+                sequence("custom/fonts/Town_FONT.xml", 2, true, false, true).into(),
+            ),
+            (
+                "custom/fonts/Town_FONT.xml".into(),
+                font(&[("custom/samples/Town_SAMPLE.xml", 0.5)]).into(),
+            ),
+            (
+                "custom/samples/Town_SAMPLE.xml".into(),
+                sample("wav", "custom/sampleData/Town", Some((16_000, 64_000))).into(),
+            ),
+            ("custom/sampleData/Town".into(), wav(&[town], 32_000, None)),
+            (
+                "custom/music/Chest_SEQ.xml_fanfare".into(),
+                sequence("custom/fonts/Chest_FONT.xml", 1, false, true, true).into(),
+            ),
+            (
+                "custom/fonts/Chest_FONT.xml".into(),
+                font(&[
+                    ("custom/samples/Chest_L_SAMPLE.xml", 1.5),
+                    ("custom/samples/Chest_R_SAMPLE.xml", 1.5),
+                ])
+                .into(),
+            ),
+            (
+                "custom/music/Lost_SEQ.xml".into(),
+                sequence("custom/fonts/Gone_FONT.xml", 2, true, false, true).into(),
+            ),
+            (
+                "custom/music/Old_SEQ.xml".into(),
+                sequence("custom/fonts/Town_FONT.xml", 2, true, false, false).into(),
+            ),
+        ];
+        for (side, pitch) in [("L", 300.0), ("R", 600.0)] {
+            files.push((
+                format!("custom/samples/Chest_{side}_SAMPLE.xml"),
+                sample("ogg", &format!("custom/sampleData/Chest_{side}"), None).into(),
+            ));
+            files.push((
+                format!("custom/sampleData/Chest_{side}"),
+                opus_file(&tone(48_000, 1.0, pitch)),
+            ));
+        }
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (name, bytes) in files {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap().into_inner()
+    }
+
+    /// [`fixture`] written to `Fake.o2r` in scratch folder `name`.
+    fn written(name: &str) -> (scratch::Scratch, std::path::PathBuf) {
+        let dir = scratch::dir(name);
+        std::fs::create_dir_all(&*dir).unwrap();
+        let file = dir.join("Fake.o2r");
+        std::fs::write(&file, fixture()).unwrap();
+        (dir, file)
+    }
+
+    #[test]
+    fn crc64_is_the_ecma_check_without_its_final_xor() {
+        assert_eq!(crc64(b"123456789"), !0x62ec_59e3_f1a4_f00a);
+        assert_eq!(crc64(b""), u64::MAX);
+    }
+
+    #[test]
+    fn a_pack_reads_each_streamed_song_and_says_why_others_are_left_out() {
+        let (_dir, file) = written("zootr-custom-pack");
+        let tracks = tracks(&file).unwrap();
+        let read: Vec<_> = (tracks.iter())
+            .map(|(name, t)| match t {
+                Ok(t) => (name.as_str(), t.title.clone(), t.secs, t.loop_start),
+                Err(e) => (name.as_str(), format!("{e:#}"), 0.0, None),
+            })
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("Town_SEQ.xml", "Town".into(), 2.0, Some(0.5)),
+                ("Chest_SEQ.xml_fanfare", "Chest".into(), 1.0, None),
+                (
+                    "Lost_SEQ.xml",
+                    "its font isn't in the pack".into(),
+                    0.0,
+                    None
+                ),
+                (
+                    "Old_SEQ.xml",
+                    "an N64 sequence, not streamed audio: not read yet".into(),
+                    0.0,
+                    None
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_mono_wav_plays_at_its_rate_and_a_stereo_opus_as_two_channels() {
+        let (_dir, file) = written("zootr-custom-pack-decode");
+        let mut tracks = tracks(&file).unwrap().into_iter();
+        let town = tracks.next().unwrap().1.unwrap();
+        let pcm = decode(&file, &town, LONGEST_LOOP).unwrap();
+        assert_eq!((pcm.rate, pcm.channels[0].len()), (32_000, 64_000));
+        assert_eq!(pcm.channels[0], pcm.channels[1]);
+        let looped = Some(Loop {
+            start: 16_000,
+            end: Some(64_000),
+        });
+        assert_eq!(pcm.looped, looped);
+
+        let chest = tracks.next().unwrap().1.unwrap();
+        let pcm = decode(&file, &chest, LONGEST_LOOP).unwrap();
+        assert_eq!(pcm.rate, 48_000);
+        let [left, right] = &pcm.channels;
+        assert!((left.len() as i64 - 48_000).abs() < 960, "{}", left.len());
+        // Each side keeps its own pitch: count the rising zero crossings.
+        let pitch = |c: &[f32]| c.windows(2).filter(|w| w[0] < 0.0 && w[1] >= 0.0).count();
+        assert!((pitch(left) as i64 - 300).abs() < 5, "{}", pitch(left));
+        assert!((pitch(right) as i64 - 600).abs() < 5, "{}", pitch(right));
+    }
+
+    #[test]
+    fn a_tuning_off_the_files_rate_plays_it_faster() {
+        let (_dir, file) = written("zootr-custom-pack-tuning");
+        let mut chest = tracks(&file).unwrap().swap_remove(1).1.unwrap();
+        for part in &mut chest.parts {
+            part.tuning = 3.0;
+        }
+        assert_eq!(decode(&file, &chest, 1.0).unwrap().rate, 96_000);
+    }
+}

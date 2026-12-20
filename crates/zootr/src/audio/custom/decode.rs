@@ -1,10 +1,12 @@
 //! A song file decoded: WAV, Ogg Vorbis or FLAC, read by symphonia, and
 //! where it loops. Two channels always: mono doubled, past two dropped.
+//! A pack's audio may also be MP3, or Ogg Opus as kind `opus`.
 
 use std::io::Cursor;
 use std::ops::RangeInclusive;
 
 use anyhow::{Context, Result, bail, ensure};
+use opus_pure::{MAX_PACKET_SAMPLES, OggOpusReader, Trim};
 use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::errors::Error;
 use symphonia::core::formats::probe::Hint;
@@ -14,6 +16,8 @@ use symphonia::core::meta::{MetadataOptions, RawValue};
 
 /// The file kinds a song folder reads, by extension.
 pub const KINDS: [&str; 3] = ["wav", "ogg", "flac"];
+/// The rate Opus decodes at.
+const OPUS_RATE: u32 = 48_000;
 /// The sample rates a song may have. Outside them, a file is a mistake or
 /// made to choke the resampler (its filter widens with the rate).
 const RATES: RangeInclusive<u32> = 8_000..=192_000;
@@ -38,6 +42,8 @@ pub struct Loop {
 /// What a song's header says, without decoding it.
 pub struct Info {
     pub rate: u32,
+    /// How many channels it holds, before [`decode`] makes them two.
+    pub channels: usize,
     /// Its length in samples, when the header gives it.
     pub frames: Option<u64>,
     pub looped: Option<Loop>,
@@ -45,6 +51,15 @@ pub struct Info {
 
 /// The header of `bytes`, a file of kind `ext`.
 pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
+    if ext == "opus" {
+        let reader = OggOpusReader::new(Cursor::new(bytes))?;
+        return Ok(Info {
+            rate: OPUS_RATE,
+            channels: usize::from(reader.head().channel_count),
+            frames: None,
+            looped: None,
+        });
+    }
     let mut format = open(bytes, ext)?;
     let track = format
         .default_track(TrackType::Audio)
@@ -52,6 +67,7 @@ pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
     let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
     Ok(Info {
         rate: rate(params.sample_rate)?,
+        channels: params.channels.as_ref().map_or(1, |c| c.count()),
         frames: track.num_frames,
         looped: looped(bytes, ext, &mut *format),
     })
@@ -60,6 +76,9 @@ pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
 /// `bytes`, a file of kind `ext`, decoded up to `secs` seconds: no more is
 /// ever played, and a small file can hold hours.
 pub fn decode(bytes: &[u8], ext: &str, secs: f32) -> Result<Pcm> {
+    if ext == "opus" {
+        return opus(bytes, secs);
+    }
     let mut format = open(bytes, ext)?;
     let track = format
         .default_track(TrackType::Audio)
@@ -96,7 +115,45 @@ pub fn decode(bytes: &[u8], ext: &str, secs: f32) -> Result<Pcm> {
             break;
         }
     }
-    let channels = match planes.len() {
+    Ok(Pcm {
+        channels: two(planes)?,
+        rate,
+        looped,
+    })
+}
+
+/// An Ogg Opus file decoded up to `secs` seconds, its encoder's delay and
+/// padding trimmed off.
+fn opus(bytes: &[u8], secs: f32) -> Result<Pcm> {
+    let mut reader = OggOpusReader::new(Cursor::new(bytes))?;
+    let count = usize::from(reader.head().channel_count);
+    let mut decoder = reader.head().decoder(OPUS_RATE as i32)?;
+    let mut trim = Trim::new(reader.head(), OPUS_RATE as i32, count)?;
+    let most = (secs * OPUS_RATE as f32).ceil() as usize * count;
+    let mut block = vec![0.0; MAX_PACKET_SAMPLES * count];
+    let mut pcm = Vec::new();
+    for packet in reader.packets() {
+        let packet = packet?;
+        let n = decoder.decode(&packet.data, MAX_PACKET_SAMPLES, &mut block)?;
+        pcm.extend_from_slice(trim.keep(&packet, &block[..n * count]));
+        if pcm.len() >= most {
+            pcm.truncate(most);
+            break;
+        }
+    }
+    let planes = (0..count)
+        .map(|c| pcm.iter().skip(c).step_by(count).copied().collect())
+        .collect();
+    Ok(Pcm {
+        channels: two(planes)?,
+        rate: OPUS_RATE,
+        looped: None,
+    })
+}
+
+/// `planes` as two channels: one doubled, past two dropped.
+fn two(mut planes: Vec<Vec<f32>>) -> Result<[Vec<f32>; 2]> {
+    Ok(match planes.len() {
         0 => bail!("no samples in it"),
         1 => [planes[0].clone(), planes.swap_remove(0)],
         _ => {
@@ -104,11 +161,6 @@ pub fn decode(bytes: &[u8], ext: &str, secs: f32) -> Result<Pcm> {
             let right = planes.pop().context("two channels")?;
             [planes.pop().context("two channels")?, right]
         }
-    };
-    Ok(Pcm {
-        channels,
-        rate,
-        looped,
     })
 }
 
