@@ -14,6 +14,7 @@ import { useCustomSongs } from "@/stores/custom-songs";
 import { useSeeds } from "@/stores/seeds";
 
 const FOLDER = "/fake/music";
+const ROM = "/fake/oot.z64";
 
 const track = (
   id: string,
@@ -53,12 +54,17 @@ const VIEW: FolderView = {
 const setConfig = vi.fn((_c: FullConfig) =>
   Promise.resolve({ status: "ok", data: [] }),
 );
-const customSongs = vi.fn(async (_folder: string) => ({
+const customSongs = vi.fn(async (_folder: string, _rom: string | null) => ({
   status: "ok",
   data: VIEW,
 }));
 const setSongPools = vi.fn(
-  async (_folder: string, _path: string, pools: Pool[]) => ({
+  async (
+    _folder: string,
+    _path: string,
+    pools: Pool[],
+    _rom: string | null,
+  ) => ({
     status: "ok",
     data: { ...VIEW, songs: [{ ...VIEW.songs[0], pools }] },
   }),
@@ -68,9 +74,9 @@ vi.mock("@/bindings", () => ({
   commands: {
     audioCatalog: async () => CATALOG,
     setConfig: (c: FullConfig) => setConfig(c),
-    customSongs: (f: string) => customSongs(f),
-    setSongPools: (f: string, p: string, pools: Pool[]) =>
-      setSongPools(f, p, pools),
+    customSongs: (f: string, rom: string | null) => customSongs(f, rom),
+    setSongPools: (f: string, p: string, pools: Pool[], rom: string | null) =>
+      setSongPools(f, p, pools, rom),
   },
 }));
 
@@ -100,7 +106,7 @@ test("with no folder, nothing is read", async () => {
 test("a folder lists its songs, their pools and the files left out", async () => {
   show(full({ music: FOLDER }));
   expect(await screen.findByText("Fake Town")).toBeTruthy();
-  expect(customSongs).toHaveBeenCalledWith(FOLDER);
+  expect(customSongs).toHaveBeenCalledWith(FOLDER, null);
   expect(screen.getByText(/loops from 0:03/)).toBeTruthy();
   expect(screen.getByText(/shorter than 0.25 s/)).toBeTruthy();
   const pools = screen.getByRole("combobox", { name: "Fake Town's pools" });
@@ -110,11 +116,33 @@ test("a folder lists its songs, their pools and the files left out", async () =>
     await screen.findByRole("option", { name: "Area and Battle" }),
   );
   await waitFor(() =>
-    expect(setSongPools).toHaveBeenCalledWith(FOLDER, "town/Fake Town.ogg", [
-      "area",
-      "battle",
-    ]),
+    expect(setSongPools).toHaveBeenCalledWith(
+      FOLDER,
+      "town/Fake Town.ogg",
+      ["area", "battle"],
+      null,
+    ),
   );
+});
+
+test("the N64 ROM reads the folder with it, and Clear drops it", async () => {
+  show(full({ music: FOLDER, n64_rom: ROM }));
+  await screen.findByText("Fake Town");
+  expect(customSongs).toHaveBeenCalledWith(FOLDER, ROM);
+  expect(screen.getByText(ROM)).toBeTruthy();
+  const pools = screen.getByRole("combobox", { name: "Fake Town's pools" });
+  fireEvent.click(pools);
+  fireEvent.click(await screen.findByRole("option", { name: "Battle" }));
+  await waitFor(() =>
+    expect(setSongPools).toHaveBeenCalledWith(
+      FOLDER,
+      "town/Fake Town.ogg",
+      ["battle"],
+      ROM,
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Clear the N64 ROM" }));
+  await waitFor(() => expect(setConfig.mock.lastCall?.[0].n64_rom).toBeNull());
 });
 
 test("Clear drops the folder from the draft", async () => {

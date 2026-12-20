@@ -21,6 +21,7 @@ const DRAFT_KEYS: readonly string[] = [
   "audio",
   "overlays",
   "music",
+  "n64_rom",
   "no_randomizer_tab",
 ];
 
@@ -33,6 +34,7 @@ export const fullDraft = (d: Draft = {}): FullDraft => ({
   audio: {},
   overlays: [],
   music: null,
+  n64_rom: null,
   no_randomizer_tab: false,
   ...d,
 });

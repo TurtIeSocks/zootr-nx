@@ -35,7 +35,11 @@ pub(crate) async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
-        let (overlays, music) = (extras.overlays.clone(), extras.music.clone());
+        let (overlays, music, n64_rom) = (
+            extras.overlays.clone(),
+            extras.music.clone(),
+            extras.n64_rom.clone(),
+        );
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
@@ -55,6 +59,7 @@ pub(crate) async fn generate(
         let extras = generate::Extras {
             overlays,
             music,
+            n64_rom,
             ..extras
         }
         .styled(drafts, seed)?;

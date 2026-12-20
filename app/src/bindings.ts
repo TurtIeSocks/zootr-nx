@@ -104,13 +104,16 @@ export const commands = {
 	colorsFollow: (id: string, hex: string) => typedError<string[], string>(__TAURI_INVOKE("colors_follow", { id, hex })),
 	/**  Every track a seed can change: the fixed pool is left out. */
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
-	/**  The songs in custom music folder `folder`. */
-	customSongs: (folder: string) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder })),
+	/**
+	 *  The songs in custom music folder `folder`, its N64 sequences played
+	 *  with the N64 ROM at `rom`.
+	 */
+	customSongs: (folder: string, rom: string | null) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder, rom })),
 	/**
 	 *  Sets the song at `path` in `folder` to join `pools`, and gives the
-	 *  folder as it reads now.
+	 *  folder as it reads now, with the N64 ROM at `rom`.
 	 */
-	setSongPools: (folder: string, path: string, pools: Pool[]) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools })),
+	setSongPools: (folder: string, path: string, pools: Pool[], rom: string | null) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools, rom })),
 	/**
 	 *  Every slot holding a save, newest first: run `run`'s, else the picked
 	 *  target's.
@@ -1341,6 +1344,11 @@ export type Draft = {
 	 *  (`crate::audio::custom`). None plays the game's songs alone.
 	 */
 	music?: string | null,
+	/**
+	 *  The player's N64 ROM, whose instruments play the music packs' N64
+	 *  sequences (`crate::audio::n64`). None leaves those songs out.
+	 */
+	n64_rom?: string | null,
 	/**
 	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
 	 *  for a game whose other mods hook the same − menu. Inverted so the
