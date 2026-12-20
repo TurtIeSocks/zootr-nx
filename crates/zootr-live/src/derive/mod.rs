@@ -21,6 +21,7 @@ pub(crate) use crate::tools::words;
 use crate::tools::{Tools, is_object};
 
 pub mod rooms;
+pub mod zones;
 
 /// Enemies are kinds too: beating a room's sets the flag that clears it.
 const ENEMY: &str = "Enemy_";

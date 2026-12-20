@@ -31,7 +31,7 @@ pub fn each(
         flagmap.map_err(|e| anyhow::anyhow!("{e:#}"))
     };
     let one = |scope: &&Scope| -> Result<Derived> {
-        let mut derived = derive(romfs, game, scope, &book, built)?;
+        let mut derived = derive_one(romfs, game, scope, &book, built)?;
         derived.written = scope.written(&book.places);
         if derived.written {
             put(dir, &derived)?;
@@ -46,6 +46,21 @@ pub fn each(
         false => dungeons.next(),
     });
     Ok(derived.collect())
+}
+
+/// `scope`'s derived files: from zones where its place says so, else
+/// today's.
+fn derive_one<G: std::borrow::Borrow<crate::flagmap::Graph> + Send>(
+    romfs: &Romfs,
+    game: &Path,
+    scope: &Scope,
+    book: &Book,
+    flagmap: impl FnOnce() -> Result<G> + Send,
+) -> Result<Derived> {
+    match crate::derive::zones::writes(scope, &book.places) {
+        true => crate::derive::zones::derive(scope, &book.places),
+        false => derive(romfs, game, scope, book, flagmap),
+    }
 }
 
 /// Puts `derived`'s files under the data folder `dir`, first clearing
@@ -98,7 +113,7 @@ mod tests {
         let book = crate::rules::Book::load().unwrap();
         let flagmap = crate::flagmap::Graph::dev()?;
         let scope = Scope::of(&romfs, id).unwrap();
-        let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
+        let fresh = derive_one(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let place = format!("{}/", scope.place_path(&book.places));
         let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())
             .filter(|(path, _)| path.starts_with(&place) && path.ends_with(tree::DERIVED))

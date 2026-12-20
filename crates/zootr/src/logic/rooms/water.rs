@@ -162,6 +162,7 @@ mod tests {
             name: "Fake Water".into(),
             derived: true,
             drawn: false,
+            zones: false,
             rooms: Some("FakeWater".into()),
             maps: vec![],
             water: Some(Water {

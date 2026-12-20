@@ -121,6 +121,8 @@ pub(in crate::rules) struct RawPlace {
     derived: bool,
     #[serde(default)]
     drawn: bool,
+    #[serde(default)]
+    zones: bool,
     rooms: Option<String>,
     #[serde(default)]
     maps: BTreeMap<String, String>,
@@ -158,6 +160,9 @@ pub struct Place {
     /// Whether its baseline is drawn by hand, `<kind>.drawn.toml`, which
     /// derive leaves alone, in place of derive's.
     pub drawn: bool,
+    /// Whether derive writes its rooms from the clean slate's floor zones
+    /// and the parts they join into, in place of today's rooms.
+    pub zones: bool,
     /// A dungeon's map, whose rooms are its `room-NN-*` folders.
     pub rooms: Option<String>,
     /// Each map's leaf, its folder under the place's (empty for the
@@ -222,6 +227,10 @@ impl Place {
             raw.derived || !raw.drawn,
             "{origin}: a drawn place's rooms drive logic: it's `derived = true` too"
         );
+        ensure!(
+            !(raw.zones && raw.drawn),
+            "{origin}: a drawn place's rooms are drawn, not derived from zones"
+        );
         if let Some(water) = &raw.water {
             ensure!(
                 rooms.is_some(),
@@ -262,6 +271,7 @@ impl Place {
             name: raw.name,
             derived: raw.derived,
             drawn: raw.drawn,
+            zones: raw.zones,
             rooms,
             maps,
             water: raw.water,
@@ -666,6 +676,21 @@ pub(in crate::rules) mod tests {
         let keyed =
             "name = \"Fake\"\nderived = false\n[keys]\nkeys = 0\n[[silver-puzzle]]\nname = \"x\"\n";
         assert!(read(keyed).is_ok());
+    }
+
+    /// A place's rooms come from zones only where it says so, and never a
+    /// drawn place's.
+    #[test]
+    fn a_place_derives_from_zones_where_it_says_and_never_drawn() {
+        let read = |text: &str| Place::read("areas/kokiri-forest/place.toml", text);
+        let place = |extra: &str| {
+            let maps = "[maps]\nmap-child = \"kokiri-forest-child\"\n";
+            format!("name = \"Fake\"\nderived = true\n{extra}{maps}")
+        };
+        assert!(!read(&place("")).unwrap().zones);
+        assert!(read(&place("zones = true\n")).unwrap().zones);
+        assert!(read(&place("drawn = true\n")).is_ok());
+        assert!(read(&place("drawn = true\nzones = true\n")).is_err());
     }
 
     #[test]
