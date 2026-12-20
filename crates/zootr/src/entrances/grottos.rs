@@ -124,11 +124,10 @@ fn hash(way: Role) -> u64 {
     BASE + way.dungeon() as u64 * 16 + end(way) as u64 * 8
 }
 
-/// Moves each grotto in Banc `rel`'s map, `root`, as `entrances` has it.
-/// A hole (or leaf) taking another of its map's holes (or leaves) links
-/// that one's anchors; any other target makes it a door, which the door
-/// rewrite then points. Adds each grotto's two arrival points. Whether
-/// `rel` holds any.
+/// Moves each grotto in Banc `rel`'s static map, `root`, as `entrances`
+/// has it. A hole (or leaf) taking another of its map's holes (or leaves)
+/// links that one's anchors; any other target makes it a door, which the
+/// door rewrite then points. Whether `rel` holds any.
 pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here: Vec<usize> = (0..GROTTOS.len())
@@ -140,12 +139,6 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
     // Every anchor as the game placed it: a move reads the other grotto's.
     let vanilla = grottos(root)?;
     let found = |i: usize| at(&vanilla, GROTTOS[i].mouth).context(rel.to_owned());
-    for &i in &here {
-        let g = found(i)?;
-        for way in [Role::Into(i), Role::OutOf(i)] {
-            land(root, g, end(way), &name(way), hash(way))?;
-        }
-    }
     for way in here.iter().flat_map(|&i| [Role::Into(i), Role::OutOf(i)]) {
         let exit = table.exit(table.grotto(way).context("a grotto not in the table")?);
         let target = table.index(entrances.target(&exit.id));
@@ -167,6 +160,29 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
                 let block = exit.block(exit.copy_in(&node));
                 make_door(root, g, end(way), &exit.name, block, hash(way))?
             }
+        }
+    }
+    Ok(true)
+}
+
+/// Adds each grotto's two arrival points to Banc `rel`'s dynamic map,
+/// `root`, where its static map in `romfs` places the grotto. Whether
+/// `rel` holds any. A map's own arrival points stand there: Kakariko
+/// culls a static one by area, and an arrival at it never starts.
+pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
+    let (node, _) = node_of(rel);
+    let here: Vec<usize> = (0..GROTTOS.len())
+        .filter(|&i| rel.contains("_Dynamic") && folder_of(Role::Into(i)) == folder(&node))
+        .collect();
+    if here.is_empty() {
+        return Ok(false);
+    }
+    let fixed = rel.replace("_Dynamic", "_Static");
+    let vanilla = grottos(&load_banc(romfs, &fixed)?.root)?;
+    for i in here {
+        let g = at(&vanilla, GROTTOS[i].mouth).context(fixed.clone())?;
+        for way in [Role::Into(i), Role::OutOf(i)] {
+            land(root, g, end(way), &name(way), hash(way))?;
         }
     }
     Ok(true)
@@ -558,7 +574,8 @@ mod tests {
     }
 
     #[test]
-    fn each_grotto_stands_in_every_map_of_its_folder_and_no_other_shares_its_place() {
+    fn each_grotto_stands_in_every_map_of_its_folder_beside_a_dynamic_one_and_no_other_shares_its_place()
+     {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -569,10 +586,13 @@ mod tests {
                 continue;
             }
             let doc = load_banc(&romfs, &file).unwrap();
+            let landed = file.replace("_Static", "_Dynamic");
             let found = grottos(&doc.root).unwrap();
             for (i, site) in GROTTOS.iter().enumerate() {
                 if folder(site.map.get()) == folder(&node) {
                     at(&found, site.mouth).unwrap_or_else(|e| panic!("{} {file}: {e}", site.id));
+                    // Its arrival points stand in the dynamic map.
+                    load_banc(&romfs, &landed).unwrap_or_else(|e| panic!("{landed}: {e}"));
                     seen[i] += 1;
                 }
             }
@@ -626,11 +646,18 @@ mod tests {
             Some(map::ZORA_RIVER_CHILD.get())
         );
         assert_eq!(to(field::NEXT_START_POS_NAME), Some(name(Role::Into(26))));
-        // Every grotto's two arrival points.
-        let starts = (all.iter())
-            .filter(|a| str_field(a, GYAML) == Some(actor::START_POS.get()))
-            .filter(|a| str_field(a, "Name").is_some_and(|n| n.starts_with("Rando_Grotto")))
-            .count();
-        assert_eq!(starts, 2 * 2);
+        // No arrival point in the static map: each grotto's two stand in
+        // the dynamic one.
+        let starts = |all: &[Byml]| {
+            (all.iter())
+                .filter(|a| str_field(a, GYAML) == Some(actor::START_POS.get()))
+                .filter(|a| str_field(a, "Name").is_some_and(|n| n.starts_with("Rando_Grotto")))
+                .count()
+        };
+        assert_eq!(starts(all), 0);
+        let file = file.replace("_Static", "_Dynamic");
+        let mut doc = load_banc(&romfs, &file).unwrap();
+        assert!(land_in(&romfs, &file, &mut doc.root).unwrap());
+        assert_eq!(starts(actors(&doc.root).unwrap()), 2 * 2);
     }
 }

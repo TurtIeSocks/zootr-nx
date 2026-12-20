@@ -41,3 +41,27 @@ fn id(way: Role) -> String {
         grottos::GROTTOS[way.dungeon()].id,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::{folder, map_of};
+    use super::*;
+    use crate::world::Era;
+
+    /// Zora's River's storms grotto took a field door into Hyrule Field
+    /// that sends an adult to Gerudo's Fortress.
+    #[test]
+    fn each_grotto_leads_both_ages_into_its_own_maps() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let table = Table::read(&romfs).unwrap();
+        for way in grottos::ways() {
+            let exit = table.exit(table.grotto(way).unwrap());
+            for era in Era::BOTH {
+                let to = map_of(exit.block(Era::Child), era).map(folder);
+                assert_eq!(to, Some(grottos::folder_of(way)), "{} {era:?}", exit.id);
+            }
+        }
+    }
+}

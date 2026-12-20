@@ -485,10 +485,19 @@ impl Table {
     }
 
     /// Where a made way into `folder`'s maps leads until a roll moves it:
-    /// like an overworld door into them, at `arrival`.
+    /// like an overworld door into them, at `arrival`. One whose child
+    /// block leads both ages there first: a field door into Hyrule Field
+    /// can send an adult to Gerudo's Fortress instead.
     fn aimed_into(&self, folder: &str, arrival: &str) -> Result<Block> {
-        let like = (self.exits.iter())
-            .find(|e| e.kind == Kind::Overworld && e.leads_to() == Some(folder))
+        let doors = || {
+            (self.exits.iter())
+                .filter(|e| e.kind == Kind::Overworld && e.leads_to() == Some(folder))
+        };
+        let both = |e: &&Exit| {
+            let block = e.block(Era::Child);
+            (Era::BOTH.into_iter()).all(|era| map_of(block, era).map(super::folder) == Some(folder))
+        };
+        let like = (doors().find(both).or_else(|| doors().next()))
             .with_context(|| format!("no door into {folder}"))?;
         Ok(super::made::aimed(like.block(Era::Child), arrival))
     }

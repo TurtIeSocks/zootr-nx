@@ -228,6 +228,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         let grottoed = match (&parts.reads.doors, shuffle.grottos) {
             (Some(d), true) => {
                 entrances::grottos::place(&rel, root, &d.table, &new_game.entrances)?
+                    | entrances::grottos::land_in(romfs, &rel, root)?
             }
             _ => false,
         };
