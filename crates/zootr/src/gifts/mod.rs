@@ -7,6 +7,7 @@ mod display;
 pub(crate) mod egg;
 mod found;
 mod frogs;
+mod gift;
 mod granny;
 mod kokiri_shop;
 mod later;
@@ -46,6 +47,8 @@ pub use table::GIFTS;
 pub use call::Call;
 use call::*;
 use cutscene::{cut, stay};
+use gift::{Edit, Find};
+pub use gift::{Gift, How, sale_price};
 use later::{grant_after, silence_calls};
 use pocket::grant_before_save;
 use rewrite::*;
@@ -67,120 +70,13 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT,
-    FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
-    RUNNING_RACE, SONGS, TRADE_CHAIN,
+    BEANS_SHUFFLED, BEGGAR, DOOR_OPEN, DUNGEON_REWARDS, EARLY_GRANNY, FISHERMANS_HAT, FROGS_ALL,
+    FROGS_HEARTS, MASTER_SWORD, MERCHANTS, NPC_GIFTS, RUNNING_RACE, SONGS, TRADE_CHAIN,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
-pub struct Gift {
-    pub flow: &'static Name,
-    /// Banc folder, for the spoiler.
-    pub area: &'static Name,
-    pub giver: &'static str,
-    pub item: &'static Name,
-    pub how: How,
-    /// The setting that deals it, or none when it's always a check.
-    pub setting: Option<&'static str>,
-}
-
-/// An edit to one flow.
-type Edit = fn(&mut Flowchart) -> Result<()>;
-
-/// Finds one event of a flow.
-type Find = fn(&Flowchart) -> Result<u16>;
-
-pub enum How {
-    /// Rename the item in the grant and the "You got" window.
-    InPlace,
-    /// Replace the cutscene with a grant, then `then` if any, then its
-    /// save changes.
-    Cut { then: Option<&'static Name> },
-    /// Rename the item in each call to `call` that names it, as
-    /// `Flowchart::Entry`, or `::Entry` for one in the same flow, with `|`
-    /// between calls when one gift goes through several. `found` is the
-    /// Bool set once it's given, if the game sets one.
-    Calls {
-        call: &'static [Call],
-        found: Option<&'static Name>,
-    },
-    /// For a cutscene that can't hold the grant: each call to `call` naming
-    /// the item is emptied, and `caller`, the flow that starts the cutscene,
-    /// grants the new item with its window right after the transition. A
-    /// cutscene skip that swapped the transition for the scene's played flag
-    /// gets the grant right after that instead, the vanilla item included,
-    /// since the scene no longer plays.
-    Later {
-        call: &'static [Call],
-        caller: &'static Name,
-        found: &'static Name,
-    },
-    /// No grant in the vanilla game: `trade_chain` adds one, of the dealt
-    /// item, to the giver's flow and to each flow in `also`, where the same
-    /// giver stands in another place.
-    Added { also: &'static [&'static Name] },
-    /// The Master Sword pedestal (`pedestal`): the first pull's grant, or
-    /// the swap's or the opening's once the door is open.
-    Pedestal,
-    /// A sale of one item. The call to `call` at `price` that sells `sold`
-    /// sells the dealt item instead, and `gate` and `shop` edit the giver's
-    /// flow and the shop flow around it, whichever the sale needs.
-    Sale {
-        call: &'static [Call],
-        sold: &'static Name,
-        price: i32,
-        found: Option<&'static Name>,
-        gate: Option<Edit>,
-        shop: Edit,
-    },
-    /// No grant in the vanilla game: the seed adds one of the dealt item,
-    /// once, before the event `at` finds (`rewards`). Given whenever dealt,
-    /// its vanilla item too.
-    Reward { at: Find },
-    /// A `Reward` for one of the songs the frogs pay for (`frogs`). They
-    /// share a flow, so the hash names the giver too.
-    Frogs { song: frogs::Song },
-    /// Granny's shop (`granny`): open from the start, her first sale the
-    /// dealt item at Merchant Price with no bottle needed. Like every sale,
-    /// edited whenever dealt, her own item too, since her shop is shut
-    /// until then.
-    Shop,
-}
-
-/// Scenes with a grant that a cutscene skip can cut, and the flow that starts
-/// each: the skip swaps the transition for the scene's played flag, and the
-/// grant is made right after it. Saria's gift is cut by the Saria skip,
-/// Impa's lullaby by `cutscenes::IMPA`, the Great Deku Tree's death by
-/// `cutscenes::DEKU_DEATH`, the rest by the rule in `cut`, which keeps
-/// Sheik's Bolero, Minuet and Serenade: the sweep still starts those through
-/// their callers.
-const SKIPPED_IN: [(&Name, &Name); 19] = [
-    (scene::MELODY_GET_ZELDA, flow::DOOR_OF_TIME),
-    (scene::KOKIRI_0155, flow::GOTO_HYRULE_CASTLE),
-    (scene::KOKIRI_0130, ESCAPE),
-    (scene::GORON_0030, flow::GET_STONE_OF_FIRE),
-    (scene::DEATH_MT_TRAIL_0025, ESCAPE),
-    (scene::ZORA_FOUNTAIN_0030, ESCAPE),
-    (scene::AWAKE_FOREST_GET, ESCAPE),
-    (scene::AWAKE_FIRE_GET, ESCAPE),
-    (scene::AWAKE_WATER_GET, ESCAPE),
-    (scene::AWAKE_SHADOW_GET, ESCAPE),
-    (scene::AWAKE_SPIRIT_GET, ESCAPE),
-    (scene::SAGE_ROOM_0005, flow::DOOR_OF_TIME),
-    (scene::MELODY_GET_FOREST, flow::SAGE_OF_FOREST),
-    (scene::MELODY_GET_FIRE, flow::SAGE_OF_FIRE),
-    (scene::MELODY_GET_WATER, flow::SAGE_OF_WATER),
-    (scene::MELODY_GET_SHADOW, scene::SY_BANC_CHANGE_ARRIVE),
-    (scene::MELODY_GET_SHINE, flow::ALL_SAGE),
-    (scene::MELODY_GET_STORM, actor::NPC_HYLIA_009_ADULT),
-    (scene::TIME_TEMPLE_0130, flow::ALL_SAGE),
-];
-
 /// The weeding Kokiri's flow (`weeding`).
 pub(crate) const WEEDING: &Name = actor::NPC_KOKIRI_005_CHILD;
-
-/// The flow every dungeon's boss warp leaves through.
-const ESCAPE: &Name = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 const HEART: &Name = actor::OBJ_HEART_PIECE;
 
@@ -221,108 +117,6 @@ const IS_GET: &str = "IsGet.";
 const LESSON: &Name = scene::SY_OCARINA;
 
 const ENTRY: &Name = flag::ENTRY_POINT0;
-
-impl Gift {
-    /// A stable id that reads like a Banc hash, for plando and history.
-    pub fn hash(&self) -> u64 {
-        match self.how {
-            How::Calls { call, .. } | How::Later { call, .. } | How::Sale { call, .. } => {
-                crate::known::hash(&format!("{}{}{}", self.flow, said(call), self.item))
-            }
-            How::Frogs { .. } => crate::known::hash(&format!("{}{}", self.flow, self.giver)),
-            _ => crate::known::hash(self.flow),
-        }
-    }
-
-    /// Whether the vanilla game has no grant for it, so the seed adds one
-    /// (`rewards`).
-    fn is_reward(&self) -> bool {
-        matches!(self.how, How::Reward { .. } | How::Frogs { .. })
-    }
-
-    /// Whether a new game with `on` deals it: its setting is on (Frogs at
-    /// All Seven deals its heart pieces too), and it's not the 100-token reward with that one turned off, nor the membership
-    /// card's with no carpenter left to free for it.
-    pub fn dealt(&self, on: &BTreeSet<String>) -> bool {
-        self.setting
-            .is_none_or(|s| on.contains(s) || (s == FROGS_HEARTS && on.contains(FROGS_ALL)))
-            && !(self.is_hundred_tokens() && !on.contains(HUNDRED_TOKENS))
-            && !(self.item == crate::carpenters::CARD && on.contains(FORTRESS_FREED))
-    }
-
-    /// Whether it's the House of Skulltula's reward for all 100 tokens.
-    fn is_hundred_tokens(&self) -> bool {
-        self.flow == flow::GATHERING_TOKEN_GOLD && self.item == actor::OBJ_RUPEE_GOLD
-    }
-
-    /// The flow that starts its scene, when the grant can move there: a
-    /// `Later` gift's caller, or the one a skip swaps a song's scene in.
-    pub fn caller(&self) -> Option<&'static str> {
-        match self.how {
-            How::Later { caller, .. } => Some(caller.get()),
-            How::Pedestal => Some(pedestal::caller()),
-            _ => SKIPPED_IN
-                .iter()
-                .find(|s| s.0 == self.flow)
-                .map(|s| s.1.get()),
-        }
-    }
-
-    /// Whether its own grant can't run: the pedestal's with the door open,
-    /// or a scene a cutscene skip cut.
-    fn lost(&self, on: &BTreeSet<String>, rewrites: &Rewrites) -> Result<bool> {
-        match self.how {
-            How::Pedestal => Ok(on.contains(DOOR_OPEN)),
-            _ => self.skipped(rewrites),
-        }
-    }
-
-    /// Whether a cutscene skip already swapped its scene's transition in
-    /// `rewrites`, so the scene never plays and its own grant is lost.
-    fn skipped(&self, rewrites: &Rewrites) -> Result<bool> {
-        let Some(caller) = self.caller() else {
-            return Ok(false);
-        };
-        let Some(data) = rewrites.get(&flows::rel(caller)) else {
-            return Ok(false);
-        };
-        let flow = flows::parse(caller, data)?;
-        Ok(scene_marks(&flow, self.flow).0.is_empty())
-    }
-
-    /// The items its scene grants: the gift's own, and the one a cut
-    /// `then` hands over after it.
-    pub(crate) fn items(&self) -> Vec<&'static str> {
-        let then = match self.how {
-            How::Cut { then } => then,
-            _ => None,
-        };
-        std::iter::once(self.item)
-            .chain(then)
-            .map(|n| n.get())
-            .collect()
-    }
-
-    /// What its sale asks in the vanilla game, if it's a sale: what
-    /// Vanilla merchant prices ask.
-    pub fn vanilla_price(&self) -> Option<i32> {
-        match self.how {
-            How::Sale { price, .. } => Some(price),
-            How::Shop => Some(granny::PRICE),
-            _ => None,
-        }
-    }
-
-    /// Whether it's a sale, which keeps selling what it sold.
-    pub fn is_sale(&self) -> bool {
-        self.vanilla_price().is_some()
-    }
-}
-
-/// What the merchant check `hash` asks in the vanilla game, if it's one.
-pub fn sale_price(hash: u64) -> Option<i32> {
-    GIFTS.iter().find(|g| g.hash() == hash)?.vanilla_price()
-}
 
 /// Windows in another flow that show a gift's item before it's given, as
 /// the gift's flow, then the window's flow and call. Ruto shows the Zora
@@ -672,24 +466,6 @@ mod tests {
         let heart = &checks()[at.unwrap()];
         assert!(crate::narrowing::allowed(heart, item::QUIVER_MEDIUM, true));
         assert!(crate::narrowing::allowed(heart, item::QUIVER_MEDIUM, false));
-    }
-
-    #[test]
-    fn the_hundred_token_reward_needs_its_own_setting_too() {
-        let house: Vec<&Gift> = GIFTS
-            .iter()
-            .filter(|g| g.flow == flow::GATHERING_TOKEN_GOLD)
-            .collect();
-        assert_eq!(house.iter().filter(|g| g.is_hundred_tokens()).count(), 1);
-        let dealt = |ids: &[&str]| {
-            let on = ids.iter().map(|&i| i.to_owned()).collect();
-            house.iter().filter(|g| g.dealt(&on)).count()
-        };
-        assert_eq!(dealt(&[NPC_GIFTS, HUNDRED_TOKENS]), house.len());
-        assert_eq!(dealt(&[NPC_GIFTS]), house.len() - 1);
-        assert_eq!(dealt(&[HUNDRED_TOKENS]), 0);
-        let defaults = crate::settings::toggles_on(&Default::default());
-        assert!(!defaults.contains(HUNDRED_TOKENS));
     }
 
     #[test]

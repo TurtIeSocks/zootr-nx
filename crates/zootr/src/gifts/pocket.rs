@@ -96,6 +96,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
+    use crate::settings::FORTRESS_FREED;
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|&i| i.to_owned()).collect()
