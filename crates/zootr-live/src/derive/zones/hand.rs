@@ -1,5 +1,6 @@
-//! Your spot links at a leaf, their ends found in the engine's parts as
-//! today's derive finds them on its rooms' floor.
+//! Your entries at a leaf that name a spot, found in the engine's parts
+//! as today's derive finds a spot link's ends on its rooms' floor: spot
+//! links, and the spots that pin a part's letter.
 
 use std::collections::BTreeSet;
 
@@ -9,7 +10,7 @@ use crate::derive::rooms::confirmed::{BELOW, floor_at};
 use crate::map::zone_links::Parts;
 use crate::nav::graph::Graph;
 use crate::rules::Book;
-use crate::rules::rooms::{Point, Room, SpotLink, Via};
+use crate::rules::rooms::{Key, Point, Room, SpotLink, Via};
 
 /// One of your spot links, from one engine part to another.
 pub(super) struct Hand<'b> {
@@ -63,6 +64,68 @@ pub(super) fn links<'b>(book: &'b Book, leaf: &'b str, parts: &Parts) -> Result<
         out.push(Hand { from, to, link });
     }
     Ok(out)
+}
+
+/// One of your entries that names a part by its letter and its spot.
+pub(super) struct Pin {
+    /// The entry, in words.
+    pub what: String,
+    pub key: Key,
+    pub at: Point,
+    /// The engine part whose floor holds `at`.
+    pub part: usize,
+}
+
+/// Your entries at `leaf` that pin a part past `a`: a check's `part-at`,
+/// a link's `from-at`, and its `to-at` into this leaf's room. One whose
+/// spot is on no zone's floor is an error.
+pub(super) fn pins(book: &Book, leaf: &str, parts: &Parts) -> Result<Vec<Pin>> {
+    let graph = parts.floor.level.graph();
+    let mut named: BTreeSet<(String, Key, String)> = BTreeSet::new();
+    let mut out = vec![];
+    for file in rooms(book, leaf).map(|r| &r.file) {
+        let checks = (file.check.iter())
+            .filter_map(|c| Some((format!("check {}", c.hash), c.part?, c.part_at?)));
+        let ends = file.link.iter().flat_map(|l| {
+            let to = (l.to == file.room).then_some(l.to_at).flatten();
+            [("from", l.from, l.from_at), ("to", l.to_part, to)]
+        });
+        let links = ends.filter_map(|(end, k, at)| Some((format!("link {end} {k}"), k, at?)));
+        for (what, key, at) in checks.chain(links) {
+            // A check laid over several derived parts is one entry.
+            if !named.insert((what.clone(), key, at.to_string())) {
+                continue;
+            }
+            let part = part_of(parts, &graph, at).with_context(|| {
+                format!("{leaf}: your {what} pins part {key} at {at}: no zone's floor within {BELOW} m under it")
+            })?;
+            out.push(Pin {
+                what,
+                key,
+                at,
+                part,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Where each of `pins` lies in `lettered`'s parts: its letter and spot
+/// move there when its place switches to zones.
+pub(super) fn moved(leaf: &str, pins: &[Pin], lettered: &super::Lettered) -> Vec<String> {
+    (pins.iter())
+        .filter_map(|p| {
+            let k = lettered.key[p.part]?;
+            let at = Point(lettered.at[usize::from(k.0)]);
+            let now = format!("part {k} at {at}");
+            (k != p.key || at.to_string() != p.at.to_string()).then(|| {
+                format!(
+                    "{leaf}: your {} pins part {} at {}: {now} holds it now",
+                    p.what, p.key, p.at
+                )
+            })
+        })
+        .collect()
 }
 
 /// A spot link from `from` to `to`, as a hand file at `fake-hill` has it.

@@ -151,8 +151,9 @@ fn span(values: &[f32]) -> String {
 }
 
 /// What cuts part `k` off from the rest: each kind of move into it and
-/// out of it, with its need.
-pub(super) fn cut_off(moves: &[Move], k: Key) -> String {
+/// out of it, with its need. One no way in `reached` is written only for
+/// your pin in it.
+pub(super) fn cut_off(moves: &[Move], k: Key, reached: bool) -> String {
     let side = |into: bool| {
         let ends = |m: &&Move| if into { m.to == k } else { m.from == k };
         let words: BTreeSet<String> = (moves.iter().filter(ends))
@@ -163,7 +164,13 @@ pub(super) fn cut_off(moves: &[Move], k: Key) -> String {
             false => Vec::from_iter(words).join(", "),
         }
     };
-    format!("zones: in by {}; out by {}", side(true), side(false))
+    match reached {
+        true => format!("zones: in by {}; out by {}", side(true), side(false)),
+        false => format!(
+            "zones: no move derive knows leads in from a way in, kept for your pin; out by {}",
+            side(false)
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -208,8 +215,13 @@ mod tests {
         };
         assert_eq!(leap.needs(), "hover-jump");
         assert_eq!(leap.why(), "gap 5.0 m, falling up to 1.0 m");
-        let off = cut_off(&[leap], Key(1));
+        let off = cut_off(&[leap], Key(1), true);
         assert_eq!(off, "zones: in by jump (hover-jump); out by nothing");
+        let pinned = cut_off(&[], Key(1), false);
+        assert!(
+            pinned.starts_with("zones: no move derive knows leads in"),
+            "{pinned}"
+        );
     }
 
     /// Your spot link stands in for the moves between its parts by its

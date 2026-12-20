@@ -51,7 +51,8 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         let room = room.context("an area's map is one room")?;
         let parts = parts(romfs, game, map, None)?;
         let hand = hand::links(book, &leaf, &parts)?;
-        let lettered = Lettered::of(&parts, &hand);
+        let pins = hand::pins(book, &leaf, &parts)?;
+        let lettered = Lettered::of(&parts, &hand, &pins);
         let moves = links::moves(&parts.links, &parts.part, &lettered.key, &hand)?;
         let mut never = vec![];
         let taken = checks::checks(romfs, map, &parts, &lettered, &whole, &mut never)?;
@@ -95,8 +96,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             never.len()
         ));
         out.roomless.extend(never);
-        out.warnings
-            .extend(spots::pins(book, &leaf, &parts, &lettered));
+        out.warnings.extend(hand::moved(&leaf, &pins, &lettered));
         out.files.extend(files.at(&leaf));
     }
     out.files
@@ -121,21 +121,25 @@ fn to(room: u32, k: Key) -> String {
 /// The parts of a map that are written, each lettered by its floor area,
 /// largest first, with a spot inside it: those Link reaches from a part he
 /// arrives in, by any chain of the engine's moves and your spot links at
-/// any price ([`reached`]). The engine's numbers
+/// any price ([`reached`]), and each one of your entries pins by a spot
+/// on its floor ([`hand::pins`]), reached or not. The engine's numbers
 /// shift as its zones do, so a part is only ever named by its letter and
 /// its spot.
-pub(super) struct Lettered {
+struct Lettered {
     /// Each of the engine's parts' key, where it's written.
     pub key: Vec<Option<Key>>,
     /// Each written part's spot, by its key.
     pub at: Vec<[f32; 3]>,
+    /// The written parts no way in reaches, by key: written for a pin.
+    pub unreached: BTreeSet<Key>,
 }
 
 impl Lettered {
-    pub fn of(parts: &Parts, hand: &[Hand]) -> Self {
+    pub fn of(parts: &Parts, hand: &[Hand], pins: &[hand::Pin]) -> Self {
         let starts = parts.starts.iter().map(|&z| parts.part[z]);
         let moves = (parts.links.iter()).map(|l| (parts.part[l.from], parts.part[l.to], l.via));
         let reached = reached(parts.count, starts, moves, hand);
+        let pinned: BTreeSet<usize> = pins.iter().map(|p| p.part).collect();
         let graph = parts.floor.level.graph();
         let zones = &parts.floor.zones;
         // A part's spot: the middle of its largest zone whose own floor
@@ -152,7 +156,7 @@ impl Lettered {
         };
         let areas = parts.areas();
         let mut order: Vec<(usize, [f32; 3])> = (0..parts.count)
-            .filter(|&p| reached[p])
+            .filter(|&p| reached[p] || pinned.contains(&p))
             .map(|p| (p, spot(p)))
             .collect();
         order.sort_by(|(a, sa), (b, sb)| {
@@ -161,13 +165,24 @@ impl Lettered {
                 .then(sa[2].total_cmp(&sb[2]))
         });
         let mut key = vec![None; parts.count];
+        let mut unreached = BTreeSet::new();
         for (i, &(p, _)) in order.iter().enumerate() {
-            key[p] = Some(Key(u16::try_from(i).expect("fewer parts than keys")));
+            let k = Key(u16::try_from(i).expect("fewer parts than keys"));
+            key[p] = Some(k);
+            if !reached[p] {
+                unreached.insert(k);
+            }
         }
         Self {
             key,
             at: order.into_iter().map(|(_, at)| at).collect(),
+            unreached,
         }
+    }
+
+    /// Whether a way in reaches written part `k`.
+    pub fn reached(&self, k: Key) -> bool {
+        !self.unreached.contains(&k)
     }
 
     /// The key of the part at `at`, where it's written.
@@ -276,9 +291,10 @@ mod tests {
         assert!(!writes(&scope, &[]));
     }
 
-    /// Kakariko's child map: every part Link arrives in is written, the
-    /// letters run by floor area, largest first, and each part's spot
-    /// lies in it. Every check today's derive lists there is written once
+    /// Kakariko's child map: every part Link arrives in is written, and
+    /// each your links lead to from a written one, and each your entries
+    /// pin; the letters run by floor area, largest first, and each part's
+    /// spot lies in it. Every check today's derive lists there is written once
     /// at least, its need its holder's alone: no way's word.
     #[test]
     fn kakarikos_child_map_is_lettered_largest_first_and_its_checks_placed() {
@@ -288,7 +304,15 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let map = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
         let parts = parts(&romfs, game, map, None).unwrap();
-        let lettered = Lettered::of(&parts, &[]);
+        let book = Book::load().unwrap();
+        let leaf = "areas/kakariko-village/map-child";
+        let hand = hand::links(&book, leaf, &parts).unwrap();
+        let pins = hand::pins(&book, leaf, &parts).unwrap();
+        assert!(!hand.is_empty() && !pins.is_empty());
+        let lettered = Lettered::of(&parts, &hand, &pins);
+        assert!(pins.iter().all(|p| lettered.key[p.part].is_some()));
+        let led = |h: &Hand| lettered.key[h.from].is_none() || lettered.key[h.to].is_some();
+        assert!(hand.iter().all(led));
         assert!(
             parts
                 .starts

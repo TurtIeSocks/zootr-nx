@@ -54,7 +54,7 @@ impl On<'_> {
             let mut fields = vec![
                 ("key", quote(&k.to_string())),
                 ("at", quote(&Point(*at).to_string())),
-                ("why", quote(&cut_off(moves, k))),
+                ("why", quote(&cut_off(moves, k, self.lettered.reached(k)))),
             ];
             fields.extend(regions.get(&k).map(|r| ("region", quote(r))));
             files.entry("part", &fields, false);
@@ -169,44 +169,4 @@ impl On<'_> {
 /// A table's `part` field for part `k`: none for the main part.
 pub(super) fn part(k: Key) -> Option<(&'static str, String)> {
     (k != MAIN).then(|| ("part", quote(&k.to_string())))
-}
-
-/// Where each of your entries at `leaf` that pins a part (a check's
-/// `part-at`, a link's `from-at` and `to-at`) lies in `lettered`'s parts:
-/// its letter moves there when its place switches to zones.
-pub(super) fn pins(book: &Book, leaf: &str, parts: &Parts, lettered: &Lettered) -> Vec<String> {
-    let rooms = book.rooms.iter().filter(|r| r.leaf == leaf);
-    let mut pinned: Vec<(String, Key, Point)> = vec![];
-    for file in rooms.map(|r| &r.file) {
-        for c in &file.check {
-            if let (Some(k), Some(at)) = (c.part, c.part_at) {
-                pinned.push((format!("check {}", c.hash), k, at));
-            }
-        }
-        for l in &file.link {
-            let ends = [("from", l.from, l.from_at), ("to", l.to_part, l.to_at)];
-            for (end, k, at) in ends {
-                if let Some(at) = at.filter(|_| end == "from" || l.to == file.room) {
-                    pinned.push((format!("link {end} {k}"), k, at));
-                }
-            }
-        }
-    }
-    (pinned.into_iter())
-        .map(|(what, k, at)| {
-            let now = match lettered.key_at(parts, at.0) {
-                Some(n) => format!(
-                    "part {n} holds it now, at {}",
-                    Point(lettered.at[usize::from(n.0)])
-                ),
-                None => match parts.at(at.0) {
-                    Some(p) => format!("the engine's part {p} holds it, which no way in reaches"),
-                    None => "no part's floor holds it".to_owned(),
-                },
-            };
-            format!("{leaf}: your {what} pins part {k} at {at}: {now}")
-        })
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect()
 }
