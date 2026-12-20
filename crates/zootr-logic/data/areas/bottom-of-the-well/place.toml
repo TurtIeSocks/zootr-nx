@@ -1,5 +1,6 @@
 name = "Bottom of the Well"
 derived = true
+drawn = true
 rooms = "bottom-of-the-well"
 
 # Two locks, both off the hall (room 1), each into one of the two inner

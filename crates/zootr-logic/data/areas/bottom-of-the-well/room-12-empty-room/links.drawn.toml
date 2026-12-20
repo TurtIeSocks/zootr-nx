@@ -1,0 +1,14 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+# Settled by playtest.
+# Down off the corridor's west end, through the fake wall, to the Dead Hand
+# room's pots: the thorn barrier stands south of them.
+[[link]]
+to = 8
+needs = "always"
+via = "drop"
+why = "off the corridor's west end 3.8 m down to the ladder's foot, then south through Well Glass Truth A 17 to the Dead Hand room's pots, north of its thorn barrier"
+evidence = [
+    "playtest 2026-11-29, a slot: child Link with no Lens dropped from 3.9, 96.3, -82.8 to -0.7, 92.5, -84.2, walked through Well Glass Truth A 17 16335000776423891905 at 0.0, 92.5, -87.1 into the Dead Hand room at 0.0, 92.4, -92.4 and broke Dead Hand Pot 1 (3307762411934841364)",
+]
