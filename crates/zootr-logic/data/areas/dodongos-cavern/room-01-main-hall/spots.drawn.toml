@@ -10,3 +10,7 @@ why = "the upper walkway round the hall, reached from the top of the bomb stairc
 evidence = [
     "game data: the walkway (y 113 to 116) and the top of the staircase (room 10, y 110.5) join the hall's floor only down the broken stair (Broken Stair A 01 900149935771582689 at -49.0, 98.7, -43.5) in derive's floors",
 ]
+
+[[part-name]]
+part = "b"
+name = "2F bridge: its end chest and the ledge where bombs open Dodongo's mouth"

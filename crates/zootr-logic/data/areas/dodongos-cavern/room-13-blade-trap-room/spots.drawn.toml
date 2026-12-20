@@ -15,3 +15,7 @@ evidence = [
     "Ship: Bomb Room Upper (Bomb Bag Chest, Blade Pots 1 and 2) from Second Slingshot Room on CanHitEyeTargets, or from Bomb Room Lower and Entrance Side Bridge on the gear in the next line",
     "Ship's gear for those: the Hover Boots or the Longshot",
 ]
+
+[[part-name]]
+part = "b"
+name = "far ledge: the Bomb Bag chest at the far bridge's end"
