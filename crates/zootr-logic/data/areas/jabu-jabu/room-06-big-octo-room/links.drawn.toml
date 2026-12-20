@@ -1,0 +1,30 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 4 edges"
+guess = true
+
+[[link]]
+to = 3
+needs = "always"
+via = "jump"
+why = "level gap 1.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Jabu Jabu Switch Shutter A 02 12147664850803918458"
+guess = true
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = 4
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true

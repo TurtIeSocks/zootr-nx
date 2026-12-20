@@ -1,0 +1,10 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0xb0394f4e
+name = "Inside Jabu Jabu Belly Start Pos Stone Of Water"
+
+[[exit]]
+hash = 0xdf66a69b
+name = "Barinade Stage"

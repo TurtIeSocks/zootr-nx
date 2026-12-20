@@ -1,0 +1,34 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "always"
+via = "walk"
+why = "walk across a gap 1.9 m the navmesh leaves out, with no collision under it to read"
+guess = true
+
+[[link]]
+to = 1
+needs = "jump"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 3
+needs = "always"
+via = "climb"
+why = "climb 4841497372516184711"
+guess = true
+
+# Settled by playtest.
+[[link]]
+to = 7
+needs = "always"
+via = "walk"
+why = "a shutter Link opens with A, then a flat floor through the flesh gate"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link opened the shutter at 0.6, 94.3, -108.5 with A, walked a flat floor (y 91.7 to 91.9) through the flesh gate at 0.9, 92.3, -117.9 and read room 7 from z -113.4",
+    "Ship jabujabus_belly.cpp: the holes room to the forked corridor is a free way",
+]
