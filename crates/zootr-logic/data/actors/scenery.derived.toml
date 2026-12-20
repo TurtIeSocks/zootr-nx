@@ -584,13 +584,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x83bba7de
-name = "Death Mt Trail Signboard A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x4d7aae75
 name = "Desert Colossus Rock Place A 01"
 needs = "always"
@@ -1669,20 +1662,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x308b5354
-name = "Guide Post A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x692d1076
-name = "Guide Post A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x70189918
 name = "Horse Jump Detect Area"
 needs = "always"
@@ -1830,13 +1809,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x1af83fb8
-name = "Hrl City Sign Board A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xbfbbb71d
 name = "Hrl City Water Plane A 02"
 needs = "always"
@@ -1909,20 +1881,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0xffb72ef5
 name = "Hrl Field Fence A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xf021a50e
-name = "Hrl Field Stone Sign Board A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x978d3b1c
-name = "Hrl Field Stone Sign Board A 02"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -2614,27 +2572,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x5f5a4c9c
-name = "Kokiri Signboard A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xf8d66058
-name = "Kokiri Signboard Guide Action A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x41a99a79
-name = "Kokiri Signboard Guide Action A 04"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xa6dbf1c0
 name = "Lake Hrl Aquarium A 01"
 needs = "always"
@@ -2679,13 +2616,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x31251c97
 name = "Lake Hrl Ice A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x40211df4
-name = "Lake Hrl Sign Board A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3029,20 +2959,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0xc8e29363
 name = "Shadow Temple Statue A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x6f9cde6c
-name = "Shop Sign Board A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xa4ce1078
-name = "Shop Sign Board A 02"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3400,27 +3316,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0xafd645db
 name = "Time Temple Warp Point A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x7e391417
-name = "Tree A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xd0df40da
-name = "Tree A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xe12f375e
-name = "Tree Tutorial A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3881,20 +3776,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0xe7ef5f5c
-name = "Zora Guide Post A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xb2530e1e
-name = "Zora Guide Post A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x388c1505
 name = "Zora River Protrude Floor A 01"
 needs = "always"
@@ -3904,13 +3785,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x54611ca3
 name = "Zora River Water Fall B 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xb5ebf0e1
-name = "Zora Sign Board A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
