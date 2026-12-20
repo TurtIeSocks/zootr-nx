@@ -66,10 +66,10 @@ export const ringsPath = (rings: (number | null)[][][]) =>
     .map((ring) => `M${ring.map(([x, z]) => `${x ?? 0} ${z ?? 0}`).join("L")}Z`)
     .join("");
 
-/** `load` by `map@version`, each key read once while it's the map's
- * latest, so every piece of the layer and the cards can ask for it. A
- * failed read is asked again next time. */
-function kept<T>(load: (map: string) => Promise<T>) {
+/** `load` by `name@version` (a map's, a place's), each key read once
+ * while it's the name's latest, so every piece of the layer and the cards
+ * can ask for it. A failed read is asked again next time. */
+export function kept<T>(load: (map: string) => Promise<T>) {
   const last = new Map<string, { key: string; read: Promise<T> }>();
   return (key: string): Promise<T> => {
     const map = key.slice(0, key.lastIndexOf("@"));
@@ -105,7 +105,8 @@ const versionOf = (s: PanelState) => s.dev.logic?.version ?? 0;
 const mapOf = (s: PanelState) =>
   s.state.areas.find((a) => a.name === s.level.area)?.maps[s.level.age] ?? null;
 
-const useVersion = () => usePanel(versionOf);
+/** The version of the logic dev mode reads. */
+export const useVersion = () => usePanel(versionOf);
 
 /** Map `map`'s rooms and links, read again for each version of the logic,
  * none for no map. */

@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { AgePicker } from "@/features/map-view/age-picker";
+import { AreaButton } from "@/features/map-view/area-button";
 import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
@@ -76,6 +77,7 @@ export const MapControls = memo(function MapControls({
           </Tip>
         )}
         {area && isDungeon(area) && <RoomWarps area={area} age={age} />}
+        {area && !isDungeon(area) && <AreaButton area={area} age={age} />}
       </Corner>
       {corner && <Corner className="top-3 right-3">{corner}</Corner>}
       <Corner className="top-1/2 left-3 -translate-y-1/2">

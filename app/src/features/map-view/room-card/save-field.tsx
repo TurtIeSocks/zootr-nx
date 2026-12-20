@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { usePanelStore } from "@/features/map-view/panel-store";
+import { useWrite } from "@/features/map-view/room-card/use-write";
 import { SubmitButton } from "@/features/map-view/submit-button";
-import { useRun } from "@/lib/request";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link SaveField}. */
@@ -16,6 +15,10 @@ interface SaveFieldProps {
   /** In code's type, as a need is. */
   mono?: boolean;
   placeholder?: string;
+  /** Its button's word. */
+  verb?: string;
+  /** Off whatever it says. */
+  off?: boolean;
 }
 
 /** A line of a rule to edit and save, after which the logic is read
@@ -26,9 +29,10 @@ export function SaveField({
   save,
   mono = false,
   placeholder,
+  verb = "Save",
+  off = false,
 }: SaveFieldProps) {
-  const run = useRun();
-  const store = usePanelStore();
+  const write = useWrite();
 
   const [draft, setDraft] = useState(value);
 
@@ -39,10 +43,7 @@ export function SaveField({
       className="mt-1 flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
-        run(async () => {
-          await save(next);
-          store.getState().dev.reload?.();
-        });
+        write(() => save(next));
       }}
     >
       <Input
@@ -54,7 +55,7 @@ export function SaveField({
         boxClassName="flex-1"
         clearable={false}
       />
-      <SubmitButton off={!next || next === value}>Save</SubmitButton>
+      <SubmitButton off={off || !next || next === value}>{verb}</SubmitButton>
     </form>
   );
 }

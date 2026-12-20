@@ -2,7 +2,8 @@ import { memo, useMemo } from "react";
 import type { Area } from "@/bindings";
 import { GameLinks } from "@/features/map-view/game-links";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
-import { ringsPath, tint } from "@/features/map-view/rooms-data";
+import { usePanel } from "@/features/map-view/panel-store";
+import { openPart, ringsPath, tint } from "@/features/map-view/rooms-data";
 import { isDungeon, type Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -76,15 +77,13 @@ const RoomsDrawn = memo(function RoomsDrawn({
   return (
     <g data-game-rooms className="pointer-events-none">
       {shapes.map((s) => (
-        <path
+        <GameRoomPath
           key={s.room}
+          map={map}
+          room={s.room}
           d={s.d}
-          fill={s.tint}
-          fillOpacity={0.22}
-          fillRule="evenodd"
-          stroke={s.tint}
-          strokeWidth={r * 0.12}
-          strokeLinejoin="round"
+          tint={s.tint}
+          r={r}
         />
       ))}
       {map && (
@@ -116,3 +115,41 @@ const RoomsDrawn = memo(function RoomsDrawn({
     </g>
   );
 });
+
+/** Props for {@link GameRoomPath}. */
+interface GameRoomPathProps {
+  map: string | null;
+  room: number;
+  d: string;
+  tint: string;
+  r: number;
+}
+
+/** A room's floor as the game draws it, which in dev mode opens the room
+ * itself (hand-owned places spec, C3). Subscribes to dev mode. */
+function GameRoomPath({ map, room, d, tint, r }: GameRoomPathProps) {
+  const dev = usePanel((s) => s.dev.on);
+
+  const open =
+    dev && map ? () => openPart({ map, room, part: "a" }) : undefined;
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the room's card also opens from its label in the Rooms layer; this is the mouse's target
+    <path
+      data-game-room={room}
+      d={d}
+      fill={tint}
+      fillOpacity={0.22}
+      fillRule="evenodd"
+      stroke={tint}
+      strokeWidth={r * 0.12}
+      strokeLinejoin="round"
+      className={
+        open
+          ? "pointer-events-auto cursor-pointer hover:[fill-opacity:0.32]"
+          : undefined
+      }
+      onClick={open}
+    />
+  );
+}

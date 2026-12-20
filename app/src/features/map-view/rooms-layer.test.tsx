@@ -76,6 +76,11 @@ const ROOMS: DevRooms = {
       checks: ["1"],
       keys: [],
       live: true,
+      place: "fake-field",
+      drawn: false,
+      rules: [],
+      switches: [],
+      exits: [],
     },
     {
       room: 0,
@@ -86,6 +91,11 @@ const ROOMS: DevRooms = {
       checks: ["2", "3"],
       keys: [],
       live: true,
+      place: "fake-field",
+      drawn: false,
+      rules: [],
+      switches: [],
+      exits: [],
     },
   ],
   links: [
@@ -97,6 +107,7 @@ const ROOMS: DevRooms = {
       to: 0,
       to_part: "t",
       via: "walk",
+      off: false,
     },
     {
       line: line("always"),
@@ -106,6 +117,7 @@ const ROOMS: DevRooms = {
       to: 0,
       to_part: "a",
       via: "drop",
+      off: false,
     },
   ],
 };

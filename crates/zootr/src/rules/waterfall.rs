@@ -79,6 +79,8 @@ pub struct LinkLine {
     pub to: u32,
     pub to_part: String,
     pub via: String,
+    /// Switched off: it loads as `never`, its rule kept.
+    pub off: bool,
 }
 
 /// The check in one room or map that holds it.
@@ -356,6 +358,7 @@ fn link_line(from: &Room, l: &super::rooms::Link) -> LinkLine {
         to: l.to,
         to_part: l.to_part.to_string(),
         via: l.via.word().to_owned(),
+        off: l.off,
     }
 }
 
