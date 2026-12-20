@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { MapCard } from "@/features/map-view/map-card";
 import { startOutline } from "@/features/map-view/outline-draft";
 import { OutlineRing } from "@/features/map-view/outline-ring";
 import { useShell } from "@/stores/shell";
@@ -101,4 +102,28 @@ test("a closed ring's corner drags, and Escape drops the draft", () => {
   expect(outline()?.points[2]).toEqual([6, 7]);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(outline()).toBeUndefined();
+});
+
+test("the room's card stays open while corners go down, and Escape stops the draft without closing it", async () => {
+  const anchor = document.body.appendChild(document.createElement("div"));
+  const onClose = vi.fn();
+  render(
+    <MapCard anchor={anchor} onClose={onClose} label="Room detail">
+      card
+    </MapCard>,
+  );
+  const map = ring();
+  // The card listens for presses outside a tick after it opens.
+  await act(() => new Promise((done) => setTimeout(done, 0)));
+  const surface = map.querySelector("[data-outline-surface]");
+  if (!surface) throw new Error("no surface");
+  fireEvent.pointerDown(surface);
+  fireEvent.click(surface, { clientX: 1, clientY: 1, detail: 1 });
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(outline()).toBeUndefined();
+  // A press elsewhere still closes it: Radix counts one at its click.
+  fireEvent.pointerDown(document.body);
+  fireEvent.click(document.body);
+  expect(onClose).toHaveBeenCalled();
 });
