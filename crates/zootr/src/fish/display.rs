@@ -85,22 +85,21 @@ impl Display {
         for f in fish {
             let item = gifts::item_at(drops, f.hash, VANILLA);
             let spot = f.spot();
-            display.holder(romfs, host_of(f), f.hash, item, &f.got(), new_game, |_| {
-                spot
-            })?;
+            let host = (host_of(f), f.actor.as_str());
+            display.holder(romfs, host, f.hash, item, &f.got(), new_game, |_| spot)?;
         }
         Ok(display)
     }
 
     /// Holder `hash` dealt `item`, drawn by `host`: a clone a step, each
-    /// standing while its step is the one and `got` isn't set, then the
-    /// plain host once it is. `spot` is a placement's spot by the actor it's
-    /// drawn as.
+    /// standing while its step is the one and `got` isn't set, then itself,
+    /// drawn as `plain`, once it is. `spot` is a placement's spot by the
+    /// actor it's drawn as.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn holder(
         &mut self,
         romfs: &Romfs,
-        host: &'static Host,
+        (host, plain): (&'static Host, &str),
         hash: u64,
         item: &str,
         got: &str,
@@ -109,10 +108,8 @@ impl Display {
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = not(got.clone());
-        let plain = self.steps(romfs, host, (hash, 0), item, &stand, new_game, &spot)?;
-        let actor = host.actor.get().to_owned();
-        let spot = spot(&actor);
-        self.place(hash, plain, actor, got, spot);
+        let k = self.steps(romfs, host, (hash, 0), item, &stand, new_game, &spot)?;
+        self.place(hash, k, plain.to_owned(), got, spot(plain));
         Ok(())
     }
 

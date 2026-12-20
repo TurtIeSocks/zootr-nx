@@ -56,11 +56,11 @@ pub static BASS: Host = fish(actor::ANIMAL_FISH_BASS);
 pub static LOACH: Host = fish(actor::ANIMAL_FISH_LOACH);
 
 /// Every host, for the files a look reads.
-pub static HOSTS: [&Host; 5] = [&BASS, &LOACH, &FAIRY, &FOUNTAIN, &SPIRIT];
+pub static HOSTS: [&Host; 4] = [&BASS, &LOACH, &FAIRY, &SPIRIT];
 
-/// An oasis's or a fountain's fairy, both the loose fairy's model.
+/// The loose fairy: an oasis's, and a fountain's drawing another item,
+/// as its own respawns unkeyed ([`crate::fairies::keyed`]).
 pub static FAIRY: Host = obj_fairy(actor::OBJ_FAIRY);
-pub static FOUNTAIN: Host = obj_fairy(actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN);
 /// A fairy a song calls up: a body alone, sampling the loose fairy's maps.
 pub static SPIRIT: Host = fairy(actor::OBJ_FAIRY_SPIRIT);
 
@@ -937,7 +937,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pack = ActorPack::load(&romfs, actor::OBJ_RUPEE_BLUE.get()).unwrap();
         let shown = Shown::of(&pack).unwrap();
-        for (n, host) in [&FAIRY, &FOUNTAIN, &SPIRIT].into_iter().enumerate() {
+        for (n, host) in [&FAIRY, &SPIRIT].into_iter().enumerate() {
             let files = host.build(&|p| romfs.read(p), &shown, n + 1).unwrap();
             assert_eq!(files.len(), 1 + FAIRY_KINDS.len());
             let model = &files[0].1;

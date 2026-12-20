@@ -303,7 +303,8 @@ pub fn display(
         }
         let item = gifts::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| f.spot(drawn, false);
-        display.holder(romfs, host_of(f)?, f.hash, item, &f.got(), new_game, spot)?;
+        let host = (host_of(f)?, f.actor.as_str());
+        display.holder(romfs, host, f.hash, item, &f.got(), new_game, spot)?;
     }
     Ok(display)
 }
@@ -313,10 +314,36 @@ fn shows(placement: u64) -> String {
     format!("Rando_Fairy_Shows_{placement}")
 }
 
+/// The host drawing fairy `f`'s item: its own actor's, but a fountain's
+/// fairy draws as a loose fairy, whose take sets a key.
 fn host_of(f: &Fairy) -> Result<&'static Host> {
+    if f.respawns() {
+        return Ok(&look::FAIRY);
+    }
     (HOSTS.iter().copied())
         .find(|h| f.actor == h.actor.get())
         .with_context(|| format!("no look draws {}", f.actor))
+}
+
+/// Each copy in `display`, by the placement whose key it copies: its
+/// holder's, or for a fountain's fairy, which has none, the first loose
+/// fairy's.
+pub fn keyed(display: &Display, fairies: &[Fairy]) -> Result<Vec<(u64, u64)>> {
+    let respawning: HashSet<u64> = (fairies.iter())
+        .filter(|f| f.respawns())
+        .map(|f| f.hash)
+        .collect();
+    let mut loose = (fairies.iter()).filter(|f| *actor::OBJ_FAIRY == *f.actor);
+    let like = loose.next().map(|f| f.hash);
+    (display.copies().iter())
+        .map(|&(holder, copy)| match respawning.contains(&holder) {
+            true => Ok((
+                like.context("no loose fairy to key a fountain's like")?,
+                copy,
+            )),
+            false => Ok((holder, copy)),
+        })
+        .collect()
 }
 
 /// Whether fairy `f` keeps its own Fairy in `drops`.
@@ -358,6 +385,16 @@ mod tests {
             assert_eq!(names.len(), 3, "{}", f.actor);
             assert_eq!(names[2], Spot::name_hash(f.actor.as_bytes()));
             assert!(names[..2].iter().all(|n| *n != names[2]));
+        }
+        // A fountain's fairy draws as a loose fairy, keyed like one: its own
+        // placement has no key.
+        assert!(std::ptr::eq(host_of(&fountain).unwrap(), &look::FAIRY));
+        let pairs = keyed(&d, &some).unwrap();
+        for k in [1, 2] {
+            let h = crate::shows::copy_hash(fountain.hash, k);
+            assert!(pairs.contains(&(oasis.hash, h)));
+            let h = crate::shows::copy_hash(spirit.hash, k);
+            assert!(pairs.contains(&(spirit.hash, h)));
         }
         // One keeping its Fairy: its own placement, ticking `Got`.
         let kept: Vec<_> = d.spots.iter().filter(|s| s.placed == oasis.hash).collect();
