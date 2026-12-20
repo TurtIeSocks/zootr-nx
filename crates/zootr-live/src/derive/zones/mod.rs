@@ -92,6 +92,8 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             never.len()
         ));
         out.roomless.extend(never);
+        out.warnings
+            .extend(spots::pins(book, &leaf, &parts, &lettered));
         out.files.extend(files.at(&leaf));
     }
     out.files
