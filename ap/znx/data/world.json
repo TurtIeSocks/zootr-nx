@@ -9229,12 +9229,17 @@
       }
     },
     {
-      "at": [],
+      "at": [
+        {
+          "place": "lost-woods-room-01j-adult",
+          "rule": true
+        }
+      ],
       "forbid": [],
       "hash": "3728673768612622977",
       "id": 2084,
       "name": "Lost Woods Northwest Sign 1",
-      "unprovable": true,
+      "unprovable": false,
       "when": {
         "setting": "signs"
       }
