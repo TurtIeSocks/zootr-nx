@@ -157,6 +157,7 @@ mod sheik_crater;
 pub mod shops;
 mod shows;
 pub mod shuffle;
+pub mod signs;
 pub mod silver;
 pub mod souls;
 pub mod spawn;

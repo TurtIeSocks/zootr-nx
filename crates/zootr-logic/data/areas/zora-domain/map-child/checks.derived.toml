@@ -26,6 +26,16 @@ needs = "flag:#2239acb8"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #2239acb8"
 
 [[check]]
+hash = 3909653742291084654
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 5153177414555846433
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 6783598093601493412
 needs = "always"
 why = "in reach from its room"

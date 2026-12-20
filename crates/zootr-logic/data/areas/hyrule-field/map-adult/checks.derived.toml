@@ -6,6 +6,11 @@ needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 125530267563245847 in front: smash"
 
 [[check]]
+hash = 221338763435564151
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 249294272578451861
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
@@ -50,6 +55,11 @@ why = "0.7 m from its room's floor, within a small chest's reach (1.25 m)"
 hash = 1388174912867327163
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 1421777352075326477
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 1472455071461140792
@@ -118,7 +128,17 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 3734365673621498795
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 3818811429225407652
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 3992846659391376106
 needs = "always"
 why = "in reach from its room"
 
@@ -129,6 +149,16 @@ why = "in reach from its room"
 
 [[check]]
 hash = 4218584745687975386
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 4223595286686604440
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 4334253562778201227
 needs = "always"
 why = "in reach from its room"
 
@@ -184,6 +214,11 @@ needs = "always"
 why = "in reach from its room"
 
 [[check]]
+hash = 6970701387844926836
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 7072875581016876419
 needs = "always"
 why = "in reach from its room"
@@ -210,6 +245,16 @@ why = "in reach from its room"
 
 [[check]]
 hash = 7910060671215256572
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 8019151792827448575
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 8209561174948594227
 needs = "always"
 why = "in reach from its room"
 
@@ -311,6 +356,11 @@ needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 12510169937864154282
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 12830501860874391361
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 12830501860874391361 in front: break-rock"
@@ -366,6 +416,11 @@ needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 15277669839758391085
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 15605814217953065995
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 15605814217953065995 in front: smash"
@@ -379,6 +434,16 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 hash = 16106513735391908889
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 16513811889051143913
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
+hash = 16552914287092300474
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 17023457248274633121
@@ -395,6 +460,11 @@ guess = true
 hash = 17622124669395045653
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 17622124669395045653 in front: break-rock"
+
+[[check]]
+hash = 17882738011250794122
+needs = "always"
+why = "in reach from its room"
 
 [[check]]
 hash = 2314514470754031061
@@ -597,3 +667,9 @@ needs = "swim or iron-boots"
 why = "in reach from its room; no floor of its room within 30 m; under deep water"
 part = "cx"
 guess = true
+
+[[check]]
+hash = 12334051181793794980
+needs = "always"
+why = "in reach from its room"
+part = "da"

@@ -577,13 +577,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x25c47d5c
-name = "Death Mt Crater Signboard A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xfccdb662
 name = "Death Mt Crater Warp Point A 01"
 needs = "always"
@@ -2635,13 +2628,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x99ba1b85
-name = "Kokiri Signboard Guide Action A 03"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x41a99a79
 name = "Kokiri Signboard Guide Action A 04"
 needs = "always"
@@ -3092,13 +3078,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x79c85aa9
 name = "Shop Target Rail A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xab9d367b
-name = "Sign Board A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"

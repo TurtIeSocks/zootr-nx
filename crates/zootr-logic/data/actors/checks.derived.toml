@@ -24,6 +24,13 @@ sets = "none"
 why = "damage table: Life 5; broken by Kokiri Sword, Master Sword, Biggoron's Sword, Deku Stick, Megaton Hammer, a roll, Bomb, Bombchu, Din's Fire"
 
 [[kind]]
+hash = 0x25c47d5c
+name = "Death Mt Crater Signboard A 01"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xc23af74f
 name = "Deku Nut"
 needs = "always"
@@ -131,6 +138,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0x6f841599
 name = "Kokiri Beehive A 01"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0x99ba1b85
+name = "Kokiri Signboard Guide Action A 03"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -257,6 +271,13 @@ why = "no obstacle"
 [[kind]]
 hash = 0x13a0a3bf
 name = "Rupee Red"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
+hash = 0xab9d367b
+name = "Sign Board A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"

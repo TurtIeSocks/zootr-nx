@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Romfs, pack_path};
+use ounce_formats::{ActorPack, Romfs};
 
 use crate::checks::{
     GYAML, ItemCheck, actors, area_of, bancs, flat, hash_of, is_child, str_field, vec3,
@@ -20,7 +20,6 @@ use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, field, item};
 use crate::per_dump::PerDump;
-use crate::standins::{TABLE, component, path_of, resolved};
 use crate::world::{Presence, presence_of};
 
 mod flow;
@@ -206,16 +205,7 @@ fn group(placed: Vec<Placement>) -> Vec<Cow> {
 
 /// The `EventSetting` row Epona's Song runs at `pack`'s actor.
 fn event_of(pack: &ActorPack) -> Result<String> {
-    let table = resolved(pack, &path_of(pack, TABLE)?)?;
-    let replace =
-        component(&table, REPLACE).with_context(|| format!("{} has no {REPLACE}", pack.name))?;
-    let replace = resolved(pack, &pack_path(&replace))?;
-    let name = replace
-        .get(&**EVENT_NAME)
-        .and_then(|n| n.as_string().ok())
-        .with_context(|| format!("{} names no event", pack.name))?;
-    let stem = name.rsplit('/').next().unwrap_or(name);
-    Ok(stem.split('.').next().unwrap_or(stem).to_owned())
+    crate::standins::event_in(pack, REPLACE)
 }
 
 /// Every cow the game places, each with the event its song will run. Kept

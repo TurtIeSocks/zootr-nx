@@ -22,7 +22,6 @@ use crate::gifts::levels::Level;
 use crate::grant;
 use crate::known::{Name, field, flag, flow};
 use crate::rsdb;
-use crate::standins::row;
 
 /// Whether the melody just played was the one the event asked for. Case 0
 /// is the right one.
@@ -38,21 +37,8 @@ pub(crate) const ARG_ITEM: &str = "ZootrCowItem";
 pub(super) const MILK: [&Name; 2] = [flag::COW_GIVE_MILK, flow::COW_GIVE_MILK_GERUDO];
 /// The milk sub-entries' argument naming the cow by actor name.
 const COW: &str = "Cow";
-const FLOW_FILE: &Name = field::FLOWCHART_FILE_NAME;
-const ENTRY: &Name = field::ENTRY_POINT_NAME;
 
-/// The flow and the entry an `EventSetting` row runs.
-pub(super) fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
-    let row = row(events, id)?;
-    let text = |key: &str| {
-        row.get(key)
-            .and_then(|v| v.as_string().ok())
-            .map(|s| s.to_string())
-            .with_context(|| format!("{id} has no {key}"))
-    };
-    let flow = crate::rsdb::flow_name(&text(FLOW_FILE)?).to_owned();
-    Ok((flow, text(ENTRY)?))
-}
+pub(super) use crate::standins::target;
 
 /// One song entry of a cow's, and what its milk call passes the gate.
 struct Call<'a> {
@@ -148,7 +134,7 @@ fn gate(flow: &mut Flowchart, inline: &grant::Models) -> Result<()> {
         let right = cases.iter().find(|&&(case, _)| case == 0);
         let (_, right) = *right.with_context(|| format!("{FLOW} event {at} has no right side"))?;
         let grant = inline.push(flow, Value::Argument(ARG_ITEM.into()), None)?;
-        let held = bools.set(flow, Value::Argument(ARG_HELD.into()), grant)?;
+        let held = bools.set(flow, Value::Argument(ARG_HELD.into()), Some(grant))?;
         let head = bools.once(flow, Value::Argument(ARG_FLAG.into()), right, held)?;
         let EventKind::Switch { cases, .. } = &mut flow.events[at as usize].kind else {
             unreachable!("melodies finds switches");

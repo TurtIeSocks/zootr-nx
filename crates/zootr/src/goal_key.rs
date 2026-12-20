@@ -6,15 +6,13 @@
 //! piece). Its event row binds the getting flows, which the map change's
 //! own never does: an inline grant there shows the get text alone.
 
-use std::collections::BTreeSet;
-
-use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Romfs};
+use anyhow::Result;
+use ounce_formats::{EntryPoint, Romfs};
 use zootr_hook::goal_key::{EVENT, GOAL};
 
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
-use crate::known::{actor, field, flow, scene};
+use crate::grant;
 use crate::rsdb;
 use crate::settings::NewGame;
 use crate::steps::{BANC, arg};
@@ -28,30 +26,11 @@ pub(crate) fn exp(gd: &GameData, new_game: &NewGame) -> Result<(String, Vec<Op>)
     Ok((GOAL.0.into(), program))
 }
 
-/// The giverless get, and the gift whose call to it [`entry`] copies.
-const GET: &crate::known::Name = flow::GET_IN_EVENT_NOT_TURN_NOT_NPC;
-const GIVER: &crate::known::Name = actor::NPC_SKULL_KID_CHILD;
-/// The flow [`GET`] lives in.
-const GETS: &crate::known::Name = scene::SY_GET_IN_EVENT;
-
 /// Add [`EVENT`] to the map change flow: Link holds up the castle's boss
-/// key copy, through [`GIVER`]'s call to [`GET`] naming the key.
+/// key copy, as a gift with no giver does ([`grant::held`]).
 pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let key = crate::key_tints::boss(crate::keys::castle());
-    let giver = flows::load(romfs, GIVER)?.with_context(|| format!("no {GIVER} flow"))?;
-    let mut call = (giver.events.iter().map(|e| &e.kind))
-        .find(|k| matches!(k, EventKind::SubFlow { entry_point, .. } if entry_point == GET.get()))
-        .with_context(|| format!("{GIVER} never calls {GET}"))?
-        .clone();
-    let EventKind::SubFlow { next, params, .. } = &mut call else {
-        unreachable!()
-    };
-    *next = None;
-    let name = params
-        .iter_mut()
-        .find(|(k, _)| k == field::ACTOR_NAME.get());
-    name.with_context(|| format!("{GIVER}'s {GET} names no actor"))?
-        .1 = flows::string(&key);
+    let call = grant::holding(&grant::held(romfs)?, &key, None)?;
     flows::edit(romfs, rewrites, BANC, |flow| {
         let main = flow.push(call);
         flow.entry_points.push(EntryPoint {
@@ -63,41 +42,9 @@ pub(crate) fn entry(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// [`EVENT`]'s event row: the map change's own, binding [`binds`].
+/// [`EVENT`]'s event row: the map change's own, binding the getting flows.
 pub(crate) fn event(romfs: &Romfs, events: &mut rsdb::Events) -> Result<()> {
-    events.copy_binding(&arg(EVENT), BANC, &binds(romfs)?, &[])
-}
-
-/// Every flow a call to [`GET`] runs, its own included: an event binds
-/// each flow it calls into, however deep.
-fn binds(romfs: &Romfs) -> Result<Vec<String>> {
-    let mut seen = BTreeSet::from([GETS.to_string()]);
-    let mut todo = vec![(GETS.to_string(), GET.to_string())];
-    let mut done = BTreeSet::new();
-    while let Some((name, entry)) = todo.pop() {
-        if !done.insert((name.clone(), entry.clone())) {
-            continue;
-        }
-        let chart = flows::load(romfs, &name)?.with_context(|| format!("no {name} flow"))?;
-        for e in flows::reachable(&chart, &entry)? {
-            if let EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                ..
-            }
-            | EventKind::SubFlowSwitch {
-                flowchart,
-                entry_point,
-                ..
-            } = &chart.events[e as usize].kind
-                && !flows::is_local(&chart, flowchart)
-            {
-                seen.insert(flowchart.clone());
-                todo.push((flowchart.clone(), entry_point.clone()));
-            }
-        }
-    }
-    Ok(seen.into_iter().collect())
+    events.copy_binding(&arg(EVENT), BANC, &grant::held_binds(romfs)?, &[])
 }
 
 #[cfg(test)]
@@ -116,7 +63,11 @@ mod tests {
         let mut events = rsdb::Events::load(&romfs).unwrap();
         event(&romfs, &mut events).unwrap();
         let bound = events.sub_flows(&arg(EVENT)).unwrap();
-        let want = [GETS, flow::GET_POUCH_CONTENT, flow::ACTION_GUIDE];
+        let want = [
+            crate::known::scene::SY_GET_IN_EVENT,
+            crate::known::flow::GET_POUCH_CONTENT,
+            crate::known::flow::ACTION_GUIDE,
+        ];
         assert!(
             want.iter().all(|b| bound.contains(&b.to_string())),
             "{bound:?}"

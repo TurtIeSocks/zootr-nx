@@ -267,14 +267,15 @@ mod tests {
     }
 
     /// The items every kind of check holds: placed holders (pots and the
-    /// rest), gifts, scrubs, every shop slot and cows.
+    /// rest), gifts, scrubs, every shop slot, cows and signs.
     fn check_items(romfs: &Romfs) -> Vec<String> {
         let slots = crate::shops::slots(romfs).unwrap();
         let checks = (crate::checks::scan(romfs).unwrap().into_iter())
             .chain(crate::gifts::checks())
             .chain(crate::scrubs::checks())
             .chain(crate::shops::checks(&slots, crate::shops::Counts::EVERY))
-            .chain(crate::cows::dealt(romfs, true).unwrap());
+            .chain(crate::cows::dealt(romfs, true).unwrap())
+            .chain(crate::signs::dealt(romfs, true).unwrap());
         let mut items: Vec<String> = checks.map(|c| c.item).collect();
         items.sort();
         items.dedup();

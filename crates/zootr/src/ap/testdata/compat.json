@@ -1248,6 +1248,7 @@
     "shuffle-spawns": "toggle",
     "shuffle-stick-bag": "toggle",
     "shuffle-swim": "toggle",
+    "signs": "toggle",
     "silver-rupees": [
       "vanilla",
       "shuffled",

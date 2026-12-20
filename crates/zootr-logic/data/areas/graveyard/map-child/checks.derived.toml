@@ -12,6 +12,12 @@ why = "3.7 m from its room's floor: its token stays there, in each one's range"
 part = "c"
 
 [[check]]
+hash = 522739397298734070
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 8769999659774163216
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 03 8769999659774163216 in front: break-rock"

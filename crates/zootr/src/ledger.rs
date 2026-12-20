@@ -717,6 +717,8 @@ fn kind(c: &ItemCheck) -> &'static str {
         "cow"
     } else if crate::fish::is_fish(c) {
         "fish"
+    } else if crate::signs::is_sign(c) {
+        "sign"
     } else if pickups::is_pickup(c) || c.item.is_empty() {
         "pickup"
     } else if gifts::of(c).is_some() {

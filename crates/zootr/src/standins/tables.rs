@@ -63,6 +63,19 @@ pub fn row(doc: &BymlDoc, id: &str) -> Result<BymlMap> {
     Ok(rows[position(rows, id)?].as_map()?.clone())
 }
 
+/// The flow and the entry an `EventSetting` row runs.
+pub(crate) fn target(events: &BymlDoc, id: &str) -> Result<(String, String)> {
+    let row = row(events, id)?;
+    let text = |key: &str| {
+        row.get(key)
+            .and_then(|v| v.as_string().ok())
+            .map(|s| s.to_string())
+            .with_context(|| format!("{id} has no {key}"))
+    };
+    let flow = rsdb::flow_name(&text(crate::known::field::FLOWCHART_FILE_NAME)?).to_owned();
+    Ok((flow, text(crate::known::field::ENTRY_POINT_NAME)?))
+}
+
 pub(crate) fn insert(doc: &mut BymlDoc, id: &str, mut row: BymlMap) -> Result<()> {
     row.insert(rsdb::ROW_ID.into(), Byml::String(id.into()));
     let rows = doc.root.as_mut_array()?;

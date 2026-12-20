@@ -66,6 +66,10 @@ export const KINDS: Record<CheckKind, { label: string; icon: ReactNode }> = {
       "M7 8.5h10V15a5 5 0 0 1-10 0zM7 9 2.5 5.5 3.5 10zM17 9l4.5-3.5-1 4.5zM9 15.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0zM12.6 15.5a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0z",
     ),
   },
+  sign: {
+    label: "Sign",
+    icon: shape("M4 4h16v9h-7v7h-2v-7H4z"),
+  },
   scrub: {
     label: "Scrub",
     icon: shape(

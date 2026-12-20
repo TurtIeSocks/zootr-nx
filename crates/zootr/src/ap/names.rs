@@ -476,6 +476,8 @@ pub fn locations(romfs: &Romfs, checks: &[ItemCheck]) -> Result<BTreeMap<u64, St
             format!("{area} Spinning Pot {}", item(&c.item, false)?)
         } else if let Some(kind) = breakable(c) {
             format!("{area} {kind}")
+        } else if crate::signs::is_sign(c) {
+            format!("{area} Sign")
         } else if pickups::is_pickup(c) {
             format!("{area} {}", item(&c.item, false)?)
         } else if !s.place.is_empty() {

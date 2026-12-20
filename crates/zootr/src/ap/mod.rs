@@ -123,6 +123,7 @@ pub const OPTIONS: &[&str] = &[
     "shop-prices-affordable",
     "freestanding",
     "cows",
+    "signs",
     "fishsanity",
     "gold-skulltulas",
     "boss-hearts",

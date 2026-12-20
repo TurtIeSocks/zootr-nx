@@ -761,6 +761,13 @@
   },
   {
     "default": false,
+    "description": "Each sign Link can read gives a check the first time he reads it, like the signposts all over Kokiri Forest. Cutting a sign doesn't take its check away. Goron City's cut-the-right-signs puzzle stays as it is",
+    "id": "signs",
+    "kind": "toggle",
+    "label": "Signs"
+  },
+  {
+    "default": false,
     "description": "Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are",
     "id": "fishsanity",
     "kind": "toggle",
