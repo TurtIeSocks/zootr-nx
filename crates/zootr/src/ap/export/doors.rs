@@ -105,6 +105,8 @@ pub(super) fn doors(
                     Kind::Overworld => "overworld",
                     Kind::Boss(Role::Into(_)) => "boss-into",
                     Kind::Boss(Role::OutOf(_)) => "boss-out",
+                    Kind::Interior(Role::Into(_)) => "room-into",
+                    Kind::Interior(Role::OutOf(_)) => "room-out",
                     _ if fronts.contains(&door) => "into",
                     _ => "out",
                 },

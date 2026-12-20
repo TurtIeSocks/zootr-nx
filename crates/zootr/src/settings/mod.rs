@@ -671,6 +671,7 @@ mod tests {
                 DUNGEON_ENTRANCES,
                 OVERWORLD_ENTRANCES,
                 BOSS_ENTRANCES,
+                INTERIOR_ENTRANCES,
                 SPAWNS,
                 SHUFFLE_WARP_SONGS,
                 SHUFFLE_OWL_DROPS,

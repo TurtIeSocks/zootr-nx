@@ -82,6 +82,7 @@ impl NewGame {
             || dungeon_entrances != DungeonEntrances::Off
             || on(OVERWORLD_ENTRANCES)
             || boss_entrances != BossEntrances::Off
+            || on(INTERIOR_ENTRANCES)
             || on(SPAWNS)
             || on(SHUFFLE_WARP_SONGS)
             || on(SHUFFLE_OWL_DROPS);
@@ -164,6 +165,7 @@ impl NewGame {
             dungeon_entrances,
             overworld_entrances: on(OVERWORLD_ENTRANCES),
             boss_entrances,
+            interior_entrances: on(INTERIOR_ENTRANCES),
             shuffle_spawns: on(SPAWNS),
             shuffle_warp_songs: on(SHUFFLE_WARP_SONGS),
             shuffle_owl_drops: on(SHUFFLE_OWL_DROPS),
@@ -340,6 +342,7 @@ mod tests {
                 dungeon_entrances: DungeonEntrances::Off,
                 overworld_entrances: false,
                 boss_entrances: BossEntrances::Off,
+                interior_entrances: false,
                 shuffle_spawns: false,
                 shuffle_warp_songs: false,
                 shuffle_owl_drops: false,

@@ -353,6 +353,7 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     (crate::settings::ENTRANCE_HINTS, Later(ENTRANCE_HINTS)),
     (crate::settings::SHUFFLE_WARP_SONGS, Later(WARPS)),
     (crate::settings::SHUFFLE_OWL_DROPS, Later(WARPS)),
+    (crate::settings::INTERIOR_ENTRANCES, Later(INTERIORS)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -374,6 +375,9 @@ const TRIFORCE_HUNT: &str = "Triforce Hunt";
 /// Warp songs and owl drops: the world would carry each rolled landing, as
 /// it does the starts.
 const WARPS: &str = "warp songs and owls";
+/// Interior entrances: logic doesn't follow a room's door yet, so the
+/// world has nothing to read.
+const INTERIORS: &str = "interior entrances";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 

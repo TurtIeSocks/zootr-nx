@@ -29,6 +29,7 @@ const REACH: f32 = 0.4;
 const USUAL: Doorway = Doorway {
     at: [0.0; 3],
     way: [0.0, -1.0],
+    wide: 2.0,
     zones: [[2.0, 2.8], [4.2, 6.4]],
     lands: [-4.0, 7.6],
     room_floor: None,
@@ -86,6 +87,7 @@ const DOORWAYS: [Doorway; 8] = [
         zones: [USUAL.zones[0], [4.2, 5.4]],
         lands: [-3.0, 6.2],
         room_floor: Some(40.1),
+        ..USUAL
     },
     // The Iron Knuckle's, with Twinrova's past it. He follows Link all over
     // the room, so the way out keeps as near the door as the way in lets it.
@@ -208,6 +210,7 @@ fn made(way: Role) -> Result<Way<'static>> {
         block: block(way),
         hash: BASE + way.dungeon() as u64 * 32 + side.index() as u64 * 8,
         module: made::module(blows::module(way))?,
+        inside: true,
     })
 }
 
@@ -254,6 +257,7 @@ pub(super) mod tests {
         dungeons: crate::settings::DungeonEntrances::Off,
         overworld: false,
         bosses: true,
+        interiors: false,
         mixed: false,
         decoupled: false,
         spawns: false,

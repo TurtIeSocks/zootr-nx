@@ -15,6 +15,7 @@ use crate::world::{Era, node_of};
 
 mod boss;
 pub(super) mod by_age;
+mod interiors;
 
 /// A door's destination, a value or nothing for each of [`BLOCK`].
 pub type Block = [Option<Byml>; BLOCK.len()];
@@ -50,6 +51,9 @@ pub enum Kind {
     Boss(Role),
     /// Between two overworld maps, with a way back.
     Overworld,
+    /// Through a room's doorway ([`super::interiors`]), which only its
+    /// setting makes a loading zone.
+    Interior(Role),
     /// Never shuffles: the endgame, the Spirit Temple's hands, the Ice
     /// Cavern's backdoor, anything without a way back.
     Fixed,
@@ -291,7 +295,10 @@ impl Table {
                 };
                 (from, node, name, [child, adult])
             });
-        Ok(Self::new(exits.collect())?.by_age()?.with_bosses())
+        Self::new(exits.collect())?
+            .by_age()?
+            .with_bosses()
+            .with_interiors()
     }
 
     /// The table of `exits`: each one's folder, a map node it stands in,

@@ -106,6 +106,8 @@ pub struct NewGame {
     pub overworld_entrances: bool,
     /// Whether the boss doors swap rooms.
     pub boss_entrances: BossEntrances,
+    /// Whether the rooms' doors swap.
+    pub interior_entrances: bool,
     /// Each age starts at a rolled arrival point, not Link's house or the
     /// Temple of Time.
     pub shuffle_spawns: bool,

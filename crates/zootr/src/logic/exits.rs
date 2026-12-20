@@ -757,6 +757,7 @@ pub(super) mod tests {
                 dungeons: DungeonEntrances::On,
                 overworld: true,
                 bosses: true,
+                interiors: false,
                 mixed,
                 decoupled,
                 spawns: false,

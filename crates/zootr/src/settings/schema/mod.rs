@@ -227,6 +227,12 @@ fn logic_defs() -> Vec<SettingDef> {
             BossEntrances::forces,
         )),
         experimental(toggle(
+            INTERIOR_ENTRANCES,
+            place::ENTRANCES,
+            "Interior Entrances",
+            "Each house and shop door leads into another room, and the room's way out leads back out that door. Logic doesn't follow them yet",
+        )),
+        experimental(toggle(
             SPAWNS,
             place::ENTRANCES,
             "Overworld Spawns",
@@ -249,6 +255,7 @@ fn logic_defs() -> Vec<SettingDef> {
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
                 Requires::on(OVERWORLD_ENTRANCES),
                 Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
+                Requires::on(INTERIOR_ENTRANCES),
             ],
             toggle(
                 MIXED_ENTRANCES,
@@ -262,6 +269,7 @@ fn logic_defs() -> Vec<SettingDef> {
                 Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
                 Requires::on(OVERWORLD_ENTRANCES),
                 Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
+                Requires::on(INTERIOR_ENTRANCES),
             ],
             toggle(
                 DECOUPLED_ENTRANCES,

@@ -7,7 +7,7 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, pool, public};
+use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, interiors, pool, public};
 use crate::rng::Rng;
 use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
 
@@ -18,6 +18,8 @@ pub struct Shuffle {
     pub overworld: bool,
     /// The boss doors ([`super::boss`]).
     pub bosses: bool,
+    /// The rooms' doors ([`super::interiors`]).
+    pub interiors: bool,
     /// Every shuffled kind in one pool.
     pub mixed: bool,
     /// Each exit rolls on its own, instead of with its way back.
@@ -36,6 +38,7 @@ impl Shuffle {
             dungeons: new_game.dungeon_entrances,
             overworld: new_game.overworld_entrances,
             bosses: new_game.boss_entrances == BossEntrances::On,
+            interiors: new_game.interior_entrances,
             mixed: new_game.mixed_entrances,
             decoupled: new_game.decoupled_entrances,
             spawns: new_game.shuffle_spawns,
@@ -64,7 +67,9 @@ impl Shuffle {
         for i in self.shuffled(table)? {
             let way_out = matches!(
                 table.exit(i).kind,
-                Kind::Dungeon(Role::OutOf(_)) | Kind::Boss(Role::OutOf(_))
+                Kind::Dungeon(Role::OutOf(_))
+                    | Kind::Boss(Role::OutOf(_))
+                    | Kind::Interior(Role::OutOf(_))
             );
             if !out.contains(&i) && (lone || !way_out) {
                 out.push(i);
@@ -75,7 +80,7 @@ impl Shuffle {
 
     /// Whether any exit moves.
     pub fn any(&self) -> bool {
-        self.dungeons != DungeonEntrances::Off || self.overworld || self.bosses
+        self.dungeons != DungeonEntrances::Off || self.overworld || self.bosses || self.interiors
     }
 
     /// Whether anything rolls: an exit, a start, a warp song or an owl. A
@@ -111,7 +116,17 @@ impl Shuffle {
                 Role::OutOf(_) => bosses.inside.push(exit),
             }
         }
-        let pools = vec![dungeons, overworld, bosses];
+        let mut interiors = Pool::default();
+        for way in interiors::ways().filter(|_| self.interiors) {
+            let exit = table
+                .interior(way)
+                .context("a room's door not in the table")?;
+            match way {
+                Role::Into(_) => interiors.outside.push(exit),
+                Role::OutOf(_) => interiors.inside.push(exit),
+            }
+        }
+        let pools = vec![dungeons, overworld, bosses, interiors];
         Ok(match self.mixed {
             true => vec![Pool {
                 outside: (pools.into_iter())

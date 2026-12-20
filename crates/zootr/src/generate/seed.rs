@@ -9,7 +9,7 @@ use ounce_formats::{Romfs, par_join};
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
 use crate::entrances::{
-    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, reveal,
+    DUNGEONS, Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, interiors, reveal,
 };
 use crate::logic::{Got, World};
 use crate::names::Names;
@@ -294,11 +294,19 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
                 let (area, vanilla) = boss::sides(way);
                 (exit.id.clone(), area.into(), vanilla)
             }
+            Kind::Interior(way) => {
+                let [area, vanilla] = room_sides(way, names.area(&exit.from));
+                (exit.id.clone(), area, vanilla)
+            }
             _ => (exit.id.clone(), names.area(&exit.from), leads(exit)),
         };
         let (dungeon, dungeon_name) = match target.kind {
             Kind::Dungeon(Role::Into(d)) => (DUNGEONS[d].id.into(), DUNGEONS[d].label.into()),
             Kind::Boss(way) => (target.id.clone(), boss::sides(way).1),
+            Kind::Interior(way) => {
+                let [_, lands] = room_sides(way, names.area(&target.from));
+                (target.id.clone(), lands)
+            }
             _ => (
                 target.id.clone(),
                 format!("{} from {}", lands(target)?, names.area(&target.from)),
@@ -321,6 +329,16 @@ fn entrances(table: &Table, new_game: &NewGame, names: &Names) -> Result<Vec<Doo
     (Shuffle::of(new_game).listed(table)?.into_iter())
         .map(row)
         .collect()
+}
+
+/// Where a room's door `way` stands, then where it leads in vanilla, its
+/// village `area`.
+fn room_sides(way: Role, area: String) -> [String; 2] {
+    let room = interiors::INTERIORS[way.dungeon()].label.to_owned();
+    match way {
+        Role::Into(_) => [area, room],
+        Role::OutOf(_) => [room, area],
+    }
 }
 
 /// What logic starts Link with, named: `have`'s items, each with where

@@ -22,8 +22,10 @@ use crate::start_pos;
 pub(super) struct Doorway {
     /// The doorway's middle, on the floor.
     pub at: [f32; 3],
-    /// The way into the room, along X or Z.
+    /// The way into the room, flat and of length 1.
     pub way: [f32; 2],
+    /// How far each zone reaches to either side of the way.
+    pub wide: f32,
     /// Where the way in's area starts and ends, then the way back's. Deep
     /// where Link may run through: a thin one misses him.
     pub zones: [[f32; 2]; 2],
@@ -73,6 +75,8 @@ pub(super) struct Way<'a> {
     pub block: Block,
     pub hash: u64,
     pub module: String,
+    /// Whether its module wants [`blows::INSIDE`] too.
+    pub inside: bool,
 }
 
 impl Doorway {
@@ -167,14 +171,17 @@ impl Way<'_> {
             placement(gyaml, self.hash(piece), at, turn, more)
         };
         let named = |name: &str| vec![("Name", Byml::from(name))];
-        // An area is a box of its scale each way.
+        // An area is a box of its scale each way, turned to the doorway.
         let area = |piece, [from, to]: [f32; 2], floor: f32| {
-            let depth = (to - from) / 2.0;
-            let wide = |along: f32| if along == 0.0 { 2.0 } else { depth };
-            let size = triple([wide(d.way[0]), 2.0, wide(d.way[1])]);
+            let size = triple([d.wide, 2.0, (to - from) / 2.0]);
             let at = d.point((from + to) / 2.0, floor - 0.5);
-            let turn = triple([0.0; 3]);
-            placed(piece, actor::AREA.get(), at, turn, vec![(SCALE, size)])
+            placed(
+                piece,
+                actor::AREA.get(),
+                at,
+                d.facing(Side::Near),
+                vec![(SCALE, size)],
+            )
         };
         let mut dynamic: Vec<(&str, Byml)> = (BLOCK.iter().map(|k| k.get()))
             .zip(self.block.clone())
@@ -198,7 +205,7 @@ impl Way<'_> {
         ));
         let anchor = field::DESTINATION_ANCHOR.get();
         let (lands, turn) = d.landing(side);
-        let actors = vec![
+        let mut actors = vec![
             placed(
                 Piece::Go,
                 anchor,
@@ -214,7 +221,6 @@ impl Way<'_> {
                 named(field::HORSE_POS.get()),
             ),
             area(Piece::Area, d.zones[side.index()], floor),
-            area(Piece::Inside, d.inside(side), d.floor(Side::Far)),
             placed(
                 Piece::Door,
                 DOOR_ACTOR.get(),
@@ -237,14 +243,18 @@ impl Way<'_> {
                 ("Reference", Byml::U64(self.hash(piece))),
             ])
         };
-        let references = vec![
+        let mut references = vec![
             reference(field::AREA_6674.get(), Piece::Area),
-            reference(blows::INSIDE, Piece::Inside),
             reference(
                 field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR_57CF.get(),
                 Piece::Door,
             ),
         ];
+        if self.inside {
+            let room = d.floor(Side::Far);
+            actors.push(area(Piece::Inside, d.inside(side), room));
+            references.insert(1, reference(blows::INSIDE, Piece::Inside));
+        }
         let group = Byml::from_iter([
             ("Hash", Byml::U64(self.hash(Piece::Group))),
             ("Logic", self.module.clone().into()),
