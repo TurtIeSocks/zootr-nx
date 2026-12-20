@@ -1,11 +1,12 @@
 place	key	verdict	cause
-bottom-of-the-well	room-00-entrance: link to 1 by Jump	stricter	hazards
+bottom-of-the-well	room-00-entrance: link to 1 by Walk	stricter	hazards
 bottom-of-the-well	room-01-main-hall: check 10905582354954996284	match	-
 bottom-of-the-well	room-01-main-hall: check 11930162108790178481	looser	songs
 bottom-of-the-well	room-01-main-hall: check 12165938013608963606	match	-
 bottom-of-the-well	room-01-main-hall: check 12988877782812797760	looser	songs
 bottom-of-the-well	room-01-main-hall: check 13474828754365101442	looser	songs
 bottom-of-the-well	room-01-main-hall: check 14099813182838914319	match	-
+bottom-of-the-well	room-01-main-hall: check 14911602953212243797	match	-
 bottom-of-the-well	room-01-main-hall: check 16040130639953056224	looser	songs
 bottom-of-the-well	room-01-main-hall: check 17838185570985597937	looser	songs
 bottom-of-the-well	room-01-main-hall: check 18246106759865127065	match	-
@@ -24,12 +25,12 @@ bottom-of-the-well	room-01-main-hall: link to 2 by Crawl	looser	songs
 bottom-of-the-well	room-01-main-hall: link to 3 by Walk	looser	songs
 bottom-of-the-well	room-01-main-hall: link to 5b by Climb	looser	hazards
 bottom-of-the-well	room-01-main-hall: link to 5b by Walk	looser	hazards
+bottom-of-the-well	room-01-main-hall: link to 6 by Walk	looser	hazards
 bottom-of-the-well	room-01-main-hall: link to 7 by Swim	looser	geometry
 bottom-of-the-well	room-01-main-hall: link to 9 by Drop	stricter	hazards
 bottom-of-the-well	room-03-gibdo-room: check 17649154319341333603	looser	other
 bottom-of-the-well	room-05-skulltula-cell: check 7460556442932201772	match	-
-bottom-of-the-well	room-05-skulltula-cell: link from b to 9 by Drop	stricter	hazards
-bottom-of-the-well	room-07-like-like-cell: check 3889761319471426870	stricter	enemies
+bottom-of-the-well	room-07-like-like-cell: check 3889761319471426870	match	-
 bottom-of-the-well	room-08-dead-hand-room: check 3307762411934841364	looser	flags
 bottom-of-the-well	room-08-dead-hand-room: check 6539220255102910600	looser	flags
 bottom-of-the-well	room-09-basement: check 11141178457141260693	stricter	blocks
@@ -186,6 +187,7 @@ forest-temple	room-12-vine-courtyard: link to 12b by Drop	looser	flags
 forest-temple	room-12-vine-courtyard: link to 12d by Walk	looser	geometry
 forest-temple	room-12-vine-courtyard: link to 5b by Jump	looser	geometry
 forest-temple	room-12-vine-courtyard: link to 6 by Walk	looser	geometry
+forest-temple	room-14-map-courtyard: check 2014780391754316762	looser	songs
 forest-temple	room-14-map-courtyard: link to 15 by Climb	looser	flags
 forest-temple	room-14-map-courtyard: link to 15 by Drop	looser	flags
 forest-temple	room-15-well: check 6449977980406424425	looser	flags
@@ -197,14 +199,19 @@ forest-temple	room-18-beth-poe-room: flag #71ac9d84	looser	enemies
 forest-temple	room-18-beth-poe-room: flag #a2befb49	looser	flags
 forest-temple	room-25-amy-poe-room: flag #3b1c719b	looser	blocks
 forest-temple	room-29-phantom-ganon-room: check 18379569660496940670	looser	enemies
+gerudo-fortress	map-adult: check 10448629319757216336	looser	events
 gerudo-fortress	map-adult: check 13037049463363052038	looser	other
+gerudo-fortress	map-adult: check 13384456307225149229	looser	events
+gerudo-fortress	map-adult: check 1503765887478653725	looser	events
 gerudo-fortress	map-adult: check 16326193461159913374	looser	events
+gerudo-fortress	map-adult: check 16619432200060282313	looser	events
 gerudo-fortress	map-adult: check 1693186935826757463	looser	events
 gerudo-fortress	map-adult: check 18403153827746969167	looser	events
 gerudo-fortress	map-adult: check 2056417943849283718	looser	events
 gerudo-fortress	map-adult: check 2299167504535204510	looser	events
 gerudo-fortress	map-adult: check 2817669269036620933	looser	events
 gerudo-fortress	map-adult: check 4589862650167016326	looser	events
+gerudo-fortress	map-adult: check 5126034700935231136	looser	events
 gerudo-fortress	map-adult: check 7637566006997697590	looser	events
 gerudo-fortress	map-adult: check 8713486340033920524	looser	events
 gerudo-fortress	map-adult: check 9362225887419425752	looser	reach
@@ -277,6 +284,7 @@ gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	looser	
 gerudo-training-ground	room-10-like-like-room: flag #108dfa5a	match	-
 gerudo-training-ground	room-10-like-like-room: flag #db00f008	match	-
 gerudo-valley	map-adult: check 13612880783193811229	looser	blocks
+goron-city	map-adult: check 3870071239709713434	looser	blocks
 goron-city	map-adult: check 4402942101476009858	looser	blocks
 goron-city	map-adult: link to 1c by Hover	looser	geometry
 goron-city	map-child: check 4402942101476009858	looser	blocks
@@ -288,7 +296,7 @@ hyrule-field	map-adult: check 2967378296224661060	looser	geometry
 hyrule-field	map-adult: check 4598657944866228526	looser	enemies
 hyrule-field	map-adult: check 4706627579492125828	stricter	geometry
 hyrule-field	map-child: check 10364468093017215295	looser	events
-hyrule-field	map-child: check 15889002414176907668	looser	enemies
+hyrule-field	map-child: check 15889002414176907668	match	-
 hyrule-field	map-child: check 17445672702269453589	looser	reach
 hyrule-field	map-child: check 2967378296224661060	looser	events
 hyrule-field	map-child: check 4115284299259285529	looser	geometry
@@ -326,16 +334,20 @@ inside-ganons-castle	room-01-lobby: check 3224502012561623799	match	-
 inside-ganons-castle	room-01-lobby: check 4656702765770784238	looser	events
 inside-ganons-castle	room-01-lobby: check 8906715134377445150	match	-
 inside-ganons-castle	room-01-lobby: check 9619715366192254862	looser	events
+inside-ganons-castle	room-01-lobby: link to 12 by Hookshot	looser	geometry
 inside-ganons-castle	room-01-lobby: link to 12 by Walk	looser	blocks
 inside-ganons-castle	room-01-lobby: link to 19 by Ride	looser	events
 inside-ganons-castle	room-02-forest-trial-torch-room: flag #fc09191a	looser	enemies
+inside-ganons-castle	room-03-forest-trial-fan-room: check 16532726164613047509	looser	reach
+inside-ganons-castle	room-03-forest-trial-fan-room: check 3807209565362426456	looser	reach
+inside-ganons-castle	room-03-forest-trial-fan-room: check 9807539954873926575	looser	reach
 inside-ganons-castle	room-03-forest-trial-fan-room: flag #04e5dca5	looser	songs
 inside-ganons-castle	room-06-water-trial-block-room: check 9187095075410950305	match	-
 inside-ganons-castle	room-06-water-trial-block-room: flag #79c94a4f	looser	hazards
 inside-ganons-castle	room-08-shadow-trial-room: check 11807736569286227819	looser	enemies
 inside-ganons-castle	room-08-shadow-trial-room: check 1281722240804523266	looser	enemies
 inside-ganons-castle	room-08-shadow-trial-room: check 15694138656577583423	looser	enemies
-inside-ganons-castle	room-08-shadow-trial-room: check 18277713685010400796	stricter	hazards
+inside-ganons-castle	room-08-shadow-trial-room: check 18277713685010400796	stricter	reach
 inside-ganons-castle	room-08-shadow-trial-room: check 3176226373531822041	looser	enemies
 inside-ganons-castle	room-08-shadow-trial-room: flag #2bd3636f	looser	enemies
 inside-ganons-castle	room-08-shadow-trial-room: flag #7126a506	looser	enemies
@@ -346,8 +358,11 @@ inside-ganons-castle	room-12-light-trial-chest-room: flag #ce91ac58	looser	hazar
 inside-ganons-castle	room-13-light-trial-lullaby-room: check 15320975652699461295	looser	hazards
 inside-ganons-castle	room-13-light-trial-lullaby-room: flag #03384d24	looser	songs
 inside-ganons-castle	room-13-light-trial-lullaby-room: link to 14 by Door	match	-
+inside-ganons-castle	room-14-light-trial-boulder-room: check 13980759257892541828	looser	reach
 inside-ganons-castle	room-14-light-trial-boulder-room: flag #1af5aa9e	looser	reach
-inside-ganons-castle	room-16-spirit-trial-armos-room: flag #cf4f16d6	match	-
+inside-ganons-castle	room-16-spirit-trial-armos-room: check 11205014499152212935	looser	blocks
+inside-ganons-castle	room-16-spirit-trial-armos-room: check 3413662398468222766	looser	enemies
+inside-ganons-castle	room-16-spirit-trial-armos-room: flag #cf4f16d6	looser	enemies
 inside-ganons-castle	room-17-spirit-trial-mirror-room: flag #d02ce38b	looser	blocks
 inside-ganons-castle	room-17-spirit-trial-mirror-room: link to 18 by Walk	looser	enemies
 jabu-jabu	room-01-moving-floor-hall: link to 2 by Walk	match	-
@@ -371,16 +386,8 @@ jabu-jabu	room-13-swaying-octorok-room: check 3609242017501283521	looser	enemies
 jabu-jabu	room-13-swaying-octorok-room: check 437556170115291814	looser	enemies
 jabu-jabu	room-15-barinade-room: check 17608884438514432711	looser	enemies
 jabu-jabu	room-18-scrub-room: link to 14 by Walk	looser	flags
-kakariko-village	map-burned: check 11639399395084703081	match	-
-kakariko-village	map-burned: check 12023735427638332018	match	-
-kakariko-village	map-burned: check 3063235766944682979	match	-
-kakariko-village	map-burned: check 9419965511399476345	match	-
-kakariko-village	map-child: check 13389209437182306002	looser	other
-kakariko-village	map-healthy: check 11639399395084703081	match	-
-kakariko-village	map-healthy: check 12023735427638332018	match	-
-kakariko-village	map-healthy: check 3063235766944682979	match	-
+kakariko-village	map-child: check 13389209437182306002	match	-
 kakariko-village	map-healthy: check 3310819903461047792	match	-
-kakariko-village	map-healthy: check 9419965511399476345	match	-
 kokiri-forest	map-adult: check 4349272251343787229	looser	geometry
 kokiri-forest	map-adult: flag #79c4cccf	match	-
 kokiri-forest	map-child: check 11219803099333988363	looser	geometry
@@ -399,11 +406,16 @@ shadow-temple	room-05-beamos-junction: link to 6 by Walk	stricter	hazards
 shadow-temple	room-05-beamos-junction: link to 7 by Walk	stricter	hazards
 shadow-temple	room-06-spinning-blade-room: link to 17 by Ride	looser	geometry
 shadow-temple	room-08-guillotine-corridor: link to 9 by Ride	match	-
+shadow-temple	room-09-guillotine-hall: check 15023570484292256082	looser	reach
 shadow-temple	room-09-guillotine-hall: link to 8 by Ride	match	-
 shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
+shadow-temple	room-14-wind-room: check 15429078377557359609	looser	reach
+shadow-temple	room-14-wind-room: check 3425839498342409275	looser	reach
+shadow-temple	room-14-wind-room: check 9236688121471794419	looser	reach
+shadow-temple	room-14-wind-room: check 9863928399380026377	looser	reach
 shadow-temple	room-14-wind-room: link from b to 14 by Door	looser	hazards
 shadow-temple	room-16-gibdo-room: link from b to 17 by Ride	match	-
 shadow-temple	room-16-gibdo-room: link to 14 by Hookshot	looser	hazards
@@ -488,7 +500,7 @@ water-temple	room-21-bottomless-pit: check 16885214594534747225	looser	songs
 water-temple	room-21-bottomless-pit: check 6304980196399281219	looser	songs
 water-temple	room-21-bottomless-pit: check 7109345210051555604	looser	songs
 water-temple	room-21-bottomless-pit: check 7934783801419233385	looser	songs
-water-temple	room-23-morpha-room: check 14426685265732353862	looser	reach
+water-temple	room-23-morpha-room: check 14426685265732353862	looser	enemies
 water-temple	room-24-boulder-corridor: check 186694424287048567	looser	enemies
 water-temple	room-25-shell-blade-alcove: check 4399424945134189769	looser	other
 zora-domain	map-thawed: check 10093301156052781138	looser	events

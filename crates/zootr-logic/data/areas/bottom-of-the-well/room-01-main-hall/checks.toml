@@ -215,3 +215,13 @@ evidence = [
     "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 3.00, 103.8, -30.5, 3.8 m above the floor Link stands on (y 100)",
     "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS East Inner Room on Boomerang, in a dungeon only the child enters)",
 ]
+
+[[check]]
+hash = 14911602953212243797
+needs = "lens"
+why = "the chest stands behind the hall's fake walls, which only the Lens shows"
+evidence = [
+    "guides: the Lens for the fake walls (raw/ign/bottom-of-the-well.md:45-47,127-131; raw/game8/bottom-of-the-well.md:82-86,168-170,240; raw/zeldadungeon/bottom-of-the-well.md:43,82-83; raw/nintendolife/bottom-of-the-well.md:39-41,69-71; raw/polygon/bottom-of-the-well.md:29,81; raw/zeldacentral/bottom-of-the-well.md:29-33,101-103; raw/ootguide/bottom-of-the-well.md:22)",
+    "both references ask the Lens for the way behind the fake walls (Archipelago Bottom of the Well.json exit Behind Fake Walls; Ship bottom_of_the_well.cpp:34-37,46-48,115)",
+    "the derive gates only checks with one Glass Truth in front and missed this one, as with its sibling fake-wall chests above",
+]

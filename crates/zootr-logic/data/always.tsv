@@ -1,9 +1,6 @@
 area	check	ages	part
 bottom-of-the-well	BotW B1 Back Center Pot 1	child	1
 bottom-of-the-well	BotW B1 Back Center Pot 2	child	1
-bottom-of-the-well	BotW B1 Compass Chest	child	1
-bottom-of-the-well	BotW B1 Fire Keese Chest	child	6
-bottom-of-the-well	BotW B1 Fire Keese Pot	child	6
 bottom-of-the-well	BotW B1 Left Side Pot 1	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 2	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 3	child	1
@@ -11,8 +8,6 @@ bottom-of-the-well	BotW B1 Left Side Pot 4	child	1
 bottom-of-the-well	BotW B1 Left Side Pot 5	child	1
 bottom-of-the-well	BotW B1 Left Side Pot 6	child	10
 bottom-of-the-well	BotW B1 Left Side Pot 7	child	10
-bottom-of-the-well	BotW B1 Like Like Pot 1	child	7
-bottom-of-the-well	BotW B1 Like Like Pot 2	child	7
 bottom-of-the-well	BotW B1 Near Entrance Pot 1	child	1
 bottom-of-the-well	BotW B1 Near Entrance Pot 2	child	1
 bottom-of-the-well	BotW B2 Basement Pot 1	child	9
@@ -112,8 +107,6 @@ ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 5	adult	3
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	16
 inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 3	adult	16
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 5	adult	16
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
 kakariko-village	Kak Anju as Adult	adult	-

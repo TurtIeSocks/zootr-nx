@@ -19,15 +19,17 @@ evidence = [
 [[link]]
 from = "33.07,102.96,-32.63"
 to = "14.13,103.35,-13.39"
-needs = "always"
+needs = "lift"
 via = "walk"
-why = "across the river's shallows (a walk floor at y 100.3 between them) to the foot of the vines up to the raised land"
+why = "a Cucco carried from the river's entrance glides Link over the water to the foot of the vines up to the raised land; with none he drops into deep water and the current carries him off"
 guess = true
 evidence = [
+    "playtest (2026-12-19): with no Cucco, stepping off the bank dropped Link about 3 m into swimming water, and the current carried him downstream past the vines on every try",
+    "guide (raw/ign/grottos.md:217): use a Cucco to jump over the river and reach the vines to climb to the top",
     "guide (raw/game8/zora-s-river.md:34): descend with the Cucco on the raised land on the river where climbable vines are present",
     "guide (raw/game8/zora-s-river.md:50): jump down the grotto found south of the map and grab the Cucco, then head back up to the surface",
     "Archipelago: Zora River reaches ZR Open Grotto with True, and the child's heart piece near it is is_child; Ship the same",
-    "game data: logic explain finds a walk floor (y 100.3) between the bank (part d) and the vines' foot (part u, 14.1, 103.4, -13.4)",
+    "game data: logic explain finds a walk floor (y 100.3) between the bank (part d) and the vines' foot (part u, 14.1, 103.4, -13.4), which the play found under swimming water",
 ]
 
 # A Cucco from the open grotto, glided from the raised land down to the
