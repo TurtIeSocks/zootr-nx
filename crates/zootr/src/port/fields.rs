@@ -20,6 +20,10 @@ const SOURCES: &[(&str, &str)] = &[
         include_str!("../../../zootr-hook/src/game/arrows.rs"),
     ),
     (
+        "game/ask.rs",
+        include_str!("../../../zootr-hook/src/game/ask.rs"),
+    ),
+    (
         "game/baba_drops.rs",
         include_str!("../../../zootr-hook/src/game/baba_drops.rs"),
     ),
@@ -66,10 +70,6 @@ const SOURCES: &[(&str, &str)] = &[
     (
         "game/full_wallets.rs",
         include_str!("../../../zootr-hook/src/game/full_wallets.rs"),
-    ),
-    (
-        "game/goal_key.rs",
-        include_str!("../../../zootr-hook/src/game/goal_key.rs"),
     ),
     (
         "game/hunt.rs",

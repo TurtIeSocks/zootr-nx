@@ -282,9 +282,10 @@ pub fn hold(
 
 /// Give `flow` a one-frame `wait` to end on when it has no quiet end: a
 /// case can't end a flow, so a case's stepped over move goes there.
-fn quiet_end(flow: &mut Flowchart, wait: &Model) {
-    if flows::ending(flow).is_some() {
-        return;
+/// Returns the quiet end.
+pub(crate) fn quiet_end(flow: &mut Flowchart, wait: &Model) -> u16 {
+    if let Some(end) = flows::ending(flow) {
+        return end;
     }
     let (actor, action) = flow.action(&wait.actor, wait.name);
     flow.push(EventKind::Action {
@@ -292,7 +293,7 @@ fn quiet_end(flow: &mut Flowchart, wait: &Model) {
         actor,
         action,
         params: wait.params.clone(),
-    });
+    })
 }
 
 /// `flow`'s events moving `challenge` to one of `earlier`.

@@ -9,6 +9,7 @@ use crate::{
 };
 
 mod arrows;
+mod ask;
 mod baba_drops;
 mod bracelet;
 mod bunny;
@@ -21,7 +22,6 @@ mod fish;
 mod freeze;
 mod full_wallets;
 mod gear;
-mod goal_key;
 mod hunt;
 mod known;
 mod landing;
@@ -865,7 +865,7 @@ unsafe extern "C" fn link_update(actor: usize) {
         one_hit::watch(main, &table, actor);
         start::serve(main, &table, actor);
         start::card(main, &table, actor);
-        goal_key::give(main, &table, actor);
+        ask::when_due(main, &table, actor);
         hunt::win(main, &table, actor);
         dev::hide_minimap(main, table.offsets);
         if table.flags & ICE_TRAPS != 0 {

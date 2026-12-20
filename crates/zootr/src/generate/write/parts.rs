@@ -167,6 +167,11 @@ impl<'a> Parts<'a> {
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.push(crate::goal_key::exp(ours, self.new_game)?);
+        exps.push(crate::fairies::give::exp(
+            ours,
+            &self.reads.fairies,
+            self.drops,
+        )?);
         exps.push(crate::hunt::exp(ours, self.new_game.hunt)?);
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
@@ -293,6 +298,9 @@ impl<'a> Parts<'a> {
         }
         if new_game.hunt.is_some() {
             crate::hunt::ending::event(&mut events)?;
+        }
+        if crate::fairies::give::due(&self.reads.fairies, drops) {
+            crate::fairies::give::event(&mut events)?;
         }
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;

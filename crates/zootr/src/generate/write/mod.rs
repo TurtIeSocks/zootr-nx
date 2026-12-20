@@ -312,6 +312,7 @@ fn deals(
     crate::signs::give(romfs, rewrites, &reads.signs, drops, level)?;
     let calls = fairies::call::calls(&reads.fairies, drops);
     fairies::call::give(romfs, rewrites, &calls)?;
+    fairies::give::entry(romfs, rewrites, &reads.fairies, drops, level)?;
     if new_game.fortress_keys.moved() {
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }
