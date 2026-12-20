@@ -468,13 +468,15 @@ mod tests {
         }
     }
 
+    /// What a roll breaks names the roll in its near word, which the
+    /// day rolling is shuffled asks for it (hand-owned places spec, A2).
     #[test]
-    fn what_a_roll_breaks_has_its_variants_alone() {
+    fn what_a_roll_breaks_names_it() {
         let pot = Outcome {
             gyaml: "Obj_FakePot_A_01".into(),
             life: Some(1),
             breakers: vec![
-                breaker("always", 0.5),
+                breaker("roll", 0.5),
                 breaker("lift", 1.0),
                 breaker("bow", 17.0),
             ],
@@ -485,9 +487,13 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            [("break-pot-high", "lift or bow"), ("break-pot-far", "bow")]
+            [
+                ("break-pot", "roll or lift or bow"),
+                ("break-pot-high", "lift or bow"),
+                ("break-pot-far", "bow")
+            ]
         );
-        assert_eq!(words.at("Obj_FakePot_A_01", 0.2).unwrap(), ALWAYS);
+        assert_eq!(words.at("Obj_FakePot_A_01", 0.2).unwrap(), "break-pot");
         assert_eq!(words.at("Obj_FakePot_A_01", 0.8).unwrap(), "break-pot-high");
         assert_eq!(words.at("Obj_FakePot_A_01", 1.5).unwrap(), "break-pot-far");
     }
