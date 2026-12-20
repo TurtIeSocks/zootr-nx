@@ -1,0 +1,20 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 6677233868797591943
+guess = true
+
+[[check]]
+hash = 8650410172248468465
+guess = true
+
+# Settled by the guides.
+[[check]]
+hash = 17649154319341333603
+needs = "sticks or fire"
+why = "the key lies in a coffin under a web: a lit Deku Stick from the torch beside it, or Din's Fire, burns the web"
+evidence = [
+    "guides: IGN bottom-of-the-well.md:173-187, Game8 158-166, Nintendo Life 99, Polygon 69-73 burn the web with a lit stick or Din's Fire",
+    "Ship RR_BOTW_CRYPT: the key needs a fire source with a torch or the Bow",
+]

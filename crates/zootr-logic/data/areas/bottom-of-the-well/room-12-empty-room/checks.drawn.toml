@@ -1,0 +1,22 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 2004752143010431306
+guess = true
+
+[[check]]
+hash = 2976328581859030383
+needs = "break-pot-high"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.7 m from its room's floor: what breaks it from there"
+guess = true
+
+[[check]]
+hash = 5999281521813032298
+needs = "break-pot-high"
+why = "0.7 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.7 m from its room's floor: what breaks it from there"
+guess = true
+
+[[check]]
+hash = 18305487040364591494
+guess = true

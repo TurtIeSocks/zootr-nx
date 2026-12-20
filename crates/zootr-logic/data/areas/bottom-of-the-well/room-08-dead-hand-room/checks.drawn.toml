@@ -1,0 +1,30 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by playtest.
+# The two pots stand north of the thorn barrier, on the corridor's side.
+# The corridor is reached only through this room past the barrier: the
+# walkway has no climb to the platform above it.
+[[check]]
+hash = 3307762411934841364
+needs = "flag:#f2a863c4"
+why = "north of the thorn barrier, which holds Link on the balcony's landing until Dead Hand falls; the corridor beyond is reached only this way"
+evidence = [
+    "playtest 2026-11-29, a slot: dropped from the balcony, Link was held south of a thorn barrier at z -94.76; the pot stands at -3.4, 92.4, -91.2, north of it",
+    "playtest 2026-11-29, a slot: the north wing walkway has plain walls on both sides and no climb to the platform at y 105.8 above it, 4.0 m up, so the corridor north of the pots isn't reached from there",
+]
+
+[[check]]
+hash = 6539220255102910600
+needs = "flag:#f2a863c4"
+why = "north of the thorn barrier, which holds Link on the balcony's landing until Dead Hand falls; the corridor beyond is reached only this way"
+evidence = [
+    "playtest 2026-11-29, a slot: dropped from the balcony, Link was held south of a thorn barrier at z -94.76; the pot stands at 3.4, 92.4, -88.5, north of it",
+    "playtest 2026-11-29, a slot: the north wing walkway has plain walls on both sides and no climb to the platform at y 105.8 above it, 4.0 m up, so the corridor north of the pots isn't reached from there",
+]
+
+[[check]]
+hash = 16654774376625985726
+needs = "flag:#f2a863c4"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f2a863c4"
+guess = true

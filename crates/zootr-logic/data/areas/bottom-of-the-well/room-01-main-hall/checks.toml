@@ -1,227 +1,59 @@
-# Settled by playtest.
-
 [[check]]
 hash = 13474828754365101442
 name = "BotW B1 Underwater Pot 1"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 11930162108790178481
 name = "BotW B1 Underwater Pot 2"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 17838185570985597937
 name = "BotW B1 Underwater Pot 3"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 3141423279806923469
 name = "BotW B1 Underwater Pot 4"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 16040130639953056224
 name = "BotW B1 Underwater Pot 5"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 9098987026005330221
 name = "BotW B1 Underwater Pot 6"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 8604373745978042051
 name = "BotW B1 Underwater Pot 7"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 5918144893760685177
 name = "BotW B1 Underwater Pot 8"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 12988877782812797760
 name = "BotW B1 Underwater Right Chest" # guess: the moat's east chest, perhaps OoTR's Underwater Left Chest
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the chest stands at 19.9, 97.8, -18.6, about 2.1 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m); derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "the hand rule and its test (the_well_drains_with_zeldas_lullaby) want Zelda's Lullaby for both Lower Blue Rupee chests, as Lower Blue Rupee 2's pin does",
-]
 
 [[check]]
 hash = 5429815628949128345
 name = "BotW B1 Underwater Front Chest"
-needs = "zeldas-lullaby"
-why = "under the moat's water until Zelda's Lullaby drains it"
-evidence = [
-    "game data: the pot stands at 97.3 m, about 2.6 m under the moat's surface (Well Water Plane A 02 4655344047118288161 and A 04 6374817206356264623 at 99.9 m, Water Plane A 01 at 99.6 m); the moat floor under it is swum navmesh at 97.35 m; derive found no floor of its room within reach and guessed always",
-    "game data: Zelda's Lullaby at the Triforce symbol (4188361037485949024) runs Water Level Down and sets Bottom Of The Well Room 01 Stop Water",
-    "both references want the water lowered (Archipelago: can_play(Zeldas Lullaby), or the Slingshot, Boomerang or bombchus; Ship: lowered water, or the Boomerang); a Boomerang, or a child's dive, is a playtest away from widening this",
-]
 
 [[check]]
 hash = 8397646530660039355
 name = "BotW B1 Right Bottom Fake Wall Chest" # guess: the fake wall chest right of the middle, a key as in OoTR
-needs = "lens"
-why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
-evidence = [
-    "game data: in front stands Glass Truth A 03 18098154402039870818 (14.0,100,-4.5); chest 10.6,100,-4.5 inside the alcove Well Room A 07 (11.5,100,-4.5); derive's own edge there is 'climb ... through Well Glass Truth A 03' (face 4434)",
-    "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
-    "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
-]
 
 [[check]]
 hash = 8975637636514249074
 name = "BotW B1 Front Left Fake Wall Chest" # guess: the fake wall chest left of the middle, mirroring the key chest on the right
-needs = "lens"
-why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
-evidence = [
-    "game data: in front stands Glass Truth A 09 1671068508445022978 (-11.0,100,-2.0); chest -11.0,100,-5.4, 3.4 m behind it",
-    "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
-    "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
-]
 
 [[check]]
 hash = 10905582354954996284
 name = "BotW B1 Back Left Bombable Chest"
-needs = "lens"
-why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
-evidence = [
-    "game data: in front stands Glass Truth A 08 8719664651749477348 (-26.6,100,-37.0); chest -29.6,100,-37.0; no cracked wall within 6 m (see settled row)",
-    "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
-    "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
-]
 
 [[check]]
 hash = 631709185320708287
 name = "BotW B1 Center Skulltula Chest" # guess: inside the middle's lens walls by a Skulltula
-needs = "lens"
-why = "behind a fake wall: logic asks for the Lens, as derive does for a Glass Truth with a pass-through area"
-evidence = [
-    "game data: in front stands the centre's fake walls (A 02 0,-6.2; A 34 14,-18.5; A 05 0,-33; A 07 -13,-18.5); that these ring the centre is inferred from positions; chest 12.0,100,-11.1 in the centre",
-    "the navmesh runs through Glass Truth walls (it is no navmesh cut), so derive gates only checks with one in front, and missed this one",
-    "both references want the Lens (Archipelago: Behind Fake Walls, logic_lens_botw or Lens of Truth; Ship: RT_LENS_BOTW or Lens of Truth)",
-]
 
-# The pots inside the fake walls, as the chests beside them. Derive puts
-# them in the hall: the navmesh runs on through the Glass Truth walls, and
-# none stands between each pot and its nearest floor.
-[[check]]
-hash = 2443543311722520559
-needs = "lens"
-why = "inside the middle's fake walls, beside the Center Skulltula Chest"
-guess = true
-evidence = [
-    "game data: Pot A 08 at 11.5, 100.0, -13.8, 2.7 m from the Center Skulltula Chest (12.0, 100, -11.1); Glass Truth A 03 (14.0, -4.5), A 34 (14.0, -18.5), A 02 (0, -6.2) and A 10 (0, -18.5) stand round them",
-    "guides: the middle is behind the fake walls, seen with the Lens (raw/ign/bottom-of-the-well.md:127-129; raw/game8/bottom-of-the-well.md:182)",
-    "both references put the middle behind the Lens (Ship: RR_BOTW_MIDDLE on RT_LENS_BOTW or the Lens)",
-]
-
-[[check]]
-hash = 2092886772595448761
-needs = "lens"
-why = "inside the middle's fake walls, beside the Center Skulltula Chest"
-guess = true
-evidence = [
-    "game data: Pot A 08 at 12.3, 100.0, -12.8, 1.7 m from the Center Skulltula Chest (12.0, 100, -11.1); Glass Truth A 03 (14.0, -4.5), A 34 (14.0, -18.5), A 02 (0, -6.2) and A 10 (0, -18.5) stand round them",
-    "guides: the middle is behind the fake walls, seen with the Lens (raw/ign/bottom-of-the-well.md:127-129; raw/game8/bottom-of-the-well.md:182)",
-    "both references put the middle behind the Lens (Ship: RR_BOTW_MIDDLE on RT_LENS_BOTW or the Lens)",
-]
-
-# The west inner room's first two pots stand in its cell (room 5) beside
-# Pot 3, which derive puts there; derive gave these two to the hall.
-[[check]]
-hash = 14099813182838914319
-needs = "lens"
-why = "in the west inner room's cell, behind its fake wall, as the hall's link into room 5 asks"
-guess = true
-evidence = [
-    "game data: Pot A 08 at -13.6, 100.0, -30.7, 2.1 m from West Inner Room Pot 3 (-11.5, 100.0, -30.5), which derive places in room 5; Glass Truth A 07 (-13.0, -18.5), A 06 (-23.5, -37.5) and A 08 (-26.6, -37.0) stand by the cell",
-    "the hall's hand link into room 5 asks for the Lens (room-01-main-hall/links.toml, three playtests found no way on foot)",
-    "guides: the west room is behind the Lens (raw/ign/bottom-of-the-well.md:153, 192; raw/game8/bottom-of-the-well.md:192-194)",
-]
-
-[[check]]
-hash = 18246106759865127065
-needs = "lens"
-why = "in the west inner room's cell, behind its fake wall, as the hall's link into room 5 asks"
-guess = true
-evidence = [
-    "game data: Pot A 08 at -13.5, 100.0, -28.9, 2.8 m from West Inner Room Pot 3 (-11.5, 100.0, -30.5), which derive places in room 5; Glass Truth A 07 (-13.0, -18.5), A 06 (-23.5, -37.5) and A 08 (-26.6, -37.0) stand by the cell",
-    "the hall's hand link into room 5 asks for the Lens (room-01-main-hall/links.toml, three playtests found no way on foot)",
-    "guides: the west room is behind the Lens (raw/ign/bottom-of-the-well.md:153, 192; raw/game8/bottom-of-the-well.md:192-194)",
-]
-
-# The east inner room's Gold Skulltula, on its west wall over the
-# invisible path (part l).
 [[check]]
 hash = 12165938013608963606
 name = "BotW B1 GS East Inner Room"
-needs = "kill-gold-skulltula-far"
-why = "its token stays where the skulltula hung, 3.8 m over the floor and 12 m over the floor below the cell's edge, so only a weapon that fetches it collects it"
-evidence = [
-    "game data: its web (Land SkulltulaGold SpiderWeb A 01 9478094710257515111, 2.3, 103.8, -30.6) is west of it, so it hangs on the east inner room's west wall facing in; derive puts it by the nearest floor, the hall's middle past that wall",
-    "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 3.00, 103.8, -30.5, 3.8 m above the floor Link stands on (y 100)",
-    "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS East Inner Room on Boomerang, in a dungeon only the child enters)",
-]
-
-[[check]]
-hash = 14911602953212243797
-needs = "lens"
-why = "the chest stands behind the hall's fake walls, which only the Lens shows"
-evidence = [
-    "guides: the Lens for the fake walls (raw/ign/bottom-of-the-well.md:45-47,127-131; raw/game8/bottom-of-the-well.md:82-86,168-170,240; raw/zeldadungeon/bottom-of-the-well.md:43,82-83; raw/nintendolife/bottom-of-the-well.md:39-41,69-71; raw/polygon/bottom-of-the-well.md:29,81; raw/zeldacentral/bottom-of-the-well.md:29-33,101-103; raw/ootguide/bottom-of-the-well.md:22)",
-    "both references ask the Lens for the way behind the fake walls (Archipelago Bottom of the Well.json exit Behind Fake Walls; Ship bottom_of_the_well.cpp:34-37,46-48,115)",
-    "the derive gates only checks with one Glass Truth in front and missed this one, as with its sibling fake-wall chests above",
-]

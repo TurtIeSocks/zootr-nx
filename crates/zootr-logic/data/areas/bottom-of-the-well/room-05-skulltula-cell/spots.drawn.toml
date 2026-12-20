@@ -1,0 +1,7 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[part]]
+key = "b"
+at = "-10.26875,100.035934,-21.910938"
+why = "derived: behind small-key door 6473379215105332547"

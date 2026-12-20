@@ -1,0 +1,22 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3443746144208684083
+guess = true
+
+[[check]]
+hash = 5061848338283631993
+guess = true
+
+[[check]]
+hash = 5777989807578063864
+guess = true
+
+# Settled by playtest.
+[[check]]
+hash = 7460556442932201772
+evidence = [
+    "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at -8.22, 103.8, -31.50, 3.8 m above the floor Link stands on (y 100)",
+    "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS West Inner Room on Boomerang, in a dungeon only the child enters)",
+]

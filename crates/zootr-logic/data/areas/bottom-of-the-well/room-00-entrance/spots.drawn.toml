@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0xac4fabdd
+name = "Bottom Of The Well Entrance Pos"
+
+[[arrival]]
+hash = 0xffc4119f
+name = "Bottom Of The Well Well Kakariko Side"
+
+[[exit]]
+hash = 0x24a5f12c
+name = "Kakariko Village Adult Kakariko Well Side"
+
+[[exit]]
+hash = 0x6c22ec13
+name = "Kakariko Village Child Kakariko Well Side"

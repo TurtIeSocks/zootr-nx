@@ -1,0 +1,30 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+# Settled by game data and the maintainer.
+# The east inner room (room 4, the keese pit) has no navmesh floor of its
+# own: its anchor stands over the pit, so derive numbered the scraps of
+# floor under its invisible path with the hall, and the room's locked
+# door gated nothing. Its landing inside the door is part k; the path
+# round its edge, joined over the Glass of Truth, is part l.
+[[part]]
+key = "k"
+at = "11.2,100,-23.8"
+why = "the east inner room's landing inside its locked door"
+evidence = [
+    "the maintainer, 2026-12-12: each inner room's locked door leads to its 1 or 2 checks, and no other way in",
+    "game data: the lock (Door Chain Lock A 01 3319209815529016108) at 11.3, 100.0, -22.5, the room's anchor at 8.3, 100.0, -27.8; logic explain: walk floor 134 (faces 134, 144, 159, 686) is the door's far side",
+]
+
+[[part]]
+key = "l"
+at = "11.9,100,-27.1"
+why = "the east inner room's invisible path, east side"
+evidence = [
+    "raw/ign/bottom-of-the-well.md:182: past the northeast locked door, a pit room where the Lens of Truth reveals a path round the outer edge to a Gold Skulltula",
+    "logic explain: walk floor 700 joins the landing (134) and the back (755) only through Well Glass Truth A 13 12462351281058982672",
+    "also its seed at 7.3,99.99,-31.3: the east inner room's invisible path, back side",
+    "logic explain: walk floor 755 joins the east side (700) and the west side (199, 753) only through Well Glass Truth A 13 12462351281058982672",
+    "also its seed at 4.4,99.99,-31.6: the east inner room's invisible path, west side, under its Gold Skulltula",
+    "game data: the Gold Skulltula (2.6, 103.8, -30.5) hangs on the room's west wall over this floor (walk floor 187: faces 187, 199, 753)",
+]
