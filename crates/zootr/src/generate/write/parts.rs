@@ -225,6 +225,9 @@ impl<'a> Parts<'a> {
                 .filter(|&(of, _)| pickups::variants::canonical(of) == of),
         );
         keyed.extend(trap_chests::keyed(self.drops));
+        // A fairy's copy is taken once, as its fairy: its key is how the
+        // hook hears of the take.
+        keyed.extend(self.fairies.copies());
         // Each silver rupee's spot copy is a pickup taken once, as its rupee.
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;

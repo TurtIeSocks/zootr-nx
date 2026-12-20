@@ -236,6 +236,11 @@ impl Display {
         Ok(shows::gate(root, &self.gates)? || copied || drawn)
     }
 
+    /// Each placement past a holder's own, by the placement it copies.
+    pub fn copies(&self) -> &[(u64, u64)] {
+        &self.copies
+    }
+
     /// Each clone's files: its look, read as the mod has it so far (a key
     /// copy's model is the seed's), and the fish's pack pointed at it, in
     /// the fish's own model project.

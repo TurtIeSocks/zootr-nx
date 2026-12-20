@@ -81,13 +81,20 @@ impl Fairy {
     /// `drawn`: `Got`, when it keeps its Fairy, as its heal is the give.
     /// Its name is the actor drawn, and its placement finds it among
     /// fairies alike.
+    ///
+    /// A copy's take sets its own key (a copy keyed like its holder,
+    /// [`Display::copies`]), and the known poll sets `Touched` by it: the
+    /// take runs no event, and with the first pickup texts off no window.
     pub fn spot(&self, drawn: &str, kept: bool) -> Spot {
-        let flag = match kept {
-            true => self.got(),
-            false => self.touched(),
-        };
+        let flag = murmur3(
+            match kept {
+                true => self.got(),
+                false => self.touched(),
+            }
+            .as_bytes(),
+        );
         Spot {
-            flag: murmur3(flag.as_bytes()),
+            flag,
             name: Spot::name_hash(drawn.as_bytes()),
             at: self.pos.map(|v| v.round() as i16),
             placed: self.hash,
@@ -95,7 +102,7 @@ impl Fairy {
             held: 0,
             far: 0,
             follows: false,
-            known: 0,
+            known: if kept { 0 } else { flag },
             map: 0,
         }
     }
@@ -411,6 +418,14 @@ mod tests {
             gyaml(copy_hash(spirit.hash, 1)),
             gyaml(copy_hash(spirit.hash, 2))
         );
+        // Each copy keyed like the spirit, its take setting `Touched`.
+        let touched = murmur3(spirit.touched().as_bytes());
+        for k in [1, 2] {
+            let h = copy_hash(spirit.hash, k);
+            assert!(d.copies().contains(&(spirit.hash, h)));
+            let spot = d.spots.iter().find(|s| s.placed == h).unwrap();
+            assert_eq!((spot.known, spot.map), (touched, 0));
+        }
         // Its stone, a clone running the call.
         let c = &call::calls(&fairies, &drops)[0];
         assert_eq!(gyaml(spirit.stone.unwrap()), c.stone());
