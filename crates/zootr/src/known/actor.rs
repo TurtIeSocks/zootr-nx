@@ -141,6 +141,7 @@ pub const FLD_OBJ_AIR_WALL_HOOKSHOT: &Name = &n!(0xaebe49c25cf6dfe9);
 pub const FLD_OBJ_AIR_WALL_PLAYER: &Name = &n!(0xe92c855b7ea3bef7);
 pub const FLD_OBJ_AIR_WALL_PLAYER_UNRIDABLE: &Name = &n!(0x30591222ac06790a);
 pub const ITEM_HEAVY_BOOT: &Name = &n!(0xd28909d34d8315b2);
+pub const ITEM_ORNAMENTAL_BOTTLE_MILK: &Name = &n!(0xa68b070b6a3e787c);
 pub const LAND_DEKU_SPIDER_WEB_PROP_A_05: &Name = &n!(0x22e8eb063838b031);
 pub const LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01: &Name = &n!(0x52084e17d453f6fe);
 pub const LAND_IVY_CLIMBABLE_A_01: &Name = &n!(0x2971070cf63987dc);

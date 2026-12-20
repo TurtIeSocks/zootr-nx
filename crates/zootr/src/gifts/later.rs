@@ -150,6 +150,7 @@ pub(super) fn models(flows: &Flows) -> Result<grant::Models<'_>> {
 mod tests {
     use super::*;
     use crate::cutscenes::played_set;
+    use crate::gifts::gift::SKIPPED_IN;
     use crate::gifts::tests::*;
     use crate::known::{actor, field, flag, flow, item, scene};
 

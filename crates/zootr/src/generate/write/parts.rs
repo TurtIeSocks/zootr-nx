@@ -86,7 +86,8 @@ impl<'a> Parts<'a> {
             true => twins::find(romfs, |h| dealt.contains(&h), tracker::chest_flags(gd)?)?,
             false => Vec::new(),
         };
-        let gone = scrubs::gone(drops, new_game.scrubs);
+        let mut gone = scrubs::gone(drops, new_game.scrubs);
+        gone.extend(gifts::cucco::gone(drops));
         Ok(Self {
             romfs,
             drops,
@@ -349,6 +350,9 @@ impl<'a> Parts<'a> {
         self.steps.write(romfs, builder)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(
+            romfs, builder, tables, drops, new_game,
+        )?);
+        fields.extend(gifts::cucco::write(
             romfs, builder, tables, drops, new_game,
         )?);
         if new_game.freestanding {
