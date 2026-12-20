@@ -182,6 +182,10 @@ pub struct Level {
     pub crawls: Vec<crawl::Crawl>,
     /// What Link pushes through like a door: [`shape::soft`].
     pub soft: Vec<Placement>,
+    /// The lockable buildings' doors, posed by their doorways, that the
+    /// clean slate cuts the floor at ([`crate::derive::rooms::buildings::walled`]):
+    /// none elsewhere.
+    pub doorways: Vec<Placement>,
     /// The waters there, by the flags their presence reads.
     pub waters: Vec<water::Water>,
     /// The lava pools there, whose floor is no floor.
@@ -263,6 +267,7 @@ impl Level {
             climbs,
             crawls: crawl::crawls(&placed),
             soft: shape::soft(romfs, &placed)?,
+            doorways: vec![],
             waters: water::waters(romfs, game, &placed, |_| false)?,
             lava: lava::lavas(romfs, game, &placed)?,
             child: map.ends_with(warp::CHILD),
@@ -405,6 +410,7 @@ impl Level {
             climbs: vec![],
             crawls: vec![],
             soft: vec![],
+            doorways: vec![],
             waters: vec![],
             lava: vec![],
             holes: vec![],
@@ -467,12 +473,14 @@ impl Level {
             None => graph,
         };
         // Swims first: a climb out of water starts from the swim sheet.
-        graph
+        let graph = graph
             .with_swims(waters, self.child)
             .with_climbs(&self.climbs, self.floors)
             .with_crawls(if self.child { &self.crawls } else { &[] })
             .with_walls(&self.walls)
-            .with_solids(&self.solids)
+            .with_solids(&self.solids);
+        let navmesh = self.floors.unwrap_or(self.mesh.faces.len());
+        crate::derive::rooms::buildings::walled(graph, &self.doorways, navmesh)
     }
 
     /// The placement with `hash`.

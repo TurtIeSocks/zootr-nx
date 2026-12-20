@@ -16,6 +16,8 @@ use super::room_links::{Crossing, crossings, walled_tops};
 use super::zones::{Floor, Gates, Surface, counters, locked, sealed, through};
 use crate::beans::rides::NEAR;
 use crate::derive::rooms::beans::ride_offs;
+use crate::derive::rooms::buildings::Insides;
+use crate::door_keys::doors as lockable;
 use crate::derive::rooms::grotto;
 use crate::keys::doors;
 use crate::known::actor;
@@ -329,6 +331,10 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     let doorways: BTreeSet<u64> = floor.zones.iter().filter_map(|z| z.doorway).collect();
     let links = {
         let graph = floor.level.graph();
+        // A building's inside is entered by its door alone.
+        let navmesh = floor.level.floors.unwrap_or(floor.level.mesh.faces.len());
+        let insides = Insides::of(&graph, &floor.level.doorways, navmesh);
+        let outside = insides.outside();
         let mut seen = BTreeSet::new();
         let mut links: Vec<ZoneLink> = vec![];
         // A scrap of a water's top is afloat: it belongs to the water it
@@ -355,6 +361,10 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         let walled = |c: &Crossing| c.by.is_some_and(|by| shut.contains(&(by, c.top())));
         let link = |graph: &Graph, c: &Crossing| -> Option<ZoneLink> {
             if c.via == Via::Climb && walled(c) {
+                return None;
+            }
+            let by_door = (c.via == Via::Door).then_some(c.by).flatten();
+            if insides.refuses(c.from, c.to, by_door) {
                 return None;
             }
             let (from, to) = (zone(graph, c.from, c.leave)?, zone(graph, c.to, c.land)?);
@@ -401,7 +411,13 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .map(|climb| up_past(climb, &foes, &book))
                 .unwrap_or_default();
             let unseen = lens.word(from, to, c.via, c.leave, c.land);
+            // A building's door asks its key from outside.
+            let keyed = (c.via == Via::Door)
+                .then(|| c.by.filter(|h| outside.get(h) == Some(&c.from)))
+                .flatten()
+                .and_then(lockable::need);
             let needs: Needs = (tool.into_iter())
+                .chain(keyed)
                 .chain(past)
                 .chain(on)
                 .chain(unseen)
@@ -420,6 +436,9 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
         // that takes him as deep as its foot: the grate across the Well's
         // west pool.
         let dive = |graph: &Graph, (h, deep): (Hop, f32)| -> Option<ZoneLink> {
+            if insides.refuses(h.from, h.to, None) {
+                return None;
+            }
             let (from, to) = (zone(graph, h.from, h.leave)?, zone(graph, h.to, h.land)?);
             let scale = limits().dive.word(deep)?;
             (from != to).then(|| ZoneLink {
@@ -829,6 +848,76 @@ mod tests {
             rides.contains(&"bean:18350441421271687772".to_owned()),
             "{rides:?}"
         );
+    }
+
+    /// The windmill stands in Kakariko's own map, its floor running on
+    /// from the street's: a child walks in from the street through its
+    /// door alone, on its key, and back out freely.
+    #[test]
+    fn kakarikos_windmill_takes_its_key_from_the_street() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+        let parts = parts(&romfs, game, map, Some(true)).unwrap();
+        // The village's own part is its largest.
+        let areas = parts.areas();
+        let street = (0..parts.count).max_by(|&a, &b| areas[a].total_cmp(&areas[b]));
+        let street = street.expect("a part");
+        let windmill = parts.at([-6.42, 104.62, 44.04]).expect("floor there");
+        assert_ne!(street, windmill);
+        let key = lockable::need(3511672705705312320);
+        assert_eq!(parts.path_need(street, windmill), key);
+        assert_eq!(parts.path_need(windmill, street).as_deref(), Some("always"));
+    }
+
+    /// Every face of Kakariko's floor that joins a building's inside is
+    /// inside or outside by the navmesh, and no move the engine finds
+    /// joins an inside to the street: the House of Skulltula's floor runs
+    /// on under its walls, and the cow pen behind Impa's House is reached
+    /// from the street only by your link.
+    #[test]
+    #[ignore = "the inside isn't read past the door's own navmesh floor yet"]
+    fn kakarikos_buildings_are_entered_by_their_doors_alone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let game = Path::new(crate::game::DEV_DUMP);
+        let maps = [
+            (crate::known::map::KAKARIKO_VILLAGE_CHILD, true),
+            (crate::known::map::KAKARIKO_VILLAGE_ADULT, false),
+        ];
+        let mut bad = vec![];
+        for (map, child) in maps {
+            let map = map.get();
+            let parts = parts(&romfs, game, map, Some(child)).unwrap();
+            let level = &parts.floor.level;
+            let graph = level.graph();
+            let navmesh = level.floors.unwrap_or(level.mesh.faces.len());
+            let insides = Insides::of(&graph, &level.doorways, navmesh);
+            let torn: Vec<[f32; 3]> = (insides.torn().iter())
+                .map(|&f| graph.centers[f])
+                .collect();
+            if !torn.is_empty() {
+                let span = |i: usize| {
+                    let (lo, hi) = (torn.iter()).fold((f32::MAX, f32::MIN), |(lo, hi), p| {
+                        (lo.min(p[i]), hi.max(p[i]))
+                    });
+                    format!("{lo:.1}..{hi:.1}")
+                };
+                bad.push(format!("{map}: {} torn, over {} {} {}", torn.len(), span(0), span(1), span(2)));
+            }
+            let part = |at| parts.at(at).expect("floor there");
+            let (a, b) = match child {
+                true => ([-7.8, 104.6, 44.06], [-30.81, 102.9, 62.45]),
+                false => ([-55.5, 104.8, 93.8], [-44.2, 108.0, 111.6]),
+            };
+            if part(a) == part(b) {
+                bad.push(format!("{map}: {a:?} and {b:?} are one part"));
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     /// The Well's parts for a child, or none without the dump.

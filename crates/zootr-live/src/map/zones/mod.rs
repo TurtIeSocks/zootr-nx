@@ -21,6 +21,7 @@ use super::outlines::{central, rings};
 use super::room_links::{WIDEN, face_rooms, spread};
 use crate::checks::dist;
 use crate::derive::ENEMY_COUNTER;
+use crate::derive::rooms::buildings;
 use crate::nav::Level;
 use crate::nav::air::player_blocks;
 use crate::nav::clear::grown;
@@ -291,7 +292,12 @@ impl Floor {
                 .collect();
             level.walls = crate::nav::mesh::walls(romfs, game, map, &kept)?;
         }
-        let level = level.with_floors_in(romfs, &[], drained)?;
+        let mut level = level.with_floors_in(romfs, &[], drained)?;
+        // A lockable building's inside is floor of the street's: the clean
+        // slate walls its doorway off, and links the two sides by its door.
+        if gates.is_some() {
+            level.doorways = buildings::doors(&level.placed);
+        }
         let surfaces = Surfaces::of(romfs, game, &level, rooms.as_ref())?;
         let swum = swum(&level, &surfaces, rooms.as_ref(), drained);
         let clean = gates.is_some();

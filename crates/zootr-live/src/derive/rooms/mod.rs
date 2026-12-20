@@ -30,7 +30,7 @@ pub use inputs::Scope;
 use inputs::Whole;
 
 pub mod beans;
-mod buildings;
+pub(crate) mod buildings;
 pub(in crate::derive) mod confirmed;
 mod derived;
 mod doors;
