@@ -1,0 +1,14 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x2e3b52b3
+name = "Inside The Deku Tree Defeat Boss"
+
+[[arrival]]
+hash = 0x9db945d7
+name = "Inside The Deku Tree Start Pos Get Stone Of Forest"
+
+[[exit]]
+hash = 0xcdbcd52f
+name = "Gohma Stage"

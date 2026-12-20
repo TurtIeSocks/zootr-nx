@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 4
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+to = 6
+needs = "flag:#c90d4ed1"
+via = "walk"
+why = "walk, 1 edges; Switch Shutter A 02 5330171711635485670 shut until flag #c90d4ed1; Switch Shutter A 01 15855065730333870421 shut until flag #c90d4ed1"
+guess = true

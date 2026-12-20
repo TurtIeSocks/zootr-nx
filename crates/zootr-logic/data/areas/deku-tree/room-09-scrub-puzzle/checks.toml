@@ -1,30 +1,11 @@
-# Settled by playtest.
-
-# The three Recovery Hearts on the pool's floor, about 2.5 m under the
-# surface. Link's short dive reaches them with no scale.
 [[check]]
 hash = 729508615351641392
 name = "Deku Tree B2 Basement Recovery Heart 3"
-needs = "always"
-why = "on the pool's floor, in reach of the dive Link has without a scale"
-evidence = [
-    "live 2026-11-24, a fresh file without a scale: warped beside it, A held dove and took it (its placement key went true)",
-]
 
 [[check]]
 hash = 2222711177065858733
 name = "Deku Tree B2 Basement Recovery Heart 2"
-needs = "always"
-why = "on the pool's floor, in reach of the dive Link has without a scale"
-evidence = [
-    "live 2026-11-24, a fresh file without a scale: warped beside it, A held dove and took it (its placement key went true)",
-]
 
 [[check]]
 hash = 16597323285320397604
 name = "Deku Tree B2 Basement Recovery Heart 1"
-needs = "always"
-why = "on the pool's floor, in reach of the dive Link has without a scale"
-evidence = [
-    "live 2026-11-24, a fresh file without a scale: a dive steered toward it took it (its placement key went true)",
-]

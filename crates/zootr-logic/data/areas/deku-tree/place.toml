@@ -1,3 +1,4 @@
 name = "Deku Tree"
 derived = true
+drawn = true
 rooms = "deku-tree"

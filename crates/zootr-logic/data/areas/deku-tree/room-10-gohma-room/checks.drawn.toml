@@ -1,0 +1,45 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 97733905166195279
+guess = true
+
+[[check]]
+hash = 2794401671936016215
+guess = true
+
+[[check]]
+hash = 4629107463458964273
+guess = true
+
+[[check]]
+hash = 6283235374766662242
+guess = true
+
+[[check]]
+hash = 13412951694392781478
+guess = true
+
+[[check]]
+hash = 15513822668871942093
+guess = true
+
+[[check]]
+hash = 16322427109872094443
+guess = true
+
+# Settled by playtest.
+[[check]]
+hash = 17948245526767051747
+needs = "kill-gohma and soul-gohma"
+why = "beating Queen Gohma drops it: stun her eye, then a blade or a stick"
+evidence = [
+    "both reference logics (Archipelago, Ship) want a stun and a jumpslash weapon to beat her",
+    "player report #1303: a Deku Nut stuns her before she attacks, then a melee hit; the Boomerang does nothing",
+    "both references stun her with a Deku Nut as well as the slingshot or bow",
+]
+
+[[check]]
+hash = 18176645256741116364
+guess = true

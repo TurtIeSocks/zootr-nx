@@ -1,41 +1,11 @@
-# Settled by playtest.
-
-# On the ivy that climbs to the lobby, 7.7 m over the basement floor. Its
-# token stays on the ivy, where Link climbs to it.
 [[check]]
 hash = 16101480770659370603
 name = "Deku Tree B1 GS Basement Vines"
-needs = "projectile"
-why = "7.7 m up the ivy: a ranged weapon hits it from the floor, Din's Fire falls short"
-evidence = [
-    "playtest 2026-11-22, the maintainer: Din's Fire doesn't reach it",
-    "derived before the playtest from its height and each weapon's range, every verdict held (research/room-science.md)",
-]
 
 [[check]]
 hash = 18075358844331090388
 name = "Deku Tree B1 GS Basement Gate"
-needs = "boomerang or hookshot or (shoot and jump)"
-why = "2.7 m above deep water by the gate: Link swims under it, where he can neither swing nor set a bomb, and Din's Fire from the nearest dry floor falls short. Its token stays on the gate: the Boomerang or the Hookshot brings it back, anything else needs a jump to the gate"
-evidence = [
-    "playtest 2026-12-07, a slot, child with Din's Fire and the magic meter: two casts from the nearest dry floor (5 m off, 3.1 m flat; an air wall and the cliff stop Link closer) left it alive; in the water under it Link can't use items",
-    "playtest 2026-12-07, a slot, child, jumping shuffled with no feather: once the Skulltula died its token stayed on the gate 2 m over the water; no route to it, and a slash, a roll and a held sword from the water missed it",
-    "the guides leap to the gate for the token (raw/ign/deku-tree.md:145, raw/game8/deku-tree.md:155, raw/zeldadungeon/deku-tree.md:91)",
-    "play 2026-12-07, the maintainer (desert-colossus/checks.toml): the Hookshot and the Boomerang each bring a token back",
-    "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",
-    "dev go finds no floor within 1.5 m of it",
-]
 
-# The chest sits in a wall hollow behind a web, which the switch candle
-# beside it burns once its floor switch lights it.
 [[check]]
 hash = 12889104996486369065
 name = "Deku Tree B1 Basement Chest"
-needs = "always"
-why = "Spider Web A 02 covers the hollow the chest sits in; the floor switch beside it lights the switch candle, whose flame burns the web away"
-evidence = [
-    "playtest 2026-12-02, the maintainer: a switch in the basement burns the webs away",
-    "game data: the web (108641270484685267, -11.4, 79.4, -11.0) links its burn start point (9113968805030315352) at -12.9, 80.9, -10.7, right over the switch candle (876478605270402086, -12.9, 79.4, -10.5); the floor switch (17170937338614320480) stands at -10.2, 79.4, -9.0",
-    "playtest 2026-11-29, a slot: Link walked into the web and the chest wouldn't open; after a bomb by the web it opened",
-    "Ship and Archipelago have no web here (the chest is free in both): the remake adds it",
-]

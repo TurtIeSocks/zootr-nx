@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0xc90d4ed1
+name = "Inside The Deku Tree Room F Cleared"
+needs = "projectile"
+why = "Eye Switch A 02 sets it (1): projectile"
+guess = true

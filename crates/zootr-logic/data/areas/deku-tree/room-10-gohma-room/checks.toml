@@ -1,12 +1,3 @@
-# Settled by playtest.
-
 [[check]]
 hash = 17948245526767051747
 name = "Deku Tree B2 Queen Gohma Heart"
-needs = "kill-gohma and soul-gohma"
-why = "beating Queen Gohma drops it: stun her eye, then a blade or a stick"
-evidence = [
-    "both reference logics (Archipelago, Ship) want a stun and a jumpslash weapon to beat her",
-    "player report #1303: a Deku Nut stuns her before she attacks, then a melee hit; the Boomerang does nothing",
-    "both references stun her with a Deku Nut as well as the slingshot or bow",
-]
