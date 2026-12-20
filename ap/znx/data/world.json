@@ -509,7 +509,7 @@
         {
           "place": "gerudo-training-ground-room-08r-adult",
           "rule": {
-            "ref": 1127
+            "ref": 1128
           }
         }
       ],
@@ -1053,13 +1053,13 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 953
+            "ref": 867
           }
         },
         {
           "place": "death-mountain-trail-room-02b-child",
           "rule": {
-            "ref": 966
+            "ref": 879
           }
         }
       ],
@@ -4576,7 +4576,7 @@
         {
           "place": "gerudo-training-ground-room-08r-adult",
           "rule": {
-            "ref": 1127
+            "ref": 1128
           }
         }
       ],
@@ -6114,10 +6114,10 @@
           "rule": {
             "any": [
               {
-                "ref": 1128
+                "ref": 1127
               },
               {
-                "ref": 1128
+                "ref": 1127
               }
             ]
           }
@@ -8288,13 +8288,13 @@
         {
           "place": "death-mountain-trail-room-01d-adult",
           "rule": {
-            "ref": 953
+            "ref": 867
           }
         },
         {
           "place": "death-mountain-trail-room-02d-child",
           "rule": {
-            "ref": 966
+            "ref": 879
           }
         }
       ],
@@ -14375,7 +14375,10 @@
         {
           "place": "death-mountain-trail-room-01d-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -21628,7 +21631,10 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -23163,7 +23169,10 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -23875,7 +23884,10 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -24522,6 +24534,9 @@
                   },
                   {
                     "ref": 1084
+                  },
+                  {
+                    "ref": 617
                   },
                   {
                     "count": 1,
@@ -29015,7 +29030,7 @@
         {
           "place": "gerudo-training-ground-room-08r-adult",
           "rule": {
-            "ref": 1127
+            "ref": 1128
           }
         }
       ],
@@ -36579,13 +36594,13 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 953
+            "ref": 867
           }
         },
         {
           "place": "death-mountain-trail-room-02b-child",
           "rule": {
-            "ref": 966
+            "ref": 879
           }
         }
       ],
@@ -37371,7 +37386,10 @@
         {
           "place": "death-mountain-trail-room-01-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -44275,7 +44293,10 @@
         {
           "place": "death-mountain-trail-room-01b-adult",
           "rule": {
-            "ref": 45
+            "count": 1,
+            "items": [
+              "Megaton Hammer"
+            ]
           }
         }
       ],
@@ -64304,11 +64325,7 @@
     {
       "from": "gerudo-training-ground-room-03-adult",
       "rule": {
-        "count": 1,
-        "items": [
-          "Hookshot",
-          "Longshot"
-        ]
+        "ref": 673
       },
       "to": "gerudo-training-ground-room-03b-adult"
     },
@@ -65645,26 +65662,9 @@
     {
       "from": "gerudo-valley-room-01u-adult",
       "rule": {
-        "any": [
-          {
-            "count": 1,
-            "items": [
-              "Hookshot",
-              "Longshot"
-            ]
-          },
-          {
-            "count": 1,
-            "items": [
-              "Longshot"
-            ]
-          },
-          {
-            "count": 1,
-            "items": [
-              "Iron Boots"
-            ]
-          }
+        "count": 1,
+        "items": [
+          "Iron Boots"
         ]
       },
       "to": "gerudo-valley-room-01al-adult"
@@ -83760,7 +83760,9 @@
     },
     {
       "from": "zora-river-room-02d-child",
-      "rule": true,
+      "rule": {
+        "ref": 348
+      },
       "to": "zora-river-room-02u-child"
     },
     {
@@ -101007,6 +101009,9 @@
           ]
         },
         {
+          "ref": 617
+        },
+        {
           "ref": 817
         }
       ]
@@ -101179,6 +101184,9 @@
           ]
         },
         {
+          "ref": 617
+        },
+        {
           "ref": 1085
         },
         {
@@ -101203,6 +101211,9 @@
             "Hookshot",
             "Longshot"
           ]
+        },
+        {
+          "ref": 617
         },
         {
           "ref": 1085
@@ -101241,6 +101252,9 @@
             "Hookshot",
             "Longshot"
           ]
+        },
+        {
+          "ref": 617
         },
         {
           "ref": 1085
@@ -101392,6 +101406,19 @@
       ]
     },
     {
+      "all": [
+        {
+          "ref": 913
+        },
+        {
+          "ref": 1126
+        },
+        {
+          "ref": 482
+        }
+      ]
+    },
+    {
       "any": [
         {
           "ref": 1070
@@ -101407,19 +101434,6 @@
         },
         {
           "ref": 1057
-        }
-      ]
-    },
-    {
-      "all": [
-        {
-          "ref": 913
-        },
-        {
-          "ref": 1126
-        },
-        {
-          "ref": 482
         }
       ]
     }
