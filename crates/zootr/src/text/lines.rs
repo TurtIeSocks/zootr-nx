@@ -2,6 +2,7 @@
 //! with the name swapped for the dealt item's, as each language spells it.
 
 use std::collections::HashMap;
+use std::ops::Range;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Msbt, Part, messages, replace_file};
@@ -78,20 +79,23 @@ pub(super) fn language<'l>(
         };
         Some((old, at))
     };
-    let like = line(lines.like.0)?;
-    let (like, old) = match spelled(&like) {
-        Some(old) => (like, Some(old)),
-        None => {
-            let joined = joined(&like);
-            let old = spelled(&joined);
-            (joined, old)
-        }
-    };
+    let vanilla = line(lines.like.0)?;
+    let spelt = spelled(&vanilla)
+        .map(|old| (vanilla.clone(), old))
+        .or_else(|| {
+            let joined = joined(&vanilla);
+            spelled(&joined).map(|old| (joined, old))
+        });
+    // A line holding no spelling names its one red run instead.
+    let red = (spelt.is_none())
+        .then(|| red_run(&vanilla, &colour_end(&msbt)))
+        .flatten();
     let mut missed = Vec::new();
     for (label, item) in &lines.new {
-        let text = match old.as_ref().zip(name(item)) {
-            Some(((old, at), new)) => swap(&like, old, &respelled(new, *at)),
-            None => {
+        let text = match (name(item), &spelt, &red) {
+            (Some(new), Some((like, (old, at))), _) => swap(like, old, &respelled(new, *at)),
+            (Some(new), None, Some(run)) => renamed(&vanilla, run, new),
+            _ => {
                 missed.push(label.as_str());
                 fallback.clone()
             }
@@ -162,6 +166,67 @@ fn joined(line: &[Part]) -> Vec<Part> {
     out
 }
 
+/// The colour tag ending a run of colour, as `msbt` writes it.
+fn colour_end(msbt: &Msbt) -> Vec<u8> {
+    let (group, kind) = super::COLOR_TAG;
+    match msbt.tag_with(group, kind, &[0xff, 0xff]) {
+        Part::Tag(end) => end,
+        Part::Text(_) => unreachable!("a tag is a tag"),
+    }
+}
+
+/// The parts of `line`'s one coloured run holding words, between its
+/// colour tag and the next one: none if no run holds words, or several do.
+/// The game draws an item's name in red: a colour tag like `end`, the tag
+/// ending a run, but with a colour.
+fn red_run(line: &[Part], end: &[u8]) -> Option<Range<usize>> {
+    let head = &end[..end.len() - 2];
+    // Whether a part is a colour tag, and if so whether it starts one.
+    let starts = |p: &Part| match p {
+        Part::Tag(t) if t.len() == end.len() && t.starts_with(head) => Some(*t != end),
+        _ => None,
+    };
+    let mut runs = Vec::new();
+    let mut open = None;
+    for (i, part) in line.iter().enumerate() {
+        let Some(starts) = starts(part) else { continue };
+        if let Some(from) = open.take() {
+            runs.push(from..i);
+        }
+        open = starts.then_some(i + 1);
+    }
+    runs.extend(open.map(|from| from..line.len()));
+    let worded = |run: &Range<usize>| {
+        (line[run.clone()].iter()).any(|p| matches!(p, Part::Text(t) if !t.trim().is_empty()))
+    };
+    let mut worded = runs.into_iter().filter(worded);
+    let run = worded.next()?;
+    worded.next().is_none().then_some(run)
+}
+
+/// `line` with the words of its parts `run` swapped for `name`, the spaces
+/// around them and every tag kept.
+fn renamed(line: &[Part], run: &Range<usize>, name: &str) -> Vec<Part> {
+    let text = |i: &usize| match &line[*i] {
+        Part::Text(t) => Some(t.as_str()),
+        Part::Tag(_) => None,
+    };
+    let words: String = run.clone().filter_map(|i| text(&i)).collect();
+    let (lead, trail) = (
+        words.len() - words.trim_start().len(),
+        words.trim_end().len(),
+    );
+    let named = format!("{}{name}{}", &words[..lead], &words[trail..]);
+    let first = run.clone().find(|i| text(i).is_some());
+    (0..line.len())
+        .filter_map(|i| match &line[i] {
+            Part::Text(_) if Some(i) == first => Some(Part::Text(named.clone())),
+            Part::Text(_) if run.contains(&i) => None,
+            part => Some(part.clone()),
+        })
+        .collect()
+}
+
 /// `line` with `old` swapped for `new` in its text, tags untouched.
 fn swap(line: &[Part], old: &str, new: &str) -> Vec<Part> {
     line.iter()
@@ -181,7 +246,7 @@ mod tests {
     use super::*;
     use crate::checks::Drop;
     use crate::game::dev_dump;
-    use crate::known::{actor, field, flag, item};
+    use crate::known::{Name, actor, field, flag, item, scene};
     use crate::scrubs::{self, SCRUBS};
     use crate::settings::NewGame;
 
@@ -528,11 +593,125 @@ mod tests {
             return;
         }
         let offers = anju_adult_offers();
-        assert_eq!(offers.len(), 2);
-        for (old, new) in &offers {
+        assert_eq!(offers.len(), 3);
+        for (old, new) in &offers[..2] {
             assert!(old.contains("pocket cucco"), "{old}");
             assert_eq!(*new, old.replace("pocket cucco", "Megaton Hammer"));
         }
+        // Her offer once turned down breaks the name across two rows, so
+        // its red run is named.
+        let (old, new) = &offers[2];
+        let (at, to) = (old.find("pocket").unwrap(), old.find("cucco").unwrap());
+        assert!(old[at..to].contains('\n'), "{old}");
+        let named = format!("{}Megaton Hammer{}", &old[..at], &old[to + "cucco".len()..]);
+        assert_eq!(*new, named);
+    }
+
+    /// The gift `giver`'s line `line` of `file` in English, and its copy,
+    /// the gift dealt the Hammer.
+    fn dealt_the_hammer(giver: &str, file: &Name, line: &Name) -> (String, String) {
+        let romfs = dev_dump().unwrap();
+        let gift = crate::gifts::GIFTS.iter().find(|g| g.giver == giver);
+        let drops = HashMap::from([(gift.unwrap().hash(), Drop::from(item::HAMMER.to_string()))]);
+        let lines = crate::gifts::lines(&drops, Default::default());
+        let file = format!("{}/{file}", field::EVENT_FLOW_MSG);
+        let said = in_english(&romfs, &[], &lines, &file);
+        (said(line), said(&format!("{line}_{}", item::HAMMER)))
+    }
+
+    /// Bowling's prizes, each line naming its prize by a spelling of its
+    /// own: the second all in lower case, the third as written, the first
+    /// in the plural.
+    #[test]
+    fn bowlings_prizes_name_the_hammer_in_english() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let keeper = actor::NPC_HYLIA_067_SHOP_CHILD;
+        for (prize, line, words) in [
+            ("second", field::TALK_06, "bigger bomb bag"),
+            ("third", field::TALK_05, "Piece of Heart"),
+            ("first", field::TALK_37, "Bombchus"),
+        ] {
+            let giver = format!("Bombchu bowling: {prize} prize");
+            let (old, new) = dealt_the_hammer(&giver, keeper, line);
+            assert!(old.contains(words), "{old}");
+            assert_eq!(new, old.replace(words, "Megaton Hammer"), "{line}");
+        }
+    }
+
+    /// Zelda's letter isn't named by its own name, so the line's red run
+    /// is, the space after it kept.
+    #[test]
+    fn zelda_names_the_hammer_by_her_lines_red_run() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (file, line) = (scene::HRL_CASTLE_0050, field::HRL_CASTLE_0050_0042);
+        let (old, new) = dealt_the_hammer("Zelda's letter", file, line);
+        assert_eq!(old.matches("letter ").count(), 1, "{old}");
+        assert_eq!(new, old.replace("letter ", "Megaton Hammer "));
+    }
+
+    /// A narrow colour tag, as English files write it, ending a run.
+    const END: [u8; 9] = [0x0e, 0, 0, 3, 0, 2, 0, 0xff, 0xff];
+
+    /// A narrow colour tag starting a run of colour `param`.
+    fn colour(param: [u8; 2]) -> Part {
+        Part::Tag([&END[..7], &param].concat())
+    }
+
+    fn text(t: &str) -> Part {
+        Part::Text(t.to_owned())
+    }
+
+    #[test]
+    fn a_line_with_two_red_runs_names_neither() {
+        let (on, end) = (colour([0, 0]), Part::Tag(END.to_vec()));
+        let line = [
+            text("a "),
+            on.clone(),
+            text("place"),
+            end.clone(),
+            text(" and "),
+            on,
+            text("thing "),
+            end,
+        ];
+        assert_eq!(red_run(&line, &END), None);
+    }
+
+    /// A run with no words, here only tags, isn't the red run.
+    #[test]
+    fn the_one_red_run_holding_words_is_named() {
+        let (on, end) = (colour([0, 0]), Part::Tag(END.to_vec()));
+        let pause = Part::Tag(vec![0x0e, 3, 0, 0, 0, 0, 0]);
+        let line = [
+            on.clone(),
+            pause.clone(),
+            end.clone(),
+            text("a "),
+            on.clone(),
+            text("thing"),
+            pause.clone(),
+            text("\nhere "),
+            end.clone(),
+            text("now"),
+        ];
+        let run = red_run(&line, &END).unwrap();
+        assert_eq!(run, 5..8);
+        let named = [
+            on.clone(),
+            pause.clone(),
+            end.clone(),
+            text("a "),
+            on,
+            text("Hammer "),
+            pause,
+            end,
+            text("now"),
+        ];
+        assert_eq!(renamed(&line, &run, "Hammer"), named);
     }
 
     #[test]

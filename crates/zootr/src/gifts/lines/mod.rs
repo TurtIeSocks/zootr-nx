@@ -1,164 +1,20 @@
 //! A giver's line naming his vanilla item, said before he hands over a dealt
 //! one: a copy of the line names the dealt item instead.
 
+mod table;
+
 use std::collections::HashMap;
-use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params, Romfs};
 
-use super::{BEAN_SELLER, GIFTS, Gift, How, NAME, granny, item_at, levels};
+use super::{Gift, NAME, item_at, levels};
 use crate::checks::Drop;
 use crate::flows::{self, Rewrites, param, params_mut, string};
-use crate::known::{Name, actor, field, flow, item};
+use crate::known::{Name, field, flow};
 use crate::text::Lines;
-use crate::{dampe, progressive, scrubs};
-
-/// Where a line's item comes from.
-#[derive(Clone, Copy)]
-enum From {
-    /// The gift whose flow says it.
-    Gift(&'static Name),
-    /// A check that isn't a gift, by its placement hash, its line said in
-    /// `flow` before Link gets its item, or after (`after`).
-    Check {
-        flow: &'static Name,
-        hash: u64,
-        after: bool,
-    },
-}
-
-/// A line naming an item.
-struct Named {
-    from: From,
-    /// Its message file.
-    file: String,
-    /// Its label.
-    line: &'static str,
-    /// The item whose name it holds.
-    named: &'static Name,
-    /// Whether the line stays while the check is dealt its own item.
-    keeps: bool,
-    /// Whether the dealt item's line takes the vanilla line's label, not a
-    /// copy's: for a line only the dealt check says.
-    in_place: bool,
-}
-
-/// A line of `actor`'s own message file.
-fn own(from: From, actor: &Name, line: &'static Name, named: &'static Name) -> Named {
-    let file = format!("{}/{actor}", field::EVENT_FLOW_MSG);
-    Named {
-        from,
-        file,
-        line: line.get(),
-        named,
-        keeps: true,
-        in_place: false,
-    }
-}
-
-/// One of the bean seller's lines naming his beans. Once his check is
-/// dealt, its sale sells him out, so only it says them: each is named in
-/// place, his choice too, which a talk names by its number.
-fn bean_seller(line: &'static str) -> Named {
-    let file = format!("{}/{BEAN_SELLER}", field::EVENT_FLOW_MSG);
-    Named {
-        from: From::Gift(BEAN_SELLER),
-        file,
-        line,
-        named: item::MAGIC_BEAN,
-        keeps: true,
-        in_place: true,
-    }
-}
-
-/// One of Dampe's lines about his race's first prize.
-fn dampe(line: &'static Name, after: bool) -> Named {
-    let from = From::Check {
-        flow: flow::MINI_GAME_DAMPE_RACE,
-        hash: dampe::HOOKSHOT_CHEST,
-        after,
-    };
-    own(from, actor::NPC_HYLIA_DAMPE_002, line, item::HOOKSHOT)
-}
-
-/// One of Anju's lines promising her check's bottle.
-fn anju(line: &'static Name) -> Named {
-    let from = From::Gift(flow::MINIGAME_CATCH_CUCCO);
-    own(from, actor::NPC_HYLIA_049_CHILD, line, item::BOTTLE)
-}
-
-/// One of Anju's lines as adult offering her check, naming the pocket
-/// cucco rather than the egg her check hands over.
-fn anju_adult(line: &'static Name) -> Named {
-    let from = From::Gift(actor::NPC_HYLIA_049_ADULT);
-    own(from, actor::NPC_HYLIA_049_ADULT, line, item::POCKET_CUCCO)
-}
-
-/// Each line naming its item.
-static NAMED: LazyLock<[Named; 15]> = LazyLock::new(|| {
-    let gift = |flow| From::Gift(flow);
-    [
-        own(
-            gift(flow::SAGE_OF_FIRE),
-            flow::SAGE_OF_FIRE,
-            field::TALK_0028_2,
-            actor::OBJ_ARMOR_GORON,
-        ),
-        // The carpet merchant's thanks: "...were Bombchus!"
-        own(
-            gift(actor::NPC_HYLIA_044_ADULT),
-            actor::NPC_HYLIA_044_ADULT,
-            field::TALK_03,
-            item::BOMBCHU,
-        ),
-        // Granny's offer for her check: a scrub's priced line, its price
-        // the tag her sale sets. None of her own lines names an item.
-        Named {
-            from: gift(granny::GRANNY),
-            file: scrubs::TEXT.clone(),
-            line: scrubs::PRICED.get(),
-            named: scrubs::HEART,
-            keeps: false,
-            in_place: false,
-        },
-        // Dampe, as the first race's chest rises ("I call it...the
-        // Hookshot!"), talked to before it's opened ("The Hookshot's in
-        // that treasure chest"), and on later visits ("how's the Hookshot
-        // treatin' ya?").
-        dampe(field::TALK_03, false),
-        dampe(field::TALK_10, false),
-        dampe(field::TALK_06, true),
-        // The Kokiri shopkeeper's first gift: "You lost your Deku Shield?"
-        own(
-            gift(super::kokiri_shop::FLOW),
-            super::kokiri_shop::FLOW,
-            field::TALK_0100,
-            actor::OBJ_SHIELD_DEKU,
-        ),
-        // Anju, asking for help ("I'd be happy to reward you with an empty
-        // bottle!"), turned down ("I wish I could offer more than an empty
-        // bottle"), and taken up on it ("I'll reward you with a nice empty
-        // bottle!").
-        anju(field::TALK_12),
-        anju(field::TALK_07),
-        anju(field::TALK_21),
-        // Anju as adult, offering her check: her first words on it ("It's
-        // from a breed I call the pocket cucco!") and her asking Link to
-        // look after it ("...this little pocket cucco for me?").
-        anju_adult(field::TALK_50),
-        anju_adult(field::TALK_52),
-        // The bean seller's offer ("How about some magic beans?"), its
-        // choice to hear more ("Magic beans?"), and his thanks once paid
-        // ("Go ahead and try planting those magic beans!").
-        bean_seller(field::TALK_00.get()),
-        bean_seller(BEAN_CHOICE),
-        bean_seller(field::TALK_12.get()),
-    ]
-});
-
-/// The bean seller's choice to hear about his beans, by its number.
-const BEAN_CHOICE: &str = "0000";
+use crate::{progressive, scrubs};
+use table::{From, NAMED};
 
 /// The line Granny's offer says, which [`retalk`] points at the copy naming
 /// her check's item.
@@ -188,10 +44,8 @@ struct Dealt<'a> {
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = Dealt<'_>> {
     NAMED.iter().filter_map(|n| {
         let (flow, hash, gift, vanilla, after) = match n.from {
-            // Granny's flow holds her trade too: her offer is her shop's.
-            From::Gift(flow) => {
-                let gift = (GIFTS.iter())
-                    .find(|g| g.flow == flow && (n.keeps || matches!(g.how, How::Shop)))?;
+            From::Gift { .. } => {
+                let gift = n.from.gift()?;
                 (gift.flow, gift.hash(), Some(gift), gift.item, false)
             }
             From::Check { flow, hash, after } => (flow, hash, None, n.named, after),
@@ -310,14 +164,20 @@ pub(super) fn retalk(
     drops: &HashMap<u64, Drop>,
 ) -> Result<()> {
     for d in dealt(drops).filter(|d| !d.in_place) {
-        flows::edit(romfs, rewrites, d.flow, |f| {
-            point(
-                f,
-                &format!("{}:{}", d.file, d.line),
-                &copy(d.file, d.line, d.item),
-                d.item,
-            )
-        })?;
+        // A scene a skip never plays says nothing.
+        if let Some(gift) = d.gift
+            && gift.skipped(rewrites)?
+        {
+            continue;
+        }
+        let from = format!("{}:{}", d.file, d.line);
+        // A skip may have cut the line (a Great Fairy's word on her spell).
+        let flow = flows::current(romfs, rewrites, d.flow)?;
+        if sayers(&flow, &from, d.item).is_empty() {
+            continue;
+        }
+        let to = copy(d.file, d.line, d.item);
+        flows::edit(romfs, rewrites, d.flow, |f| point(f, &from, &to, d.item))?;
     }
     Ok(())
 }
@@ -349,41 +209,49 @@ pub(super) fn leveled(
         .collect()
 }
 
-/// Swap `from` for `to` in every event of `flow` saying it, at least one:
-/// a talk, or a sale of `item` once paid. A sale of anything else keeps
-/// its line.
-fn point(flow: &mut Flowchart, from: &str, to: &str, item: &str) -> Result<()> {
-    let mut pointed = 0;
-    for event in &mut flow.events {
-        let says = |e: &Event| match &e.kind {
-            EventKind::Action { params, .. } => {
-                (param(params, MESSAGE) == Some(from)).then_some(MESSAGE)
-            }
-            EventKind::SubFlow { params, .. } => {
-                let sells = param(params, NAME) == Some(item);
-                (sells && param(params, PAID) == Some(from)).then_some(PAID)
-            }
-            _ => None,
-        };
-        if let Some(key) = says(event) {
-            flows::set(params_mut(&mut event.kind), key, string(to))?;
-            pointed += 1;
+/// The events of `flow` saying `from`, each by the param saying it: a
+/// talk, or a sale of `item` once paid. A sale of anything else keeps its
+/// line.
+fn sayers(flow: &Flowchart, from: &str, item: &str) -> Vec<(usize, &'static Name)> {
+    let says = |e: &Event| match &e.kind {
+        EventKind::Action { params, .. } => {
+            (param(params, MESSAGE) == Some(from)).then_some(MESSAGE)
         }
+        EventKind::SubFlow { params, .. } => {
+            let sells = param(params, NAME) == Some(item);
+            (sells && param(params, PAID) == Some(from)).then_some(PAID)
+        }
+        _ => None,
+    };
+    (flow.events.iter().enumerate())
+        .filter_map(|(i, e)| says(e).map(|key| (i, key)))
+        .collect()
+}
+
+/// Swap `from` for `to` in every event of `flow` saying it ([`sayers`]),
+/// at least one.
+fn point(flow: &mut Flowchart, from: &str, to: &str, item: &str) -> Result<()> {
+    let sayers = sayers(flow, from, item);
+    ensure!(!sayers.is_empty(), "{} never says {from}", flow.name);
+    for (at, key) in sayers {
+        flows::set(params_mut(&mut flow.events[at].kind), key, string(to))?;
     }
-    ensure!(pointed > 0, "{} never says {from}", flow.name);
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::table::Named;
     use super::*;
+    use crate::dampe;
     use crate::events::Flows;
     use crate::game::dev_dump;
+    use crate::gifts::GIFTS;
     use crate::known::{actor, item};
 
     /// The flow of the gift saying `n`.
     fn gift_flow(n: &Named) -> &'static Name {
-        let From::Gift(flow) = n.from else {
+        let From::Gift { flow, .. } = n.from else {
             panic!("{} isn't a gift's", n.line);
         };
         flow
@@ -523,7 +391,7 @@ mod tests {
     }
 
     /// `flow` after the gift pass, the check `hash` dealt `item`.
-    fn flow_after(
+    pub(super) fn flow_after(
         flow: &Name,
         hash: u64,
         item: &str,
@@ -550,7 +418,7 @@ mod tests {
     }
 
     /// What talk `at` of `flow` says.
-    fn said_at(flow: &Flowchart, at: u16) -> &str {
+    pub(super) fn said_at(flow: &Flowchart, at: u16) -> &str {
         let EventKind::Action { params, .. } = &flow.events[at as usize].kind else {
             panic!("#{at} isn't a talk");
         };
@@ -755,8 +623,13 @@ mod tests {
     }
 
     /// Her offer lines as adult, by the talk saying each: her first words
-    /// on the egg, and her asking Link to look after it.
-    const ANJU_ADULT_OFFERS: [(u16, &Name); 2] = [(7, field::TALK_50), (10, field::TALK_52)];
+    /// on the egg, her asking Link to look after it, and her offer once
+    /// turned down.
+    const ANJU_ADULT_OFFERS: [(u16, &Name); 3] = [
+        (7, field::TALK_50),
+        (10, field::TALK_52),
+        (63, field::TALK_56),
+    ];
 
     #[test]
     fn anju_adult_promises_what_her_check_holds() {
