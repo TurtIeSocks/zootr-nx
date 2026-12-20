@@ -34,7 +34,8 @@ pub struct Site {
     pub label: &'static str,
     /// Its map, as the child's names it.
     pub map: &'static Name,
-    mouth: [f32; 3],
+    /// Where its hole's event actor stands in the child's map.
+    pub mouth: [f32; 3],
 }
 
 const fn site(id: &'static str, label: &'static str, map: &'static Name, mouth: [f32; 3]) -> Site {

@@ -46,7 +46,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             GROTTO_ENTRANCES,
             place::ENTRANCES,
             "Grotto Entrances",
-            "Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put. Logic doesn't follow them yet",
+            "Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put",
         )),
         experimental(toggle(
             SPAWNS,

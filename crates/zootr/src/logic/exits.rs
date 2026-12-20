@@ -33,6 +33,13 @@ pub(super) fn arrival<'a>(
     arrivals.contains(&to).then_some(to)
 }
 
+/// Whether the seed's roll moves exit `x`, or hides or hasn't placed it
+/// yet: a grotto's leads where its room's fall does until then.
+pub(super) fn moves(ctx: &Ctx, table: &Table, x: usize) -> bool {
+    let id = &table.exit(x).id;
+    (ctx.entrances.as_ref()).is_some_and(|m| m.targets(id) != [id.as_str()] || m.hidden(id))
+}
+
 /// Edge `edge` of [`super::World::edges`] goes through `door` to `target`, by
 /// index in the [`crate::entrances::Table`].
 #[derive(Clone, Debug, PartialEq)]
@@ -99,6 +106,15 @@ pub(super) fn edges(
         let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
         // The copy the writer writes in this map, whose landing Link takes.
         let copy = exit.map_or(e.era, |x| table.exit(x).copy_in(&e.from));
+        // A grotto's hole and leaf stay its room's fall, and no way out,
+        // until a roll moves them. A grotto no map file places leads
+        // nowhere.
+        if let Some(x) = exit
+            && let Kind::Grotto(way) = table.exit(x).kind
+            && (!moves(ctx, table, x) || !rooms.has_hole(&e.from, way.dungeon()))
+        {
+            continue;
+        }
         // Through a boss's doorway, which its own rules cover.
         let boss = exit.and_then(|x| match table.exit(x).kind {
             Kind::Boss(way) => Some(way),
@@ -135,7 +151,15 @@ pub(super) fn edges(
         if let Some(rule) = rule {
             need = Need::All(vec![need, book.need(&rule.expr, ctx)?]);
         }
-        let words = rule.filter(|_| !gated).map(|r| r.expr.clone());
+        let mut words = rule.filter(|_| !gated).map(|r| r.expr.clone());
+        // A grotto's hole asks for its cover: a rock, the storm grass.
+        if let Some(cover) = rooms.cover(&e.from, &e.to, &e.to_start) {
+            let covered = book.need(cover, ctx)?;
+            (need, words) = match need {
+                Need::Always => (covered, Some(cover.clone())),
+                need => (Need::All(vec![need, covered]), None),
+            };
+        }
         for target in targets {
             let mut need = need.clone();
             let mut words = words.clone();
@@ -743,8 +767,9 @@ pub(super) mod tests {
         assert!(!market(map::MARKET_ADULT), "child: {child:?}");
     }
 
-    /// Rolled overworld layouts build a world in every mix: a rule whose
-    /// exit leads nowhere for an era is still the data's own.
+    /// Rolled overworld layouts, grottos among them, build a world in
+    /// every mix: a rule whose exit leads nowhere for an era is still the
+    /// data's own.
     #[test]
     fn rolled_overworld_layouts_build() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -758,7 +783,7 @@ pub(super) mod tests {
                 overworld: true,
                 bosses: true,
                 interiors: false,
-                grottos: false,
+                grottos: true,
                 mixed,
                 decoupled,
                 spawns: false,

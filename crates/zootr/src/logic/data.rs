@@ -23,7 +23,7 @@ pub struct Data<'a> {
     /// Shared by every copy [`Data::only`] makes: nothing changes it.
     pub(super) scan: Arc<Scan>,
     pub(super) alternatives: BTreeMap<String, String>,
-    /// The game's, and the boss doors' made ones.
+    /// The game's, and the boss doors' and grottos' made ones.
     pub(super) exits: BTreeSet<world::Exit>,
     pub(super) table: crate::entrances::Table,
     pub(super) gates: BTreeMap<u64, String>,
@@ -73,14 +73,17 @@ impl<'a> Data<'a> {
         let spirit = map::SPIRIT_TEMPLE;
         let spirit_file = format!("Banc/{spirit}/{spirit}_Static.bcett.byml.zs");
         let lobby_pots = gates::creation_ages(romfs, &spirit_file, actor::OBJ_POT_A_05)?;
+        let table = crate::entrances::Table::read(romfs)?;
+        let alternatives = world::alternatives(romfs)?;
         let data = Self {
             tools,
             scan: Arc::new(scan),
-            alternatives: world::alternatives(romfs)?,
             exits: (world::exits(romfs)?.into_iter())
                 .chain(crate::entrances::boss::exits())
+                .chain(grotto_exits(&table, &alternatives))
                 .collect(),
-            table: crate::entrances::Table::read(romfs)?,
+            alternatives,
+            table,
             gates: gates::gates(romfs)?,
             creation_ages: HashMap::from([(spirit_file, lobby_pots)]),
             shop_slots: match shops {
@@ -103,7 +106,8 @@ impl<'a> Data<'a> {
         use crate::entrances::Kind;
         let mut wrong = Vec::new();
         for (i, t) in self.table.exits().iter().enumerate() {
-            // Logic doesn't follow a room's door or a grotto's hole yet.
+            // Logic doesn't follow a room's door yet, and a grotto lands Link
+            // only in the maps whose files place it.
             if matches!(t.kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_)) {
                 continue;
             }
@@ -127,6 +131,36 @@ impl<'a> Data<'a> {
         );
         Ok(())
     }
+}
+
+/// Each grotto's hole and leaf as the exits the game's data would have
+/// for them, in each era's map of its folder and that map's
+/// `_Alternative`, leading where the table's exit does.
+fn grotto_exits<'t>(
+    table: &'t crate::entrances::Table,
+    alternatives: &'t BTreeMap<String, String>,
+) -> impl Iterator<Item = world::Exit> + 't {
+    let ways = crate::entrances::grottos::ways();
+    let exits = ways.filter_map(|way| Some((way, table.exit(table.grotto(way)?))));
+    exits.flat_map(move |(way, exit)| {
+        let leads = Era::BOTH
+            .into_iter()
+            .filter_map(move |era| Some((era, exit.leads(era)?)));
+        leads.flat_map(move |(era, (to, start))| {
+            let alternative = alternatives
+                .contains_key(to)
+                .then(|| format!("{to}_Alternative"));
+            let from = std::iter::once(to.to_owned()).chain(alternative);
+            from.map(move |from| world::Exit {
+                from,
+                era,
+                to: to.to_owned(),
+                to_start: start.to_owned(),
+                name: Some(crate::entrances::grottos::door_name(way)),
+                presence: None,
+            })
+        })
+    })
 }
 
 /// Whether `checks` hold a shop's and a cow's, whose data the world reads
@@ -165,7 +199,8 @@ mod tests {
             .map(|e| (e.to, e.to_start))
             .collect();
         let mut missing = Vec::new();
-        // Logic doesn't follow a room's door or a grotto's hole yet.
+        // Logic doesn't follow a room's door yet, and a grotto lands Link
+        // only in the maps whose files place it.
         let shuffles = |kind| !matches!(kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_));
         for t in data.table.exits().iter().filter(|t| shuffles(t.kind)) {
             for era in Era::BOTH {

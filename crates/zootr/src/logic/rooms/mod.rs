@@ -16,6 +16,7 @@ use crate::entrances::DUNGEONS;
 use crate::rules::rooms::{MAIN, Place, Room, Water, part_of, place_of, spot};
 use crate::world;
 
+mod grottos;
 mod water;
 pub(crate) use water::LEVEL;
 
@@ -34,6 +35,8 @@ pub(super) struct RoomPlaces {
     /// The level of each part's copy in a dungeon with water levels, and
     /// the start level's copy of its part, by its place node.
     levels: HashMap<String, (String, String)>,
+    /// Each live area map's grottos, by its node.
+    holes: HashMap<String, Vec<grottos::Hole>>,
 }
 
 struct Rooms {
@@ -124,6 +127,8 @@ impl RoomPlaces {
                     .filter(|(_, part)| every.contains(part))
                     .map(|(name, part)| (spot(node, name), part)),
             );
+            let holes = grottos::holes(node, &rooms, &mut arrivals, &mut exits_at);
+            out.holes.insert(node.to_owned(), holes);
             let dungeon = Rooms {
                 entrance,
                 area: DUNGEONS.iter().all(|d| d.node.get() != node),
