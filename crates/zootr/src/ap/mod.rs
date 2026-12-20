@@ -519,8 +519,15 @@ pub const ROLLED: &[(&str, &str, &[&str])] = &[
 /// What a pick forces in the world beyond what it forces in ours, as
 /// `(id, option, toggles)`. A token goal turns Gold Skulltulas on: an
 /// unshuffled check is no AP location, so its vanilla token never counts
-/// there. Our seeds count them, and the app's pick forces nothing.
+/// there. Our seeds count them, and the app's pick forces nothing. An
+/// adult start opens the forest, which the world's one Open Forest does
+/// for both ages ([`FOLLOWS`]): ours leaves adult Mido to his own preset.
 const AP_FORCES: &[(&str, &str, &[&str])] = &[
+    (
+        crate::settings::STARTING_AGE,
+        "adult",
+        &[crate::presets::OPEN_FOREST_ADULT],
+    ),
     (
         "rainbow-bridge",
         "skulltula-hunt",

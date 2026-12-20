@@ -552,13 +552,14 @@ impl StartingAge {
 
     /// Adult goes back to child at the pedestal, which only the open door
     /// swaps at once, and a child sent back mustn't be shut in the forest.
-    /// Adult Mido stands aside as he did before the forest split by age.
+    /// Adult Mido stays where the player's own setting leaves him: his
+    /// gate is in logic, and a spawn roll keeps no start past him that
+    /// Link can't leave ([`crate::entrances::spawns::leaves`]).
     /// Random forces it only once it rolls adult ([`super::roll_age`]): a
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
-        use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT};
         match self {
-            Self::Adult => (&[super::DOOR_OPEN, OPEN_FOREST, OPEN_FOREST_ADULT], &[]),
+            Self::Adult => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
             Self::Child | Self::Random => NOTHING,
         }
     }

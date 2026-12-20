@@ -467,6 +467,54 @@ mod tests {
         );
     }
 
+    /// Adult Mido shuts the Sacred Forest Meadow and the woods' far end
+    /// off from the rest of the forest, and an adult start leaves him
+    /// there: a roll keeps no start past him until he stands aside, by
+    /// the Open Forest (Adult) preset or by Saria's Song in Link's start.
+    #[test]
+    fn a_start_past_adult_mido_waits_for_him_to_stand_aside() {
+        use crate::known::item::{MELODY_SARIA_SONG, OCARINA_FAIRY};
+        use crate::presets::OPEN_FOREST_ADULT;
+        use crate::settings::{NewGame, SPAWNS, STARTING_AGE, favorites};
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pool = pool(&romfs);
+        let book = Book::load().unwrap();
+        let past: Vec<usize> = (pool.starts().iter().enumerate())
+            .filter(|(_, (era, s))| {
+                *era == Era::Adult
+                    && (s.map == map::SACRED_FOREST_MEADOW_ADULT.get()
+                        || s.spot == field::LOST_WOOD_FRONT_OF_SACRED_FOREST_MEADOW.get())
+            })
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(past.len(), 4, "the meadow's three and the woods' far end");
+        let kept = |open: bool, give: &[&Name]| {
+            let settings = favorites::randomizer_and(
+                [
+                    (SPAWNS.into(), true.into()),
+                    (STARTING_AGE.into(), "adult".into()),
+                    (OPEN_FOREST_ADULT.into(), open.into()),
+                ]
+                .into(),
+            );
+            let new_game = NewGame {
+                give: give.iter().map(|n| n.get().to_owned()).collect(),
+                ..NewGame::from_settings(&settings, &[]).unwrap()
+            };
+            let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
+            let mut data = crate::logic::Data::read(&romfs, &checks).unwrap();
+            let reaches = pool.reaches(&mut data, &book, &checks, &new_game).unwrap();
+            (past.iter())
+                .filter(|&&i| reaches[i].as_ref().is_some_and(leaves))
+                .count()
+        };
+        assert_eq!(kept(false, &[]), 0);
+        assert_eq!(kept(true, &[]), 4);
+        assert_eq!(kept(false, &[OCARINA_FAIRY, MELODY_SARIA_SONG]), 4);
+    }
+
     #[test]
     fn a_roll_gives_each_age_its_own_era_in_two_areas() {
         let Some(romfs) = crate::game::dev_dump() else {
