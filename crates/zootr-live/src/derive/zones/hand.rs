@@ -80,20 +80,34 @@ pub(super) struct Pin {
 
 /// Your entries at `leaf`, room `room`'s, that pin a part past `a`: a
 /// check's `part-at`, a link's `from-at`, and its `to-at` into this
-/// leaf's room. One whose spot is on no zone's floor is an error.
-pub(super) fn pins(book: &Book, leaf: &str, room: u32, parts: &Parts) -> Result<Vec<Pin>> {
+/// leaf's room, or into any room of the map where `across` (a dungeon's
+/// rooms share one). One whose spot is on no zone's floor is an error.
+pub(super) fn pins(
+    book: &Book,
+    leaf: &str,
+    room: u32,
+    across: bool,
+    parts: &Parts,
+) -> Result<Vec<Pin>> {
     let graph = parts.floor.level.graph();
     let mut named: BTreeSet<(String, Key, String)> = BTreeSet::new();
     let mut out = vec![];
     for file in rooms(book, leaf).map(|r| &r.file) {
         let checks = (file.check.iter())
             .filter_map(|c| Some((format!("check {}", c.hash), c.part?, c.part_at?)));
+        let checks = checks.map(|(what, k, at)| (what, room, k, at));
         let ends = file.link.iter().flat_map(|l| {
-            let to = (l.to == file.room).then_some(l.to_at).flatten();
-            [("from", l.from, l.from_at), ("to", l.to_part, to)]
+            let here = l.to == file.room;
+            let to = (here || across).then_some(l.to_at).flatten();
+            let to_room = if here { room } else { l.to };
+            [
+                ("from", room, l.from, l.from_at),
+                ("to", to_room, l.to_part, to),
+            ]
         });
-        let links = ends.filter_map(|(end, k, at)| Some((format!("link {end} {k}"), k, at?)));
-        for (what, key, at) in checks.chain(links) {
+        let links =
+            ends.filter_map(|(end, room, k, at)| Some((format!("link {end} {k}"), room, k, at?)));
+        for (what, room, key, at) in checks.chain(links) {
             // A check laid over several derived parts is one entry.
             if !named.insert((what.clone(), key, at.to_string())) {
                 continue;

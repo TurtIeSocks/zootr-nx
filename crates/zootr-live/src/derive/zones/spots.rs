@@ -99,7 +99,7 @@ impl On<'_> {
 
     /// The hand region each part entered through a building's door stands
     /// for ([`crate::door_keys::doors::inside`]), by its part.
-    fn regions(&self) -> BTreeMap<Node, String> {
+    pub fn regions(&self) -> BTreeMap<Node, String> {
         let parts = self.parts;
         let mut out = BTreeMap::new();
         for l in parts.links.iter().filter(|l| l.via == Via::Door) {

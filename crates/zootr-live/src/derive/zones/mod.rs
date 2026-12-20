@@ -111,13 +111,54 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         let mut pins = vec![];
         for (room, leaf) in &leaves {
             hand.extend(hand::links(book, leaf, &parts)?);
-            pins.push((leaf, hand::pins(book, leaf, *room, &parts)?));
+            let across = seed.is_none();
+            pins.push((leaf, hand::pins(book, leaf, *room, across, &parts)?));
         }
         let all_pins: Vec<&hand::Pin> = pins.iter().flat_map(|(_, p)| p).collect();
-        let lettered = Lettered::of(&parts, &room_of, &hand, &all_pins);
+        let home = *seed;
+        let none = BTreeSet::new();
+        let first = Lettered::of(&parts, &room_of, &hand, &all_pins, &none);
+        let gone = {
+            let on = spots::On {
+                romfs,
+                scope,
+                book,
+                whole: &whole,
+                map,
+                parts: &parts,
+                lettered: &first,
+            };
+            let part_of: BTreeMap<Node, usize> = (first.node.iter().enumerate())
+                .filter_map(|(p, n)| Some(((*n)?, p)))
+                .collect();
+            let moves = links::moves(&parts.links, &parts.part, &first.node, &hand)?;
+            let taken = checks::checks(romfs, map, &parts, &first, home, &whole, &mut vec![])?;
+            let placed = on.placed(&mut vec![])?;
+            let mut held: BTreeSet<usize> = (taken.iter().map(|t| t.node))
+                .chain(placed.keys().map(|(n, _)| Node::of(*n)))
+                .chain(on.regions().into_keys())
+                .filter_map(|n| part_of.get(&n).copied())
+                .collect();
+            held.extend(all_pins.iter().map(|p| p.part));
+            held.extend(hand.iter().flat_map(|h| [h.from, h.to]));
+            held.extend(parts.starts.iter().map(|&z| parts.part[z]));
+            let joined: Vec<(usize, usize)> = (moves.iter())
+                .map(|m| (part_of[&m.from], part_of[&m.to]))
+                .collect();
+            bare(parts.count, &held, &joined)
+        };
+        out.warnings.push(format!(
+            "{map}: {} parts hold nothing and lead nowhere, unwritten",
+            first
+                .node
+                .iter()
+                .enumerate()
+                .filter(|(p, n)| n.is_some() && gone.contains(p))
+                .count()
+        ));
+        let lettered = Lettered::of(&parts, &room_of, &hand, &all_pins, &gone);
         let moves = links::moves(&parts.links, &parts.part, &lettered.node, &hand)?;
         let mut never = vec![];
-        let home = *seed;
         let taken = checks::checks(romfs, map, &parts, &lettered, home, &whole, &mut never)?;
         let held: Vec<(Node, u64)> = taken.iter().map(|t| (t.node, t.hash)).collect();
         let on = spots::On {
@@ -235,7 +276,13 @@ struct Lettered {
 impl Lettered {
     /// The written parts of `parts`, each in its room in `room` (by
     /// part).
-    pub fn of(parts: &Parts, room: &[Option<u32>], hand: &[Hand], pins: &[&hand::Pin]) -> Self {
+    pub fn of(
+        parts: &Parts,
+        room: &[Option<u32>],
+        hand: &[Hand],
+        pins: &[&hand::Pin],
+        gone: &BTreeSet<usize>,
+    ) -> Self {
         let starts = parts.starts.iter().map(|&z| parts.part[z]);
         let moves = (parts.links.iter()).map(|l| (parts.part[l.from], parts.part[l.to], l.via));
         let reached = reached(parts.count, starts, moves, hand);
@@ -256,7 +303,7 @@ impl Lettered {
         };
         let areas = parts.areas();
         let mut order: Vec<(u32, usize, [f32; 3])> = (0..parts.count)
-            .filter(|&p| reached[p] || pinned.contains(&p))
+            .filter(|&p| (reached[p] || pinned.contains(&p)) && !gone.contains(&p))
             .filter_map(|p| Some((room[p]?, p, spot(p))))
             .collect();
         order.sort_by(|(ra, a, sa), (rb, b, sb)| {
@@ -328,6 +375,31 @@ impl Lettered {
             })
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(room, _)| room)
+    }
+}
+
+/// Which of `count` parts hold nothing and lead nowhere, and go unwritten
+/// with every link to and from them: a part not `held` (by a check, a
+/// way out or in, your pin or spot link, a flag set there) whose `links`
+/// join it to one other part at most, again until none is left. A bare
+/// part between two others stays: it may be the way through.
+fn bare(count: usize, held: &BTreeSet<usize>, links: &[(usize, usize)]) -> BTreeSet<usize> {
+    let mut gone = BTreeSet::new();
+    loop {
+        let mut next = vec![BTreeSet::new(); count];
+        for &(a, b) in links {
+            if a != b && !gone.contains(&a) && !gone.contains(&b) {
+                next[a].insert(b);
+                next[b].insert(a);
+            }
+        }
+        let more: Vec<usize> = (0..count)
+            .filter(|p| !gone.contains(p) && !held.contains(p) && next[*p].len() <= 1)
+            .collect();
+        if more.is_empty() {
+            return gone;
+        }
+        gone.extend(more);
     }
 }
 
@@ -451,10 +523,11 @@ mod tests {
         let book = Book::load().unwrap();
         let leaf = "areas/kakariko-village/map-child";
         let hand = hand::links(&book, leaf, &parts).unwrap();
-        let pins = hand::pins(&book, leaf, 0, &parts).unwrap();
+        let pins = hand::pins(&book, leaf, 0, false, &parts).unwrap();
         assert!(!hand.is_empty() && !pins.is_empty());
         let pinned: Vec<&hand::Pin> = pins.iter().collect();
-        let lettered = Lettered::of(&parts, &vec![Some(0); parts.count], &hand, &pinned);
+        let gone = BTreeSet::new();
+        let lettered = Lettered::of(&parts, &vec![Some(0); parts.count], &hand, &pinned, &gone);
         assert!(pins.iter().all(|p| lettered.node[p.part].is_some()));
         let led = |h: &Hand| lettered.node[h.from].is_none() || lettered.node[h.to].is_some();
         assert!(hand.iter().all(led));
@@ -650,5 +723,28 @@ mod tests {
         for door in ["lock:3319209815529016108", "lock:6473379215105332547"] {
             assert!(links.contains(door), "{door}: {links}");
         }
+    }
+
+    /// A bare part at the end of one link goes with it, and so does a
+    /// chain of bare parts; a bare part between two others stays, and so
+    /// does a small part with a check.
+    #[test]
+    fn a_bare_dead_end_goes_and_a_way_through_stays() {
+        let held = BTreeSet::from([0, 3]);
+        let both = |a, b| [(a, b), (b, a)];
+        // 0 - 1 - 2, 1 bare between two held... 2 is bare at the end.
+        let line: Vec<(usize, usize)> = [both(0, 1), both(1, 3), both(3, 2)].concat();
+        assert_eq!(bare(4, &held, &line), BTreeSet::from([2]));
+        // A chain 0 - 1 - 2 off held 0 goes whole.
+        let chain: Vec<(usize, usize)> = [both(0, 1), both(1, 2)].concat();
+        assert_eq!(
+            bare(3, &BTreeSet::from([0]), &chain),
+            BTreeSet::from([1, 2])
+        );
+        // A small part with a check at the end of a link stays.
+        assert_eq!(
+            bare(2, &BTreeSet::from([0, 1]), &both(0, 1)),
+            BTreeSet::new()
+        );
     }
 }
