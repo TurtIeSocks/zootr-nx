@@ -11,7 +11,7 @@ tall = 8.0
 why = "adult Mido's passage, shut until Saria's Song is played to him"
 evidence = [
     "game data: Npc Kokiri Mido Adult, the map's only one, stands at 47.9, 100.0, -28.8 at the mouth of a wood tunnel 3 m wide (collision walls at x 46.4 and 49.3, roof at y 103.6); two air walls (FldObj AirWall Player GenerateNavMesh, at 47.8, 100.0, -29.5 and 47.8, 100.0, -30.3) stand across it only while the flag KokiriForest Npc Kokiri Mido Adult Blocker is set, the same flag his event flow reads",
-    "game data: that flag is a bool that starts true; the forest sage's flow turns it false after Saria's Song (SageOfForest, node 5), and the Open Forest preset turns it false at the start",
+    "game data: that flag is a bool that starts true; the forest sage's flow turns it false after Saria's Song (SageOfForest, node 5), and the Open Forest (Adult) preset turns it false at the start",
     "guide (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:228-248): Mido blocks the way until the song is played to him",
     "Archipelago (worlds/oot/data/World/Overworld.json:262,274) and Ship (lost_woods.cpp:63,90) gate the same region on the song",
 ]
