@@ -42,6 +42,7 @@ export type TrackMode = "pool" | "vanilla" | "pick";
 interface Loose {
   pools?: Partial<Record<Pool, PoolMode | undefined>>;
   tracks?: Record<string, string | undefined>;
+  n64?: boolean;
 }
 
 /** `draft` with its keys sorted and its empty maps left out, as the
@@ -59,13 +60,16 @@ export function tidy(draft: Loose): AudioDraft {
   return {
     ...(Object.keys(pools).length > 0 && { pools }),
     ...(Object.keys(tracks).length > 0 && { tracks }),
+    ...(draft.n64 && { n64: true }),
   };
 }
 
-/** How many choices `draft` holds: each pool mode and track override. */
+/** How many choices `draft` holds: each pool mode and track override,
+ * and the N64 music. */
 export const sizeOf = (draft: AudioDraft) =>
   Object.keys(draft.pools ?? {}).length +
-  Object.keys(draft.tracks ?? {}).length;
+  Object.keys(draft.tracks ?? {}).length +
+  (draft.n64 ? 1 : 0);
 
 export const poolMode = (draft: AudioDraft, pool: Pool): PoolMode =>
   draft.pools?.[pool] ?? "vanilla";
@@ -74,6 +78,11 @@ export function trackMode(draft: AudioDraft, id: string): TrackMode {
   const value = draft.tracks?.[id];
   return value === undefined ? "pool" : value === VANILLA ? "vanilla" : "pick";
 }
+
+/** Turns the N64 game's own songs on or off. */
+export const setN64 =
+  (on: boolean): Change =>
+  (c) => ({ audio: tidy({ ...c.audio, n64: on }) });
 
 /** Sets `pool`'s mode. Vanilla leaves the draft, as it's what an unnamed
  * pool is. */

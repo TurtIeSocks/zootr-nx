@@ -106,14 +106,14 @@ export const commands = {
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
 	/**
 	 *  The songs in custom music folder `folder`, its N64 sequences played
-	 *  with the N64 ROM at `rom`.
+	 *  with the N64 ROM at `rom`, and with `n64` the N64 game's own songs.
 	 */
-	customSongs: (folder: string, rom: string | null) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder, rom })),
+	customSongs: (folder: string | null, rom: string | null, n64: boolean) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder, rom, n64 })),
 	/**
 	 *  Sets the song at `path` in `folder` to join `pools`, and gives the
-	 *  folder as it reads now, with the N64 ROM at `rom`.
+	 *  folder as it reads now, as [`custom_songs`] reads it.
 	 */
-	setSongPools: (folder: string, path: string, pools: Pool[], rom: string | null) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools, rom })),
+	setSongPools: (folder: string, path: string, pools: Pool[], rom: string | null, n64: boolean) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools, rom, n64 })),
 	/**
 	 *  Every slot holding a save, newest first: run `run`'s, else the picked
 	 *  target's.
@@ -797,6 +797,11 @@ export type At = {
 export type AudioDraft = {
 	pools?: Partial<{ [key in Pool]: PoolMode }>,
 	tracks?: { [key in string]: string },
+	/**
+	 *  The N64 game's own songs join their pools, rendered with the
+	 *  player's N64 ROM (`custom::vanilla`).
+	 */
+	n64?: boolean,
 };
 
 /**  A bench seed, as the dev map keys on it. */

@@ -16,6 +16,7 @@ import { useRequestState } from "@/lib/request";
 import { useScope } from "@/lib/scope";
 import { loadSongs, setSongPools, useCustomSongs } from "@/stores/custom-songs";
 import { draftNow, saveDraft, useDraft } from "@/stores/draft";
+import { N64Music } from "./n64-music";
 import { N64Rom } from "./n64-rom";
 
 /** The pools a song may join together: looping ones or one-shot ones,
@@ -36,15 +37,17 @@ const keyOf = (pools: Pool[]) => pools.join("+");
 export function CustomMusic() {
   const folder = useDraft((s) => s.config.music);
   const rom = useDraft((s) => s.config.n64_rom);
+  const n64 = useDraft((s) => s.config.audio.n64);
 
   useEffect(() => {
-    if (folder) void loadSongs(folder, rom);
-  }, [folder, rom]);
+    if (folder || n64) void loadSongs(folder, rom, n64 ?? false);
+  }, [folder, rom, n64]);
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
       <FolderRow />
       <N64Rom />
+      <N64Music />
       <Songs />
     </section>
   );
@@ -117,14 +120,17 @@ function ClearFolder() {
   );
 }
 
-/** The folder's songs and the files left out, or why it couldn't be read. */
+/** The folder's songs, the N64 game's with N64 music on, and the files
+ * left out, or why they couldn't be read. */
 function Songs() {
   const folder = useDraft((s) => s.config.music) ?? "";
 
   const view = useCustomSongs((s) => s.folders[folder]);
   const error = useCustomSongs((s) => s.errors[folder]);
 
-  if (!folder) return null;
+  const n64 = useDraft((s) => s.config.audio.n64);
+
+  if (!folder && !n64) return null;
 
   if (error) return <p className="text-danger text-xs">{error}</p>;
 
@@ -133,7 +139,7 @@ function Songs() {
   return (
     <div className="flex flex-col gap-3">
       {view.songs.length === 0 ? (
-        <p className="text-ink-muted text-xs">No songs in this folder.</p>
+        <p className="text-ink-muted text-xs">No songs found.</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {view.songs.map((song) => (
@@ -184,25 +190,28 @@ function SongRow({ folder, song }: SongRowProps) {
   );
 }
 
-/** The pools a song joins, written to the folder's list as it changes. */
+/** The pools a song joins, written to the folder's list as it changes:
+ * fixed without a folder to write it to. */
 function PoolsSelect({ folder, song }: SongRowProps) {
   const scope = useScope();
   const save = useRequestState();
 
+  const set = (key: string) => {
+    const draft = draftNow(scope);
+    return setSongPools(
+      folder,
+      song.path,
+      key.split("+") as Pool[],
+      draft.n64_rom,
+      draft.audio.n64 ?? false,
+    );
+  };
+
   return (
     <Select
       value={keyOf(song.pools)}
-      disabled={save.busy}
-      onValueChange={(key) =>
-        save.run(() =>
-          setSongPools(
-            folder,
-            song.path,
-            key.split("+") as Pool[],
-            draftNow(scope).n64_rom,
-          ),
-        )
-      }
+      disabled={save.busy || !folder}
+      onValueChange={(key) => save.run(() => set(key))}
     >
       <SelectTrigger className="w-full" aria-label={`${song.title}'s pools`}>
         <SelectValue />
