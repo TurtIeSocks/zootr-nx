@@ -49,6 +49,22 @@ from = [-30.99906, 130.6491, -206.39566]
 at = [-14.233768, 130.58397, -164.92]
 
 [[pin]]
+name = "HC Zeldas Courtyard Butterfly 1"
+hash = "2190345092305739753"
+map = "hyrule-castle"
+room = 1
+from = [0.008918464, 128.88603, -245.82256]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
+name = "HC Zeldas Courtyard Butterfly 2"
+hash = "13512404507962685409"
+map = "hyrule-castle"
+room = 1
+from = [10.817094, 129.31616, -243.46603]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
 name = "Market Gift from Rauru"
 hash = "15795527451931683735"
 map = "market-adult"
