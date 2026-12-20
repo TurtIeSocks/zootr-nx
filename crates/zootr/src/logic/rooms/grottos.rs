@@ -171,6 +171,7 @@ mod tests {
     /// meadow has no room under its fairy grotto, which holds no check.
     #[test]
     fn each_grotto_s_room_stands_under_its_hole_in_each_map() {
+        needs_names!();
         let book = Book::load().unwrap();
         let folders: BTreeSet<&str> = (0..GROTTOS.len())
             .map(|i| entrances::grottos::folder_of(Role::Into(i)))
@@ -203,6 +204,7 @@ mod tests {
     /// still lead into its own room.
     #[test]
     fn a_grotto_s_room_is_entered_only_by_its_fall() {
+        needs_names!();
         let book = Book::load().unwrap();
         let mut wrong = Vec::new();
         for (node, rooms) in maps(&book) {
