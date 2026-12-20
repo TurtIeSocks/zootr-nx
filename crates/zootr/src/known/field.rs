@@ -840,6 +840,7 @@ pub const TOTAL_SIZE: &Name = &n!(0x37a045024e573934);
 pub const TRIGGER_CHALLENGE_SET_STEP: &Name = &n!(0xc6c8a737a69dbb76);
 pub const TRIGGER_GAME_DATA_SET_BOOL_TRUE: &Name = &n!(0x722f2d542fe4ce5f);
 pub const TRUE: &Name = &n!(0x85ea99fb52be3385);
+pub const TURN_TARGET_ACTOR_NAME: &Name = &n!(0x2f02b7fea03764f3);
 pub const TWINROVA: &Name = &n!(0x53222d8b8caae365);
 pub const TYPE: &Name = &n!(0xd2223afb7d6b100d);
 pub const UI_IS_FINISH_CHALLENGE_MENU_OPEN_EVENT: &Name = &n!(0x58ec1a7c08ea33fd);

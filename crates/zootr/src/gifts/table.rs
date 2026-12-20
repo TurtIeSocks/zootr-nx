@@ -305,7 +305,7 @@ pub const GIFTS: [Gift; 97] = [
         "Talon's cuccos",
         cucco::MILK,
         cucco::CALL,
-        flag::IS_CLEAR_MINIGAME_FIND_OUT_CUCCO,
+        cucco::CLEARED,
     ),
     npc(
         scene::FAIRY_FOUNTAIN_POWER,

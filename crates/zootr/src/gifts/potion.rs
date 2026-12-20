@@ -22,18 +22,17 @@
 
 use std::collections::HashMap;
 
-use anyhow::{Context, Result, bail};
-use ounce_formats::{ActorPack, EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
+use anyhow::{Result, bail};
+use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs};
 
+use super::display::Prop;
 use super::{Call, GIFTS, get, item_at};
-use crate::checks::{self, Drop};
+use crate::checks::Drop;
 use crate::flows::SET_BOOL;
 use crate::flows::{self, GAME_DATA, param};
 use crate::known::{Name, actor, field, flag, flow, item};
-use crate::progressive::Lines;
 use crate::settings::NewGame;
-use crate::shows;
-use crate::standins::{self, StandIn, Tables};
+use crate::standins::Tables;
 use crate::steps::PROGRESS;
 
 pub(super) const FLOW: &Name = actor::NPC_HYLIA_020_SHOP_CHILD;
@@ -101,14 +100,12 @@ pub(super) fn ends_with_the_gift(flow: &mut Flowchart) -> Result<()> {
 }
 
 /// The bottle standing in the shop, which the keeper hands over and the quest
-/// ends with.
-const PROP: &Name = actor::WEAPON_BOTTLE;
-/// Its placement, in the Market's dynamic file.
-pub const HASH: u64 = 6177505292770218128;
-/// The stand-in that stands there for whatever the seed deals the gift.
-const NEW: &str = "Obj_Rando_PotionGift";
-/// The scene's string params naming an actor.
-const ACTOR_NAME: &str = "ActorName";
+/// ends with, in the Market's dynamic file.
+pub(super) const PROP: Prop = Prop {
+    actor: actor::WEAPON_BOTTLE,
+    hash: 6177505292770218128,
+    stand_in: "Obj_Rando_PotionGift",
+};
 
 /// What the gift's check holds: its vanilla item when the seed leaves it.
 fn dealt(drops: &HashMap<u64, Drop>) -> &str {
@@ -125,30 +122,10 @@ pub(crate) fn write(
     drops: &HashMap<u64, Drop>,
     new_game: &NewGame,
 ) -> Result<Vec<String>> {
-    let item = dealt(drops);
-    if item == item::BOTTLE.get() {
-        return Ok(Vec::new());
+    match dealt(drops) {
+        item if item == item::BOTTLE.get() => Ok(Vec::new()),
+        item => PROP.write(romfs, builder, tables, item, new_game),
     }
-    let shown = shows::shown(item, Lines::of(new_game));
-    let placed = StandIn {
-        name: NEW,
-        // Built on the placed pickup's template, not on the bottle's own pack:
-        // that one is a weapon's, and a weapon actor carrying this item's
-        // equipment tables crashed the Market as it loaded (Mac, 2026-12-10).
-        template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
-        item: standins::item_pack(romfs, shown, new_game)?,
-        price: None,
-        // Shown like a shop shelf item, standing where the bottle stood.
-        stand: standins::Stand::ShelfAt(ActorPack::load(romfs, PROP)?),
-        // The quest hands the gift over itself: the prop only shows it,
-        // offering no take and granting nothing.
-        display: true,
-    }
-    .build(builder, tables)
-    .with_context(|| format!("the potion shop's stand-in for {shown}"))?;
-    let mut fields = vec![format!("{HASH}.{}={NEW}", checks::GYAML)];
-    fields.extend(placed.fields(HASH));
-    Ok(fields)
 }
 
 /// Name the stand-in in the keeper's flow, when the seed deals the gift
@@ -161,26 +138,7 @@ pub(crate) fn rename(
     if dealt(drops) == item::BOTTLE.get() {
         return Ok(());
     }
-    flows::edit(romfs, rewrites, FLOW, bind)
-}
-
-/// Bind the stand-in wherever `flow` binds the standing bottle.
-fn bind(flow: &mut Flowchart) -> Result<()> {
-    let actor = (flow.actors.iter_mut()).find(|a| a.name == **PROP);
-    actor
-        .with_context(|| format!("{} has no {}", flow.name, PROP))?
-        .name = NEW.into();
-    for event in &mut flow.events {
-        let EventKind::Action { params, .. } = &mut event.kind else {
-            continue;
-        };
-        for (key, value) in params.iter_mut() {
-            if key == ACTOR_NAME && value.as_str() == Some(PROP) {
-                *value = Value::String(vec![NEW.into()]);
-            }
-        }
-    }
-    Ok(())
+    flows::edit(romfs, rewrites, FLOW, |f| PROP.bind(f))
 }
 
 /// The one event in `flow` asking whether the Bool `name` is set.
@@ -256,6 +214,7 @@ mod tests {
 
     use super::super::{GIFTS, give_all};
     use super::*;
+    use crate::checks;
     use crate::known::map;
 
     /// What `flow`'s event runs next: its own next, its cases, its branches,
@@ -441,9 +400,12 @@ mod tests {
         let doc = BymlDoc::parse(&romfs.read(&file()).unwrap()).unwrap();
         let placed = (checks::actors(&doc.root).unwrap())
             .iter()
-            .find(|a| checks::hash_of(a) == Some(HASH))
+            .find(|a| checks::hash_of(a) == Some(PROP.hash))
             .unwrap();
-        assert_eq!(checks::str_field(placed, checks::GYAML), Some(PROP.get()));
+        assert_eq!(
+            checks::str_field(placed, checks::GYAML),
+            Some(PROP.actor.get())
+        );
     }
 
     #[test]
@@ -452,63 +414,14 @@ mod tests {
             return;
         };
         let mut flow = flows::load(&romfs, FLOW).unwrap().unwrap();
-        bind(&mut flow).unwrap();
+        PROP.bind(&mut flow).unwrap();
         let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();
-        assert!(flow.actors.iter().any(|a| a.name == NEW));
-        assert!(!flow.actors.iter().any(|a| a.name == **PROP));
+        assert!(flow.actors.iter().any(|a| a.name == PROP.stand_in));
+        assert!(!flow.actors.iter().any(|a| a.name == **PROP.actor));
     }
 
     #[test]
     fn a_gift_left_vanilla_needs_no_stand_in() {
         assert_eq!(dealt(&HashMap::new()), item::BOTTLE.get());
-    }
-
-    #[test]
-    fn the_stand_in_takes_the_bottle_s_place() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
-        let drops = HashMap::from([(gift.hash(), Drop::from(item::BOOMERANG.get().to_owned()))]);
-        let dir = scratch::dir("zootr-potion");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let mut tables = Tables::load(&romfs).unwrap();
-        let fields = write(
-            &romfs,
-            &mut builder,
-            &mut tables,
-            &drops,
-            &NewGame::default(),
-        )
-        .unwrap();
-        assert!(
-            fields.contains(&format!("{HASH}.{}={NEW}", checks::GYAML)),
-            "{fields:#?}"
-        );
-        tables.write(&mut builder).unwrap();
-        builder.finish().unwrap();
-        // The stand-in is an actor of its own, with a row in each table.
-        let pack = crate::game::read_built(&romfs, &dir, &format!("Pack/Actor/{NEW}.pack.zs"));
-        assert!(!pack.is_empty());
-        standins::row(&tables.actor, NEW).unwrap();
-        standins::row(&tables.game, NEW).unwrap();
-        // It only shows the item: a sender with no clients in it, so no
-        // take offers, and no pouch content of its own to grant.
-        let pack = ActorPack::from_bytes(NEW, pack).unwrap();
-        let sender = standins::path_of(&pack, field::ATTENTION_SENDER_REF).unwrap();
-        let param = pack.resolve(&sender).unwrap().unwrap();
-        match param.get(field::CLIENT_LIST.get()) {
-            Some(ounce_formats::Byml::Array(list)) => assert!(list.is_empty()),
-            other => panic!("the sender's client list: {other:?}"),
-        }
-        let own = format!(
-            "Component/{}/{}.game__component__PouchContentParam.bgyml",
-            field::POUCH_CONTENT_PARAM,
-            NEW
-        );
-        assert!(pack.files().iter().all(|f| f != &own), "{own}");
-        // The template's own pouch content stands in place of one.
-        let pouch = standins::path_of(&pack, standins::POUCH).unwrap();
-        assert!(pack.resolve(&pouch).unwrap().is_some(), "{pouch}");
     }
 }

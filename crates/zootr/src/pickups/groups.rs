@@ -68,7 +68,7 @@ pub fn copy(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
 }
 
 /// Whether `group` names placement `hash` among its references.
-fn names(group: &Byml, hash: u64) -> bool {
+pub(crate) fn names(group: &Byml, hash: u64) -> bool {
     let refs = group
         .as_map()
         .ok()

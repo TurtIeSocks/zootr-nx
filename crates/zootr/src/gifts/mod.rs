@@ -1,8 +1,9 @@
 //! Checks an NPC hands over in an event flow rather than a chest.
 
 mod call;
-mod cucco;
+pub(crate) mod cucco;
 mod cutscene;
+mod display;
 pub(crate) mod egg;
 mod found;
 mod frogs;
