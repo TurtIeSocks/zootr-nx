@@ -372,7 +372,7 @@ mod tests {
                     _ => None,
                 })
                 .collect();
-            assert!(keys.iter().any(|k| *k == name), "{slot}: {keys:?}");
+            assert!(keys.contains(&name), "{slot}: {keys:?}");
             let call = asset(&slink, &user(&graph).unwrap(), &name).unwrap();
             let names = xlink_asset_names(&slink, call.param).unwrap();
             assert!(names.iter().any(|(_, n)| *n == name), "{slot}: {names:?}");

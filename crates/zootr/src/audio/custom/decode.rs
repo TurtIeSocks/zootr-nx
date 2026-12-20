@@ -237,7 +237,7 @@ pub(crate) mod tests {
         let tone: Vec<i16> = (0..4800)
             .map(|i| ((i % 100) * 300 - 15000) as i16)
             .collect();
-        let file = wav(&[tone.clone()], 44_100, Some((1000, 3999)));
+        let file = wav(std::slice::from_ref(&tone), 44_100, Some((1000, 3999)));
         let pcm = decode(&file, "wav", LONGEST_LOOP).unwrap();
         assert_eq!(pcm.rate, 44_100);
         assert_eq!(pcm.channels[0], pcm.channels[1]);
