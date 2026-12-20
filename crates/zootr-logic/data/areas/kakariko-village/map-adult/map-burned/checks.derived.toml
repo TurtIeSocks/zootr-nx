@@ -43,6 +43,12 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 part = "b"
 
 [[check]]
+hash = 17337529934879425827
+needs = "always"
+why = "in reach from its room"
+part = "b"
+
+[[check]]
 hash = 3310819903461047792
 needs = "kill-gold-skulltula-far"
 why = "3.9 m from its room's floor: its token stays there, in each one's range"

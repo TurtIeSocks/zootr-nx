@@ -66,6 +66,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13406223599913557",
+      "id": 2010,
+      "name": "Kokiri Forest Northwest Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kakariko-village-child",
           "rule": {
             "ref": 578
@@ -2127,6 +2143,22 @@
       }
     },
     {
+      "at": [
+        {
+          "place": "hyrule-field-room-02k-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "944053536421371717",
+      "id": 2011,
+      "name": "Hyrule Field Southwest Tree 6",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
       "at": [],
       "forbid": [],
       "hash": "946934829814115422",
@@ -2135,6 +2167,22 @@
       "unprovable": true,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02d-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "960339589683708397",
+      "id": 2012,
+      "name": "Kokiri Forest North Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -4149,6 +4197,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "1776403076916983857",
+      "id": 2013,
+      "name": "Kokiri Forest Southwest Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "dodongos-cavern-room-10b-child",
           "rule": true
         },
@@ -4870,6 +4934,22 @@
       "at": [
         {
           "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2057863984925335673",
+      "id": 2014,
+      "name": "Hyrule Field Southwest Tree 4",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
           "rule": {
             "ref": 427
           }
@@ -5378,6 +5458,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "2274960724750589737",
+      "id": 2015,
+      "name": "Hyrule Field Southwest Tree 9",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -7041,6 +7137,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3033051943232834543",
+      "id": 2016,
+      "name": "Hyrule Field Southwest Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -8750,6 +8862,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-room-02k-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3738284544038345833",
+      "id": 2017,
+      "name": "Hyrule Field Southwest Tree 8",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-02ao-child",
           "rule": true
         }
@@ -8912,6 +9040,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "3818811429225407652",
+      "id": 2018,
+      "name": "Hyrule Field Southwest Tree 7",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -9750,6 +9894,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4202610557562597895",
+      "id": 2019,
+      "name": "Hyrule Field East Tree 5",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-training-ground-room-02-adult",
           "rule": {
             "ref": 1115
@@ -9764,6 +9924,22 @@
       "unprovable": false,
       "when": {
         "ref": 27
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4218584745687975386",
+      "id": 2020,
+      "name": "Hyrule Field North Tree 15",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -11484,6 +11660,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "4854833651331764551",
+      "id": 2021,
+      "name": "Hyrule Field East Tree 8",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-room-01da-adult",
           "rule": {
             "ref": 674
@@ -12728,6 +12920,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5458351023770449749",
+      "id": 2022,
+      "name": "Hyrule Field North Tree 13",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-room-01b-adult",
           "rule": {
             "ref": 895
@@ -13021,6 +13229,22 @@
       "unprovable": false,
       "when": {
         "setting": "rocks"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "5614088541996338867",
+      "id": 2023,
+      "name": "Hyrule Field North Tree 9",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -13901,7 +14125,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 651
+            "ref": 855
           }
         }
       ],
@@ -14138,6 +14362,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6065203273564369222",
+      "id": 2024,
+      "name": "Hyrule Field East Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02c-child",
           "rule": {
             "ref": 478
@@ -14352,6 +14592,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6223660235487685854",
+      "id": 2025,
+      "name": "Hyrule Field North Tree 7",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -14709,6 +14965,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6329660253565517319",
+      "id": 2026,
+      "name": "Hyrule Field North Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -15223,6 +15495,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6634328619385342310",
+      "id": 2027,
+      "name": "Hyrule Field Southwest Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-adult",
           "rule": {
             "ref": 855
@@ -15270,6 +15558,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-castle-room-01d-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6668469451194880309",
+      "id": 2028,
+      "name": "Hyrule Castle Northeast Tree",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -15441,6 +15745,22 @@
       "unprovable": false,
       "when": {
         "setting": "fishsanity"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "6773253737981046726",
+      "id": 2029,
+      "name": "Kokiri Forest Northwest Tree 3",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -16337,6 +16657,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7072875581016876419",
+      "id": 2030,
+      "name": "Hyrule Field Southwest Tree 5",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "gerudo-training-ground-room-09-adult",
           "rule": {
             "ref": 1122
@@ -16547,6 +16883,22 @@
       "unprovable": false,
       "when": {
         "setting": "gold-skulltulas"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7165623237974597787",
+      "id": 2031,
+      "name": "Hyrule Field Southwest Tree 3",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -17181,6 +17533,22 @@
       "at": [
         {
           "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7401731690452636829",
+      "id": 2032,
+      "name": "Hyrule Field North Tree 5",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
           "rule": {
             "ref": 925
           }
@@ -17359,6 +17727,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7474322845678586878",
+      "id": 2033,
+      "name": "Hyrule Field North Tree 11",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -17730,6 +18114,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7635614797851048491",
+      "id": 2034,
+      "name": "Hyrule Field North Tree 4",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -18136,6 +18536,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "7910060671215256572",
+      "id": 2035,
+      "name": "Hyrule Field Northeast Tree 3",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -18600,6 +19016,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-02c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8081385000376875395",
+      "id": 2036,
+      "name": "Kokiri Forest Northwest Tree 4",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -19285,6 +19717,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-room-02k-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8498469865312032287",
+      "id": 2037,
+      "name": "Hyrule Field Southwest Tree 10",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "death-mountain-crater-adult",
           "rule": {
             "ref": 895
@@ -19788,6 +20236,22 @@
     {
       "at": [
         {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8791123278103287700",
+      "id": 2038,
+      "name": "Kokiri Forest Southwest Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "kokiri-forest-room-02ad-child",
           "rule": {
             "ref": 1037
@@ -20006,6 +20470,22 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "8872817083316962397",
+      "id": 2039,
+      "name": "Hyrule Field Northeast Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -21156,6 +21636,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9244209797274743608",
+      "id": 2040,
+      "name": "Hyrule Field North Tree 6",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "graveyard-child",
           "rule": {
             "ref": 127
@@ -21625,6 +22121,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9436671947768854950",
+      "id": 2041,
+      "name": "Hyrule Field North Tree 3",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -22872,6 +23384,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "9860797772243961676",
+      "id": 2042,
+      "name": "Hyrule Field Northeast Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -25103,6 +25631,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "10879618382927558545",
+      "id": 2043,
+      "name": "Hyrule Field North Tree 10",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "inside-ganons-castle-room-09-adult",
           "rule": true
         }
@@ -26291,6 +26835,22 @@
       "unprovable": false,
       "when": {
         "ref": 7
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11360839127659481687",
+      "id": 2044,
+      "name": "Hyrule Field North Tree 12",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -27685,6 +28245,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "11911719197298195722",
+      "id": 2045,
+      "name": "Hyrule Field North Tree 14",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "bottom-of-the-well-room-09-child",
           "rule": {
             "ref": 947
@@ -28128,6 +28704,22 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12137861042058028060",
+      "id": 2046,
+      "name": "Hyrule Field East Tree 3",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -29898,6 +30490,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12827680079997267992",
+      "id": 2047,
+      "name": "Hyrule Field East Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-adult",
           "rule": {
             "ref": 895
@@ -30013,6 +30621,22 @@
       "unprovable": false,
       "when": {
         "setting": "scrubs=all"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "12901759018495139016",
+      "id": 2048,
+      "name": "Hyrule Field East Tree 4",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -30962,6 +31586,22 @@
     {
       "at": [
         {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13290121916491266930",
+      "id": 2049,
+      "name": "Hyrule Field North Tree 8",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "hyrule-field-adult",
           "rule": {
             "ref": 855
@@ -31139,6 +31779,22 @@
       "unprovable": false,
       "when": {
         "setting": "grass"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13370813738128397064",
+      "id": 2050,
+      "name": "Hyrule Field East Tree 7",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -31754,6 +32410,22 @@
       "unprovable": false,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "13625730132309156416",
+      "id": 2051,
+      "name": "Hyrule Field North Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -33298,7 +33970,7 @@
         {
           "place": "lost-woods-adult",
           "rule": {
-            "ref": 651
+            "ref": 855
           }
         }
       ],
@@ -33816,6 +34488,22 @@
     {
       "at": [
         {
+          "place": "hyrule-castle-room-01c-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14682910199250480023",
+      "id": 2052,
+      "name": "Hyrule Castle North Tree",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "forest-temple-adult",
           "rule": {
             "ref": 855
@@ -33916,6 +34604,22 @@
       "unprovable": false,
       "when": {
         "setting": "fishsanity"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14746004663600537193",
+      "id": 2053,
+      "name": "Hyrule Field North Tree 16",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -34316,6 +35020,22 @@
       "unprovable": false,
       "when": {
         "ref": 27
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "14949060154181808701",
+      "id": 2054,
+      "name": "Hyrule Field East Tree 6",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -35031,6 +35751,22 @@
       "unprovable": true,
       "when": {
         "setting": "pots"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "market-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "15208331741259317796",
+      "id": 2055,
+      "name": "Market Tree",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -36965,6 +37701,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16206101463308204390",
+      "id": 2056,
+      "name": "Kakariko Village Northeast Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "lost-woods-room-01f-adult",
           "rule": {
             "ref": 925
@@ -37160,6 +37912,22 @@
       "unprovable": true,
       "when": {
         "setting": "npc-gifts"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-room-01d-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16289857062629223401",
+      "id": 2057,
+      "name": "Kokiri Forest North Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -38133,6 +38901,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "kokiri-forest-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "16679436462789486217",
+      "id": 2058,
+      "name": "Kokiri Forest Northwest Tree 1",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -39690,6 +40474,22 @@
     {
       "at": [
         {
+          "place": "kakariko-village-adult-alternative-adult",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17337529934879425827",
+      "id": 2059,
+      "name": "Kakariko Village Northeast Tree 2",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
+      }
+    },
+    {
+      "at": [
+        {
           "place": "market-room-02y-child",
           "rule": true
         }
@@ -40738,6 +41538,22 @@
       "unprovable": false,
       "when": {
         "setting": "bushes"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "hyrule-field-child",
+          "rule": true
+        }
+      ],
+      "forbid": [],
+      "hash": "17772713014165831816",
+      "id": 2060,
+      "name": "Hyrule Field Northeast Tree 4",
+      "unprovable": false,
+      "when": {
+        "setting": "trees"
       }
     },
     {
@@ -53595,15 +54411,6 @@
       "when": {
         "setting": "keys=vanilla"
       }
-    },
-    {
-      "at": [
-        {
-          "place": "hyrule-field-child",
-          "rule": true
-        }
-      ],
-      "name": "vanilla-9860797772243961676"
     },
     {
       "at": [
