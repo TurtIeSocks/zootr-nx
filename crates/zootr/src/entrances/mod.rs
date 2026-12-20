@@ -15,6 +15,7 @@ use crate::world::node_of;
 pub mod blows;
 pub mod boss;
 pub mod bridge;
+pub mod grotto_door;
 pub mod grottos;
 pub mod interiors;
 pub mod intros;

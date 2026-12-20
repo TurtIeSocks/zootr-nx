@@ -19,7 +19,8 @@ pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
 impl<M: Memory> Dev<M> {
     /// Waits up to `secs` for a map change to reserve, then writes `to`
     /// (the map, the spot, the event and the event's starter; an empty
-    /// text leaves that name alone, and an empty starter is the spot) and
+    /// text leaves that name alone, `-` empties it, and an empty starter is
+    /// the spot) and
     /// says what it replaced, how fast, and whether the game was loading
     /// by then.
     pub fn redirect(&self, to: [&str; 4], secs: u64, after: u64) -> Result<String> {
@@ -78,6 +79,7 @@ impl<M: Memory> Dev<M> {
             .collect::<Result<_>>()?;
         for (text, &(a, _)) in to.iter().zip(&at) {
             if !text.is_empty() {
+                let text = if *text == "-" { "" } else { text };
                 let mut bytes = text.as_bytes().to_vec();
                 bytes.push(0);
                 self.game.write(a, &bytes)?;

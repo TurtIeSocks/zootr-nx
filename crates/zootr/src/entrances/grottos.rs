@@ -111,9 +111,9 @@ pub fn name(way: Role) -> String {
 }
 
 /// The name of the door `way` becomes, which the table's exit bears.
-/// Not [`name`]: an arrival starts from the actor bearing its point's
-/// name, and the leaf's door stands in the room, where an arrival from
-/// another map never finds it. Each arrival has a starter of its own.
+/// Not [`name`]: a map change starts its arrival from the actor bearing
+/// the arrival point's name, and a grotto door's map change names no
+/// starter ([`super::grotto_door`]), so none bears one.
 pub fn door_name(way: Role) -> String {
     format!("{}_Door", name(way))
 }
@@ -168,12 +168,6 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
                 let block = exit.block(exit.copy_in(&node));
                 make_door(root, g, end(way), &exit.name, block, hash(way))?
             }
-        }
-    }
-    for &i in &here {
-        let g = found(i)?;
-        for way in [Role::Into(i), Role::OutOf(i)] {
-            start_from(root, g, &name(way), hash(way))?;
         }
     }
     Ok(true)
@@ -430,7 +424,6 @@ enum Piece {
     Go,
     Horse,
     Landing,
-    Starter,
 }
 
 /// Adds `grotto`'s arrival point on its `end` side to `root`, named `name`,
@@ -447,34 +440,6 @@ fn land(root: &mut Byml, grotto: &Grotto, end: End, name: &str, hash: u64) -> Re
     );
     let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
     list.as_mut_array()?.push(start);
-    Ok(())
-}
-
-/// Adds the actor an arrival named `name` starts from to `root`, its hash
-/// `hash`'s starter piece: a door no area opens, at `grotto`'s mouth. A
-/// map change starts its arrival from the actor bearing the arrival
-/// point's name, and with none, or one in the room under the field, the
-/// arrival never starts.
-fn start_from(root: &mut Byml, grotto: &Grotto, name: &str, hash: u64) -> Result<()> {
-    let event = [(
-        field::FIRST_EVENT_NAME.get(),
-        scene::SY_BANC_CHANGE_GO.get(),
-    )];
-    let starter = placement(
-        DOOR_ACTOR.get(),
-        hash + Piece::Starter as u64,
-        triple(grotto.mouth),
-        triple([0.0; 3]),
-        vec![
-            ("Name", Byml::from(name)),
-            (
-                DYNAMIC,
-                Byml::from_iter(event.map(|(k, v)| (k, Byml::from(v)))),
-            ),
-        ],
-    );
-    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
-    list.as_mut_array()?.push(starter);
     Ok(())
 }
 
@@ -503,7 +468,7 @@ fn make_door(
         .collect();
     dynamic.push((
         field::FIRST_EVENT_NAME.get(),
-        scene::SY_BANC_CHANGE_GO.get().into(),
+        super::grotto_door::EVENT.into(),
     ));
     door.insert(DYNAMIC.into(), Byml::from_iter(dynamic));
     let reference = field::REFERENCE.get();
@@ -710,16 +675,18 @@ mod tests {
                 .count()
         };
         assert_eq!(starts(all), 0);
-        // Each arrival starts from one actor of its name, out on the field
-        // by its grotto's mouth.
-        for (i, g) in [(17, &open), (16, &house)] {
+        // The door's map change names no starter, and no actor bears an
+        // arrival's name.
+        assert_eq!(
+            to(field::FIRST_EVENT_NAME).as_deref(),
+            Some(crate::entrances::grotto_door::EVENT)
+        );
+        for i in [17, 16] {
             for way in [Role::Into(i), Role::OutOf(i)] {
-                let named: Vec<&Byml> = (all.iter())
-                    .filter(|a| str_field(a, "Name") == Some(name(way).as_str()))
-                    .collect();
-                assert_eq!(named.len(), 1, "{}", name(way));
-                let at = vec3(named[0], "Translate").unwrap();
-                assert!(at[1] > g.mouth[1] - 1.0, "{} at {at:?}", name(way));
+                assert!(
+                    !all.iter()
+                        .any(|a| str_field(a, "Name") == Some(name(way).as_str()))
+                );
             }
         }
         let file = file.replace("_Static", "_Dynamic");

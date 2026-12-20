@@ -509,7 +509,7 @@ pub(super) enum DevCommand {
         #[arg(long, default_value_t = 0)]
         after: u64,
         /// The arrival event's starter, the spot's name unless given: the
-        /// actor of that name the arrival starts from.
+        /// actor of that name the arrival starts from. `-` empties a name.
         #[arg(long, default_value = "")]
         starter: String,
     },
