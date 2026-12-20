@@ -17,7 +17,7 @@ to = "morpha-room"
 added = true
 needs = "always"
 
-# Flooded: the lake bottom's boots and tunic.
+# Flooded: the lake bottom's boots and tunic, then the corridor's swim up to the lobby.
 [[inside]]
 place = "water-temple"
-needs = "iron-boots and zora-tunic"
+needs = "iron-boots and zora-tunic and swim"

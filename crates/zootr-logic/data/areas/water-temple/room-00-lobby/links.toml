@@ -61,3 +61,15 @@ evidence = [
     "no playtest has walked the block and the passage yet",
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
 ]
+
+[[link]]
+to = 21
+needs = "never"
+via = "hookshot"
+guess = true
+why = "derive's Hookshot from the lobby's north-west ledge to the river's far-end target: the guides leave the river by that target with the Longshot, and enter it past Dark Link; nobody has shot it from the lobby side"
+evidence = [
+    "game data: target 8279863298774551055 at -24.1, 113.7, -40.2 (room 21), 8.0 m from the lobby's 3F ledge at -20.0, 120.3, -41.7",
+    "guides (raw/ign/water-temple.md:178-182,203-204): the river is entered after Dark Link by the Longshot and left by this gate's target with the Longshot",
+    "neither reference has a lobby entry: Ship water_temple.cpp:592, Archipelago Water Temple.json:182",
+]
