@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    Byml, BymlDoc, ModBuilder, XlinkCall, xlink_asset_names, xlink_call_table, xlink_calls,
-    xlink_copy_call,
+    Byml, BymlDoc, ModBuilder, XlinkCall, xlink_add_asset, xlink_asset_names, xlink_call_table,
+    xlink_calls, xlink_copy_call,
 };
 
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
@@ -291,6 +291,50 @@ mod tests {
             let user = user(&graph).unwrap();
             assert!(xlink_calls(&slink, &user).unwrap().contains(&song));
         }
+    }
+
+    /// A new song's call: Goron City's copied into Kokiri Forest's user
+    /// under a new name, with params of its own naming that name. Goron
+    /// City's call and Kokiri Forest's own calls are as they were.
+    #[test]
+    fn a_new_call_names_its_own_stream() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let vanilla = romfs.read(SOUNDS).unwrap();
+        let doc = BymlDoc::parse(&romfs.read(TABLE).unwrap()).unwrap();
+        let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
+        let user_of = |id: &str| user(&graphs[track(id).unwrap().graph]).unwrap();
+        let (from, to) = (user_of("goron-city"), user_of("kokiri-forest"));
+        let song = track("goron-city").unwrap().song.unwrap();
+        let name = "BGM_FakeSong";
+        let built = xlink_add_asset(&vanilla, &from, song, &to, name).unwrap();
+        let names = |file: &[u8], user: &str, call: &str| {
+            let call = asset(file, user, call).unwrap();
+            let names = xlink_asset_names(file, call.param).unwrap();
+            names
+                .into_iter()
+                .map(|(bit, n)| (bit, n.to_string()))
+                .collect::<Vec<_>>()
+        };
+        let donor = names(&vanilla, &from, song);
+        let renamed: Vec<_> = (donor.iter())
+            .map(|(bit, n)| (*bit, if n == song { name.into() } else { n.clone() }))
+            .collect();
+        assert_ne!(donor, renamed);
+        assert_eq!(names(&built, &to, name), renamed);
+        assert_eq!(names(&built, &from, song), donor);
+        let own = xlink_calls(&vanilla, &to).unwrap();
+        for call in own.iter().filter(|c| asset(&vanilla, &to, c).is_ok()) {
+            assert_eq!(
+                names(&built, &to, call),
+                names(&vanilla, &to, call),
+                "{call}"
+            );
+        }
+        let grown = xlink_calls(&built, &to).unwrap();
+        assert_eq!(grown.len(), own.len() + 1);
+        assert!(grown.contains(&name));
     }
 
     /// Two ocarina songs trade places: each call plays the other's asset,
