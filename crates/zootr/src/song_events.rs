@@ -26,8 +26,8 @@ pub(crate) fn event_of(pack: &ActorPack) -> Result<String> {
 }
 
 /// Pack `name`: `template`'s, plus its own actor, table and song event
-/// param naming `event` in place of `template_event`, as a named cow's pack
-/// has, and its own ModelInfo naming `model`'s project and fmdb, if given.
+/// param naming `event` in place of `template_event` in each of its fields,
+/// as a named cow's pack has, and its own ModelInfo naming `model`'s project and fmdb, if given.
 pub(crate) fn clone(
     builder: &mut ModBuilder,
     template: &ActorPack,
@@ -66,6 +66,11 @@ pub(crate) fn clone(
         .context("the plain song event names no event")?
         .to_string();
     let event = renamed_event(&old, template_event, event)?;
+    // A song spot runs the row its second field names: both name the clone's.
+    let second = &**crate::known::flow::EVENT_NAME_FOR_REPLACE_EVENT;
+    if replace.contains_key(second) {
+        replace.insert(second.into(), Byml::String(event.clone().into()));
+    }
     replace.insert((&**EVENT_NAME).into(), Byml::String(event.into()));
 
     let mut files = vec![
