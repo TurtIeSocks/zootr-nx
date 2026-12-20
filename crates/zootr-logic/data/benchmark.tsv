@@ -412,6 +412,10 @@ shadow-temple	room-11-falling-spikes-room: check 15223760367968746914	looser	blo
 shadow-temple	room-11-falling-spikes-room: check 15785610174252975907	looser	blocks
 shadow-temple	room-11-falling-spikes-room: check 5781953901224064730	looser	blocks
 shadow-temple	room-13-skull-pot-room: check 12562389953863361839	looser	blocks
+shadow-temple	room-14-wind-room: check 15429078377557359609	looser	reach
+shadow-temple	room-14-wind-room: check 3425839498342409275	looser	reach
+shadow-temple	room-14-wind-room: check 9236688121471794419	looser	reach
+shadow-temple	room-14-wind-room: check 9863928399380026377	looser	reach
 shadow-temple	room-14-wind-room: link from b to 14 by Door	looser	hazards
 shadow-temple	room-16-gibdo-room: link from b to 17 by Ride	match	-
 shadow-temple	room-16-gibdo-room: link to 14 by Hookshot	looser	hazards
