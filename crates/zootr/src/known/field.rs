@@ -786,6 +786,7 @@ pub const STEP01_NPC_HYLIA_IMPA_CHILD_TALK: &Name = &n!(0x1f45a96353cd9034);
 pub const STEPS: &Name = &n!(0xd2023813cc70bf74);
 pub const STEP_NAME: &Name = &n!(0xc12372e0b858352c);
 pub const STOCK_NUM: &Name = &n!(0x6a30b7b5521547e3);
+pub const SWAP_RESTART_POS_ANCHOR: &Name = &n!(0x4f349d676a439d74);
 pub const STONE_OF_WATER_ELEVATED_FLOOR_NAVI_TALK: &Name = &n!(0xc69587f63d0c7398);
 pub const STRING64_ARRAY: &Name = &n!(0x89e13a9ca87d8e3b);
 pub const SUB_EVENT: &Name = &n!(0x3250a44b82a2a84f);

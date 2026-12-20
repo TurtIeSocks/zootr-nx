@@ -20,8 +20,8 @@ use super::made;
 use super::table::folder;
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use crate::checks::{
-    DYNAMIC, GYAML, actors, actors_mut, flat, hash_of, load_banc, placement, str_field, triple,
-    vec3,
+    DYNAMIC, GYAML, actors, actors_mut, dist, flat, hash_of, load_banc, placement, str_field,
+    triple, vec3,
 };
 use crate::known::{Name, actor, field, map, scene};
 use crate::world::node_of;
@@ -110,6 +110,14 @@ pub fn name(way: Role) -> String {
     }
 }
 
+/// The name of the door `way` becomes, which the table's exit bears.
+/// Not [`name`]: an arrival starts from the actor bearing its point's
+/// name, and the leaf's door stands in the room, where an arrival from
+/// another map never finds it. Each arrival has a starter of its own.
+pub fn door_name(way: Role) -> String {
+    format!("{}_Door", name(way))
+}
+
 /// Which of a grotto's event actors `way` is.
 fn end(way: Role) -> End {
     match way {
@@ -162,13 +170,18 @@ pub fn place(rel: &str, root: &mut Byml, table: &Table, entrances: &Entrances) -
             }
         }
     }
+    for &i in &here {
+        let g = found(i)?;
+        for way in [Role::Into(i), Role::OutOf(i)] {
+            start_from(root, g, &name(way), hash(way))?;
+        }
+    }
     Ok(true)
 }
 
 /// Adds each grotto's two arrival points to Banc `rel`'s dynamic map,
-/// `root`, where its static map in `romfs` places the grotto. Whether
-/// `rel` holds any. A map's own arrival points stand there: Kakariko
-/// culls a static one by area, and an arrival at it never starts.
+/// `root`, where its static map in `romfs` places the grotto, as a map's
+/// own arrival points stand. Whether `rel` holds any.
 pub fn land_in(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     let (node, _) = node_of(rel);
     let here: Vec<usize> = (0..GROTTOS.len())
@@ -231,6 +244,9 @@ pub struct Grotto {
     out_go: Anchor,
     /// Where his horse waits.
     horse: Option<u64>,
+    /// Where he stands again after a fall in the room: its floor, beside
+    /// the leaf.
+    restart: [f32; 3],
     /// The entry actor's place.
     pub mouth: [f32; 3],
 }
@@ -301,6 +317,10 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
         })
         .collect();
     let leaf = actor::OBJ_PLANT_MAGIC_BEAN_LEAF_A_02.get();
+    let restarts: Vec<[f32; 3]> = (all.iter())
+        .filter(|a| str_field(a, "Name") == Some(field::SWAP_RESTART_POS_ANCHOR.get()))
+        .filter_map(|a| vec3(a, "Translate"))
+        .collect();
     let mut out = Vec::new();
     for entry in all
         .iter()
@@ -315,6 +335,10 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
             .filter(|x| near(x) < ROOM)
             .with_context(|| format!("no leaf under the hole at {:?}", into.at))?;
         let outs = links(exit);
+        let restart = (restarts.iter().copied())
+            .min_by(|a, b| dist(*a, into.at).total_cmp(&dist(*b, into.at)))
+            .filter(|at| dist(*at, into.at) < ROOM)
+            .with_context(|| format!("no restart point under the hole at {:?}", into.at))?;
         out.push(Grotto {
             entry: hash_of(entry).context("a hole with no hash")?,
             exit: hash_of(exit).context("a leaf with no hash")?,
@@ -324,6 +348,7 @@ pub fn grottos(root: &Byml) -> Result<Vec<Grotto>> {
             out: anchor(&outs, field::HIDING_HOLE_HOLE_EXIT.get())?,
             out_go: anchor(&outs, field::HIDING_HOLE_HOLE_EXIT_GO.get())?,
             horse: named(&outs, field::HIDING_HOLE_HOSE_MOVE_POS.get()),
+            restart,
             mouth: vec3(entry, "Translate").context("a hole with no place")?,
         });
     }
@@ -386,20 +411,16 @@ pub enum End {
 
 impl Grotto {
     /// Where Link lands on `end`'s side, arriving from another map, and
-    /// the turn he lands with: dropping in over the room's floor, or
-    /// beside the hole, turned away from it.
+    /// the turn he lands with, away from what he came by: on the room's
+    /// floor beside the leaf (over it, the leaf would lift him straight
+    /// out), or beside the hole.
     pub fn landing(&self, end: End) -> ([f32; 3], [f32; 3]) {
-        match end {
-            End::Leaf => (self.into.at, self.into.turn),
-            End::Hole => {
-                let [x, _, z] = self.mouth;
-                let at = self.out_go.at;
-                (
-                    [at[0], at[1], at[2]],
-                    [0.0, (at[0] - x).atan2(at[2] - z), 0.0],
-                )
-            }
-        }
+        let (at, from) = match end {
+            End::Leaf => (self.restart, self.into.at),
+            End::Hole => (self.out_go.at, self.mouth),
+        };
+        let away = (at[0] - from[0]).atan2(at[2] - from[2]);
+        (at, [0.0, away, 0.0])
     }
 }
 
@@ -409,6 +430,7 @@ enum Piece {
     Go,
     Horse,
     Landing,
+    Starter,
 }
 
 /// Adds `grotto`'s arrival point on its `end` side to `root`, named `name`,
@@ -425,6 +447,34 @@ fn land(root: &mut Byml, grotto: &Grotto, end: End, name: &str, hash: u64) -> Re
     );
     let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
     list.as_mut_array()?.push(start);
+    Ok(())
+}
+
+/// Adds the actor an arrival named `name` starts from to `root`, its hash
+/// `hash`'s starter piece: a door no area opens, at `grotto`'s mouth. A
+/// map change starts its arrival from the actor bearing the arrival
+/// point's name, and with none, or one in the room under the field, the
+/// arrival never starts.
+fn start_from(root: &mut Byml, grotto: &Grotto, name: &str, hash: u64) -> Result<()> {
+    let event = [(
+        field::FIRST_EVENT_NAME.get(),
+        scene::SY_BANC_CHANGE_GO.get(),
+    )];
+    let starter = placement(
+        DOOR_ACTOR.get(),
+        hash + Piece::Starter as u64,
+        triple(grotto.mouth),
+        triple([0.0; 3]),
+        vec![
+            ("Name", Byml::from(name)),
+            (
+                DYNAMIC,
+                Byml::from_iter(event.map(|(k, v)| (k, Byml::from(v)))),
+            ),
+        ],
+    );
+    let list = root.as_mut_map()?.get_mut("Actors").context("no Actors")?;
+    list.as_mut_array()?.push(starter);
     Ok(())
 }
 
@@ -529,6 +579,9 @@ mod tests {
             // The room lies under its hole.
             assert!(g.into.at[1] < g.mouth[1] - 5.0, "{g:?}");
             assert!(g.out.at[1] > g.into.at[1], "{g:?}");
+            // Its restart point is on the room's floor, off the leaf.
+            assert!(g.restart[1] < g.into.at[1], "{g:?}");
+            assert!(flat(g.restart, g.into.at) > 1.0, "{g:?}");
         }
     }
 
@@ -639,6 +692,8 @@ mod tests {
         // open grotto's hole.
         let leaf = actor(house.exit);
         assert_eq!(str_field(leaf, GYAML), Some(DOOR_ACTOR.get()));
+        let door = door_name(Role::OutOf(16));
+        assert_eq!(str_field(leaf, "Name"), Some(door.as_str()));
         let dynamic = leaf.as_map().unwrap().get(DYNAMIC).unwrap();
         let to = |key: &Name| str_field(dynamic, key).map(str::to_owned);
         assert_eq!(
@@ -655,9 +710,28 @@ mod tests {
                 .count()
         };
         assert_eq!(starts(all), 0);
+        // Each arrival starts from one actor of its name, out on the field
+        // by its grotto's mouth.
+        for (i, g) in [(17, &open), (16, &house)] {
+            for way in [Role::Into(i), Role::OutOf(i)] {
+                let named: Vec<&Byml> = (all.iter())
+                    .filter(|a| str_field(a, "Name") == Some(name(way).as_str()))
+                    .collect();
+                assert_eq!(named.len(), 1, "{}", name(way));
+                let at = vec3(named[0], "Translate").unwrap();
+                assert!(at[1] > g.mouth[1] - 1.0, "{} at {at:?}", name(way));
+            }
+        }
         let file = file.replace("_Static", "_Dynamic");
         let mut doc = load_banc(&romfs, &file).unwrap();
         assert!(land_in(&romfs, &file, &mut doc.root).unwrap());
-        assert_eq!(starts(actors(&doc.root).unwrap()), 2 * 2);
+        let landed = actors(&doc.root).unwrap();
+        assert_eq!(starts(landed), 2 * 2);
+        // The room's arrival stands off the leaf, which would lift Link
+        // straight back out.
+        let spot = (landed.iter())
+            .find(|a| str_field(a, "Name") == Some(name(Role::OutOf(16)).as_str()))
+            .unwrap();
+        assert!(flat(vec3(spot, "Translate").unwrap(), house.into.at) > 1.0);
     }
 }

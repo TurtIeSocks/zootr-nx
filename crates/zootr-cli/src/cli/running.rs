@@ -538,7 +538,8 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             event,
             secs,
             after,
-        } => game.redirect([&map, &spot, &event], secs, after)?,
+            starter,
+        } => game.redirect([&map, &spot, &event, &starter], secs, after)?,
         DevCommand::Step { challenge, step } => {
             let stepped = game.stepped(&recorder::gamedata(romfs)?, &challenge, &step)?;
             said(&stepped, false)?

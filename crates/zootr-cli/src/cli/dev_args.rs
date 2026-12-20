@@ -508,6 +508,10 @@ pub(super) enum DevCommand {
         /// Wait this long after the reserve before writing (ms).
         #[arg(long, default_value_t = 0)]
         after: u64,
+        /// The arrival event's starter, the spot's name unless given: the
+        /// actor of that name the arrival starts from.
+        #[arg(long, default_value = "")]
+        starter: String,
     },
     /// Move a quest to one of its steps, as the game's own flows do, e.g.
     /// `SageOfSpirit Step02`.

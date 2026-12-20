@@ -18,10 +18,13 @@ pub const REDIRECT_WAIT: Duration = Duration::from_secs(60);
 
 impl<M: Memory> Dev<M> {
     /// Waits up to `secs` for a map change to reserve, then writes `to`
-    /// (an empty text leaves that name alone) and says what it replaced,
-    /// how fast, and whether the game was loading by then.
-    pub fn redirect(&self, to: [&str; 3], secs: u64, after: u64) -> Result<String> {
-        let to = [to[0], to[1], to[2], to[1]];
+    /// (the map, the spot, the event and the event's starter; an empty
+    /// text leaves that name alone, and an empty starter is the spot) and
+    /// says what it replaced, how fast, and whether the game was loading
+    /// by then.
+    pub fn redirect(&self, to: [&str; 4], secs: u64, after: u64) -> Result<String> {
+        let starter = if to[3].is_empty() { to[1] } else { to[3] };
+        let to = [to[0], to[1], to[2], starter];
         let hashes = [RESERVED[0], RESERVED[1], RESERVED[2], STARTER];
         let at = hashes.map(|h| live::locate(&self.game, self.global, h));
         let at: Vec<(u64, usize)> = (at.into_iter())

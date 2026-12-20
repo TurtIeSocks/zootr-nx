@@ -18,7 +18,7 @@ impl Table {
             let block = self.aimed_into(folder, &grottos::name(way.back()))?;
             let exit = Exit {
                 from: folder.to_owned(),
-                name: grottos::name(way),
+                name: grottos::door_name(way),
                 kind: Kind::Grotto(way),
                 ..Exit::with(id(way), [block.clone(), block])
             };
