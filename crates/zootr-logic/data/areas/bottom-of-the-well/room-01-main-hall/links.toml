@@ -73,3 +73,16 @@ evidence = [
     "Ship: the crypt behind the moat on the lowered water and a climb, or the Bronze Scale (RR_BOTW_BEHIND_MOAT); only IGN drains the water first, and it still dives",
     "logic explain bottom-of-the-well --at=-54,100,-15 puts the coffin room and the pit in one part (505): no swim in the graph",
 ]
+
+# The walk derive finds from the hall to the Fire Keese room (6) crosses pits
+# the Lens shows, as the way to room 5b does.
+[[link]]
+to = 6
+needs = "lens"
+via = "walk"
+why = "the way to the Fire Keese room crosses pits that only the Lens shows, and both references ask it"
+evidence = [
+    "guides: the Lens for the Fire Keese room and the Like Like cell behind it (raw/ign/bottom-of-the-well.md:45-47,142-148; raw/game8/bottom-of-the-well.md:82-86,196-208,244,263; raw/zeldadungeon/bottom-of-the-well.md:43,104-106; raw/nintendolife/bottom-of-the-well.md:39-41,117-121; raw/polygon/bottom-of-the-well.md:29,91-95; raw/zeldacentral/bottom-of-the-well.md:29-33,115-119; raw/ootguide/bottom-of-the-well.md:22; raw/ootguide/markers.md:191)",
+    "both references: Archipelago Bottom of the Well.json:78-90 (Behind Locked Doors, with the Lens because the pits are unfair); Ship bottom_of_the_well.cpp:46-48,94-99,118-119",
+    "not played: whether Link crosses the pits without the Lens is open, so this holds the Lens until a play shows it",
+]
