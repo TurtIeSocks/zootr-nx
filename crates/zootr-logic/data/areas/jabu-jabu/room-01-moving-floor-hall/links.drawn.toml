@@ -1,0 +1,41 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 0
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
+guess = true
+
+# Settled by playtest.
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "the floor runs on past the flesh gate, over a strip the navmesh leaves out, to a shutter Link opens with A"
+evidence = [
+    "playtest 2026-11-28, Mac: child Link walked from 0.5, 91.4, -53.6 to the shutter at 0.9, 94.3, -59.7 on a continuous floor (y 91.2 to 92.2), opened it with A and read room 2 at z -65",
+    "Ship jabujabus_belly.cpp: the lift room to the holes room is a free way",
+]
+
+[[link]]
+to = 2
+needs = "jump"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 18
+needs = "swim"
+via = "drop"
+why = "drop 17.6 to 18.2 m into water"
+guess = true
+
+[[link]]
+to = 18
+needs = "flag:#f6412c4b"
+via = "ride"
+why = "ride moving floor 13800759749904197688 along its rail: a guess until a playtest; moving floor 13800759749904197688 still until flag #f6412c4b"
+guess = true

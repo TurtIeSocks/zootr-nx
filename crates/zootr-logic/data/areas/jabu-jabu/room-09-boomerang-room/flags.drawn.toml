@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x25963fe2
+name = "Enemy Counter A 05 7088926762940876198"
+needs = "kill-stinger"
+why = "Enemy Stinger sets it (4): kill-stinger"
+guess = true
+
+[[flag]]
+hash = 0xed5247fb
+name = "Insidejabujabu Room9 Cleared"
+needs = "kill-stinger"
+why = "Enemy Stinger sets it (4): kill-stinger"
+guess = true
+
+[[flag]]
+hash = 0xfdec26af
+name = "Inside Jabu Jabu Belly Room09 Door"
+needs = "kill-stinger"
+why = "Enemy Stinger sets it (4): kill-stinger"
+guess = true

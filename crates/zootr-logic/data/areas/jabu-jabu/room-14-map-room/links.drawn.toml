@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 18
+needs = "flag:#eddaa0bd"
+via = "walk"
+why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 6792720254509992606 shut until flag #eddaa0bd"
+guess = true
