@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { commands } from "@/bindings";
 import { MapCard, type MapCardProps } from "@/features/map-view/map-card";
+import { clearOutline } from "@/features/map-view/outline-draft";
 import { CardError } from "@/features/map-view/room-card/card-error";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { Editor } from "@/features/map-view/room-card/editor";
@@ -25,9 +27,12 @@ interface RoomCardProps extends MapCardProps {
  * any other the ways in with their needs to save over derive's, the ways
  * out and its checks. A check's logic is the way into its part and its
  * own needs, so a need set here reaches every check in it. Its writes'
- * failures show in it. */
+ * failures show in it, and closing it drops an outline being drawn. */
 export function RoomCard({ at, ...card }: RoomCardProps) {
   const rooms = useRooms(at.map);
+
+  // The outline being drawn goes with the card.
+  useEffect(() => clearOutline, []);
 
   if (rooms.status !== "ok") return null;
 

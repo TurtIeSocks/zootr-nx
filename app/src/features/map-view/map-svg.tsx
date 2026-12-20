@@ -12,6 +12,7 @@ import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRooms } from "@/features/map-view/game-rooms";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
+import { OutlineLayer } from "@/features/map-view/outline-layer";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
@@ -235,6 +236,7 @@ export function MapSvg({
         whole={whole}
         setBox={setBox}
       />
+      <OutlineLayer area={area} level={level} frame={frame} r={r} />
       {marquee && (
         <rect
           data-marquee

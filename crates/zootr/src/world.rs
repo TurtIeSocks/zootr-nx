@@ -175,8 +175,13 @@ fn find_exits(romfs: &Romfs) -> Result<BTreeSet<Exit>> {
 }
 
 /// Every exit placement with where it stands, x, y (up), z in m: a wide
-/// entrance once per trigger box.
+/// entrance once per trigger box. Kept per dump.
 pub fn placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
+    static KEPT: PerDump<Vec<(Exit, [f32; 3])>> = PerDump::new();
+    KEPT.get(romfs, || find_placed_exits(romfs))
+}
+
+fn find_placed_exits(romfs: &Romfs) -> Result<Vec<(Exit, [f32; 3])>> {
     let mut out = Vec::new();
     for (file, doc) in bancs(romfs)? {
         let doc = doc?;

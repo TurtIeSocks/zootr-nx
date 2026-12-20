@@ -337,6 +337,37 @@ pub fn inside(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
     ring.len() >= 3 && (0..ring.len()).all(|i| turn(ring[i], ring[(i + 1) % ring.len()], p) >= 0.0)
 }
 
+/// Whether `p` lies inside `ring`, any simple ring, convex or not: a ray
+/// from `p` crosses its edges an odd number of times.
+pub fn encloses(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
+    let mut odd = false;
+    for (i, &a) in ring.iter().enumerate() {
+        let b = ring[(i + 1) % ring.len()];
+        if (a[1] > p[1]) != (b[1] > p[1])
+            && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
+        {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
+/// A point inside `ring`: its corners' middle when that is, else the
+/// middle of the first corner's triangle with its neighbours that is.
+pub fn a_point_in(ring: &[[f32; 2]]) -> Option<[f32; 2]> {
+    let n = ring.len();
+    let middle = |ps: &[[f32; 2]]| {
+        let k = ps.len() as f32;
+        [0, 1].map(|i| ps.iter().map(|p| p[i]).sum::<f32>() / k)
+    };
+    let corners = (0..n).map(|i| middle(&[ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]]));
+    (n >= 3)
+        .then(|| std::iter::once(middle(ring)).chain(corners))
+        .into_iter()
+        .flatten()
+        .find(|&p| encloses(ring, p))
+}
+
 /// The rotation by `Rotate` angles X, Y, Z, in radians: about X first,
 /// then Y, then Z, each counterclockwise looking down its axis.
 pub fn rotation([x, y, z]: [f32; 3]) -> [[f32; 3]; 3] {
@@ -796,6 +827,24 @@ mod tests {
 
     use super::*;
     use crate::known::actor;
+
+    /// An L-shaped ring holds its arm and its corner, not the notch
+    /// between them, and offers a point inside it.
+    #[test]
+    fn a_ring_that_isnt_convex_holds_its_arms_alone() {
+        let l = [
+            [0.0, 0.0],
+            [4.0, 0.0],
+            [4.0, 1.0],
+            [1.0, 1.0],
+            [1.0, 4.0],
+            [0.0, 4.0],
+        ];
+        assert!(encloses(&l, [3.0, 0.5]) && encloses(&l, [0.5, 3.0]));
+        assert!(!encloses(&l, [3.0, 3.0]) && !encloses(&l, [5.0, 0.5]));
+        assert!(a_point_in(&l).is_some_and(|p| encloses(&l, p)));
+        assert_eq!(a_point_in(&l[..2]), None);
+    }
 
     fn near(a: [f32; 2], b: [f32; 2]) -> bool {
         (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-3

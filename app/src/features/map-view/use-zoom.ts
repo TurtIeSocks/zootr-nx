@@ -17,6 +17,15 @@ interface View {
   box: Box;
 }
 
+/** The map's point under screen point (`cx`, `cy`) on `svg`, none before
+ * it's laid out. */
+export function toWorld(svg: SVGSVGElement | null, cx: number, cy: number) {
+  const m = svg?.getScreenCTM()?.inverse();
+  if (!m) return null;
+  const p = new DOMPoint(cx, cy).matrixTransform(m);
+  return [p.x, p.y] as const;
+}
+
 /** Each kept map's last view, by its `keep`, while the window's open. */
 const kept = new Map<string, View>();
 
@@ -56,12 +65,7 @@ export function useZoom(
   const [marquee, setMarquee] = useState<Box | null>(null);
 
   const { box } = view;
-  const toWorld = (cx: number, cy: number) => {
-    const m = svg.current?.getScreenCTM()?.inverse();
-    if (!m) return null;
-    const p = new DOMPoint(cx, cy).matrixTransform(m);
-    return [p.x, p.y] as const;
-  };
+  const world = (cx: number, cy: number) => toWorld(svg.current, cx, cy);
 
   const setBox = useCallback(
     (next: SetStateAction<Box>) =>
@@ -83,7 +87,7 @@ export function useZoom(
   const handlers = {
     onPointerDown: (e: React.PointerEvent) => {
       const take = e.shiftKey ? onBox?.() : null;
-      const from = take ? toWorld(e.clientX, e.clientY) : null;
+      const from = take ? world(e.clientX, e.clientY) : null;
       const pick = take && from ? { from, take } : undefined;
       drag.current = { x: e.clientX, y: e.clientY, moved: false, pick };
     },
@@ -96,8 +100,8 @@ export function useZoom(
         drag.current = null;
         return;
       }
-      const a = toWorld(d.x, d.y);
-      const b = toWorld(e.clientX, e.clientY);
+      const a = world(d.x, d.y);
+      const b = world(e.clientX, e.clientY);
       if (!a || !b) return;
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) {
         // Captured only once it's a drag, so a press on a pin still clicks it.
@@ -136,7 +140,7 @@ export function useZoom(
     if (!el) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      const at = toWorld(e.clientX, e.clientY);
+      const at = world(e.clientX, e.clientY);
       if (!at) return;
       onMove?.();
       scale(Math.exp(e.deltaY * 0.0015), at);

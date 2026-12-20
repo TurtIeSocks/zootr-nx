@@ -24,6 +24,7 @@ const room = (n: number, part: string, checks: string[]): DevRoom => ({
   rules: [],
   switches: [],
   exits: [],
+  outline: [],
 });
 
 const link = (

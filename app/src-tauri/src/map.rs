@@ -132,7 +132,8 @@ impl Maps {
         })
     }
 
-    fn plando(&self, app: &AppHandle) -> anyhow::Result<Arc<PlandoPins>> {
+    /// Every check a plando can pin, where it stands.
+    pub(crate) fn plando(&self, app: &AppHandle) -> anyhow::Result<Arc<PlandoPins>> {
         let dump = self.dump(app)?;
         let config = Config::load()?;
         let game = icon_dump(&config)?;

@@ -338,6 +338,13 @@ impl Floors {
         super::art::label(self.level(y))
     }
 
+    /// The ground height of the floor labelled `label`, when the map has it.
+    pub fn ground(&self, label: &str) -> Option<f32> {
+        (self.grounds.iter())
+            .find(|(level, _)| super::art::label(*level) == label)
+            .map(|g| g.1)
+    }
+
     fn level(&self, y: f32) -> i32 {
         const GIVE: f32 = 1.0;
         (self.grounds.iter().rev())
@@ -517,6 +524,9 @@ mod tests {
         assert_eq!(floors.at(25.0), "2F");
         assert_eq!(floors.shown(3, 25.0), "1F", "kept within its room's floors");
         assert_eq!(floors.shown(9, 25.0), "2F");
+        assert_eq!(floors.ground("B1"), Some(0.0));
+        assert_eq!(floors.ground("2F"), Some(20.0));
+        assert_eq!(floors.ground("B3"), None);
     }
 
     /// Every dungeon check gets a floor its dungeon has a picture for.

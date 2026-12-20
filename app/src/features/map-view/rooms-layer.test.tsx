@@ -81,6 +81,7 @@ const ROOMS: DevRooms = {
       rules: [],
       switches: [],
       exits: [],
+      outline: [],
     },
     {
       room: 0,
@@ -96,6 +97,7 @@ const ROOMS: DevRooms = {
       rules: [],
       switches: [],
       exits: [],
+      outline: [],
     },
   ],
   links: [
