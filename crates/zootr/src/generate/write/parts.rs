@@ -288,6 +288,9 @@ impl<'a> Parts<'a> {
         if entrances::Shuffle::of(new_game).bosses {
             entrances::leave::event(&mut events)?;
         }
+        if entrances::Shuffle::of(new_game).grottos {
+            entrances::grotto_door::event(&mut events)?;
+        }
         fields.extend(scrubs::fields(drops, new_game.scrubs));
         scrubs::events(drops, new_game.scrubs, &mut events)?;
         fields.extend(cows::fields(&self.reads.cows)?);

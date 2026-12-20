@@ -218,7 +218,20 @@ impl<'p, 'a> Banc<'p, 'a> {
         self.valley += bridged;
         // The game has no loading zone at a boss door, so the doors are made
         // first, for the rewrite to point.
-        let bossed = entrances::Shuffle::of(new_game).bosses && entrances::boss::place(&rel, root)?;
+        let shuffle = entrances::Shuffle::of(new_game);
+        let bossed = shuffle.bosses && entrances::boss::place(&rel, root)?;
+        let roomed = match (&parts.reads.doors, shuffle.interiors) {
+            (Some(d), true) => entrances::interiors::place(&rel, root, &d.table)?,
+            _ => false,
+        };
+        // Before the rewrite, which points a grotto made a door.
+        let grottoed = match (&parts.reads.doors, shuffle.grottos) {
+            (Some(d), true) => {
+                entrances::grottos::place(&rel, root, &d.table, &new_game.entrances)?
+                    | entrances::grottos::land_in(romfs, &rel, root)?
+            }
+            _ => false,
+        };
         let coursed = crate::course::place(&rel, root, new_game.course.as_ref())?;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
@@ -240,6 +253,8 @@ impl<'p, 'a> Banc<'p, 'a> {
             || levelled
             || looked
             || bossed
+            || roomed
+            || grottoed
             || coursed
             || doors
             || mouth
@@ -271,12 +286,18 @@ impl<'p, 'a> Banc<'p, 'a> {
             carpenters::valley::check_banc(self.valley)?;
             carpenters::write(romfs, builder)?;
         }
-        let bosses = entrances::Shuffle::of(parts.new_game).bosses;
-        if bosses || adult_jabu != AdultJabu::Off {
+        let shuffle = entrances::Shuffle::of(parts.new_game);
+        if shuffle.bosses || shuffle.interiors || shuffle.grottos || adult_jabu != AdultJabu::Off {
             start_pos::edit(romfs, builder, |root| {
                 adult_jabu::arrival(root, adult_jabu)?;
-                match bosses {
-                    true => entrances::boss::arrivals(root),
+                if shuffle.bosses {
+                    entrances::boss::arrivals(root)?;
+                }
+                if shuffle.grottos {
+                    entrances::grottos::arrivals(romfs, root)?;
+                }
+                match shuffle.interiors {
+                    true => entrances::interiors::arrivals(root),
                     false => Ok(()),
                 }
             })?;

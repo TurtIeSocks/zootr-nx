@@ -9,21 +9,18 @@ use crate::rules::vocab::place_word;
 impl Table {
     /// The table with each boss doorway's two exits, each the other's way
     /// back: `fire-temple>volvagia-room` and `volvagia-room>fire-temple`.
-    pub(super) fn with_bosses(mut self) -> Self {
-        let mut pairs = self.pairs();
-        for way in boss::ways() {
-            let id = id(way);
-            pairs.insert(id.clone(), self::id(boss::back(way)));
+    pub(super) fn with_bosses(self) -> Self {
+        let made = boss::ways().map(|way| {
             let block = boss::block(way);
-            self.exits.push(Exit {
+            let exit = Exit {
                 from: DUNGEONS[way.dungeon()].node.get().to_owned(),
                 name: boss::name(way).to_owned(),
                 kind: Kind::Boss(way),
-                ..Exit::with(id, [block.clone(), block])
-            });
-        }
-        self.resort(&pairs);
-        self
+                ..Exit::with(id(way), [block.clone(), block])
+            };
+            (exit, id(way.back()))
+        });
+        self.with_made(made.collect())
     }
 
     /// The boss exit that is `way`.

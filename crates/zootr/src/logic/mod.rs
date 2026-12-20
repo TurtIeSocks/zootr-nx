@@ -214,6 +214,12 @@ impl World {
             cows,
             rooms,
             regions,
+            moved_holes: (0..crate::entrances::grottos::GROTTOS.len())
+                .filter(|&i| {
+                    (table.grotto(crate::entrances::Role::Into(i)))
+                        .is_some_and(|x| exits::moves(ctx, table, x))
+                })
+                .collect(),
         };
         let at = |node: &str, era: Era| b.at(node, era);
         let mut edges = b.warp_edges()?;
@@ -331,6 +337,10 @@ struct Build<'a> {
     creation_ages: &'a HashMap<String, HashMap<u64, Era>>,
     shop_slots: &'a [shops::Slot],
     cows: &'a [cows::Cow],
+    /// The grottos whose hole the seed's roll moves, by index in
+    /// [`crate::entrances::grottos::GROTTOS`]: their falls lead nowhere,
+    /// and their holes where the table says.
+    moved_holes: HashSet<usize>,
 }
 
 impl Build<'_> {
@@ -403,6 +413,14 @@ impl Build<'_> {
             let levels = self.rooms.levels(&room.node);
             // A boss doorway's links are doors of the entrance table.
             for link in (room.file.link.iter()).filter(|l| !doorways::crosses(room, l)) {
+                let fall = (self.rooms).fall(
+                    &room.node,
+                    (room.file.room, link.from),
+                    (link.to, link.to_part),
+                );
+                if fall.is_some_and(|site| self.moved_holes.contains(&site)) {
+                    continue;
+                }
                 for &level in &levels {
                     let from = (room.file.room, link.from);
                     let from = self.rooms.node_at(&room.node, from, level);

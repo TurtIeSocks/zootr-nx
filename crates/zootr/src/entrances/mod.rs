@@ -15,9 +15,13 @@ use crate::world::node_of;
 pub mod blows;
 pub mod boss;
 pub mod bridge;
+pub mod grotto_door;
+pub mod grottos;
+pub mod interiors;
 pub mod intros;
 pub mod landing;
 pub mod leave;
+mod made;
 pub mod quests;
 pub mod reveal;
 mod roll;
@@ -205,6 +209,14 @@ impl Role {
     pub fn dungeon(self) -> usize {
         match self {
             Role::Into(d) | Role::OutOf(d) => d,
+        }
+    }
+
+    /// The way back.
+    pub fn back(self) -> Self {
+        match self {
+            Role::Into(d) => Role::OutOf(d),
+            Role::OutOf(d) => Role::Into(d),
         }
     }
 }

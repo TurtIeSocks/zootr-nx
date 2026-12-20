@@ -251,6 +251,8 @@ pub(super) mod tests {
         decoupled: false,
         spawns: false,
         bosses: false,
+        interiors: false,
+        grottos: false,
         songs: false,
         owls: false,
     };

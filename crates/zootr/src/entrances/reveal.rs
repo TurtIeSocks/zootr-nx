@@ -29,15 +29,20 @@ pub fn flag(i: usize) -> String {
 }
 
 /// The Bool set once Link arrives at target `i` of the table: a dungeon's
-/// front door keeps its dungeon's, a boss door its arrival point's, any
-/// other its own past them.
+/// front door keeps its dungeon's, a made door (a boss's, a room's, a grotto's) its
+/// arrival point's, any other its own past them.
 pub fn flag_of(table: &Table, i: usize) -> String {
-    let boss = |i: usize| matches!(table.exit(i).kind, Kind::Boss(_));
+    let made = |i: usize| {
+        matches!(
+            table.exit(i).kind,
+            Kind::Boss(_) | Kind::Interior(_) | Kind::Grotto(_)
+        )
+    };
     match table.exit(i).kind {
         Kind::Dungeon(Role::Into(d)) => flag(d),
-        Kind::Boss(_) => format!("{}_Seen", table.exit(i).start()),
-        // Numbered as before the boss doors joined the table.
-        _ => format!("Rando_Door_{}", 100 + (0..i).filter(|&n| !boss(n)).count()),
+        _ if made(i) => format!("{}_Seen", table.exit(i).start()),
+        // Numbered as before the made doors joined the table.
+        _ => format!("Rando_Door_{}", 100 + (0..i).filter(|&n| !made(n)).count()),
     }
 }
 

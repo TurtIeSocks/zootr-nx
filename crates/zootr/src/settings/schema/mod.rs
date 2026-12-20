@@ -5,10 +5,12 @@ use super::*;
 mod checks;
 mod difficulty;
 mod economy;
+mod entrances;
 use checks::{breakable_defs, check_defs};
 use difficulty::difficulty_defs;
 mod hints;
 use economy::economy_defs;
+use entrances::entrance_defs;
 use hints::hint_defs;
 
 /// Every setting, each panel's sections in the order they show.
@@ -21,6 +23,7 @@ pub fn schema() -> Vec<SettingDef> {
     });
     let mut all: Vec<SettingDef> = presets.collect();
     all.extend(logic_defs());
+    all.extend(entrance_defs());
     all.extend(check_defs());
     all.extend(economy_defs());
     all.extend(breakable_defs());
@@ -194,82 +197,6 @@ fn logic_defs() -> Vec<SettingDef> {
             ),
             DoorOfTime::Closed,
         ),
-        forcing(
-            base(
-                choice(
-                    DUNGEON_ENTRANCES,
-                    place::ENTRANCES,
-                    "Dungeon Entrances",
-                    "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
-                    DungeonEntrances::label,
-                ),
-                DungeonEntrances::Off,
-            ),
-            DungeonEntrances::forces,
-        ),
-        experimental(toggle(
-            OVERWORLD_ENTRANCES,
-            place::ENTRANCES,
-            "Overworld Entrances",
-            "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
-        )),
-        experimental(forcing(
-            base(
-                choice(
-                    BOSS_ENTRANCES,
-                    place::ENTRANCES,
-                    "Boss Entrances",
-                    "Each of the eight boss doors leads into another dungeon's boss room, and the way back leads back. Logic follows the layout: a door asks its own dungeon's route and Boss Key, whoever waits behind it. The Deku Tree opens for adult Link too, and blue warps keep Link's age",
-                    BossEntrances::label,
-                ),
-                BossEntrances::Off,
-            ),
-            BossEntrances::forces,
-        )),
-        experimental(toggle(
-            SPAWNS,
-            place::ENTRANCES,
-            "Overworld Spawns",
-            "Child Link and adult Link each start somewhere else in the overworld: where an exit, a warp song or the owl lands, never in a dungeon, and never both in one area. A new file starts at its age's spot, and Warp (N64) takes Link back to it",
-        )),
-        experimental(toggle(
-            SHUFFLE_WARP_SONGS,
-            place::ENTRANCES,
-            "Warp Songs",
-            "Each warp song takes Link somewhere else in the overworld, the same spot for both ages: where an exit or another song lands, never in a dungeon, and never two songs into one area. The song's question names where it goes",
-        )),
-        experimental(toggle(
-            SHUFFLE_OWL_DROPS,
-            place::ENTRANCES,
-            "Owl Drops",
-            "Kaepora Gaebora's two rides, from Death Mountain's summit and from Lake Hylia, each set child Link down somewhere else in the overworld, never in a dungeon and never two into one area",
-        )),
-        experimental(any_of(
-            &[
-                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
-                Requires::on(OVERWORLD_ENTRANCES),
-                Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
-            ],
-            toggle(
-                MIXED_ENTRANCES,
-                place::ENTRANCES,
-                "Mixed Entrance Pools",
-                "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
-            ),
-        )),
-        experimental(any_of(
-            &[
-                Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
-                Requires::on(OVERWORLD_ENTRANCES),
-                Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
-            ],
-            toggle(
-                DECOUPLED_ENTRANCES,
-                place::ENTRANCES,
-                "Decoupled Entrances",
-                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
-            ),
-        )),
     ]
 }
 

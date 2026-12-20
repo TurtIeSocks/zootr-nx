@@ -257,6 +257,7 @@ mod tests {
             creation_ages: &ages,
             shop_slots: &[],
             cows: &[],
+            moved_holes: HashSet::new(),
         };
         let start = b.lands_at("FakeWater", "Front", Era::Adult).unwrap();
         assert_eq!(all[start], field("FakeWater"), "the start's level");

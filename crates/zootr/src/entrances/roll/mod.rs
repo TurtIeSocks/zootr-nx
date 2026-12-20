@@ -7,7 +7,9 @@ mod place;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, pool, public};
+use super::{
+    DUNGEONS, Dungeon, Kind, Role, Spawns, Table, Warps, boss, grottos, interiors, pool, public,
+};
 use crate::rng::Rng;
 use crate::settings::{BossEntrances, DungeonEntrances, NewGame};
 
@@ -18,6 +20,10 @@ pub struct Shuffle {
     pub overworld: bool,
     /// The boss doors ([`super::boss`]).
     pub bosses: bool,
+    /// The rooms' doors ([`super::interiors`]).
+    pub interiors: bool,
+    /// The grottos' holes and leaves ([`super::grottos`]).
+    pub grottos: bool,
     /// Every shuffled kind in one pool.
     pub mixed: bool,
     /// Each exit rolls on its own, instead of with its way back.
@@ -36,6 +42,8 @@ impl Shuffle {
             dungeons: new_game.dungeon_entrances,
             overworld: new_game.overworld_entrances,
             bosses: new_game.boss_entrances == BossEntrances::On,
+            interiors: new_game.interior_entrances,
+            grottos: new_game.grotto_entrances,
             mixed: new_game.mixed_entrances,
             decoupled: new_game.decoupled_entrances,
             spawns: new_game.shuffle_spawns,
@@ -64,7 +72,10 @@ impl Shuffle {
         for i in self.shuffled(table)? {
             let way_out = matches!(
                 table.exit(i).kind,
-                Kind::Dungeon(Role::OutOf(_)) | Kind::Boss(Role::OutOf(_))
+                Kind::Dungeon(Role::OutOf(_))
+                    | Kind::Boss(Role::OutOf(_))
+                    | Kind::Interior(Role::OutOf(_))
+                    | Kind::Grotto(Role::OutOf(_))
             );
             if !out.contains(&i) && (lone || !way_out) {
                 out.push(i);
@@ -75,7 +86,11 @@ impl Shuffle {
 
     /// Whether any exit moves.
     pub fn any(&self) -> bool {
-        self.dungeons != DungeonEntrances::Off || self.overworld || self.bosses
+        self.dungeons != DungeonEntrances::Off
+            || self.overworld
+            || self.bosses
+            || self.interiors
+            || self.grottos
     }
 
     /// Whether anything rolls: an exit, a start, a warp song or an owl. A
@@ -103,15 +118,12 @@ impl Shuffle {
             },
             ..Pool::default()
         };
-        let mut bosses = Pool::default();
-        for way in boss::ways().filter(|_| self.bosses) {
-            let exit = table.boss(way).context("a boss door not in the table")?;
-            match way {
-                Role::Into(_) => bosses.outside.push(exit),
-                Role::OutOf(_) => bosses.inside.push(exit),
-            }
-        }
-        let pools = vec![dungeons, overworld, bosses];
+        let bosses = Pool::made(boss::ways().filter(|_| self.bosses), |w| table.boss(w))?;
+        let interiors = interiors::ways().filter(|_| self.interiors);
+        let interiors = Pool::made(interiors, |w| table.interior(w))?;
+        let grottos = grottos::ways().filter(|_| self.grottos);
+        let grottos = Pool::made(grottos, |w| table.grotto(w))?;
+        let pools = vec![dungeons, overworld, bosses, interiors, grottos];
         Ok(match self.mixed {
             true => vec![Pool {
                 outside: (pools.into_iter())
@@ -131,6 +143,25 @@ impl Shuffle {
 struct Pool {
     outside: Vec<usize>,
     inside: Vec<usize>,
+}
+
+impl Pool {
+    /// Made ways' exits, each found by `find`: the ways in outside, the
+    /// ways out inside.
+    fn made(
+        ways: impl Iterator<Item = Role>,
+        find: impl Fn(Role) -> Option<usize>,
+    ) -> Result<Self> {
+        let mut pool = Self::default();
+        for way in ways {
+            let exit = find(way).with_context(|| format!("{way:?} not in the table"))?;
+            match way {
+                Role::Into(_) => pool.outside.push(exit),
+                Role::OutOf(_) => pool.inside.push(exit),
+            }
+        }
+        Ok(pool)
+    }
 }
 
 /// Where each exit leads: the exit whose vanilla destination it takes, by
