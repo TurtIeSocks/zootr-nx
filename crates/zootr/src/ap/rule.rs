@@ -74,7 +74,7 @@ impl<'a> Rules<'a> {
             Need::Always => true.into(),
             Need::Never => false.into(),
             Need::Era(e) => (*e == era).into(),
-            Need::Setting(id) => json!({ "setting": id }),
+            Need::Setting(id) => json!({ "setting": super::followed(id) }),
             Need::Flag(f) if self.start.flag(f) => true.into(),
             Need::Flag(f) => {
                 let mut rules: Vec<Value> = (by_flag(self.flag_settings, f).into_iter())

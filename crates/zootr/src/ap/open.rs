@@ -262,12 +262,14 @@ impl ApSeed {
     }
 
     /// The seed's settings: the export's, with the file's options over them.
-    /// A file that names no Frogs is from a world before it.
+    /// A file that names no Frogs is from a world before it. Each preset
+    /// that follows an option takes its value, in a file from before it.
     pub fn full_settings(&self) -> Settings {
         let mut options = self.settings.clone();
         crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
         settings.extend(options);
+        super::follow(&mut settings);
         settings
     }
 
@@ -437,6 +439,32 @@ mod tests {
                 .values()
                 .any(|p| matches!(p, Placed::Own(_)))
         );
+    }
+
+    /// Archipelago's Open Forest opens the forest for both ages, in a
+    /// world from before the split too, and off it leaves both closed.
+    #[test]
+    fn an_archipelago_open_forest_opens_it_for_both_ages() {
+        needs_names!();
+        use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT};
+        let game = |on: bool| {
+            let seed = ApSeed {
+                settings: Settings::from([(OPEN_FOREST.into(), on.into())]),
+                ..two_slots()
+            };
+            let settings = seed.full_settings();
+            crate::settings::NewGame::from_settings(&settings, &[]).unwrap()
+        };
+        let adult = format!(
+            "{}=false",
+            crate::known::flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER
+        );
+        let open = game(true);
+        assert!(open.on.contains(OPEN_FOREST) && open.on.contains(OPEN_FOREST_ADULT));
+        assert!(open.defaults.contains(&adult));
+        let closed = game(false);
+        assert!(!closed.on.contains(OPEN_FOREST) && !closed.on.contains(OPEN_FOREST_ADULT));
+        assert!(!closed.defaults.contains(&adult));
     }
 
     /// NPC Gifts dealt the frogs' heart pieces in a world before Frogs. One

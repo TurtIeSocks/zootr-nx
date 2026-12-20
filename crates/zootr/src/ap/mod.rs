@@ -317,6 +317,10 @@ pub fn exposed() -> Vec<String> {
 /// here (a test holds it), and the app marks these as not in AP.
 pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     (
+        crate::presets::OPEN_FOREST_ADULT,
+        Never("Archipelago's Open Forest opens the forest for both ages"),
+    ),
+    (
         "chests",
         Never(
             "Archipelago always shuffles chests: they hold the junk each item settings add takes the place of",
@@ -644,11 +648,46 @@ fn offered<'a>(id: &'a str, kind: &'a Kind) -> impl Iterator<Item = &'a Choice> 
     (options.iter().chain(shown)).filter(move |o| offers(id, &o.id))
 }
 
+/// Presets the world leaves out that follow an option it offers, as
+/// `(preset, option)`: on when the option is, in a seed's settings and in
+/// the export's rules, which name the option's word for theirs.
+pub const FOLLOWS: &[(&str, &str)] = &[(
+    crate::presets::OPEN_FOREST_ADULT,
+    crate::presets::OPEN_FOREST,
+)];
+
+/// Setting word `word` as the world reads it: a [`FOLLOWS`] preset's, or
+/// one of its values, as its option's.
+pub(crate) fn followed(word: &str) -> String {
+    for (preset, option) in FOLLOWS {
+        if let Some(value) = word.strip_prefix(preset)
+            && (value.is_empty() || value.starts_with('='))
+        {
+            return format!("{option}{value}");
+        }
+    }
+    word.to_owned()
+}
+
+/// `settings` with each [`FOLLOWS`] preset at its option's value.
+pub(crate) fn follow(settings: &mut Settings) {
+    for (preset, option) in FOLLOWS {
+        if let Some(value) = settings.get(*option).cloned() {
+            settings.insert((*preset).into(), value);
+        }
+    }
+}
+
 /// Setting `id`'s description, less what offers options the world leaves
-/// out.
+/// out, with what each preset that follows it does.
 fn described(id: &str, description: &str) -> String {
     let held = HELD.iter().filter(|h| h.0 == id);
-    held.fold(description.to_owned(), |d, h| d.replace(h.2, ""))
+    let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.2, ""));
+    for (preset, _) in FOLLOWS.iter().filter(|f| f.1 == id) {
+        let what = crate::presets::PRESETS.iter().find(|p| p.name == *preset);
+        out.extend(what.map(|p| format!(". {}", p.what)));
+    }
+    out
 }
 
 /// Where the world's data lives in the repo. Cargo's run-time
@@ -691,6 +730,24 @@ mod tests {
         assert_eq!(kept_ids(&dir).unwrap(), held);
         let fresh = dir.join("fake-no-such-folder");
         assert_eq!(kept_ids(&fresh).unwrap(), super::ids::IDS);
+    }
+
+    /// The adult's forest preset reads as Archipelago's Open Forest: its
+    /// words in a rule, its word left open in the export, and what it does
+    /// in the option's text.
+    #[test]
+    fn the_adult_forest_follows_open_forest() {
+        use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT, PRESETS};
+        assert_eq!(super::followed(OPEN_FOREST_ADULT), OPEN_FOREST);
+        let off = format!("{OPEN_FOREST_ADULT}=off");
+        assert_eq!(super::followed(&off), format!("{OPEN_FOREST}=off"));
+        assert_eq!(super::followed("open-forest-adultfake"), "open-forest-adultfake");
+        assert_eq!(super::followed("kakariko-gate"), "kakariko-gate");
+        let open = super::seed::open();
+        assert!(open.contains(OPEN_FOREST_ADULT) && open.contains(&off));
+        let what = |name: &str| PRESETS.iter().find(|p| p.name == name).unwrap().what;
+        let text = described(OPEN_FOREST, what(OPEN_FOREST));
+        assert!(text.ends_with(what(OPEN_FOREST_ADULT)), "{text}");
     }
 
     /// Each held sentence is still in its setting's text, so the world's
