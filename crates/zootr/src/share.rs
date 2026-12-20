@@ -284,6 +284,25 @@ mod tests {
     }
 
     #[test]
+    fn a_code_from_before_the_forest_split_opens_it_for_both_ages() {
+        let forest = crate::presets::OPEN_FOREST;
+        let settings = Settings::from([(forest.into(), true.into())]);
+        let old = Shared {
+            seed: Some(7),
+            settings: settings.clone(),
+            extras: Extras::default(),
+            settings_version: SettingsVersion::FROGS,
+        };
+        let packed = zstd::bulk::compress(&serde_json::to_vec(&old).unwrap(), 19).unwrap();
+        let old = decode(&format!("{PREFIX}{}", to_base64(&packed))).unwrap();
+        let adult = crate::presets::OPEN_FOREST_ADULT;
+        assert_eq!(old.settings.get(adult), Some(&true.into()));
+        assert_eq!(old.settings.get(forest), Some(&true.into()));
+        let new = decode(&encode(7, &settings, &Extras::default())).unwrap();
+        assert_eq!(new.settings, settings);
+    }
+
+    #[test]
     fn a_damaged_code_says_so() {
         let code = encode(7, &Settings::new(), &Extras::default());
         assert!(decode(&code[..code.len() - 3]).is_err());
