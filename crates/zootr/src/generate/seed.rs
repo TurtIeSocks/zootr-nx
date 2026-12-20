@@ -473,6 +473,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
         overlays: extras.overlays.clone(),
+        music: extras.music.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &defaults)?

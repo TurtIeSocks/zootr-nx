@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
+use super::custom::{PREFIX, Song};
 use super::{Pool, TRACKS, Track, track};
 use crate::rng::Rng;
 
@@ -59,16 +60,16 @@ impl Draft {
 pub type Audio = BTreeMap<String, String>;
 
 /// `draft` as a seed keeps it: every pool dealt for `seed`, overrides
-/// first, each slot playing its own song left out.
-pub fn resolve(draft: &Draft, seed: u64) -> Result<Audio> {
+/// first, each slot playing its own song left out. `custom` songs join
+/// their pools beside the vanilla ones.
+pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
     let mut out = Audio::new();
     let mut kept = HashSet::new();
     for (id, value) in &draft.tracks {
         let slot = track(id)?;
         kept.insert(slot.id);
         if value != VANILLA {
-            let donor = donor_for(slot, value)?;
-            put(&mut out, slot, donor);
+            put(&mut out, slot, donor_for(slot, value, custom)?);
         }
     }
     for (&pool, &mode) in &draft.pools {
@@ -100,7 +101,12 @@ pub fn resolve(draft: &Draft, seed: u64) -> Result<Audio> {
                 .copied()
                 .filter(|t| t.band() == band)
                 .collect();
-            let songs = songs(&here);
+            let mut songs: Vec<&str> = songs(&here).iter().map(|t| t.id).collect();
+            songs.extend(
+                (custom.iter())
+                    .filter(|s| s.pools.contains(&pool) && s.band(pool) == band)
+                    .map(|s| s.donor()),
+            );
             let mut deck = Vec::new();
             for slot in here.iter().filter(|t| !kept.contains(t.id)) {
                 let donor = match mode {
@@ -124,9 +130,23 @@ pub fn resolve(draft: &Draft, seed: u64) -> Result<Audio> {
     Ok(out)
 }
 
-/// The track whose song `slot` may play by `id`: one of its pool, with a
-/// song. Any band: a pick may cross them.
-fn donor_for(slot: &Track, id: &str) -> Result<&'static Track> {
+/// The id of the song `slot` may play by `id`: a track's of its pool,
+/// with a song, or a custom song's that takes its pool. Any band: a pick
+/// may cross them.
+fn donor_for<'a>(slot: &Track, id: &'a str, custom: &[Song]) -> Result<&'a str> {
+    if id.starts_with(PREFIX) {
+        let song = (custom.iter())
+            .find(|s| s.donor() == id)
+            .with_context(|| format!("no custom song {id}: is its music folder set?"))?;
+        ensure!(
+            song.pools.contains(&slot.pool),
+            "{} ({}) can't play {} ({id}): it doesn't take that pool",
+            slot.id,
+            slot.pool.name(),
+            song.title
+        );
+        return Ok(id);
+    }
     let donor = track(id)?;
     ensure!(
         donor.pool == slot.pool && slot.pool != Pool::Fixed,
@@ -138,7 +158,7 @@ fn donor_for(slot: &Track, id: &str) -> Result<&'static Track> {
     donor
         .song
         .with_context(|| format!("{id} gives no song: its music is in sections"))?;
-    Ok(donor)
+    Ok(id)
 }
 
 /// The songs among `tracks`, each once: tracks sharing a stream give it as
@@ -150,11 +170,13 @@ fn songs(tracks: &[&'static Track]) -> Vec<&'static Track> {
         .collect()
 }
 
-/// `slot` plays `donor`'s song, unless that's its own.
-fn put(out: &mut Audio, slot: &Track, donor: &Track) {
-    match slot.song.is_some() && slot.song == donor.song {
+/// `slot` plays the song of `donor`, a track's or a custom song's id,
+/// unless that's its own.
+fn put(out: &mut Audio, slot: &Track, donor: &str) {
+    let own = track(donor).is_ok_and(|d| slot.song.is_some() && slot.song == d.song);
+    match own {
         true => out.remove(slot.id),
-        false => out.insert(slot.id.to_owned(), donor.id.to_owned()),
+        false => out.insert(slot.id.to_owned(), donor.to_owned()),
     };
 }
 
@@ -207,14 +229,15 @@ fn value<T: clap::ValueEnum>(what: &str, s: &str) -> Result<T> {
 }
 
 /// One `--track SLOT=SONG|vanilla`, SONG the id of the track whose song
-/// the slot plays.
+/// the slot plays, or a custom song's `custom:ID` (`audio songs` lists
+/// them), which the seed checks against its music folder.
 pub fn parse_track(arg: &str) -> Result<(String, String)> {
     let (slot, value) = arg
         .split_once('=')
         .context("--track takes SLOT=SONG or SLOT=vanilla")?;
     let slot = track(slot)?;
-    if value != VANILLA {
-        donor_for(slot, value)?;
+    if value != VANILLA && !value.starts_with(PREFIX) {
+        donor_for(slot, value, &[])?;
     }
     Ok((slot.id.to_owned(), value.to_owned()))
 }
@@ -252,7 +275,7 @@ mod tests {
     #[test]
     fn every_slot_plays_a_song_of_its_own_pool_and_band() {
         for mode in [PoolMode::Shuffle, PoolMode::Random] {
-            let audio = resolve(&all(mode), 11).unwrap();
+            let audio = resolve(&all(mode), 11, &[]).unwrap();
             assert!(!audio.is_empty());
             for (slot, donor) in &audio {
                 let (slot, donor) = (track(slot).unwrap(), track(donor).unwrap());
@@ -264,7 +287,7 @@ mod tests {
 
     #[test]
     fn shuffle_plays_every_song_of_a_band() {
-        let audio = resolve(&all(PoolMode::Shuffle), 5).unwrap();
+        let audio = resolve(&all(PoolMode::Shuffle), 5, &[]).unwrap();
         let mut heard: HashSet<&str> = audio
             .values()
             .map(|d| track(d).unwrap().song.unwrap())
@@ -284,9 +307,15 @@ mod tests {
     #[test]
     fn the_same_seed_deals_the_same_and_vanilla_deals_nothing() {
         let draft = all(PoolMode::Shuffle);
-        assert_eq!(resolve(&draft, 3).unwrap(), resolve(&draft, 3).unwrap());
-        assert_ne!(resolve(&draft, 3).unwrap(), resolve(&draft, 4).unwrap());
-        assert!(resolve(&all(PoolMode::Vanilla), 3).unwrap().is_empty());
+        assert_eq!(
+            resolve(&draft, 3, &[]).unwrap(),
+            resolve(&draft, 3, &[]).unwrap()
+        );
+        assert_ne!(
+            resolve(&draft, 3, &[]).unwrap(),
+            resolve(&draft, 4, &[]).unwrap()
+        );
+        assert!(resolve(&all(PoolMode::Vanilla), 3, &[]).unwrap().is_empty());
     }
 
     #[test]
@@ -295,7 +324,7 @@ mod tests {
         draft.tracks.insert("goron-city".into(), VANILLA.into());
         draft.tracks.insert("market".into(), "zora-domain".into());
         for seed in 0..20 {
-            let audio = resolve(&draft, seed).unwrap();
+            let audio = resolve(&draft, seed, &[]).unwrap();
             assert!(!audio.contains_key("goron-city"));
             assert_eq!(audio["market"], "zora-domain");
         }
@@ -346,14 +375,14 @@ mod tests {
         draft.pools.insert(Pool::NpcVoice, PoolMode::Chaos);
         draft.tracks.insert("npc-navi".into(), VANILLA.into());
         draft.tracks.insert("npc-cow".into(), "npc-darunia".into());
-        let audio = resolve(&draft, 1).unwrap();
+        let audio = resolve(&draft, 1, &[]).unwrap();
         let voices = TRACKS.iter().filter(|t| t.pool == Pool::NpcVoice).count();
         assert_eq!(audio.len(), voices - 1);
         assert!(!audio.contains_key("npc-navi"));
         assert_eq!(audio["npc-cow"], "npc-darunia");
         assert_eq!(audio["npc-darunia"], CHAOS);
-        assert_eq!(resolve(&self::draft(&audio), 9).unwrap(), audio);
-        assert!(resolve(&all(PoolMode::Chaos), 1).is_err());
+        assert_eq!(resolve(&self::draft(&audio), 9, &[]).unwrap(), audio);
+        assert!(resolve(&all(PoolMode::Chaos), 1, &[]).is_err());
         assert_eq!(
             parse_pool("npc-voice=chaos").unwrap(),
             (Pool::NpcVoice, PoolMode::Chaos)

@@ -91,6 +91,11 @@ pub struct Extras {
     /// machine, so they stay out of the share code, as colors do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<std::path::PathBuf>,
+    /// The custom music folder: the player's own songs, which join the
+    /// music pools (`crate::audio::custom`). A path on this machine, so it
+    /// stays out of the share code, as mods do.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub music: Option<std::path::PathBuf>,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods hook the same − menu. This machine's choice, so it
     /// stays out of the share code, as mods do.
@@ -111,6 +116,7 @@ impl Extras {
             audio: Default::default(),
             drafts: Default::default(),
             overlays: vec![],
+            music: None,
             no_randomizer_tab: false,
             ..self.clone()
         }
@@ -121,7 +127,11 @@ impl Extras {
     pub fn styled(self, drafts: Drafts, seed: u64) -> anyhow::Result<Self> {
         Ok(Self {
             colors: crate::colors::resolve(&drafts.colors, seed)?,
-            audio: crate::audio::resolve(&drafts.audio, seed)?,
+            audio: crate::audio::resolve(
+                &drafts.audio,
+                seed,
+                &crate::audio::custom::songs(self.music.as_deref())?,
+            )?,
             drafts,
             ..self
         })

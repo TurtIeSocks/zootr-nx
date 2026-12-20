@@ -242,6 +242,7 @@ impl NewGame {
             given_dedicated: None,
             colors: Default::default(),
             overlays: vec![],
+            music: None,
             no_randomizer_tab: false,
             audio: Default::default(),
         })
@@ -401,6 +402,7 @@ mod tests {
                 given_dedicated: None,
                 colors: Default::default(),
                 overlays: vec![],
+                music: None,
                 no_randomizer_tab: false,
                 audio: Default::default(),
                 logic: Logic::Glitchless,

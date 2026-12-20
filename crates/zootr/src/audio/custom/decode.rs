@@ -1,0 +1,245 @@
+//! A song file decoded: WAV, Ogg Vorbis or FLAC, read by symphonia, and
+//! where it loops. Two channels always: mono doubled, past two dropped.
+
+use std::io::Cursor;
+
+use anyhow::{Context, Result, bail};
+use symphonia::core::codecs::audio::AudioDecoderOptions;
+use symphonia::core::errors::Error;
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, FormatReader, TrackType};
+use symphonia::core::io::MediaSourceStream;
+use symphonia::core::meta::{MetadataOptions, RawValue};
+
+/// The file kinds a song folder reads, by extension.
+pub const KINDS: [&str; 3] = ["wav", "ogg", "flac"];
+
+/// A song's samples, at its own rate.
+pub struct Pcm {
+    /// Two channels of samples in -1..1.
+    pub channels: [Vec<f32>; 2],
+    pub rate: u32,
+    /// Where it loops, if the file says.
+    pub looped: Option<Loop>,
+}
+
+/// A loop, in samples at the file's rate: from `start` to `end`, or to
+/// the song's end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Loop {
+    pub start: u64,
+    pub end: Option<u64>,
+}
+
+/// What a song's header says, without decoding it.
+pub struct Info {
+    pub rate: u32,
+    /// Its length in samples, when the header gives it.
+    pub frames: Option<u64>,
+    pub looped: Option<Loop>,
+}
+
+/// The header of `bytes`, a file of kind `ext`.
+pub fn info(bytes: &[u8], ext: &str) -> Result<Info> {
+    let mut format = open(bytes, ext)?;
+    let track = format
+        .default_track(TrackType::Audio)
+        .context("no audio in it")?;
+    let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
+    Ok(Info {
+        rate: params.sample_rate.context("no sample rate")?,
+        frames: track.num_frames,
+        looped: looped(bytes, ext, &mut *format),
+    })
+}
+
+/// `bytes`, a file of kind `ext`, decoded whole.
+pub fn decode(bytes: &[u8], ext: &str) -> Result<Pcm> {
+    let mut format = open(bytes, ext)?;
+    let track = format
+        .default_track(TrackType::Audio)
+        .context("no audio in it")?;
+    let id = track.id;
+    let params = (track.codec_params.as_ref().and_then(|p| p.audio())).context("no audio in it")?;
+    let rate = params.sample_rate.context("no sample rate")?;
+    let mut decoder = symphonia::default::get_codecs()
+        .make_audio_decoder(params, &AudioDecoderOptions::default())?;
+    let looped = looped(bytes, ext, &mut *format);
+    let (mut planes, mut scratch) = (Vec::<Vec<f32>>::new(), Vec::<Vec<f32>>::new());
+    loop {
+        let packet = match format.next_packet() {
+            Ok(Some(packet)) => packet,
+            Ok(None) => break,
+            Err(Error::ResetRequired) => break,
+            Err(e) => return Err(e.into()),
+        };
+        if packet.track_id != id {
+            continue;
+        }
+        match decoder.decode(&packet) {
+            Ok(decoded) => decoded.copy_to_vecs_planar(&mut scratch),
+            Err(Error::DecodeError(_) | Error::IoError(_)) => continue,
+            Err(e) => return Err(e.into()),
+        }
+        planes.resize_with(scratch.len(), Vec::new);
+        for (plane, more) in planes.iter_mut().zip(&scratch) {
+            plane.extend_from_slice(more);
+        }
+    }
+    let channels = match planes.len() {
+        0 => bail!("no samples in it"),
+        1 => [planes[0].clone(), planes.swap_remove(0)],
+        _ => {
+            planes.truncate(2);
+            let right = planes.pop().context("two channels")?;
+            [planes.pop().context("two channels")?, right]
+        }
+    };
+    Ok(Pcm {
+        channels,
+        rate,
+        looped,
+    })
+}
+
+fn open(bytes: &[u8], ext: &str) -> Result<Box<dyn FormatReader>> {
+    let source = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension(ext);
+    Ok(symphonia::default::get_probe().probe(
+        &hint,
+        source,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )?)
+}
+
+/// The loop a file names: `LOOPSTART` with `LOOPLENGTH` or `LOOPEND` in
+/// its tags, or a WAV's `smpl` chunk's first loop.
+fn looped(bytes: &[u8], ext: &str, format: &mut dyn FormatReader) -> Option<Loop> {
+    if ext.eq_ignore_ascii_case("wav") {
+        return smpl(bytes);
+    }
+    let mut metadata = format.metadata();
+    let revision = metadata.skip_to_latest()?;
+    let tags = (revision.media.tags.iter())
+        .chain(revision.per_track.iter().flat_map(|t| &t.metadata.tags));
+    let (mut start, mut length, mut end) = (None, None, None);
+    for tag in tags {
+        let value = match &tag.raw.value {
+            RawValue::String(s) => s.trim().parse::<u64>().ok(),
+            RawValue::UnsignedInt(n) => Some(*n),
+            _ => None,
+        };
+        match tag.raw.key.to_ascii_uppercase().as_str() {
+            "LOOPSTART" => start = value,
+            "LOOPLENGTH" => length = value,
+            "LOOPEND" => end = value,
+            _ => {}
+        }
+    }
+    let start = start?;
+    Some(Loop {
+        start,
+        end: end.or(length.map(|l| start + l)),
+    })
+}
+
+/// A WAV's first `smpl` loop: its start, and its end, which the chunk
+/// gives as the loop's last sample.
+fn smpl(bytes: &[u8]) -> Option<Loop> {
+    let u32_at = |at: usize| Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
+    let mut at = 12;
+    while at + 8 <= bytes.len() {
+        let size = u32_at(at + 4)? as usize;
+        if &bytes[at..at + 4] == b"smpl" {
+            let data = at + 8;
+            if u32_at(data + 28)? == 0 {
+                return None;
+            }
+            let first = data + 36;
+            return Some(Loop {
+                start: u32_at(first + 8)?.into(),
+                end: Some(u64::from(u32_at(first + 12)?) + 1),
+            });
+        }
+        at += 8 + size + (size & 1);
+    }
+    None
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A 16-bit WAV of `channels`, with a `smpl` loop when given one.
+    pub(crate) fn wav(channels: &[Vec<i16>], rate: u32, looped: Option<(u32, u32)>) -> Vec<u8> {
+        let n = channels[0].len();
+        let mut data = Vec::new();
+        for i in 0..n {
+            for c in channels {
+                data.extend_from_slice(&c[i].to_le_bytes());
+            }
+        }
+        let count = channels.len() as u16;
+        let mut fmt = Vec::new();
+        fmt.extend_from_slice(&1u16.to_le_bytes());
+        fmt.extend_from_slice(&count.to_le_bytes());
+        fmt.extend_from_slice(&rate.to_le_bytes());
+        fmt.extend_from_slice(&(rate * 2 * u32::from(count)).to_le_bytes());
+        fmt.extend_from_slice(&(2 * count).to_le_bytes());
+        fmt.extend_from_slice(&16u16.to_le_bytes());
+        let mut chunks = vec![(*b"fmt ", fmt), (*b"data", data)];
+        if let Some((start, last)) = looped {
+            let mut smpl = vec![0; 28];
+            smpl.extend_from_slice(&1u32.to_le_bytes());
+            smpl.extend_from_slice(&[0; 4]);
+            for word in [0, 0, start, last, 0, 0] {
+                smpl.extend_from_slice(&u32::to_le_bytes(word));
+            }
+            chunks.push((*b"smpl", smpl));
+        }
+        let mut body = b"WAVE".to_vec();
+        for (id, chunk) in chunks {
+            body.extend_from_slice(&id);
+            body.extend_from_slice(&(chunk.len() as u32).to_le_bytes());
+            body.extend_from_slice(&chunk);
+        }
+        let mut out = b"RIFF".to_vec();
+        out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        out.extend(body);
+        out
+    }
+
+    #[test]
+    fn a_mono_wav_doubles_and_keeps_its_loop() {
+        let tone: Vec<i16> = (0..4800)
+            .map(|i| ((i % 100) * 300 - 15000) as i16)
+            .collect();
+        let file = wav(&[tone.clone()], 44_100, Some((1000, 3999)));
+        let pcm = decode(&file, "wav").unwrap();
+        assert_eq!(pcm.rate, 44_100);
+        assert_eq!(pcm.channels[0], pcm.channels[1]);
+        assert_eq!(pcm.channels[0].len(), tone.len());
+        assert!((pcm.channels[0][1] - f32::from(tone[1]) / 32768.0).abs() < 1e-4);
+        let looped = Some(Loop {
+            start: 1000,
+            end: Some(4000),
+        });
+        assert_eq!(pcm.looped, looped);
+        let info = info(&file, "wav").unwrap();
+        assert_eq!(
+            (info.rate, info.frames, info.looped),
+            (44_100, Some(4800), looped)
+        );
+    }
+
+    #[test]
+    fn a_stereo_wav_without_a_loop_has_none() {
+        let left: Vec<i16> = (0..960).map(|i| i as i16).collect();
+        let right: Vec<i16> = left.iter().map(|s| -s).collect();
+        let pcm = decode(&wav(&[left, right], 48_000, None), "wav").unwrap();
+        assert_eq!(pcm.looped, None);
+        assert!(pcm.channels[1][5] < 0.0 && pcm.channels[0][5] > 0.0);
+    }
+}

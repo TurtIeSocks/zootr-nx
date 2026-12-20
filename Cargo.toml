@@ -20,6 +20,7 @@ serde_json = "1"
 # JSON Schema for the logic files, from the loader's own types.
 schemars = "1"
 sha2 = "0.10"
+symphonia = { version = "0.6", default-features = false, features = ["ogg", "vorbis", "flac", "wav", "pcm"] }
 thiserror = "2"
 toml = "1"
 roead = { version = "1.0.0", default-features = false, features = ["byml", "sarc"] }

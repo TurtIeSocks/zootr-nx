@@ -89,6 +89,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         audio,
         vanilla,
         overlays,
+        music,
         no_randomizer_tab,
         ..
     } = extras;
@@ -121,6 +122,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         .iter()
         .for_each(|r| flag("release", Some(r.name().into())));
     (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
+    (music.iter()).for_each(|m| flag("music-folder", Some(m.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }
 

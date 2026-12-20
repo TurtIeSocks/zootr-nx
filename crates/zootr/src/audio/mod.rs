@@ -9,6 +9,7 @@
 //! `superpowers/specs/2026-11-24-audio-design.md`.
 
 mod cue;
+pub mod custom;
 mod files;
 pub mod listen;
 mod pick;
@@ -22,7 +23,7 @@ use ounce_formats::{BymlDoc, Romfs};
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
-pub use files::{BANKS, HELD, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use files::{BANKS, HELD, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_pool, parse_track, resolve,
 };
@@ -114,6 +115,17 @@ impl Pool {
         }
     }
 
+    /// A song's length band in this pool: 0 for a loop or a pool without
+    /// bands, else 1 and up, shortest first. A one-shot shuffles within
+    /// its band.
+    pub fn band(self, secs: f32, looping: bool) -> usize {
+        let edges = self.edges();
+        match looping || edges.is_empty() {
+            true => 0,
+            false => 1 + edges.iter().filter(|&&e| secs >= e).count(),
+        }
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Pool::Area => "area",
@@ -157,14 +169,9 @@ impl Track {
             .then_some("Its music is in sections, so it plays others' songs but gives none")
     }
 
-    /// Its length band in its pool: 0 for a loop or a pool without bands,
-    /// else 1 and up, shortest first. A one-shot shuffles within its band.
+    /// Its length band in its pool ([`Pool::band`]).
     pub fn band(&self) -> usize {
-        let edges = self.pool.edges();
-        match self.looping || edges.is_empty() {
-            true => 0,
-            false => 1 + edges.iter().filter(|&&e| self.secs >= e).count(),
-        }
+        self.pool.band(self.secs, self.looping)
     }
 
     /// The band in words, as `audio list` shows it.

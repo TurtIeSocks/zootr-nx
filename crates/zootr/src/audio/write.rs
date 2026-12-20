@@ -3,7 +3,9 @@
 //! is repointed at another call of its user. A call swapped across users
 //! played silence both ways live, so a call track only trades within its
 //! user. An NPC voice slot takes the donor's voice type, or in chaos each
-//! of its lines a clip of the same emotion ([`super::voice`]).
+//! of its lines a clip of the same emotion ([`super::voice`]). A custom
+//! song is a stream of its own ([`super::custom`]): a slot's user gains a
+//! call for it, a copy of the slot's own with its params naming the song.
 
 use std::collections::BTreeMap;
 
@@ -13,12 +15,13 @@ use ounce_formats::{
     xlink_calls, xlink_copy_call,
 };
 
+use super::custom::{self, Song};
 use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, track, voice};
 use crate::ageless_items::{BANKS as BANK_LIST, SOUNDS};
 
-/// Play each slot's new song. Writes nothing for a seed in vanilla music.
-/// `seed` draws the voice chaos.
-pub fn write(builder: &mut ModBuilder, audio: &Audio, seed: u64) -> Result<()> {
+/// Play each slot's new song, a custom one from `songs`. Writes nothing
+/// for a seed in vanilla music. `seed` draws the voice chaos.
+pub fn write(builder: &mut ModBuilder, audio: &Audio, songs: &[Song], seed: u64) -> Result<()> {
     let (voice, audio): (Audio, Audio) = (audio.clone().into_iter())
         .partition(|(slot, _)| track(slot).is_ok_and(|t| t.via == Via::Voice));
     let (mut trades, mut chaos) = (vec![], vec![]);
@@ -42,13 +45,27 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, seed: u64) -> Result<()> {
         .iter()
         .map(|(name, graph)| Ok((name.to_string(), user(graph)?)))
         .collect::<Result<BTreeMap<_, _>>>()?;
+    let (customs, audio): (Audio, Audio) =
+        (audio.into_iter()).partition(|(_, donor)| donor.starts_with(custom::PREFIX));
+    let streams = custom::write(builder, customs.values().map(String::as_str), songs)?;
+    // Before the swaps below read their places: a new call moves the users.
+    for (slot, donor) in &customs {
+        let slot = track(slot)?;
+        ensure!(
+            slot.via == Via::Table,
+            "{} can't play a custom song: only the music table's tracks do",
+            slot.id
+        );
+        let graph = (graphs.get_mut(slot.graph)).with_context(|| format!("no {}", slot.graph))?;
+        slink = give(slink, graph, slot, Call::New, &streams[donor])?;
+    }
     let mut pairs = (audio.iter())
         .map(|(slot, donor)| Ok((track(slot)?, track(donor)?)))
         .collect::<Result<Vec<_>>>()?;
     // Music first: its call copies move every user after theirs, so the
     // places the other swaps write are read only once the file is final.
     pairs.sort_by_key(|(slot, _)| slot.via != Via::Table);
-    let (mut repoints, mut loads, mut table) = (vec![], vec![], false);
+    let (mut repoints, mut loads, mut table) = (vec![], vec![], !customs.is_empty());
     for (slot, donor) in pairs {
         let song = (donor.song).with_context(|| format!("{} gives no song", donor.id))?;
         match (slot.via, donor.via) {
@@ -57,7 +74,7 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, seed: u64) -> Result<()> {
                     (users.get(donor.graph)).with_context(|| format!("no {}", donor.graph))?;
                 let graph =
                     (graphs.get_mut(slot.graph)).with_context(|| format!("no {}", slot.graph))?;
-                slink = give(slink, graph, slot, from, song)?;
+                slink = give(slink, graph, slot, Call::Copy(from), song)?;
                 table = true;
             }
             (Via::Call(to), Via::Call(from)) if to == from => {
@@ -109,10 +126,20 @@ pub fn write(builder: &mut ModBuilder, audio: &Audio, seed: u64) -> Result<()> {
     Ok(())
 }
 
-/// A music slot's graph keys repointed at the call `song` of `from`, and
-/// its user given that call when it lacks one.
-fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, from: &str, song: &str) -> Result<Vec<u8>> {
-    asset(&slink, from, song)?;
+/// Where a slot's user gets a song's call it lacks.
+enum Call<'a> {
+    /// A copy of this user's.
+    Copy(&'a str),
+    /// A new one, made from the slot's own: a custom song's stream.
+    New,
+}
+
+/// A music slot's graph keys repointed at the call `song`, and its user
+/// given that call when it lacks one.
+fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) -> Result<Vec<u8>> {
+    if let Call::Copy(from) = call {
+        asset(&slink, from, song)?;
+    }
     let to = user(graph)?;
     let own = xlink_calls(&slink, &to)?;
     let replaced = rekey(graph, song)?;
@@ -121,9 +148,10 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, from: &str, song: &str) 
     if let Some(old) = replaced.iter().find(|k| !own.contains(&k.as_str())) {
         bail!("{}: plays {old}, which its user {to} lacks", slot.id);
     }
-    match own.contains(&song) {
-        true => Ok(slink),
-        false => xlink_copy_call(&slink, from, song, &to, song),
+    match (own.contains(&song), call) {
+        (true, _) => Ok(slink),
+        (false, Call::Copy(from)) => xlink_copy_call(&slink, from, song, &to, song),
+        (false, Call::New) => xlink_add_asset(&slink, &to, &replaced[0], &to, song),
     }
 }
 
@@ -271,7 +299,7 @@ mod tests {
             ("kokiri-forest".into(), "goron-city".into()),
             ("item-get-small".into(), "medal-get".into()),
         ]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, TABLE)).unwrap();
         let slink = crate::game::read_built(&romfs, &dir, SOUNDS);
@@ -291,6 +319,70 @@ mod tests {
             let user = user(&graph).unwrap();
             assert!(xlink_calls(&slink, &user).unwrap().contains(&song));
         }
+    }
+
+    /// Custom songs from a folder: a loop in Kokiri Forest and a fanfare in
+    /// two gets. Each gets its stream file and bank entry once, and each
+    /// slot's keys name its stream, which its user's new call plays.
+    #[test]
+    fn a_custom_song_gets_its_stream_bank_entry_and_call() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let songs = custom::tests::folder(
+            "zootr-custom-write",
+            &[("Woods.wav", 3.0), ("Chime_fanfare.wav", 1.5)],
+            "",
+        );
+        let songs = custom::found(&songs).unwrap().songs;
+        let (chime, woods) = (&songs[0], &songs[1]);
+        let dir = scratch::dir("zootr-custom-seed");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let audio = Audio::from([
+            ("kokiri-forest".into(), woods.donor().into()),
+            ("item-get-large".into(), chime.donor().into()),
+            ("item-get-medium".into(), chime.donor().into()),
+        ]);
+        write(&mut builder, &audio, &songs, 0).unwrap();
+        builder.finish().unwrap();
+        let doc = BymlDoc::parse(&crate::game::read_built(&romfs, &dir, TABLE)).unwrap();
+        let slink = crate::game::read_built(&romfs, &dir, SOUNDS);
+        let bank = crate::game::read_built(&romfs, &dir, super::super::MUSIC_BANK);
+        let graphs = doc.root.as_map().unwrap()["BGM"].as_map().unwrap();
+        for (slot, song) in [
+            ("kokiri-forest", woods),
+            ("item-get-large", chime),
+            ("item-get-medium", chime),
+        ] {
+            let name = format!("{}{}", custom::NAME, song.id);
+            let file = dir
+                .join("romfs")
+                .join(format!("{}{name}.bwav", super::super::STREAMS));
+            let header = ounce_formats::bwav::header(&std::fs::read(file).unwrap()).unwrap();
+            assert_eq!(header.loop_start.is_some(), song.looping(), "{slot}");
+            let head = ounce_formats::bars::bwav(&bank, &name).unwrap().unwrap();
+            assert_eq!(
+                ounce_formats::bwav::header(head).unwrap().samples,
+                header.samples
+            );
+            let mut graph = graphs[track(slot).unwrap().graph].clone();
+            let keys: Vec<String> = (nodes(&mut graph).unwrap().into_iter())
+                .filter_map(|n| match n.as_map().ok()?.get("Key") {
+                    Some(Byml::String(k)) => Some(k.to_string()),
+                    _ => None,
+                })
+                .collect();
+            assert!(keys.iter().any(|k| *k == name), "{slot}: {keys:?}");
+            let call = asset(&slink, &user(&graph).unwrap(), &name).unwrap();
+            let names = xlink_asset_names(&slink, call.param).unwrap();
+            assert!(names.iter().any(|(_, n)| *n == name), "{slot}: {names:?}");
+        }
+        let vanilla =
+            ounce_formats::bars::names(&romfs.read(super::super::MUSIC_BANK).unwrap()).unwrap();
+        assert_eq!(
+            ounce_formats::bars::names(&bank).unwrap().len(),
+            vanilla.len() + 2
+        );
     }
 
     /// A new song's call: Goron City's copied into Kokiri Forest's user
@@ -350,7 +442,7 @@ mod tests {
             ("played-eponas-song".into(), "played-suns-song".into()),
             ("played-suns-song".into(), "played-eponas-song".into()),
         ]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         let wrote_table = dir.join("romfs").join(TABLE).exists();
@@ -380,7 +472,7 @@ mod tests {
         let dir = scratch::dir("zootr-voice");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([("child-sword-light".into(), "child-death".into())]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         std::fs::remove_dir_all(dir).unwrap();
@@ -411,7 +503,7 @@ mod tests {
         let dir = scratch::dir("zootr-sfx");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let audio = Audio::from([("bomb-explosion".into(), "moo".into())]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         let list = crate::game::read_built(&romfs, &dir, BANK_LIST);
@@ -455,7 +547,7 @@ mod tests {
             ("horse-trot".into(), "moo".into()),
             ("moo".into(), "horse-trot".into()),
         ]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         std::fs::remove_dir_all(dir).unwrap();
@@ -500,7 +592,7 @@ mod tests {
             ("played-eponas-song".into(), "played-suns-song".into()),
             ("zora-domain".into(), "drugstore".into()),
         ]);
-        write(&mut builder, &audio, 0).unwrap();
+        write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let built = crate::game::read_built(&romfs, &dir, SOUNDS);
         std::fs::remove_dir_all(dir).unwrap();
@@ -542,7 +634,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut refused = |slot: &str, donor: &str| {
             let audio = Audio::from([(slot.into(), donor.into())]);
-            write(&mut builder, &audio, 0).is_err()
+            write(&mut builder, &audio, &[], 0).is_err()
         };
         assert!(refused("drugstore", "played-eponas-song"));
         assert!(refused("played-eponas-song", "drugstore"));

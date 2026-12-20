@@ -13,6 +13,10 @@ pub const TABLE: &str = "Sound/Bgm/bgm.Product.111.byml.zs";
 /// Where the streams are, as `{STREAMS}NAME.bwav`.
 pub const STREAMS: &str = "Sound/Resource/Stream/";
 
+/// The music's bank: each stream's AMTA and head, which a new stream needs
+/// beside its file.
+pub const MUSIC_BANK: &str = "Sound/Resource/BGM_Static.bars.zs";
+
 /// The SLink2 user whose calls play the ocarina songs: each song as Link
 /// plays it, and as a teacher plays it first.
 pub const OCARINA: &str = "Ocarina";

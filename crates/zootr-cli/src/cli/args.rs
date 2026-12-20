@@ -289,6 +289,8 @@ pub(super) enum Command {
     /// a track's id (`audio list`), for its song, or a stream's name.
     Listen {
         dump: PathBuf,
+        /// Each a track's id, a stream's name, or a `.bwav` file (a custom
+        /// song's, from its cache).
         #[arg(required = true)]
         songs: Vec<String>,
         /// Where to start, in seconds into the dump.
@@ -601,6 +603,10 @@ pub(super) enum AudioCommand {
     /// Write a song as a stereo WAV: a track's id (its song) or a
     /// stream's name.
     Play { song: String, out: PathBuf },
+    /// The songs a custom music folder holds: each one's id (for
+    /// `--track SLOT=ID`), pools, length and loop, and each file left out
+    /// with why.
+    Songs { dir: PathBuf },
 }
 
 #[derive(Subcommand)]

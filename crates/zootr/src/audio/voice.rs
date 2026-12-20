@@ -224,7 +224,7 @@ mod tests {
             ("npc-darunia".into(), "npc-navi".into()),
             ("npc-kokiri-boy".into(), "npc-cow".into()),
         ]);
-        crate::audio::write(&mut builder, &audio, 0).unwrap();
+        crate::audio::write(&mut builder, &audio, &[], 0).unwrap();
         builder.finish().unwrap();
         let sounds = dir.join("romfs").join(SOUNDS).exists();
         let mut seen = 0;
@@ -268,7 +268,7 @@ mod tests {
         let audio: Audio = (TRACKS.iter().filter(|t| t.via == Via::Voice))
             .map(|t| (t.id.to_owned(), CHAOS.to_owned()))
             .collect();
-        crate::audio::write(&mut builder, &audio, 7).unwrap();
+        crate::audio::write(&mut builder, &audio, &[], 7).unwrap();
         builder.finish().unwrap();
         let vanilla = |path: &str| romfs.read(path).unwrap();
         let built = |path: &str| crate::game::read_built(&romfs, &dir, path);
