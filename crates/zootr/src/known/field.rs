@@ -664,6 +664,7 @@ pub const PLANT: &Name = &n!(0x13a2e8afa077a3d2);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ACTION_GRAB_PUSH_PULL_MODULE: &Name = &n!(0xf1cbf79153bd61fb);
 pub const PLAYER_HEIGHT: &Name = &n!(0xba7bce82516222db);
+pub const PLAYER_POS: &Name = &n!(0x11aef3a9ec90449a);
 pub const PLAY_GET_EVENT_MANY_TIMES: &Name = &n!(0x4b65900a4648457e);
 pub const PLAYER_ADULT_01_ANIMATION: &Name = &n!(0x7a3a6f2cf1027fba);
 pub const PLAYER_ADULT_02_ANIMATION: &Name = &n!(0xf792846d796b742b);

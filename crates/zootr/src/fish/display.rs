@@ -18,7 +18,7 @@ use zootr_hook::Spot;
 
 use super::look::{self, Host, Shown};
 use super::{Fish, VANILLA};
-use crate::checks::{Drop, GYAML, actors_mut, hash_of};
+use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
 use crate::gamedata::Op;
 use crate::gifts;
 use crate::progressive::Lines;
@@ -48,6 +48,8 @@ pub struct Display {
     pub exps: Vec<(String, Vec<Op>)>,
     pub spots: Vec<Spot>,
     clones: Vec<Clone>,
+    /// Where each copy standing apart from its holder stands, by its hash.
+    moves: HashMap<u64, [f32; 3]>,
     /// The BoolExp a placement stands by, by its hash.
     gate: fn(u64) -> String,
 }
@@ -67,6 +69,7 @@ impl Display {
             exps: Vec::new(),
             spots: Vec::new(),
             clones: Vec::new(),
+            moves: HashMap::new(),
             gate,
         }
     }
@@ -105,23 +108,71 @@ impl Display {
         spot: impl Fn(&str) -> Spot,
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
+        let stand = not(got.clone());
+        let plain = self.steps(romfs, host, (hash, 0), item, &stand, new_game, &spot)?;
+        let actor = host.actor.get().to_owned();
+        let spot = spot(&actor);
+        self.place(hash, plain, actor, got, spot);
+        Ok(())
+    }
+
+    /// Holder `hash`, which shows only once it's called up: itself, drawn
+    /// as `plain`, once `got` is set, and before that a clone of `host` a
+    /// step after it, at `at`, each standing while its step is the one and
+    /// `called` is set.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn called(
+        &mut self,
+        romfs: &Romfs,
+        (host, plain): (&'static Host, &str),
+        hash: u64,
+        item: &str,
+        (got, called): (&str, &str),
+        at: [f32; 3],
+        new_game: &NewGame,
+        spot: impl Fn(&str) -> Spot,
+    ) -> Result<()> {
+        let got = by_name(got, Op::Bool);
+        let stand = and(by_name(called, Op::Bool), not(got.clone()));
+        self.place(hash, 0, plain.to_owned(), got, spot(plain));
+        let end = self.steps(romfs, host, (hash, 1), item, &stand, new_game, &spot)?;
+        (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
+        Ok(())
+    }
+
+    /// `item`'s steps at holder `hash`, from placement `from` on, each a
+    /// clone of `host` standing while its step is the one and `stand` holds.
+    /// The placement after the last.
+    #[allow(clippy::too_many_arguments)]
+    fn steps(
+        &mut self,
+        romfs: &Romfs,
+        host: &'static Host,
+        (hash, from): (u64, usize),
+        item: &str,
+        stand: &[Op],
+        new_game: &NewGame,
+        spot: &impl Fn(&str) -> Spot,
+    ) -> Result<usize> {
         let steps =
             shows::steps(item, Lines::of(new_game)).unwrap_or_else(|| vec![(item, Vec::new())]);
-        let plain = steps.len();
-        for (k, (shows, program)) in steps.into_iter().enumerate() {
+        let end = from + steps.len();
+        for (k, (shows, program)) in (from..).zip(steps) {
             let program = match program.is_empty() {
-                true => not(got.clone()),
-                false => and(program, not(got.clone())),
+                true => stand.to_vec(),
+                false => and(program, stand.to_vec()),
             };
             let shown = Shown::of_item(romfs, shows, new_game)?;
             let actor = self.clone_of(host, shown)?;
             let spot = spot(&actor);
             self.place(hash, k, actor, program, spot);
         }
-        let actor = host.actor.get().to_owned();
-        let spot = spot(&actor);
-        self.place(hash, plain, actor, got, spot);
-        Ok(())
+        Ok(end)
+    }
+
+    /// Draw placement `hash` as `actor`, ungated.
+    pub(crate) fn draw(&mut self, hash: u64, actor: String) {
+        self.gyamls.insert(hash, actor);
     }
 
     /// The clone of `host` drawing `shown`, made the first time it's asked.
@@ -164,17 +215,22 @@ impl Display {
     }
 
     /// Copy in each fish's placements past its own, draw each as its
-    /// actor, and gate each on its BoolExp. Whether `root`, a map's doc,
+    /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
         let copied = shows::copy_in(root, &self.copies)?;
         let mut drawn = false;
         for actor in actors_mut(root)? {
-            if let Some(gyaml) = hash_of(actor).and_then(|h| self.gyamls.get(&h)) {
-                actor
-                    .as_mut_map()?
-                    .insert(GYAML.into(), Byml::String(gyaml.as_str().into()));
+            let Some(hash) = hash_of(actor) else {
+                continue;
+            };
+            let map = actor.as_mut_map()?;
+            if let Some(gyaml) = self.gyamls.get(&hash) {
+                map.insert(GYAML.into(), Byml::String(gyaml.as_str().into()));
                 drawn = true;
+            }
+            if let Some(at) = self.moves.get(&hash) {
+                map.insert(TRANSLATE.into(), triple(*at));
             }
         }
         Ok(shows::gate(root, &self.gates)? || copied || drawn)

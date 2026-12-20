@@ -305,6 +305,8 @@ impl<'a> Parts<'a> {
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
+        let calls = crate::fairies::call::calls(&self.reads.fairies, drops);
+        crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;
         let look = if ice_traps::springs(new_game) {

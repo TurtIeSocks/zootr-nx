@@ -10,9 +10,12 @@
 //! from it in the vanilla game.
 //!
 //! Each fairy has its `Rando_Fairy_Got` Bool ([`flags`]), which the
-//! tracker reads and its placement copies stand by.
+//! tracker reads and its placement copies stand by. A stone's spirit dealt
+//! another item rises as a loose fairy drawing it ([`call`]).
 
-use std::collections::HashMap;
+pub mod call;
+
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::{Romfs, murmur3};
@@ -23,11 +26,12 @@ use crate::checks::{
     vec3,
 };
 use crate::fish::Display;
-use crate::fish::look::{HOSTS, Host};
+use crate::fish::look::{self, HOSTS, Host};
 use crate::gifts;
-use crate::known::{Name, actor};
+use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
 use crate::settings::NewGame;
+use crate::shows::NAME;
 use crate::world::{Presence, presence_of};
 
 /// What each fairy brings to the pool: the fairy itself.
@@ -40,6 +44,9 @@ pub const RESPAWNING: [&Name; 1] = [actor::OBJ_FAIRY_HIDING_HOLE_FAIRY_FOUNTAIN]
 /// How far flat from its stone a stone's spirit hovers: right over it,
 /// or 0.1 m off in the adult Market.
 const STONE_NEAR: f32 = 0.5;
+/// How far a called fairy stands from its spirit toward where Link plays,
+/// out of the stone.
+const TOWARD_LINK: f32 = 0.6;
 
 /// One fairy's placement.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,6 +62,8 @@ pub struct Fairy {
     /// The Gossip Stone a stone's spirit hovers over, 1.2 m up: a song
     /// at the stone calls it, so it's reached where the stone stands.
     pub stone: Option<u64>,
+    /// Where Link stands to play at a stone's spirit's stone.
+    pub player: Option<[f32; 3]>,
 }
 
 impl Fairy {
@@ -89,6 +98,22 @@ impl Fairy {
             known: 0,
             map: 0,
         }
+    }
+
+    /// The Bool a song at a stone's spirit's stone sets until it gives
+    /// ([`call`]).
+    pub fn called(&self) -> String {
+        format!("Rando_Fairy_Called_{}", self.hash)
+    }
+
+    /// Where a stone's spirit stands once called: out of its stone, toward
+    /// where Link plays, at its height.
+    pub fn called_at(&self) -> [f32; 3] {
+        let Some(to) = self.player else {
+            return self.pos;
+        };
+        let toward = |i: usize| self.pos[i] + (to[i] - self.pos[i]) * TOWARD_LINK;
+        [toward(0), self.pos[1], toward(2)]
     }
 
     /// Whether it comes back with every load.
@@ -133,10 +158,17 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
     let per_file = each_banc(romfs, &files, |file, doc| {
         let mut out = Vec::new();
         let mut stones = Vec::new();
+        let mut players = Vec::new();
         for a in actors(&doc.root)? {
             let pos = vec3(a, "Translate").unwrap_or_default();
             match str_field(a, GYAML) {
                 Some(g) if *actor::OBJ_GOSSIP_STONE_A_01 == *g => stones.push((hash_of(a), pos)),
+                Some(g)
+                    if *field::DESTINATION_ANCHOR == *g
+                        && str_field(a, NAME).is_some_and(|n| *field::PLAYER_POS == *n) =>
+                {
+                    players.extend(presence_of(a).map(|p| (p.flag, pos)));
+                }
                 Some(g) if is_holder(g) => out.push(Fairy {
                     actor: g.to_owned(),
                     file: file.to_owned(),
@@ -145,6 +177,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
                     presence: presence_of(a),
                     room: room_of(a),
                     stone: None,
+                    player: None,
                 }),
                 _ => {}
             }
@@ -155,6 +188,11 @@ fn read(romfs: &Romfs) -> Result<Vec<Fairy>> {
         {
             let over = |s: &[f32; 3]| (s[0] - f.pos[0]).hypot(s[2] - f.pos[2]) < STONE_NEAR;
             f.stone = stones.iter().find(|(_, s)| over(s)).and_then(|(h, _)| *h);
+            // The stone's anchors share its gate with the spirit.
+            let gate = f.presence.as_ref().map(|p| &p.flag);
+            f.player = (players.iter())
+                .find(|(flag, _)| Some(flag) == gate)
+                .map(|(_, at)| *at);
         }
         Ok(out)
     })?;
@@ -194,10 +232,13 @@ pub fn dealt(romfs: &Romfs, on: bool) -> Result<Vec<ItemCheck>> {
     }
 }
 
-/// The Bools the fairies add, two each.
+/// The Bools the fairies add: two each, and a stone's spirit's `Called`.
 pub fn flags(fairies: &[Fairy]) -> Vec<String> {
     (fairies.iter())
-        .flat_map(|f| [f.touched(), f.got()])
+        .flat_map(|f| {
+            let called = f.stone.map(|_| f.called());
+            [f.touched(), f.got()].into_iter().chain(called)
+        })
         .collect()
 }
 
@@ -208,8 +249,9 @@ pub fn flag_at(holder: &str, hash: u64) -> Option<String> {
 }
 
 /// What each fairy shows: one dealt another item draws it, a step at a
-/// time, until it gives, then stands plain, as a fish does. One keeping its
-/// Fairy stands as it is.
+/// time, until it gives, then stands plain, as a fish does. A stone's spirit
+/// draws it as a loose fairy once called, its stone a clone calling it
+/// ([`call`]). One keeping its Fairy stands as it is.
 pub fn display(
     romfs: &Romfs,
     fairies: &[Fairy],
@@ -217,7 +259,36 @@ pub fn display(
     new_game: &NewGame,
 ) -> Result<Display> {
     let mut display = Display::empty(shows);
-    for f in fairies {
+    let calls = call::calls(fairies, drops);
+    for c in &calls {
+        let (f, at) = (c.fairy, c.fairy.called_at());
+        let item = gifts::item_at(drops, f.hash, VANILLA);
+        let spot = |drawn: &str| {
+            let spot = f.spot(drawn, false);
+            match drawn == f.actor {
+                true => spot,
+                false => Spot {
+                    at: at.map(|v| v.round() as i16),
+                    ..spot
+                },
+            }
+        };
+        let flags = (f.got(), f.called());
+        let host = (&look::FAIRY, f.actor.as_str());
+        display.called(
+            romfs,
+            host,
+            f.hash,
+            item,
+            (&flags.0, &flags.1),
+            at,
+            new_game,
+            spot,
+        )?;
+        display.draw(f.stone.context("a call without its stone")?, c.stone());
+    }
+    let called: HashSet<u64> = calls.iter().map(|c| c.fairy.hash).collect();
+    for f in fairies.iter().filter(|f| !called.contains(&f.hash)) {
         if kept(drops, f) {
             display.spots.push(f.spot(&f.actor, true));
             continue;
@@ -299,6 +370,63 @@ mod tests {
                 .iter()
                 .all(|c| c.item == VANILLA.get() && is_fairy(c))
         );
+    }
+
+    #[test]
+    fn a_stone_spirit_dealt_the_hookshot_rises_as_a_loose_fairy_once_called() {
+        use crate::checks::{self, load_banc};
+        use crate::shows::copy_hash;
+        let Some(romfs) = dev_dump() else { return };
+        let fairies = find(&romfs).unwrap();
+        let spirit = fairies.iter().find(|f| f.stone.is_some()).unwrap();
+        let drops = HashMap::from([(spirit.hash, Drop::from(item::HOOKSHOT.get().to_string()))]);
+        let new_game = NewGame {
+            progressive: true,
+            ..Default::default()
+        };
+        let d = display(&romfs, &fairies, &drops, &new_game).unwrap();
+        let exp = |h: u64| &d.exps.iter().find(|(n, _)| *n == shows(h)).unwrap().1;
+        let got = murmur3(spirit.got().as_bytes());
+        let called = murmur3(spirit.called().as_bytes());
+        // The spirit itself once it has given, as the plain song calls it.
+        assert_eq!(exp(spirit.hash), &[crate::gamedata::Op::Bool(got)]);
+        let mut doc = load_banc(&romfs, &spirit.file).unwrap();
+        assert!(d.place_in(&mut doc.root).unwrap());
+        let actors = checks::actors(&doc.root).unwrap();
+        let placed = |h: u64| actors.iter().find(|a| hash_of(a) == Some(h)).unwrap();
+        let gyaml = |h: u64| checks::str_field(placed(h), GYAML).unwrap().to_owned();
+        assert_eq!(gyaml(spirit.hash), spirit.actor);
+        // Before: the Hookshot, then the Longshot, each a loose fairy out of
+        // the stone, standing once called.
+        for k in [1, 2] {
+            let h = copy_hash(spirit.hash, k);
+            let fairy = format!("{}_Rando", actor::OBJ_FAIRY.get());
+            assert!(gyaml(h).starts_with(&fairy), "{}", gyaml(h));
+            assert_eq!(vec3(placed(h), "Translate"), Some(spirit.called_at()));
+            let program = exp(h);
+            assert!(program.contains(&crate::gamedata::Op::Bool(called)));
+            assert!(program.contains(&crate::gamedata::Op::Bool(got)));
+        }
+        assert_ne!(
+            gyaml(copy_hash(spirit.hash, 1)),
+            gyaml(copy_hash(spirit.hash, 2))
+        );
+        // Its stone, a clone running the call.
+        let c = &call::calls(&fairies, &drops)[0];
+        assert_eq!(gyaml(spirit.stone.unwrap()), c.stone());
+    }
+
+    /// Every stone spirit's stone has where Link stands to play, and a
+    /// called fairy stands clear of the stone.
+    #[test]
+    fn each_stone_spirit_is_called_out_of_its_stone() {
+        let Some(romfs) = dev_dump() else { return };
+        let fairies = find(&romfs).unwrap();
+        for f in fairies.iter().filter(|f| f.stone.is_some()) {
+            assert!(f.player.is_some(), "{} {}", f.file, f.hash);
+            let out = crate::checks::flat(f.pos, f.called_at());
+            assert!((0.8..2.5).contains(&out), "{} {}: {out}", f.file, f.hash);
+        }
     }
 
     /// The step 0 count: 81 spirits come out of a Gossip Stone, each right
