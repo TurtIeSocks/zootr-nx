@@ -271,17 +271,21 @@ fn grottos(
 /// [`GATE_RISE`]. A jump that sets off further from a cracked wall still
 /// lands through it.
 fn past(gate: &Gate, leave: [f32; 3], land: [f32; 3]) -> bool {
+    passes(gate.at, leave, land)
+}
+
+/// Whether a move from `leave` to `land` goes past what stands at `at`,
+/// as it goes past a gate there ([`past`]).
+pub fn passes(at: [f32; 3], leave: [f32; 3], land: [f32; 3]) -> bool {
     let (dx, dz) = (land[0] - leave[0], land[2] - leave[2]);
     let long = dx * dx + dz * dz;
     let t = match long > 0.0 {
-        true => {
-            (((gate.at[0] - leave[0]) * dx + (gate.at[2] - leave[2]) * dz) / long).clamp(0.0, 1.0)
-        }
+        true => (((at[0] - leave[0]) * dx + (at[2] - leave[2]) * dz) / long).clamp(0.0, 1.0),
         false => 0.0,
     };
-    let across = (gate.at[0] - leave[0] - t * dx).hypot(gate.at[2] - leave[2] - t * dz);
+    let across = (at[0] - leave[0] - t * dx).hypot(at[2] - leave[2] - t * dz);
     let (lo, hi) = (leave[1].min(land[1]), leave[1].max(land[1]));
-    across <= GATE_REACH && (lo - GATE_RISE..=hi + GATE_RISE).contains(&gate.at[1])
+    across <= GATE_REACH && (lo - GATE_RISE..=hi + GATE_RISE).contains(&at[1])
 }
 
 /// A map's zones, the links between them and the parts they make.

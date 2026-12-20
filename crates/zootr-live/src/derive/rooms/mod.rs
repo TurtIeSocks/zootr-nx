@@ -49,7 +49,7 @@ pub mod quests;
 pub(in crate::derive) mod reach;
 pub(in crate::derive) mod render;
 mod ride;
-mod seen;
+pub(in crate::derive) mod seen;
 mod silver;
 pub(in crate::derive) mod spots;
 pub(in crate::derive) mod tuning;

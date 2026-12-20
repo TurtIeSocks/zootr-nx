@@ -404,7 +404,7 @@ pub(super) fn link(
 
 /// The flags placement `h`'s locks wait on, crossing from room `from` to
 /// `to`: each named in `why` after `what`, and added to `needs`.
-fn wait_on(
+pub(in crate::derive) fn wait_on(
     locks: &HashMap<u64, Vec<Lock>>,
     h: u64,
     what: &str,

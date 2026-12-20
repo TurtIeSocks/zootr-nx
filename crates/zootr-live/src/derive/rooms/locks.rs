@@ -385,6 +385,20 @@ impl<'k> Setters<'_, 'k> {
         }
         Ok(())
     }
+
+    /// Each obstacle's locks on `map`, by its placement, as [`Self::gates`]
+    /// traces them.
+    pub(in crate::derive) fn locks(
+        &self,
+        romfs: &Romfs,
+        map: &str,
+        floor: &Floor,
+        area: bool,
+    ) -> Result<HashMap<u64, Vec<Lock>>> {
+        let mut traced = Traced::default();
+        self.gates(romfs, map, floor, area, &mut traced)?;
+        Ok(traced.locks)
+    }
 }
 
 #[cfg(test)]

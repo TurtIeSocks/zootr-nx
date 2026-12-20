@@ -26,6 +26,7 @@ mod hand;
 mod links;
 mod pulls;
 mod rooms;
+mod shut;
 mod spots;
 
 /// Whether `scope` is written from zones: its place in `places` says so.
@@ -120,6 +121,13 @@ pub fn derive(
                 cut.room
             }
         };
+        // What stands in front of a holder, and the doors shut until a
+        // flag, as today's derive reads them.
+        let blockers = Floor::of(romfs, game, map, *seed, &kinds)?;
+        let area = scope.is_area();
+        shut::shut(
+            romfs, map, book, &whole, flagmap, &mut parts, &blockers, area, &room_of,
+        )?;
         let mut hand = vec![];
         let mut pins = vec![];
         for (room, leaf) in &leaves {
@@ -129,8 +137,6 @@ pub fn derive(
         }
         let all_pins: Vec<&hand::Pin> = pins.iter().flat_map(|(_, p)| p).collect();
         let home = *seed;
-        // What stands in front of a holder, as today's derive reads it.
-        let blockers = Floor::of(romfs, game, map, *seed, &kinds)?;
         let on_way = &|a, b| blockers.on_body(a, b);
         let none = BTreeSet::new();
         let first = Lettered::of(&parts, &room_of, &hand, &all_pins, &none);
