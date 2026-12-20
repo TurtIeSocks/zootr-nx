@@ -1,13 +1,13 @@
-# Settled by nothing yet: closed until played.
+# Settled by play: the walk doesn't go.
 
 [[link]]
 to = 14
 needs = "never"
 via = "walk"
-guess = true
 why = "derive joins the lobby's floor to the compass room's by one face; the guides, Ship and Archipelago all enter it from the adult hub, past the Gauntlets door and the switch over the Beamos"
 evidence = [
     "game data: derive's walk, 1 edge (room-00-lobby/links.derived.toml), no from-at or to-at",
     "guides (raw/ign/spirit-temple.md:180-184, raw/nintendolife/spirit-temple.md:137-141): the compass room is reached through the Gauntlets door and the junction",
     "Ship spirit_temple.cpp:153-160; Archipelago Spirit Temple.json:24",
+    "playtest 2026-12-20, a slot, adult with no Gauntlets: from the lobby's edge at 10.3, 110.2, -43.4 Link drops 2.4 m into a pocket at 10.4, 107.8, -44.3 walled on its east side along x 10.43, where a climb wall stands with 9 m drops past it; a walk, a roll and a jump attack never passed the wall. Hanging off the pocket's edge to climb down the wall wasn't tried",
 ]
