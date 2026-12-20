@@ -353,7 +353,11 @@ mod tests {
         let (dungeons, rest) = scopes.split_at(DUNGEONS.len());
         let places = crate::rules::Book::load().unwrap().places;
         let live = derived_areas();
-        assert!(dungeons.iter().all(|s| s.written(&places)));
+        // A drawn dungeon's rooms are hand-owned, so derive leaves them.
+        for d in dungeons {
+            let drawn = d.place(&places).is_some_and(|p| p.drawn);
+            assert_eq!(d.written(&places), !drawn, "{}", d.node);
+        }
         assert!(
             rest.iter().any(|s| !s.written(&places)),
             "an area that isn't derived"
