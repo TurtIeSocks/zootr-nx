@@ -411,6 +411,12 @@ why = "broken from the floor beside it; Lift Rock A 01 9810178254940844962 in fr
 part = "c"
 
 [[check]]
+hash = 10007339773879420881
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 10324467420032301805
 needs = "break-plant"
 why = "in reach from its room; 0.4 m from its room's floor: what breaks it from there"
@@ -573,6 +579,12 @@ why = "in reach from its room; 0.2 m from its room's floor: what breaks it from 
 part = "c"
 
 [[check]]
+hash = 14121599328047331841
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 14142471155129081307
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
@@ -648,6 +660,12 @@ part = "c"
 hash = 15339892171811522074
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 15339892171811522074 in front: break-rock"
+part = "c"
+
+[[check]]
+hash = 15377986924327505957
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]
@@ -735,6 +753,12 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 part = "d"
 
 [[check]]
+hash = 12048816091679824119
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 12163970118030580298
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
@@ -766,6 +790,12 @@ part = "d"
 
 [[check]]
 hash = 182031956235860994
+needs = "always"
+why = "in reach from its room"
+part = "e"
+
+[[check]]
+hash = 1411731706678913268
 needs = "always"
 why = "in reach from its room"
 part = "e"

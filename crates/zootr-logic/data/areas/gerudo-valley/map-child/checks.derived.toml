@@ -56,9 +56,21 @@ why = "broken from the floor beside it; Lift Rock A 01 8621559146002641352 in fr
 part = "b"
 
 [[check]]
+hash = 7456892186485218710
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 8326970197618554626
 needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "c"
+
+[[check]]
+hash = 18014964102650084104
+needs = "always"
+why = "in reach from its room"
 part = "c"
 
 [[check]]

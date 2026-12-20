@@ -133,6 +133,12 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "j"
 
 [[check]]
+hash = 10331248278174776727
+needs = "always"
+why = "in reach from its room"
+part = "l"
+
+[[check]]
 hash = 12902291359202819102
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
@@ -146,6 +152,12 @@ part = "n"
 
 [[check]]
 hash = 630435123241072803
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 4807861298321887887
 needs = "always"
 why = "in reach from its room"
 part = "o"

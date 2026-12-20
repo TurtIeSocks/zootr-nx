@@ -7,6 +7,18 @@ why = "no floor of its room within a small chest's reach (1.25 m)"
 guess = true
 
 [[check]]
+hash = 3668679160653433921
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
+hash = 4534058693020697448
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 11141853402576759431
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 11141853402576759431 in front: silver-gauntlets"

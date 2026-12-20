@@ -329,31 +329,36 @@ why = "derived: a walk of 14 faces"
 
 [[part]]
 key = "bo"
+at = "31.989063,115.775,8.260938"
+why = "derived: a walk of 12 faces"
+
+[[part]]
+key = "bp"
 at = "-32.914917,113.97473,-4.4058022"
 why = "derived: a walk of 10 faces"
 
 [[part]]
-key = "bp"
+key = "bq"
 at = "-33.235107,113.95068,-2.5778809"
 why = "derived: a walk of 9 faces"
 
 [[part]]
-key = "bq"
+key = "br"
 at = "-44.0367,113.77206,-0.11116537"
 why = "derived: a walk of 5 faces"
 
 [[part]]
-key = "br"
+key = "bs"
 at = "-46.399414,113.745766,-0.05436198"
 why = "derived: a walk of 4 faces"
 
 [[part]]
-key = "bs"
+key = "bt"
 at = "-44.749554,113.708046,-6.225138"
 why = "derived: a walk of 2 faces"
 
 [[part]]
-key = "bt"
+key = "bu"
 at = "-40.35014,113.82548,-6.4966226"
 why = "derived: a walk of 1 faces"
 

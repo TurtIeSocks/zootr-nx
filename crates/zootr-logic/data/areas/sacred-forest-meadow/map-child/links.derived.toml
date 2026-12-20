@@ -95,6 +95,14 @@ via = "walk"
 why = "walk, 20 edges; Enemy Counter A 08 4069788433330772988 shut until flag #9b0113be"
 
 [[link]]
+from = "c"
+to = "x"
+needs = "always"
+via = "fall"
+why = "fall; on terrain floor no live run has walked"
+guess = true
+
+[[link]]
 from = "d"
 to = "w"
 needs = "song-of-time"
@@ -342,7 +350,7 @@ why = "walk, 37 edges; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: s
 
 [[link]]
 from = "u"
-to = "x"
+to = "y"
 needs = "song-of-storms"
 via = "fall"
 why = "fall; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: song-of-storms"

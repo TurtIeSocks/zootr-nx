@@ -7,6 +7,12 @@ why = "in reach from its room; 0.1 m from its room's floor: what breaks it from 
 part = "c"
 
 [[check]]
+hash = 8932753446385548243
+needs = "always"
+why = "in reach from its room"
+part = "c"
+
+[[check]]
 hash = 9983734507820448325
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
@@ -31,6 +37,12 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "d"
 
 [[check]]
+hash = 10323972300708376147
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 2669182838975155515
 needs = "break-grass"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
@@ -49,7 +61,67 @@ why = "in reach from its room; 0.0 m from its room's floor: what breaks it from 
 part = "e"
 
 [[check]]
+hash = 14696302493181620463
+needs = "always"
+why = "in reach from its room"
+part = "g"
+
+[[check]]
+hash = 1076336974579543803
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
+hash = 5231288304006744633
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 5261614353059417044
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 7724744776448495793
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 8261050707881963721
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 10485424843175798020
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 10658522224119608855
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 13203290215784056698
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
+hash = 17305477984215726365
+needs = "always"
+why = "in reach from its room"
+part = "x"
+
+[[check]]
 hash = 7995233962349162969
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
-part = "x"
+part = "y"

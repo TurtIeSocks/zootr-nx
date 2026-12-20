@@ -120,3 +120,9 @@ hash = 17151259896404091033
 needs = "always"
 why = "in reach from its room"
 part = "b"
+
+[[check]]
+hash = 7143371877276131438
+needs = "always"
+why = "in reach from its room"
+part = "c"

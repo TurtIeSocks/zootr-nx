@@ -72,6 +72,12 @@ why = "in reach from its room"
 part = "d"
 
 [[check]]
+hash = 10668932235745218610
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 11633715633323756970
 needs = "always"
 why = "in reach from its room"
@@ -162,6 +168,12 @@ why = "4.7 m from its room's floor: its token stays there, in each one's range"
 part = "f"
 
 [[check]]
+hash = 12720837946073056677
+needs = "always"
+why = "in reach from its room"
+part = "f"
+
+[[check]]
 hash = 16547116969322393756
 needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 16547116969322393756 in front: smash"
@@ -178,6 +190,12 @@ hash = 17845102228874376901
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 17845102228874376901 in front: break-rock"
 part = "f"
+
+[[check]]
+hash = 126054872102348487
+needs = "always"
+why = "in reach from its room"
+part = "h"
 
 [[check]]
 hash = 9450239379321634455
@@ -240,6 +258,12 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from it
 part = "w"
 
 [[check]]
+hash = 12721291379326128124
+needs = "always"
+why = "in reach from its room"
+part = "w"
+
+[[check]]
 hash = 17138605373855951899
 needs = "always"
 why = "in reach from its room"
@@ -249,6 +273,12 @@ part = "w"
 hash = 6791647991070983026
 needs = "break-grass"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+part = "y"
+
+[[check]]
+hash = 7770031701508067451
+needs = "always"
+why = "in reach from its room"
 part = "y"
 
 [[check]]
@@ -274,6 +304,54 @@ hash = 11455676800795329345
 needs = "always"
 why = "in reach from its room"
 part = "aa"
+
+[[check]]
+hash = 1178552083734494688
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 3531416153303755051
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 3708807187564622564
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 6287701825447365451
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 12118102341971559943
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 14668687174260055076
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 15143317258846975004
+needs = "always"
+why = "in reach from its room"
+part = "ae"
+
+[[check]]
+hash = 16827305601615892455
+needs = "always"
+why = "in reach from its room"
+part = "ae"
 
 [[check]]
 hash = 4189391771527808272

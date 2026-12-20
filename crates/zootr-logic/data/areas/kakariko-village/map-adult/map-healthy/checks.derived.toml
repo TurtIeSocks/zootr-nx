@@ -109,6 +109,12 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 part = "o"
 
 [[check]]
+hash = 15743570121750519601
+needs = "always"
+why = "in reach from its room"
+part = "o"
+
+[[check]]
 hash = 3310819903461047792
 needs = "kill-gold-skulltula-far"
 why = "5.8 m from this part's floor: its token stays there, in each one's range"
@@ -134,6 +140,12 @@ part = "r"
 
 [[check]]
 hash = 10145298046756223872
+needs = "always"
+why = "in reach from its room"
+part = "r"
+
+[[check]]
+hash = 10151824042463628101
 needs = "always"
 why = "in reach from its room"
 part = "r"

@@ -6,6 +6,11 @@ needs = "(lens) and (break-pot)"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 4259846702316657354
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
 hash = 4656702765770784238
 needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
@@ -26,9 +31,34 @@ needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
+hash = 12639405344925295526
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 12738561966989502979
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
 hash = 13727300571360846696
 needs = "break-pot"
 why = "0.3 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 13876666781743632271
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 14536278178788223727
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 14860959497459253724
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
 
 [[check]]
 hash = 14939864650084270773
@@ -39,3 +69,13 @@ why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon 
 hash = 15112722761056963440
 needs = "(lens) and (break-pot)"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens; 0.1 m from its room's floor: what breaks it from there"
+
+[[check]]
+hash = 15339993592984101765
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
+
+[[check]]
+hash = 16272086560440261363
+needs = "lens"
+why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"

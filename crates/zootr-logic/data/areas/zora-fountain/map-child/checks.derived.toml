@@ -56,6 +56,18 @@ why = "in reach from its room"
 part = "d"
 
 [[check]]
+hash = 14550468904672764621
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
+hash = 16104987164384252147
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 17232595302518493540
 needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 17232595302518493540 in front: silver-gauntlets"
