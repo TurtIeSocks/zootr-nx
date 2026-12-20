@@ -95,6 +95,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             taken.len(),
             never.len()
         ));
+        out.warnings.push(tally(&parts, &lettered, &moves));
         out.roomless.extend(never);
         out.warnings.extend(hand::moved(&leaf, &pins, &lettered));
         out.files.extend(files.at(&leaf));
@@ -102,6 +103,31 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
     out.files
         .sort_by(|(a, _), (b, _)| Path::new(a).cmp(Path::new(b)));
     Ok(out)
+}
+
+/// A map's written moves and the engine's links by kind, and its written
+/// parts by floor area, for the warnings.
+fn tally(parts: &Parts, lettered: &Lettered, moves: &[links::Move]) -> String {
+    let count = |vias: &mut dyn Iterator<Item = Via>| {
+        let mut by: BTreeMap<&str, usize> = BTreeMap::new();
+        vias.for_each(|v| *by.entry(v.word()).or_default() += 1);
+        let words: Vec<String> = by.iter().map(|(w, n)| format!("{w} {n}")).collect();
+        words.join(", ")
+    };
+    let areas = parts.areas();
+    let written: Vec<f32> = (0..parts.count)
+        .filter(|&p| lettered.key[p].is_some())
+        .map(|p| areas[p])
+        .collect();
+    let under = |m2: f32| written.iter().filter(|&&a| a < m2).count();
+    format!(
+        "written moves by via: {}; the engine's links by via: {}; written parts under 1, 10, 100 m^2: {}, {}, {}",
+        count(&mut moves.iter().map(|m| m.via)),
+        count(&mut parts.links.iter().map(|l| l.via)),
+        under(1.0),
+        under(10.0),
+        under(100.0)
+    )
 }
 
 /// A table's `from` field for part `k`: none for the main part.
