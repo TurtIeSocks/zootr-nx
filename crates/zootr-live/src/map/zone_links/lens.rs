@@ -10,6 +10,8 @@
 //!    without it, so a walk onto its rim also leads down it
 //!    ([`Lens::with_falls`]).
 //! 4. Nor does the only way on from a part ([`Lens::only_ways`]).
+//! 5. A fake wall takes it either way: what a part's way in paid lends
+//!    nothing to a way back out through one ([`again`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -20,7 +22,7 @@ use crate::rules::rooms::Via;
 
 /// The word a Link who doesn't know the Well's fake walls and holes takes
 /// past each.
-const LENS: &str = "lens";
+pub(super) const LENS: &str = "lens";
 
 /// A floor's fake walls and holes, as its links meet them.
 pub(super) struct Lens<'a> {
@@ -170,6 +172,25 @@ impl<'a> Lens<'a> {
     }
 }
 
+/// Where each move of `links` through a fake wall that takes the Lens
+/// leaves and lands, for [`again`].
+pub(super) fn walled(lens: &Lens, links: &[ZoneLink]) -> Vec<([f32; 3], [f32; 3])> {
+    (links.iter())
+        .filter(|l| l.needs.contains(LENS) && lens.hidden(l))
+        .map(|l| (l.leave, l.land))
+        .collect()
+}
+
+/// `links` with the Lens again on each move through a fake wall that
+/// took it (`walled`), once the words Link holds in a part are dropped:
+/// paying it on the way in lends it to no way back out through a wall.
+pub(super) fn again(links: &mut [ZoneLink], walled: &[([f32; 3], [f32; 3])]) {
+    let through = |l: &&mut ZoneLink| walled.contains(&(l.leave, l.land));
+    for l in links.iter_mut().filter(through) {
+        l.needs.insert(LENS.to_owned());
+    }
+}
+
 /// The holes that lie across his way: one with floor beside it that he
 /// reaches from another of its `rims` (each rim's hole, by zone) only
 /// over a hole, by none of `ways` (the zones each zone's other moves
@@ -211,6 +232,26 @@ mod tests {
             (6, vec![7]),
         ]);
         assert_eq!(across(&rims, &ways), BTreeSet::from([0]));
+    }
+
+    /// A move through a fake wall takes the Lens whichever way it goes:
+    /// the hall's main floor and the west end past its fake wall.
+    #[test]
+    fn a_fake_wall_takes_the_lens_both_ways() {
+        let Some(parts) = super::super::tests::well() else {
+            return;
+        };
+        let zone = |at| parts.zone(at).expect("floor there");
+        let (hall, end) = (zone([0.9, 100.0, -15.9]), zone([-13.1, 100.0, -24.9]));
+        for (from, to) in [(hall, end), (end, hall)] {
+            let walks: Vec<&ZoneLink> = (parts.links.iter())
+                .filter(|l| (l.from, l.to, l.via) == (from, to, Via::Walk))
+                .collect();
+            assert!(!walks.is_empty(), "no walk {from} to {to}");
+            for l in walks {
+                assert!(l.needs.contains(LENS), "{from} to {to}: {l:?}");
+            }
+        }
     }
 
     /// Dead Hand's room lies under a hole that fills the floor between a

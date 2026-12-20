@@ -564,6 +564,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     let (own, links): (Vec<ZoneLink>, Vec<ZoneLink>) = links.into_iter().partition(held);
     let mut links = lens.only_ways(&links, &starts);
     links.extend(own);
+    let walled = lens::walled(&lens, &links);
     // An enemy stops him at the doorway its block makes, and at the one a
     // counter seals until it's beaten. Its word comes after the Lens
     // rules, which read the floor as it lies: the Well's entrance is one
@@ -611,6 +612,8 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
     while drop_held(&mut links, &part, &starts) {
         part = parted(floor.zones.len(), &links);
     }
+    lens::again(&mut links, &walled);
+    let part = parted(floor.zones.len(), &links);
     let count = part.iter().max().map_or(0, |m| m + 1);
     Ok(Parts {
         floor,
