@@ -17,7 +17,7 @@ use crate::warp::Placement;
 use crate::world::NO_START_POS;
 
 /// Each room's exits and arrival spots, by key, with their names.
-pub(super) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
+pub(in crate::derive) type Spots = BTreeMap<(u32, &'static str), BTreeMap<u32, String>>;
 
 /// How far apart `a` and `b` stand on the level, ignoring height.
 pub(super) fn flat(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -55,7 +55,7 @@ pub(crate) fn exit_markers<'p>(placed: &[&'p Placement], label: &str) -> Vec<&'p
 /// floor, lands nowhere: the frozen Zora's Domain's way in from the lake
 /// stands on the pool's bed, under the ice, and locks Link in it.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn place(
+pub(in crate::derive) fn place(
     romfs: &Romfs,
     scope: &Scope,
     book: &Book,

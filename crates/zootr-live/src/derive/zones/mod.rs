@@ -1,46 +1,196 @@
 //! The clean slate's writer (shippable logic spec, "Step 2 in detail"):
 //! a place whose `place.toml` says `zones = true` has its derived files
-//! written from [`crate::map::zone_links::Parts`], in place of today's
-//! rooms. Every other place stays with today's derive.
+//! written from [`Parts`], in place of today's rooms. Every other place
+//! stays with today's derive.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::path::Path;
 
 use anyhow::{Context, Result};
+use ounce_formats::Romfs;
 
+use super::rooms::inputs::Whole;
 use super::rooms::{Derived, Scope};
-use crate::rules::rooms::{Place, tree};
+use crate::map::zone_links::{Parts, parts};
+use crate::rules::rooms::{Key, MAIN, Place, tree};
+use crate::rules::{Book, quote};
+
+mod links;
+mod spots;
 
 /// Whether `scope` is written from zones: its place in `places` says so.
 pub fn writes(scope: &Scope, places: &[Place]) -> bool {
     scope.place(places).is_some_and(|p| p.zones)
 }
 
-/// The derived files of `scope`, an area whose place derives from zones.
-pub fn derive(scope: &Scope, places: &[Place]) -> Result<Derived> {
+/// The derived files of `scope`, an area whose place derives from zones:
+/// each map's parts, the links between them and its spots.
+pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<Derived> {
     anyhow::ensure!(
         scope.is_area(),
         "{}: the zones writer writes an area's maps, not a dungeon's rooms",
         scope.label
     );
     let place = scope
-        .place(places)
+        .place(&book.places)
         .with_context(|| format!("{}: no place holds it", scope.label))?;
-    let mut files = vec![];
+    let whole = Whole::of(romfs)?;
+    let mut out = Derived {
+        place: place.path(),
+        ..Derived::default()
+    };
     for (map, room) in &scope.maps {
         let leaf = place
             .map_leaf(map)
             .with_context(|| format!("{}: no leaf for {map}", place.folder))?;
         let room = room.context("an area's map is one room")?;
-        let mut spots = tree::header("spots");
-        writeln!(spots, "room = {room}")?;
-        files.push((format!("{leaf}/spots{}", tree::DERIVED), spots));
+        let parts = parts(romfs, game, map, None)?;
+        let lettered = Lettered::of(&parts);
+        let moves = links::moves(&parts, &lettered.key);
+        let mut files = Files::new(room);
+        let on = spots::On {
+            romfs,
+            scope,
+            book,
+            whole: &whole,
+            map,
+            parts: &parts,
+            lettered: &lettered,
+        };
+        on.write(&moves, &[], &mut files, &mut out.exitless)?;
+        for m in &moves {
+            let mut fields: Vec<(&str, String)> = from(m.from).into_iter().collect();
+            fields.extend([
+                ("to", to(room, m.to)),
+                ("needs", quote(&m.needs())),
+                ("via", quote(m.via.word())),
+                ("why", quote(&m.why())),
+            ]);
+            files.entry("link", &fields, false);
+        }
+        out.warnings.push(format!(
+            "{map}: the engine gave {} parts, {} reached from a way in and written; {} links",
+            parts.count,
+            lettered.at.len(),
+            moves.len()
+        ));
+        out.files.extend(files.at(&leaf));
     }
-    files.sort_by(|(a, _), (b, _)| std::path::Path::new(a).cmp(std::path::Path::new(b)));
-    Ok(Derived {
-        place: place.path(),
-        files,
-        ..Derived::default()
-    })
+    out.files
+        .sort_by(|(a, _), (b, _)| Path::new(a).cmp(Path::new(b)));
+    Ok(out)
+}
+
+/// A table's `from` field for part `k`: none for the main part.
+fn from(k: Key) -> Option<(&'static str, String)> {
+    (k != MAIN).then(|| ("from", quote(&k.to_string())))
+}
+
+/// A link's `to` for part `k` of `room`: the room's number for its main
+/// part, else the part's key.
+fn to(room: u32, k: Key) -> String {
+    match k == MAIN {
+        true => room.to_string(),
+        false => quote(&k.to_string()),
+    }
+}
+
+/// The parts of a map that are written, each lettered by its floor area,
+/// largest first, with a spot inside it: those Link reaches from a part he
+/// arrives in, by any chain of moves at any price. The engine's numbers
+/// shift as its zones do, so a part is only ever named by its letter and
+/// its spot.
+pub(super) struct Lettered {
+    /// Each of the engine's parts' key, where it's written.
+    pub key: Vec<Option<Key>>,
+    /// Each written part's spot, by its key.
+    pub at: Vec<[f32; 3]>,
+}
+
+impl Lettered {
+    pub fn of(parts: &Parts) -> Self {
+        let between = parts.between();
+        let mut reached = vec![false; parts.count];
+        let mut todo: Vec<usize> = parts.starts.iter().map(|&z| parts.part[z]).collect();
+        todo.iter().for_each(|&p| reached[p] = true);
+        while let Some(p) = todo.pop() {
+            for &(_, b) in between.range((p, 0)..(p + 1, 0)).map(|(k, _)| k) {
+                if !reached[b] {
+                    reached[b] = true;
+                    todo.push(b);
+                }
+            }
+        }
+        let graph = parts.floor.level.graph();
+        let zones = &parts.floor.zones;
+        // A part's spot: the middle of its largest zone whose own floor
+        // lies there.
+        let spot = |p: usize| {
+            let mut own: Vec<usize> = (0..zones.len()).filter(|&z| parts.part[z] == p).collect();
+            own.sort_by(|&a, &b| zones[b].area.total_cmp(&zones[a].area));
+            let on = |z: &&usize| {
+                let face = graph.locate(zones[**z].label);
+                face.and_then(|s| parts.floor.zone[s.face]) == Some(**z)
+            };
+            let z = own.iter().find(on).or(own.first()).copied();
+            z.map_or([0.0; 3], |z| zones[z].label)
+        };
+        let areas = parts.areas();
+        let mut order: Vec<(usize, [f32; 3])> = (0..parts.count)
+            .filter(|&p| reached[p])
+            .map(|p| (p, spot(p)))
+            .collect();
+        order.sort_by(|(a, sa), (b, sb)| {
+            (areas[*b].total_cmp(&areas[*a]))
+                .then(sa[0].total_cmp(&sb[0]))
+                .then(sa[2].total_cmp(&sb[2]))
+        });
+        let mut key = vec![None; parts.count];
+        for (i, &(p, _)) in order.iter().enumerate() {
+            key[p] = Some(Key(u16::try_from(i).expect("fewer parts than keys")));
+        }
+        Self {
+            key,
+            at: order.into_iter().map(|(_, at)| at).collect(),
+        }
+    }
+
+    /// The key of the part at `at`, where it's written.
+    pub fn key_at(&self, parts: &Parts, at: [f32; 3]) -> Option<Key> {
+        parts.at(at).and_then(|p| self.key[p])
+    }
+}
+
+/// A leaf's derived files as they're written, by kind.
+struct Files(BTreeMap<&'static str, String>);
+
+impl Files {
+    /// Its spots file, which every leaf has, with an area map's room.
+    fn new(room: u32) -> Self {
+        let mut spots = tree::header("spots");
+        writeln!(spots, "room = {room}").expect("a string takes it");
+        Self(BTreeMap::from([("spots", spots)]))
+    }
+
+    /// A `[[table]]` of `fields`, in its kind's file.
+    fn entry(&mut self, table: &str, fields: &[(&str, String)], guess: bool) {
+        let kind = tree::kind_of(table).expect("every table the writer writes has its kind");
+        let out = self.0.entry(kind).or_insert_with(|| tree::header(kind));
+        write!(out, "\n[[{table}]]\n").expect("a string takes it");
+        for (k, v) in fields {
+            writeln!(out, "{k} = {v}").expect("a string takes it");
+        }
+        if guess {
+            out.push_str("guess = true\n");
+        }
+    }
+
+    /// Each file by its path under the leaf `leaf`.
+    fn at(self, leaf: &str) -> impl Iterator<Item = (String, String)> {
+        (self.0.into_iter())
+            .map(move |(kind, text)| (format!("{leaf}/{kind}{}", tree::DERIVED), text))
+    }
 }
 
 #[cfg(test)]
@@ -81,17 +231,57 @@ mod tests {
         assert!(!writes(&scope, &[]));
     }
 
-    /// Each of a zones area's maps gets its baseline spots, its room
-    /// number in it, at its leaf.
+    /// Kakariko's child map: every part Link arrives in is written, the
+    /// letters run by floor area, largest first, and each part's spot
+    /// lies in it.
     #[test]
-    fn a_zones_area_writes_each_maps_spots_at_its_leaf() {
-        let (scope, place) = fake_hill(true);
-        let derived = derive(&scope, &[place]).unwrap();
-        assert_eq!(derived.place, "areas/fake-hill");
-        let [(path, text)] = &derived.files[..] else {
-            panic!("{:?}", derived.files);
+    fn a_maps_parts_are_lettered_largest_first_from_its_ways_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
         };
-        assert_eq!(path, "areas/fake-hill/map-child/spots.derived.toml");
-        assert!(text.ends_with("\nroom = 1\n"), "{text}");
+        let game = Path::new(crate::game::DEV_DUMP);
+        let map = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+        let parts = parts(&romfs, game, map, None).unwrap();
+        let lettered = Lettered::of(&parts);
+        assert!(
+            parts
+                .starts
+                .iter()
+                .all(|&z| lettered.key[parts.part[z]].is_some())
+        );
+        let areas = parts.areas();
+        let mut by_key: Vec<(Key, usize)> = (0..parts.count)
+            .filter_map(|p| Some((lettered.key[p]?, p)))
+            .collect();
+        by_key.sort_unstable();
+        assert!(by_key.windows(2).all(|w| areas[w[0].1] >= areas[w[1].1]));
+        for (k, p) in by_key {
+            let at = lettered.at[usize::from(k.0)];
+            assert_eq!(parts.at(at), Some(p), "part {k} at {at:?}");
+        }
+    }
+
+    /// A leaf's tables go to their kinds' files, each under its header,
+    /// the spots file first with its room.
+    #[test]
+    fn a_leafs_tables_go_to_their_kinds_files() {
+        let mut files = Files::new(3);
+        files.entry("link", &[("to", "\"b\"".into())], true);
+        files.entry("part", &[("key", "\"b\"".into())], false);
+        let files: Vec<(String, String)> = files.at("areas/fake-hill/map-child").collect();
+        let [(links, link), (spots, spot)] = &files[..] else {
+            panic!("{files:?}");
+        };
+        assert_eq!(links, "areas/fake-hill/map-child/links.derived.toml");
+        assert_eq!(spots, "areas/fake-hill/map-child/spots.derived.toml");
+        assert!(
+            link.ends_with("\n[[link]]\nto = \"b\"\nguess = true\n"),
+            "{link}"
+        );
+        assert!(spot.starts_with(&tree::header("spots")), "{spot}");
+        assert!(
+            spot.ends_with("room = 3\n\n[[part]]\nkey = \"b\"\n"),
+            "{spot}"
+        );
     }
 }

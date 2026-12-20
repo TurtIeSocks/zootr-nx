@@ -33,12 +33,12 @@ fn floor_at(graph: &Graph, p: Point) -> Option<Snap> {
 
 /// Room `room`'s part `key` as derive numbers it: the room's number, with
 /// the key over it. Part `a` is the room's own number.
-pub(super) fn node(room: u32, key: Key) -> u32 {
+pub(in crate::derive) fn node(room: u32, key: Key) -> u32 {
     room | u32::from(key.0) << 16
 }
 
 /// A node's room and part key.
-pub(super) fn split(node: u32) -> (u32, Key) {
+pub(in crate::derive) fn split(node: u32) -> (u32, Key) {
     (node & 0xFFFF, Key((node >> 16) as u16))
 }
 

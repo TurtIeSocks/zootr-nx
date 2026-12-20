@@ -31,7 +31,7 @@ use inputs::Whole;
 
 pub mod beans;
 mod buildings;
-mod confirmed;
+pub(in crate::derive) mod confirmed;
 mod derived;
 mod doors;
 mod entries;
@@ -42,7 +42,7 @@ mod floor;
 pub(crate) mod grotto;
 mod hand;
 pub(crate) mod heat;
-mod inputs;
+pub(in crate::derive) mod inputs;
 mod label;
 mod locks;
 pub mod quests;
@@ -51,8 +51,8 @@ mod render;
 mod ride;
 mod seen;
 mod silver;
-mod spots;
-mod tuning;
+pub(in crate::derive) mod spots;
+pub(in crate::derive) mod tuning;
 mod walks;
 
 pub(crate) use label::via_of;

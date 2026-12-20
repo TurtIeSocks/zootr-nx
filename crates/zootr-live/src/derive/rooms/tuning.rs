@@ -3,7 +3,7 @@
 
 /// How far from the floor an exit's trigger box may sit and still take
 /// its room, in metres.
-pub(super) const NEAR: f32 = 6.0;
+pub(in crate::derive) const NEAR: f32 = 6.0;
 
 /// Floors that break under Link, by a name fragment: a bomb or the hammer
 /// opens a cracked floor, and he falls through it to the floor below. The
@@ -22,7 +22,7 @@ pub(super) const FALL_REACH: f32 = 30.0;
 /// How far from the floor a holder whose placement names no room may sit
 /// and still take the nearest floor's room, in metres: the Forest Temple's
 /// Boss Key chest is about 7 m from Wallmaster Hall's.
-pub(super) const HOLDER_NEAR: f32 = 10.0;
+pub(in crate::derive) const HOLDER_NEAR: f32 = 10.0;
 /// How far past its footprint Link stands to break a rock that is itself
 /// a check, in m.
 pub(super) const BESIDE: f32 = 1.0;

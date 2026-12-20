@@ -30,7 +30,7 @@ const MODEL_OFF: f32 = 0.5;
 
 /// A grotto under a mouth: the entrance marker's spot and the node Link
 /// lands on through it.
-pub(super) struct Found {
+pub(in crate::derive) struct Found {
     pub mouth: [f32; 3],
     pub land: u32,
 }
@@ -73,7 +73,7 @@ pub(super) fn trace(
 /// room linked to one already in, by `links` between nodes, whose spot
 /// (`at`) lies more than [`UNDER`] under the mouth. A grotto split by a
 /// jump stays one, and the way back up never adds the surface.
-pub(super) fn parts(
+pub(in crate::derive) fn parts(
     grotto: &Found,
     links: impl Iterator<Item = (u32, u32)>,
     at: impl Fn(u32) -> Option<[f32; 3]>,

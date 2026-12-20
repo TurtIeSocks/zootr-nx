@@ -187,7 +187,7 @@ fn checks(romfs: &Romfs) -> Result<(Vec<ItemCheck>, StandIns)> {
 
 /// What a derive reads of the whole game, the same for every scope: read
 /// once a dump, its parts side by side.
-pub(super) struct Whole {
+pub(in crate::derive) struct Whole {
     /// What opens each shutter, what starts each lift, and what each chest
     /// waits on.
     pub shutters: Vec<Gate>,
