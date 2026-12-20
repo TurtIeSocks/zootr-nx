@@ -243,6 +243,7 @@ impl NewGame {
             colors: Default::default(),
             overlays: vec![],
             music: None,
+            n64_rom: None,
             no_randomizer_tab: false,
             audio: Default::default(),
         })
@@ -403,6 +404,7 @@ mod tests {
                 colors: Default::default(),
                 overlays: vec![],
                 music: None,
+                n64_rom: None,
                 no_randomizer_tab: false,
                 audio: Default::default(),
                 logic: Logic::Glitchless,

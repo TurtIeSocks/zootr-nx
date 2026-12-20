@@ -334,7 +334,7 @@ mod tests {
             &[("Woods.wav", 3.0), ("Chime_fanfare.wav", 1.5)],
             "",
         );
-        let songs = custom::found(&songs).unwrap().songs;
+        let songs = custom::found(&songs, None).unwrap().songs;
         let (chime, woods) = (&songs[0], &songs[1]);
         let dir = scratch::dir("zootr-custom-seed");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();

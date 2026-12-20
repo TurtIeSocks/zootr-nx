@@ -474,6 +474,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         audio: extras.audio.clone(),
         overlays: extras.overlays.clone(),
         music: extras.music.clone(),
+        n64_rom: extras.n64_rom.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &defaults)?
@@ -542,7 +543,11 @@ fn build(
         crate::colors::spoiler(&extras.colors),
         crate::audio::spoiler(
             &extras.audio,
-            &crate::audio::custom::played(&extras.audio, extras.music.as_deref())?
+            &crate::audio::custom::played(
+                &extras.audio,
+                extras.music.as_deref(),
+                extras.n64_rom.as_deref(),
+            )?
         )
     );
     std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;

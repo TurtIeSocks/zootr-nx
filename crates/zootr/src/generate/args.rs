@@ -42,6 +42,10 @@ pub struct SeedArgs {
     /// pools; `audio songs DIR` lists what it finds.
     #[arg(long, value_name = "DIR")]
     pub music_folder: Option<PathBuf>,
+    /// Your Ocarina of Time N64 ROM (.z64, .n64 or .v64), whose
+    /// instruments play the N64 sequences in the music folder's packs.
+    #[arg(long, value_name = "FILE")]
+    pub n64_rom: Option<PathBuf>,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods (a co-op mod) hook the same − menu. A game that
     /// builds the patch in rebuilds when this changes.
@@ -185,6 +189,7 @@ impl SeedArgs {
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
             music: self.music_folder.clone(),
+            n64_rom: self.n64_rom.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
         }

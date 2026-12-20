@@ -242,6 +242,8 @@ pub struct NewGame {
     pub overlays: Vec<std::path::PathBuf>,
     /// The custom music folder its custom songs come from.
     pub music: Option<std::path::PathBuf>,
+    /// The N64 ROM its custom N64 sequences render with.
+    pub n64_rom: Option<std::path::PathBuf>,
     /// The code patch leaves the − menu's Randomizer tab out.
     pub no_randomizer_tab: bool,
 }

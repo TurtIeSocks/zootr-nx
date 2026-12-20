@@ -606,7 +606,12 @@ pub(super) enum AudioCommand {
     /// The songs a custom music folder holds: each one's id (for
     /// `--track SLOT=ID`), pools, length and loop, and each file left out
     /// with why.
-    Songs { dir: PathBuf },
+    Songs {
+        dir: PathBuf,
+        /// Your N64 ROM, whose instruments play the packs' N64 sequences.
+        #[arg(long, value_name = "FILE")]
+        n64_rom: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]

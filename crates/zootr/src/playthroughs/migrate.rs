@@ -95,6 +95,7 @@ fn draft(entry: &Entry) -> Draft {
             })
             .collect(),
         music: extras.music.clone(),
+        n64_rom: extras.n64_rom.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
     }
 }

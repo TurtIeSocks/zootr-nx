@@ -90,6 +90,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         vanilla,
         overlays,
         music,
+        n64_rom,
         no_randomizer_tab,
         ..
     } = extras;
@@ -123,6 +124,7 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         .for_each(|r| flag("release", Some(r.name().into())));
     (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
     (music.iter()).for_each(|m| flag("music-folder", Some(m.display().to_string())));
+    (n64_rom.iter()).for_each(|r| flag("n64-rom", Some(r.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }
 

@@ -80,7 +80,6 @@ struct Entry {
     data: [u16; 3],
 }
 
-/// The audio in a ROM.
 /// A sequence to play: a vanilla one or a pack's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sequence {
@@ -89,6 +88,7 @@ pub struct Sequence {
     pub fonts: Vec<u8>,
 }
 
+/// The audio in a ROM.
 pub struct Rom {
     pub build: &'static str,
     fonts_file: Vec<u8>,

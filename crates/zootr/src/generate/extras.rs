@@ -96,6 +96,10 @@ pub struct Extras {
     /// stays out of the share code, as mods do.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub music: Option<std::path::PathBuf>,
+    /// The player's N64 ROM, whose instruments play the music folder's N64
+    /// sequences. A path on this machine, kept out of the share code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub n64_rom: Option<std::path::PathBuf>,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods hook the same − menu. This machine's choice, so it
     /// stays out of the share code, as mods do.
@@ -117,6 +121,7 @@ impl Extras {
             drafts: Default::default(),
             overlays: vec![],
             music: None,
+            n64_rom: None,
             no_randomizer_tab: false,
             ..self.clone()
         }
@@ -130,7 +135,7 @@ impl Extras {
             audio: crate::audio::resolve(
                 &drafts.audio,
                 seed,
-                &crate::audio::custom::songs(self.music.as_deref())?,
+                &crate::audio::custom::songs(self.music.as_deref(), self.n64_rom.as_deref())?,
             )?,
             drafts,
             ..self
