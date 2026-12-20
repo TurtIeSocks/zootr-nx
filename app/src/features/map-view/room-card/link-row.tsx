@@ -27,7 +27,11 @@ export function LinkRow({ link, place, to, both, onOpen }: LinkRowProps) {
   return (
     <li className={cn("mt-1.5", link.off && "opacity-60")}>
       <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
-        <button type="button" className="hover:underline" onClick={onOpen}>
+        <button
+          type="button"
+          className="text-left hover:underline"
+          onClick={onOpen}
+        >
           to {to}
         </button>
         <span className="text-ink-faint">by {link.via}</span>

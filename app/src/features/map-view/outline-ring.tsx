@@ -17,7 +17,8 @@ const typing = (e: KeyboardEvent) =>
 
 /** The draft on the map: the surface its corners are clicked on, its
  * ring and its corners. Backspace drops the last corner and Escape the
- * draft. */
+ * draft. Escape is taken before the room's card sees it, which would
+ * close too. */
 export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -26,10 +27,13 @@ export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
         e.preventDefault();
         dropCorner();
       }
-      if (e.key === "Escape") clearOutline();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        clearOutline();
+      }
     };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
   }, []);
 
   return (

@@ -65,8 +65,12 @@ export function MapCard({
         updatePositionStrategy="always"
         // A press on a pin isn't outside: its click pins this card, or
         // moves it to that pin, where closing first would undo the click.
+        // Nor is one on an outline being drawn, which this card holds.
         onInteractOutside={(e) => {
-          if (e.target instanceof Element && e.target.closest("[data-pin]"))
+          if (
+            e.target instanceof Element &&
+            e.target.closest("[data-pin], [data-outline-draft]")
+          )
             e.preventDefault();
         }}
         onOpenAutoFocus={(e) => e.preventDefault()}

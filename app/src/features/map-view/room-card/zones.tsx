@@ -29,7 +29,7 @@ export function Zones({ map, room, rooms }: ZonesProps) {
         <li key={z.id} className="mt-1 flex items-center gap-1.5 text-xs">
           <button
             type="button"
-            className="hover:underline"
+            className="text-left hover:underline"
             onClick={() => openPart({ map, room: room.room, part: z.id })}
           >
             {z.label}

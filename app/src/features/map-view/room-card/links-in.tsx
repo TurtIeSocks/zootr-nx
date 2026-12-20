@@ -30,7 +30,7 @@ export function LinksIn({ map, room, rooms, links }: LinksInProps) {
         >
           <button
             type="button"
-            className="hover:underline"
+            className="text-left hover:underline"
             onClick={() => openPart({ map, room: l.from_room, part: l.from })}
           >
             from {partLabel(rooms, l.from_room, l.from)}
