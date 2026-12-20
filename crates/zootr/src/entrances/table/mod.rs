@@ -15,6 +15,7 @@ use crate::world::{Era, node_of};
 
 mod boss;
 pub(super) mod by_age;
+mod grottos;
 mod interiors;
 
 /// A door's destination, a value or nothing for each of [`BLOCK`].
@@ -54,6 +55,9 @@ pub enum Kind {
     /// Through a room's doorway ([`super::interiors`]), which only its
     /// setting makes a loading zone.
     Interior(Role),
+    /// Through a grotto's hole or bean leaf ([`super::grottos`]), which only
+    /// its setting moves.
+    Grotto(Role),
     /// Never shuffles: the endgame, the Spirit Temple's hands, the Ice
     /// Cavern's backdoor, anything without a way back.
     Fixed,
@@ -222,6 +226,16 @@ pub fn folder(node: &str) -> &str {
 }
 
 /// `KokiriForest` as `kokiri-forest`.
+/// A made way's id: `map>room` into `room` from folder `folder`'s maps,
+/// `room>map` out of it.
+fn made_id(way: Role, folder: &str, room: &str) -> String {
+    let map = kebab(folder);
+    match way {
+        Role::Into(_) => format!("{map}>{room}"),
+        Role::OutOf(_) => format!("{room}>{map}"),
+    }
+}
+
 pub fn kebab(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
@@ -298,7 +312,8 @@ impl Table {
         Self::new(exits.collect())?
             .by_age()?
             .with_bosses()
-            .with_interiors()
+            .with_interiors()?
+            .with_grottos()
     }
 
     /// The table of `exits`: each one's folder, a map node it stands in,
@@ -456,6 +471,26 @@ impl Table {
         (self.exits.iter())
             .filter_map(|e| Some((e.id.clone(), self.exits[e.pair?].id.clone())))
             .collect()
+    }
+
+    /// The table with `made` added, each exit with its way back's id.
+    fn with_made(mut self, made: Vec<(Exit, String)>) -> Self {
+        let mut pairs = self.pairs();
+        for (exit, back) in made {
+            pairs.insert(exit.id.clone(), back);
+            self.exits.push(exit);
+        }
+        self.resort(&pairs);
+        self
+    }
+
+    /// Where a made way into `folder`'s maps leads until a roll moves it:
+    /// like an overworld door into them, at `arrival`.
+    fn aimed_into(&self, folder: &str, arrival: &str) -> Result<Block> {
+        let like = (self.exits.iter())
+            .find(|e| e.kind == Kind::Overworld && e.leads_to() == Some(folder))
+            .with_context(|| format!("no door into {folder}"))?;
+        Ok(super::made::aimed(like.block(Era::Child), arrival))
     }
 
     /// Sorts the exits by id again, each with its pair in `pairs`.

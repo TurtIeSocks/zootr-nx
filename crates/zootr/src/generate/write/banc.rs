@@ -224,6 +224,13 @@ impl<'p, 'a> Banc<'p, 'a> {
             (Some(d), true) => entrances::interiors::place(&rel, root, &d.table)?,
             _ => false,
         };
+        // Before the rewrite, which points a grotto made a door.
+        let grottoed = match (&parts.reads.doors, shuffle.grottos) {
+            (Some(d), true) => {
+                entrances::grottos::place(&rel, root, &d.table, &new_game.entrances)?
+            }
+            _ => false,
+        };
         let coursed = crate::course::place(&rel, root, new_game.course.as_ref())?;
         let doors = match &parts.reads.doors {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
@@ -246,6 +253,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || looked
             || bossed
             || roomed
+            || grottoed
             || coursed
             || doors
             || mouth
@@ -278,11 +286,14 @@ impl<'p, 'a> Banc<'p, 'a> {
             carpenters::write(romfs, builder)?;
         }
         let shuffle = entrances::Shuffle::of(parts.new_game);
-        if shuffle.bosses || shuffle.interiors || adult_jabu != AdultJabu::Off {
+        if shuffle.bosses || shuffle.interiors || shuffle.grottos || adult_jabu != AdultJabu::Off {
             start_pos::edit(romfs, builder, |root| {
                 adult_jabu::arrival(root, adult_jabu)?;
                 if shuffle.bosses {
                     entrances::boss::arrivals(root)?;
+                }
+                if shuffle.grottos {
+                    entrances::grottos::arrivals(romfs, root)?;
                 }
                 match shuffle.interiors {
                     true => entrances::interiors::arrivals(root),

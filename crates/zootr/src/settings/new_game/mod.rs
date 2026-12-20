@@ -108,6 +108,8 @@ pub struct NewGame {
     pub boss_entrances: BossEntrances,
     /// Whether the rooms' doors swap.
     pub interior_entrances: bool,
+    /// Whether the grottos' holes and leaves swap.
+    pub grotto_entrances: bool,
     /// Each age starts at a rolled arrival point, not Link's house or the
     /// Temple of Time.
     pub shuffle_spawns: bool,

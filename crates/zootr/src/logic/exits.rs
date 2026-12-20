@@ -758,6 +758,7 @@ pub(super) mod tests {
                 overworld: true,
                 bosses: true,
                 interiors: false,
+                grottos: false,
                 mixed,
                 decoupled,
                 spawns: false,

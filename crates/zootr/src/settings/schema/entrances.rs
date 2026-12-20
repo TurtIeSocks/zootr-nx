@@ -43,6 +43,12 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             "Each house and shop door leads into another room, and the room's way out leads back out that door. Logic doesn't follow them yet",
         )),
         experimental(toggle(
+            GROTTO_ENTRANCES,
+            place::ENTRANCES,
+            "Grotto Entrances",
+            "Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put. Logic doesn't follow them yet",
+        )),
+        experimental(toggle(
             SPAWNS,
             place::ENTRANCES,
             "Overworld Spawns",
@@ -66,6 +72,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 Requires::on(OVERWORLD_ENTRANCES),
                 Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
                 Requires::on(INTERIOR_ENTRANCES),
+                Requires::on(GROTTO_ENTRANCES),
             ],
             toggle(
                 MIXED_ENTRANCES,
@@ -80,6 +87,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 Requires::on(OVERWORLD_ENTRANCES),
                 Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
                 Requires::on(INTERIOR_ENTRANCES),
+                Requires::on(GROTTO_ENTRANCES),
             ],
             toggle(
                 DECOUPLED_ENTRANCES,

@@ -252,6 +252,7 @@ pub(super) mod tests {
         spawns: false,
         bosses: false,
         interiors: false,
+        grottos: false,
         songs: false,
         owls: false,
     };

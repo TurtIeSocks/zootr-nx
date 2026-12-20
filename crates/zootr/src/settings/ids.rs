@@ -175,6 +175,7 @@ pub const DUNGEON_ENTRANCES: &str = "shuffle-dungeon-entrances";
 pub const OVERWORLD_ENTRANCES: &str = "shuffle-overworld-entrances";
 pub const BOSS_ENTRANCES: &str = "shuffle-boss-entrances";
 pub const INTERIOR_ENTRANCES: &str = "shuffle-interior-entrances";
+pub const GROTTO_ENTRANCES: &str = "shuffle-grotto-entrances";
 pub const SPAWNS: &str = "shuffle-spawns";
 pub const SHUFFLE_WARP_SONGS: &str = "shuffle-warp-songs";
 pub const SHUFFLE_OWL_DROPS: &str = "shuffle-owl-drops";

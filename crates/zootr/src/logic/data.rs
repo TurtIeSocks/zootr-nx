@@ -103,8 +103,8 @@ impl<'a> Data<'a> {
         use crate::entrances::Kind;
         let mut wrong = Vec::new();
         for (i, t) in self.table.exits().iter().enumerate() {
-            // Logic doesn't follow a room's door yet.
-            if matches!(t.kind, Kind::Fixed | Kind::Interior(_)) {
+            // Logic doesn't follow a room's door or a grotto's hole yet.
+            if matches!(t.kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_)) {
                 continue;
             }
             let arrives = self.arrives(i);
@@ -165,8 +165,8 @@ mod tests {
             .map(|e| (e.to, e.to_start))
             .collect();
         let mut missing = Vec::new();
-        // Logic doesn't follow a room's door yet.
-        let shuffles = |kind| !matches!(kind, Kind::Fixed | Kind::Interior(_));
+        // Logic doesn't follow a room's door or a grotto's hole yet.
+        let shuffles = |kind| !matches!(kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_));
         for t in data.table.exits().iter().filter(|t| shuffles(t.kind)) {
             for era in Era::BOTH {
                 let (map, spot) = t.lands_at(era, era).unwrap();

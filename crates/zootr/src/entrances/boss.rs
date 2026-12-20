@@ -152,19 +152,11 @@ pub fn exits() -> impl Iterator<Item = Exit> {
             from: map.to_owned(),
             era,
             to: map.to_owned(),
-            to_start: name(back(way)).to_owned(),
+            to_start: name(way.back()).to_owned(),
             name: Some(name(way).to_owned()),
             presence: None,
         })
     })
-}
-
-/// The way back from `way`.
-pub(super) fn back(way: Role) -> Role {
-    match way {
-        Role::Into(d) => Role::OutOf(d),
-        Role::OutOf(d) => Role::Into(d),
-    }
 }
 
 /// Where `way` leads until a roll moves it: the same map, through its own
@@ -178,7 +170,7 @@ pub(super) fn block(way: Role) -> Block {
             {
                 map.to_owned()
             }
-            k if k == field::NEXT_START_POS_NAME => name(back(way)).to_owned(),
+            k if k == field::NEXT_START_POS_NAME => name(way.back()).to_owned(),
             k if k == field::NEXT_EVENT_NAME => scene::SY_BANC_CHANGE_ARRIVE.get().to_owned(),
             k => intros::field_of(way, k)?,
         };
@@ -259,6 +251,7 @@ pub(super) mod tests {
         overworld: false,
         bosses: true,
         interiors: false,
+        grottos: false,
         mixed: false,
         decoupled: false,
         spawns: false,
@@ -329,7 +322,7 @@ pub(super) mod tests {
                 let Kind::Boss(to) = leads(&table, &e, way) else {
                     panic!("seed {seed}: {way:?} left the boss doors");
                 };
-                let returns = leads(&table, &e, back(to)) == Kind::Boss(back(way));
+                let returns = leads(&table, &e, to.back()) == Kind::Boss(way.back());
                 one_way |= !returns;
             }
             let e = roll(&table, mixed, seed);
@@ -384,7 +377,7 @@ pub(super) mod tests {
                 };
                 let dynamic = door.as_map().unwrap().get(DYNAMIC).unwrap();
                 let lands = str_field(dynamic, field::NEXT_START_POS_NAME);
-                assert_eq!(lands, Some(name(back(to))), "{way:?}");
+                assert_eq!(lands, Some(name(to.back())), "{way:?}");
                 let map = str_field(dynamic, field::NEXT_BANC_PARAM_NAME_CHILD);
                 assert_eq!(map, Some(DUNGEONS[to.dungeon()].node.get()));
             }

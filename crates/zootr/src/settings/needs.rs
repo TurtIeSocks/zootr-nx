@@ -162,6 +162,7 @@ mod tests {
             Requires::on(OVERWORLD_ENTRANCES),
             Requires::not(BOSS_ENTRANCES, BOSS_ENTRANCES_OFF_PICK),
             Requires::on(INTERIOR_ENTRANCES),
+            Requires::on(GROTTO_ENTRANCES),
         ];
         assert_eq!(
             needs,
@@ -176,10 +177,12 @@ mod tests {
                 (MIXED_ENTRANCES, shuffled[1]),
                 (MIXED_ENTRANCES, shuffled[2]),
                 (MIXED_ENTRANCES, shuffled[3]),
+                (MIXED_ENTRANCES, shuffled[4]),
                 (DECOUPLED_ENTRANCES, shuffled[0]),
                 (DECOUPLED_ENTRANCES, shuffled[1]),
                 (DECOUPLED_ENTRANCES, shuffled[2]),
                 (DECOUPLED_ENTRANCES, shuffled[3]),
+                (DECOUPLED_ENTRANCES, shuffled[4]),
                 (ICE_TRAP_NAMES, Requires::not(ICE_TRAPS, ICE_TRAPS_OFF_PICK)),
                 (HUNDRED_TOKENS, Requires::on(NPC_GIFTS)),
                 (SHOP_SLOTS, Requires::on(SHOPS)),

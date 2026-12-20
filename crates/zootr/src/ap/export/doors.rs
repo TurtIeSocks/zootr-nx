@@ -107,6 +107,8 @@ pub(super) fn doors(
                     Kind::Boss(Role::OutOf(_)) => "boss-out",
                     Kind::Interior(Role::Into(_)) => "room-into",
                     Kind::Interior(Role::OutOf(_)) => "room-out",
+                    Kind::Grotto(Role::Into(_)) => "grotto-into",
+                    Kind::Grotto(Role::OutOf(_)) => "grotto-out",
                     _ if fronts.contains(&door) => "into",
                     _ => "out",
                 },

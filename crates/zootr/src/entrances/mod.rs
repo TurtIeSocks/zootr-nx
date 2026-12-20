@@ -210,6 +210,14 @@ impl Role {
             Role::Into(d) | Role::OutOf(d) => d,
         }
     }
+
+    /// The way back.
+    pub fn back(self) -> Self {
+        match self {
+            Role::Into(d) => Role::OutOf(d),
+            Role::OutOf(d) => Role::Into(d),
+        }
+    }
 }
 
 /// The `Dynamic` of a door actor.

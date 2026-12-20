@@ -2,34 +2,29 @@
 //! loading zone at its door, so no banc holds them:
 //! [`crate::entrances::interiors`] makes one each way once they shuffle.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
-use super::{Exit, Kind, Table, kebab};
+use super::{Exit, Kind, Table, made_id};
 use crate::entrances::{Role, interiors};
-use crate::world::Era;
 
 impl Table {
     /// The table with each room's two exits, each the other's way back:
     /// `kokiri-forest>links-house` and `links-house>kokiri-forest`. Each
     /// leads like another door into its maps, at its own arrival.
-    pub(super) fn with_interiors(mut self) -> Result<Self> {
-        let mut pairs = self.pairs();
-        for way in interiors::ways() {
+    pub(super) fn with_interiors(self) -> Result<Self> {
+        let made = interiors::ways().map(|way| {
             let folder = interiors::folder_of(way);
-            let like = (self.exits.iter())
-                .find(|e| e.kind == Kind::Overworld && e.leads_to() == Some(folder))
-                .with_context(|| format!("no door into {folder}"))?;
-            let block = interiors::block(way, like.block(Era::Child));
-            pairs.insert(id(way), id(interiors::back(way)));
-            self.exits.push(Exit {
+            let block = self.aimed_into(folder, interiors::name(way.back()))?;
+            let exit = Exit {
                 from: folder.to_owned(),
                 name: interiors::name(way).to_owned(),
                 kind: Kind::Interior(way),
                 ..Exit::with(id(way), [block.clone(), block])
-            });
-        }
-        self.resort(&pairs);
-        Ok(self)
+            };
+            Ok((exit, id(way.back())))
+        });
+        let made = made.collect::<Result<_>>()?;
+        Ok(self.with_made(made))
     }
 
     /// The room exit that is `way`.
@@ -39,10 +34,9 @@ impl Table {
 }
 
 fn id(way: Role) -> String {
-    let room = interiors::INTERIORS[way.dungeon()].id;
-    let map = kebab(interiors::folder_of(way));
-    match way {
-        Role::Into(_) => format!("{map}>{room}"),
-        Role::OutOf(_) => format!("{room}>{map}"),
-    }
+    made_id(
+        way,
+        interiors::folder_of(way),
+        interiors::INTERIORS[way.dungeon()].id,
+    )
 }

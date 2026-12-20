@@ -101,20 +101,6 @@ pub fn name(way: Role) -> &'static str {
     NAMES[way.dungeon()][side(way).index()]
 }
 
-/// The way back from `way`.
-pub(super) fn back(way: Role) -> Role {
-    match way {
-        Role::Into(i) => Role::OutOf(i),
-        Role::OutOf(i) => Role::Into(i),
-    }
-}
-
-/// Where `way` leads until a roll moves it: `like`, a door into its maps,
-/// aimed at the arrival beside its own way back.
-pub(super) fn block(way: Role, like: &Block) -> Block {
-    made::aimed(like, name(back(way)))
-}
-
 fn side(way: Role) -> Side {
     match way {
         Role::Into(_) => Side::Near,
