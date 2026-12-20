@@ -16,6 +16,7 @@ use crate::map::zone_links::{Parts, parts};
 use crate::rules::rooms::{Key, MAIN, Place, tree};
 use crate::rules::{Book, quote};
 
+mod checks;
 mod links;
 mod spots;
 
@@ -25,7 +26,8 @@ pub fn writes(scope: &Scope, places: &[Place]) -> bool {
 }
 
 /// The derived files of `scope`, an area whose place derives from zones:
-/// each map's parts, the links between them and its spots.
+/// each map's parts, the links between them, its spots and its checks.
+/// A check no written part holds is named in `roomless`.
 pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<Derived> {
     anyhow::ensure!(
         scope.is_area(),
@@ -48,6 +50,9 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         let parts = parts(romfs, game, map, None)?;
         let lettered = Lettered::of(&parts);
         let moves = links::moves(&parts, &lettered.key);
+        let mut never = vec![];
+        let taken = checks::checks(romfs, map, &parts, &lettered, &whole, &mut never)?;
+        let held: Vec<(Key, u64)> = taken.iter().map(|t| (t.key, t.hash)).collect();
         let mut files = Files::new(room);
         let on = spots::On {
             romfs,
@@ -58,7 +63,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             parts: &parts,
             lettered: &lettered,
         };
-        on.write(&moves, &[], &mut files, &mut out.exitless)?;
+        on.write(&moves, &held, &mut files, &mut out.exitless)?;
         for m in &moves {
             let mut fields: Vec<(&str, String)> = from(m.from).into_iter().collect();
             fields.extend([
@@ -69,12 +74,24 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
             ]);
             files.entry("link", &fields, false);
         }
+        for t in &taken {
+            let mut fields = vec![
+                ("hash", t.hash.to_string()),
+                ("needs", quote(&t.needs)),
+                ("why", quote(&t.why)),
+            ];
+            fields.extend(spots::part(t.key));
+            files.entry("check", &fields, t.guess);
+        }
         out.warnings.push(format!(
-            "{map}: the engine gave {} parts, {} reached from a way in and written; {} links",
+            "{map}: {} parts, {} written; {} links, {} checks, {} never",
             parts.count,
             lettered.at.len(),
-            moves.len()
+            moves.len(),
+            taken.len(),
+            never.len()
         ));
+        out.roomless.extend(never);
         out.files.extend(files.at(&leaf));
     }
     out.files
@@ -195,6 +212,8 @@ impl Files {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     /// A made-up area of one map, its place derived from zones or not.
@@ -233,9 +252,10 @@ mod tests {
 
     /// Kakariko's child map: every part Link arrives in is written, the
     /// letters run by floor area, largest first, and each part's spot
-    /// lies in it.
+    /// lies in it. Every check today's derive lists there is written once
+    /// at least, its need its holder's alone: no way's word.
     #[test]
-    fn a_maps_parts_are_lettered_largest_first_from_its_ways_in() {
+    fn kakarikos_child_map_is_lettered_largest_first_and_its_checks_placed() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -259,6 +279,27 @@ mod tests {
             let at = lettered.at[usize::from(k.0)];
             assert_eq!(parts.at(at), Some(p), "part {k} at {at:?}");
         }
+        let whole = Whole::of(&romfs).unwrap();
+        let mut never = vec![];
+        let taken = checks::checks(&romfs, map, &parts, &lettered, &whole, &mut never).unwrap();
+        let level = &parts.floor.level;
+        let listed: BTreeSet<u64> = (whole.checks.iter())
+            .filter(|c| (whole.placements(c.hash).into_iter()).any(|h| level.placement(h).is_ok()))
+            .map(|c| c.hash)
+            .collect();
+        let written: BTreeSet<u64> = taken.iter().map(|t| t.hash).collect();
+        assert_eq!(written, listed);
+        let ways = ["hover-jump", "door-", "swim and", "lens", "hookshot and"];
+        for t in &taken {
+            assert!(
+                !ways.iter().any(|w| t.needs.contains(w)),
+                "{}: {}",
+                t.hash,
+                t.needs
+            );
+        }
+        let skulltula = |t: &&checks::Taken| t.needs.starts_with("kill-gold-skulltula");
+        assert!(taken.iter().filter(skulltula).count() >= 4);
     }
 
     /// A leaf's tables go to their kinds' files, each under its header,

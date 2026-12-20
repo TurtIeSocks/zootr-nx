@@ -12,7 +12,7 @@ use crate::nav::limits::limits;
 
 /// How far from a gold skulltula derive looks for floor: past the longest
 /// range.
-pub(super) const REACH_MAX: f32 = 30.0;
+pub(in crate::derive) const REACH_MAX: f32 = 30.0;
 
 /// Up to this height over its room's floor a blade reaches a switch: the
 /// gold skulltula's playtested 2.0 m.
@@ -20,7 +20,7 @@ pub(super) const BLADE: f32 = 2.0;
 
 /// What hits a gold skulltula from its room's floor.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct Reach {
+pub(in crate::derive) struct Reach {
     pub needs: String,
     pub why: String,
     pub guess: bool,
@@ -28,7 +28,7 @@ pub(super) struct Reach {
 
 /// Where a gold skulltula's token is left once it's hit.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Shows {
+pub(in crate::derive) enum Shows {
     /// Where it hangs.
     Hangs,
     /// On the floor: it pops out (of a tree Link rolls into) and drops.
@@ -60,7 +60,7 @@ fn fetchers(words: &Words, d: f32) -> BTreeSet<&str> {
 /// [`FETCH`] attack whose reach gets there takes the check (its `-far`
 /// word, or the longest alone), unless it `shows` on the floor or on a
 /// climb.
-pub(super) fn skulltula_reach(
+pub(in crate::derive) fn skulltula_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],
@@ -140,7 +140,7 @@ pub(super) fn skulltula_part(
 /// The other parts of `from`'s room from whose floor every weapon a
 /// fetched gold skulltula's `needs` names reaches it: it's taken from any
 /// of them. One a blade takes stays in its own part.
-pub(super) fn skulltula_parts(
+pub(in crate::derive) fn skulltula_parts(
     graph: &Graph,
     room: &[Option<u32>],
     stands: impl Fn(usize) -> bool,
@@ -182,7 +182,7 @@ const ROOT_UNDER: f32 = 0.25;
 
 /// The floor nearest `at` that `stands` keeps within `max` m, or the
 /// floor floating just over its root ([`ROOT_UNDER`]).
-pub(super) fn floor_near(
+pub(in crate::derive) fn floor_near(
     graph: &Graph,
     at: [f32; 3],
     max: f32,
@@ -232,7 +232,7 @@ pub(super) fn paid_only<K>(found: &[(u64, K)], paid: &[(u64, K)]) -> bool {
 /// break it and reach that far (`player/attacks.toml`). Without such a
 /// floor, whatever breaks it, as a guess. `None` for a holder it doesn't
 /// derive.
-pub(super) fn break_reach(
+pub(in crate::derive) fn break_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],
@@ -286,11 +286,11 @@ pub(super) const LOOSE_GRAB: f32 = 1.5;
 
 /// What takes a loose pickup lying in deep water: Link swims down to it,
 /// or walks the bottom in the Iron Boots.
-pub(super) const UNDER_WATER: &str = "swim or iron-boots";
+pub(in crate::derive) const UNDER_WATER: &str = "swim or iron-boots";
 
 /// Why the loose pickup at `at` is a guess, when it lies past
 /// [`LOOSE_GRAB`] from the floor `stands` keeps ([`floor_near`]).
-pub(super) fn loose_reach(
+pub(in crate::derive) fn loose_reach(
     graph: &Graph,
     stands: impl Fn(usize) -> bool,
     at: [f32; 3],

@@ -109,7 +109,7 @@ pub(super) fn room_in_name(name: &str) -> Option<u32> {
 /// The flags `expr` waits on, with the placements that set each. A flag
 /// read only negated (`!flag`) holds nothing: the door is open until
 /// something sets it, so it shuts behind Link at most, on the way he came.
-pub(super) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>>) {
+pub(in crate::derive) fn locks_in(expr: &GateExpr, out: &mut BTreeMap<String, BTreeSet<u64>>) {
     walk(expr, false, out);
 }
 

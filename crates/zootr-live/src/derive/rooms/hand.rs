@@ -13,13 +13,13 @@ use crate::rules::kinds::Kind;
 use crate::rules::rooms::{self, SpotLink};
 
 /// Whether `holder` is a chest, big or small.
-pub(super) fn is_chest(holder: &str) -> bool {
+pub(in crate::derive) fn is_chest(holder: &str) -> bool {
     holder.contains("TBox")
 }
 
 /// The kind of holder `check` is, for its hand reach: `None` for one no
 /// reach is kept for (a scrub, a person, an item on the floor).
-pub(super) fn holder(check: &ItemCheck) -> Option<Holder> {
+pub(in crate::derive) fn holder(check: &ItemCheck) -> Option<Holder> {
     if is_chest(&check.holder) {
         Some(Holder::SmallChest)
     } else if crate::pickups::POTS.holds(check) {

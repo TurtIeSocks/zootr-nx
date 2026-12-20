@@ -22,7 +22,7 @@ use super::{Jump, grotto, heat};
 pub(super) type Written = (Vec<(String, String)>, Vec<Jump>);
 
 /// `needs` joined: each kept once, more than one in brackets with `and`.
-pub(super) fn all_of(uses: &[&str]) -> String {
+pub(in crate::derive) fn all_of(uses: &[&str]) -> String {
     let mut kept: Vec<&str> = vec![];
     for u in uses.iter().filter(|u| **u != crate::derive::ALWAYS) {
         if !kept.contains(u) {
