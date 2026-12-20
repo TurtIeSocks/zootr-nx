@@ -50,8 +50,8 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives, grass, ferns, butterflies and cows: the whole albedo
-    /// in brightened gold.
+    /// Rocks, hives, grass, ferns, trees, butterflies and cows: the whole
+    /// albedo in brightened gold.
     Tint,
 }
 
@@ -158,6 +158,19 @@ static FERN: Model = Model {
     colored: false,
 };
 
+/// A tree: its leaves, and the billboard it's drawn as from afar. Every
+/// tree that drops shares the one model, and its trunk stays as it is.
+static TREE: Model = Model {
+    project: actor::OBJ_TREE_A,
+    fmdb: actor::OBJ_TREE_A_01,
+    albedos: &[
+        texture::TREE_SPRUCE_LEAF_A_01_ALB,
+        texture::OBJ_TREE_A_BILLBOARD_01_ALB,
+    ],
+    paint: Paint::Tint,
+    colored: false,
+};
+
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
@@ -171,7 +184,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&Name, &Model); 26] = [
+pub const MARKED: [(&Name, &Model); 29] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -198,6 +211,9 @@ pub const MARKED: [(&Name, &Model); 26] = [
     (actor::OBJ_PLANT_GRASS_A_03, &GRASS),
     (actor::ANIMAL_BUTTERFLY_TO_FAIRY, &BUTTERFLY),
     (actor::LAND_KOKIRI_ZENMAI_A_02, &FERN),
+    (actor::OBJ_TREE_A_01, &TREE),
+    (actor::OBJ_TREE_A_02, &TREE),
+    (actor::OBJ_TREE_TUTORIAL_A_01, &TREE),
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
