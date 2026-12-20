@@ -175,6 +175,14 @@
         "needs": {
           "$ref": "#/definitions/needs"
         },
+        "owl": {
+          "default": null,
+          "description": "The owl that flies it (`summit`, `lake`): where Shuffle Owl Drops\nrolls that owl's landing, the ride lands there instead.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "region": {
           "description": "The region of `from`'s map it leaves from, past the map's own.",
           "type": [

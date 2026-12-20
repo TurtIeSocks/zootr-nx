@@ -10,7 +10,7 @@ use ounce_formats::Romfs;
 use super::Need;
 use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
-use crate::entrances::{Entrances, Shuffle, Spawns};
+use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
 use crate::settings::{
     AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
     value_word,
@@ -45,6 +45,8 @@ pub struct Ctx {
     pub age: Era,
     /// Where each age starts, and where Warp (N64) takes it.
     pub spawns: Spawns,
+    /// Where each warp song and owl lands, those that shuffle.
+    pub warps: Warps,
     /// Starts (age, map, spot) the world says where each lands
     /// ([`crate::logic::Starts::landings`]). Only the export asks.
     pub landing: Vec<(Era, String, String)>,
@@ -121,6 +123,7 @@ impl Ctx {
                 .then(|| new_game.entrances.clone()),
             age: new_game.age,
             spawns: new_game.entrances.spawns.clone(),
+            warps: new_game.entrances.warps.clone(),
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
@@ -149,6 +152,7 @@ impl Ctx {
             entrances: None,
             age: Era::Child,
             spawns: Spawns::default(),
+            warps: Warps::default(),
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
             bridge: None,

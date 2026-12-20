@@ -465,6 +465,7 @@ pub mod tests {
             stones: vec![],
             return_to: vec![],
             spawns: Default::default(),
+            warps: Default::default(),
             goals: vec![],
             spots: vec![Spot {
                 hash: 1,

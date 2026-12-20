@@ -102,6 +102,10 @@ pub struct NewGame {
     /// Each age starts at a rolled arrival point, not Link's house or the
     /// Temple of Time.
     pub shuffle_spawns: bool,
+    /// Each warp song lands at a rolled arrival point.
+    pub shuffle_warp_songs: bool,
+    /// Each of Kaepora Gaebora's rides lands at a rolled arrival point.
+    pub shuffle_owl_drops: bool,
     /// Every shuffled kind of entrance in one pool.
     pub mixed_entrances: bool,
     /// Each shuffled entrance rolls on its own, not with its way back.
@@ -113,6 +117,8 @@ pub struct NewGame {
     pub door_pins: Vec<String>,
     /// Each age's start an Archipelago seed carries, when starts shuffle.
     pub spawn_pins: Option<crate::entrances::SpawnPins>,
+    /// Where each warp song and owl lands, from a seed's report replayed.
+    pub warp_pins: Option<crate::entrances::Warps>,
     /// The checks the player's exclusion list names, by hash: each dealt
     /// one holds filler only (`generate::exclude`).
     pub excluded: BTreeSet<u64>,
@@ -363,7 +369,9 @@ impl NewGame {
             || dungeon_entrances != DungeonEntrances::Off
             || on(OVERWORLD_ENTRANCES)
             || boss_entrances != BossEntrances::Off
-            || on(SPAWNS);
+            || on(SPAWNS)
+            || on(SHUFFLE_WARP_SONGS)
+            || on(SHUFFLE_OWL_DROPS);
         let defaults = [
             presets::navi(on(presets::OPEN_FOREST) || elsewhere),
             keys::defaults(
@@ -441,11 +449,14 @@ impl NewGame {
             overworld_entrances: on(OVERWORLD_ENTRANCES),
             boss_entrances,
             shuffle_spawns: on(SPAWNS),
+            shuffle_warp_songs: on(SHUFFLE_WARP_SONGS),
+            shuffle_owl_drops: on(SHUFFLE_OWL_DROPS),
             mixed_entrances: on(MIXED_ENTRANCES),
             decoupled_entrances: on(DECOUPLED_ENTRANCES),
             adult_jabu: chosen::<AdultJabu>(settings, ADULT_JABU),
             door_pins: vec![],
             spawn_pins: None,
+            warp_pins: None,
             excluded: BTreeSet::new(),
             entrances: Entrances::default(),
             shop_slots: on(SHOPS).then(|| chosen::<ShopSlots>(settings, SHOP_SLOTS)),
@@ -671,11 +682,14 @@ mod tests {
                 overworld_entrances: false,
                 boss_entrances: BossEntrances::Off,
                 shuffle_spawns: false,
+                shuffle_warp_songs: false,
+                shuffle_owl_drops: false,
                 mixed_entrances: false,
                 decoupled_entrances: false,
                 adult_jabu: AdultJabu::Off,
                 door_pins: vec![],
                 spawn_pins: None,
+                warp_pins: None,
                 excluded: BTreeSet::new(),
                 entrances: Entrances::default(),
                 seed: 0,

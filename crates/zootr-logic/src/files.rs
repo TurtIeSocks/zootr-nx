@@ -184,6 +184,10 @@ pub struct RideRule {
     pub to: String,
     /// The start position it lands on, spelled as a region's arrivals are.
     pub lands: String,
+    /// The owl that flies it (`summit`, `lake`): where Shuffle Owl Drops
+    /// rolls that owl's landing, the ride lands there instead.
+    #[serde(default)]
+    pub owl: Option<String>,
     pub needs: String,
     #[serde(skip, default = "always")]
     pub expr: Expr,
@@ -197,6 +201,7 @@ debug_but_origin!(RideRule {
     leaves,
     to,
     lands,
+    owl,
     needs,
     expr
 });

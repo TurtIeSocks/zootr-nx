@@ -170,6 +170,8 @@ fn opening(
     }
     // Before the gifts, which rename the grants these rewire.
     crate::time_savers::flows(romfs, &mut rewrites, new_game)?;
+    // After the skips, whose owl skip makes the lake ride a map change.
+    crate::entrances::write_warps(romfs, &mut rewrites, &new_game.entrances.warps)?;
     if new_game.bridge.preset().is_some() {
         bridge::keep_step(romfs, &mut rewrites)?;
         flags.push(bridge::start());
@@ -575,6 +577,7 @@ fn write_text(
         &new_game.entrances.spawns,
         new_game.returns(),
     ));
+    copies.extend(crate::entrances::warp_captions(&new_game.entrances.warps));
     if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
         copies.push(crate::retry::caption());
     }

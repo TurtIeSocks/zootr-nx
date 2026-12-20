@@ -25,6 +25,7 @@ from = "death-mountain-trail-child"
 region = "death-mountain-trail-summit"
 to = "kakariko-village-child"
 lands = "from-mountain-trail"
+owl = "summit"
 needs = "item:dins-fire or setting:owl-always-flies"
 
 # Down the drained well. Until the windmill's storm drains it, the well is

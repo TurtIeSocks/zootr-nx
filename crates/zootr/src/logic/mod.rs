@@ -371,10 +371,15 @@ impl Build<'_> {
     fn warp_edges(&self) -> Result<Vec<Edge>> {
         let mut edges = Vec::new();
         for (node, song, era) in &self.scan.warps {
+            // Each pad's start position is named after its song, unless the
+            // song lands somewhere else.
+            let to = match self.ctx.warps.song(song, *era) {
+                Some(at) => self.lands_at(&at.map, &at.spot, *era)?,
+                None => self.lands_at(node, song, *era)?,
+            };
             edges.push(Edge {
                 from: None,
-                // Each pad's start position is named after its song.
-                to: self.lands_at(node, song, *era)?,
+                to,
                 need: self.resolve(&format!(
                     "ocarina and {}{song}",
                     item::MELODY_SPIRIT_REQUIEM.stem()

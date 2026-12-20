@@ -344,6 +344,8 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
     (crate::presets::RUTO_IN_JABU, Later(TURNS_ON)),
     (crate::settings::ENTRANCE_HINTS, Later(ENTRANCE_HINTS)),
+    (crate::settings::SHUFFLE_WARP_SONGS, Later(WARPS)),
+    (crate::settings::SHUFFLE_OWL_DROPS, Later(WARPS)),
     (
         "start-inventory",
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -362,6 +364,9 @@ const CUSTOM_GOALS: &str = "custom goals";
 /// Triforce Hunt: the world's goal would be the pieces, and its pool
 /// would hold them.
 const TRIFORCE_HUNT: &str = "Triforce Hunt";
+/// Warp songs and owl drops: the world would carry each rolled landing, as
+/// it does the starts.
+const WARPS: &str = "warp songs and owls";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 

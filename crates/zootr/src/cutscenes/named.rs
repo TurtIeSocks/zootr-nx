@@ -451,7 +451,7 @@ const ENTRY_LEN: usize = 40;
 /// his landing's transition becomes a copy of the summit's change, aimed at
 /// the field's start where the landing set Link down ([`LAKE_RIDE_TO`]),
 /// and the ducking only the landing released is never asked for (#910).
-pub(super) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
+pub(crate) fn lake_ride(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
     let summit = flows::current(romfs, out, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL)?;
     let [banc] = flows::running(&summit, BANC_CHANGE)[..] else {
         bail!("{} doesn't change the map once", summit.name);

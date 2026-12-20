@@ -443,6 +443,7 @@ mod tests {
             stones: vec![],
             return_to: vec![],
             spawns: Default::default(),
+            warps: Default::default(),
             goals: vec![],
         };
         let put = Put {

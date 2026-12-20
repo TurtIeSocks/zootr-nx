@@ -23,13 +23,19 @@ impl Build<'_> {
                 (None, None) => ride.from.clone(),
             };
             let need = self.book.need(&ride.expr, self.ctx)?;
-            let lands = eras_of(&self.scan.places, &ride.to);
+            // An owl whose landing rolled lands there instead.
+            let rolled = ride.owl.as_deref().and_then(|o| self.ctx.warps.owl(o));
+            let (to, start) = match rolled {
+                Some(at) => (at.map.as_str(), at.spot.as_str()),
+                None => (ride.to.as_str(), start),
+            };
+            let lands = eras_of(&self.scan.places, to);
             // A ride keeps Link's age: none lands an era its map hasn't.
             let eras = eras_of(&self.scan.places, &ride.from);
             for era in eras.into_iter().filter(|e| lands.contains(e)) {
                 edges.push(Edge {
                     from: Some(self.at(&from, era)?),
-                    to: self.lands_at(&ride.to, start, era)?,
+                    to: self.lands_at(to, start, era)?,
                     need: need.clone(),
                     words: Some(ride.expr.clone()),
                 });
@@ -49,11 +55,15 @@ impl Build<'_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::entrances::Warps;
     use crate::known::{item, map};
-    use crate::logic::Edge;
     use crate::logic::tests::world;
+    use crate::logic::{Edge, World};
+    use crate::rng::Rng;
+    use crate::rules::Ctx;
     use crate::rules::Have;
     use crate::settings::OWL_ALWAYS_FLIES;
+    use crate::settings::{NewGame, SHUFFLE_OWL_DROPS, SHUFFLE_WARP_SONGS};
     use crate::world::Era;
 
     /// Kaepora Gaebora on the trail's summit flies the child to Impa's roof
@@ -94,5 +104,91 @@ mod tests {
             assert!(need.met(&din, Era::Child) && !need.met(&nothing, Era::Child));
         }
         assert!(ride(&[OWL_ALWAYS_FLIES]).met(&nothing, Era::Child));
+    }
+
+    /// A world on `on` whose warps roll from seed 7, with them.
+    fn rolled(romfs: &ounce_formats::Romfs, on: &[&str]) -> (World, Warps) {
+        let pool = crate::entrances::warps::tests::pool(romfs);
+        let warps = Warps::roll(&pool, &mut Rng::new(7), (true, true), None);
+        let mut new_game = NewGame {
+            on: on.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        new_game.entrances.warps = warps.clone();
+        let checks = crate::checks::dealt(romfs, &new_game).unwrap();
+        let book = crate::rules::Book::load().unwrap();
+        let world = World::build(romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
+        (world, warps)
+    }
+
+    /// Rides out of `from`'s map into `to`'s for a child, by a rule that
+    /// names `word`.
+    fn rides<'a>(world: &'a World, from: &str, to: &str, word: &str) -> Vec<&'a Edge> {
+        let child = |at: usize, map: &str| {
+            let (node, era) = &world.places[at];
+            node.split('#').next() == Some(map) && *era == Era::Child
+        };
+        let names = |e: &&Edge| (e.words.as_ref()).is_some_and(|w| w.to_string().contains(word));
+        (world.edges.iter())
+            .filter(|e| e.from.is_some_and(|f| child(f, from)) && child(e.to, to))
+            .filter(names)
+            .collect()
+    }
+
+    #[test]
+    fn each_owl_flies_where_his_landing_rolled() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (shuffled, warps) = rolled(&romfs, &[SHUFFLE_OWL_DROPS]);
+        let trail = map::DEATH_MOUNTAIN_TRAIL_CHILD.get();
+        let field = map::HYRULE_FIELD_CHILD.get();
+        let summit = warps.owl("summit").unwrap();
+        let lake = warps.owl("lake").unwrap();
+        let din = item::DIN_FIRE.get();
+        assert_eq!(
+            rides(&shuffled, trail, &summit.map, din).len(),
+            1,
+            "{summit:?}"
+        );
+        assert_eq!(
+            rides(&shuffled, field, &lake.map, SHUFFLE_OWL_DROPS).len(),
+            1,
+            "{lake:?}"
+        );
+        // Off, the lake owl's ride needs a setting that isn't on.
+        let vanilla = world(&romfs, &[]);
+        let kakariko = map::KAKARIKO_VILLAGE_CHILD.get();
+        assert_eq!(rides(&vanilla, trail, kakariko, din).len(), 1);
+        let lake_ride = rides(&vanilla, field, field, SHUFFLE_OWL_DROPS);
+        assert!(
+            lake_ride
+                .iter()
+                .all(|e| !e.need.met(&Have::default(), Era::Child))
+        );
+    }
+
+    #[test]
+    fn each_warp_song_lands_where_it_rolled() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (world, warps) = rolled(&romfs, &[SHUFFLE_WARP_SONGS]);
+        let lands = |map: &str, era: Era| {
+            (world.edges.iter()).any(|e| {
+                let (node, at) = &world.places[e.to];
+                e.from.is_none() && node.split('#').next() == Some(map) && *at == era
+            })
+        };
+        for landing in warps.songs.values() {
+            for era in Era::BOTH {
+                let to = landing.of(era);
+                assert!(lands(&to.map, era), "{era} to {to:?}");
+            }
+        }
+        // No song lands on the meadow's pad, unless one rolled it.
+        let meadow = map::SACRED_FOREST_MEADOW_CHILD.get();
+        let rolled_there = warps.songs.values().any(|l| l.child.map == meadow);
+        assert!(rolled_there || !lands(meadow, Era::Child));
     }
 }

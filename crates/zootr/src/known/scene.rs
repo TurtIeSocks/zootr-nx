@@ -178,6 +178,7 @@ pub const OCARINA_WARP_ARRIVE: &Name = &n!(0x5b6a50cdeb9e8c56);
 pub const OPEN_BOSS_LOCK: &Name = &n!(0x1b287731dc082d7a);
 pub const OPEN_JABU_SHUTTER: &Name = &n!(0xacf51c2e7c70e8e4);
 pub const SACRED_FOREST_0000: &Name = &n!(0xd14a845eb95d8523);
+pub const SAGE_OF_SPIRIT_OCARINA_BACK_TIME_TEMPLE: &Name = &n!(0xbaacc5ddf40916e8);
 pub const SAGE_ROOM_0005: &Name = &n!(0x8a11e9998c82d7fe);
 pub const SAGE_ROOM_0010: &Name = &n!(0x8a0ee8998c80a074);
 pub const SHADOW_TEMPLE_0000: &Name = &n!(0x9f7a4be5a09f2c5b);

@@ -20,3 +20,16 @@ needs = "always"
 via = "crawl"
 why = "back out through the crawlspace to the shore"
 guess = true
+
+# Kaepora Gaebora on the lake shore flies the child to the field's castle
+# side. That landing and his shore are one floor (`logic explain`'s join),
+# so the ride only counts where Shuffle Owl Drops lands it somewhere else.
+# He stands there once Link has met Zelda, until the Spirit Temple's sage
+# has been met: logic has no word for that second half.
+[[ride]]
+from = "hyrule-field-child"
+leaves = "hyrule-field-from-lake-hylia"
+to = "hyrule-field-child"
+lands = "hyrule-field-from-lake-hylia"
+owl = "lake"
+needs = "setting:shuffle-owl-drops and (setting:met-zelda or event:met-zelda)"

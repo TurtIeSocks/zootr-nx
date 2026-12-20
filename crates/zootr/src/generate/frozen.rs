@@ -46,6 +46,9 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut NewGame, report: &Report) -> Res
     if shuffle.spawns {
         new_game.spawn_pins = Some(report.spawns.pins());
     }
+    if shuffle.warps() {
+        new_game.warp_pins = Some(report.warps.clone());
+    }
     if new_game.stone_hints.on() {
         match report.stones.is_empty() {
             true => log::info!(

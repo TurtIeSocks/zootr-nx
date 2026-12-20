@@ -143,6 +143,7 @@ fn shuffle_from(
         stones,
         return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
         spawns: new_game.entrances.spawns.clone(),
+        warps: new_game.entrances.warps.clone(),
         goals: crate::goals::SeedGoal::of(new_game),
     })
 }

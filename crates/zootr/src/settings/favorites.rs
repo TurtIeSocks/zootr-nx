@@ -6,12 +6,14 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    ANJU_CUCCOS, BIG_POES, BIGGORON_NO_CLOCK, BOMBCHUS, BOWLING_ALL_PRIZES, BUNNY_HOOD_SPEED,
-    Bombchus, CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DOOR_OF_TIME, DoorOfTime, EARLY_GRANNY,
-    FAST_FISHING, FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
-    OWL_ALWAYS_FLIES, PROGRESSIVE, QUIET_NAVI, RANDOMIZER_TAB, RETURN_TO_START, SCRUBS,
-    SHUFFLE_MAGIC_METER, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, Scrubs, Settings, TALON_ONE_CUCCO,
-    choice_id,
+    ANJU_CUCCOS, BIG_POES, BIGGORON_NO_CLOCK, BOMBCHUS, BOSS_ENTRANCES, BOWLING_ALL_PRIZES,
+    BUNNY_HOOD_SPEED, Bombchus, CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DECOUPLED_ENTRANCES,
+    DOOR_OF_TIME, DUNGEON_ENTRANCES, DoorOfTime, DungeonEntrances, EARLY_GRANNY, FAST_FISHING,
+    FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
+    MIXED_ENTRANCES, OVERWORLD_ENTRANCES, OWL_ALWAYS_FLIES, PROGRESSIVE, QUIET_NAVI,
+    RANDOMIZER_TAB, RETURN_TO_START, SCRUBS, SHUFFLE_MAGIC_METER, SHUFFLE_OWL_DROPS,
+    SHUFFLE_WARP_SONGS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, SPAWNS, Scrubs, Settings,
+    TALON_ONE_CUCCO, choice_id,
 };
 use crate::shuffle::Fixed;
 use crate::starting;
@@ -155,6 +157,24 @@ fn vanilla_plus() -> Settings {
     settings
 }
 
+/// The Randomizer favorite with every entrance shuffle on, Ganon's Castle's
+/// door among the dungeons' (total entrance shuffle spec).
+fn total_entrances() -> Settings {
+    let mut settings = randomizer();
+    settings.extend(on(&[
+        OVERWORLD_ENTRANCES,
+        BOSS_ENTRANCES,
+        SPAWNS,
+        SHUFFLE_WARP_SONGS,
+        SHUFFLE_OWL_DROPS,
+        MIXED_ENTRANCES,
+        DECOUPLED_ENTRANCES,
+    ]));
+    let dungeons = choice_id(DungeonEntrances::OnGanon);
+    settings.insert(DUNGEON_ENTRANCES.into(), dungeons.into());
+    settings
+}
+
 /// `ids`, each on.
 fn on(ids: &[&str]) -> Settings {
     ids.iter().map(|id| ((*id).into(), true.into())).collect()
@@ -174,6 +194,12 @@ pub fn built_in() -> Vec<BuiltIn> {
             name: "Randomizer",
             note: "The randomizer's usual setup",
             settings: randomizer(),
+        },
+        BuiltIn {
+            id: "total-entrances",
+            name: "Total entrances",
+            note: "The Randomizer favorite with every entrance shuffled",
+            settings: total_entrances(),
         },
     ]
 }
@@ -371,7 +397,10 @@ mod tests {
         assert_eq!(find("VANILLA+", &list).unwrap(), vanilla_plus());
         assert_eq!(find("my run", &list).unwrap(), own);
         let err = find("nope", &list).unwrap_err().to_string();
-        assert!(err.contains("vanilla-plus, randomizer, My Run"), "{err}");
+        assert!(
+            err.contains("vanilla-plus, randomizer, total-entrances, My Run"),
+            "{err}"
+        );
     }
 
     #[test]

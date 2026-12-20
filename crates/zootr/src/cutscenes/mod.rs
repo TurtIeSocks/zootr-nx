@@ -9,6 +9,7 @@ mod named;
 
 pub use catalogue::{Catalogue, Cutscene, Tier};
 use clock::*;
+pub(crate) use named::lake_ride;
 use named::*;
 
 use std::collections::BTreeSet;
