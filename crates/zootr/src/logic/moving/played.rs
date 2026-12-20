@@ -71,50 +71,57 @@ mod tests {
     use super::*;
     use crate::rules::Book;
 
-    fn rooms<'b>(book: &'b Book, place: &str) -> Vec<&'b Room> {
-        (book.rooms.iter())
-            .filter(|r| r.leaf.starts_with(&format!("areas/{place}/")))
-            .collect()
+    /// The rooms of places not yet moved: derive's copies of hand entries
+    /// live only there. Once every place is hand-owned none is left, and
+    /// this module goes with them.
+    fn derived(book: &Book) -> Vec<&Room> {
+        book.rooms.iter().filter(|r| !r.drawn).collect()
     }
 
     #[test]
-    fn a_confirmed_link_moves_as_its_played_hand_link() {
+    fn a_confirmed_link_moves_as_its_hand_link() {
         needs_names!();
         let book = Book::load().unwrap();
-        let rooms = rooms(&book, "bottom-of-the-well");
+        let rooms = derived(&book);
         let hand = hand_links(&rooms);
-        let derived = (rooms.iter())
+        let copies: Vec<(&Link, &SpotLink)> = (rooms.iter())
             .flat_map(|r| &r.file.link)
-            .filter(|l| tree::is_baseline(&l.origin.path) && l.why.starts_with(CONFIRMED));
-        let moved: Vec<Link> = derived.map(|l| link(l, &hand)).collect();
-        // The Dead Hand room's ladder, played 2026-11-29, keeps its playtest.
-        let ladder = (moved.iter())
-            .find(|l| l.why.contains("Land Well Ladder A 03"))
-            .expect("the Dead Hand room's ladder link");
-        assert!(!ladder.guess && !tree::is_baseline(&ladder.origin.path));
-        assert!(ladder.evidence.iter().any(|e| e.starts_with("playtest")));
-        assert!(moved.iter().all(|l| !l.why.starts_with(CONFIRMED)));
+            .filter(|l| tree::is_baseline(&l.origin.path))
+            .filter_map(|l| Some((l, *hand.get(l.why.strip_prefix(CONFIRMED)?)?)))
+            .collect();
+        assert!(!copies.is_empty(), "no derived place has a confirmed link");
+        for (l, s) in copies {
+            let moved = link(l, &hand);
+            assert_eq!((&moved.why, moved.guess), (&s.why, s.guess));
+            assert_eq!(moved.evidence, s.evidence);
+            assert!(!tree::is_baseline(&moved.origin.path));
+        }
     }
 
     #[test]
     fn a_confirmed_part_keeps_every_seeds_evidence() {
         needs_names!();
         let book = Book::load().unwrap();
-        let lobby = (rooms(&book, "deku-tree").into_iter())
-            .find(|r| r.file.room == 0)
-            .unwrap();
-        let b = (lobby.file.part.iter())
-            .find(|p| p.key.to_string() == "b")
-            .expect("the lobby's 3F walkway");
-        let moved = part(b, lobby);
-        assert!(!moved.why.starts_with(CONFIRMED));
-        assert!(!tree::is_baseline(&moved.origin.path));
-        // Three seeds name the walkway: the two past the first are lines.
-        let also = moved
-            .evidence
-            .iter()
-            .filter(|e| e.starts_with("also its seed"));
-        assert_eq!(also.count(), 2, "{:?}", moved.evidence);
-        assert!(moved.evidence.len() > 2, "{:?}", moved.evidence);
+        let mut seen = 0;
+        for room in derived(&book) {
+            for p in (room.file.part.iter()).filter(|p| p.why.starts_with(CONFIRMED)) {
+                let seeds = (room.spots.part.iter())
+                    .filter(|h| h.key == p.key && !tree::is_baseline(&h.origin.path))
+                    .count();
+                if seeds == 0 {
+                    continue;
+                }
+                seen += 1;
+                let moved = part(p, room);
+                assert!(!moved.why.starts_with(CONFIRMED));
+                assert!(!tree::is_baseline(&moved.origin.path));
+                // The seeds past the first are lines of its evidence.
+                let also = (moved.evidence.iter())
+                    .filter(|e| e.starts_with("also its seed"))
+                    .count();
+                assert_eq!(also, seeds - 1, "{}: {:?}", room.leaf, moved.evidence);
+            }
+        }
+        assert!(seen > 0, "no derived place has a confirmed part");
     }
 }
