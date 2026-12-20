@@ -86,7 +86,7 @@ placed!(
 /// One part of a room past its main one (room parts spec, parts by
 /// hand): the floor Link walks both ways from `at`. A confirmed file
 /// names it; derive writes it into the baseline.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Part {
     pub key: super::Key,

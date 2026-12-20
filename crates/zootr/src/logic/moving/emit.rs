@@ -137,6 +137,7 @@ pub(super) fn rest(
     let f = &room.file;
     let moved = |p: Option<Key>| at(p.unwrap_or(MAIN));
     for p in f.part.iter().filter(|p| at(p.key) == Some(p.key)) {
+        let p = super::played::part(p, room);
         let mut fields: Fields = vec![
             ("key", quote(&p.key.to_string())),
             ("at", quote(&p.at.to_string())),

@@ -8,6 +8,7 @@
 
 mod emit;
 mod merge;
+mod played;
 mod proof;
 mod strip;
 
@@ -25,7 +26,7 @@ use super::benchmark::whole::Side;
 use crate::rules::data::pairs;
 use crate::rules::halves::blocks;
 use crate::rules::rooms::tree::{self, DERIVED, PLACE, is_derived_keys};
-use crate::rules::rooms::{Check, Key, Link, MAIN, Room, SpotLink};
+use crate::rules::rooms::{Check, Key, Link, MAIN, Room};
 use crate::rules::{ALWAYS, Book, quote};
 
 /// A move, planned.
@@ -93,13 +94,13 @@ pub fn plan(romfs: &Romfs, tree: &[(String, String)], folder: &str, prove: bool)
 
     let notes = notes(tree, &root);
     let note = |o: &crate::rules::Origin| block_of(tree, o).and_then(|b| notes.get(&b).cloned());
-    let hand = hand_links(&rooms);
+    let hand = played::hand_links(&rooms);
     let mut next: BTreeMap<String, Option<String>> = BTreeMap::new();
     for r in &rooms {
         let top = top(tree, &r.leaf);
         let mut files = emit::Files::new(&top);
         let room = id(r);
-        let links: Vec<Link> = r.file.link.iter().map(|l| played(l, &hand)).collect();
+        let links: Vec<Link> = r.file.link.iter().map(|l| played::link(l, &hand)).collect();
         for l in merge::links(&room, &links, &remap) {
             files.add("link", note(&l.origin), emit::link(r.file.room, &l));
         }
@@ -344,36 +345,6 @@ fn checks(
     out
 }
 
-/// What derive writes as `confirmed: WHY` for a hand spot link: its why.
-const CONFIRMED: &str = "confirmed: ";
-
-/// The hand spot links of `rooms`, by their why.
-fn hand_links<'r>(rooms: &[&'r Room]) -> HashMap<&'r str, &'r SpotLink> {
-    (rooms.iter())
-        .flat_map(|r| &r.spots.link)
-        .filter(|l| !tree::is_baseline(&l.origin.path))
-        .map(|l| (l.why.as_str(), l))
-        .collect()
-}
-
-/// `l` as its maintainer's entry when derive wrote it from a hand spot
-/// link (a confirmed link): that link's why, mark, evidence and origin,
-/// so the move writes it reviewed and its note travels with it. The
-/// move cuts the hand link itself.
-fn played(l: &Link, hand: &HashMap<&str, &SpotLink>) -> Link {
-    let mut out = l.clone();
-    let spot = (l.why.strip_prefix(CONFIRMED))
-        .filter(|_| tree::is_baseline(&l.origin.path))
-        .and_then(|why| hand.get(why));
-    if let Some(s) = spot {
-        out.why.clone_from(&s.why);
-        out.guess = s.guess;
-        out.evidence.clone_from(&s.evidence);
-        out.origin = s.origin.clone();
-    }
-    out
-}
-
 /// The keys at the top of `leaf`'s derived spots file: its room's number
 /// in a map, and whether it's hot.
 fn top(tree: &[(String, String)], leaf: &str) -> String {
@@ -494,30 +465,4 @@ fn tally<'r>(rooms: impl Iterator<Item = &'r Room>) -> Tally {
             + f.flag.iter().filter(|x| x.guess).count();
     }
     out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_confirmed_link_moves_as_its_played_hand_link() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        let rooms: Vec<&Room> = (book.rooms.iter())
-            .filter(|r| r.leaf.starts_with("areas/bottom-of-the-well/"))
-            .collect();
-        let hand = hand_links(&rooms);
-        let derived = (rooms.iter())
-            .flat_map(|r| &r.file.link)
-            .filter(|l| tree::is_baseline(&l.origin.path) && l.why.starts_with(CONFIRMED));
-        let moved: Vec<Link> = derived.map(|l| played(l, &hand)).collect();
-        // The Dead Hand room's ladder, played 2026-11-29, keeps its playtest.
-        let ladder = (moved.iter())
-            .find(|l| l.why.contains("Land Well Ladder A 03"))
-            .expect("the Dead Hand room's ladder link");
-        assert!(!ladder.guess && !tree::is_baseline(&ladder.origin.path));
-        assert!(ladder.evidence.iter().any(|e| e.starts_with("playtest")));
-        assert!(moved.iter().all(|l| !l.why.starts_with(CONFIRMED)));
-    }
 }
