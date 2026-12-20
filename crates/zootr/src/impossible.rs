@@ -155,6 +155,7 @@ pub(crate) fn every_kind() -> crate::settings::Settings {
         "running-race",
         "scrubs",
         "shopsanity",
+        "signs",
         "songs",
         "trade-chain",
     ];

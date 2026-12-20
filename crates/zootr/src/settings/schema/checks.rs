@@ -86,6 +86,12 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle",
         ),
         toggle(
+            SIGNS,
+            place::CHECKS,
+            "Signs",
+            "Each sign Link can read gives a check the first time he reads it, like the signposts all over Kokiri Forest. Cutting a sign doesn't take its check away. Goron City's cut-the-right-signs puzzle stays as it is",
+        ),
+        toggle(
             FISHSANITY,
             place::CHECKS,
             "Fishsanity",

@@ -148,6 +148,12 @@ why = "0.5 m from its room's floor, within a blade's reach (2 m)"
 part = "c"
 
 [[check]]
+hash = 361935898459011197
+needs = "always"
+why = "in reach from its room"
+part = "d"
+
+[[check]]
 hash = 1392611204303480056
 needs = "always"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"

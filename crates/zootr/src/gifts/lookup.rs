@@ -76,17 +76,19 @@ pub fn is_gift(check: &ItemCheck) -> bool {
         || pickups::is_pickup(check)
         || cows::is_cow(check)
         || crate::fish::is_fish(check)
+        || crate::signs::is_sign(check)
         || crate::goron_pot::is_pot(check)
 }
 
 /// Whether `holder` is a gift's: a giver's name, a scrub's, a shop slot's,
-/// a cow's, a fish's or a thief's.
+/// a cow's, a fish's, a sign's or a thief's.
 pub fn is_giver(holder: &str) -> bool {
     GIFTS.iter().any(|g| g.giver == holder)
         || holder.starts_with(scrubs::HOLDER)
         || shops::is_holder(holder)
         || cows::is_holder(holder)
         || crate::fish::is_holder(holder)
+        || crate::signs::is_holder(holder)
         || holder == pickups::THIEF
         || crate::goron_pot::is_holder(holder)
 }

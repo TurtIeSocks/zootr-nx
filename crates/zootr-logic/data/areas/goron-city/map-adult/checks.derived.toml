@@ -26,6 +26,11 @@ needs = "silver-gauntlets"
 why = "broken from the floor beside it; Lift Rock B 01 7587980043199731531 in front: silver-gauntlets"
 
 [[check]]
+hash = 7874983413962315152
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 8668774813841012997
 needs = "smash"
 why = "broken from the floor beside it; Goron Broken Rock A 01 8668774813841012997 in front: smash"

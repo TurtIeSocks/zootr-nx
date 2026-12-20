@@ -11,6 +11,11 @@ needs = "smash"
 why = "broken from the floor beside it; Broken Rock A 01 437500486740655632 in front: smash"
 
 [[check]]
+hash = 2908902184936313888
+needs = "always"
+why = "in reach from its room"
+
+[[check]]
 hash = 3887186300719322791
 needs = "break-rock"
 why = "broken from the floor beside it; Lift Rock A 01 3887186300719322791 in front: break-rock"
@@ -48,6 +53,12 @@ part = "b"
 hash = 7623590182732686599
 needs = "hammer"
 why = "broken from the floor beside it; Broken Rock A 02 7623590182732686599 in front: hammer"
+part = "b"
+
+[[check]]
+hash = 9682345145482839817
+needs = "always"
+why = "in reach from its room"
 part = "b"
 
 [[check]]

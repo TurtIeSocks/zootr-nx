@@ -1,0 +1,256 @@
+//! Each dealt sign's read: if its Bool is set, as before. Else set it, and
+//! Link holds up the seed's item.
+//!
+//! A sign's row runs an entry that reaches its read through calls, often
+//! into `SignboardWood`, the read shared by most signs. So each sign gets
+//! its own copy of every entry on the way, its calls pointed at the next
+//! copy, and the grant goes right after the read in the last. A read from
+//! the back side runs Navi's line instead, and grants nothing. The copies
+//! are planned on the vanilla flows first ([`plan`]), as a copy in one flow
+//! names one in another, then made flow by flow ([`give`]).
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use anyhow::{Context, Result};
+use ounce_formats::{BymlDoc, EventKind, Flowchart, Link, Romfs};
+
+use super::Sign;
+use crate::checks::Drop;
+use crate::flows::{self, Bools, Rewrites, string};
+use crate::gifts::levels::Level;
+use crate::grant;
+use crate::known::{Name, field, flow};
+use crate::rsdb;
+
+/// A sign's read: its talk naming its placement's own text.
+const READ: (&Name, &Name) = (
+    field::SIGN_BOARD_EVENT_STARTER,
+    flow::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
+);
+/// The flow most signs read through, whose Bools a flow without its own
+/// borrows.
+const WOOD: &Name = flow::SIGNBOARD_WOOD;
+
+/// An entry point: its flow and its name.
+type Entry = (String, String);
+
+/// The reads an entry makes itself, and the calls it makes, each with its
+/// event.
+type Run = (Vec<u16>, Vec<(u16, Entry)>);
+
+/// The entry event `kind` of `flow` calls, if it's a call.
+fn callee(flow: &Flowchart, kind: &EventKind) -> Option<Entry> {
+    let EventKind::SubFlow {
+        flowchart,
+        entry_point,
+        ..
+    } = kind
+    else {
+        return None;
+    };
+    let of = if flows::is_local(flow, flowchart) {
+        flow.name.clone()
+    } else {
+        flowchart.clone()
+    };
+    Some((of, entry_point.clone()))
+}
+
+/// The vanilla flows, read as asked, and which of their entries reach a
+/// sign's read.
+struct Charts<'a> {
+    romfs: &'a Romfs,
+    rewrites: &'a Rewrites,
+    charts: HashMap<String, Flowchart>,
+    reads: HashMap<Entry, bool>,
+}
+
+impl Charts<'_> {
+    fn chart(&mut self, name: &str) -> Result<&Flowchart> {
+        if !self.charts.contains_key(name) {
+            let chart = flows::current(self.romfs, self.rewrites, name)?;
+            self.charts.insert(name.to_owned(), chart);
+        }
+        Ok(&self.charts[name])
+    }
+
+    /// The events `entry` runs itself, the reads among them, and the
+    /// entries they call, each with the call.
+    fn run(&mut self, (of, name): &Entry) -> Result<Run> {
+        let chart = self.chart(of)?;
+        let main = chart.entry_points.iter().find(|e| &e.name == name);
+        let main = main
+            .with_context(|| format!("{of} has no entry {name}"))?
+            .main;
+        let run = flows::runs_itself(chart, main);
+        let reads = flows::running(chart, READ);
+        let calls = (run.iter())
+            .filter_map(|&e| Some((e, callee(chart, &chart.events[e as usize].kind)?)))
+            .collect();
+        Ok((
+            run.into_iter().filter(|e| reads.contains(e)).collect(),
+            calls,
+        ))
+    }
+
+    /// Whether running `entry` reaches a read, through calls too.
+    fn reads(&mut self, entry: &Entry) -> Result<bool> {
+        if let Some(&reads) = self.reads.get(entry) {
+            return Ok(reads);
+        }
+        // A call back into itself reads only if something else does.
+        self.reads.insert(entry.clone(), false);
+        let (reads, calls) = self.run(entry)?;
+        let mut found = !reads.is_empty();
+        for (_, called) in calls {
+            found = found || self.reads(&called)?;
+        }
+        self.reads.insert(entry.clone(), found);
+        Ok(found)
+    }
+}
+
+/// One copy of an entry for one sign: the reads it grants after and the
+/// calls it points at the sign's next copy, by their vanilla events.
+#[derive(Debug)]
+struct Copy {
+    entry: String,
+    name: String,
+    sign: usize,
+    reads: Vec<u16>,
+    calls: Vec<(u16, String)>,
+}
+
+/// The name of `sign`'s copy of `entry`: its row's own for the first.
+fn copy_name(sign: &Sign, entry: &str, first: bool) -> String {
+    match first {
+        true => sign.event(),
+        false => format!("{entry}_Rando_{}", sign.hash),
+    }
+}
+
+/// Every copy each of `signs` needs, by flow.
+fn plan(
+    romfs: &Romfs,
+    rewrites: &Rewrites,
+    events: &BymlDoc,
+    signs: &[Sign],
+) -> Result<BTreeMap<String, Vec<Copy>>> {
+    let mut charts = Charts {
+        romfs,
+        rewrites,
+        charts: HashMap::new(),
+        reads: HashMap::new(),
+    };
+    let mut by_flow: BTreeMap<String, Vec<Copy>> = BTreeMap::new();
+    for (i, sign) in signs.iter().enumerate() {
+        let top = crate::standins::target(events, &sign.row)?;
+        let mut todo = vec![(top, true)];
+        let mut seen = BTreeSet::new();
+        while let Some((entry, first)) = todo.pop() {
+            if !seen.insert(entry.clone()) {
+                continue;
+            }
+            let (reads, calls) = charts.run(&entry)?;
+            let mut onward = Vec::new();
+            for (at, called) in calls {
+                if charts.reads(&called)? {
+                    onward.push((at, copy_name(sign, &called.1, false)));
+                    todo.push((called, false));
+                }
+            }
+            anyhow::ensure!(
+                !first || !reads.is_empty() || !onward.is_empty(),
+                "sign {}'s row {} never reads",
+                sign.hash,
+                sign.row
+            );
+            by_flow.entry(entry.0.clone()).or_default().push(Copy {
+                name: copy_name(sign, &entry.1, first),
+                entry: entry.1,
+                sign: i,
+                reads,
+                calls: onward,
+            });
+        }
+    }
+    Ok(by_flow)
+}
+
+/// Make each of `signs`' copies, granting the item `drops` gives it. Ammo,
+/// and a line's item with progressive items on, give the step Link needs.
+pub fn give(
+    romfs: &Romfs,
+    rewrites: &mut Rewrites,
+    signs: &[Sign],
+    drops: &HashMap<u64, Drop>,
+    level: Level,
+) -> Result<()> {
+    if signs.is_empty() {
+        return Ok(());
+    }
+    let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS))?)?;
+    let by_flow = plan(romfs, rewrites, &events, signs)?;
+    let held = grant::held(romfs)?;
+    let wood = Bools::load(&flows::current(romfs, rewrites, WOOD)?)?;
+    for (name, copies) in by_flow {
+        flows::edit(romfs, rewrites, &name, |flow| {
+            let bools = Bools::load(flow);
+            let bools = bools.as_ref().unwrap_or(&wood);
+            for c in &copies {
+                let sign = &signs[c.sign];
+                let item = crate::gifts::item_at(drops, sign.hash, super::VANILLA);
+                let to = flows::copy_entry(flow, &c.entry, &c.name)?;
+                for (at, onward) in &c.calls {
+                    if let EventKind::SubFlow { entry_point, .. } =
+                        &mut flow.events[to[at] as usize].kind
+                    {
+                        *entry_point = onward.clone();
+                    }
+                }
+                for at in &c.reads {
+                    after(flow, bools, &held, to[at], &sign.flag(), item, level)?;
+                }
+            }
+            Ok(())
+        })?;
+    }
+    Ok(())
+}
+
+/// After the read `at`: if Bool `flag` is set, on as before. Else set it,
+/// and Link holds up `item`, then on.
+fn after(
+    flow: &mut Flowchart,
+    bools: &Bools,
+    held: &EventKind,
+    at: u16,
+    flag: &str,
+    item: &str,
+    level: Level,
+) -> Result<()> {
+    let EventKind::Action { next, .. } = flow.events[at as usize].kind else {
+        anyhow::bail!("{} event {at} isn't a read", flow.name);
+    };
+    let get = flow.push(grant::holding(held, item, next)?);
+    // A read that ends the event ends it after setting the Bool again.
+    let done = match next {
+        Some(next) => next,
+        None => bools.set(flow, string(flag), None)?,
+    };
+    let head = bools.once(flow, string(flag), done, get)?;
+    flow.link(Link::Next(at), Some(head))?;
+    level.chain(flow, item, get)
+}
+
+/// Each dealt sign's row: its vanilla row's, running its own copy and
+/// binding the getting flows.
+pub fn rows(romfs: &Romfs, events: &mut rsdb::Events, signs: &[Sign]) -> Result<()> {
+    if signs.is_empty() {
+        return Ok(());
+    }
+    let binds = grant::held_binds(romfs)?;
+    signs
+        .iter()
+        .try_for_each(|s| events.copy_binding(&s.event(), &s.row, &binds, &[]))
+}

@@ -47,6 +47,8 @@ pub(super) struct Reads {
     cows: Vec<cows::Cow>,
     /// The pond's fish, when they give what's dealt.
     fish: Vec<fish::Fish>,
+    /// The readable signs, when they give what's dealt.
+    signs: Vec<crate::signs::Sign>,
     pieces: Vec<ItemCheck>,
     levels: chest_levels::Levels,
     twins: chest_twins::Twins,
@@ -100,6 +102,10 @@ impl Reads {
             },
             fish: match new_game.fishsanity {
                 true => fish::find(romfs)?,
+                false => Vec::new(),
+            },
+            signs: match new_game.signs {
+                true => crate::signs::find(romfs)?,
                 false => Vec::new(),
             },
             pieces: pickups::dealt(romfs, new_game)?,
@@ -297,6 +303,7 @@ fn deals(
         cows::give(romfs, rewrites, &reads.cows, drops, level)?;
     }
     fish::give(romfs, rewrites, &reads.fish, drops, level)?;
+    crate::signs::give(romfs, rewrites, &reads.signs, drops, level)?;
     if new_game.fortress_keys.moved() {
         carpenters::keys::give(romfs, rewrites, &reads.pieces, drops, Lines::of(new_game))?;
     }

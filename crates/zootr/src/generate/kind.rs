@@ -27,6 +27,8 @@ pub enum CheckKind {
     /// A butterfly that turns into what it holds.
     Butterfly,
     Cow,
+    /// A sign Link reads.
+    Sign,
     Scrub,
     Shop,
     /// A heart piece lying in the world.
@@ -61,6 +63,9 @@ pub fn of(c: &ItemCheck) -> CheckKind {
     }
     if cows::is_cow(c) {
         return CheckKind::Cow;
+    }
+    if crate::signs::is_sign(c) {
+        return CheckKind::Sign;
     }
     if let Some(k) = kind_of(c) {
         return match k {

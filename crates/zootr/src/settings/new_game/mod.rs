@@ -73,6 +73,8 @@ pub struct NewGame {
     pub butterfly_fairies: bool,
     /// Each cow gives a check for Epona's Song.
     pub cows: bool,
+    /// Each readable sign gives a check the first time it's read.
+    pub signs: bool,
     /// Each pond fish gives a check the first time Link lands it.
     pub fishsanity: bool,
     /// Where each dungeon's map and compass are. Unless vanilla, their

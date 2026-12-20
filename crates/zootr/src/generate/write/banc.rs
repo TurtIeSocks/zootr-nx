@@ -64,10 +64,11 @@ impl<'p, 'a> Banc<'p, 'a> {
         fields: &'p [String],
     ) -> Result<Self> {
         let (romfs, pieces, steps) = (parts.romfs, &parts.reads.pieces, &parts.steps);
-        let cows = &parts.reads.cows;
+        let (cows, signs) = (&parts.reads.cows, &parts.reads.signs);
         let chest_drops = (parts.drops.iter())
             .filter(|(h, _)| !pieces.iter().any(|p| p.hash == **h))
             .filter(|(h, _)| !cows.iter().any(|c| c.hash() == **h))
+            .filter(|(h, _)| !signs.iter().any(|s| s.hash == **h))
             .filter(|(h, _)| **h != goron_pot::HASH)
             .map(|(h, d)| (*h, d.clone()))
             .collect();
@@ -150,6 +151,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         let cowed = crate::cows::place(root, &parts.reads.cows)?;
+        // Before the fields too, so each sign's twin keeps its vanilla read.
+        let signed = crate::signs::place(root, &parts.reads.signs)? > 0;
         // Before the step gates and the fields, which give each seat its
         // gate and its pickup.
         let seated = parts.seats.place(root)?;
@@ -225,6 +228,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || twinned
             || paired
             || cowed
+            || signed
             || seated
             || stepped
             || fished
@@ -294,6 +298,7 @@ impl<'p, 'a> Banc<'p, 'a> {
                 || parts.reads.pieces.iter().any(|p| p.hash == *h)
                 || parts.reads.cows.iter().any(|c| c.hash() == *h)
                 || parts.reads.fish.iter().any(|f| f.hash == *h)
+                || parts.reads.signs.iter().any(|s| s.hash == *h)
                 || *h == goron_pot::HASH
         };
         let found = &self.found;
