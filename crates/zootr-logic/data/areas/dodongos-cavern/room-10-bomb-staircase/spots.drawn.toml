@@ -16,3 +16,7 @@ evidence = [
     "game data: a new file loads the stair unblown (the stair cutscene's played flag defaults false and only that cutscene sets it; the stair's logic graph reads it to drop the stair)",
     "playtest 2026-12-01, a slot: with that flag false, after a reload, neither age climbed the unblown stair past y 103.7",
 ]
+
+[[part-name]]
+part = "b"
+name = "2F stair top: its chest, four pots and the vines' Gold Skulltula"
