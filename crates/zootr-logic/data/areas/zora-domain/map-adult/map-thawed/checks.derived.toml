@@ -27,12 +27,12 @@ why = "in reach from its room"
 
 [[check]]
 hash = 7194907290487948071
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 7245442263071117107
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -57,7 +57,7 @@ why = "in reach from its room"
 
 [[check]]
 hash = 9958385985924819249
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -72,7 +72,7 @@ why = "in reach from its room"
 
 [[check]]
 hash = 11485316373740385896
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -82,7 +82,7 @@ why = "in reach from its room"
 
 [[check]]
 hash = 17898665685256629105
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]

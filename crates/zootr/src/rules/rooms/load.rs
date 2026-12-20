@@ -1,24 +1,15 @@
 //! Room files loaded: at each leaf, your entries laid over its derived
 //! ones, each rule parsed, each part and flag a file names checked.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
 
 use super::layer::{Found, lay_leaf};
+use super::parse::{own_rules, parse_rules};
 use super::tree::{self, Place, Tree};
-use super::{Entry, Expr, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
-use crate::rules::{defeat, parse, vocab};
-
-pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
-    let mut seen = BTreeMap::new();
-    for e in list {
-        if let Some(other) = seen.insert(e.key(), e.origin()) {
-            bail!("two entries for {}, at {other} and {}", e.key(), e.origin());
-        }
-    }
-    Ok(())
-}
+use super::{Entry, MAIN, Overruled, Room, RoomFile, Spots, areas, folder, part_of};
+use crate::rules::defeat;
 
 /// Each part `file` names is one of its room's parts, and each link's
 /// far part one of its far room's.
@@ -75,70 +66,6 @@ fn check_parts(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Result<()>
     Ok(())
 }
 
-pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
-    let mut expr = parse(needs)?;
-    vocab::words(&mut expr)?;
-    super::locks::shaped(&expr)?;
-    Ok(expr)
-}
-
-/// Check `file`'s keys are unique and its knowledge well shaped, and parse
-/// each of its rules.
-pub(super) fn parse_rules(file: &mut RoomFile) -> Result<()> {
-    unique(&file.link)?;
-    unique(&file.spot_link)?;
-    // A check may stand in several parts, once in each.
-    let mut seen = BTreeSet::new();
-    for c in &file.check {
-        ensure!(
-            seen.insert((c.hash, c.part)),
-            "{}: two entries for {}",
-            c.origin,
-            c.key()
-        );
-    }
-    unique(&file.flag)?;
-    unique(&file.knowledge)?;
-    unique(&file.bean)?;
-    unique(&file.rupee)?;
-    unique(&file.level)?;
-    fn at<T: Entry>(e: &T) -> String {
-        format!("{}: {}", e.origin(), e.key())
-    }
-    for k in &file.knowledge {
-        k.shaped().with_context(|| at(k))?;
-    }
-    for l in &mut file.link {
-        l.expr = rule(&l.needs).with_context(|| at(l))?;
-    }
-    for l in &mut file.spot_link {
-        l.expr = rule(&l.needs).with_context(|| at(l))?;
-    }
-    for c in &mut file.check {
-        c.expr = rule(&c.needs).with_context(|| at(c))?;
-        defeat::scope(&mut c.expr, &c.hash.to_string());
-    }
-    for f in &mut file.flag {
-        f.expr = rule(&f.needs).with_context(|| at(f))?;
-        let asks = defeat::scope(&mut f.expr, &defeat::flag_scope(f.hash));
-        ensure!(
-            asks || f.defeats.is_empty(),
-            "{}: `defeats` without `defeat`",
-            at(f)
-        );
-    }
-    for b in &mut file.bean {
-        b.expr = rule(&b.needs).with_context(|| at(b))?;
-    }
-    for r in &mut file.rupee {
-        r.expr = rule(&r.needs).with_context(|| at(r))?;
-    }
-    for l in &mut file.level {
-        l.expr = rule(&l.needs).with_context(|| at(l))?;
-    }
-    Ok(())
-}
-
 /// Every room, yours over derived, each rule parsed, and the places
 /// they're in. "Yours beats derived. Deeper beats shallower": at a leaf,
 /// each key holds the deepest of your entries from the leaf up to its
@@ -168,6 +95,9 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             );
         }
         parse_rules(&mut file).with_context(at)?;
+        if !tree.places[leaf.place].drawn {
+            own_rules(&file).with_context(at)?;
+        }
         let spotted = !file.spot_link.is_empty()
             || !file.floor.is_empty()
             || !file.wall.is_empty()
@@ -240,6 +170,7 @@ pub(in crate::rules) fn load(files: &[(&str, &str)]) -> Result<(Vec<Room>, Vec<P
             };
             Room {
                 live: place.derived,
+                drawn: place.drawn,
                 overruled: overruled.remove(&(node.clone(), n)).unwrap_or_default(),
                 leaf: leaf.to_owned(),
                 node,
@@ -287,6 +218,8 @@ pub(in crate::rules) mod tests {
         assert!(keys.iter().all(|s| k(s).to_string() == *s));
         assert!("B".parse::<super::super::Key>().is_err());
     }
+
+    use std::collections::BTreeSet;
 
     use super::*;
     use crate::entrances::DUNGEONS;

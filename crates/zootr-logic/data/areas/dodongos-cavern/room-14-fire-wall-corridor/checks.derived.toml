@@ -7,10 +7,10 @@ why = "0.8 m from its room's floor, within a pot's reach (1.04 m); 0.8 m from it
 
 [[check]]
 hash = 2530082567273905838
-needs = "always"
+needs = "break-pot"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.2 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14182867811396955150
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"

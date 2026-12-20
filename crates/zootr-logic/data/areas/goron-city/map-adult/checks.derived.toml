@@ -47,22 +47,22 @@ why = "Goron Switch Shutter A 02 3066135931501246204 in front: always"
 
 [[check]]
 hash = 12642822393763357575
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 14670334697383013841
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16213152929515968146
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
 hash = 16601055785856579612
-needs = "always"
+needs = "break-pot"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -77,7 +77,7 @@ why = "4.4 m from its room's floor: its token stays there, in each one's range"
 
 [[check]]
 hash = 13689358890044195995
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 part = "f"
 

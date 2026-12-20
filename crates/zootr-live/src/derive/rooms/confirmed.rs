@@ -568,6 +568,7 @@ mod tests {
             leaf: String::new(),
             file,
             live: false,
+            drawn: false,
             spots,
             overruled: vec![],
         }

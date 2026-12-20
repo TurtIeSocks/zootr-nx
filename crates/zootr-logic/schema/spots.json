@@ -82,9 +82,31 @@
           },
           "type": "array"
         },
+        "floor": {
+          "default": null,
+          "description": "The floor its outline is drawn on, by its label (`B1`): given with\n`outline` or not at all.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "key": {
           "pattern": "^[a-z]+$",
           "type": "string"
+        },
+        "outline": {
+          "default": [],
+          "description": "A zone's outline on the map, drawn by hand: its corners on the\nground, x and z in the map's own metres. Only the map reads it\n(hand-owned places spec, A4).",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
         },
         "region": {
           "default": null,

@@ -2,7 +2,7 @@
 
 [[check]]
 hash = 599553213768790720
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -18,7 +18,7 @@ why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
 
 [[check]]
 hash = 10246279987220488515
-needs = "always"
+needs = "break-pot"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -29,12 +29,12 @@ guess = true
 
 [[check]]
 hash = 15223760367968746914
-needs = "always"
+needs = "break-pot"
 why = "0.2 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.2 m from its room's floor: what breaks it from there"
 guess = true
 
 [[check]]
 hash = 15785610174252975907
-needs = "always"
+needs = "break-pot"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m), but no way there from where Link enters the room; 0.1 m from its room's floor: what breaks it from there"
 guess = true

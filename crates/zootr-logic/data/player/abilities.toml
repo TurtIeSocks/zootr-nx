@@ -238,6 +238,11 @@ lens = "setting:trick-no-lens or (magic and item:lens-of-truth)"
 # opens it.
 lift = "item:power-bracelet or setting:shuffle-lift=off"
 
+# Link rolls from the start. The day rolling is shuffled, this word becomes
+# an item behind a setting, as `lift` is, and nothing else changes: what a
+# roll breaks (a pot, a crate) and bonks (a tree) names it.
+roll = "always"
+
 # A sun switch takes the Mirror Shield's reflected sunbeam. A Light Arrow
 # only makes its emblem glow (playtest 2026-11-30, eight hits on two
 # switches, neither flag set), as in both references.

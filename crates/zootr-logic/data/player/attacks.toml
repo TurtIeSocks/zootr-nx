@@ -295,7 +295,7 @@ item = "(none)"
 move = "roll"
 pack = "link"
 attack = "ChargeAttack"
-word = "always"
+word = "roll"
 reach = 0.5
 impact = "Weak"
 

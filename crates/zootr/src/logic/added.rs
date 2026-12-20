@@ -11,7 +11,7 @@ use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::prices::{self, Seller};
-use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule};
+use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes};
 use crate::{gifts, keys, pickups, scrubs, shops, silver};
 
 /// One thing the solver adds to a check.
@@ -160,28 +160,17 @@ pub fn price_word(hash: u64, tier: usize) -> String {
     format!("price@{hash}={tier}")
 }
 
-/// Its kind's word: a scrub's `stun-scrub`, a beehive's, or what breaks
-/// a pot, a crate, a small rock or grass (its kind row, from the damage
-/// model). A room rule measured what breaks those from where Link stands
-/// and what hits a gold skulltula, which the kind's blanket word would
-/// only narrow. It measures reaching a boulder, a beehive or a butterfly,
-/// not lifting, knocking it down or turning it, so their words stand.
-pub(super) fn kind(
-    book: &Book,
-    ctx: &Ctx,
-    check: &ItemCheck,
-    rule: Option<&CheckEntry>,
-) -> Result<Option<Added>> {
-    let derived = pickups::broken(&check.holder) && breaks::modeled(&check.holder);
-    let measured = rule.is_some_and(|r| r.room)
-        && !pickups::seats::holds(check)
-        && (derived || !pickups::lifted(check))
-        && !pickups::HIVES.holds(check)
-        && !pickups::BUTTERFLIES.holds(check);
+/// Its kind's need as rule text, whatever its room measured: a scrub's
+/// `stun-scrub`, what breaks a pot, a crate, a small rock, grass or a bush
+/// (its kind row, from the damage model), else its pickup kind's word
+/// (a beehive's, a tree's). With the code that works it out. `None` for a
+/// kind that asks nothing past reaching it. Logic, `logic show` and the
+/// map's card all read a check's kind need here (hand-owned places spec,
+/// A1).
+pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
         Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
-        None if measured => (None, ""),
-        None if derived => {
+        None if derived_kind(check) => {
             let hash = murmur3(check.holder.as_bytes());
             let row = book.kinds.iter().find(|k| k.hash == hash);
             (row.map(|k| k.needs.clone()), "damage::breaks")
@@ -193,7 +182,42 @@ pub(super) fn kind(
             "pickups::kind_of",
         ),
     };
-    let Some(word) = word.filter(|w| w != ALWAYS) else {
+    word.filter(|w| w != ALWAYS).map(|w| (w, code))
+}
+
+/// Whether what breaks `check`'s holder is its kind row's, from the
+/// damage model.
+fn derived_kind(check: &ItemCheck) -> bool {
+    pickups::broken(&check.holder) && breaks::modeled(&check.holder)
+}
+
+/// Its kind's word, by how its `rule` takes it ([`Takes`]). In a moved
+/// place, a rule of its own replaces it, and a check without one takes it.
+/// Elsewhere, a room rule measured what breaks a pot, a crate, a small
+/// rock or grass from where Link stands and what hits a gold skulltula,
+/// which the kind's blanket word would only narrow. It measures reaching
+/// a boulder, a beehive or a butterfly, not lifting, knocking it down or
+/// turning it, so their words stand, as a scrub's does.
+pub(super) fn kind(
+    book: &Book,
+    ctx: &Ctx,
+    check: &ItemCheck,
+    rule: Option<&CheckEntry>,
+) -> Result<Option<Added>> {
+    let measured = |r: &CheckEntry| {
+        r.room
+            && scrubs::of(check).is_none()
+            && !pickups::seats::holds(check)
+            && (derived_kind(check) || !pickups::lifted(check))
+            && !pickups::HIVES.holds(check)
+            && !pickups::BUTTERFLIES.holds(check)
+    };
+    let takes = match rule {
+        Some(r) if r.takes == Takes::Own => false,
+        Some(r) if r.takes == Takes::Measured => !measured(r),
+        _ => true,
+    };
+    let Some((word, code)) = kind_need(book, check).filter(|_| takes) else {
         return Ok(None);
     };
     let need = book.resolve(&word, ctx)?;
@@ -242,6 +266,68 @@ mod tests {
     use crate::logic::World;
     use crate::prices::{Part, Pricing};
     use crate::settings::{self, NPC_GIFTS, NewGame, Settings};
+
+    /// A check of `holder`'s, and a room rule for it that takes its kind
+    /// as `takes` does.
+    fn held(holder: &str, takes: Takes) -> (ItemCheck, CheckEntry) {
+        let check = ItemCheck {
+            file: String::new(),
+            area: String::new(),
+            hash: 1,
+            holder: holder.to_owned(),
+            item: String::new(),
+            get_event: None,
+            substitute: None,
+            presence: None,
+            watched: Default::default(),
+            room: None,
+        };
+        let rule = CheckEntry {
+            name: String::new(),
+            needs: crate::rules::parse(ALWAYS).unwrap(),
+            place: None,
+            region: None,
+            optional: true,
+            room: true,
+            takes,
+            quest_gate_ok: None,
+            origin: Default::default(),
+        };
+        (check, rule)
+    }
+
+    /// In a moved place, a check's own rule replaces its kind's need, and
+    /// one without takes it. Elsewhere a room measured what breaks a pot,
+    /// and not what knocks a beehive down (hand-owned places spec, A1).
+    #[test]
+    fn a_moved_places_check_takes_its_kinds_need_only_without_its_own() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        let ctx = Ctx::new(&NewGame::default());
+        let word = |holder: &crate::known::Name, takes: Takes| {
+            let (check, rule) = held(holder.get(), takes);
+            kind(&book, &ctx, &check, Some(&rule))
+                .unwrap()
+                .and_then(|a| a.word)
+        };
+        let hive = crate::known::actor::OBJ_KOKIRI_BEEHIVE_A_01;
+        assert_eq!(word(hive, Takes::Own), None);
+        assert_eq!(word(hive, Takes::Kind).as_deref(), Some("knock-down"));
+        assert_eq!(word(hive, Takes::Measured).as_deref(), Some("knock-down"));
+        let (check, _) = held(hive.get(), Takes::Kind);
+        assert_eq!(
+            kind_need(&book, &check),
+            Some(("knock-down".to_owned(), "pickups::kind_of"))
+        );
+        let pot = crate::known::actor::OBJ_POT_A_01;
+        assert_eq!(word(pot, Takes::Measured), None);
+        assert_eq!(word(pot, Takes::Own), None);
+        let (check, _) = held(pot.get(), Takes::Kind);
+        assert_eq!(
+            word(pot, Takes::Kind),
+            kind_need(&book, &check).map(|(w, _)| w)
+        );
+    }
 
     /// A seed whose Great Fairies each ask 600 rupees, past the Adult's
     /// Wallet, with NPC Gifts `gifts`.

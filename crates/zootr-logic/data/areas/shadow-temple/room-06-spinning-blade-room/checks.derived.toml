@@ -8,7 +8,7 @@ guess = true
 
 [[check]]
 hash = 1516979191701649719
-needs = "always"
+needs = "break-pot"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); 0.1 m from its room's floor: what breaks it from there"
 
 [[check]]
@@ -23,7 +23,7 @@ why = "in reach from its room"
 
 [[check]]
 hash = 6702955117999869897
-needs = "always"
+needs = "break-pot"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); 0.0 m from its room's floor: what breaks it from there"
 
 [[check]]

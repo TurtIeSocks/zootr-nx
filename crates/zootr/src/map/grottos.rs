@@ -237,6 +237,8 @@ mod tests {
             why: String::new(),
             region: None,
             evidence: Vec::new(),
+            outline: Vec::new(),
+            floor: None,
             origin: Default::default(),
         }
     }

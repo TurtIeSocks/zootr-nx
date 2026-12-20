@@ -61,8 +61,9 @@ pub(super) fn check(rooms: &BTreeMap<(String, u32), (RoomFile, Spots)>) -> Resul
 
 #[cfg(test)]
 mod tests {
+    use super::super::load::load;
     use super::super::load::tests::{BASE, base, loaded};
-    use super::super::load::{load, rule};
+    use super::super::parse::rule;
     use crate::rules::data::pairs;
     use crate::rules::rooms::tree::tests::split;
 
