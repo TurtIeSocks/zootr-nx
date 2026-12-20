@@ -91,13 +91,17 @@ mod tests {
     use crate::rules::rooms;
 
     /// The committed room files of `id`, a dungeon or an area, against a
-    /// fresh derive, which it returns.
+    /// fresh derive, which it returns. A drawn place has none to compare:
+    /// its rooms are the maintainer's (hand-owned places spec).
     fn fresh(id: &str) -> Option<Derived> {
         let romfs = crate::game::dev_dump()?;
         let game = Path::new("../../dump/oot.nup");
         let book = crate::rules::Book::load().unwrap();
-        let flagmap = crate::flagmap::Graph::dev()?;
         let scope = Scope::of(&romfs, id).unwrap();
+        if scope.place(&book.places).is_some_and(|p| p.drawn) {
+            return None;
+        }
+        let flagmap = crate::flagmap::Graph::dev()?;
         let fresh = derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let place = format!("{}/", scope.place_path(&book.places));
         let committed: Vec<(String, String)> = (crate::rules::data::BUILT_IN.iter())

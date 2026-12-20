@@ -152,29 +152,33 @@ fn needs(schema: &mut Value, words: &Value, extra: &[(&str, &str)]) {
     }
 }
 
-/// A `[[check]]` by its shape: one with `why` is the room layer's, one
-/// without a hand rule's, so an error lands on the field that's wrong
-/// rather than on the entry. Its keys are both's, for completion. The
-/// same files as either shape: the room layer's needs `why`, and a hand
-/// rule refuses it.
+/// A `[[check]]` by its shape: one naming a key only the room layer has
+/// (`why`, `guess`, `part`, ...) is the room layer's, any other a hand
+/// rule's, so an error lands on the field that's wrong rather than on
+/// the entry. A moved place's check that takes its kind's need has no
+/// `why`, and still stands in a part (hand-owned places spec, A1). Its
+/// keys are both's, for completion.
 fn split_by_why(schema: &mut Value) {
-    let mut properties = Map::new();
-    for def in ["Check", "CheckRule"] {
-        for (key, value) in (schema["definitions"][def]["properties"].as_object())
-            .into_iter()
-            .flatten()
-        {
-            properties
-                .entry(key.clone())
-                .or_insert_with(|| value.clone());
-        }
+    let props = |def: &str| -> Map<String, Value> {
+        (schema["definitions"][def]["properties"].as_object())
+            .cloned()
+            .unwrap_or_default()
+    };
+    let (room, rule) = (props("Check"), props("CheckRule"));
+    assert!(room.contains_key("why"), "a room check has no why");
+    let only_room: Vec<Value> = (room.keys())
+        .filter(|k| !rule.contains_key(*k))
+        .map(|k| json!({ "required": [k] }))
+        .collect();
+    let mut properties = rule;
+    for (key, value) in room {
+        properties.entry(key).or_insert(value);
     }
-    assert!(properties.contains_key("why"), "a room check has no why");
     schema["properties"]["check"]["items"] = json!({
         "type": "object",
         "properties": properties,
         "additionalProperties": false,
-        "if": { "required": ["why"] },
+        "if": { "anyOf": only_room },
         "then": { "$ref": "#/definitions/Check" },
         "else": { "$ref": "#/definitions/CheckRule" },
     });

@@ -117,6 +117,9 @@ fn a_wrong_key_or_value_is_refused() {
     assert_eq!(errors(&checks, &file(room.clone())), Vec::<String>::new());
     let hand = json!({ "hash": hash, "needs": "bow", "place": "deku-tree", "era": "child" });
     assert_eq!(errors(&checks, &file(hand.clone())), Vec::<String>::new());
+    // A moved place's check that takes its kind's need: no rule, a part.
+    let kinds = json!({ "hash": hash, "part": "b", "guess": true });
+    assert_eq!(errors(&checks, &file(kinds)), Vec::<String>::new());
     let mut stray = room.clone();
     stray["colour"] = "red".into();
     let mut mixed = room;

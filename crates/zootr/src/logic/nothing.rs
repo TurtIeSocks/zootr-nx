@@ -40,6 +40,13 @@ fn pool<'a>(new_game: &NewGame, checks: &'a [checks::ItemCheck]) -> impl Iterato
     checks.iter().map(crate::keys::held).chain(added)
 }
 
+/// Every check and pickup the game holds.
+pub fn every_check(romfs: &Romfs) -> Result<Vec<checks::ItemCheck>> {
+    let mut out = checks::all(romfs)?;
+    out.extend(crate::pickups::every(romfs)?);
+    Ok(out)
+}
+
 /// The world with [`settings`], and where its live checks stand.
 pub struct Bare {
     pub new_game: NewGame,
@@ -56,8 +63,7 @@ impl Bare {
     pub fn build(romfs: &Romfs, book: &Book) -> Result<Self> {
         let new_game = NewGame::from_settings(&settings(), &[])?;
         let ctx = Ctx::new(&new_game);
-        let mut every = checks::all(romfs)?;
-        every.extend(crate::pickups::every(romfs)?);
+        let every = every_check(romfs)?;
         let mut data = Data::read(romfs, &every)?;
         let world = World::from_data(&mut data, book, &ctx, &every)?;
         let rooms = rooms::RoomPlaces::new(&book.rooms, &book.places, &data.exits)?;

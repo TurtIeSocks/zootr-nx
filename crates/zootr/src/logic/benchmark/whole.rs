@@ -26,7 +26,7 @@ use crate::world::Era;
 const KEEP: usize = 64;
 
 /// One set: each item and its copies.
-type Items = Vec<(String, u32)>;
+pub type Items = Vec<(String, u32)>;
 
 /// Judges each check row of `rows`, the built-in book's, by its whole
 /// need. A row whose check fills [`KEEP`] on either side, or that neither
@@ -71,20 +71,20 @@ pub fn judge(romfs: &Romfs, rows: &mut [Row]) -> Result<()> {
 }
 
 /// One book's world.
-struct Side<'b> {
+pub(in crate::logic) struct Side<'b> {
     book: &'b Book,
-    bare: Bare,
+    pub bare: Bare,
 }
 
 impl<'b> Side<'b> {
-    fn new(romfs: &Romfs, book: &'b Book) -> Result<Self> {
+    pub(in crate::logic) fn new(romfs: &Romfs, book: &'b Book) -> Result<Self> {
         let bare = Bare::build(romfs, book)?;
         Ok(Self { book, bare })
     }
 
     /// Place `id`'s sets at each era Link has a way into it at, searched
     /// from its ways in holding what its inside rule asks at least.
-    fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
+    pub(in crate::logic) fn sets(&self, id: &str) -> Result<Vec<(Era, Sets)>> {
         let (world, pool) = (&self.bare.world, self.bare.pool());
         let scope = Scope::new(world, self.book, &self.bare.ctx, scope::dungeon(id), id)?;
         let mut out = vec![];
@@ -99,7 +99,11 @@ impl<'b> Side<'b> {
     }
 
     /// The sets that get `check` at each era of `searched`.
-    fn of(&self, searched: &[(Era, Sets)], check: u64) -> BTreeMap<Era, Vec<Items>> {
+    pub(in crate::logic) fn of(
+        &self,
+        searched: &[(Era, Sets)],
+        check: u64,
+    ) -> BTreeMap<Era, Vec<Items>> {
         (searched.iter())
             .map(|(era, sets)| (*era, sets.of(&self.bare.world, check)))
             .collect()
