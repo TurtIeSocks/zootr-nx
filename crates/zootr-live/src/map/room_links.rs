@@ -296,21 +296,25 @@ fn crossings(graph: &Graph) -> Vec<Crossing> {
         .collect()
 }
 
-/// The links of yours (each room's `links.toml`) between two rooms of
+/// The links of yours (each room's `links.toml`, or a moved place's
+/// `links.drawn.toml` where it isn't unreviewed) between two rooms of
 /// `map`'s place, but those that say `never`: what derive must find. A
 /// link between two spots takes each spot's room from `room`.
 pub fn settled(book: &Book, map: &str, room: impl Fn([f32; 3]) -> Option<u32>) -> BTreeSet<Key> {
     let place = folder(map);
-    let mine = |path: &str, needs: &str| path.ends_with("/links.toml") && needs != "never";
+    let mine = |path: &str, needs: &str, guess: bool| {
+        let drawn = path.ends_with("/links.drawn.toml") && !guess;
+        (path.ends_with("/links.toml") || drawn) && needs != "never"
+    };
     let rooms = || book.rooms.iter().filter(|r| r.folder == place);
     let links = rooms().flat_map(|r| {
         (r.file.link.iter())
-            .filter(|l| mine(&l.origin.path, &l.needs))
+            .filter(|l| mine(&l.origin.path, &l.needs, l.guess))
             .map(|l| (r.file.room, l.to, l.via))
     });
     let spots = rooms().flat_map(|r| {
         (r.spots.link.iter())
-            .filter(|l| mine(&l.origin.path, &l.needs))
+            .filter(|l| mine(&l.origin.path, &l.needs, false))
             .filter_map(|l| Some((room(l.from.0)?, room(l.to.0)?, l.via)))
     });
     links
