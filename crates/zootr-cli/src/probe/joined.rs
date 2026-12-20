@@ -9,6 +9,7 @@ use anyhow::Result;
 use ounce_formats::Romfs;
 
 use crate::checks::xyz;
+use crate::known::actor;
 use crate::logic::benchmark::minimal;
 use crate::logic::nothing::Set;
 use crate::map::zone_links::{Drawn, Parts, ZoneLink, need, parts, placed_at, walked_zone};
@@ -18,6 +19,7 @@ use crate::nav::picture::{Picture, Rgb};
 use crate::probe::meets::{self, Meets, Verdict, opens, path};
 use crate::probe::water::print_route;
 use crate::probe::zones::write_tsv;
+use crate::warp::{Placement, placements_in};
 use crate::world::Era;
 
 /// Parts under this, in m², are listed by count only.
@@ -170,8 +172,69 @@ pub(super) fn joined(
         }
     }
     show_objects(romfs, game, map, &parts)?;
-    if let Some(drawn) = &drawn {
-        score(romfs, map, &parts, drawn)?;
+    match &drawn {
+        Some(drawn) => score(romfs, map, &parts, drawn)?,
+        None => blind(romfs, map, &parts)?,
+    }
+    Ok(())
+}
+
+/// With no drawing to score against: the map's ways in, then each check
+/// [`crate::checks::all`] lists on it with its part and what the way
+/// there takes from each way in, alike ways in told once.
+fn blind(romfs: &Romfs, map: &str, parts: &Parts) -> Result<()> {
+    let placed = placements_in(romfs, map)?;
+    let start = |p: &&Placement| p.name == actor::START_POS.get();
+    let mut arrived: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
+    for p in placed.iter().filter(start) {
+        let label = p.label.as_deref().unwrap_or("?");
+        let part = parts.zone(p.pose.at).map(|z| parts.part[z]);
+        match part.filter(|_| parts.starts.iter().any(|&z| Some(parts.part[z]) == part)) {
+            Some(part) => arrived.entry(part).or_default().push(label),
+            None => println!("no way in\t{label}\t{}", xyz(p.pose.at)),
+        }
+    }
+    println!("\nways in:");
+    for (part, labels) in &arrived {
+        println!("p{part}\t{}", labels.join(", "));
+    }
+    let era = match parts.floor.level.child {
+        true => Era::Child,
+        false => Era::Adult,
+    };
+    let ways = Meets::new(era)?.between(parts);
+    let at: BTreeMap<u64, [f32; 3]> = (placed.iter())
+        .filter_map(|p| Some((p.hash?, p.pose.at)))
+        .collect();
+    println!("\nchecks: holder, item, where, its part, then what each way in takes");
+    // A check in each of a map's copies is one check here.
+    let mut told = BTreeSet::new();
+    for c in crate::checks::all(romfs)? {
+        let Some(&spot) = at.get(&c.hash).filter(|_| told.insert(c.hash)) else {
+            continue;
+        };
+        let own = parts.zone(spot).map(|z| parts.part[z]);
+        let mut takes: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for &from in arrived.keys() {
+            let cost = match own {
+                Some(own) if own == from => meets::text(&[Set::default()]),
+                Some(own) => meets::text(&path(&ways, from, own)),
+                None => "none".to_owned(),
+            };
+            takes.entry(cost).or_default().push(format!("p{from}"));
+        }
+        let takes: Vec<String> = (takes.iter())
+            .map(|(cost, from)| format!("{cost} ({})", from.join(" ")))
+            .collect();
+        println!(
+            "{}\t{}\t{}\t{}\t{}\t{}",
+            c.hash,
+            c.holder,
+            c.item,
+            xyz(spot),
+            own.map_or("none".to_owned(), |p| format!("p{p}")),
+            takes.join(" | "),
+        );
     }
     Ok(())
 }
