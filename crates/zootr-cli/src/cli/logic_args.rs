@@ -156,6 +156,34 @@ pub(super) enum LogicCommand {
         #[arg(long, conflicts_with_all = ["held_out", "maintainer_verified"])]
         keys: bool,
     },
+    /// A place in words, as Markdown: each room's zones, links out,
+    /// switches, exits and checks, the kind's need marked, then counts.
+    Show {
+        /// The place's folder under `areas/` (`deku-tree`).
+        place: String,
+        /// Only the rooms with this number.
+        #[arg(long)]
+        room: Option<u32>,
+        #[arg(long, default_value = LOGIC_DIR)]
+        dir: PathBuf,
+    },
+    /// A check's trail: the steps the map's card shows, then its own
+    /// need, its kind's and what code adds.
+    Why {
+        /// The check's hash, or its name (a part only one name holds).
+        check: String,
+    },
+    /// Clear the unreviewed mark (`guess = true`) on a place's entries,
+    /// or one room's, in the files they came from.
+    Reviewed {
+        /// The place's folder under `areas/` (`deku-tree`).
+        place: String,
+        /// Only the rooms with this number.
+        #[arg(long)]
+        room: Option<u32>,
+        #[arg(long, default_value = LOGIC_DIR)]
+        dir: PathBuf,
+    },
     /// Each check of a place with its smallest item sets at each age, as
     /// JSON: what a move keeps, and what `logic-looser` compares.
     Sets {

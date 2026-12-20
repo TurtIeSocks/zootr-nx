@@ -24,6 +24,7 @@ pub mod quest_gates;
 pub mod rooms;
 pub mod schema;
 mod set;
+pub mod switches;
 pub mod vocab;
 pub mod waterfall;
 mod words;

@@ -477,6 +477,13 @@ pub(super) fn logic_set(romfs: &Romfs, game: &std::path::Path, cmd: LogicCommand
                 println!("{}", dir.join(format!("{name}.json")).display());
             }
         }
+        LogicCommand::Show { place, room, dir } => {
+            super::logic_show::run(romfs, &place, room, &dir)?
+        }
+        LogicCommand::Why { check } => super::logic_why::run(romfs, &check)?,
+        LogicCommand::Reviewed { place, room, dir } => {
+            super::logic_reviewed::run(&place, room, &dir)?
+        }
         LogicCommand::Sets { place, dir } => super::logic_sets::run(romfs, &place, &dir)?,
         LogicCommand::Move {
             place,
