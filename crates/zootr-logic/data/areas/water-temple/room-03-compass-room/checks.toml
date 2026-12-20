@@ -10,6 +10,7 @@ evidence = [
     "game data: the water level is a main volume (Water Plane A 01 12541865752730803128, IsMainVolume) moved by Water Temple Water Level Change01..03; derive bakes one level",
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
     "the remake guides, all seven (raw/ign/water-temple.md:57-77 ...): the cracked wall on the pagoda's south side is blasted open before the passage to the Compass room; derive's swim link through Water Plane 13937421458905101070 (-4.5, 99.5, 11.4) crosses that wall (Crack Wall A 01 8886778375471620346) with nothing asked",
+    "playtest 2026-12-20, a slot, the Iron Boots and no bombs or Hammer: a walk and a roll into Crack Wall A 01 from the lobby floor both stopped at x -5.5, z 11.1 with the wall intact, and the lobby's south and west floor showed no other way into the pocket. With the boots off Link floated to the surface and never swam at the wall under water, so derive's swim link itself is unplayed",
 ]
 
 [[check]]
