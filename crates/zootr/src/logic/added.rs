@@ -323,7 +323,10 @@ mod tests {
         assert_eq!(word(pot, Takes::Measured), None);
         assert_eq!(word(pot, Takes::Own), None);
         let (check, _) = held(pot.get(), Takes::Kind);
-        assert_eq!(word(pot, Takes::Kind), kind_need(&book, &check).map(|(w, _)| w));
+        assert_eq!(
+            word(pot, Takes::Kind),
+            kind_need(&book, &check).map(|(w, _)| w)
+        );
     }
 
     /// A seed whose Great Fairies each ask 600 rupees, past the Adult's

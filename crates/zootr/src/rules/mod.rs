@@ -8,9 +8,8 @@ use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 
-use crate::world::Era;
-
 pub mod audit;
+mod check;
 mod ctx;
 pub mod data;
 pub mod defeat;
@@ -32,6 +31,7 @@ mod words;
 pub use set::quote;
 pub use set::{Edit, Way, set, set_way};
 
+pub use check::{CheckEntry, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
@@ -42,41 +42,6 @@ pub use zootr_logic::lang::{Expr, flag_hash, parse};
 
 /// The ability word for any attack Link has (`player/abilities.toml`).
 pub const HIT: &str = "damage";
-
-/// What a check needs beyond reaching its place.
-pub struct CheckEntry {
-    pub name: String,
-    pub needs: Expr,
-    /// Set for checks that aren't placed actors.
-    pub place: Option<(String, Era)>,
-    /// The region of its map it stands in, when the map has regions and
-    /// it isn't in the map's own.
-    pub region: Option<String>,
-    /// Dealt only with a setting on.
-    pub optional: bool,
-    /// From a live room file, which already measured what reaches it.
-    pub room: bool,
-    /// How its kind's need joins its rule.
-    pub takes: Takes,
-    /// Why the quest gate audit may pass a gate the rule names no word for.
-    pub quest_gate_ok: Option<String>,
-    /// Its `[[check]]`: the hand rule's, or the live room file's.
-    pub origin: Origin,
-}
-
-/// How a check's kind's need joins its rule (hand-owned places spec, A1).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Takes {
-    /// A hand rule, or a room's in a place derive writes: its kind's word
-    /// is added where the room didn't measure it (`logic::added::kind`).
-    Measured,
-    /// A moved place's check with a rule of its own, which replaces its
-    /// kind's need.
-    Own,
-    /// A moved place's check with no rule of its own: its kind's need is
-    /// its rule.
-    Kind,
-}
 
 /// Where the entries kept in plain maps came from, by their keys.
 #[derive(Default)]
@@ -221,6 +186,7 @@ mod tests {
     use crate::gifts;
     use crate::known::{actor, item, map};
     use crate::settings::SHUFFLE_KOKIRI_WALLET;
+    use crate::world::Era;
 
     /// The id of a boss defeat, by its word.
     pub(super) fn beat(word: &str) -> String {

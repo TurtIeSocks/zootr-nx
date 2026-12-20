@@ -32,14 +32,16 @@ mod layer;
 pub(in crate::rules) mod load;
 mod locks;
 mod named;
+mod parse;
 mod pins;
 pub(in crate::rules) mod spots;
 pub mod tree;
 pub mod write;
 pub(super) use layer::overlay;
-pub(super) use load::{load, rule, unique};
+pub(super) use load::load;
 pub(super) use named::check_book_water;
 pub use named::names_water;
+pub(super) use parse::{rule, unique};
 pub use spots::{FloorClaim, Grotto, Part, PartName, Point, SpotLink, Spots, UNDER, Wall};
 pub use tree::{Place, Water, place_of};
 
