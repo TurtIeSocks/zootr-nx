@@ -171,7 +171,16 @@ impl Said<'_> {
             };
             let at = zone(c.part.unwrap_or(MAIN));
             let note = mark(c.guess, count);
-            writeln!(out, "| {} | {at} | {needs} | {note} |", c.name)?;
+            // A check its room file leaves unnamed reads by its book name,
+            // else its hash.
+            let name = [
+                c.name.as_str(),
+                self.book.check(c.hash).map_or("", |e| &e.name),
+            ]
+            .into_iter()
+            .find(|n| !n.is_empty())
+            .map_or_else(|| format!("`#{:x}`", c.hash), str::to_owned);
+            writeln!(out, "| {name} | {at} | {needs} | {note} |")?;
         }
         Ok(())
     }
