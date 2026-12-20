@@ -178,11 +178,11 @@ mod tests {
         let [deku] = &audits[..] else {
             panic!("one audit for the Deku Tree, got {}", audits.len());
         };
-        // A derived place's rooms rule its checks, so none disagree. The
-        // maintainer's playtest settled every guess but the compass room's
-        // platform hops, which rest on the guides until one is played.
+        // The rooms rule its checks, so none disagree. Moved to hand-owned,
+        // derive's entries arrive unreviewed, so guesses run through every
+        // room, the compass room's platform hops among them.
         assert!(deku.disagree.is_empty(), "{deku}");
-        assert!(deku.guess.iter().all(|g| g.room == 3), "{deku}");
+        assert!(deku.guess.iter().any(|g| g.room == 3), "{deku}");
         assert!(deku.to_string().contains("disagree ("));
     }
 }

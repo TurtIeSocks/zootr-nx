@@ -826,7 +826,11 @@ mod tests {
         let chest = (room(4).check.iter())
             .find(|c| c.hash == DEKU_STICKS_CHEST)
             .unwrap();
-        assert_eq!(chest.needs, "always", "the switch candle burns its web");
+        assert!(
+            matches!(chest.needs.as_str(), "" | "always"),
+            "the switch candle burns its web, so the chest asks only its kind's need: {}",
+            chest.needs
+        );
         let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
             (room.link.iter())
                 .filter(|l| l.to == to && l.via.word() == via)

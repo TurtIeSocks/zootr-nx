@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 9
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true

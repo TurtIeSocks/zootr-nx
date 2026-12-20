@@ -1,0 +1,35 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by playtest.
+# The three Recovery Hearts on the pool's floor, about 2.5 m under the
+# surface. Link's short dive reaches them with no scale.
+[[check]]
+hash = 729508615351641392
+evidence = [
+    "live 2026-11-24, a fresh file without a scale: warped beside it, A held dove and took it (its placement key went true)",
+]
+
+[[check]]
+hash = 2222711177065858733
+evidence = [
+    "live 2026-11-24, a fresh file without a scale: warped beside it, A held dove and took it (its placement key went true)",
+]
+
+[[check]]
+hash = 7457705918063319421
+guess = true
+
+[[check]]
+hash = 9991051747036366069
+guess = true
+
+[[check]]
+hash = 13873141578313882881
+guess = true
+
+[[check]]
+hash = 16597323285320397604
+evidence = [
+    "live 2026-11-24, a fresh file without a scale: a dive steered toward it took it (its placement key went true)",
+]
