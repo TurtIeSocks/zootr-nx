@@ -4,83 +4,88 @@ room = 1
 [[part]]
 key = "b"
 at = "68.97135,99.822914,-21.84375"
-why = "derived: a walk of 8115 faces"
+why = "derived: a walk of 4519 faces"
 
 [[part]]
 key = "c"
+at = "68.39687,100.064064,-72.026566"
+why = "derived: a walk of 3596 faces"
+
+[[part]]
+key = "d"
 at = "52.9875,95.07031,13.078125"
 why = "derived: a walk of 739 faces"
 
 [[part]]
-key = "d"
+key = "e"
 at = "-7.609375,109.68229,28.190104"
 why = "derived: a walk of 412 faces"
 
 [[part]]
-key = "e"
+key = "f"
 at = "40.617188,82.89844,-43.953125"
 why = "derived: a walk of 346 faces"
 
 [[part]]
-key = "f"
+key = "g"
 at = "-22.3875,95.123436,47.803123"
 why = "derived: a walk of 329 faces"
 
 [[part]]
-key = "g"
+key = "h"
 at = "19.441406,82.947266,-79.177734"
 why = "derived: a walk of 322 faces"
 
 [[part]]
-key = "h"
+key = "i"
 at = "-5.5515623,117.07188,20.889063"
 why = "derived: a walk of 312 faces"
 
 [[part]]
-key = "i"
+key = "j"
 at = "7.9114585,83.052086,-46.346355"
 why = "derived: a walk of 280 faces"
 
 [[part]]
-key = "j"
+key = "k"
 at = "-52.441406,118.59766,63.70117"
 why = "derived: a walk of 204 faces"
 
 [[part]]
-key = "k"
+key = "l"
 at = "50.239582,100.01823,-76.640625"
 why = "derived: a walk of 177 faces"
 
 [[part]]
-key = "l"
+key = "m"
 at = "22.350504,99.99691,-75.30404"
 why = "derived: a walk of 94 faces"
 
 [[part]]
-key = "m"
+key = "n"
 at = "15.042188,105.7875,-55.407814"
 why = "derived: a walk of 74 faces"
 
 [[part]]
-key = "n"
+key = "o"
 at = "70.208984,93.04492,-26.19336"
 why = "derived: a walk of 50 faces"
 
 [[grotto]]
 mouth = "27.791508,100.00405,-28.265392"
-parts = ["e"]
+parts = ["f"]
 checks = [105365569697370932, 700813349264257115, 2198102825223763053, 6371576460968048747, 14353012063098347569, 14799938113178843638, 16178671185680094683, 16206638005430417269, 17993712008759335925]
 stones = []
 
 [[grotto]]
 mouth = "3.800761,99.344475,-47.5"
-parts = ["i"]
+parts = ["j"]
 checks = []
 stones = []
 
 [[grotto]]
 mouth = "20.430382,100.00405,-75.636314"
-parts = ["g"]
+parts = ["h"]
 checks = []
 stones = []
 
@@ -94,19 +99,9 @@ hash = 0xbc5fc5da
 name = "Kokiri Forest Adult Kokiri Forest Front Of Lost Wood"
 part = "b"
 
-[[exit]]
-hash = 0xeff9e913
-name = "Sacred Forest Meadow Adult Sacred Forest Meadow Front Of Lost Wood"
-part = "b"
-
 [[arrival]]
 hash = 0x17c63132
 name = "Lost Wood Adult Lost Wood Goron City Side Before"
-part = "b"
-
-[[arrival]]
-hash = 0x61d7b4f7
-name = "Lost Wood Adult Lost Wood Front Of Sacred Forest Meadow"
 part = "b"
 
 [[arrival]]
@@ -125,16 +120,31 @@ name = "Lost Wood Adult Lost Wood Entrance"
 part = "b"
 
 [[exit]]
+hash = 0xeff9e913
+name = "Sacred Forest Meadow Adult Sacred Forest Meadow Front Of Lost Wood"
+part = "c"
+
+[[arrival]]
+hash = 0x61d7b4f7
+name = "Lost Wood Adult Lost Wood Front Of Sacred Forest Meadow"
+part = "c"
+
+[[arrival]]
+hash = 0xd529929a
+name = "Lost Wood Adult Entrance Pos"
+part = "c"
+
+[[exit]]
 hash = 0x25471422
 name = "Zora River Adult Zora River Lost Wood Side"
-part = "n"
+part = "o"
 
 [[arrival]]
 hash = 0x89e441fd
 name = "Lost Wood Adult Lost Wood Zora River Side Air"
-part = "n"
+part = "o"
 
 [[arrival]]
 hash = 0xf565b078
 name = "Lost Wood Adult Lost Wood Zora River Side"
-part = "n"
+part = "o"
