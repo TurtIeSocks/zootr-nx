@@ -9,7 +9,9 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::pack::{Pack, Plays, Track};
+use super::MOST_SONGS;
+use super::pack::{DESCRIPTION, Pack, Plays, Track};
+use super::sequence;
 use crate::audio::n64::Sequence;
 
 /// A pack's extension.
@@ -30,6 +32,10 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
     ensure!(
         with(".zbank").is_empty() && with(".bankmeta").is_empty(),
         OWN
+    );
+    ensure!(
+        seqs.len() <= MOST_SONGS,
+        "over {MOST_SONGS} songs in one pack"
     );
     let mut out = vec![];
     for seq in &seqs {
@@ -55,8 +61,8 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
 
 /// The song in sequence `seq`, as its `meta` names it.
 fn track(pack: &mut Pack, seq: &str, meta: &str) -> Result<Track> {
-    let data = pack.read(seq)?;
-    let text = pack.read(meta)?;
+    let data = pack.read_most(seq, sequence::LARGEST)?;
+    let text = pack.read_most(meta, DESCRIPTION)?;
     let text = String::from_utf8_lossy(&text);
     let mut lines = (text.trim_start_matches('\u{feff}').lines()).map(str::trim);
     let name = (lines.next())
@@ -104,12 +110,17 @@ pub(crate) mod tests {
         zip.finish().unwrap().into_inner()
     }
 
-    fn read(name: &str, files: &[(&str, &[u8])]) -> Vec<(String, Result<Track>)> {
+    /// The tracks of `files` zipped as a pack in scratch folder `name`.
+    fn try_read(name: &str, files: &[(&str, &[u8])]) -> Result<Vec<(String, Result<Track>)>> {
         let dir = scratch::dir(name);
         std::fs::create_dir_all(&*dir).unwrap();
         let file = dir.join("Fake.ootrs");
         std::fs::write(&file, zip(files)).unwrap();
-        tracks(&file).unwrap()
+        tracks(&file)
+    }
+
+    fn read(name: &str, files: &[(&str, &[u8])]) -> Vec<(String, Result<Track>)> {
+        try_read(name, files).unwrap()
     }
 
     #[test]
@@ -187,12 +198,20 @@ pub(crate) mod tests {
                 ],
             ),
         ] {
-            let dir = scratch::dir(&format!("zootr-ootrs-{name}"));
-            std::fs::create_dir_all(&*dir).unwrap();
-            let file = dir.join("Fake.ootrs");
-            std::fs::write(&file, zip(&files)).unwrap();
-            let err = tracks(&file).unwrap_err();
+            let err = try_read(&format!("zootr-ootrs-{name}"), &files).unwrap_err();
             assert_eq!(err.to_string(), OWN, "{name}");
         }
+    }
+
+    #[test]
+    fn a_sequence_too_large_to_play_and_a_pack_of_too_many_are_refused() {
+        let big = vec![0; sequence::LARGEST as usize + 1];
+        let big = read("zootr-ootrs-big", &[("a.seq", &big), ("a.meta", b"A\n1\n")]);
+        let err = big[0].1.as_ref().unwrap_err().to_string();
+        assert_eq!(err, "a.seq is over 65536 bytes");
+        let names: Vec<_> = (0..=MOST_SONGS).map(|i| format!("{i}.seq")).collect();
+        let files: Vec<_> = (names.iter()).map(|n| (n.as_str(), &b"x"[..])).collect();
+        let err = try_read("zootr-ootrs-many", &files).unwrap_err();
+        assert_eq!(err.to_string(), "over 1024 songs in one pack");
     }
 }

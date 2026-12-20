@@ -17,9 +17,9 @@ use anyhow::{Context, Result, bail, ensure};
 use roxmltree::{Document, Node};
 use sha2::{Digest, Sha256};
 
-use super::LARGEST;
 use super::decode::{self, Loop, Pcm};
-use super::sequence::FONTS;
+use super::sequence::{self, FONTS};
+use super::{LARGEST, MOST_SONGS};
 use crate::audio::n64::Sequence;
 
 /// A pack's extension.
@@ -36,6 +36,9 @@ const HEADER: usize = 0x40;
 /// A binary sequence resource's kind, `OSEQ`, and the version read.
 const SEQUENCE: u32 = 0x4F53_4551;
 const VERSION: u32 = 2;
+/// The largest description, sequence resource or .meta read, in bytes:
+/// real ones are a few KiB, and a sequence resource holds one sequence.
+pub(super) const DESCRIPTION: u64 = 1 << 20;
 
 /// A song in a pack.
 #[derive(Clone, Debug, PartialEq)]
@@ -91,6 +94,10 @@ pub fn tracks(file: &Path) -> Result<Vec<(String, Result<Track>)>> {
         .filter(|name| !name.is_empty() && !name.contains('/'))
         .map(str::to_owned)
         .collect();
+    ensure!(
+        songs.len() <= MOST_SONGS,
+        "over {MOST_SONGS} songs in one pack"
+    );
     Ok((songs.into_iter())
         .map(|name| {
             let track = track(&mut pack, &by_crc, &name);
@@ -138,7 +145,7 @@ pub fn decode(file: &Path, parts: &[Part], secs: f32) -> Result<Pcm> {
 
 /// The song whose sequence is `name` in [`MUSIC`].
 fn track(pack: &mut Pack, by_crc: &HashMap<u64, String>, name: &str) -> Result<Track> {
-    let bytes = pack.read(&format!("{MUSIC}{name}"))?;
+    let bytes = pack.read_most(&format!("{MUSIC}{name}"), DESCRIPTION)?;
     let plays = match bytes.first() {
         Some(b'<') => {
             let mut digest = Sha256::new();
@@ -206,7 +213,7 @@ fn described(pack: &mut Pack, seq: Node) -> Result<Sequence> {
     let path = seq
         .attribute("Path")
         .context("an N64 sequence without its data")?;
-    let data = pack.read(path)?;
+    let data = pack.read_most(path, sequence::LARGEST)?;
     Ok(Sequence { data, fonts })
 }
 
@@ -243,6 +250,11 @@ fn binary(bytes: &[u8]) -> Result<Sequence> {
         "a sequence resource of version {version}: only {VERSION} is read"
     );
     let size = u32_at(HEADER)? as usize;
+    ensure!(
+        size as u64 <= sequence::LARGEST,
+        "a sequence of {size} bytes, over {}",
+        sequence::LARGEST
+    );
     let start = HEADER + 4;
     let data = bytes.get(start..start + size).ok_or_else(cut)?.to_vec();
     let at = start + size + 3;
@@ -316,16 +328,21 @@ impl Pack {
 
     /// The file at `path`, when it's no larger than [`LARGEST`].
     pub fn read(&mut self, path: &str) -> Result<Vec<u8>> {
+        self.read_most(path, LARGEST)
+    }
+
+    /// The file at `path`, when it's no larger than `most` bytes.
+    pub fn read_most(&mut self, path: &str, most: u64) -> Result<Vec<u8>> {
         let file = (self.zip.by_name(path)).with_context(|| format!("no {path} in the pack"))?;
-        ensure!(file.size() <= LARGEST, "{path} is over {LARGEST} bytes");
+        ensure!(file.size() <= most, "{path} is over {most} bytes");
         let mut bytes = Vec::with_capacity(file.size() as usize);
-        file.take(LARGEST).read_to_end(&mut bytes)?;
+        file.take(most).read_to_end(&mut bytes)?;
         Ok(bytes)
     }
 
     /// The resource description at `path`, counted in `digest`.
     fn xml(&mut self, path: &str, digest: &mut Sha256) -> Result<String> {
-        let bytes = self.read(path)?;
+        let bytes = self.read_most(path, DESCRIPTION)?;
         digest.update(&bytes);
         ensure!(bytes.first() == Some(&b'<'), "{path} isn't a description");
         String::from_utf8(bytes).with_context(|| format!("{path} isn't text"))

@@ -17,6 +17,9 @@ use crate::audio::n64::{Rom, Sequence, synth};
 pub const RENDER: &str = "n64 render 1";
 /// The most fonts a sequence loads, as Ship reads them.
 pub const FONTS: usize = 16;
+/// The largest N64 sequence read, in bytes: a sequence reaches its own
+/// parts by 16-bit offsets, so nothing past this plays.
+pub const LARGEST: u64 = 1 << 16;
 
 /// The player's N64 ROM, opened when a song first needs it.
 pub struct N64 {

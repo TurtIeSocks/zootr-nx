@@ -44,6 +44,9 @@ const LONGEST_LOOP: f32 = 600.0;
 /// The largest song file read, in bytes: ten minutes of 24-bit stereo at
 /// 192 kHz fit, and a file past it is a mistake.
 const LARGEST: u64 = 1 << 30;
+/// The most songs one pack holds. A pack past it is left out whole: no
+/// real one comes near, and each N64 song is kept in memory.
+const MOST_SONGS: usize = 1024;
 
 /// A song in the folder.
 #[derive(Clone, Debug, PartialEq)]
