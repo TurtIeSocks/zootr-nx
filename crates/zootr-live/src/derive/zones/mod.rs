@@ -3,17 +3,18 @@
 //! written from [`Parts`], in place of today's rooms. Every other place
 //! stays with today's derive.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::{Context, Result};
 use ounce_formats::Romfs;
 
+use self::hand::Hand;
 use super::rooms::inputs::Whole;
 use super::rooms::{Derived, Scope};
 use crate::map::zone_links::{Parts, parts};
-use crate::rules::rooms::{Key, MAIN, Place, tree};
+use crate::rules::rooms::{Key, MAIN, Place, Via, tree};
 use crate::rules::{Book, quote};
 
 mod checks;
@@ -50,7 +51,7 @@ pub fn derive(romfs: &Romfs, game: &Path, scope: &Scope, book: &Book) -> Result<
         let room = room.context("an area's map is one room")?;
         let parts = parts(romfs, game, map, None)?;
         let hand = hand::links(book, &leaf, &parts)?;
-        let lettered = Lettered::of(&parts);
+        let lettered = Lettered::of(&parts, &hand);
         let moves = links::moves(&parts.links, &parts.part, &lettered.key, &hand)?;
         let mut never = vec![];
         let taken = checks::checks(romfs, map, &parts, &lettered, &whole, &mut never)?;
@@ -119,7 +120,8 @@ fn to(room: u32, k: Key) -> String {
 
 /// The parts of a map that are written, each lettered by its floor area,
 /// largest first, with a spot inside it: those Link reaches from a part he
-/// arrives in, by any chain of moves at any price. The engine's numbers
+/// arrives in, by any chain of the engine's moves and your spot links at
+/// any price ([`reached`]). The engine's numbers
 /// shift as its zones do, so a part is only ever named by its letter and
 /// its spot.
 pub(super) struct Lettered {
@@ -130,19 +132,10 @@ pub(super) struct Lettered {
 }
 
 impl Lettered {
-    pub fn of(parts: &Parts) -> Self {
-        let between = parts.between();
-        let mut reached = vec![false; parts.count];
-        let mut todo: Vec<usize> = parts.starts.iter().map(|&z| parts.part[z]).collect();
-        todo.iter().for_each(|&p| reached[p] = true);
-        while let Some(p) = todo.pop() {
-            for &(_, b) in between.range((p, 0)..(p + 1, 0)).map(|(k, _)| k) {
-                if !reached[b] {
-                    reached[b] = true;
-                    todo.push(b);
-                }
-            }
-        }
+    pub fn of(parts: &Parts, hand: &[Hand]) -> Self {
+        let starts = parts.starts.iter().map(|&z| parts.part[z]);
+        let moves = (parts.links.iter()).map(|l| (parts.part[l.from], parts.part[l.to], l.via));
+        let reached = reached(parts.count, starts, moves, hand);
         let graph = parts.floor.level.graph();
         let zones = &parts.floor.zones;
         // A part's spot: the middle of its largest zone whose own floor
@@ -183,6 +176,37 @@ impl Lettered {
     }
 }
 
+/// Which of `count` parts Link reaches from `starts`, by any chain of the
+/// engine's `moves` (from part, to part, via) and your links in `hand`:
+/// one that needs `never` cuts the engine's moves its way.
+fn reached(
+    count: usize,
+    starts: impl Iterator<Item = usize>,
+    moves: impl Iterator<Item = (usize, usize, Via)>,
+    hand: &[Hand],
+) -> Vec<bool> {
+    let cut: BTreeSet<(usize, usize, Via)> = (hand.iter())
+        .filter(|h| h.never())
+        .map(|h| (h.from, h.to, h.link.via))
+        .collect();
+    let mut next: BTreeSet<(usize, usize)> = (moves.filter(|m| !cut.contains(m)))
+        .map(|(a, b, _)| (a, b))
+        .collect();
+    next.extend(hand.iter().filter(|h| !h.never()).map(|h| (h.from, h.to)));
+    let mut reached = vec![false; count];
+    let mut todo: Vec<usize> = starts.collect();
+    todo.iter().for_each(|&p| reached[p] = true);
+    while let Some(p) = todo.pop() {
+        for &(_, b) in next.range((p, 0)..(p + 1, 0)) {
+            if !reached[b] {
+                reached[b] = true;
+                todo.push(b);
+            }
+        }
+    }
+    reached
+}
+
 /// A leaf's derived files as they're written, by kind.
 struct Files(BTreeMap<&'static str, String>);
 
@@ -216,8 +240,6 @@ impl Files {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::*;
 
     /// A made-up area of one map, its place derived from zones or not.
@@ -266,7 +288,7 @@ mod tests {
         let game = Path::new(crate::game::DEV_DUMP);
         let map = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
         let parts = parts(&romfs, game, map, None).unwrap();
-        let lettered = Lettered::of(&parts);
+        let lettered = Lettered::of(&parts, &[]);
         assert!(
             parts
                 .starts
@@ -304,6 +326,30 @@ mod tests {
         }
         let skulltula = |t: &&checks::Taken| t.needs.starts_with("kill-gold-skulltula");
         assert!(taken.iter().filter(skulltula).count() >= 4);
+    }
+
+    /// Your link's far end is reached, the engine's moves carry on from
+    /// it, and one that needs `never` cuts the move it names.
+    #[test]
+    fn reach_runs_through_your_links_and_stops_at_your_nevers() {
+        let moves = [(0, 1, Via::Drop), (2, 3, Via::Walk), (4, 5, Via::Jump)];
+        let drop = hand::fake("1,0,1", "2,0,1", "always", "climb");
+        let cut = hand::fake("1,0,1", "2,0,1", "never", "drop");
+        let links = [
+            Hand {
+                from: 1,
+                to: 2,
+                link: &drop,
+            },
+            Hand {
+                from: 0,
+                to: 1,
+                link: &cut,
+            },
+        ];
+        let reach = |hand: &[Hand]| reached(6, [0, 4].into_iter(), moves.into_iter(), hand);
+        assert_eq!(reach(&links[..1]), [true, true, true, true, true, true]);
+        assert_eq!(reach(&links), [true, false, false, false, true, true]);
     }
 
     /// A leaf's tables go to their kinds' files, each under its header,
