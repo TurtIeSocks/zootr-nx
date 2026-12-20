@@ -4,9 +4,10 @@
 [[check]]
 hash = 2014780391754316762
 needs = "hookshot and scarecrows-song"
-why = "the guides and both references take the token with the Hookshot, the guides from the Scarecrow's perch, and the Longshot from the floor at 10.7 m is unplayed"
+why = "the guides and both references take the token with the Hookshot, the guides from the Scarecrow's perch, and a Longshot fired from the courtyard's floor pulled nothing"
 guess = true
 evidence = [
-    "game data: derive reads the token 10.7 m up, within a Longshot's reach from the floor, and no play pulls it at this spot",
+    "game data: derive reads the token 10.7 m up, within a Longshot's reach from the floor",
+    "playtest 2026-12-19, a slot, adult at night with the Longshot and no Scarecrow's Song: four shots from three floor spots, 8.6 to 12 m off flat and each aimed within 2 degrees, pulled nothing, and the Skulltula stayed live with its check unset; the aim stops at 45 degrees up from the nearest spot",
     "both references: Archipelago Forest Temple.json:79-85 and Ship forest_temple.cpp:140,203 ask the Hookshot",
 ]
