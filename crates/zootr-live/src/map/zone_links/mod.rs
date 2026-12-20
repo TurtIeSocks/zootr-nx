@@ -77,8 +77,8 @@ const GATE_RISE: f32 = 1.5;
 
 /// The ability word going `via` takes in the clean slate: a jump's is
 /// `hover-jump`, as the maintainer's drawn needs write every gap he
-/// jumps, since the Hover Boots float further than he jumps. The old
-/// derive keeps [`Via::tool`]'s `jump`.
+/// jumps, since the Hover Boots float further than he jumps, and a
+/// hover's `hover-boots`. The old derive keeps [`Via::tool`]'s `jump`.
 fn word(via: Via) -> Option<&'static str> {
     match via {
         Via::Jump => Some("hover-jump"),
@@ -367,6 +367,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
                 .or_else(|| level_zone(graph, zones, at))
         };
         let jump = limits().level_jump_of(floor.level.child);
+        let hover = limits().hover_of(floor.level.child);
         // A wall over a climb's top stands whatever floor he starts up
         // from, and whatever a flag does to the water at its foot: the
         // Well's block under the scrub's nook, once its moat sinks.
@@ -471,7 +472,7 @@ pub fn parts(romfs: &Romfs, game: &Path, map: &str, child: Option<bool>) -> Resu
             })
         };
         let moves = |graph: &Graph| -> Vec<ZoneLink> {
-            let ways = crossings(graph, jump);
+            let ways = crossings(graph, jump, hover);
             let dives = floor.level.sheets.map(|first| graph.dives(first));
             (ways.iter().filter_map(|c| link(graph, c)))
                 .chain(dives.into_iter().flatten().filter_map(|d| dive(graph, d)))
@@ -809,6 +810,7 @@ fn strong(n: usize, edges: &[(usize, usize)]) -> Vec<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::graph::DROP_MIN;
     use crate::rules::rooms::LOCK;
 
     /// A gap he jumps takes `hover-jump`, as her drawn needs write it;
@@ -919,6 +921,93 @@ mod tests {
         }
     }
 
+    /// Kakariko's child map's parts, built once for the band tests, or
+    /// none without the dump.
+    fn kakariko() -> Option<&'static Parts> {
+        static PARTS: std::sync::OnceLock<Option<Parts>> = std::sync::OnceLock::new();
+        let parts = PARTS.get_or_init(|| {
+            let romfs = crate::game::dev_dump()?;
+            let game = Path::new(crate::game::DEV_DUMP);
+            let map = crate::known::map::KAKARIKO_VILLAGE_CHILD.get();
+            Some(parts(&romfs, game, map, None).unwrap())
+        });
+        parts.as_ref()
+    }
+
+    /// The jump or hover of `parts` from `leave` to `land`, each within a
+    /// probe's rounding (0.1 m a coordinate).
+    fn gap(parts: &Parts, leave: [f32; 3], land: [f32; 3]) -> Vec<&ZoneLink> {
+        let near = |a: [f32; 3], b: [f32; 3]| crate::nav::graph::dist(a, b) < 0.2;
+        (parts.links.iter())
+            .filter(|l| matches!(l.via, Via::Jump | Via::Hover))
+            .filter(|l| near(l.leave, leave) && near(l.land, land))
+            .collect()
+    }
+
+    /// The gap from (-30.3, 107.2, 5.3) to (-29.9, 107.0, 3.4), 1.9 m
+    /// wide and 0.2 m down: in the clear row, a jump.
+    #[test]
+    fn a_level_gap_in_the_clear_row_takes_hover_jump() {
+        let Some(parts) = kakariko() else {
+            return;
+        };
+        let found = gap(parts, [-30.3, 107.2, 5.3], [-29.9, 107.0, 3.4]);
+        let [l] = &found[..] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(l.via, Via::Jump);
+        assert!(l.needs.contains("hover-jump"), "{:?}", l.needs);
+    }
+
+    /// A level gap past the clear row, within the hover's figure: grey,
+    /// the Hover Boots.
+    #[test]
+    fn a_level_gap_past_the_clear_row_takes_hover_boots() {
+        let Some(parts) = kakariko() else {
+            return;
+        };
+        let jump = limits().level_jump_of(true);
+        let hover = limits().hover_of(true);
+        let wide = |l: &&ZoneLink| {
+            let w = (l.land[0] - l.leave[0]).hypot(l.land[2] - l.leave[2]);
+            w > jump && w <= hover && (l.land[1] - l.leave[1]).abs() <= DROP_MIN
+        };
+        let gaps = |l: &&ZoneLink| matches!(l.via, Via::Jump | Via::Hover);
+        let found: Vec<&ZoneLink> = parts.links.iter().filter(gaps).filter(wide).collect();
+        assert!(!found.is_empty());
+        for l in found {
+            assert_eq!(l.via, Via::Hover, "{l:?}");
+            assert!(l.needs.contains("hover-boots"), "{l:?}");
+        }
+    }
+
+    /// The leap from (-23.1, 104.3, 41.4) to (-21.7, 99.3, 37.9), 5.0 m
+    /// down and 3.8 m out: grey, the Hover Boots.
+    #[test]
+    fn a_leap_takes_hover_boots() {
+        let Some(parts) = kakariko() else {
+            return;
+        };
+        assert_eq!(word(Via::Hover), Some("hover-boots"));
+        let found = gap(parts, [-23.1, 104.3, 41.4], [-21.7, 99.3, 37.9]);
+        let [l] = &found[..] else {
+            panic!("{found:?}");
+        };
+        assert_eq!(l.via, Via::Hover);
+        assert!(l.needs.contains("hover-boots"), "{:?}", l.needs);
+    }
+
+    /// The gap from (-87.0, 100.2, 30.0) to (-86.8, 102.0, 28.5), 1.5 m
+    /// wide and 1.8 m up: it lands higher than level, so no link.
+    #[test]
+    fn a_gap_landing_above_level_has_no_link() {
+        let Some(parts) = kakariko() else {
+            return;
+        };
+        let found = gap(parts, [-87.0, 100.2, 30.0], [-86.8, 102.0, 28.5]);
+        assert!(found.is_empty(), "{found:?}");
+    }
+
     /// The Well's parts for a child, or none without the dump.
     pub(super) fn well() -> Option<Parts> {
         let romfs = crate::game::dev_dump()?;
@@ -930,7 +1019,8 @@ mod tests {
     /// The Well's front bank and its centre's south strip lie either side
     /// of the moat, at one height. A climb's block stands in the water
     /// under the strip. Off the bank he swims to it, or walks the bed to
-    /// it in the Iron Boots, or jumps the moat: never a walk.
+    /// it in the Iron Boots, or jumps the moat, or hovers over it where
+    /// the gap is grey: never a walk.
     #[test]
     fn the_wells_centre_is_no_walk_from_its_front_bank() {
         let Some(parts) = well() else {
@@ -940,7 +1030,8 @@ mod tests {
         let (bank, strip) = (part([3.8, 100.0, 1.8]), part([0.0, 100.1, -4.0]));
         let need = parts.path_need(bank, strip).expect("a way over");
         let ways: BTreeSet<&str> = need.split(" or ").collect();
-        assert_eq!(ways, BTreeSet::from(["dive", "hover-jump", "swim"]));
+        let ways_over = ["dive", "hover-boots", "hover-jump", "swim"];
+        assert_eq!(ways, BTreeSet::from(ways_over));
     }
 
     /// The grate across the Well's west pool stands in a face of the

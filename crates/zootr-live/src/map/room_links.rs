@@ -2,7 +2,7 @@
 //! the nav graph finds from floor in one room of the floors' masks to
 //! floor in another, and each exit from the room its door stands in.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
@@ -12,7 +12,7 @@ use zootr::map::rooms::Lookup;
 use crate::derive::rooms::{exit_markers, key_doors, via_of};
 use crate::nav::Level;
 use crate::nav::climb::Climb;
-use crate::nav::graph::{Cross, Graph, Hop};
+use crate::nav::graph::{Cross, DROP_MIN, Graph, Hop};
 use crate::nav::limits::limits;
 use crate::rules::Book;
 use crate::rules::rooms::{Via, folder};
@@ -77,11 +77,9 @@ pub fn links(romfs: &Romfs, game: &Path, map: &str) -> Result<Option<Links>> {
     // floor zones, most of them cross walls, bars and doors he can't. They
     // come back once links are redone after those steps (maintainer,
     // 2026-12-17).
-    let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Swim);
-    for c in crossings(&graph, limits().level_jump())
-        .into_iter()
-        .filter(shown)
-    {
+    let shown = |c: &Crossing| !matches!(c.via, Via::Jump | Via::Hover | Via::Swim);
+    let jump = limits().level_jump();
+    for c in crossings(&graph, jump, jump).into_iter().filter(shown) {
         let (Some(from), Some(to)) = (room[c.from], room[c.to]) else {
             continue;
         };
@@ -318,8 +316,10 @@ pub(crate) fn walled_tops(graph: &Graph, climbs: &[Climb]) -> BTreeSet<(u64, usi
 }
 
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
-/// each level jump (no wider than `jump`) and leap.
-pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
+/// each gap and leap by its band ([`band`]): a level gap no wider than
+/// `jump` is a jump, and a gap wider or lower, no wider than `hover`, is
+/// a hover. Gaps are looked for out to `hover` too.
+pub(crate) fn crossings(graph: &Graph, jump: f32, hover: f32) -> Vec<Crossing> {
     let hop = |via: Via| {
         move |h: Hop| Crossing {
             from: h.from,
@@ -335,18 +335,50 @@ pub(crate) fn crossings(graph: &Graph, jump: f32) -> Vec<Crossing> {
     let topped = |c: &Crossing| c.via != Via::Climb || !graph.climb_walled(c.leave, c.land);
     let arcs = arcs(graph).filter(topped);
     let open = |h: &Hop| !graph.risen(h.leave, h.land) && !graph.jump_walled(h.leave, h.land);
-    let gaps = graph.gaps_to(jump).into_iter().filter(open);
+    let near: Vec<Hop> = graph.gaps_to(jump).into_iter().filter(open).collect();
     // Floor under the whole of a gap is floor the mesh left out, and he
     // walks it: the seam under a fake wall, a low ledge's foot. A jump
     // has air under it, through a fake wall or not.
-    let level = gaps.map(|h| match graph.stepped(h.leave, h.land) {
-        true => hop(Via::Walk)(h),
-        false => hop(Via::Jump)(h),
+    let stepped = |h: &Hop| graph.stepped(h.leave, h.land);
+    // The gaps past a jump's reach, each between faces no nearer gap
+    // joins: no walk, since a seam that wide is no floor left out.
+    let joined: HashSet<(usize, usize)> = near.iter().map(|h| (h.from, h.to)).collect();
+    let far = (hover > jump)
+        .then(|| graph.gaps_to(hover))
+        .unwrap_or_default();
+    let far =
+        (far.into_iter()).filter(|h| !joined.contains(&(h.from, h.to)) && open(h) && !stepped(h));
+    let level = (near.into_iter()).filter_map(|h| match stepped(&h) {
+        true => Some(hop(Via::Walk)(h)),
+        false => band(&h, jump, hover).map(|via| hop(via)(h)),
     });
+    let far = far.filter_map(|h| band(&h, jump, hover).map(|via| hop(via)(h)));
+    // Every leap lands lower than level: a hover, as wide as one goes.
+    let leaps = (graph.leaps().into_iter()).filter(|h| width(h) <= hover);
     arcs.chain(graph.falls().into_iter().map(hop(Via::Drop)))
         .chain(level)
-        .chain(graph.leaps().into_iter().map(hop(Via::Jump)))
+        .chain(far)
+        .chain(leaps.map(hop(Via::Hover)))
         .collect()
+}
+
+/// A gap's band (shippable logic spec, "The moves the engine trusts"): a
+/// jump where it lands level, within [`DROP_MIN`] over or under its edge,
+/// and is no wider than `jump`; a hover where it lands level or lower and
+/// is no wider than `hover`; none where it lands higher, or is wider.
+fn band(h: &Hop, jump: f32, hover: f32) -> Option<Via> {
+    let rise = h.land[1] - h.leave[1];
+    let wide = width(h);
+    match () {
+        _ if rise > DROP_MIN || wide > hover => None,
+        _ if rise >= -DROP_MIN && wide <= jump => Some(Via::Jump),
+        _ => Some(Via::Hover),
+    }
+}
+
+/// How wide a hop is: flat, from where it leaves to where it lands.
+fn width(h: &Hop) -> f32 {
+    (h.land[0] - h.leave[0]).hypot(h.land[2] - h.leave[2])
 }
 
 /// The links of yours (each room's `links.toml`) between two rooms of
