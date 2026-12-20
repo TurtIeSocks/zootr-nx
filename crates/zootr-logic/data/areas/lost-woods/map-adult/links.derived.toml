@@ -44,6 +44,13 @@ why = "drop 4.2 m; Broken Rock A 01 5207698098030997501: smash"
 
 [[link]]
 from = "b"
+to = "c"
+needs = "setting:open-forest or sarias-song"
+via = "walk"
+why = "confirmed: adult Mido blocks the tunnel until Saria's Song is played to him, and the Open Forest preset clears his blocker flag at the start"
+
+[[link]]
+from = "b"
 to = "d"
 needs = "always"
 via = "drop"
@@ -77,6 +84,13 @@ to = "o"
 needs = "swim"
 via = "drop"
 why = "drop 4.4 m into water"
+
+[[link]]
+from = "c"
+to = "b"
+needs = "setting:open-forest or sarias-song"
+via = "walk"
+why = "confirmed: the way back through the same tunnel: his air walls stand across it from both sides while his blocker flag is set"
 
 [[link]]
 from = "c"
