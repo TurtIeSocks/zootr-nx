@@ -16,6 +16,10 @@ evidence = [
     "game data: walk floor 60648, y 119.8 to 119.9, 10 faces",
 ]
 
+[[part-name]]
+part = "b"
+name = "3F walkway: the upper lobby's three hearts and the way to the compass room"
+
 [[arrival]]
 hash = 0x91ab2eca
 name = "Inside The Deku Tree Entrance Pos"
