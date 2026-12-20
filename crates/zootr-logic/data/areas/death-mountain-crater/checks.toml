@@ -359,16 +359,22 @@ name = "DMC Near GC Adult Sign"
 [[check]]
 hash = 12960547196297036508
 name = "DMC Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
 
 [[check]]
 hash = 5410020083547675993
 name = "DMC Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
 
 [[check]]
 hash = 10978770931857326044

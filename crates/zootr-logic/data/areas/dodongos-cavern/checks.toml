@@ -214,6 +214,3 @@ name = "Dodongos Cavern 1F Before Boss Pot 3"
 [[check]]
 hash = 4845320670417599153
 name = "Dodongos Cavern Gossip Stone Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

@@ -21,3 +21,10 @@ hash = 8607798771661947511
 needs = "smash"
 why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); Wall Crack 14106977092420306644 in front: smash"
 guess = true
+
+[[check]]
+hash = 4845320670417599153
+needs = "smash and gossip-stone-song"
+why = "the stone stands in a part of its room closed off, Wall Crack 5587238701582185492 in front: smash; a song played at it calls its fairy"
+guess = true
+evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
