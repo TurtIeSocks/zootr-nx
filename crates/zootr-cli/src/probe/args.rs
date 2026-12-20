@@ -73,6 +73,11 @@ pub enum Probe {
     /// Each text's murmur3, the way GameData keys its names, then the
     /// `n!(0x…)` that names it in our source (`known::hash`).
     Hash { text: Vec<String> },
+    /// Each music stream whose name starts with PREFIX: its RMS and peak
+    /// in dB from full scale, and the catalog's pool when it's a track's
+    /// song. Then each pool's median RMS and loudest peak, which custom
+    /// songs are levelled to.
+    Loudness { prefix: String },
     /// Every setting the app shows, by group: id, default, label,
     /// description, and a choice's options.
     Settings,

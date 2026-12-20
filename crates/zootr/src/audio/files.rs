@@ -5,6 +5,7 @@
 //! guard skips this file (`known/guard.rs`).
 
 use super::Pool::{self, *};
+use super::custom::level::Loudness;
 use super::{Track, Via};
 
 /// The music table: each track's graph, the streams its asset nodes play.
@@ -16,6 +17,40 @@ pub const STREAMS: &str = "Sound/Resource/Stream/";
 /// The music's bank: each stream's AMTA and head, which a new stream needs
 /// beside its file.
 pub const MUSIC_BANK: &str = "Sound/Resource/BGM_Static.bars.zs";
+
+/// Each music pool's loudness: its songs' median RMS and loudest peak, in
+/// dB from full scale (`probe loudness BGM_`). A custom song is levelled
+/// to its pools'. A dump test measures them again.
+pub const LOUDNESS: [(Pool, Loudness); 4] = [
+    (
+        Area,
+        Loudness {
+            rms: -33.2,
+            peak: -11.5,
+        },
+    ),
+    (
+        Battle,
+        Loudness {
+            rms: -27.9,
+            peak: -6.2,
+        },
+    ),
+    (
+        Event,
+        Loudness {
+            rms: -31.6,
+            peak: -7.5,
+        },
+    ),
+    (
+        Fanfare,
+        Loudness {
+            rms: -26.8,
+            peak: -8.9,
+        },
+    ),
+];
 
 /// The SLink2 user whose calls play the ocarina songs: each song as Link
 /// plays it, and as a teacher plays it first.

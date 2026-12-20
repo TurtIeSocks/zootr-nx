@@ -1,16 +1,17 @@
-//! A song made into a stream the game plays: brought to 48 kHz, cut to its
-//! limit with a fade, encoded to DSP-ADPCM, and kept in the cache so each
+//! A song made into a stream the game plays: brought to 48 kHz and to its
+//! pools' loudness, cut to its limit with a fade, encoded to DSP-ADPCM, and kept in the cache so each
 //! song is encoded once.
 
 use anyhow::{Context, Result};
 
 use super::decode::{self, Pcm};
+use super::level::{self, Loudness};
 use super::resample::{RATE, resample};
 use super::{Song, extension, limit, read};
 
 /// Bumped when a change to the making changes the streams made, so the
 /// cache makes them again.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// How long a cut song fades out, in seconds.
 const FADE: f32 = 1.0;
 
@@ -31,7 +32,7 @@ pub fn stream(song: &Song) -> Result<Vec<u8>> {
     // Past the limit, so the cut sees the song goes on and fades it.
     let pcm = decode::decode(&bytes, &extension(&song.file), limit + FADE)
         .with_context(|| format!("decoding {}", song.path))?;
-    let made = make(pcm, song.looping(), limit)?;
+    let made = make(pcm, song.looping(), limit, level::target(&song.pools))?;
     std::fs::create_dir_all(file.parent().context("a cache folder")?)?;
     // Written whole, then renamed: a seed racing the encode never reads half.
     let part = file.with_extension("part");
@@ -41,10 +42,10 @@ pub fn stream(song: &Song) -> Result<Vec<u8>> {
 }
 
 /// `pcm` as a stream, looping from its loop start (or the start) when
-/// `looping`, no longer than `limit` seconds.
-fn make(pcm: Pcm, looping: bool, limit: f32) -> Result<Vec<u8>> {
+/// `looping`, no longer than `limit` seconds, and levelled to `to`.
+fn make(pcm: Pcm, looping: bool, limit: f32, to: Loudness) -> Result<Vec<u8>> {
     let at_rate = |n: u64| (n as f64 * f64::from(RATE) / f64::from(pcm.rate)).round() as usize;
-    let [left, right] = pcm.channels.map(|c| resample(&c, pcm.rate));
+    let [mut left, mut right] = pcm.channels.map(|c| resample(&c, pcm.rate));
     let len = left.len().min(right.len());
     let (start, end) = match (looping, pcm.looped) {
         (false, _) => (None, len),
@@ -54,21 +55,25 @@ fn make(pcm: Pcm, looping: bool, limit: f32) -> Result<Vec<u8>> {
     let cut = end.min((limit * RATE as f32) as usize);
     // A loop that starts past the cut loops the whole song.
     let start = start.map(|s| if s < cut { s } else { 0 });
+    left.truncate(cut);
+    right.truncate(cut);
+    let kept = [left, right];
+    let lift = level::gain(level::measure(&kept), to);
     let fade = match cut < end {
         true => (FADE * RATE as f32) as usize,
         false => 0,
     };
-    let channels: Vec<Vec<i16>> = [left, right]
+    let channels: Vec<Vec<i16>> = kept
         .iter()
         .map(|c| {
-            (c[..cut].iter().enumerate())
+            (c.iter().enumerate())
                 .map(|(i, s)| {
                     let left = cut - i;
                     let gain = match left < fade {
                         true => left as f32 / fade as f32,
                         false => 1.0,
                     };
-                    (s * gain * 32767.0).clamp(-32768.0, 32767.0) as i16
+                    (s * lift * gain * 32767.0).clamp(-32768.0, 32767.0) as i16
                 })
                 .collect()
         })
@@ -81,6 +86,12 @@ fn make(pcm: Pcm, looping: bool, limit: f32) -> Result<Vec<u8>> {
 mod tests {
     use super::super::decode::Loop;
     use super::*;
+
+    /// A target that leaves the test tone as it is: its own loudness.
+    const LOUD: Loudness = Loudness {
+        rms: -9.03,
+        peak: -6.02,
+    };
 
     fn tone(rate: u32, secs: f32) -> [Vec<f32>; 2] {
         let n = (rate as f32 * secs) as usize;
@@ -102,7 +113,7 @@ mod tests {
                 end: Some(48_000),
             }),
         };
-        let header = read(&make(pcm, true, 600.0).unwrap());
+        let header = read(&make(pcm, true, 600.0, LOUD).unwrap());
         assert_eq!(header.rate, RATE);
         assert_eq!(header.samples, 96_000);
         assert_eq!(header.loop_start, Some(24_000));
@@ -118,7 +129,7 @@ mod tests {
                 end: None,
             }),
         };
-        let stream = make(pcm, false, 2.5).unwrap();
+        let stream = make(pcm, false, 2.5, LOUD).unwrap();
         let header = read(&stream);
         assert_eq!((header.samples, header.loop_start), (120_000, None));
         let decoded = ounce_formats::bwav::decode(&stream).unwrap();
@@ -136,7 +147,27 @@ mod tests {
                 end: None,
             }),
         };
-        let header = read(&make(pcm, true, 2.0).unwrap());
+        let header = read(&make(pcm, true, 2.0, LOUD).unwrap());
         assert_eq!((header.samples, header.loop_start), (96_000, Some(0)));
+    }
+
+    #[test]
+    fn a_loud_song_is_brought_to_its_target() {
+        let pcm = Pcm {
+            channels: tone(RATE, 1.0),
+            rate: RATE,
+            looped: None,
+        };
+        let to = Loudness {
+            rms: -30.0,
+            peak: -10.0,
+        };
+        let decoded = ounce_formats::bwav::decode(&make(pcm, true, 600.0, to).unwrap()).unwrap();
+        let channels: Vec<Vec<f32>> = (decoded.iter())
+            .map(|c| c.iter().map(|&s| f32::from(s) / 32768.0).collect())
+            .collect();
+        let got = level::measure(&channels);
+        assert!((got.rms - to.rms).abs() < 0.5, "{got:?}");
+        assert!(got.peak <= to.peak + 0.1, "{got:?}");
     }
 }

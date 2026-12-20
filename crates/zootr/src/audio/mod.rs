@@ -23,7 +23,7 @@ use ounce_formats::{BymlDoc, Romfs};
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
-pub use files::{BANKS, HELD, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_pool, parse_track, resolve,
 };

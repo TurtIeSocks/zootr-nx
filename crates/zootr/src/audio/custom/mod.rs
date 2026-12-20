@@ -6,6 +6,7 @@
 //! `superpowers/specs/2026-12-20-custom-music-design.md`.
 
 mod decode;
+pub mod level;
 mod resample;
 mod stream;
 mod write;
