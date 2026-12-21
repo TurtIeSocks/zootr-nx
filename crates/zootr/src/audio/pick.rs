@@ -51,11 +51,15 @@ pub struct Draft {
     /// player's N64 ROM (`custom::vanilla`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64: bool,
+    /// The pools the player set for the N64 game's songs, by path
+    /// (`N64/<title>`): no music folder holds them.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub n64_pools: BTreeMap<String, Vec<Pool>>,
 }
 
 impl Draft {
     pub fn is_empty(&self) -> bool {
-        self.pools.is_empty() && self.tracks.is_empty() && !self.n64
+        self.pools.is_empty() && self.tracks.is_empty() && !self.n64 && self.n64_pools.is_empty()
     }
 }
 
@@ -184,12 +188,28 @@ fn put(out: &mut Audio, slot: &Track, donor: &str) {
     };
 }
 
-/// `draft` as CLI flags, each `(flag, value)`: `--audio POOL=MODE`, then
-/// `--track SLOT=SONG`.
+/// `draft` as CLI flags, each `(flag, value)`: `--audio POOL=MODE`,
+/// `--track SLOT=SONG`, then `--n64-pool PATH=POOL[,POOL]`.
 pub fn args(draft: &Draft) -> Vec<(&'static str, String)> {
     let pools = (draft.pools.iter()).map(|(p, m)| ("audio", format!("{}={}", p.name(), mode(*m))));
     let tracks = (draft.tracks.iter()).map(|(s, v)| ("track", format!("{s}={v}")));
-    pools.chain(tracks).collect()
+    let n64 = (draft.n64_pools.iter()).map(|(path, pools)| {
+        let pools: Vec<_> = pools.iter().map(|p| p.name()).collect();
+        ("n64-pool", format!("{path}={}", pools.join(",")))
+    });
+    pools.chain(tracks).chain(n64).collect()
+}
+
+/// One `--n64-pool PATH=POOL[,POOL]`: the pools an N64 song joins, by
+/// its path (`N64/<title>`, `audio songs` lists them).
+pub fn parse_n64_pool(arg: &str) -> Result<(String, Vec<Pool>)> {
+    let (path, pools) = arg
+        .split_once('=')
+        .context("--n64-pool takes PATH=POOL or PATH=POOL,POOL")?;
+    let pools = (pools.split(','))
+        .map(|p| value("pool", p))
+        .collect::<Result<_>>()?;
+    Ok((path.to_owned(), pools))
 }
 
 fn mode(mode: PoolMode) -> &'static str {
@@ -207,7 +227,7 @@ pub fn draft(audio: &Audio) -> Draft {
     let mut draft = Draft {
         pools: BTreeMap::new(),
         tracks: audio.clone(),
-        n64: false,
+        ..Draft::default()
     };
     if audio.values().any(|v| v == CHAOS) {
         draft.pools.insert(Pool::NpcVoice, PoolMode::Chaos);
@@ -356,6 +376,8 @@ mod tests {
     fn a_draft_comes_back_from_its_args() {
         let mut draft = all(PoolMode::Shuffle);
         draft.tracks.insert("market".into(), "zora-domain".into());
+        let n64 = vec![Pool::Battle, Pool::Area];
+        draft.n64_pools.insert("N64/Kokiri Forest".into(), n64);
         let mut back = Draft::default();
         for (flag, value) in args(&draft) {
             match flag {
@@ -363,6 +385,7 @@ mod tests {
                     back.pools
                         .insert(parse_pool(&value).unwrap().0, parse_pool(&value).unwrap().1),
                 ),
+                "n64-pool" => drop(back.n64_pools.extend([parse_n64_pool(&value).unwrap()])),
                 _ => drop(back.tracks.insert(
                     parse_track(&value).unwrap().0,
                     parse_track(&value).unwrap().1,

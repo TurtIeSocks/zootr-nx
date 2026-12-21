@@ -36,10 +36,16 @@ pub struct Draft {
     /// file or line, the higher wins.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<Overlay>,
-    /// The custom music folder: songs that join the music pools
-    /// (`crate::audio::custom`). None plays the game's songs alone.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub music: Option<std::path::PathBuf>,
+    /// The custom music folders: songs that join the music pools
+    /// (`crate::audio::custom`). None plays the game's songs alone. Kept
+    /// as `music`, which held one folder before several were read.
+    #[serde(
+        rename = "music",
+        deserialize_with = "crate::audio::custom::saved_folders",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    #[cfg_attr(feature = "specta", specta(type = Vec<std::path::PathBuf>))]
+    pub music_folders: Vec<std::path::PathBuf>,
     /// The player's N64 ROM, whose instruments play the music packs' N64
     /// sequences (`crate::audio::n64`). None leaves those songs out.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -52,7 +58,7 @@ pub struct Draft {
 
 impl Draft {
     /// What Generate builds with besides the settings: the plando draft,
-    /// the mods switched on, the music folder and the tab.
+    /// the mods switched on, the music folders and the tab.
     pub fn extras(&self) -> Extras {
         Extras {
             place: self.place.clone(),
@@ -61,7 +67,7 @@ impl Draft {
                 .filter(|o| o.on)
                 .map(|o| o.path.clone())
                 .collect(),
-            music: self.music.clone(),
+            music_folders: self.music_folders.clone(),
             n64_rom: self.n64_rom.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()

@@ -89,9 +89,10 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
         audio,
         vanilla,
         overlays,
-        music,
+        music_folders,
         n64_rom,
         no_randomizer_tab,
+        drafts,
         ..
     } = extras;
     if *vanilla {
@@ -117,13 +118,17 @@ pub fn shuffle_command(settings: &Settings, extras: &generate::Extras) -> String
     fields.iter().for_each(|f| flag("field", Some(f.clone())));
     let colors = crate::colors::args(&crate::colors::draft(colors));
     colors.into_iter().for_each(|c| flag("color", Some(c)));
-    let audio = crate::audio::args(&crate::audio::draft(audio));
+    let audio = crate::audio::Draft {
+        n64_pools: drafts.audio.n64_pools.clone(),
+        ..crate::audio::draft(audio)
+    };
+    let audio = crate::audio::args(&audio);
     audio.into_iter().for_each(|(f, v)| flag(f, Some(v)));
     release
         .iter()
         .for_each(|r| flag("release", Some(r.name().into())));
     (overlays.iter()).for_each(|o| flag("overlay", Some(o.display().to_string())));
-    (music.iter()).for_each(|m| flag("music-folder", Some(m.display().to_string())));
+    (music_folders.iter()).for_each(|m| flag("music-folder", Some(m.display().to_string())));
     (n64_rom.iter()).for_each(|r| flag("n64-rom", Some(r.display().to_string())));
     args.iter().map(|a| quote(a)).collect::<Vec<_>>().join(" ")
 }

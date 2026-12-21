@@ -91,10 +91,10 @@ pub fn run() -> Result<()> {
             Ok(())
         }
         Command::Audio(AudioCommand::Songs {
-            dir,
+            dirs,
             n64_rom,
             n64_music,
-        }) => audio_songs(&dir, n64_rom.as_deref(), n64_music),
+        }) => audio_songs(dirs, n64_rom, n64_music),
         Command::Audio(AudioCommand::Play { song, out }) => {
             std::fs::write(&out, crate::audio::wav(&path()?, &song)?)?;
             println!("wrote {}", out.display());
@@ -444,8 +444,13 @@ fn colors_list() {
 }
 
 /// `audio songs`: one song a line, then each file left out.
-fn audio_songs(dir: &Path, n64_rom: Option<&Path>, n64_music: bool) -> Result<()> {
-    let found = crate::audio::custom::found(Some(dir), n64_rom, n64_music)?;
+fn audio_songs(folders: Vec<PathBuf>, rom: Option<PathBuf>, n64_music: bool) -> Result<()> {
+    let sources = crate::audio::custom::Sources {
+        folders,
+        rom,
+        ..Default::default()
+    };
+    let found = crate::audio::custom::found(&sources, n64_music);
     for song in &found.songs {
         let pools: Vec<_> = song.pools.iter().map(|p| p.name()).collect();
         let plays = match (song.looping(), song.loop_start) {
@@ -461,11 +466,15 @@ fn audio_songs(dir: &Path, n64_rom: Option<&Path>, n64_music: bool) -> Result<()
             song.path
         );
     }
-    for (path, why) in &found.left_out {
-        println!("left out  {path}: {why}");
+    for left in &found.left_out {
+        let at = match &left.folder {
+            Some(folder) => folder.join(&left.path),
+            None => PathBuf::from(&left.path),
+        };
+        println!("left out  {}: {}", at.display(), left.why);
     }
     if found.songs.is_empty() && found.left_out.is_empty() {
-        println!("no songs in {}", dir.display());
+        println!("no songs found");
     }
     Ok(())
 }

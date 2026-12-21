@@ -37,19 +37,24 @@ pub struct SeedArgs {
     /// the first wins. The seed wins over every mod.
     #[arg(long, value_name = "DIR")]
     pub overlay: Vec<PathBuf>,
-    /// A folder of your own songs (WAV, Ogg Vorbis, FLAC), which join the
-    /// music pools beside the game's. Its `songs.toml` names each song's
-    /// pools; `audio songs DIR` lists what it finds.
+    /// A folder of your own songs (WAV, Ogg Vorbis, FLAC, music packs),
+    /// which join the music pools beside the game's. Each folder's
+    /// `songs.toml` names its songs' pools; `audio songs DIR` lists what
+    /// it finds. Repeat it for more folders: a song in two is the first's.
     #[arg(long, value_name = "DIR")]
-    pub music_folder: Option<PathBuf>,
+    pub music_folder: Vec<PathBuf>,
     /// Your Ocarina of Time N64 ROM (.z64, .n64 or .v64), whose
-    /// instruments play the N64 sequences in the music folder's packs.
+    /// instruments play the N64 sequences in the music folders' packs.
     #[arg(long, value_name = "FILE")]
     pub n64_rom: Option<PathBuf>,
     /// The N64 game's own songs join the music pools, each in the pool of
     /// its role there, rendered with `--n64-rom`.
     #[arg(long)]
     pub n64_music: bool,
+    /// Put an N64 song in other pools, as `PATH=POOL[,POOL]`, its path as
+    /// `audio songs` lists it (`N64/Kokiri Forest=battle`). Repeatable.
+    #[arg(long, value_name = "PATH=POOLS", value_parser = audio::parse_n64_pool)]
+    pub n64_pool: Vec<(String, Vec<audio::Pool>)>,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods (a co-op mod) hook the same − menu. A game that
     /// builds the patch in rebuilds when this changes.
@@ -160,6 +165,7 @@ impl SeedArgs {
         draft.pools.extend(self.audio.iter().copied());
         draft.tracks.extend(self.track.iter().cloned());
         draft.n64 |= self.n64_music;
+        draft.n64_pools.extend(self.n64_pool.iter().cloned());
         Ok(draft)
     }
 
@@ -193,7 +199,7 @@ impl SeedArgs {
             release: self.release,
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
-            music: self.music_folder.clone(),
+            music_folders: self.music_folder.clone(),
             n64_rom: self.n64_rom.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
