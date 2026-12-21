@@ -41,6 +41,8 @@ const SOURCES: [&[&str]; 2] = [
         crate::ageless_items::BANKS,
         // The textures extracted for the marks, named by their files.
         "Tex",
+        // What Link is short of, and what makes it so.
+        "GameParameter/DropGlobalParam",
         // The leaf types the foliage system draws, a marked shrub's among them.
         "Pack/Foliage.pack.zs",
         // The rooms' environments: which a dungeon's data heats.

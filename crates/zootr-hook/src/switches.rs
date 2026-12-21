@@ -97,7 +97,8 @@ const STICKS: [i32; 3] = [10, 20, 30];
 const NUTS: [i32; 3] = [20, 30, 40];
 const SEEDS: [i32; 3] = [30, 40, 50];
 const ARROWS: [i32; 3] = [30, 40, 50];
-const BOMBS: [i32; 3] = [20, 30, 40];
+/// What each bomb bag holds, which a Bombchu Bag of its size does too.
+pub const BOMBS: [i32; 3] = [20, 30, 40];
 /// What each wallet holds, Link's rupees, and the wallet's expansion
 /// value, which caps them.
 pub(crate) const RUPEES: [i32; 3] = [200, 500, 1000];
