@@ -1,5 +1,7 @@
-# Settled by playtest.
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
 
+# Settled by playtest.
 # The Deku Scrub Brothers in the storm grotto, the same actor as the
 # Deku Tree's: out of the ground to a ranged hit or a nut sent back.
 [[flag]]
@@ -7,6 +9,7 @@ hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
 needs = "beat-deku-scrub"
 why = "the brothers, beaten in order, as the Deku Tree's: out of the ground to a ranged hit or their nut sent back, then any weapon"
+part = "h"
 guess = true
 evidence = [
     "probe hurts, the Deku Scrub Brothers: Life 100, every weapon's rate 1 (Ice, Water and two unnamed kinds 0); nothing asks for a reflected nut",
