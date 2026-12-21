@@ -1,0 +1,218 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 161402875664343852
+guess = true
+
+[[check]]
+hash = 437500486740655632
+guess = true
+
+[[check]]
+hash = 2908902184936313888
+guess = true
+
+[[check]]
+hash = 3887186300719322791
+guess = true
+
+[[check]]
+hash = 11999890871333516817
+guess = true
+
+# The broken bridge, which the navmesh bakes whole.
+# The chest the red boulders by the tent hide.
+[[check]]
+hash = 13612880783193811229
+needs = "hammer"
+why = "three red boulders (Broken Rock A 02, the hammer's) close the alcove the chest stands in; derive finds no floor within its reach"
+part = "b"
+evidence = [
+    "game data: the chest (Obj TBox A 01) stands at -33.7, 102.2, 22.1 with an air wall (Fld Obj Air Wall Player) at -33.6, 101.4, 22.8 behind it, and Broken Rock A 02 at -36.0, 101.9, 20.6, -32.7, 101.7, 20.4 and -30.8, 101.7, 22.4 in front",
+    "guide (raw/thewayfinder/gerudo-valley.md:49): smash the boulders near the tent with the Megaton Hammer; one hides a chest with a Purple Rupee",
+    "both references: GV Chest asks the Megaton Hammer",
+    "play (2026-12-07, gv-guessed, player-1207-074002 f008 f011 f022 f024): an adult with the Megaton Hammer broke the alcove's boulders with one swing each and opened the chest; only the Hammer was tried",
+]
+
+[[check]]
+hash = 235030242296092194
+part = "b"
+guess = true
+
+[[check]]
+hash = 1260877297084261540
+part = "b"
+guess = true
+
+[[check]]
+hash = 4664881360046400269
+part = "b"
+guess = true
+
+[[check]]
+hash = 7623590182732686599
+part = "b"
+guess = true
+
+[[check]]
+hash = 9682345145482839817
+part = "b"
+guess = true
+
+[[check]]
+hash = 10113245881984180973
+part = "b"
+guess = true
+
+[[check]]
+hash = 11101586527269648394
+part = "b"
+guess = true
+
+[[check]]
+hash = 11535915511003753934
+part = "b"
+guess = true
+
+[[check]]
+hash = 12925874919748100001
+part = "b"
+guess = true
+
+[[check]]
+hash = 13220487356418123141
+part = "b"
+guess = true
+
+[[check]]
+hash = 13584527502619061465
+part = "b"
+guess = true
+
+[[check]]
+hash = 13616202327675692596
+part = "b"
+guess = true
+
+[[check]]
+hash = 16329060730828157520
+part = "b"
+guess = true
+
+[[check]]
+hash = 16340216739483509937
+part = "b"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 7320279038967913956
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "c"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 12457021451122950150
+needs = "bean:10857724324414230743 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "c"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 15973093482153030029
+guess = true
+
+[[check]]
+hash = 3407692112799570510
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+[[check]]
+hash = 6896071498853277403
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+[[check]]
+hash = 10851977283896645114
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+# The Storms Grotto by the tent: the Song of Storms clears its cover.
+# Its invisible chests want the Lens.
+[[check]]
+hash = 17750686910716887133
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+[[check]]
+hash = 18413589940135955604
+needs = "song-of-storms and lens"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f083 f086): in the Song of Storms grotto, with the Lens of Truth on, the invisible chest showed and opened; it wasn't tried without the Lens",
+]
+
+[[check]]
+hash = 16129198288828948135
+part = "c"
+guess = true
+
+# The ledge across the river, below the bridge. Child Link glides to it
+# with the cucco, which only his map has. Adult Link takes the Longshot,
+# as in the original game.
+[[check]]
+hash = 15856256242099990922
+needs = "child or longshot"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "r"
+guess = true
+
+[[check]]
+hash = 13584527502619061465
+part = "z"
+guess = true
+
+[[check]]
+hash = 6933130136085028789
+part = "aa"
+guess = true
+
+[[check]]
+hash = 15334540056586068351
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "af"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+# The Octorok Grotto, under the silver rock on the ledge below the bridge.
+[[check]]
+hash = 6463521162691873710
+needs = "silver-gauntlets"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "al"
+guess = true
