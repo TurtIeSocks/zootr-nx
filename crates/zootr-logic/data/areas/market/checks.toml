@@ -510,60 +510,34 @@ name = "Market Near Castle Sign"
 hash = 6553846784439837397
 name = "Market Shooting Gallery Sign"
 
-# The fairies (fairies setting).
-
 [[check]]
 hash = 16033825080318963296
 name = "Market Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 10317746364227995216
 name = "Market Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 18255571771279098607
 name = "Market Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 4976122978986192114
 name = "Market Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 18058582785781748425
 name = "Market Gossip Stone 3 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 2745567223756473786
 name = "Market Gossip Stone 3 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 8065288860868724101
 name = "Market Gossip Stone 4 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 12451392883677722314
 name = "Market Gossip Stone 4 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

@@ -1,0 +1,248 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = "x"
+needs = "door-richards-house"
+via = "door"
+why = "door 5792628194913122535"
+guess = true
+
+[[link]]
+to = "y"
+needs = "door-guard-house"
+via = "door"
+why = "door 15490452738403473217"
+guess = true
+
+[[link]]
+to = "z"
+needs = "door-mask-shop"
+via = "door"
+why = "door 7717548724286622806"
+guess = true
+
+[[link]]
+to = "aa"
+needs = "door-market-potion-shop"
+via = "door"
+why = "door 14795834082491597634"
+guess = true
+
+[[link]]
+to = "ab"
+needs = "door-market-bazaar"
+via = "door"
+why = "door 13166399988045242212"
+guess = true
+
+[[link]]
+to = "ac"
+needs = "door-alley-house"
+via = "door"
+why = "door 12072649224213006102"
+guess = true
+
+[[link]]
+to = "ad"
+needs = "door-bombchu-shop"
+via = "door"
+why = "door 11413564108633658524"
+guess = true
+
+[[link]]
+to = "ae"
+needs = "door-market-shooting-gallery"
+via = "door"
+why = "door 13783883641012533692"
+guess = true
+
+[[link]]
+to = "af"
+needs = "door-bombchu-bowling"
+via = "door"
+why = "door 12350508777170717537"
+guess = true
+
+[[link]]
+to = "ag"
+needs = "door-treasure-chest-game"
+via = "door"
+why = "door 5239279566927705040"
+guess = true
+
+[[link]]
+from = "d"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 3.3 m"
+guess = true
+
+[[link]]
+from = "e"
+to = "ag"
+needs = "always"
+via = "door"
+why = "door 4799278926046747089, 14319332623518364084"
+guess = true
+
+[[link]]
+from = "g"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 2.8 to 4.3 m"
+guess = true
+
+[[link]]
+from = "g"
+to = "a"
+needs = "jump"
+via = "jump"
+why = "gap 0.7 m, falling up to 4.4 m: within a running jump off the edge (4.3 m for that fall)"
+guess = true
+
+[[link]]
+from = "h"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 3.7 to 5.0 m"
+guess = true
+
+[[link]]
+from = "h"
+to = "a"
+needs = "jump"
+via = "jump"
+why = "gap 0.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
+guess = true
+
+[[link]]
+from = "h"
+to = "j"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+from = "j"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 4.1 m"
+guess = true
+
+[[link]]
+from = "j"
+to = "h"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+from = "n"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 3.6 m"
+guess = true
+
+[[link]]
+from = "x"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 5792628194913122535"
+guess = true
+
+[[link]]
+from = "y"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 15490452738403473217"
+guess = true
+
+[[link]]
+from = "z"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 7717548724286622806"
+guess = true
+
+[[link]]
+from = "aa"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 14795834082491597634"
+guess = true
+
+[[link]]
+from = "ab"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 13166399988045242212"
+guess = true
+
+[[link]]
+from = "ac"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 12072649224213006102"
+guess = true
+
+[[link]]
+from = "ad"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 11413564108633658524"
+guess = true
+
+[[link]]
+from = "ae"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 13783883641012533692"
+guess = true
+
+[[link]]
+from = "af"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 12350508777170717537"
+guess = true
+
+[[link]]
+from = "ag"
+to = "a"
+needs = "always"
+via = "door"
+why = "door 5239279566927705040"
+guess = true
+
+[[link]]
+from = "ag"
+to = "a"
+needs = "always"
+via = "step"
+why = "step up 1.0 m"
+guess = true
+
+[[link]]
+from = "ag"
+to = "e"
+needs = "always"
+via = "door"
+why = "door 4799278926046747089, 14319332623518364084"
+guess = true

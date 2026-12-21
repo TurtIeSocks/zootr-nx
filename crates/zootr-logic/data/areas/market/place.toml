@@ -1,5 +1,6 @@
 name = "Market"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "market-adult"
