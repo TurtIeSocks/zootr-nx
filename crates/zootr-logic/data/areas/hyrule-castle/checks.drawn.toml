@@ -10,14 +10,10 @@ part = "c"
 
 [[check]]
 hash = 3850073398103270554
-needs = "always"
-why = "on the bridge, by the gate"
 part = "c"
 
 [[check]]
 hash = 10059814395578920693
-needs = "always"
-why = "on the bridge, by the gate"
 part = "c"
 
 [[check]]
@@ -40,26 +36,18 @@ evidence = [
 
 [[check]]
 hash = 5507607260679107783
-needs = "always"
-why = "in the courtyard"
 part = "e"
 
 [[check]]
 hash = 5862372604076992768
-needs = "always"
-why = "in the courtyard"
 part = "e"
 
 [[check]]
 hash = 14678650210325974267
-needs = "always"
-why = "on the terrace inside the drain, before the steel doors"
 part = "e"
 
 [[check]]
 hash = 17403667611047276834
-needs = "always"
-why = "on the terrace inside the drain, before the steel doors"
 part = "e"
 
 [[check]]

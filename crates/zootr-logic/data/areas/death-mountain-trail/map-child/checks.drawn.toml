@@ -99,8 +99,6 @@ part = "e"
 
 [[check]]
 hash = 9809508929088891725
-needs = "always"
-why = "the chest behind the cracked wall"
 part = "g"
 
 [[check]]
@@ -115,38 +113,26 @@ evidence = [
 
 [[check]]
 hash = 991975198297951915
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
 hash = 5008999164523690598
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
 hash = 6307624256587354938
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
 hash = 9972535766636368278
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
 hash = 12472730518306029279
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
 hash = 17286901874670360605
-needs = "always"
-why = "a rupee among the grotto's Baby Dodongos"
 part = "i"
 
 [[check]]
@@ -157,8 +143,6 @@ part = "j"
 
 [[check]]
 hash = 715147239509454487
-needs = "always"
-why = "on the ledge over the cavern's door"
 part = "k"
 
 [[check]]
