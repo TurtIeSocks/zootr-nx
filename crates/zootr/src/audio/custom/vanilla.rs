@@ -110,7 +110,7 @@ const SONGS: &[(u8, &str, Role)] = &[
 ];
 
 /// Each N64 song by its path, or why it's left out, rendered with `n64`'s
-/// ROM. `pools` names any whose pools the folder's list changed. Without
+/// ROM. `pools` names any whose pools the player set. Without
 /// a ROM, the reason comes once.
 pub(super) fn songs(
     n64: &N64,
@@ -125,8 +125,7 @@ pub(super) fn songs(
                 let heard = sequence_heard(rom.clone(), rom.song(usize::from(seq))?, LONGEST_LOOP)?;
                 let looping = heard.loop_start.is_some();
                 let pools = set.unwrap_or_else(|| vec![default(role, looping)]);
-                let song = made(heard, &path, format!("{FOLDER}: {title}"), pools)?;
-                Ok(Song { n64: true, ..song })
+                made(heard, &path, format!("{FOLDER}: {title}"), pools)
             })();
             (path, song)
         })
@@ -148,7 +147,7 @@ fn default(role: Role, looping: bool) -> Pool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::custom::{PREFIX, found, songs as all_songs};
+    use crate::audio::custom::{PREFIX, Sources, found, songs as all_songs};
     use crate::audio::n64::tests::{dump_rom, dump_rom_path};
 
     /// Every N64 song plays from the dump's ROM, each in the pool of its
@@ -163,7 +162,7 @@ mod tests {
         for ((path, song), &(_, title, role)) in read.iter().zip(SONGS) {
             let song = (song.as_ref()).unwrap_or_else(|e| panic!("{path}: {e:#}"));
             assert_eq!(song.title, format!("N64: {title}"));
-            assert!(song.n64, "{title} is marked as the N64 game's");
+            assert!(song.n64(), "{title} is marked as the N64 game's");
             let looping = song.loop_start.is_some();
             assert_eq!(song.pools, [default(role, looping)], "{title}");
         }
@@ -178,29 +177,27 @@ mod tests {
         assert_eq!(pools("Boss Battle").0, [Pool::Battle]);
     }
 
-    /// The folder's list gives an N64 song other pools, and a seed rebuilt
+    /// The player's pools give an N64 song other ones, and a seed rebuilt
     /// from the songs it dealt finds an N64 one with the switch off.
     #[test]
     fn a_listed_pool_wins_and_a_named_n64_song_is_found_without_the_switch() {
         let Some(rom) = dump_rom_path() else {
             return;
         };
-        let dir = scratch::dir("zootr-n64-donors");
-        std::fs::create_dir_all(&*dir).unwrap();
-        std::fs::write(
-            dir.join("songs.toml"),
-            "\"N64/Kokiri Forest\" = [\"battle\"]\n",
-        )
-        .unwrap();
-        let found = found(Some(&*dir), Some(&rom), true).unwrap();
+        let sources = Sources {
+            rom: Some(rom),
+            n64_pools: [("N64/Kokiri Forest".to_owned(), vec![Pool::Battle])].into(),
+            ..Sources::default()
+        };
+        let found = found(&sources, true);
         let kokiri = (found.songs.iter())
             .find(|s| s.path == "N64/Kokiri Forest")
             .unwrap();
         assert_eq!(kokiri.pools, [Pool::Battle]);
         let named = [kokiri.donor().to_owned(), format!("{PREFIX}00000000")];
-        let off = all_songs(Some(&*dir), Some(&rom), false, &[]).unwrap();
+        let off = all_songs(&sources, false, &[]);
         assert!(off.is_empty(), "the switch off, nothing names an N64 song");
-        let rebuilt = all_songs(Some(&*dir), Some(&rom), false, &named).unwrap();
+        let rebuilt = all_songs(&sources, false, &named);
         assert!(rebuilt.iter().any(|s| s.donor() == kokiri.donor()));
     }
 }

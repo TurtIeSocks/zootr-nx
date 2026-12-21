@@ -33,7 +33,7 @@ export const fullDraft = (d: Draft = {}): FullDraft => ({
   colors: {},
   audio: {},
   overlays: [],
-  music: null,
+  music: [],
   n64_rom: null,
   no_randomizer_tab: false,
   ...d,

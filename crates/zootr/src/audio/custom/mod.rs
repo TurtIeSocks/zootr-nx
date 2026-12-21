@@ -1,11 +1,12 @@
-//! Custom music: the player's own songs, from a folder of WAV, Ogg Vorbis
+//! Custom music: the player's own songs, from folders of WAV, Ogg Vorbis
 //! and FLAC files and Ship's `.o2r` and `.ootrs` music packs ([`pack`],
 //! [`ootrs`]), whose N64 sequences render with the player's N64 ROM
 //! ([`sequence`]), each made into a stream the game plays like its own
-//! ([`stream`]). Each song picks its pools in the folder's `songs.toml`
+//! ([`stream`]). Each song picks its pools in its folder's `songs.toml`
 //! and joins them as a donor beside the vanilla songs. We ship no audio:
-//! a seed carries only the songs its folder holds. See
-//! `superpowers/specs/2026-12-20-custom-music-design.md`.
+//! a seed carries only the songs its folders hold. See
+//! `superpowers/specs/2026-12-20-custom-music-design.md` and
+//! `2026-12-20-custom-music-folders-design.md`.
 
 mod decode;
 pub mod level;
@@ -22,6 +23,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use ounce_formats::crc32;
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 pub use decode::KINDS;
@@ -65,8 +67,9 @@ pub struct Song {
     pub secs: f32,
     /// Where its file says it loops back to, in seconds.
     pub loop_start: Option<f32>,
-    /// One of the N64 game's own songs ([`vanilla`]), not the folder's.
-    pub n64: bool,
+    /// The music folder it was found in, or none for one of the N64
+    /// game's own songs ([`vanilla`]).
+    pub folder: Option<PathBuf>,
     source: Source,
     donor: String,
 }
@@ -85,6 +88,11 @@ impl Song {
     /// Its id as a seed's music names it, `{PREFIX}{id}`.
     pub fn donor(&self) -> &str {
         &self.donor
+    }
+
+    /// One of the N64 game's own songs, not a folder's.
+    pub fn n64(&self) -> bool {
+        self.folder.is_none()
     }
 
     /// Whether it loops: its pools are looping ones.
@@ -108,79 +116,122 @@ impl Song {
     }
 }
 
-/// What a song folder holds.
+/// Where the custom songs come from.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Sources {
+    /// The music folders, read in turn: a song in two is the first's.
+    pub folders: Vec<PathBuf>,
+    /// The N64 ROM whose instruments play the N64 sequences.
+    pub rom: Option<PathBuf>,
+    /// The pools the player set for the N64 game's songs, by path
+    /// (`N64/<title>`), kept in the audio draft as no folder holds them.
+    pub n64_pools: BTreeMap<String, Vec<Pool>>,
+}
+
+#[cfg(test)]
+impl Sources {
+    /// `folder` alone, without a ROM.
+    pub fn of(folder: &Path) -> Self {
+        Self {
+            folders: vec![folder.to_owned()],
+            ..Self::default()
+        }
+    }
+}
+
+/// The music folders as saved: a list, or the one folder or none that
+/// `music` held before several were read.
+pub fn saved_folders<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<PathBuf>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Saved {
+        Many(Vec<PathBuf>),
+        One(Option<PathBuf>),
+    }
+    Ok(match Saved::deserialize(d)? {
+        Saved::Many(folders) => folders,
+        Saved::One(folder) => folder.into_iter().collect(),
+    })
+}
+
+/// What the music folders hold.
 #[derive(Debug, Default)]
 pub struct Found {
     pub songs: Vec<Song>,
-    /// The files left out, by path in the folder, each with why.
-    pub left_out: Vec<(String, String)>,
+    pub left_out: Vec<LeftOut>,
 }
 
-/// The songs in `folder`, then the N64 game's when `n64_music` asks or a
-/// custom donor in `named` isn't the folder's (a seed rebuilt from the
-/// songs it dealt). N64 sequences render with the ROM at `rom`.
+/// A file left out, and why.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LeftOut {
+    /// Its music folder, or none for the N64 game's songs.
+    pub folder: Option<PathBuf>,
+    /// Its path in the folder, empty for the whole folder.
+    pub path: String,
+    pub why: String,
+}
+
+/// The songs in `sources`' folders, then the N64 game's when `n64_music`
+/// asks or a custom donor in `named` isn't the folders' (a seed rebuilt
+/// from the songs it dealt).
 pub fn songs<'a>(
-    folder: Option<&Path>,
-    rom: Option<&Path>,
+    sources: &Sources,
     n64_music: bool,
     named: impl IntoIterator<Item = &'a String>,
-) -> Result<Vec<Song>> {
-    let songs = found(folder, rom, n64_music)?.songs;
+) -> Vec<Song> {
+    let songs = found(sources, n64_music).songs;
     let lacks = |d: &String| d.starts_with(PREFIX) && !songs.iter().any(|s| s.donor == *d);
-    match !n64_music && rom.is_some() && named.into_iter().any(lacks) {
-        true => Ok(found(folder, rom, true)?.songs),
-        false => Ok(songs),
+    match !n64_music && sources.rom.is_some() && named.into_iter().any(lacks) {
+        true => found(sources, true).songs,
+        false => songs,
     }
 }
 
 /// The songs `audio` plays: read only when it plays one.
-pub fn played(
-    audio: &super::Audio,
-    folder: Option<&Path>,
-    rom: Option<&Path>,
-) -> Result<Vec<Song>> {
+pub fn played(audio: &super::Audio, sources: &Sources) -> Vec<Song> {
     match audio.values().any(|d| d.starts_with(PREFIX)) {
-        true => songs(folder, rom, false, audio.values()),
-        false => Ok(vec![]),
+        true => songs(sources, false, audio.values()),
+        false => vec![],
     }
 }
 
-/// The songs in `folder` and its subfolders, then the N64 game's with
-/// `n64_music`, each with its pools from the folder's [`LIST`], or the
-/// default. N64 sequences render with the ROM at `rom`, opened only if a
-/// song needs it.
-pub fn found(folder: Option<&Path>, rom: Option<&Path>, n64_music: bool) -> Result<Found> {
-    found_with(folder, &N64::new(rom), n64_music)
+/// The songs in each of `sources`' folders and their subfolders, then the
+/// N64 game's with `n64_music`, each with its pools from its folder's
+/// [`LIST`] (an N64 song's from `sources`), or the default. N64 sequences
+/// render with `sources`' ROM, opened only if a song needs it. A folder
+/// that can't be read is left out whole, with why.
+pub fn found(sources: &Sources, n64_music: bool) -> Found {
+    found_with(sources, &N64::new(sources.rom.as_deref()), n64_music)
 }
 
-fn found_with(folder: Option<&Path>, n64: &N64, n64_music: bool) -> Result<Found> {
+fn found_with(sources: &Sources, n64: &N64, n64_music: bool) -> Found {
     let mut found = Found::default();
-    let pools = match folder {
-        Some(folder) => {
-            let pools = list(folder)?;
-            found.folder(folder, &pools, n64)?;
-            pools
-        }
-        None => BTreeMap::new(),
-    };
-    if n64_music {
-        match vanilla::songs(n64, &pools) {
-            Ok(songs) => songs.into_iter().for_each(|(path, s)| found.add(path, s)),
-            Err(e) => found.add(vanilla::FOLDER.to_owned(), Err(e)),
+    for folder in &sources.folders {
+        if let Err(e) = found.folder(folder, n64) {
+            let why = format!("{e:#}");
+            found.left_out.push(LeftOut {
+                folder: Some(folder.clone()),
+                path: String::new(),
+                why,
+            });
         }
     }
-    Ok(found)
+    if n64_music {
+        match vanilla::songs(n64, &sources.n64_pools) {
+            Ok(songs) => songs
+                .into_iter()
+                .for_each(|(path, s)| found.add(None, path, s)),
+            Err(e) => found.add(None, vanilla::FOLDER.to_owned(), Err(e)),
+        }
+    }
+    found
 }
 
 impl Found {
-    /// Each song in `folder`, with `pools` from its list.
-    fn folder(
-        &mut self,
-        folder: &Path,
-        pools: &BTreeMap<String, Vec<Pool>>,
-        n64: &N64,
-    ) -> Result<()> {
-        let found = self;
+    /// Each song in `folder`, with its pools from the folder's list.
+    fn folder(&mut self, folder: &Path, n64: &N64) -> Result<()> {
+        let pools = list(folder)?;
+        let at = Some(folder);
         for file in files(folder)? {
             let path = (file.strip_prefix(folder)?.components())
                 .map(|c| c.as_os_str().to_string_lossy())
@@ -194,7 +245,7 @@ impl Found {
                 )),
                 _ => {
                     let song = song(&file, &path, pools.get(&path));
-                    found.add(path, song);
+                    self.add(at, path, song);
                     continue;
                 }
             };
@@ -204,26 +255,32 @@ impl Found {
                         let path = format!("{path}/{name}");
                         let song =
                             track.and_then(|t| packed(&file, &path, t, pools.get(&path), n64));
-                        found.add(path, song);
+                        self.add(at, path, song);
                     }
                 }
-                Err(e) => found.add(path, Err(e)),
+                Err(e) => self.add(at, path, Err(e)),
             }
         }
         Ok(())
     }
 
-    /// `song` at `path`, or why it's left out: a song already found is.
-    fn add(&mut self, path: String, song: Result<Song>) {
-        match song {
+    /// `song` at `path` in `folder`, or why it's left out: a song already
+    /// found is.
+    fn add(&mut self, folder: Option<&Path>, path: String, song: Result<Song>) {
+        let folder = folder.map(Path::to_owned);
+        let why = match song {
             Ok(song) => match self.songs.iter().find(|s| s.id == song.id) {
-                Some(same) => {
-                    (self.left_out).push((path, format!("the same song as {}", same.path)))
-                }
-                None => self.songs.push(song),
+                Some(same) => match &same.folder {
+                    Some(other) if same.folder != folder => {
+                        format!("the same song as {} in {}", same.path, other.display())
+                    }
+                    _ => format!("the same song as {}", same.path),
+                },
+                None => return self.songs.push(Song { folder, ..song }),
             },
-            Err(e) => self.left_out.push((path, format!("{e:#}"))),
-        }
+            Err(e) => format!("{e:#}"),
+        };
+        self.left_out.push(LeftOut { folder, path, why });
     }
 }
 
@@ -297,7 +354,7 @@ fn made(heard: Heard, path: &str, title: String, pools: Vec<Pool>) -> Result<Son
         secs: heard.secs.min(limit(&pools)),
         loop_start: heard.loop_start,
         pools,
-        n64: false,
+        folder: None,
         source: heard.source,
     })
 }
@@ -470,7 +527,7 @@ pub(crate) mod tests {
             "\"boss/Big.wav\" = [\"battle\"]\n\"Both.wav\" = [\"area\", \"fanfare\"]\n",
         );
         std::fs::write(dir.join("notes.txt"), "not a song").unwrap();
-        let found = found(Some(&*dir), None, false).unwrap();
+        let found = found(&Sources::of(&dir), false);
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.pools.clone(), s.looping()))
             .collect();
@@ -482,7 +539,7 @@ pub(crate) mod tests {
                 ("boss/Big.wav", vec![Pool::Battle], true),
             ]
         );
-        let left: Vec<_> = found.left_out.iter().map(|(p, _)| p.as_str()).collect();
+        let left: Vec<_> = found.left_out.iter().map(|l| l.path.as_str()).collect();
         assert_eq!(left, ["Both.wav", "Tick.wav"]);
         assert!((found.songs[1].secs - 2.0).abs() < 0.01);
         assert_eq!(found.songs[1].id.len(), 8);
@@ -515,7 +572,7 @@ pub(crate) mod tests {
         let dir = with_packs("zootr-custom-packs");
         let rom =
             crate::audio::n64::driver::tests::rom_with(crate::audio::n64::driver::tests::ONE_NOTE);
-        let found = found_with(Some(&*dir), &N64::from(rom), false).unwrap();
+        let found = found_with(&Sources::of(&dir), &N64::from(rom), false);
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.title.as_str(), s.pools.clone()))
             .collect();
@@ -541,7 +598,7 @@ pub(crate) mod tests {
             ]
         );
         let left: Vec<_> = (found.left_out.iter())
-            .map(|(p, why)| (p.as_str(), why.as_str()))
+            .map(|l| (l.path.as_str(), l.why.as_str()))
             .collect();
         let otr = "an .otr pack, Ship's older kind: only .o2r packs are read";
         let own = "brings its own instruments, which aren't read yet";
@@ -569,22 +626,78 @@ pub(crate) mod tests {
         );
     }
 
+    /// Each folder's songs join with their own list's pools and know their
+    /// folder, a song found in an earlier folder is left out naming it,
+    /// and a folder that can't be read is left out whole.
+    #[test]
+    fn each_folder_reads_its_own_songs_and_a_song_in_two_is_the_firsts() {
+        let one = folder("zootr-folders-one", &[("Woods.wav", 1.0)], "");
+        let two = folder(
+            "zootr-folders-two",
+            &[("Same.wav", 1.0), ("Other.wav", 1.5)],
+            "\"Other.wav\" = [\"battle\"]\n",
+        );
+        let gone = one.join("gone");
+        let sources = Sources {
+            folders: vec![one.to_path_buf(), two.to_path_buf(), gone.clone()],
+            ..Sources::default()
+        };
+        let found = found(&sources, false);
+        let at: Vec<_> = (found.songs.iter())
+            .map(|s| (s.path.as_str(), s.folder.as_deref(), s.pools.clone()))
+            .collect();
+        assert_eq!(
+            at,
+            [
+                ("Woods.wav", Some(&*one), vec![Pool::Area]),
+                ("Other.wav", Some(&*two), vec![Pool::Battle]),
+            ]
+        );
+        assert!(found.songs.iter().all(|s| !s.n64()));
+        let left: Vec<_> = (found.left_out.iter())
+            .map(|l| (l.folder.as_deref(), l.path.as_str()))
+            .collect();
+        assert_eq!(left, [(Some(&*two), "Same.wav"), (Some(&*gone), "")]);
+        let same = format!("the same song as Woods.wav in {}", one.display());
+        assert_eq!(found.left_out[0].why, same);
+    }
+
+    /// The folders as saved: a list, or the one folder or none `music`
+    /// held before.
+    #[test]
+    fn the_folders_read_as_a_list_or_as_one_old_folder() {
+        let read = |json: &str| {
+            let extras: crate::generate::Extras = serde_json::from_str(json).unwrap();
+            extras.music_folders
+        };
+        assert_eq!(read(r#"{"music": "/a"}"#), [PathBuf::from("/a")]);
+        assert_eq!(read(r#"{"music": null}"#), Vec::<PathBuf>::new());
+        assert_eq!(read("{}"), Vec::<PathBuf>::new());
+        let both = [PathBuf::from("/a"), PathBuf::from("/b")];
+        assert_eq!(read(r#"{"music": ["/a", "/b"]}"#), both);
+    }
+
     #[test]
     fn the_n64_songs_without_a_rom_are_left_out_once() {
-        let found = found(None, None, true).unwrap();
+        let found = found(&Sources::default(), true);
         assert!(found.songs.is_empty());
         let pick = "an N64 sequence: pick your N64 ROM in Settings, Audio, to play it";
-        assert_eq!(found.left_out, [("N64".to_owned(), pick.to_owned())]);
+        let left = LeftOut {
+            folder: None,
+            path: "N64".to_owned(),
+            why: pick.to_owned(),
+        };
+        assert_eq!(found.left_out, [left]);
     }
 
     #[test]
     fn an_n64_sequence_without_a_rom_is_left_out_saying_where_to_pick_one() {
         let dir = with_packs("zootr-custom-packs-no-rom");
-        let found = found(Some(&*dir), None, false).unwrap();
+        let found = found(&Sources::of(&dir), false);
         let why = |path: &str| {
             (found.left_out.iter())
-                .find(|(p, _)| p == path)
-                .map(|(_, why)| why.clone())
+                .find(|l| l.path == path)
+                .map(|l| l.why.clone())
         };
         let pick = "an N64 sequence: pick your N64 ROM in Settings, Audio, to play it";
         assert_eq!(why("packs/Fake.o2r/Old_SEQ.xml").as_deref(), Some(pick));
@@ -605,7 +718,7 @@ pub(crate) mod tests {
         );
         set_pools(&dir, "boss/Big.wav", &[Pool::Fanfare, Pool::Event]).unwrap();
         let pools = |path: &str| {
-            let found = found(Some(&*dir), None, false).unwrap();
+            let found = found(&Sources::of(&dir), false);
             found
                 .songs
                 .into_iter()

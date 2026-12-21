@@ -6,12 +6,10 @@ import { useDraft } from "@/stores/draft";
 
 const NONE: TrackView[] = [];
 
-/** The game's tracks and the custom music folder's songs, each song once
- * per pool it joins: what a pick chooses from. */
+/** The game's tracks and the custom songs, each song once per pool it
+ * joins: what a pick chooses from. */
 export function useDonors(catalog: TrackView[]) {
-  const folder = useDraft((s) => s.config.music) ?? "";
-
-  const custom = useCustomSongs((s) => s.folders[folder]?.tracks) ?? NONE;
+  const custom = useCustomSongs((s) => s.view?.tracks) ?? NONE;
 
   return useMemo(
     () => (custom.length === 0 ? catalog : [...catalog, ...custom]),

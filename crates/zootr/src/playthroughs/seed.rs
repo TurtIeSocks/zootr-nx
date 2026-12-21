@@ -69,7 +69,7 @@ impl Runs {
                     let extras = Extras {
                         release: extras.release,
                         overlays: extras.overlays,
-                        music: extras.music,
+                        music_folders: extras.music_folders,
                         n64_rom: extras.n64_rom,
                         no_randomizer_tab: extras.no_randomizer_tab,
                         ..code.extras

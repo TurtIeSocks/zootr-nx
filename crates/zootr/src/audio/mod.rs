@@ -26,7 +26,8 @@ use serde::{Deserialize, Serialize};
 pub use cue::banked_users;
 pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
 pub use pick::{
-    Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_pool, parse_track, resolve,
+    Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_n64_pool, parse_pool, parse_track,
+    resolve,
 };
 pub use voice::FILES as VOICE_FILES;
 pub use write::write;
@@ -336,7 +337,7 @@ mod tests {
     #[test]
     fn the_spoiler_names_a_custom_song_by_its_title() {
         let folder = custom::tests::folder("zootr-custom-spoiler", &[("Woods.wav", 1.0)], "");
-        let songs = custom::found(Some(&*folder), None, false).unwrap().songs;
+        let songs = custom::found(&custom::Sources::of(&folder), false).songs;
         let audio = Audio::from([
             ("kokiri-forest".into(), songs[0].donor().into()),
             ("drugstore".into(), "goron-city".into()),

@@ -603,11 +603,11 @@ pub(super) enum AudioCommand {
     /// Write a song as a stereo WAV: a track's id (its song) or a
     /// stream's name.
     Play { song: String, out: PathBuf },
-    /// The songs a custom music folder holds: each one's id (for
-    /// `--track SLOT=ID`), pools, length and loop, and each file left out
-    /// with why.
+    /// The songs custom music folders hold: each one's id (for
+    /// `--track SLOT=ID`), pools, length, loop and path, and each file
+    /// left out with why. A song in two folders is the first's.
     Songs {
-        dir: PathBuf,
+        dirs: Vec<PathBuf>,
         /// Your N64 ROM, whose instruments play the packs' N64 sequences.
         #[arg(long, value_name = "FILE")]
         n64_rom: Option<PathBuf>,

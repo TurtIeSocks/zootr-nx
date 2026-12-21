@@ -91,12 +91,18 @@ pub struct Extras {
     /// machine, so they stay out of the share code, as colors do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub overlays: Vec<std::path::PathBuf>,
-    /// The custom music folder: the player's own songs, which join the
-    /// music pools (`crate::audio::custom`). A path on this machine, so it
-    /// stays out of the share code, as mods do.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub music: Option<std::path::PathBuf>,
-    /// The player's N64 ROM, whose instruments play the music folder's N64
+    /// The custom music folders: the player's own songs, which join the
+    /// music pools (`crate::audio::custom`). Paths on this machine, so
+    /// they stay out of the share code, as mods do. Kept as `music`, which
+    /// held one folder before several were read.
+    #[serde(
+        default,
+        rename = "music",
+        deserialize_with = "crate::audio::custom::saved_folders",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub music_folders: Vec<std::path::PathBuf>,
+    /// The player's N64 ROM, whose instruments play the music folders' N64
     /// sequences. A path on this machine, kept out of the share code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub n64_rom: Option<std::path::PathBuf>,
@@ -120,7 +126,7 @@ impl Extras {
             audio: Default::default(),
             drafts: Default::default(),
             overlays: vec![],
-            music: None,
+            music_folders: vec![],
             n64_rom: None,
             no_randomizer_tab: false,
             ..self.clone()
@@ -136,15 +142,27 @@ impl Extras {
                 &drafts.audio,
                 seed,
                 &crate::audio::custom::songs(
-                    self.music.as_deref(),
-                    self.n64_rom.as_deref(),
+                    &self.sources_for(&drafts.audio),
                     drafts.audio.n64,
                     drafts.audio.tracks.values(),
-                )?,
+                ),
             )?,
             drafts,
             ..self
         })
+    }
+
+    /// Where the seed's custom songs come from.
+    pub fn sources(&self) -> crate::audio::custom::Sources {
+        self.sources_for(&self.drafts.audio)
+    }
+
+    fn sources_for(&self, audio: &crate::audio::Draft) -> crate::audio::custom::Sources {
+        crate::audio::custom::Sources {
+            folders: self.music_folders.clone(),
+            rom: self.n64_rom.clone(),
+            n64_pools: audio.n64_pools.clone(),
+        }
     }
 
     /// The drafts the seed was asked for. A seed made before they were
