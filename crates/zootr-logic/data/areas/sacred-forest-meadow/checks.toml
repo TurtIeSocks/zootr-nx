@@ -100,35 +100,21 @@ name = "SFM Near Fairy Grotto Child Grass 2"
 hash = 1288408765345426328
 name = "SFM Near Fairy Grotto Adult Grass 2"
 
-# The fairies (fairies setting).
-
 [[check]]
 hash = 15675234467850971301
 name = "SFM Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 8932753446385548243
 name = "SFM Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 4153678475246149981
 name = "SFM Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 14696302493181620463
 name = "SFM Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 14696302493181620463
@@ -137,16 +123,10 @@ gap = "The child map's maze stones stand 4 m over the meadow floor, on parts onl
 [[check]]
 hash = 8315278179082353321
 name = "SFM Gossip Stone 3 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 1076336974579543803
 name = "SFM Gossip Stone 3 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 1076336974579543803
@@ -155,16 +135,10 @@ gap = "The child map's maze stones stand 4 m over the meadow floor, on parts onl
 [[check]]
 hash = 15333343948066881025
 name = "SFM Gossip Stone 4 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 10323972300708376147
 name = "SFM Gossip Stone 4 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 13887020432657372520
