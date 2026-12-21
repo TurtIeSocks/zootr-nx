@@ -1,0 +1,8 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 10970805784153267902
+needs = "longshot"
+why = "11.9 m from its room's floor: its token stays there, in each one's range"
+guess = true

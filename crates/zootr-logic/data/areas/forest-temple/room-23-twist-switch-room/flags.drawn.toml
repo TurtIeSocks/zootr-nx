@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0xc1ee1b39
+name = "Forest Temple Frozen Eye Ice Melted"
+needs = "bow or dins-fire"
+why = "confirmed: an arrow lit at the torch (or Din's Fire) melts the ice over the frozen eye, and the eye then twists the east corridor"
+guess = true

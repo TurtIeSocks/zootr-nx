@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 16
+needs = "(flag:#936fce7b) and (flag:#de9e2dc2)"
+via = "walk"
+why = "walk, 1 edges; Switch Shutter A 02 3452877867018573937 shut until flag #936fce7b; Switch Shutter A 02 3452877867018573937 shut until flag #de9e2dc2; Forest Temple Switch Shutter A 03 8429336115493724386 shut until flag #936fce7b; Forest Temple Switch Shutter A 03 8429336115493724386 shut until flag #de9e2dc2"
+guess = true
+
+[[link]]
+to = 18
+needs = "lock:1943513177335400798"
+via = "door"
+why = "door 1943513177335400798, 2293725469462648563, 15288679770191528000; Door Chain Lock A 01 1943513177335400798: lock:1943513177335400798; Door Chain Lock A 01 14140591231016289377: lock:1943513177335400798"
+guess = true
+
+[[link]]
+to = 18
+needs = "lock:1943513177335400798"
+via = "jump"
+why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 01 1943513177335400798, Door Chain Lock A 01 14140591231016289377; Door Chain Lock A 01 1943513177335400798: lock:1943513177335400798; Door Chain Lock A 01 14140591231016289377: lock:1943513177335400798"
+guess = true
