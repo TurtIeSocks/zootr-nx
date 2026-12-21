@@ -385,7 +385,7 @@ mod tests {
                     back.pools
                         .insert(parse_pool(&value).unwrap().0, parse_pool(&value).unwrap().1),
                 ),
-                "n64-pool" => drop(back.n64_pools.extend([parse_n64_pool(&value).unwrap()])),
+                "n64-pool" => back.n64_pools.extend([parse_n64_pool(&value).unwrap()]),
                 _ => drop(back.tracks.insert(
                     parse_track(&value).unwrap().0,
                     parse_track(&value).unwrap().1,
