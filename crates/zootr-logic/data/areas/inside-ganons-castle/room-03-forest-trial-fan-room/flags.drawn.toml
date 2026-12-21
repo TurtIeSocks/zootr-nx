@@ -34,9 +34,12 @@ guess = true
 [[rupee]]
 rupee = 10052148868361476941
 puzzle = "inside-ganon-castle-forest-trial-fan-room"
-needs = "jump"
-why = "it stands in a part of its room closed off; by jump: jump; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump or hover-boots"
+why = "it stands in a part of its room closed off; by jump: jump; 2.5 m from its room's floor, past a walk's grab (1.5 m); the guides take the far side's three rupees in the Hover Boots"
 guess = true
+evidence = [
+    "guides: IGN 89 (the Hover Boots across to the opposite side for the next three silver rupees), Polygon 55 (the Hover Boots for the remaining three crystals) (raw/<guide>/ganons-castle.md)",
+]
 
 [[rupee]]
 rupee = 11815666052437125601

@@ -45,10 +45,14 @@ guess = true
 
 [[link]]
 to = 10
-needs = "jump and goron-tunic"
+needs = "gold-gauntlets and jump and goron-tunic"
 via = "jump"
-why = "gap 2.5 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall)"
+why = "gap 2.5 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); a gold rock stands before the Fire Trial's door, as before the Light Trial's"
 guess = true
+evidence = [
+    "guides: IGN 151, Game8 246, Zelda Dungeon 76, Polygon 75, OoT Guide 51 (raw/<guide>/ganons-castle.md) lift or throw the gold rock before the Fire Trial's door with the Golden Gauntlets before going in, apart from the pillar inside over a rupee (IGN 159, Game8 254, OoT Guide 52)",
+    "derive missed the Light Trial's doorway rock the same way (this file's link to room 12)",
+]
 
 [[link]]
 to = 12

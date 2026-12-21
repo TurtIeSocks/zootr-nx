@@ -17,9 +17,13 @@ guess = true
 
 [[check]]
 hash = 15615101117474004349
-needs = "hover-boots"
-why = "it stands in a part of its room closed off; by hover: hover-boots; 9.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "gold-gauntlets"
+why = "the rupee lies under the gold pillar on the west ledge: the guides climb to it and lift the pillar"
 guess = true
+evidence = [
+    "game data: Rupee Token Silver 8585876699831930812 at -47.5, 105.7, -71.0 under Lift Rock C 01 3853917559410573871 (-47.5, 105.7, -70.9), as the room's counter flag says",
+    "guides: IGN 159, Game8 254, Zelda Dungeon 79, Nintendo Life 131, Polygon 75, OoT Guide 52 (raw/<guide>/ganons-castle.md) climb to the pillar's ledge and lift it with the Golden Gauntlets to take the rupee under it; none uses the Hover Boots for it",
+]
 
 [[check]]
 hash = 15908819822365013847
