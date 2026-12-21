@@ -1,0 +1,329 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3512162152062029293
+guess = true
+
+[[check]]
+hash = 3721220525082878677
+guess = true
+
+# Settled by the hand rules, kept as they were.
+# Maze chest 1 opens from its east front, which a hammer rock all but
+# blocks; derive reaches only its back.
+[[check]]
+hash = 4402942101476009858
+needs = "hammer or silver-gauntlets"
+why = "its front faces east, 0.2 m from the hammer rock at -45.2, 113.7, 2.0; the strip reaches only its back, where A opens nothing"
+evidence = [
+    "play (2026-12-01, gc-round3, child and adult, no items): Link reached -49.0, 113.7, 1.9, the chest 0.6 m ahead at its west side, its back; A opened nothing; its front at -47.4, 2.0 was never reached; chest 3 beside it opened only from its east front",
+    "play (2026-12-01, gc-round1, child and adult, no items): the strip west of the maze is walkable, but the maze's rocks stand between it and the chests' fronts",
+    "game data: the chest's yaw turns its front to +x, toward the hammer rock (Broken Rock A 02) whose west face stands at x -47.2, and the silver rock at -46.3, -0.2 lies south of it",
+    "Ship: the maze's left chest asks the Megaton Hammer or the Silver Gauntlets",
+]
+
+[[check]]
+hash = 6224093172612549845
+guess = true
+
+[[check]]
+hash = 7587980043199731531
+guess = true
+
+[[check]]
+hash = 7874983413962315152
+guess = true
+
+[[check]]
+hash = 8668774813841012997
+guess = true
+
+[[check]]
+hash = 9587346236695312499
+guess = true
+
+[[check]]
+hash = 10981256749588857721
+guess = true
+
+[[check]]
+hash = 12642822393763357575
+guess = true
+
+[[check]]
+hash = 14670334697383013841
+guess = true
+
+[[check]]
+hash = 16213152929515968146
+guess = true
+
+[[check]]
+hash = 16601055785856579612
+guess = true
+
+[[check]]
+hash = 16994919311159696078
+guess = true
+
+[[check]]
+hash = 18139423190738716302
+guess = true
+
+[[check]]
+hash = 13689358890044195995
+part = "f"
+guess = true
+
+[[check]]
+hash = 1176975953041865014
+part = "g"
+guess = true
+
+[[check]]
+hash = 11842640254522016966
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "g"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 12582170880756375404
+part = "g"
+guess = true
+
+[[check]]
+hash = 14647422914070455120
+part = "g"
+guess = true
+
+[[check]]
+hash = 2540830164358535343
+part = "h"
+guess = true
+
+[[check]]
+hash = 5465750003560413462
+part = "h"
+guess = true
+
+[[check]]
+hash = 9081723785715040392
+part = "h"
+guess = true
+
+[[check]]
+hash = 14612795868360326117
+part = "h"
+guess = true
+
+[[check]]
+hash = 1270547072074120036
+part = "k"
+guess = true
+
+[[check]]
+hash = 2748115100431371354
+part = "k"
+guess = true
+
+[[check]]
+hash = 9159710900681116662
+needs = "(flag:#7416e5c6) and (flag:#18b018c1)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7416e5c6; its graph waits on flag #18b018c1"
+part = "l"
+guess = true
+
+[[check]]
+hash = 10944569637726152230
+needs = "(flag:#0bc2dc95) and (flag:#18b018c1)"
+why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #0bc2dc95; its graph waits on flag #18b018c1"
+part = "l"
+guess = true
+
+[[check]]
+hash = 6958775698257163131
+part = "p"
+guess = true
+
+[[check]]
+hash = 9809940516740063028
+part = "r"
+guess = true
+
+[[check]]
+hash = 17551874513910786007
+part = "r"
+guess = true
+
+[[check]]
+hash = 3009822989781876601
+part = "s"
+guess = true
+
+[[check]]
+hash = 1144847674319821543
+part = "u"
+guess = true
+
+[[check]]
+hash = 16561044195918001352
+part = "u"
+guess = true
+
+[[check]]
+hash = 3321005994909014883
+part = "z"
+guess = true
+
+# Maze chest 4 stands in a pen of silver rocks. Derive reaches the strip
+# behind it and a sliver of floor joined to the pen past its east side.
+[[check]]
+hash = 3870071239709713434
+needs = "smash or silver-gauntlets"
+why = "its pen of silver rocks opens only by lifting them or past the maze's brown rocks; the strip behind it reaches only its back, where neither A nor the Hookshot gets Link in"
+part = "z"
+evidence = [
+    "play (2026-12-17, player-1217-170529, adult, the Hookshot): a walk from the city stopped at the brown boulders by the maze's mouth; warped onto the strip behind the chest (-41.2, 113.7, -10.1), the Hookshot shot at its back hit nothing and moved Link 0.01 m, and a walk to its front gave up",
+    "play (2026-12-07, gc-maze-silver-rock, adult, the Silver Gauntlets): the chest opened by walking after a second silver rock was lifted",
+    "guides: the maze's rocks are bombed or hammered (raw/game8/goron-city.md:31, raw/ign/gold-skulltulas.md:302-304)",
+    "game data: the 0.7 m between the chest's east side (x -42.87) and the silver rock beside it (west edge about -42.1) is no navmesh; derive's 1 m gap across it is unplayed",
+]
+
+[[check]]
+hash = 12663712343267843154
+part = "z"
+guess = true
+
+[[check]]
+hash = 12319196803136020804
+part = "aa"
+guess = true
+
+[[check]]
+hash = 7786742868332468713
+part = "at"
+guess = true
+
+[[check]]
+hash = 18014792176135301990
+part = "at"
+guess = true
+
+[[check]]
+hash = 17755712064836129824
+part = "ax"
+guess = true
+
+[[check]]
+hash = 2644481534053964786
+part = "bh"
+guess = true
+
+[[check]]
+hash = 14465858715163701812
+part = "bl"
+guess = true
+
+[[check]]
+hash = 11319019839937808
+part = "bm"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 10483416391555327612
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "bo"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 350218654240957402
+part = "br"
+guess = true
+
+[[check]]
+hash = 568594831719413463
+part = "br"
+guess = true
+
+[[check]]
+hash = 1326474780527120523
+part = "br"
+guess = true
+
+[[check]]
+hash = 1493583863851704702
+part = "br"
+guess = true
+
+[[check]]
+hash = 2214331431043654664
+part = "br"
+guess = true
+
+[[check]]
+hash = 2852929314039658159
+part = "br"
+guess = true
+
+[[check]]
+hash = 2869001768010422195
+part = "br"
+guess = true
+
+[[check]]
+hash = 3559172832032073716
+part = "br"
+guess = true
+
+[[check]]
+hash = 4657754202940185213
+part = "br"
+guess = true
+
+[[check]]
+hash = 11667504005524267399
+part = "br"
+guess = true
+
+[[check]]
+hash = 12350172607562201215
+part = "br"
+guess = true
+
+[[check]]
+hash = 13404489088146365032
+part = "br"
+guess = true
+
+[[check]]
+hash = 13752329688808041417
+part = "br"
+guess = true
+
+[[check]]
+hash = 13961964070919136206
+part = "br"
+guess = true
+
+[[check]]
+hash = 15323459835074052276
+part = "br"
+guess = true
+
+[[check]]
+hash = 15677699532769498187
+part = "br"
+guess = true
+
+[[check]]
+hash = 16929684490549965748
+part = "br"
+guess = true
