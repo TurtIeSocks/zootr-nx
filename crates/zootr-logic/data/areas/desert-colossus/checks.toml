@@ -93,35 +93,16 @@ name = "Colossus East Child Rock" # guess: no landmark near it
 hash = 8801611424590464863
 name = "Colossus East Adult Rock" # guess: no landmark near it
 
-# The Spirit Temple is one map both ages share, so its obstacles
-# together ask for child-only crawl holes and the adult-only Hammer at
-# once, which no one Link meets. Each check says which side it's on
-# instead, matched to the original game's check by what stands around
-# it, with Ship's rule for that check. Keys are `always`, so the key
-# counts drop out. Rules on the playtest list.
-
-# The statue's hands. The Colossus maps place their chests, but Link
-# reaches each from inside the temple, past an Iron Knuckle, as in Ship.
-# The right hand, by the right Iron Knuckle's hall: the child side's crawl
-# or the adult side's climb, the same routes as that hall's hearts.
 [[check]]
 hash = 2490063409521505179
 # The chests on the statue's two hands. The remake's Colossus map holds
 # them, but they belong to the temple: OoTR's names, with no floor, as the
 # dungeon map doesn't show them (maintainer, 2026-11-25).
 name = "Spirit Temple Silver Gauntlets Chest"
-needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or smash)) or (silver-gauntlets and goron-bracelet and explosives)"
-why = "the hand rule from before the area went live, laid over derive's, or the Mirror Shield hand's route: from that hand Link walks off the ledge and across to this one"
-guess = true
-evidence = ["playtest 2026-12-08, the maintainer: from the Mirror Shield hand Link walks off the ledge to the Silver Gauntlets hand, no jump needed on the right line"]
 
-# The left hand, by the left Iron Knuckle's hall on the adult side.
 [[check]]
 hash = 10012167258643363548
 name = "Spirit Temple Mirror Shield Chest"
-needs = "silver-gauntlets and goron-bracelet and explosives"
-why = "the hand rule from before the area went live, laid over derive's"
-guess = true
 
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
@@ -168,20 +149,12 @@ needs = "always"
 hash = 10592092054086534681
 name = "Colossus Freestanding PoH"
 
-# On the northwest ledge where the Guays circle, which the bean plant's
-# ride doesn't pass: the Hookshot pulls its token down from the sand, and
-# so does the Boomerang where the adult can use it (Both Ages).
 [[check]]
 hash = 15057756765324812936
 # The adult's two Skulltulas: one on the northwest ledge, one on the
 # cliff by the sand fall east of the temple. Neither has OoTR's tree
 # beside it.
 name = "Colossus GS Hill" # guess: the ledge reached by bean plant or Longshot, as OoTR's Hill one is
-needs = "hookshot or boomerang"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed): the bean plant's ride never passes this ledge; from the sand the Hookshot gets the token, and the Boomerang does too where the adult can use it",
-]
 
 # The seven rocks on the Colossus's raised ledge, in each age's map. Only
 # the ride from the colossus's soil reaches the ledge (maintainer,
@@ -225,223 +198,113 @@ gap = "It's in the child's Desert Colossus only, but its need asks for an adult 
 [[check]]
 hash = 9203224707045543681
 name = "Colossus Ledge Adult Rock 1" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 4108432179731449070
 name = "Colossus Ledge Adult Rock 2" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 17813319975073074839
 name = "Colossus Ledge Adult Rock 3" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 14514022023330510682
 name = "Colossus Ledge Adult Rock 4" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 3068749159060442969
 name = "Colossus Ledge Adult Rock 5" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 2046759311695128505
 name = "Colossus Ledge Adult Rock 6" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
 [[check]]
 hash = 6141646481426607938
 name = "Colossus Ledge Adult Rock 7" # guess: a low ledge with no better landmark
-needs = "magic-beans"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
-]
 
-# Hidden grottos whose chest a logic graph gates. Each grotto hides under
-# a cover the obstacle table doesn't read: a rock, or a patch of grass
-# the Song of Storms clears. Inside, the chest appears once Link clears
-# the room, so each rule names the cover and what clears the room.
-# Their enemies fall to what their kill- words say (the damage model), and
-# only explosives beat a Beamos (here also its laser off the Mirror
-# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
-
-# Desert Colossus: under a rock only the Silver Gauntlets lift, a Beamos
-# and five Skullwalltulas.
 [[check]]
 hash = 1186167733408299582
 # The grotto under the rock only the Silver Gauntlets lift. OoTR's had
 # two scrubs. The remake's has a Beamos, Skullwalltulas and a chest.
 name = "Colossus Grotto Chest"
-needs = "silver-gauntlets and (explosives or mirror-shield) and kill-skullwalltula"
-why = "the hand rule from before the area went live, laid over derive's"
-guess = true
-
-# The fairies (fairies setting).
 
 [[check]]
 hash = 13530057790717272110
 name = "Colossus Gossip Stone Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 7702252484762086076
 name = "Colossus Gossip Stone Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 14443911642890230191
 name = "Colossus Bean Sprout Adult Fairy"
-needs = "bean:14429198438059673734 and song-of-storms"
-why = "Song of Storms at the grown bean sprout calls its fairy"
-evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
 
 [[check]]
 hash = 12928721161946828851
 name = "Colossus Bean Sprout Child Fairy"
-needs = "bean:14429198438059673734 and song-of-storms"
-why = "Song of Storms at the grown bean sprout calls its fairy"
-evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
 
 [[check]]
 hash = 11710221749816862261
 name = "Colossus Oasis Adult Fairy 1"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 15970014625782082343
 name = "Colossus Oasis Adult Fairy 2"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 8855282470631212691
 name = "Colossus Oasis Adult Fairy 3"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 13955096480912121171
 name = "Colossus Oasis Adult Fairy 4"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 7870431591836220528
 name = "Colossus Oasis Adult Fairy 5"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 18210543972858010314
 name = "Colossus Oasis Adult Fairy 6"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 7666297495265703641
 name = "Colossus Oasis Adult Fairy 7"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 18009355257141828241
 name = "Colossus Oasis Child Fairy 1"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 17221903240487382210
 name = "Colossus Oasis Child Fairy 2"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 10017336613126849599
 name = "Colossus Oasis Child Fairy 3"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 17637777006256219215
 name = "Colossus Oasis Child Fairy 4"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 13454474116913167882
 name = "Colossus Oasis Child Fairy 5"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 664363917114433340
 name = "Colossus Oasis Child Fairy 6"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 13476132299769541072
 name = "Colossus Oasis Child Fairy 7"
-needs = "song-of-storms"
-why = "Song of Storms at the oasis fills it and calls its fairies"
-evidence = ["fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis"]
 
 [[check]]
 hash = 1395611497713269696
 name = "Colossus Song of Storms Adult Fairy"
-needs = "song-of-storms"
-why = "the song played at its spot calls the fairy"
-evidence = ["game data: a song spot's fairy spirit appears through an event on its song, Sun's Song or Song of Storms (fairy checks spec, step 0)"]
 
 [[check]]
 hash = 4782329610070097577
 name = "Colossus Song of Storms Child Fairy"
-needs = "song-of-storms"
-why = "the song played at its spot calls the fairy"
-evidence = ["game data: a song spot's fairy spirit appears through an event on its song, Sun's Song or Song of Storms (fairy checks spec, step 0)"]

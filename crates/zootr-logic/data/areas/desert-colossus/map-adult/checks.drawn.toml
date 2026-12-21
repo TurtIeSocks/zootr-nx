@@ -1,0 +1,264 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 2257375462346864447
+guess = true
+
+[[check]]
+hash = 3421274023671655352
+guess = true
+
+[[check]]
+hash = 3891886645242384925
+guess = true
+
+[[check]]
+hash = 3996706393667627088
+guess = true
+
+[[check]]
+hash = 7189120978405291373
+guess = true
+
+[[check]]
+hash = 7666297495265703641
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+[[check]]
+hash = 7870431591836220528
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+[[check]]
+hash = 8801611424590464863
+guess = true
+
+[[check]]
+hash = 8855282470631212691
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+[[check]]
+hash = 10395622039634609957
+guess = true
+
+[[check]]
+hash = 11160993739666517210
+needs = "bean:14429198438059673734 and kill-gold-skulltula-far"
+why = "6.1 m from bean plant 18132210633493190314's leaf where it slows, which grows from soil 14429198438059673734: its token stays there, in each one's range"
+guess = true
+
+[[check]]
+hash = 11645809275165132302
+guess = true
+
+[[check]]
+hash = 11710221749816862261
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+# The fairies (fairies setting).
+[[check]]
+hash = 13530057790717272110
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 13955096480912121171
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+[[check]]
+hash = 14443911642890230191
+needs = "bean:14429198438059673734 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+# On the northwest ledge where the Guays circle, which the bean plant's
+# ride doesn't pass: the Hookshot pulls its token down from the sand, and
+# so does the Boomerang where the adult can use it (Both Ages).
+[[check]]
+hash = 15057756765324812936
+needs = "hookshot or boomerang"
+why = "the hand rule from before the area went live, laid over derive's"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed): the bean plant's ride never passes this ledge; from the sand the Hookshot gets the token, and the Boomerang does too where the adult can use it",
+]
+
+[[check]]
+hash = 15970014625782082343
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+[[check]]
+hash = 18210543972858010314
+needs = "song-of-storms"
+why = "Song of Storms at the oasis fills it and calls its fairies"
+evidence = [
+    "fairy checks spec, logic: Desert Colossus 14, Song of Storms at the oasis",
+]
+
+# On the northwest ledge where the Guays circle, which the bean plant's
+# ride doesn't pass: the Hookshot pulls its token down from the sand, and
+# so does the Boomerang where the adult can use it (Both Ages).
+[[check]]
+hash = 15057756765324812936
+needs = "hookshot or boomerang"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "b"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed): the bean plant's ride never passes this ledge; from the sand the Hookshot gets the token, and the Boomerang does too where the adult can use it",
+]
+
+[[check]]
+hash = 1395611497713269696
+needs = "song-of-storms"
+why = "the song played at its spot calls the fairy"
+part = "d"
+evidence = [
+    "game data: a song spot's fairy spirit appears through an event on its song, Sun's Song or Song of Storms (fairy checks spec, step 0)",
+]
+
+# The Spirit Temple is one map both ages share, so its obstacles
+# together ask for child-only crawl holes and the adult-only Hammer at
+# once, which no one Link meets. Each check says which side it's on
+# instead, matched to the original game's check by what stands around
+# it, with Ship's rule for that check. Keys are `always`, so the key
+# counts drop out. Rules on the playtest list.
+# The statue's hands. The Colossus maps place their chests, but Link
+# reaches each from inside the temple, past an Iron Knuckle, as in Ship.
+# The right hand, by the right Iron Knuckle's hall: the child side's crawl
+# or the adult side's climb, the same routes as that hall's hearts.
+[[check]]
+hash = 2490063409521505179
+needs = "(child and explosives and goron-bracelet) or (silver-gauntlets and goron-bracelet and hookshot and (adult-sword or smash)) or (silver-gauntlets and goron-bracelet and explosives)"
+why = "the hand rule from before the area went live, laid over derive's, or the Mirror Shield hand's route: from that hand Link walks off the ledge and across to this one"
+part = "d"
+guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: from the Mirror Shield hand Link walks off the ledge to the Silver Gauntlets hand, no jump needed on the right line",
+]
+
+[[check]]
+hash = 2046759311695128505
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 3068749159060442969
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 4108432179731449070
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 6141646481426607938
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 9203224707045543681
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 14514022023330510682
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+[[check]]
+hash = 17813319975073074839
+needs = "magic-beans"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "e"
+evidence = [
+    "play (2026-12-07, the maintainer on the Colossus bean jumps seed, flags and position logged each second): the leaf carried Link from the soil at -157.6, 96.1, 17.3 to the raised ledge (-101.2, 105.9, 45.9 to -86.1, 105.3, 47.9) with no jump, where he broke Ledge Adult Rock 2 for a green rupee; the seven rocks share that ledge",
+]
+
+# The left hand, by the left Iron Knuckle's hall on the adult side.
+[[check]]
+hash = 10012167258643363548
+needs = "silver-gauntlets and goron-bracelet and explosives"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "h"
+guess = true
+
+# Hidden grottos whose chest a logic graph gates. Each grotto hides under
+# a cover the obstacle table doesn't read: a rock, or a patch of grass
+# the Song of Storms clears. Inside, the chest appears once Link clears
+# the room, so each rule names the cover and what clears the room.
+# Their enemies fall to what their kill- words say (the damage model), and
+# only explosives beat a Beamos (here also its laser off the Mirror
+# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
+# Desert Colossus: under a rock only the Silver Gauntlets lift, a Beamos
+# and five Skullwalltulas.
+[[check]]
+hash = 1186167733408299582
+needs = "silver-gauntlets and (explosives or mirror-shield) and kill-skullwalltula"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "k"
+guess = true
+
+[[check]]
+hash = 11160993739666517210
+needs = "kill-gold-skulltula"
+why = "0.2 m from its room's floor, within a blade's reach (2 m)"
+part = "u"
+guess = true
+
+[[check]]
+hash = 10592092054086534681
+part = "v"
+guess = true

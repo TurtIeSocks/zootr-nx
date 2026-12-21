@@ -1,5 +1,6 @@
 name = "Desert Colossus"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "desert-colossus-adult"
