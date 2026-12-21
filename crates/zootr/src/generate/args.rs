@@ -46,6 +46,10 @@ pub struct SeedArgs {
     /// instruments play the N64 sequences in the music folder's packs.
     #[arg(long, value_name = "FILE")]
     pub n64_rom: Option<PathBuf>,
+    /// The N64 game's own songs join the music pools, each in the pool of
+    /// its role there, rendered with `--n64-rom`.
+    #[arg(long)]
+    pub n64_music: bool,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods (a co-op mod) hook the same − menu. A game that
     /// builds the patch in rebuilds when this changes.
@@ -155,6 +159,7 @@ impl SeedArgs {
         };
         draft.pools.extend(self.audio.iter().copied());
         draft.tracks.extend(self.track.iter().cloned());
+        draft.n64 |= self.n64_music;
         Ok(draft)
     }
 

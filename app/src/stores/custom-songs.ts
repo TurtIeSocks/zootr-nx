@@ -24,26 +24,36 @@ const keep = (folder: string, view: FolderView) =>
   });
 
 /** Reads `folder`'s songs again, its N64 sequences played with the ROM
- * at `rom`, keeping why when it can't. Paths hold dots, so the maps are
- * set whole rather than by a dotted path. */
-export async function loadSongs(folder: string, rom: string | null) {
+ * at `rom`, and with `n64` the N64 game's own songs, keeping why when it
+ * can't. Kept under the folder's path, or "" with no folder. Paths hold
+ * dots, so the maps are set whole rather than by a dotted path. */
+export async function loadSongs(
+  folder: string | null,
+  rom: string | null,
+  n64: boolean,
+) {
+  const key = folder ?? "";
   try {
-    keep(folder, await call(commands.customSongs(folder, rom)));
+    keep(key, await call(commands.customSongs(folder, rom, n64)));
   } catch (e) {
     useCustomSongs.setState((s) => ({
-      errors: { ...s.errors, [folder]: message(e) },
+      errors: { ...s.errors, [key]: message(e) },
     }));
   }
 }
 
 /** Sets the song at `path` in `folder` to join `pools`, the folder read
- * again with the ROM at `rom`. Throws when it can't, the songs kept as
- * they were. */
+ * again as {@link loadSongs} reads it. Throws when it can't, the songs
+ * kept as they were. */
 export async function setSongPools(
   folder: string,
   path: string,
   pools: Pool[],
   rom: string | null,
+  n64: boolean,
 ) {
-  keep(folder, await call(commands.setSongPools(folder, path, pools, rom)));
+  keep(
+    folder,
+    await call(commands.setSongPools(folder, path, pools, rom, n64)),
+  );
 }

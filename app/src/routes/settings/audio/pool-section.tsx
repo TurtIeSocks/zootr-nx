@@ -4,6 +4,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { POOL_LABELS, poolMode, type ShownPool, setPool } from "@/lib/audio";
 import { useBusy } from "@/lib/request";
 import { useSaveDraft } from "@/lib/use-save-config";
+import { N64Songs } from "@/routes/settings/audio/n64-songs";
 import { TrackRow } from "@/routes/settings/audio/track-row";
 import type { usePlayer } from "@/routes/settings/audio/use-player";
 import { useDraft } from "@/stores/draft";
@@ -39,7 +40,7 @@ interface PoolSectionProps {
   player: ReturnType<typeof usePlayer> | null;
 }
 
-/** One pool: its mode, then its tracks. */
+/** One pool: its mode, its tracks, then the N64 songs that join it. */
 export function PoolSection({
   pool,
   heading,
@@ -66,6 +67,7 @@ export function PoolSection({
           <TrackRow key={t.id} track={t} catalog={tracks} player={player} />
         ))}
       </ul>
+      <N64Songs pool={pool} player={player} />
     </section>
   );
 }

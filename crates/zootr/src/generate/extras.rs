@@ -135,7 +135,12 @@ impl Extras {
             audio: crate::audio::resolve(
                 &drafts.audio,
                 seed,
-                &crate::audio::custom::songs(self.music.as_deref(), self.n64_rom.as_deref())?,
+                &crate::audio::custom::songs(
+                    self.music.as_deref(),
+                    self.n64_rom.as_deref(),
+                    drafts.audio.n64,
+                    drafts.audio.tracks.values(),
+                )?,
             )?,
             drafts,
             ..self

@@ -47,11 +47,15 @@ pub struct Draft {
     pub pools: BTreeMap<Pool, PoolMode>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub tracks: BTreeMap<String, String>,
+    /// The N64 game's own songs join their pools, rendered with the
+    /// player's N64 ROM (`custom::vanilla`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64: bool,
 }
 
 impl Draft {
     pub fn is_empty(&self) -> bool {
-        self.pools.is_empty() && self.tracks.is_empty()
+        self.pools.is_empty() && self.tracks.is_empty() && !self.n64
     }
 }
 
@@ -135,9 +139,9 @@ pub fn resolve(draft: &Draft, seed: u64, custom: &[Song]) -> Result<Audio> {
 /// may cross them.
 fn donor_for<'a>(slot: &Track, id: &'a str, custom: &[Song]) -> Result<&'a str> {
     if id.starts_with(PREFIX) {
-        let song = (custom.iter())
-            .find(|s| s.donor() == id)
-            .with_context(|| format!("no custom song {id}: is its music folder set?"))?;
+        let song = (custom.iter()).find(|s| s.donor() == id).with_context(|| {
+            format!("no custom song {id}: is its music folder, or the N64 ROM, set?")
+        })?;
         ensure!(
             song.pools.contains(&slot.pool),
             "{} ({}) can't play {} ({id}): it doesn't take that pool",
@@ -203,6 +207,7 @@ pub fn draft(audio: &Audio) -> Draft {
     let mut draft = Draft {
         pools: BTreeMap::new(),
         tracks: audio.clone(),
+        n64: false,
     };
     if audio.values().any(|v| v == CHAOS) {
         draft.pools.insert(Pool::NpcVoice, PoolMode::Chaos);
@@ -256,7 +261,7 @@ mod tests {
         ];
         Draft {
             pools: pools.into_iter().map(|p| (p, mode)).collect(),
-            tracks: BTreeMap::new(),
+            ..Draft::default()
         }
     }
 

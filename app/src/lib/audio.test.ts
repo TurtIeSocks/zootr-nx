@@ -4,9 +4,11 @@ import {
   bandNote,
   heard,
   length,
+  setN64,
   setPool,
   setTrack,
   shuffleAll,
+  sizeOf,
   songsFor,
   tidy,
   trackMode,
@@ -89,6 +91,17 @@ test("a tidied draft sorts as the backend does", () => {
     "goron-city",
     "goroncity",
   ]);
+});
+
+test("N64 music stays through a pool change and leaves when off", () => {
+  const on = setN64(true)(full({}));
+  expect(on.audio).toEqual({ n64: true });
+  expect(sizeOf(on.audio ?? {})).toBe(1);
+  const pooled = setPool("area", "shuffle")(full({ audio: on.audio }));
+  expect(pooled.audio).toEqual({ pools: { area: "shuffle" }, n64: true });
+  expect(setN64(false)(full({ audio: pooled.audio })).audio).toEqual({
+    pools: { area: "shuffle" },
+  });
 });
 
 test("a row's mode and what its play button plays", () => {

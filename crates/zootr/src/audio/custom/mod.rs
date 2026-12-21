@@ -14,6 +14,7 @@ mod pack;
 mod resample;
 mod sequence;
 mod stream;
+mod vanilla;
 mod write;
 
 use std::collections::BTreeMap;
@@ -28,7 +29,7 @@ pub use sequence::N64;
 pub use stream::{prepare, stream, wav};
 pub use write::write;
 
-use super::{Pool, TRACKS};
+use super::{Pool, TRACKS, n64};
 
 /// A custom song's donor id, as `{PREFIX}{id}`.
 pub const PREFIX: &str = "custom:";
@@ -64,6 +65,8 @@ pub struct Song {
     pub secs: f32,
     /// Where its file says it loops back to, in seconds.
     pub loop_start: Option<f32>,
+    /// One of the N64 game's own songs ([`vanilla`]), not the folder's.
+    pub n64: bool,
     source: Source,
     donor: String,
 }
@@ -75,7 +78,7 @@ enum Source {
     /// A streamed song's parts in the pack at that path.
     Pack(PathBuf, Vec<pack::Part>),
     /// An N64 sequence, rendered with that ROM.
-    Sequence(sequence::Shared, crate::audio::n64::Sequence),
+    Sequence(sequence::Shared, n64::Sequence),
 }
 
 impl Song {
@@ -113,72 +116,103 @@ pub struct Found {
     pub left_out: Vec<(String, String)>,
 }
 
-/// The songs in `folder`, none without one, N64 sequences rendered with
-/// the ROM at `rom`.
-pub fn songs(folder: Option<&Path>, rom: Option<&Path>) -> Result<Vec<Song>> {
-    match folder {
-        Some(folder) => Ok(found(folder, rom)?.songs),
-        None => Ok(vec![]),
+/// The songs in `folder`, then the N64 game's when `n64_music` asks or a
+/// custom donor in `named` isn't the folder's (a seed rebuilt from the
+/// songs it dealt). N64 sequences render with the ROM at `rom`.
+pub fn songs<'a>(
+    folder: Option<&Path>,
+    rom: Option<&Path>,
+    n64_music: bool,
+    named: impl IntoIterator<Item = &'a String>,
+) -> Result<Vec<Song>> {
+    let songs = found(folder, rom, n64_music)?.songs;
+    let lacks = |d: &String| d.starts_with(PREFIX) && !songs.iter().any(|s| s.donor == *d);
+    match !n64_music && rom.is_some() && named.into_iter().any(lacks) {
+        true => Ok(found(folder, rom, true)?.songs),
+        false => Ok(songs),
     }
 }
 
-/// The songs `audio` plays from `folder`: read only when it plays one.
+/// The songs `audio` plays: read only when it plays one.
 pub fn played(
     audio: &super::Audio,
     folder: Option<&Path>,
     rom: Option<&Path>,
 ) -> Result<Vec<Song>> {
     match audio.values().any(|d| d.starts_with(PREFIX)) {
-        true => songs(
-            Some(folder.context("the seed plays custom songs with no music folder")?),
-            rom,
-        ),
+        true => songs(folder, rom, false, audio.values()),
         false => Ok(vec![]),
     }
 }
 
-/// The songs in `folder` and its subfolders, with their pools from its
-/// [`LIST`], or the default. N64 sequences render with the ROM at `rom`,
-/// opened only if a pack holds one.
-pub fn found(folder: &Path, rom: Option<&Path>) -> Result<Found> {
-    found_with(folder, &N64::new(rom))
+/// The songs in `folder` and its subfolders, then the N64 game's with
+/// `n64_music`, each with its pools from the folder's [`LIST`], or the
+/// default. N64 sequences render with the ROM at `rom`, opened only if a
+/// song needs it.
+pub fn found(folder: Option<&Path>, rom: Option<&Path>, n64_music: bool) -> Result<Found> {
+    found_with(folder, &N64::new(rom), n64_music)
 }
 
-fn found_with(folder: &Path, n64: &N64) -> Result<Found> {
-    let pools = list(folder)?;
+fn found_with(folder: Option<&Path>, n64: &N64, n64_music: bool) -> Result<Found> {
     let mut found = Found::default();
-    for file in files(folder)? {
-        let path = (file.strip_prefix(folder)?.components())
-            .map(|c| c.as_os_str().to_string_lossy())
-            .collect::<Vec<_>>()
-            .join("/");
-        let tracks = match extension(&file).as_str() {
-            pack::KIND => pack::tracks(&file),
-            ootrs::KIND => ootrs::tracks(&file),
-            pack::OLD => Err(anyhow::anyhow!(
-                "an .otr pack, Ship's older kind: only .o2r packs are read"
-            )),
-            _ => {
-                let song = song(&file, &path, pools.get(&path));
-                found.add(path, song);
-                continue;
-            }
-        };
-        match tracks {
-            Ok(tracks) => {
-                for (name, track) in tracks {
-                    let path = format!("{path}/{name}");
-                    let song = track.and_then(|t| packed(&file, &path, t, pools.get(&path), n64));
-                    found.add(path, song);
-                }
-            }
-            Err(e) => found.add(path, Err(e)),
+    let pools = match folder {
+        Some(folder) => {
+            let pools = list(folder)?;
+            found.folder(folder, &pools, n64)?;
+            pools
+        }
+        None => BTreeMap::new(),
+    };
+    if n64_music {
+        match vanilla::songs(n64, &pools) {
+            Ok(songs) => songs.into_iter().for_each(|(path, s)| found.add(path, s)),
+            Err(e) => found.add(vanilla::FOLDER.to_owned(), Err(e)),
         }
     }
     Ok(found)
 }
 
 impl Found {
+    /// Each song in `folder`, with `pools` from its list.
+    fn folder(
+        &mut self,
+        folder: &Path,
+        pools: &BTreeMap<String, Vec<Pool>>,
+        n64: &N64,
+    ) -> Result<()> {
+        let found = self;
+        for file in files(folder)? {
+            let path = (file.strip_prefix(folder)?.components())
+                .map(|c| c.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/");
+            let tracks = match extension(&file).as_str() {
+                pack::KIND => pack::tracks(&file),
+                ootrs::KIND => ootrs::tracks(&file),
+                pack::OLD => Err(anyhow::anyhow!(
+                    "an .otr pack, Ship's older kind: only .o2r packs are read"
+                )),
+                _ => {
+                    let song = song(&file, &path, pools.get(&path));
+                    found.add(path, song);
+                    continue;
+                }
+            };
+            match tracks {
+                Ok(tracks) => {
+                    for (name, track) in tracks {
+                        let path = format!("{path}/{name}");
+                        let song =
+                            track.and_then(|t| packed(&file, &path, t, pools.get(&path), n64));
+                        found.add(path, song);
+                    }
+                }
+                Err(e) => found.add(path, Err(e)),
+            }
+        }
+        Ok(())
+    }
+
     /// `song` at `path`, or why it's left out: a song already found is.
     fn add(&mut self, path: String, song: Result<Song>) {
         match song {
@@ -228,18 +262,54 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
         Some(frames) => frames,
         None => decode::decode(&bytes, &ext, limit(&pools))?.channels[0].len() as u64,
     };
-    let whole = frames as f32 / info.rate as f32;
-    anyhow::ensure!(whole >= SHORTEST, "shorter than {SHORTEST} s");
-    let id = id(&Sha256::digest(&bytes));
+    made(
+        Heard {
+            secs: frames as f32 / info.rate as f32,
+            loop_start: info.looped.map(|l| l.start as f32 / info.rate as f32),
+            source: Source::File(file.to_owned()),
+            digest: Sha256::digest(&bytes).to_vec(),
+        },
+        path,
+        title,
+        pools,
+    )
+}
+
+/// What a song plays: its length and loop, where its audio is, and the
+/// digest its id comes from.
+struct Heard {
+    secs: f32,
+    loop_start: Option<f32>,
+    source: Source,
+    digest: Vec<u8>,
+}
+
+/// The song `heard` makes, at `path`, titled `title`, joining `pools`: cut
+/// to their longest, or left out when it's too short to hear.
+fn made(heard: Heard, path: &str, title: String, pools: Vec<Pool>) -> Result<Song> {
+    anyhow::ensure!(heard.secs >= SHORTEST, "shorter than {SHORTEST} s");
+    let id = id(&heard.digest);
     Ok(Song {
         donor: format!("{PREFIX}{id}"),
         id,
         path: path.to_owned(),
         title,
-        secs: whole.min(limit(&pools)),
-        loop_start: info.looped.map(|l| l.start as f32 / info.rate as f32),
+        secs: heard.secs.min(limit(&pools)),
+        loop_start: heard.loop_start,
         pools,
-        source: Source::File(file.to_owned()),
+        n64: false,
+        source: heard.source,
+    })
+}
+
+/// N64 sequence `seq` as `rom` plays it, measured up to `most` seconds.
+fn sequence_heard(rom: sequence::Shared, seq: n64::Sequence, most: f32) -> Result<Heard> {
+    let (secs, loop_start) = rom.measure(&seq, most)?;
+    Ok(Heard {
+        secs,
+        loop_start,
+        digest: rom.digest(&seq),
+        source: Source::Sequence(rom, seq),
     })
 }
 
@@ -257,38 +327,22 @@ fn packed(
         Some(pools) => checked(pools)?,
         None => default_pools(&track.name),
     };
-    let (secs, loop_start, source, digest) = match track.plays {
+    let heard = match track.plays {
         pack::Plays::Streamed {
             secs,
             loop_start,
             parts,
             digest,
-        } => (
+        } => Heard {
             secs,
             loop_start,
-            Source::Pack(file.to_owned(), parts),
+            source: Source::Pack(file.to_owned(), parts),
             digest,
-        ),
-        pack::Plays::Sequence(seq) => {
-            let rom = n64.get()?;
-            let (secs, loop_start) = rom.measure(&seq, limit(&pools))?;
-            let digest = rom.digest(&seq);
-            (secs, loop_start, Source::Sequence(rom, seq), digest)
-        }
+        },
+        pack::Plays::Sequence(seq) => sequence_heard(n64.get()?, seq, limit(&pools))?,
     };
-    anyhow::ensure!(secs >= SHORTEST, "shorter than {SHORTEST} s");
-    let id = id(&digest);
     let pack = (file.file_stem()).map_or(String::new(), |s| s.to_string_lossy().into_owned());
-    Ok(Song {
-        donor: format!("{PREFIX}{id}"),
-        id,
-        path: path.to_owned(),
-        title: format!("{pack}: {}", track.title),
-        secs: secs.min(limit(&pools)),
-        loop_start,
-        pools,
-        source,
-    })
+    made(heard, path, format!("{pack}: {}", track.title), pools)
 }
 
 /// The bytes of song file `file`, when it's no larger than [`LARGEST`].
@@ -416,7 +470,7 @@ pub(crate) mod tests {
             "\"boss/Big.wav\" = [\"battle\"]\n\"Both.wav\" = [\"area\", \"fanfare\"]\n",
         );
         std::fs::write(dir.join("notes.txt"), "not a song").unwrap();
-        let found = found(&dir, None).unwrap();
+        let found = found(Some(&*dir), None, false).unwrap();
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.pools.clone(), s.looping()))
             .collect();
@@ -461,7 +515,7 @@ pub(crate) mod tests {
         let dir = with_packs("zootr-custom-packs");
         let rom =
             crate::audio::n64::driver::tests::rom_with(crate::audio::n64::driver::tests::ONE_NOTE);
-        let found = found_with(&dir, &N64::from(rom)).unwrap();
+        let found = found_with(Some(&*dir), &N64::from(rom), false).unwrap();
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.title.as_str(), s.pools.clone()))
             .collect();
@@ -516,9 +570,17 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn the_n64_songs_without_a_rom_are_left_out_once() {
+        let found = found(None, None, true).unwrap();
+        assert!(found.songs.is_empty());
+        let pick = "an N64 sequence: pick your N64 ROM in Settings, Audio, to play it";
+        assert_eq!(found.left_out, [("N64".to_owned(), pick.to_owned())]);
+    }
+
+    #[test]
     fn an_n64_sequence_without_a_rom_is_left_out_saying_where_to_pick_one() {
         let dir = with_packs("zootr-custom-packs-no-rom");
-        let found = found(&dir, None).unwrap();
+        let found = found(Some(&*dir), None, false).unwrap();
         let why = |path: &str| {
             (found.left_out.iter())
                 .find(|(p, _)| p == path)
@@ -543,7 +605,7 @@ pub(crate) mod tests {
         );
         set_pools(&dir, "boss/Big.wav", &[Pool::Fanfare, Pool::Event]).unwrap();
         let pools = |path: &str| {
-            let found = found(&dir, None).unwrap();
+            let found = found(Some(&*dir), None, false).unwrap();
             found
                 .songs
                 .into_iter()
