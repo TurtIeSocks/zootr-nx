@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 2
+needs = "lens"
+via = "walk"
+why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 03 1144809748251420620; Shadow Temple Glass Truth A 03 1144809748251420620: lens"
+guess = true
+
+[[link]]
+to = 4
+needs = "always"
+via = "walk"
+why = "walk, 4 edges"
+guess = true

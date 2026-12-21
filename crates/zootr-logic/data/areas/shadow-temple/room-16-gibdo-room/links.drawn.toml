@@ -1,0 +1,51 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+# Settled by playtest.
+# Back across the gap into the wind hall (room 14): its fans blow Link off
+# the walkway unless the Iron Boots hold him.
+[[link]]
+to = 14
+needs = "hookshot and lens and lock:7408990602599767861 and iron-boots"
+via = "hookshot"
+why = "hookshot to the hall's hidden target, seen with the Lens, past the room's chain locks; the hall's fans blow Link off the walkway without the Iron Boots"
+evidence = [
+    "playtest 2026-12-09, the maintainer: without the Iron Boots, the wind blows Link off the walkway",
+    "derive: hookshot to target 15862353737934770813 from 9.2 m behind Shadow Temple Glass Truth A 09 9506158084067541277 (lens), past Door Chain Lock A 01 7408990602599767861 and 10978845820759458418 (small-key)",
+]
+
+[[link]]
+to = 14
+needs = "longshot and lens and lock:7408990602599767861 and iron-boots"
+via = "longshot"
+why = "as the Hookshot: the Longshot to the same target from 13.3 m, and the Iron Boots against the fans"
+evidence = [
+    "playtest 2026-12-09, the maintainer: without the Iron Boots, the wind blows Link off the walkway",
+    "derive: longshot to target 15862353737934770813 from 13.3 m, as the Hookshot link",
+]
+
+[[link]]
+to = "b"
+needs = "lock:7408990602599767861"
+via = "door"
+why = "door 7408990602599767861; Door Chain Lock A 01 7408990602599767861: lock:7408990602599767861; Door Chain Lock A 01 10978845820759458418: lock:7408990602599767861"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "lock:7408990602599767861"
+via = "door"
+why = "door 7408990602599767861; Door Chain Lock A 01 7408990602599767861: lock:7408990602599767861; Door Chain Lock A 01 10978845820759458418: lock:7408990602599767861"
+guess = true
+
+[[link]]
+from = "b"
+to = 17
+needs = "always"
+via = "ride"
+why = "ride the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) down to the boat dock"
+evidence = [
+    "playtest 2026-11-29, a slot: the lift ran on its own between 52.0 m (room 29, beside this room) and 41.9 m (room 17) with adult Link on it",
+    "game data: the lift down to the boat dock (Shadow Temple Move Floor A 03, 17260829956752640064) names a rail and no switch, flag or link that starts it",
+]

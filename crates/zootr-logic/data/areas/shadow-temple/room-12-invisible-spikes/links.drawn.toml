@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 13
+needs = "flag:#f2b38f41"
+via = "walk"
+why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
+guess = true
+
+[[link]]
+to = "14b"
+needs = "always"
+via = "walk"
+why = "walk, 4 edges"
+guess = true
+
+[[link]]
+to = "9c"
+needs = "lock:4557136689105715861"
+via = "door"
+why = "door 3785621893886752067, 4557136689105715861, 12153709326086969096; Door Chain Lock A 01 4557136689105715861: lock:4557136689105715861; Door Chain Lock A 01 7096657485762074319: lock:4557136689105715861"
+guess = true

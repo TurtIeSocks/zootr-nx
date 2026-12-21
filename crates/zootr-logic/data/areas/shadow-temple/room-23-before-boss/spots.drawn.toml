@@ -1,0 +1,6 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0xb5703d06
+name = "Shadow Temple Start Pos Sage Of Shadow Before Boss Room"

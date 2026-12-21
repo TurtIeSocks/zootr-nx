@@ -1,0 +1,48 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3425839498342409275
+needs = "longshot"
+why = "the room's fourth pot, on derive's same guess and the guide's same line, which names the alcoves on both sides"
+guess = true
+evidence = [
+    "as the middle pot, which is the one played; this pot itself is unplayed",
+]
+
+[[check]]
+hash = 9236688121471794419
+needs = "longshot"
+why = "as the middle pot, beside it in the same alcove"
+guess = true
+evidence = [
+    "as the middle pot: the three stand at 98.4 to 100.8, 52.0, -4.8",
+]
+
+[[check]]
+hash = 9863928399380026377
+needs = "longshot"
+why = "as the middle pot, beside it in the same alcove"
+guess = true
+evidence = [
+    "as the middle pot: the three stand at 98.4 to 100.8, 52.0, -4.8",
+]
+
+# Settled by one guide and one play: a guess until the Longshot is fired
+# at a pot, and until the Hookshot is tried from the two stands at the
+# pots' own height.
+[[check]]
+hash = 15429078377557359609
+needs = "longshot"
+why = "the pot stands in an alcove 4 m over the hall's floor, which the Hookshot from that floor doesn't reach; the one guide that takes it uses the Longshot"
+guess = true
+evidence = [
+    "derive: no floor of its room within a pot's reach, so its always is a guess (checks.derived.toml: whatever breaks it)",
+    "guide (raw/ign/shadow-temple.md:170): in the lower hallway, check the alcoves on the left and right, and use the Longshot to break the pots and claim their contents",
+    "playtest 2026-12-20, a slot, an adult in the Iron Boots with the Hookshot and no Longshot: from the hall's floor at 99.4, 48.0, -1.8, 5 m under the middle pot (15429078377557359609 at 99.6, 52.0, -4.8), three shots within 1 degree at pitches of 28 to 40 degrees pulled nothing and left the pot standing; the frames don't show whether the chain stops at the alcove's rim",
+    "untried: the Hookshot from the Gibdo room's door platform (103.4, 52.1, -9.4, 6 m off at the pots' height) and from the walkway (109.5, 52.1, 4.4, 13 m off, past the Hookshot's reach)",
+]
+
+[[check]]
+hash = 15564367841356014861
+guess = true

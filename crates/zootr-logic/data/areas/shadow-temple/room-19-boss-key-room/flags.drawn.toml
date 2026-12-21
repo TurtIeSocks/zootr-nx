@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x87e91260
+name = "Shadow Temple Level Room B3 FB4 F Enemy Clear"
+needs = "always"
+why = "Shadow Temple Spike Board A 01 sets it (2): always"
+guess = true

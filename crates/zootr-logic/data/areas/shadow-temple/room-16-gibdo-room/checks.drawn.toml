@@ -1,0 +1,30 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 169081039115821925
+needs = "(lens) and (smash)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 169081039115821925 in front: lens; Wall Crack 9285626040364164957 in front: smash; a logic graph gates it that derive doesn't read"
+guess = true
+
+[[check]]
+hash = 3296148488970241946
+guess = true
+
+[[check]]
+hash = 5186468140174045596
+guess = true
+
+[[check]]
+hash = 5681107746948738726
+needs = "flag:#56d16068"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #56d16068"
+guess = true
+
+[[check]]
+hash = 9711710493526840537
+guess = true
+
+[[check]]
+hash = 13367491346939660535
+guess = true

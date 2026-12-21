@@ -1,5 +1,6 @@
 name = "Shadow Temple"
 derived = true
+drawn = true
 rooms = "shadow-temple"
 
 # Five locks, five keys, a chain from the entrance. Rooms 0 to 7, 26 and
