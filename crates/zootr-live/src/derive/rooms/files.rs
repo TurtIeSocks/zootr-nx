@@ -229,7 +229,10 @@ mod tests {
             return;
         };
         let game = Path::new("../../dump/oot.nup");
+        // Derive writes only a place not drawn, and every place moves to
+        // drawn: the Training Ground is turned back for the test.
         let dir = rooms::write::scratch("derive-each");
+        rooms::write::undraw(&dir, "gerudo-training-ground");
         let written = Scope::of(&romfs, "gerudo-training-ground").unwrap();
         let reported = Scope::of(&romfs, "sage-room").unwrap();
         let alone = each(&romfs, game, std::slice::from_ref(&written), &dir, 2).unwrap();

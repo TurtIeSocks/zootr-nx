@@ -376,10 +376,12 @@ mod tests {
         );
     }
 
-    /// The well's links against its settled ones. One stays missing: the
-    /// climb its file takes into the west inner room tops out in the hall
-    /// on the game's mask (the walk on from it, over the invisible path,
-    /// is found).
+    /// The well's links against its settled ones. Three stay missing, each
+    /// a room its file names that the game's mask doesn't: the climb its
+    /// file takes into the west inner room tops out in the hall (the walk
+    /// on from it, over the invisible path, is found), and the Dead Hand
+    /// room's ladder, played both ways, meets the corridor its file calls
+    /// room 12 where the mask has room 2 (derive's 8 to 2 and 2 to 8).
     #[test]
     fn the_wells_links_match_its_settled_ones() {
         use crate::known::map::BOTTOM_OF_THE_WELL;
@@ -392,8 +394,9 @@ mod tests {
         let rooms = Lookup::of(&romfs, game, map).unwrap().unwrap();
         let settled = settled(&Book::load().unwrap(), map, |p| rooms.near(p, WIDEN));
         let score = score(&found.links, &settled);
-        assert_eq!(score.found.len(), 8, "{score:?}");
-        assert_eq!(score.missing, [(1, 5, Via::Climb)]);
+        assert_eq!(score.found.len(), 7, "{score:?}");
+        let missing = [(1, 5, Via::Climb), (8, 12, Via::Climb), (12, 8, Via::Drop)];
+        assert_eq!(score.missing, missing);
         let exits: BTreeSet<u32> = found.exits.iter().map(|(room, _)| *room).collect();
         assert_eq!(exits, BTreeSet::from([0]));
         // B1's pits into the basement, each one link a room around it (the
