@@ -83,3 +83,51 @@ why = "the tops of the maze's walls east of the center"
 evidence = [
     "logic explain: face 5168 at 3.4, 103.03, -43.3 is walk floor 5090 (48 faces at y 103.0, x 2.4 to 12.5)",
 ]
+
+[[part-name]]
+part = "b"
+name = "the catwalk over the maze's north end: the Near Scarecrow Chest, through the statue room's north door"
+
+[[part-name]]
+part = "c"
+name = "the room off the maze lobby, at the locked door to the maze's right side"
+
+[[part-name]]
+part = "d"
+name = "the maze's third cell: the Maze Path Third Chest"
+
+[[part-name]]
+part = "e"
+name = "the maze's cell between the third chest and the final chest"
+
+[[part-name]]
+part = "f"
+name = "the maze lobby, off the entrance"
+
+[[part-name]]
+part = "g"
+name = "the maze's first cell past the lobby, under the climb to the top floor"
+
+[[part-name]]
+part = "h"
+name = "the maze's cell between the first chest and the second"
+
+[[part-name]]
+part = "i"
+name = "the maze's second cell: the Maze Path Second Chest"
+
+[[part-name]]
+part = "j"
+name = "the maze's center: the Maze Path Final Chest"
+
+[[part-name]]
+part = "r"
+name = "the maze's right side: the three Maze Right chests, off the lava room's west door"
+
+[[part-name]]
+part = "t"
+name = "the top floor over the maze lobby: the Hidden Ceiling Chest"
+
+[[part-name]]
+part = "v"
+name = "the tops of the maze's walls east of the center, under the catwalk"

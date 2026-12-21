@@ -12,3 +12,7 @@ evidence = [
     "also its seed at -25.9,105.98,-82.4: the strip of floor between the door's two shutter leaves, which belongs with the ledge it opens on",
     "logic explain: face at -25.9,105.98,-82.4 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 6126832166241244381, with walk arcs to the ledge and through the door",
 ]
+
+[[part-name]]
+part = "b"
+name = "the ledge at the statue room's west door, up the hole over the fake door that the Lens shows"
