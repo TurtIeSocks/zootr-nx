@@ -239,11 +239,5 @@ mod tests {
         assert_eq!(from(None), None);
         // A door derive traced into no part leaves it at its rupee.
         assert_eq!(from(Some(7)).unwrap().0, rupee);
-        // The Boulder Room's set met from room 3 starts between the
-        // north door's leaves, room 3's part c, walled in by fire.
-        let stalfos = crate::silver::by_slug("gerudo-training-ground-boulder-room-stalfos-door");
-        let stalfos = stalfos.unwrap().1;
-        let (at, needs, _) = start(&book, stalfos.map, stalfos, rupee, &sources).unwrap();
-        assert_eq!((at, needs.as_str()), (node(3, Key(2)), "hookshot"));
     }
 }

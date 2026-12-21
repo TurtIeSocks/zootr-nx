@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0xa08ebbb9
+name = "Gerudo Training Ground Room04 Spawn Treasure Box"
+needs = "bow"
+why = "confirmed: from the ring floor, shoot the eye target over the north door, which raises the statues, then the statues' eyes, which drains the lava"
+guess = true

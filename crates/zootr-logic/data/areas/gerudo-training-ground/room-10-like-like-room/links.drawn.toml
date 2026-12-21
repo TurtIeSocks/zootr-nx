@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = 3
+needs = "always"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Gerudo Switch Shutter A 04 2287906140519484787, Switch Shutter A 02 3824068294818258154, Switch Shutter A 02 4274048302849594956"
+guess = true

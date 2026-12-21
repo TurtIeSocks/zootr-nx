@@ -1,0 +1,95 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 2
+needs = "hookshot"
+via = "walk"
+why = "into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it; or into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it"
+evidence = [
+    "as the link from part c to room 2",
+]
+
+[[link]]
+to = 2
+needs = "hookshot"
+via = "jump"
+why = "as the walk: the same door and fire"
+evidence = [
+    "as the link from part c to room 2",
+]
+
+[[link]]
+to = 2
+needs = "hover-boots and hookshot"
+via = "hover"
+why = "a float still ends inside the same fire"
+evidence = [
+    "as the link from part c to room 2",
+]
+
+# The side room past the eye switch and the silver block.
+[[link]]
+to = 10
+needs = "flag:#9961be86 and silver-gauntlets"
+via = "walk"
+why = "the door opens on the eye switch, and the huge silver block stands in the way"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets",
+]
+
+[[link]]
+to = 10
+needs = "flag:#9961be86 and silver-gauntlets"
+via = "jump"
+why = "as the walk: the same door"
+evidence = [
+    "as the walk link to room 10",
+]
+
+# Settled by playtest and game data.
+[[link]]
+to = "b"
+needs = "hookshot and lens"
+via = "hookshot"
+why = "a hookshot target stands on the ledge over the gap: the Hookshot takes Link up through the hole above the fake door, which only the Lens shows; the Lens is asked to find it, not to hook it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the hookshot target to the hot statue room only needs the Hookshot",
+    "game data: Glass Truth A 02 14224334403996535604 at -34.7, 107.0, -82.4 over the gap, a Tricky Door Enemy 16355008226316779978 at -34.8, 104.0, -81.7 and Hook Shot Target 11147532362630946672 at -32.8, 110.0, -82.4 on the ledge",
+    "guides (raw/ign/gerudo-training-ground.md:97, raw/zeldadungeon/gerudo-training-ground.md:83, raw/nintendolife/gerudo-training-ground.md:69, raw/polygon/gerudo-training-ground.md:88): the hole above the fake door shows only through the Lens; Ship and Archipelago ask the Lens here",
+    "playtest 2026-12-19 (a slot), no Lens held, twice: from 5 m to the side of the door three shots met the wall; from straight in front, 2.5 m west of the door and 4.5 m from the target, one shot aimed 30 degrees up pulled Link to the ledge (-32.8, 106.0, -82.4), and a 59 degree shot from the door's foot did not. So the target hooks with no Lens, as the maintainer played it, and Pro's No Lens of Truth is sound here",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "down from the ledge to the octagon floor, 2 m below"
+evidence = [
+    "logic explain: the ledge at y 106 over the floor at y 104",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "jump"
+via = "jump"
+why = "gap 1.0 m, falling up to 2.0 m: within a running jump off the edge (3.6 m for that fall)"
+guess = true
+
+[[link]]
+from = "b"
+to = "4b"
+needs = "goron-tunic"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = "4b"
+needs = "(longshot) and (scarecrows-song) and goron-tunic"
+via = "longshot"
+why = "longshot to target 6572899987226388103 from 15.7 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 6572899987226388103: scarecrows-song"
+guess = true

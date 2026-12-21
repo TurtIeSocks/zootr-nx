@@ -17,11 +17,6 @@ needs = "defeat:#1c7725f8 or (defeat:#cbabd293 and defeat:#d8bd9906 and lens and
 why = ""
 
 [[part]]
-part = "3c"
-needs = "defeat:#1c7725f8 or (defeat:#cbabd293 and defeat:#d8bd9906 and silver:gerudo-training-ground-boulder-room-wolfos-door) or keys:gerudo-training-ground:9"
-why = ""
-
-[[part]]
 part = "4"
 needs = "defeat:#1c7725f8 or (defeat:#cbabd293 and defeat:#d8bd9906 and hookshot and lens and silver:gerudo-training-ground-boulder-room-wolfos-door) or keys:gerudo-training-ground:9"
 why = ""
@@ -108,11 +103,6 @@ why = ""
 
 [[part]]
 part = "8t"
-needs = "keys:gerudo-training-ground:3"
-why = "the door from 8c to 8f, the door from 8c to 8r first, then out of reach"
-
-[[part]]
-part = "8u"
 needs = "keys:gerudo-training-ground:3"
 why = "the door from 8c to 8f, the door from 8c to 8r first, then out of reach"
 

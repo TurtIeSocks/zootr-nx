@@ -1,0 +1,85 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+# Settled by game data and both references.
+# The catwalk over the maze's north end, whose one door is the statue room's.
+[[part]]
+key = "b"
+at = "-2.1,105.76,-56.1"
+why = "the catwalk over the maze's north end: its only door is the statue room's north door"
+evidence = [
+    "logic explain: faces 405, 418 and 442 are part 365, a rectangle apart from the maze's floor (y 98.0)",
+    "also its seed at -2.3,105.98,-59.1: the strip of floor between the door's two shutter leaves, which belongs with the catwalk it opens on",
+    "logic explain: face 1128 at -2.3, 105.98, -59.1 is a walk floor of its own between the leaves of Gerudo Switch Shutter A 04 18314542979296415492, with walk arcs to the catwalk (face 432) and through the door to room 4",
+]
+
+[[part]]
+key = "c"
+at = "3.6432292,98,-40.802082"
+why = "derived: behind small-key door 4729034710058592315"
+
+[[part]]
+key = "d"
+at = "-1.0703125,98,-55.072918"
+why = "derived: behind small-key door 14257004884708516555, 16269947655335899386"
+
+[[part]]
+key = "e"
+at = "3.6328125,98,-50.335938"
+why = "derived: behind small-key door 7140426876303506519, 16269947655335899386"
+
+[[part]]
+key = "f"
+at = "2.2285156,98,-40.859375"
+why = "derived: behind small-key door 4729034710058592315, 6529416815503050438"
+
+[[part]]
+key = "g"
+at = "-7.435547,98,-40.83203"
+why = "derived: behind small-key door 6529416815503050438, 11988615565039423740"
+
+[[part]]
+key = "h"
+at = "-18.601563,98,-56.76172"
+why = "derived: behind small-key door 16716979847497849479, 16032980200030652239"
+
+[[part]]
+key = "i"
+at = "-18.611328,98,-58.414063"
+why = "derived: behind small-key door 16716979847497849479, 14257004884708516555"
+
+[[part]]
+key = "j"
+at = "2.1542969,98,-50.398438"
+why = "derived: behind small-key door 7140426876303506519"
+
+# The maze's right side: the corridor from the lava room's west door, with
+# the three Maze Right chests. It meets the rest of the maze only at the
+# locked door into the room off the maze lobby.
+[[part]]
+key = "r"
+at = "5.5,98,-45.5"
+why = "the maze's right side, from the lava room's west door to the locked door off the maze lobby"
+evidence = [
+    "logic explain: faces 1056 (8.4, 98.0, -45.5), 1057 (14.1, 98.0, -52.6) and 1024 (22.8, 98.0, -45.3), under the three Maze Right chests, are walk floor 337, which meets the room off the maze lobby (walk floor 363) only across the locked door at 15.0, 98.0, -38.4 (Gerudo Switch Shutter A 06 9161635131903213609)",
+    "the maintainer, 2026-12-08: 2 keys open the maze lobby off the training ground's lobby; the maze splits left and right there, and the two sides never meet",
+]
+
+# The maze's upper level, over the lobby: the top floor the hidden ceiling
+# chest stands on. Unclaimed, it kept the room's number and so shared it
+# with whichever cell of the maze did.
+[[part]]
+key = "t"
+at = "-2,105,-41"
+why = "the top floor over the maze lobby, where the hidden ceiling chest stands"
+evidence = [
+    "logic explain: face 430 at -2.0, 105.0, -41.0 is walk floor 365 (159 faces, y 105.0, x -8.2 to 6.5, z -34 to -43), 7 m over the lobby's floor",
+]
+
+[[part]]
+key = "v"
+at = "3.4,103.03,-43.3"
+why = "the tops of the maze's walls east of the center"
+evidence = [
+    "logic explain: face 5168 at 3.4, 103.03, -43.3 is walk floor 5090 (48 faces at y 103.0, x 2.4 to 12.5)",
+]

@@ -1,5 +1,6 @@
 name = "Gerudo Training Ground"
 derived = true
+drawn = true
 rooms = "gerudo-training-ground"
 
 # Nine locks, all inside the central maze (room 8). The counts are the

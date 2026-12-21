@@ -1,0 +1,36 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 2368579369146395445
+needs = "hookshot"
+why = "rupee 5 stands high by the hookshot targets: the Hookshot from every door"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 5 needs the Hookshot from all entrances",
+    "guides (raw/ign/gerudo-training-ground.md:47-53) and Ship (gerudo_training_ground.cpp:182): the Hookshot to the high ledge",
+]
+
+[[check]]
+hash = 3438876188776749212
+needs = "jump or hover-boots"
+why = "rupee 4 takes a jump or the Hover Boots from every door"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs jump or Hover Boots from all entrances",
+]
+
+[[check]]
+hash = 10612919987963674108
+guess = true
+
+# Settled by playtest.
+[[check]]
+hash = 11087196331772080142
+needs = "hover-boots"
+why = "rupee 1 stands in a ring of fire: the Hover Boots take Link in from every door, the Song of Time only helps"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 1 needs Hover Boots from all entrances; Song of Time not required (this room's [[rupee]] 1)",
+]
+
+[[check]]
+hash = 13212566305220149652
+guess = true

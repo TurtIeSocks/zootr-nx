@@ -1,0 +1,162 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 7
+needs = "always"
+via = "walk"
+why = "walk, 15 edges"
+guess = true
+
+[[link]]
+to = 9
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 8694101920403089044 from 15.5 to 21.2 m, within its reach (21.4 m)"
+guess = true
+
+# Settled by playtest, game data and both references.
+# Three doors, three parts: the south door from room 7 (the room's main
+# part, with the islands), the north ledge by the hammer room's door (b)
+# and the west ledge by the maze's door (d). Each crossing is the
+# maintainer's (playtest 2026-12-08). The Longshot crosses in hops: from
+# the south door east to the underwater room's landing (e), then north;
+# from the west ledge north in one (playtest 2026-12-09).
+[[link]]
+to = "b"
+needs = "hover-boots"
+via = "hookshot"
+why = "from the south door across the lava to the north ledge on the Hover Boots; the Longshot goes by the east landing"
+evidence = [
+    "playtest 2026-12-08, the maintainer: south to the north entrance needs the Hover Boots or the Longshot; west to north the same",
+    "playtest 2026-12-09, the maintainer: from the south entrance the Longshot takes two hops, east to the underwater room's side, then north",
+    "game data: no nav face joins the entry and the upper ledge; seven Song of Time blocks (14288729792343180618 at 36.7, 94.0, -45.6 among them) and hook shot targets are the only crossings",
+]
+
+[[link]]
+to = "d"
+needs = "song-of-time and (hover-boots or jump)"
+via = "step"
+why = "from the south door to the west ledge over the Song of Time blocks, with a gap past them"
+evidence = [
+    "playtest 2026-12-08, the maintainer: north or south to the west entrance needs the Song of Time and (the Hover Boots or a jump)",
+    "game data: the Song of Time blocks over the lava (14288729792343180618 at 36.7, 94.0, -45.6 among seven)",
+]
+
+[[link]]
+to = "e"
+needs = "longshot"
+via = "longshot"
+why = "from the south door east over the lava to the underwater room's landing, the Longshot's first hop"
+evidence = [
+    "playtest 2026-12-09, the maintainer: from the south entrance, with the Longshot alone (no Hover Boots or Song of Time), the first Longshot goes east to the underwater room's side",
+]
+
+[[link]]
+from = "b"
+to = 5
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "hookshot or hover-boots"
+via = "jump"
+why = "back down from the north ledge to the south door's side"
+evidence = [
+    "playtest 2026-12-08, the maintainer: north to the south entrance needs the Hookshot or the Hover Boots",
+]
+
+[[link]]
+from = "b"
+to = 9
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 8694101920403089044 from 16.7 to 21.1 m, within its reach (21.4 m)"
+guess = true
+
+[[link]]
+from = "b"
+to = "d"
+needs = "song-of-time and (hover-boots or jump)"
+via = "step"
+why = "from the north ledge to the west ledge over the Song of Time blocks, with a gap past them"
+evidence = [
+    "playtest 2026-12-08, the maintainer: north or south to the west entrance needs the Song of Time and (the Hover Boots or a jump)",
+]
+
+[[link]]
+from = "d"
+to = "a"
+needs = "always"
+via = "drop"
+why = "from the west ledge down to the lava room's floor"
+evidence = [
+    "playtest 2026-12-08, the maintainer: west to the south entrance needs nothing",
+    "both references: Central Maze Right to Lava Room free (Ship true; Archipelago True)",
+]
+
+[[link]]
+from = "d"
+to = 9
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 8694101920403089044 from 21.0 m, within its reach (21.4 m)"
+guess = true
+
+[[link]]
+from = "d"
+to = "b"
+needs = "longshot"
+via = "longshot"
+why = "from the west ledge north to the hammer room's door in one Longshot"
+evidence = [
+    "playtest 2026-12-09, the maintainer: from the west entrance, with the Longshot alone, one Longshot reaches the north entrance",
+]
+
+# The west ledge's door opens on the maze's right side, and nothing more of
+# the maze.
+[[link]]
+from = "d"
+to = "8r"
+needs = "always"
+via = "walk"
+why = "through the maze's west door into the maze's right side, which needs nothing"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+]
+
+[[link]]
+from = "d"
+to = "8r"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 1883068192328530224 from 7.4 m, within its reach (11.4 m)"
+guess = true
+
+# The underwater room's door opens on the lava room's five silver rupees,
+# each taken as its `[[rupee]]` in this room's flags says. It stands on
+# the east landing (e).
+[[link]]
+from = "e"
+to = 9
+needs = "silver:gerudo-training-ground-lava-room"
+via = "walk"
+why = "the underwater room's door opens once the lava room's five silver rupees are taken"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 1 needs the Hover Boots from all entrances (the Song of Time not required), rupee 5 the Hookshot from all entrances, rupee 4 a jump or the Hover Boots, rupees 2 and 3 nothing or the Hover Boots or the Longshot from the south",
+    "game data: silver puzzle 13's counter 17737439470550412326 at 57.3, 94.0, -43.9 at the underwater room's door; rupees 6541266514972286814 (33.5, 95.5, -56.4) inside Fire Wall 33.5, 94.8, -56.4 and 15315598926471599531 (54.3, 100.2, -60.8) beside hook shot targets",
+]
+
+[[link]]
+from = "e"
+to = "b"
+needs = "longshot"
+via = "longshot"
+why = "from the underwater room's landing north to the hammer room's door, the Longshot's second hop"
+evidence = [
+    "playtest 2026-12-09, the maintainer: from the south entrance, the second Longshot goes north from the underwater room's side to the north entrance",
+]
