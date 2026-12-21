@@ -1,16 +1,22 @@
-//! The Audio pane's backend: the tracks, and each song's preview at
-//! `zootr-audio://localhost/<track>.wav`.
+//! The Audio pane's backend: the tracks, the custom music folder's songs,
+//! and each song's preview at `zootr-audio://localhost/<track>.wav` (a
+//! custom song's at `custom/<id>.wav`).
+
+use std::path::PathBuf;
+use std::sync::Mutex;
 
 use anyhow::{Context, ensure};
 use serde::Serialize;
 use specta::Type;
+use tauri::{AppHandle, Manager};
+use zootr::audio::custom::{self, Found, Song};
 use zootr::audio::{Pool, TRACKS, Track};
 use zootr::config::Config;
 
-use crate::icon_dump;
+use crate::{Res, blocking, icon_dump};
 
 /// Serves track `<id>.wav`: its song, decoded from the dump. Refused while
-/// game assets are off, as the icons are.
+/// game assets are off, as the icons are. A custom song's needs no dump.
 pub const SCHEME: &str = "zootr-audio";
 
 /// One track as the pane lists it.
@@ -30,6 +36,8 @@ pub struct TrackView {
     song: bool,
     /// Why it gives none, in player words: it only receives.
     gives_none: Option<String>,
+    /// A song from the custom music folder: a donor, never a slot.
+    custom: bool,
 }
 
 impl From<&Track> for TrackView {
@@ -44,8 +52,124 @@ impl From<&Track> for TrackView {
             looping: t.looping,
             song: t.song.is_some(),
             gives_none: t.gives_none().map(str::to_owned),
+            custom: false,
         }
     }
+}
+
+impl TrackView {
+    /// Custom song `song` as a donor in `pool`.
+    fn custom(song: &Song, pool: Pool) -> Self {
+        let band = song.band(pool);
+        TrackView {
+            id: song.donor().to_owned(),
+            label: song.title.clone(),
+            pool,
+            band: band as u32,
+            band_label: pool.band_label(band),
+            ms: ms(song.secs),
+            looping: song.looping(),
+            song: true,
+            gives_none: None,
+            custom: true,
+        }
+    }
+}
+
+fn ms(secs: f32) -> u32 {
+    (secs * 1000.0).round() as u32
+}
+
+/// A custom song as the folder's list shows it.
+#[derive(Serialize, Type)]
+pub struct SongView {
+    /// Its path in the folder: its key in the folder's `songs.toml`.
+    path: String,
+    title: String,
+    pools: Vec<Pool>,
+    ms: u32,
+    looping: bool,
+    /// Where its file says it loops back to, in milliseconds.
+    loop_ms: Option<u32>,
+}
+
+/// A file the folder holds that isn't a song, and why.
+#[derive(Serialize, Type)]
+pub struct LeftOut {
+    path: String,
+    why: String,
+}
+
+/// What a custom music folder holds.
+#[derive(Serialize, Type)]
+pub struct FolderView {
+    songs: Vec<SongView>,
+    /// Each song as a donor of each of its pools, for the picks.
+    tracks: Vec<TrackView>,
+    left_out: Vec<LeftOut>,
+}
+
+impl From<&Found> for FolderView {
+    fn from(found: &Found) -> Self {
+        let songs = &found.songs;
+        FolderView {
+            songs: (songs.iter())
+                .map(|s| SongView {
+                    path: s.path.clone(),
+                    title: s.title.clone(),
+                    pools: s.pools.clone(),
+                    ms: ms(s.secs),
+                    looping: s.looping(),
+                    loop_ms: s.loop_start.map(ms),
+                })
+                .collect(),
+            tracks: (songs.iter())
+                .flat_map(|s| s.pools.iter().map(|&p| TrackView::custom(s, p)))
+                .collect(),
+            left_out: (found.left_out.iter())
+                .map(|(path, why)| LeftOut {
+                    path: path.clone(),
+                    why: why.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The songs last read from a folder: what a custom song's preview plays.
+#[derive(Default)]
+pub struct Customs(Mutex<Vec<Song>>);
+
+/// The songs in custom music folder `folder`.
+#[tauri::command]
+#[specta::specta]
+pub async fn custom_songs(app: AppHandle, folder: PathBuf) -> Res<FolderView> {
+    blocking(move || read(&app, &folder)).await
+}
+
+/// Sets the song at `path` in `folder` to join `pools`, and gives the
+/// folder as it reads now.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_song_pools(
+    app: AppHandle,
+    folder: PathBuf,
+    path: String,
+    pools: Vec<Pool>,
+) -> Res<FolderView> {
+    blocking(move || {
+        custom::set_pools(&folder, &path, &pools)?;
+        read(&app, &folder)
+    })
+    .await
+}
+
+/// Reads `folder`, keeping its songs for their previews.
+fn read(app: &AppHandle, folder: &std::path::Path) -> anyhow::Result<FolderView> {
+    let found = custom::found(folder)?;
+    let view = FolderView::from(&found);
+    *app.state::<Customs>().0.lock().unwrap() = found.songs;
+    Ok(view)
 }
 
 /// Every track a seed can change: the fixed pool is left out.
@@ -58,10 +182,18 @@ pub fn audio_catalog() -> Vec<TrackView> {
         .collect()
 }
 
-/// The WAV for a request's path: `/<track id>.wav`.
-pub fn serve(path: &str) -> anyhow::Result<Vec<u8>> {
+/// The WAV for a request's path: `/<track id>.wav`, or a custom song's
+/// `/custom/<id>.wav` from `customs`, encoded first when the cache lacks it.
+pub fn serve(customs: &Customs, path: &str) -> anyhow::Result<Vec<u8>> {
     let id = path.trim_start_matches('/');
     let id = id.strip_suffix(".wav").context("a song is a .wav")?;
+    if let Some(id) = id.strip_prefix("custom/") {
+        let song = (customs.0.lock().unwrap().iter())
+            .find(|s| s.id == id)
+            .cloned()
+            .with_context(|| format!("no custom song {id}: read its folder again"))?;
+        return custom::wav(&song);
+    }
     // Checked before the config: a bad URL never reads it.
     let track = zootr::audio::track(id)?;
     ensure!(track.song.is_some(), "{id} has no song of its own");
@@ -83,8 +215,14 @@ mod tests {
 
     #[test]
     fn a_bad_song_url_is_refused() {
-        for path in ["/kokiri-forest", "/fake-track.wav", "/market.wav"] {
-            assert!(serve(path).is_err(), "{path}");
+        let paths = [
+            "/kokiri-forest",
+            "/fake-track.wav",
+            "/market.wav",
+            "/custom/00000000.wav",
+        ];
+        for path in paths {
+            assert!(serve(&Customs::default(), path).is_err(), "{path}");
         }
     }
 }

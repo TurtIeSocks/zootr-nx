@@ -20,6 +20,7 @@ const DRAFT_KEYS: readonly string[] = [
   "colors",
   "audio",
   "overlays",
+  "music",
   "no_randomizer_tab",
 ];
 
@@ -31,6 +32,7 @@ export const fullDraft = (d: Draft = {}): FullDraft => ({
   colors: {},
   audio: {},
   overlays: [],
+  music: null,
   no_randomizer_tab: false,
   ...d,
 });

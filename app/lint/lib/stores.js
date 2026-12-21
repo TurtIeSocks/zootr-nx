@@ -8,6 +8,7 @@ export const STORES = new Set([
   "useBench",
   "useChecks",
   "useConfig",
+  "useCustomSongs",
   "useDev",
   "useGameFrame",
   "useHeld",

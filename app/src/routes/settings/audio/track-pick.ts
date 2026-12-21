@@ -1,6 +1,23 @@
+import { useMemo } from "react";
 import type { TrackView } from "@/bindings";
 import { trackMode } from "@/lib/audio";
+import { useCustomSongs } from "@/stores/custom-songs";
 import { useDraft } from "@/stores/draft";
+
+const NONE: TrackView[] = [];
+
+/** The game's tracks and the custom music folder's songs, each song once
+ * per pool it joins: what a pick chooses from. */
+export function useDonors(catalog: TrackView[]) {
+  const folder = useDraft((s) => s.config.music) ?? "";
+
+  const custom = useCustomSongs((s) => s.folders[folder]?.tracks) ?? NONE;
+
+  return useMemo(
+    () => (custom.length === 0 ? catalog : [...catalog, ...custom]),
+    [catalog, custom],
+  );
+}
 
 /** The song the draft picks for track `id`, if it picks one. */
 export const useTrackPick = (id: string) =>
@@ -19,5 +36,6 @@ export const donorOf = (
   pick: string | undefined,
 ) =>
   trackMode(draftOf(track.id, pick), track.id) === "pick"
-    ? catalog.find((t) => t.id === pick)
+    ? (catalog.find((t) => t.id === pick && t.pool === track.pool) ??
+      catalog.find((t) => t.id === pick))
     : undefined;

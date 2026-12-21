@@ -31,6 +31,7 @@ const track = (
   looping: true,
   song,
   gives_none: song ? null : "Its music is in sections",
+  custom: false,
 });
 
 const CATALOG = [

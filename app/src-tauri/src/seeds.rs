@@ -35,7 +35,7 @@ pub(crate) async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
-        let overlays = extras.overlays.clone();
+        let (overlays, music) = (extras.overlays.clone(), extras.music.clone());
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
             Some(code) if share::is_code(code) => {
                 let shared = share::decode(code)?;
@@ -50,11 +50,14 @@ pub(crate) async fn generate(
             ),
         };
         // A share code leaves colors, music and mods out: the seed takes
-        // this machine's.
+        // this machine's. The folder before the styling, which deals its
+        // songs.
         let extras = generate::Extras {
             overlays,
-            ..extras.styled(drafts, seed)?
-        };
+            music,
+            ..extras
+        }
+        .styled(drafts, seed)?;
         record(&app, steps, seed, settings, extras, install)
     })
     .await

@@ -205,6 +205,7 @@ impl Config {
             place: draft.place,
             exclude: draft.exclude,
             overlays: draft.overlays,
+            music: draft.music,
             no_randomizer_tab: draft.no_randomizer_tab,
             ..test
         }

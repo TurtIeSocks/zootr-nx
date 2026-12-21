@@ -386,6 +386,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             colors::colors_draw,
             colors::colors_follow,
             audio::audio_catalog,
+            audio::custom_songs,
+            audio::set_song_pools,
             save_editor::save_slots,
             save_editor::save_presets,
             save_editor::save_items,
@@ -627,9 +629,10 @@ pub fn run() -> tauri::Result<()> {
                 responder.respond(served(png, "image/png", request.uri()));
             });
         })
-        .register_asynchronous_uri_scheme_protocol(audio::SCHEME, |_, request, responder| {
+        .register_asynchronous_uri_scheme_protocol(audio::SCHEME, |ctx, request, responder| {
+            let app = ctx.app_handle().clone();
             std::thread::spawn(move || {
-                let wav = audio::serve(request.uri().path());
+                let wav = audio::serve(&app.state::<audio::Customs>(), request.uri().path());
                 responder.respond(served(wav, "audio/wav", request.uri()));
             });
         })
@@ -644,6 +647,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(save_editor::Layout::default());
             app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
+            app.manage(audio::Customs::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());
             app.manage(bench::Benches::default());

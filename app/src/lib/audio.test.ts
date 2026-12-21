@@ -29,6 +29,7 @@ const track = (
   looping: true,
   song: true,
   gives_none: null,
+  custom: false,
   ...more,
 });
 

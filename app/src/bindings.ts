@@ -104,6 +104,13 @@ export const commands = {
 	colorsFollow: (id: string, hex: string) => typedError<string[], string>(__TAURI_INVOKE("colors_follow", { id, hex })),
 	/**  Every track a seed can change: the fixed pool is left out. */
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
+	/**  The songs in custom music folder `folder`. */
+	customSongs: (folder: string) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder })),
+	/**
+	 *  Sets the song at `path` in `folder` to join `pools`, and gives the
+	 *  folder as it reads now.
+	 */
+	setSongPools: (folder: string, path: string, pools: Pool[]) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools })),
 	/**
 	 *  Every slot holding a save, newest first: run `run`'s, else the picked
 	 *  target's.
@@ -1457,6 +1464,11 @@ export type Draft = {
 	 */
 	overlays?: Overlay[],
 	/**
+	 *  The custom music folder: songs that join the music pools
+	 *  (`crate::audio::custom`). None plays the game's songs alone.
+	 */
+	music?: string | null,
+	/**
 	 *  Leave the − menu's Randomizer tab out of every seed's code patch,
 	 *  for a game whose other mods hook the same − menu. Inverted so the
 	 *  derived `Default` keeps the tab.
@@ -1660,6 +1672,14 @@ export type FloorZone = {
 	rings: (([(number | null), (number | null)])[])[],
 	/**  Under 1 m2: most likely a navmesh sliver. */
 	small: boolean,
+};
+
+/**  What a custom music folder holds. */
+export type FolderView = {
+	songs: SongView[],
+	/**  Each song as a donor of each of its pools, for the picks. */
+	tracks: TrackView[],
+	left_out: LeftOut[],
 };
 
 /**
@@ -2078,6 +2098,12 @@ export type Landmark = {
 	floor: string | null,
 	/**  The derived and hand links that name it. */
 	links: Through[],
+};
+
+/**  A file the folder holds that isn't a song, and why. */
+export type LeftOut = {
+	path: string,
+	why: string,
 };
 
 /**  How bad a line is. */
@@ -3225,6 +3251,18 @@ export type Snapshot = {
 	next: number,
 };
 
+/**  A custom song as the folder's list shows it. */
+export type SongView = {
+	/**  Its path in the folder: its key in the folder's `songs.toml`. */
+	path: string,
+	title: string,
+	pools: Pool[],
+	ms: number,
+	looping: boolean,
+	/**  Where its file says it loops back to, in milliseconds. */
+	loop_ms: number | null,
+};
+
 /**  What a landmark is, for its icon. */
 export type Sort = "door" | "hookshot" | "climb" | "crawl" | "water" | 
 /**
@@ -3693,6 +3731,8 @@ export type TrackView = {
 	song: boolean,
 	/**  Why it gives none, in player words: it only receives. */
 	gives_none: string | null,
+	/**  A song from the custom music folder: a donor, never a slot. */
+	custom: boolean,
 };
 
 /**  How the grid looks, in the tab and the pop out. */

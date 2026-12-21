@@ -16,6 +16,7 @@ import { POOL_LABELS, type ShownPool, shuffleAll } from "@/lib/audio";
 import { readTracks } from "@/lib/catalogs";
 import { RequestProvider } from "@/lib/request-provider";
 import { useSaveDraft } from "@/lib/use-save-config";
+import { CustomMusic } from "@/routes/settings/audio/custom-music";
 import { PoolSection } from "@/routes/settings/audio/pool-section";
 import { usePlayer } from "@/routes/settings/audio/use-player";
 import { PaneActions } from "@/routes/settings/shared/pane-actions";
@@ -69,6 +70,7 @@ export function Audio() {
           unsaved: "Not saved. The next seed still plays this music",
         }}
       />
+      <CustomMusic />
       <Pools />
     </RequestProvider>
   );

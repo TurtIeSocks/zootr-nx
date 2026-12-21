@@ -176,8 +176,15 @@ impl Track {
 
     /// The band in words, as `audio list` shows it.
     pub fn band_label(&self) -> String {
-        let edges = self.pool.edges();
-        match self.band() {
+        self.pool.band_label(self.band())
+    }
+}
+
+impl Pool {
+    /// Band `band` in words: `<5s`, `5-12s`, `loop`, or `-` without bands.
+    pub fn band_label(self, band: usize) -> String {
+        let edges = self.edges();
+        match band {
             _ if edges.is_empty() => "-".into(),
             0 => "loop".into(),
             1 => format!("<{}s", edges[0]),
