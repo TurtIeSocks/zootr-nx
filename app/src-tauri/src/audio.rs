@@ -140,15 +140,20 @@ impl From<&Found> for FolderView {
 #[derive(Default)]
 pub struct Customs(Mutex<Vec<Song>>);
 
-/// The songs in custom music folder `folder`.
+/// The songs in custom music folder `folder`, its N64 sequences played
+/// with the N64 ROM at `rom`.
 #[tauri::command]
 #[specta::specta]
-pub async fn custom_songs(app: AppHandle, folder: PathBuf) -> Res<FolderView> {
-    blocking(move || read(&app, &folder)).await
+pub async fn custom_songs(
+    app: AppHandle,
+    folder: PathBuf,
+    rom: Option<PathBuf>,
+) -> Res<FolderView> {
+    blocking(move || read(&app, &folder, rom.as_deref())).await
 }
 
 /// Sets the song at `path` in `folder` to join `pools`, and gives the
-/// folder as it reads now.
+/// folder as it reads now, with the N64 ROM at `rom`.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_song_pools(
@@ -156,17 +161,22 @@ pub async fn set_song_pools(
     folder: PathBuf,
     path: String,
     pools: Vec<Pool>,
+    rom: Option<PathBuf>,
 ) -> Res<FolderView> {
     blocking(move || {
         custom::set_pools(&folder, &path, &pools)?;
-        read(&app, &folder)
+        read(&app, &folder, rom.as_deref())
     })
     .await
 }
 
 /// Reads `folder`, keeping its songs for their previews.
-fn read(app: &AppHandle, folder: &std::path::Path) -> anyhow::Result<FolderView> {
-    let found = custom::found(folder)?;
+fn read(
+    app: &AppHandle,
+    folder: &std::path::Path,
+    rom: Option<&std::path::Path>,
+) -> anyhow::Result<FolderView> {
+    let found = custom::found(folder, rom)?;
     let view = FolderView::from(&found);
     *app.state::<Customs>().0.lock().unwrap() = found.songs;
     Ok(view)

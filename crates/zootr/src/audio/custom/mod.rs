@@ -1,14 +1,18 @@
 //! Custom music: the player's own songs, from a folder of WAV, Ogg Vorbis
-//! and FLAC files and Ship's `.o2r` music packs ([`pack`]), each made into
-//! a stream the game plays like its own ([`stream`]). Each song picks its pools in the folder's `songs.toml`
+//! and FLAC files and Ship's `.o2r` and `.ootrs` music packs ([`pack`],
+//! [`ootrs`]), whose N64 sequences render with the player's N64 ROM
+//! ([`sequence`]), each made into a stream the game plays like its own
+//! ([`stream`]). Each song picks its pools in the folder's `songs.toml`
 //! and joins them as a donor beside the vanilla songs. We ship no audio:
 //! a seed carries only the songs its folder holds. See
 //! `superpowers/specs/2026-12-20-custom-music-design.md`.
 
 mod decode;
 pub mod level;
+mod ootrs;
 mod pack;
 mod resample;
+mod sequence;
 mod stream;
 mod write;
 
@@ -20,6 +24,7 @@ use ounce_formats::crc32;
 use sha2::{Digest, Sha256};
 
 pub use decode::KINDS;
+pub use sequence::N64;
 pub use stream::{prepare, stream, wav};
 pub use write::write;
 
@@ -39,6 +44,9 @@ const LONGEST_LOOP: f32 = 600.0;
 /// The largest song file read, in bytes: ten minutes of 24-bit stereo at
 /// 192 kHz fit, and a file past it is a mistake.
 const LARGEST: u64 = 1 << 30;
+/// The most songs one pack holds. A pack past it is left out whole: no
+/// real one comes near, and each N64 song is kept in memory.
+const MOST_SONGS: usize = 1024;
 
 /// A song in the folder.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,8 +72,10 @@ pub struct Song {
 #[derive(Clone, Debug, PartialEq)]
 enum Source {
     File(PathBuf),
-    /// A song in the pack at that path.
-    Pack(PathBuf, pack::Track),
+    /// A streamed song's parts in the pack at that path.
+    Pack(PathBuf, Vec<pack::Part>),
+    /// An N64 sequence, rendered with that ROM.
+    Sequence(sequence::Shared, crate::audio::n64::Sequence),
 }
 
 impl Song {
@@ -88,7 +98,8 @@ impl Song {
     fn pcm(&self, secs: f32) -> Result<decode::Pcm> {
         match &self.source {
             Source::File(file) => decode::decode(&read(file)?, &extension(file), secs),
-            Source::Pack(file, track) => pack::decode(file, track, secs),
+            Source::Pack(file, parts) => pack::decode(file, parts, secs),
+            Source::Sequence(rom, seq) => rom.decode(seq, secs),
         }
         .with_context(|| format!("decoding {}", self.path))
     }
@@ -102,27 +113,38 @@ pub struct Found {
     pub left_out: Vec<(String, String)>,
 }
 
-/// The songs in `folder`, none without one.
-pub fn songs(folder: Option<&Path>) -> Result<Vec<Song>> {
+/// The songs in `folder`, none without one, N64 sequences rendered with
+/// the ROM at `rom`.
+pub fn songs(folder: Option<&Path>, rom: Option<&Path>) -> Result<Vec<Song>> {
     match folder {
-        Some(folder) => Ok(found(folder)?.songs),
+        Some(folder) => Ok(found(folder, rom)?.songs),
         None => Ok(vec![]),
     }
 }
 
 /// The songs `audio` plays from `folder`: read only when it plays one.
-pub fn played(audio: &super::Audio, folder: Option<&Path>) -> Result<Vec<Song>> {
+pub fn played(
+    audio: &super::Audio,
+    folder: Option<&Path>,
+    rom: Option<&Path>,
+) -> Result<Vec<Song>> {
     match audio.values().any(|d| d.starts_with(PREFIX)) {
-        true => songs(Some(
-            folder.context("the seed plays custom songs with no music folder")?,
-        )),
+        true => songs(
+            Some(folder.context("the seed plays custom songs with no music folder")?),
+            rom,
+        ),
         false => Ok(vec![]),
     }
 }
 
 /// The songs in `folder` and its subfolders, with their pools from its
-/// [`LIST`], or the default.
-pub fn found(folder: &Path) -> Result<Found> {
+/// [`LIST`], or the default. N64 sequences render with the ROM at `rom`,
+/// opened only if a pack holds one.
+pub fn found(folder: &Path, rom: Option<&Path>) -> Result<Found> {
+    found_with(folder, &N64::new(rom))
+}
+
+fn found_with(folder: &Path, n64: &N64) -> Result<Found> {
     let pools = list(folder)?;
     let mut found = Found::default();
     for file in files(folder)? {
@@ -130,27 +152,27 @@ pub fn found(folder: &Path) -> Result<Found> {
             .map(|c| c.as_os_str().to_string_lossy())
             .collect::<Vec<_>>()
             .join("/");
-        match extension(&file).as_str() {
-            pack::KIND => match pack::tracks(&file) {
-                Ok(tracks) => {
-                    for (name, track) in tracks {
-                        let path = format!("{path}/{name}");
-                        let song = track.and_then(|t| packed(&file, &path, t, pools.get(&path)));
-                        found.add(path, song);
-                    }
-                }
-                Err(e) => found.add(path, Err(e)),
-            },
-            pack::OLD => found.add(
-                path,
-                Err(anyhow::anyhow!(
-                    "an .otr pack, Ship's older kind: only .o2r packs are read"
-                )),
-            ),
+        let tracks = match extension(&file).as_str() {
+            pack::KIND => pack::tracks(&file),
+            ootrs::KIND => ootrs::tracks(&file),
+            pack::OLD => Err(anyhow::anyhow!(
+                "an .otr pack, Ship's older kind: only .o2r packs are read"
+            )),
             _ => {
                 let song = song(&file, &path, pools.get(&path));
                 found.add(path, song);
+                continue;
             }
+        };
+        match tracks {
+            Ok(tracks) => {
+                for (name, track) in tracks {
+                    let path = format!("{path}/{name}");
+                    let song = track.and_then(|t| packed(&file, &path, t, pools.get(&path), n64));
+                    found.add(path, song);
+                }
+            }
+            Err(e) => found.add(path, Err(e)),
         }
     }
     Ok(found)
@@ -222,24 +244,50 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
 }
 
 /// The song `track` in the pack at `file`, at `path` in its folder,
-/// joining `pools`. Its title is `pack: title`.
-fn packed(file: &Path, path: &str, track: pack::Track, pools: Option<&Vec<Pool>>) -> Result<Song> {
+/// joining `pools`. Its title is `pack: title`. An N64 sequence renders
+/// with `n64`'s ROM, whose build joins its id.
+fn packed(
+    file: &Path,
+    path: &str,
+    track: pack::Track,
+    pools: Option<&Vec<Pool>>,
+    n64: &N64,
+) -> Result<Song> {
     let pools = match pools {
         Some(pools) => checked(pools)?,
         None => default_pools(&track.name),
     };
-    anyhow::ensure!(track.secs >= SHORTEST, "shorter than {SHORTEST} s");
-    let id = id(&track.digest);
+    let (secs, loop_start, source, digest) = match track.plays {
+        pack::Plays::Streamed {
+            secs,
+            loop_start,
+            parts,
+            digest,
+        } => (
+            secs,
+            loop_start,
+            Source::Pack(file.to_owned(), parts),
+            digest,
+        ),
+        pack::Plays::Sequence(seq) => {
+            let rom = n64.get()?;
+            let (secs, loop_start) = rom.measure(&seq, limit(&pools))?;
+            let digest = rom.digest(&seq);
+            (secs, loop_start, Source::Sequence(rom, seq), digest)
+        }
+    };
+    anyhow::ensure!(secs >= SHORTEST, "shorter than {SHORTEST} s");
+    let id = id(&digest);
     let pack = (file.file_stem()).map_or(String::new(), |s| s.to_string_lossy().into_owned());
     Ok(Song {
         donor: format!("{PREFIX}{id}"),
         id,
         path: path.to_owned(),
         title: format!("{pack}: {}", track.title),
-        secs: track.secs.min(limit(&pools)),
-        loop_start: track.loop_start,
+        secs: secs.min(limit(&pools)),
+        loop_start,
         pools,
-        source: Source::Pack(file.to_owned(), track),
+        source,
     })
 }
 
@@ -317,7 +365,8 @@ fn files(folder: &Path) -> Result<Vec<PathBuf>> {
             let path = entry?.path();
             if path.is_dir() {
                 dirs.push(path);
-            } else if (KINDS.iter().chain(&[pack::KIND, pack::OLD])).any(|k| *k == extension(&path))
+            } else if (KINDS.iter().chain(&[pack::KIND, pack::OLD, ootrs::KIND]))
+                .any(|k| *k == extension(&path))
             {
                 out.push(path);
             }
@@ -367,7 +416,7 @@ pub(crate) mod tests {
             "\"boss/Big.wav\" = [\"battle\"]\n\"Both.wav\" = [\"area\", \"fanfare\"]\n",
         );
         std::fs::write(dir.join("notes.txt"), "not a song").unwrap();
-        let found = found(&dir).unwrap();
+        let found = found(&dir, None).unwrap();
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.pools.clone(), s.looping()))
             .collect();
@@ -389,23 +438,41 @@ pub(crate) mod tests {
         );
     }
 
-    #[test]
-    fn a_packs_songs_join_the_folder_by_title_and_an_otr_is_left_out() {
+    /// [`folder`] with `Town.wav`, the pack fixture in `packs/`, an
+    /// `.ootrs` of the fake ROM's sequence, and an `.otr`.
+    fn with_packs(name: &str) -> scratch::Scratch {
         let dir = folder(
-            "zootr-custom-packs",
+            name,
             &[("Town.wav", 1.0)],
             "\"packs/Fake.o2r/Town_SEQ.xml\" = [\"battle\"]\n",
         );
         std::fs::create_dir_all(dir.join("packs")).unwrap();
         std::fs::write(dir.join("packs/Fake.o2r"), pack::tests::fixture()).unwrap();
+        let seq = pack::tests::n64_sequence();
+        let meta = format!("Fake_Song\n{:x}\nfanfare\n", seq.fonts[0]);
+        let ootrs = ootrs::tests::zip(&[("song.seq", &seq.data), ("song.meta", meta.as_bytes())]);
+        std::fs::write(dir.join("Fake.ootrs"), ootrs).unwrap();
         std::fs::write(dir.join("Older.otr"), b"MPQ").unwrap();
-        let found = found(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_packs_songs_join_the_folder_by_title_and_an_otr_is_left_out() {
+        let dir = with_packs("zootr-custom-packs");
+        let rom =
+            crate::audio::n64::driver::tests::rom_with(crate::audio::n64::driver::tests::ONE_NOTE);
+        let found = found_with(&dir, &N64::from(rom)).unwrap();
         let songs: Vec<_> = (found.songs.iter())
             .map(|s| (s.path.as_str(), s.title.as_str(), s.pools.clone()))
             .collect();
         assert_eq!(
             songs,
             [
+                (
+                    "Fake.ootrs/Fake Song_fanfare",
+                    "Fake: Fake Song",
+                    vec![Pool::Fanfare]
+                ),
                 ("Town.wav", "Town", vec![Pool::Area]),
                 (
                     "packs/Fake.o2r/Town_SEQ.xml",
@@ -419,18 +486,52 @@ pub(crate) mod tests {
                 ),
             ]
         );
-        let left: Vec<_> = found.left_out.iter().map(|(p, _)| p.as_str()).collect();
+        let left: Vec<_> = (found.left_out.iter())
+            .map(|(p, why)| (p.as_str(), why.as_str()))
+            .collect();
+        let otr = "an .otr pack, Ship's older kind: only .o2r packs are read";
+        let own = "brings its own instruments, which aren't read yet";
+        // The same notes on the same fonts are one song, whichever file holds them.
+        let same = "the same song as Fake.ootrs/Fake Song_fanfare";
         assert_eq!(
             left,
             [
-                "Older.otr",
-                "packs/Fake.o2r/Lost_SEQ.xml",
-                "packs/Fake.o2r/Old_SEQ.xml"
+                ("Older.otr", otr),
+                ("packs/Fake.o2r/Lost_SEQ.xml", "its font isn't in the pack"),
+                ("packs/Fake.o2r/Old_SEQ.xml", same),
+                ("packs/Fake.o2r/Bin_SEQ", same),
+                ("packs/Fake.o2r/Own_SEQ.xml", own),
             ]
         );
-        let pcm = found.songs[2].pcm(LONGEST_LOOP).unwrap();
+        let pcm = found.songs[3].pcm(LONGEST_LOOP).unwrap();
         assert_eq!(pcm.rate, 48_000);
         assert_ne!(pcm.channels[0], pcm.channels[1]);
+        let n64 = &found.songs[0];
+        let pcm = n64.pcm(LONGEST_LOOP).unwrap();
+        assert_eq!(pcm.rate, 32_000);
+        assert_eq!(
+            pcm.channels[0].len(),
+            (n64.secs * 32_000.0).round() as usize
+        );
+    }
+
+    #[test]
+    fn an_n64_sequence_without_a_rom_is_left_out_saying_where_to_pick_one() {
+        let dir = with_packs("zootr-custom-packs-no-rom");
+        let found = found(&dir, None).unwrap();
+        let why = |path: &str| {
+            (found.left_out.iter())
+                .find(|(p, _)| p == path)
+                .map(|(_, why)| why.clone())
+        };
+        let pick = "an N64 sequence: pick your N64 ROM in Settings, Audio, to play it";
+        assert_eq!(why("packs/Fake.o2r/Old_SEQ.xml").as_deref(), Some(pick));
+        assert_eq!(why("Fake.ootrs/Fake Song_fanfare").as_deref(), Some(pick));
+        assert_eq!(
+            found.songs.len(),
+            3,
+            "the streamed songs and the loose file"
+        );
     }
 
     #[test]
@@ -442,7 +543,7 @@ pub(crate) mod tests {
         );
         set_pools(&dir, "boss/Big.wav", &[Pool::Fanfare, Pool::Event]).unwrap();
         let pools = |path: &str| {
-            let found = found(&dir).unwrap();
+            let found = found(&dir, None).unwrap();
             found
                 .songs
                 .into_iter()

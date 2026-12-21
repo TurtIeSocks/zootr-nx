@@ -715,7 +715,7 @@ impl Driver<'_> {
         if player.default_font == 0xFF {
             return Ok(i);
         }
-        let list = self.rom.sequence_fonts(usize::from(player.seq_id));
+        let list = &player.fonts;
         match list.len().checked_sub(usize::from(i)) {
             Some(0) => Ok(list.len() as u8),
             Some(at) => Ok(list[at - 1]),

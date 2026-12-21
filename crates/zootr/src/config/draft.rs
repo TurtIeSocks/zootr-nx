@@ -40,6 +40,10 @@ pub struct Draft {
     /// (`crate::audio::custom`). None plays the game's songs alone.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub music: Option<std::path::PathBuf>,
+    /// The player's N64 ROM, whose instruments play the music packs' N64
+    /// sequences (`crate::audio::n64`). None leaves those songs out.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub n64_rom: Option<std::path::PathBuf>,
     /// Leave the − menu's Randomizer tab out of every seed's code patch,
     /// for a game whose other mods hook the same − menu. Inverted so the
     /// derived `Default` keeps the tab.
@@ -58,6 +62,7 @@ impl Draft {
                 .map(|o| o.path.clone())
                 .collect(),
             music: self.music.clone(),
+            n64_rom: self.n64_rom.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
         }

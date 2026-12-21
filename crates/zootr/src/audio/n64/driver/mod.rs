@@ -22,7 +22,7 @@ mod script;
 
 use anyhow::{Context, Result};
 
-use super::{Font, Rom, Tables, Tuned};
+use super::{Font, Rom, Sequence, Tables, Tuned};
 use note::Note;
 use player::Player;
 
@@ -169,8 +169,8 @@ pub struct Driver<'r> {
 }
 
 impl<'r> Driver<'r> {
-    /// A driver with sequence `seq` playing on the first player.
-    pub fn new(rom: &'r Rom, seq: usize) -> Result<Driver<'r>> {
+    /// A driver with `seq` playing on the first player.
+    pub fn new(rom: &'r Rom, seq: Sequence) -> Result<Driver<'r>> {
         let max_tempo = max_tempo_ntsc();
         let unk_2870 =
             REFRESH_RATE as f32 * TICKS as f32 / f32::from(DAC_RATE) / f32::from(max_tempo);
@@ -479,7 +479,7 @@ pub(crate) mod tests {
     #[test]
     fn a_note_plays_its_instrument_at_its_pitch_then_the_sequence_ends() {
         let rom = rom_with(ONE_NOTE);
-        let mut driver = Driver::new(&rom, 0).unwrap();
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
         let mut heard = None;
         while heard.is_none() && driver.updates() < 20 {
             driver.update().unwrap();
@@ -510,7 +510,7 @@ pub(crate) mod tests {
             0xFB, 0x00, 0x02,   // back to the wait
         ];
         let rom = rom_with(&seq);
-        let mut driver = Driver::new(&rom, 0).unwrap();
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
         run(&mut driver, 200);
         assert!(!driver.ended());
         let (start, end) = driver.looped.expect("a loop");
@@ -522,7 +522,7 @@ pub(crate) mod tests {
     #[test]
     fn an_opcode_the_game_skips_is_noted() {
         let rom = rom_with(&[0xC0, 0xFF]);
-        let mut driver = Driver::new(&rom, 0).unwrap();
+        let mut driver = Driver::new(&rom, rom.song(0).unwrap()).unwrap();
         run(&mut driver, 10);
         assert!(driver.ended());
         assert_eq!(driver.odd, ["player opcode 0xc0 at 0x0"]);
@@ -540,7 +540,7 @@ pub(crate) mod tests {
         };
         let (effects, nature, field, last) = (0, 1, 2, rom.sequences() - 1);
         for seq in 0..rom.sequences() {
-            let mut driver = Driver::new(&rom, seq).unwrap();
+            let mut driver = Driver::new(&rom, rom.song(seq).unwrap()).unwrap();
             let mut inits = 0;
             while driver.updates() < 60 * 600 && !driver.ended() && driver.looped.is_none() {
                 driver.update().unwrap_or_else(|e| {

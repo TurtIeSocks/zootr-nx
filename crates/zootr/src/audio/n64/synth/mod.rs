@@ -13,9 +13,9 @@ mod voice;
 
 use anyhow::{Result, ensure};
 
-use super::Rom;
 use super::driver::{Driver, NOTES, RATE, TICKS};
 use super::tables::Reverb;
+use super::{Rom, Sequence};
 use rsp::Rsp;
 use voice::Voice;
 
@@ -97,59 +97,167 @@ pub struct Synth<'r> {
     rings: Vec<Ring>,
     /// Where wave 8 reads the code next, from the audio thread's update.
     noise: usize,
-    updates: u64,
+    clock: Clock,
     pub left: Vec<i16>,
     pub right: Vec<i16>,
-    /// The sample each tick began at.
-    tick_starts: Vec<usize>,
     /// What the game does here that this doesn't model, where it ran.
     pub odd: Vec<String>,
 }
 
-/// A rendered sequence: its samples, and its loop in them.
-pub struct Render {
-    pub left: Vec<i16>,
-    pub right: Vec<i16>,
-    pub looped: Option<(usize, usize)>,
-    pub odd: Vec<String>,
+/// The samples each update makes and how its ticks split them.
+#[derive(Default)]
+struct Clock {
+    updates: u64,
+    /// Samples made so far.
+    made: usize,
+    /// The sample each tick began at.
+    starts: Vec<usize>,
 }
 
-/// Sequence `seq` rendered to its end and a tail, or to its loop's end,
-/// or for `most` updates.
-pub fn render(rom: &Rom, seq: usize, most: u32) -> Result<Render> {
-    let mut synth = Synth::new(rom, seq)?;
+impl Clock {
+    /// The next update's ticks, each its samples.
+    fn update(&mut self) -> [usize; TICKS] {
+        let mut left = self.frame();
+        let mut ticks = [0; TICKS];
+        for (tick, i) in (1..=TICKS).rev().enumerate() {
+            let n = match left / i {
+                _ if i == 1 => left,
+                share if share >= TICK_MOST => TICK_MOST,
+                share if share <= TICK_LEAST => TICK_LEAST,
+                _ => TICK,
+            };
+            self.starts.push(self.made);
+            self.made += n;
+            ticks[tick] = n;
+            left -= n;
+        }
+        self.updates += 1;
+        ticks
+    }
+
+    /// The samples this update makes: whichever keeps the total nearer
+    /// the game's frames at 32 kHz.
+    fn frame(&self) -> usize {
+        let want = (self.updates + 1) * u64::from(RATE) * 100_278 / 6_000_000;
+        if want >= self.made as u64 + (FRAME_LEAST + FRAME_MOST) as u64 / 2 {
+            FRAME_MOST
+        } else {
+            FRAME_LEAST
+        }
+    }
+}
+
+/// How long a sequence plays: to its loop's end, or its end and a tail,
+/// or the most it's given. In samples.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Length {
+    pub samples: usize,
+    /// Where it loops back to, and from.
+    pub looped: Option<(usize, usize)>,
+}
+
+/// What [`play`] runs: a driver and its clock, maybe with the synthesis.
+trait Plays<'r> {
+    fn update(&mut self) -> Result<()>;
+    fn driver(&self) -> &Driver<'r>;
+    fn clock(&self) -> &Clock;
+}
+
+/// Runs `it` as far as its sequence plays, up to `most` updates.
+fn play<'r>(it: &mut impl Plays<'r>, most: u32) -> Result<Length> {
     let mut ended = None;
-    while synth.updates < u64::from(most) && synth.driver.looped.is_none() {
-        synth.update()?;
-        if synth.driver.ended() {
-            let end = *ended.get_or_insert(synth.updates);
-            if synth.updates >= end + u64::from(TAIL) {
+    while it.clock().updates < u64::from(most) && it.driver().looped.is_none() {
+        it.update()?;
+        if it.driver().ended() {
+            let end = *ended.get_or_insert(it.clock().updates);
+            if it.clock().updates >= end + u64::from(TAIL) {
                 break;
             }
         }
     }
-    let looped = synth.driver.looped.map(|(start, end)| {
-        (
-            synth.tick_starts[start as usize],
-            synth.tick_starts[end as usize],
-        )
-    });
-    if let Some((_, end)) = looped {
-        synth.left.truncate(end);
-        synth.right.truncate(end);
+    let starts = &it.clock().starts;
+    let looped =
+        (it.driver().looped).map(|(start, end)| (starts[start as usize], starts[end as usize]));
+    Ok(Length {
+        samples: looped.map_or(it.clock().made, |(_, end)| end),
+        looped,
+    })
+}
+
+/// The driver alone, its clock beside it: a sequence's [`Length`]
+/// without its samples.
+struct Measure<'r> {
+    driver: Driver<'r>,
+    clock: Clock,
+}
+
+impl<'r> Plays<'r> for Measure<'r> {
+    fn update(&mut self) -> Result<()> {
+        self.driver.update()?;
+        self.clock.update();
+        Ok(())
     }
+
+    fn driver(&self) -> &Driver<'r> {
+        &self.driver
+    }
+
+    fn clock(&self) -> &Clock {
+        &self.clock
+    }
+}
+
+impl<'r> Plays<'r> for Synth<'r> {
+    fn update(&mut self) -> Result<()> {
+        Synth::update(self)
+    }
+
+    fn driver(&self) -> &Driver<'r> {
+        &self.driver
+    }
+
+    fn clock(&self) -> &Clock {
+        &self.clock
+    }
+}
+
+/// How long `seq` plays, as [`render`] would render it, without the
+/// synthesis: what a song list needs.
+pub fn measure(rom: &Rom, seq: Sequence, most: u32) -> Result<Length> {
+    let mut it = Measure {
+        driver: Driver::new(rom, seq)?,
+        clock: Clock::default(),
+    };
+    play(&mut it, most)
+}
+
+/// A rendered sequence: its samples and how long it plays.
+pub struct Render {
+    pub left: Vec<i16>,
+    pub right: Vec<i16>,
+    pub length: Length,
+    pub odd: Vec<String>,
+}
+
+/// `seq` rendered to its end and a tail, or to its loop's end, or for
+/// `most` updates.
+pub fn render(rom: &Rom, seq: Sequence, most: u32) -> Result<Render> {
+    let mut synth = Synth::new(rom, seq)?;
+    let length = play(&mut synth, most)?;
+    synth.left.truncate(length.samples);
+    synth.right.truncate(length.samples);
     let mut odd = synth.driver.odd;
     odd.extend(synth.odd);
     Ok(Render {
         left: synth.left,
         right: synth.right,
-        looped,
+        length,
         odd,
     })
 }
 
 impl<'r> Synth<'r> {
-    pub fn new(rom: &'r Rom, seq: usize) -> Result<Synth<'r>> {
+    pub fn new(rom: &'r Rom, seq: Sequence) -> Result<Synth<'r>> {
         let rings = rom
             .tables
             .reverbs
@@ -163,10 +271,9 @@ impl<'r> Synth<'r> {
             voices: vec![Voice::default(); NOTES],
             rings,
             noise: 0,
-            updates: 0,
+            clock: Clock::default(),
             left: Vec::new(),
             right: Vec::new(),
-            tick_starts: Vec::new(),
             odd: Vec::new(),
         })
     }
@@ -175,36 +282,13 @@ impl<'r> Synth<'r> {
     pub fn update(&mut self) -> Result<()> {
         self.driver.update()?;
         self.noise = (self.driver.random() & 0xFFF0) as usize;
-        let mut left = self.frame_samples();
-        for i in (1..=TICKS).rev() {
-            let n = match left / i {
-                _ if i == 1 => left,
-                share if share >= TICK_MOST => TICK_MOST,
-                share if share <= TICK_LEAST => TICK_LEAST,
-                _ => TICK,
-            };
-            let tick = TICKS - i;
-            self.tick_starts.push(self.left.len());
+        for (tick, n) in self.clock.update().into_iter().enumerate() {
             for ring in &mut self.rings {
                 ring.place(n, tick);
             }
             self.tick(n, tick)?;
-            left -= n;
         }
-        self.updates += 1;
         Ok(())
-    }
-
-    /// The samples this update makes: whichever keeps the total nearer
-    /// the game's frames at 32 kHz.
-    fn frame_samples(&self) -> usize {
-        let want = (self.updates + 1) * u64::from(RATE) * 100_278 / 6_000_000;
-        let made = self.left.len() as u64;
-        if want >= made + (FRAME_LEAST + FRAME_MOST) as u64 / 2 {
-            FRAME_MOST
-        } else {
-            FRAME_LEAST
-        }
     }
 
     /// One tick's `n` samples: each reverb's echo, the notes that feed
@@ -286,17 +370,17 @@ mod tests {
     #[test]
     fn a_tick_splits_an_update_as_the_game_does() {
         let rom = rom_with(ONE_NOTE);
-        let mut synth = Synth::new(&rom, 0).unwrap();
+        let mut synth = Synth::new(&rom, rom.song(0).unwrap()).unwrap();
         synth.update().unwrap();
         synth.update().unwrap();
-        assert_eq!(synth.tick_starts, [0, 176, 352, 528, 704, 888]);
+        assert_eq!(synth.clock.starts, [0, 176, 352, 528, 704, 888]);
         assert_eq!(synth.left.len(), 528 + 544);
     }
 
     #[test]
     fn updates_keep_to_the_games_frame() {
         let rom = rom_with(ONE_NOTE);
-        let mut synth = Synth::new(&rom, 0).unwrap();
+        let mut synth = Synth::new(&rom, rom.song(0).unwrap()).unwrap();
         for _ in 0..600 {
             synth.update().unwrap();
         }
@@ -320,9 +404,9 @@ mod tests {
     fn a_sample_note_sounds_and_the_render_ends_after_a_tail() {
         // The fake sample is quiet: residuals of a few steps.
         let rom = rom_with(ONE_NOTE);
-        let render = render(&rom, 0, 6000).unwrap();
+        let render = render(&rom, rom.song(0).unwrap(), 6000).unwrap();
         assert!(render.odd.is_empty(), "{:?}", render.odd);
-        assert_eq!(render.looped, None);
+        assert_eq!(render.length.looped, None);
         assert!(loudest(&render) > 0);
         assert!(render.left.len() < 6000 * 544, "the render stopped");
     }
@@ -335,7 +419,7 @@ mod tests {
         seq[15] = 0x82;
         seq[28] = 27;
         let rom = rom_with(&seq);
-        let render = render(&rom, 0, 6000).unwrap();
+        let render = render(&rom, rom.song(0).unwrap(), 6000).unwrap();
         assert!(render.odd.is_empty(), "{:?}", render.odd);
         assert!(loudest(&render) > 1000, "{}", loudest(&render));
         // Its envelope rises over two ticks, then holds.
@@ -351,9 +435,13 @@ mod tests {
         };
         let (effects, nature, field, last) = (0, 1, 2, rom.sequences() - 1);
         for seq in 0..rom.sequences() {
-            let render =
-                render(&rom, seq, 60 * 60).unwrap_or_else(|e| panic!("sequence {seq}: {e:#}"));
+            let song = rom.song(seq).unwrap();
+            let render = render(&rom, song.clone(), 60 * 60)
+                .unwrap_or_else(|e| panic!("sequence {seq}: {e:#}"));
             assert!(render.odd.is_empty(), "sequence {seq}: {:?}", render.odd);
+            let measured = measure(&rom, song, 60 * 60).unwrap();
+            assert_eq!(measured, render.length, "sequence {seq}");
+            assert_eq!(render.left.len(), render.length.samples, "sequence {seq}");
             let loud = render
                 .left
                 .iter()

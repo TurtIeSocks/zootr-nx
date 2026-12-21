@@ -80,6 +80,14 @@ struct Entry {
     data: [u16; 3],
 }
 
+/// A sequence to play: a vanilla one or a pack's.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sequence {
+    pub data: Vec<u8>,
+    /// The fonts it loads, the one it plays first last.
+    pub fonts: Vec<u8>,
+}
+
 /// The audio in a ROM.
 pub struct Rom {
     pub build: &'static str,
@@ -195,6 +203,14 @@ impl Rom {
             .collect();
         bytes.resize(size, 0);
         Ok(bytes)
+    }
+
+    /// Vanilla sequence `i` with its fonts, to play.
+    pub fn song(&self, i: usize) -> Result<Sequence> {
+        Ok(Sequence {
+            data: self.sequence(i)?.to_vec(),
+            fonts: self.sequence_fonts(i).to_vec(),
+        })
     }
 
     /// The fonts sequence `i` loads, the one it plays first last.

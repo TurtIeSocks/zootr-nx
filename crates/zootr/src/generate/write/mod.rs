@@ -488,7 +488,11 @@ pub fn write_mod(
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     // After ageless items, which add to the same sound users.
-    let songs = crate::audio::custom::played(&new_game.audio, new_game.music.as_deref())?;
+    let songs = crate::audio::custom::played(
+        &new_game.audio,
+        new_game.music.as_deref(),
+        new_game.n64_rom.as_deref(),
+    )?;
     let due: Vec<_> = (songs.iter())
         .filter(|s| new_game.audio.values().any(|d| d == s.donor()))
         .collect();

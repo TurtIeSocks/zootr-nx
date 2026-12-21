@@ -4,6 +4,7 @@
 
 use anyhow::{Context, Result, ensure};
 
+use super::super::Sequence;
 use super::super::tables::ARGS_FIRST;
 use super::channel::Channel;
 use super::script::{FLOW_FIRST, Flow, Script, jumps_back};
@@ -27,7 +28,8 @@ pub struct Player {
     state: u8,
     pub note_alloc_policy: u8,
     pub mute_behavior: u8,
-    pub seq_id: u8,
+    /// The fonts its sequence loads, the one it plays first last.
+    pub fonts: Vec<u8>,
     pub default_font: u8,
     index: i8,
     pub tempo: u16,
@@ -121,22 +123,18 @@ impl Driver<'_> {
         }
     }
 
-    /// Starts sequence `seq` on player `p`, its fonts loaded.
-    pub(super) fn start(&mut self, p: usize, seq: usize) -> Result<()> {
-        if seq >= self.rom.sequences() {
-            return Ok(());
-        }
+    /// Starts `seq` on player `p`, its fonts loaded.
+    pub(super) fn start(&mut self, p: usize, seq: Sequence) -> Result<()> {
         self.disable_player(p);
-        let fonts = self.rom.sequence_fonts(seq).to_vec();
-        for &font in &fonts {
+        for &font in &seq.fonts {
             self.load_font(font)?;
         }
-        let last = *fonts.last().context("a sequence with no font")?;
-        let data = self.rom.sequence(seq)?.to_vec();
+        let last = *seq.fonts.last().context("a sequence with no font")?;
+        let data = seq.data;
         self.reset_player(p);
         let default_font = self.rom.real_font(usize::from(last))? as u8;
         let player = &mut self.players[p];
-        player.seq_id = seq as u8;
+        player.fonts = seq.fonts;
         player.default_font = default_font;
         player.seen = vec![None; data.len()];
         player.data = data;
@@ -374,7 +372,10 @@ impl Driver<'_> {
                     usize::from(target) < self.players.len(),
                     "a sequence started on player {target}"
                 );
-                self.start(usize::from(target), usize::from(seq))?;
+                if usize::from(seq) < self.rom.sequences() {
+                    let seq = self.rom.song(usize::from(seq))?;
+                    self.start(usize::from(target), seq)?;
+                }
                 if own {
                     return Ok(false);
                 }

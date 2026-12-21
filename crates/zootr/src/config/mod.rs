@@ -206,6 +206,7 @@ impl Config {
             exclude: draft.exclude,
             overlays: draft.overlays,
             music: draft.music,
+            n64_rom: draft.n64_rom,
             no_randomizer_tab: draft.no_randomizer_tab,
             ..test
         }

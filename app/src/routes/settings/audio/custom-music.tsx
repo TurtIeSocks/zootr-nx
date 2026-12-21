@@ -15,7 +15,8 @@ import { clock } from "@/lib/audio";
 import { useRequestState } from "@/lib/request";
 import { useScope } from "@/lib/scope";
 import { loadSongs, setSongPools, useCustomSongs } from "@/stores/custom-songs";
-import { saveDraft, useDraft } from "@/stores/draft";
+import { draftNow, saveDraft, useDraft } from "@/stores/draft";
+import { N64Rom } from "./n64-rom";
 
 /** The pools a song may join together: looping ones or one-shot ones,
  * never both. */
@@ -34,14 +35,16 @@ const keyOf = (pools: Pool[]) => pools.join("+");
  * each one's pools. */
 export function CustomMusic() {
   const folder = useDraft((s) => s.config.music);
+  const rom = useDraft((s) => s.config.n64_rom);
 
   useEffect(() => {
-    if (folder) void loadSongs(folder);
-  }, [folder]);
+    if (folder) void loadSongs(folder, rom);
+  }, [folder, rom]);
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
       <FolderRow />
+      <N64Rom />
       <Songs />
     </section>
   );
@@ -68,7 +71,7 @@ function FolderPath() {
   return (
     <span className="break-all text-ink-muted text-xs">
       {folder ??
-        "Your own WAV, Ogg and FLAC songs and Ship .o2r music packs, which join the pools below."}
+        "Your own WAV, Ogg and FLAC songs, Ship .o2r music packs and .ootrs sequences, which join the pools below."}
     </span>
   );
 }
@@ -183,6 +186,7 @@ function SongRow({ folder, song }: SongRowProps) {
 
 /** The pools a song joins, written to the folder's list as it changes. */
 function PoolsSelect({ folder, song }: SongRowProps) {
+  const scope = useScope();
   const save = useRequestState();
 
   return (
@@ -191,7 +195,12 @@ function PoolsSelect({ folder, song }: SongRowProps) {
       disabled={save.busy}
       onValueChange={(key) =>
         save.run(() =>
-          setSongPools(folder, song.path, key.split("+") as Pool[]),
+          setSongPools(
+            folder,
+            song.path,
+            key.split("+") as Pool[],
+            draftNow(scope).n64_rom,
+          ),
         )
       }
     >

@@ -70,6 +70,7 @@ impl Runs {
                         release: extras.release,
                         overlays: extras.overlays,
                         music: extras.music,
+                        n64_rom: extras.n64_rom,
                         no_randomizer_tab: extras.no_randomizer_tab,
                         ..code.extras
                     };

@@ -13,7 +13,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { commands, type Favorite, type RunRow } from "@/bindings";
 import { NewRunDialog } from "@/features/runs/new-run-dialog";
 import { useConfig } from "@/stores/config";
-import { useRunDrafts } from "@/stores/draft";
+import { fullDraft, useRunDrafts } from "@/stores/draft";
 import { ROUTE, useRoute } from "@/stores/route";
 import { useRuns } from "@/stores/runs";
 import { takeDraft } from "@/stores/seeds";
@@ -206,7 +206,7 @@ test("Create from another playthrough loads that run's draft", async () => {
   };
   useRunDrafts.setState({
     drafts: {
-      r1: { ...draft, overlays: [], music: null, no_randomizer_tab: false },
+      r1: fullDraft(draft),
     },
   });
   show([runRow({ id: "r1", name: "Gauntlet" })]);
