@@ -78,6 +78,18 @@ pub enum Probe {
     /// song. Then each pool's median RMS and loudest peak, which custom
     /// songs are levelled to.
     Loudness { prefix: String },
+    /// The audio in an N64 ROM of the game: its build, each font's
+    /// instruments, drums and effects, and each sequence's size and fonts.
+    N64 {
+        /// The ROM: .z64, .n64 or .v64.
+        rom: PathBuf,
+        /// Write instrument FONT:INSTRUMENT's normal sample as a WAV
+        /// instead, at the rate its tuning gives.
+        #[arg(long, value_name = "FONT:INSTRUMENT")]
+        sample: Option<String>,
+        #[arg(long, default_value = "sample.wav")]
+        out: PathBuf,
+    },
     /// Every setting the app shows, by group: id, default, label,
     /// description, and a choice's options.
     Settings,

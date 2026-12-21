@@ -33,6 +33,7 @@ mod logic;
 mod looks;
 mod loudness;
 mod map;
+mod n64;
 mod names;
 mod navmesh;
 mod needs;
@@ -105,6 +106,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Loudness { prefix } => loudness::loudness(game, &prefix),
+        Probe::N64 { rom, sample, out } => n64::n64(&rom, sample.as_deref(), &out),
         Probe::Text {
             pattern,
             mod_dir,

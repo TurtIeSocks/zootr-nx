@@ -22,6 +22,7 @@ schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The hash a launcher profile keeps of the mod code it accepted
+sha1.workspace = true
 sha2.workspace = true
 symphonia.workspace = true
 opus-pure.workspace = true
