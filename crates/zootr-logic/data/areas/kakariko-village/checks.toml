@@ -204,11 +204,6 @@ name = "Kak Windmill Freestanding PoH"
 hash = 12902291359202819102
 name = "Kak Open Grotto Chest" # guess: the open grotto between the potion shop and Granny
 # The grotto's hole is in the child's back yard (see the pots below).
-needs = "lift and jump"
-why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
 
 [[check]]
 hash = 11929552275106311978
@@ -243,25 +238,13 @@ name = "Kak Near Potion Shop Burned Pot 1"
 hash = 1155385119688866072
 name = "Kak Near Potion Shop Burned Pot 2"
 
-# Pots by Granny's Odd Medicine building, two as in OoTR. The child's
-# stand in the fenced back yard, with the open grotto.
 [[check]]
 hash = 10165937155993394562
 name = "Kak Near Odd Medicine Building Child Pot 1"
-needs = "lift and jump"
-why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
 
 [[check]]
 hash = 35339038829944767
 name = "Kak Near Odd Medicine Building Child Pot 2"
-needs = "lift and jump"
-why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
 
 [[check]]
 hash = 6663933541925368008
@@ -623,46 +606,26 @@ name = "Kak Skulltula House Grotto Burned Sign"
 hash = 11870383802563788462
 name = "Kak Skulltula House Grotto Child Sign"
 
-# The fairies (fairies setting).
-
 [[check]]
 hash = 7168078533571944007
 name = "Kak Gossip Stone 1 Burned Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 10151824042463628101
 name = "Kak Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 4807861298321887887
 name = "Kak Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 16430125269459960783
 name = "Kak Gossip Stone 2 Burned Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 15743570121750519601
 name = "Kak Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 10331248278174776727
 name = "Kak Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]

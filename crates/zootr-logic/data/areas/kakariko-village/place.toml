@@ -1,5 +1,6 @@
 name = "Kakariko Village"
 derived = true
+drawn = true
 
 [maps]
 "map-adult/map-burned" = "kakariko-village-adult-alternative"
