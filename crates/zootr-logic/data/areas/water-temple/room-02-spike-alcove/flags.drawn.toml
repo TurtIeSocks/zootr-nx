@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x236cee78
+name = "Water Temple Room02 00"
+needs = "always"
+why = "Water Temple Switch Shutter A 03 sets it (2): always"
+guess = true

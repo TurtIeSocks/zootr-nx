@@ -1,0 +1,6 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x75a75e1d
+name = "Water Temple Start Pos Sage Of Water Middle Boss"

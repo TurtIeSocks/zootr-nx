@@ -1,5 +1,6 @@
 name = "Water Temple"
 derived = true
+drawn = true
 rooms = "water-temple"
 
 [water]

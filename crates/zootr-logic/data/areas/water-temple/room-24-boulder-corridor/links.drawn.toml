@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 12
+needs = "swim"
+via = "swim"
+why = "swim 13229780761695054046"
+guess = true
+
+[[link]]
+to = 15
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = "0b"
+needs = "swim"
+via = "swim"
+why = "swim 13229780761695054046"
+guess = true

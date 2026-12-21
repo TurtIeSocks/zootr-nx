@@ -1,0 +1,44 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 6
+needs = "swim"
+via = "swim"
+why = "swim 18305078603527261656"
+guess = true
+
+[[link]]
+to = 11
+needs = "swim"
+via = "swim"
+why = "swim 13982504798975760579"
+guess = true
+
+[[link]]
+to = 21
+needs = "(swim) and (longshot)"
+via = "drop"
+why = "drop 24.2 to 24.7 m into water; by longshot across the room: longshot"
+guess = true
+
+[[link]]
+to = 22
+needs = "always"
+via = "walk"
+why = "walk, 6 edges"
+guess = true
+
+[[link]]
+to = 22
+needs = "jump"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 22
+needs = "swim"
+via = "swim"
+why = "swim 18305078603527261656"
+guess = true

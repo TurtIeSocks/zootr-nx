@@ -1,0 +1,11 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by game data.
+[[check]]
+hash = 186694424287048567
+guess = true
+evidence = [
+    "playtest 2026-11-29 (Bottom of the Well, Like-Like and Skulltula cells): a Gold Skulltula's token stays at its hang spot, and only the Boomerang or the Hookshot fetched it",
+    "both references take this one with the Longshot",
+]
