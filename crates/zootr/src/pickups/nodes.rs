@@ -17,11 +17,13 @@
 //! graph, hung the map's load, either one alone, at the Deku Tree's heart
 //! container dealt 10 Arrows (issue #539).
 //!
-//! A holder a nested module makes or watches is left out: its copy stays a
-//! plain placement. A copy named through the module's path (`_1fdf/Name`)
+//! A holder a nested module makes or watches is left out, a Gold Skulltula
+//! aside: its copy stays a plain placement. A copy named through the module's path (`_1fdf/Name`)
 //! hung its map's load, with its node or without, where the same at the
 //! top of a group loads: the Deku Tree's regrowing shrubs in Gohma's room
-//! against Bottom of the Well's (Mac, 2026-11-22).
+//! against Bottom of the Well's (Mac, 2026-11-22). A Gold Skulltula's copy
+//! has to be named there: the module out of its group is what frees it, once
+//! the boulder over it breaks.
 //!
 //! A picked twin named here stands on an eager gate
 //! ([`crate::checks::gate_eager`]): a group naming a placement whose lazy
@@ -37,7 +39,7 @@ use ounce_formats::{Byml, ModBuilder, Romfs, files_with_suffix};
 use super::groups::{REFERENCE, REFERENCES, reference};
 use crate::gamedata::{GameData, Op};
 use crate::gates::Readable;
-use crate::known::field;
+use crate::known::{actor, field};
 use crate::shows;
 
 const ID: &str = "Id";
@@ -93,7 +95,7 @@ impl Wiring {
                 let Some(own) = refs.iter().find(|r| reference(r) == Some(*of)) else {
                     continue;
                 };
-                if nested(own) {
+                if nested(own) && !skulltula(own) {
                     continue;
                 }
                 let mut named = own.clone();
@@ -122,7 +124,8 @@ impl Wiring {
         Ok(changed)
     }
 
-    /// Writes each graph a copy needs a node in.
+    /// Writes each graph a copy needs a node in, over what the seed has
+    /// made of it so far.
     pub fn write(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         if self.graphs.is_empty() {
             return Ok(());
@@ -130,7 +133,7 @@ impl Wiring {
         let donor = donor(romfs)?;
         for (graph, edits) in &self.graphs {
             let rel = format!("{LOGIC}/{graph}.ainb");
-            let mut f = File::parse(&romfs.read(&rel)?).with_context(|| rel.clone())?;
+            let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
             for (node, tail) in edits {
                 wire(&mut f, *node, tail, &donor).with_context(|| format!("{rel} node {node}"))?;
             }
@@ -204,6 +207,12 @@ fn term(need: &Readable, gd: &GameData) -> Result<Vec<Op>> {
 fn nested(r: &Byml) -> bool {
     let path = r.as_map().ok().and_then(|m| m.get(PATH)?.as_string().ok());
     path.is_some_and(|p| p.contains('/'))
+}
+
+/// Whether reference `r` names a Gold Skulltula, by its instance name.
+fn skulltula(r: &Byml) -> bool {
+    let id = r.as_map().ok().and_then(|m| m.get(ID)?.as_string().ok());
+    id.is_some_and(|i| i.starts_with(actor::ENEMY_SKULLTULA_GOLD.get()))
 }
 
 /// A graph holding an `OperateOR`, and its index there.
@@ -423,6 +432,40 @@ mod tests {
         );
     }
 
+    /// A Gold Skulltula a nested module makes has its copy named beside it,
+    /// by the same path: the group's own module frees it from under a
+    /// boulder, and one it doesn't name never came out (Death Mountain
+    /// Trail's, dealt a Progressive Bow).
+    #[test]
+    fn a_nested_gold_skulltula_names_its_copy() {
+        let id = format!("{}_7a8b", actor::ENEMY_SKULLTULA_GOLD.get());
+        let path = format!("_3c4d/{id}");
+        let mut root = group();
+        let groups = root.as_mut_map().unwrap();
+        let Some(Byml::Array(groups)) = groups.get_mut(field::AI_GROUPS.get()) else {
+            panic!("no groups");
+        };
+        let Some(Byml::Array(refs)) = groups[0].as_mut_map().unwrap().get_mut(REFERENCES) else {
+            panic!("no references");
+        };
+        let mut gold = refs[1].clone();
+        let map = gold.as_mut_map().unwrap();
+        map.insert(ID.into(), Byml::String(id.into()));
+        map.insert(PATH.into(), Byml::String(path.clone().into()));
+        map.insert(REFERENCE.into(), Byml::U64(3));
+        refs.push(gold);
+
+        let creators = HashMap::from([(3, vec![("FakeSkulltula".to_owned(), 0)])]);
+        let mut wiring = Wiring::default();
+        assert!(
+            wiring
+                .refer(&mut root, &[(3, 33)], &creators, &HashSet::new())
+                .unwrap()
+        );
+        assert_eq!(paths(&root).last(), Some(&format!("{path}{}", suffix(1))));
+        assert!(wiring.graphs.contains_key("FakeSkulltula"));
+    }
+
     /// Every graph a loud holder's node sits in takes two copies of it,
     /// and comes back a graph the writer's check passes, where whatever
     /// read the holder reads each copy too.
@@ -444,12 +487,11 @@ mod tests {
         }
         // Five of them lie loose: two of Hyrule Field's green rupees and
         // Lake Hylia's Deku Nut, Seed and Stick.
-        // Thirteen wait on another placement's life: the four Gold
-        // Skulltulas hidden in a crate and the crate each one's death
-        // makes, and five pots made once another breaks.
+        // Ninety are every Gold Skulltula a module makes, and four the crate
+        // a hidden one's death makes. Five are pots made once another breaks.
         // Three are trees: Kokiri Forest's tutorial tree in each age, whose
         // bonk a Navi tip follows, and Hyrule Field's Blue Rupee tree.
-        assert_eq!((loud.len(), by_graph.len()), (101, 34));
+        assert_eq!((loud.len(), by_graph.len()), (184, 36));
         let donor = donor(&romfs).unwrap();
         for (graph, nodes) in &by_graph {
             let rel = format!("{LOGIC}/{graph}.ainb");

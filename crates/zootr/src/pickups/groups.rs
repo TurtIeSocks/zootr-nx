@@ -87,9 +87,8 @@ mod tests {
     use crate::checks;
     use crate::game::dev_dump;
 
-    /// A Kokiri Forest Gold Skulltula the nighttime module makes appear,
-    /// and the web it deletes on its death.
-    const SKULLTULA: u64 = 17067594426901953848;
+    /// A pot in Ganon's Castle's first room, made once the barriers show.
+    const LATE_POT: u64 = 4656702765770784238;
 
     /// A Shadow Temple pot a room's module watches through 2 sensor areas.
     const POT: u64 = 645964684709624210;
@@ -123,16 +122,16 @@ mod tests {
     #[test]
     fn a_copy_of_a_watched_holder_gets_its_own_group() {
         let Some(romfs) = dev_dump() else { return };
-        let mut root = doc(&romfs, &crate::pickups::SKULLTULAS, SKULLTULA);
-        let [vanilla] = &naming(&root, SKULLTULA)[..] else {
-            panic!("one group names the Skulltula");
+        let mut root = doc(&romfs, &crate::pickups::POTS, LATE_POT);
+        let [vanilla] = &naming(&root, LATE_POT)[..] else {
+            panic!("one group names the pot");
         };
-        let copy = copy_hash(SKULLTULA, 1);
-        assert!(super::copy(&mut root, &[(SKULLTULA, copy)]).unwrap());
+        let copy = copy_hash(LATE_POT, 1);
+        assert!(super::copy(&mut root, &[(LATE_POT, copy)]).unwrap());
 
         // The holder's group stays, and the copy's is the same group with
         // the copy in the holder's place, under a hash of its own.
-        assert_eq!(&naming(&root, SKULLTULA)[..], std::slice::from_ref(vanilla));
+        assert_eq!(&naming(&root, LATE_POT)[..], std::slice::from_ref(vanilla));
         let [dup] = &naming(&root, copy)[..] else {
             panic!("one group names the copy");
         };
@@ -141,11 +140,9 @@ mod tests {
         assert_ne!(field(dup, HASH), field(vanilla, HASH));
         let swapped: Vec<u64> = refs(vanilla)
             .into_iter()
-            .map(|r| if r == SKULLTULA { copy } else { r })
+            .map(|r| if r == LATE_POT { copy } else { r })
             .collect();
         assert_eq!(refs(dup), swapped);
-        // The web stays named by both.
-        assert_eq!(refs(dup).len(), 2);
     }
 
     #[test]
@@ -189,7 +186,7 @@ mod tests {
     #[test]
     fn a_holder_no_group_names_gets_none() {
         let Some(romfs) = dev_dump() else { return };
-        let mut root = doc(&romfs, &crate::pickups::SKULLTULAS, SKULLTULA);
+        let mut root = doc(&romfs, &crate::pickups::POTS, LATE_POT);
         assert!(!copy(&mut root, &[(1, 2)]).unwrap());
     }
 }

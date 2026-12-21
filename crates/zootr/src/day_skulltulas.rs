@@ -13,7 +13,7 @@
 //!                emit timer (now: nothing)
 //! ```
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
 use ounce_formats::{ModBuilder, Romfs, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
@@ -42,17 +42,26 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     builder.write(&path, &packed)?;
     builder.resize(&file, old, len)?;
     let module = logic(map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
-    builder.write(&module, &kept(&romfs.read(&module)?)?)
+    let kept = kept(&builder.read(&module)?)?;
+    builder.write(&module, &kept)
 }
 
-/// The night module with its Gold Skulltula's delete cut to false.
+/// The night module with the delete of its Gold Skulltula, and of each step
+/// copy given a node there (`pickups::nodes`), cut to false.
 fn kept(module: &[u8]) -> Result<Vec<u8>> {
     let g = Graph::parse(module)?;
-    let skulltula = (g.nodes.iter())
-        .position(|n| n.name == field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get())
-        .context("no Gold Skulltula in the night module")?;
+    let gold = field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get();
+    let mut skulltulas = (0..g.nodes.len())
+        .filter(|&n| g.nodes[n].name == gold)
+        .peekable();
+    ensure!(
+        skulltulas.peek().is_some(),
+        "no Gold Skulltula in the night module"
+    );
     let mut f = File::parse(module)?;
-    f.unlink(skulltula, field::LOGIC_DELETE.get(), &Value::Bool(false))?;
+    for n in skulltulas {
+        f.unlink(n, field::LOGIC_DELETE.get(), &Value::Bool(false))?;
+    }
     f.to_bytes()
 }
 
@@ -155,17 +164,19 @@ mod tests {
             return;
         };
         let module = logic(map::GIMMICK_NIGHTTIME_SKULLTULA_GOLD_APPEAR_05A9);
-        let bytes = kept(&romfs.read(&module).unwrap()).unwrap();
+        // A step copy's node stands beside the Skulltula's own by now.
+        let mut f = File::parse(&romfs.read(&module).unwrap()).unwrap();
+        let gold = field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get();
+        f.duplicate(f.find(gold).unwrap()).unwrap();
+        let bytes = kept(&f.to_bytes().unwrap()).unwrap();
         check(&bytes).unwrap();
         let g = Graph::parse(&bytes).unwrap();
-        let gold = field::ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD.get();
-        let node = g.nodes.iter().find(|n| n.name == gold).unwrap();
-        let delete = node
-            .inputs
-            .iter()
-            .find(|i| i.name == field::LOGIC_DELETE.get());
-        let delete = delete.unwrap();
-        assert!(delete.sources.is_empty());
-        assert_eq!(delete.value, Value::Bool(false));
+        let nodes: Vec<_> = g.nodes.iter().filter(|n| n.name == gold).collect();
+        assert_eq!(nodes.len(), 2);
+        for node in nodes {
+            let delete = node.input(field::LOGIC_DELETE.get()).unwrap();
+            assert!(delete.sources.is_empty());
+            assert_eq!(delete.value, Value::Bool(false));
+        }
     }
 }
