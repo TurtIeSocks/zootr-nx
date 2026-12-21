@@ -1,5 +1,6 @@
 name = "Zora's Domain"
 derived = true
+drawn = true
 
 [maps]
 "map-adult/map-frozen" = "zora-domain-adult"

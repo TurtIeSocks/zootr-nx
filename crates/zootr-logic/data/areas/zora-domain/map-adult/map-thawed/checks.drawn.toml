@@ -1,6 +1,46 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1608689548758434535
+guess = true
+
+[[check]]
+hash = 1896019874810434988
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 2857216360414218383
+guess = true
+
+[[check]]
+hash = 4502004966063059489
+guess = true
+
+[[check]]
+hash = 6783598093601493412
+needs = "beat:morpha"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+]
+
+[[check]]
+hash = 7194907290487948071
+guess = true
+
+[[check]]
+hash = 7245442263071117107
+guess = true
+
 # The shop's shelves. The frozen map has them too, behind ice nothing melts,
 # and logic takes a check from either map: so this one says what brings it.
-
 [[check]]
 hash = 7406968007557772004
 needs = "beat:morpha"
@@ -9,6 +49,14 @@ evidence = [
     "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
     "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
 ]
+
+[[check]]
+hash = 9176923586745152655
+guess = true
+
+[[check]]
+hash = 9600417828645642589
+guess = true
 
 [[check]]
 hash = 9694617930296799159
@@ -20,13 +68,8 @@ evidence = [
 ]
 
 [[check]]
-hash = 6783598093601493412
-needs = "beat:morpha"
-why = "the shop's door is solid ice until the domain thaws"
-evidence = [
-    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
-    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
-]
+hash = 9958385985924819249
+guess = true
 
 [[check]]
 hash = 10093301156052781138
@@ -47,10 +90,53 @@ evidence = [
 ]
 
 [[check]]
-hash = 1896019874810434988
-needs = "beat:morpha"
-why = "the shop's door is solid ice until the domain thaws"
+hash = 11485316373740385896
+guess = true
+
+[[check]]
+hash = 13598363673889215394
+guess = true
+
+[[check]]
+hash = 17898665685256629105
+guess = true
+
+[[check]]
+hash = 6454478348589065391
+part = "b"
+guess = true
+
+[[check]]
+hash = 10666689264325218801
+part = "b"
+guess = true
+
+[[check]]
+hash = 12326682905628388229
+part = "b"
+guess = true
+
+[[check]]
+hash = 13117411709061323811
+part = "b"
+guess = true
+
+[[check]]
+hash = 16664642180278451461
+part = "b"
+guess = true
+
+[[check]]
+hash = 17151259896404091033
+part = "b"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 7143371877276131438
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "c"
 evidence = [
-    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
-    "guide (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
