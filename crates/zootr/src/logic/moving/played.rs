@@ -69,27 +69,55 @@ pub(super) fn part(p: &Part, room: &Room) -> Part {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rules::Book;
+    use crate::rules::rooms::Point;
+    use crate::rules::{Book, Origin};
 
-    /// The rooms of places not yet moved: derive's copies of hand entries
-    /// live only there. Once every place is hand-owned none is left, and
-    /// this module goes with them.
-    fn derived(book: &Book) -> Vec<&Room> {
-        book.rooms.iter().filter(|r| !r.drawn).collect()
+    /// The book's first room with a baseline entry `has` finds. Every
+    /// place moves to drawn, so the data keeps no copy derive made of a
+    /// hand entry: each test lays its own copy and hand entry on it.
+    fn baseline_room(book: &mut Book, has: impl Fn(&Room) -> bool) -> &mut Room {
+        (book.rooms.iter_mut()).find(|r| has(r)).unwrap()
+    }
+
+    /// A hand entry's origin in `room`: its own spots file.
+    fn hand_origin(room: &Room) -> Origin {
+        Origin {
+            path: format!("{}/spots.toml", room.leaf),
+            line: 1,
+        }
     }
 
     #[test]
     fn a_confirmed_link_moves_as_its_hand_link() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let rooms = derived(&book);
+        let mut book = Book::load().unwrap();
+        let baseline = |l: &&Link| tree::is_baseline(&l.origin.path);
+        let room = baseline_room(&mut book, |r| r.file.link.iter().any(|l| baseline(&l)));
+        let base = room.file.link.iter().find(baseline).unwrap().clone();
+        room.spots.link.push(SpotLink {
+            from: Point([0.0; 3]),
+            to: Point([1.0; 3]),
+            needs: base.needs.clone(),
+            via: base.via,
+            why: "Fake ledge".into(),
+            guess: false,
+            evidence: vec!["playtest: Fake ledge".into()],
+            expr: base.expr.clone(),
+            origin: hand_origin(room),
+        });
+        room.file.link.push(Link {
+            why: format!("{CONFIRMED}Fake ledge"),
+            guess: true,
+            ..base
+        });
+        let rooms = [&*room];
         let hand = hand_links(&rooms);
         let copies: Vec<(&Link, &SpotLink)> = (rooms.iter())
             .flat_map(|r| &r.file.link)
             .filter(|l| tree::is_baseline(&l.origin.path))
             .filter_map(|l| Some((l, *hand.get(l.why.strip_prefix(CONFIRMED)?)?)))
             .collect();
-        assert!(!copies.is_empty(), "no derived place has a confirmed link");
+        assert!(!copies.is_empty(), "no confirmed link");
         for (l, s) in copies {
             let moved = link(l, &hand);
             assert_eq!((&moved.why, moved.guess), (&s.why, s.guess));
@@ -101,27 +129,39 @@ mod tests {
     #[test]
     fn a_confirmed_part_keeps_every_seeds_evidence() {
         needs_names!();
-        let book = Book::load().unwrap();
+        let mut book = Book::load().unwrap();
+        let baseline = |p: &&Part| tree::is_baseline(&p.origin.path);
+        let room = baseline_room(&mut book, |r| r.file.part.iter().any(|p| baseline(&p)));
+        let i = room.file.part.iter().position(|p| baseline(&p)).unwrap();
+        room.file.part[i].why = format!("{CONFIRMED}Fake seed");
+        let seeds: Vec<Part> = ["Fake seed", "Fake second seed"]
+            .map(|why| Part {
+                why: why.into(),
+                evidence: vec![format!("playtest: {why}")],
+                origin: hand_origin(room),
+                ..room.file.part[i].clone()
+            })
+            .into();
+        room.spots.part.extend(seeds);
+        let room = &*room;
         let mut seen = 0;
-        for room in derived(&book) {
-            for p in (room.file.part.iter()).filter(|p| p.why.starts_with(CONFIRMED)) {
-                let seeds = (room.spots.part.iter())
-                    .filter(|h| h.key == p.key && !tree::is_baseline(&h.origin.path))
-                    .count();
-                if seeds == 0 {
-                    continue;
-                }
-                seen += 1;
-                let moved = part(p, room);
-                assert!(!moved.why.starts_with(CONFIRMED));
-                assert!(!tree::is_baseline(&moved.origin.path));
-                // The seeds past the first are lines of its evidence.
-                let also = (moved.evidence.iter())
-                    .filter(|e| e.starts_with("also its seed"))
-                    .count();
-                assert_eq!(also, seeds - 1, "{}: {:?}", room.leaf, moved.evidence);
+        for p in (room.file.part.iter()).filter(|p| p.why.starts_with(CONFIRMED)) {
+            let seeds = (room.spots.part.iter())
+                .filter(|h| h.key == p.key && !tree::is_baseline(&h.origin.path))
+                .count();
+            if seeds == 0 {
+                continue;
             }
+            seen += 1;
+            let moved = part(p, room);
+            assert!(!moved.why.starts_with(CONFIRMED));
+            assert!(!tree::is_baseline(&moved.origin.path));
+            // The seeds past the first are lines of its evidence.
+            let also = (moved.evidence.iter())
+                .filter(|e| e.starts_with("also its seed"))
+                .count();
+            assert_eq!(also, seeds - 1, "{}: {:?}", room.leaf, moved.evidence);
         }
-        assert!(seen > 0, "no derived place has a confirmed part");
+        assert!(seen > 0, "no confirmed part");
     }
 }

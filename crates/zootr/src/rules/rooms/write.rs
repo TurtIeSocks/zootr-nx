@@ -399,6 +399,55 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
     dir
 }
 
+/// The logic folder copied to a scratch one, with the Deku Tree turned
+/// back into a derived place: its `.drawn.toml` files end `.derived.toml`
+/// again, a check that took its kind's need gets one and a why (derive
+/// writes both for every check), and its `place.toml` loses `drawn =
+/// true`. A test of how derive's files load or are overridden takes its
+/// subject from it, since every place in the data moves to drawn.
+#[cfg(test)]
+pub fn derived_scratch(tag: &str) -> scratch::Scratch {
+    use super::tree::{AREAS, DERIVED, DRAWN, PLACE};
+    let dir = scratch(tag);
+    let folder = format!("{AREAS}deku-tree/");
+    for (name, text) in data::read(&dir).unwrap() {
+        if let Some(stem) = (name.strip_prefix(&folder)).and_then(|n| n.strip_suffix(DRAWN)) {
+            fs::remove_file(dir.join(&name)).unwrap();
+            let to = dir.join(format!("{folder}{stem}{DERIVED}"));
+            fs::write(to, own_needs(&text)).unwrap();
+        }
+    }
+    let path = dir.join(format!("{folder}{PLACE}"));
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains("drawn = true\n"), "the Deku Tree is drawn");
+    fs::write(&path, text.replace("drawn = true\n", "")).unwrap();
+    dir
+}
+
+/// `text` with `needs = "always"` and a why under each `[[check]]` that
+/// has no need.
+#[cfg(test)]
+fn own_needs(text: &str) -> String {
+    let mut out: Vec<&str> = vec![];
+    let mut tables = text.split_inclusive('\n').peekable();
+    while let Some(line) = tables.next() {
+        out.push(line);
+        if line.trim_end() != "[[check]]" {
+            continue;
+        }
+        let at = out.len();
+        let mut needs = false;
+        while let Some(next) = tables.next_if(|l| !l.starts_with("[[")) {
+            needs |= next.starts_with("needs = ");
+            out.push(next);
+        }
+        if !needs {
+            out.insert(at, "needs = \"always\"\nwhy = \"its kind's\"\n");
+        }
+    }
+    out.concat()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -526,7 +575,7 @@ mod tests {
     #[test]
     fn an_override_copies_the_derived_link() {
         needs_names!();
-        let dir = scratch("override-link");
+        let dir = derived_scratch("override-link");
         let book = Book::load_from(&dir).unwrap();
         let (leaf, link) = (book.rooms.iter().filter(|r| r.live))
             .find_map(|r| {
