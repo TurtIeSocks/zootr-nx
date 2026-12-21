@@ -1,0 +1,27 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 342314669160649648
+guess = true
+
+[[check]]
+hash = 858005297737691317
+guess = true
+
+# Settled by both references.
+[[check]]
+hash = 4720088048159616469
+needs = "kill-koume-kotake and kill-twinrova and soul-twinrova"
+why = "Twinrova falls to her own magic sent back on the Mirror Shield, then a sword"
+evidence = [
+    "both references: the Twinrova heart on the Mirror Shield (Archipelago: can_use(Mirror Shield)); Ship CanKillEnemy(RE_TWINROVA) asks the Mirror Shield and a sword or the hammer",
+]
+
+[[check]]
+hash = 10709279745659693627
+guess = true
+
+[[check]]
+hash = 15856393088785445745
+guess = true

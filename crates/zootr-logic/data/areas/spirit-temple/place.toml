@@ -1,5 +1,6 @@
 name = "Spirit Temple"
 derived = true
+drawn = true
 rooms = "spirit-temple"
 
 # Five locks, five keys, one map both ages share. Keys are shared too, so

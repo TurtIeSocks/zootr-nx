@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 7
+needs = "flag:#eaa23cd1"
+via = "walk"
+why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 17569862636469890641 shut until flag #eaa23cd1"
+guess = true
+
+[[link]]
+to = "5b"
+needs = "always"
+via = "climb"
+why = "climb 11669494390516371978"
+guess = true

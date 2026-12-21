@@ -1,0 +1,56 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 2203243501006528435
+needs = "(hookshot) and (flag:#2c0072f2)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hookshot: hookshot; its graph waits on flag #2c0072f2"
+guess = true
+
+[[check]]
+hash = 4371345945889970610
+guess = true
+
+# Settled by game data, derive and the guides.
+[[check]]
+hash = 5086449036385341804
+needs = "longshot or (hookshot and scarecrows-song)"
+why = "the Skulltula clings 12 m up, past the Hookshot's 10 m from the floor: the Longshot takes it from there; the adult's route in the guides calls Pierre with the Scarecrow's Song from the statue's west hand and hooks onto its ledge; the child's floors lie too far under it for the Boomerang"
+guess = true
+evidence = [
+    "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room; Scarecrow Marker B 00 8019879562736786440 and Pierre at -17.8, 129.1, -67.4, 5.4 m from it; probe arsenal: Hookshot range 10, Longshot 20",
+    "derive: 12.0 m from its room's floor, its token stays there: longshot",
+    "playtest 2026-12-07, a slot, child with the Boomerang: the nearest floor he reaches lies about 25 m under it (30 m off); a throw from there struck a Keese, the Skulltula lived, and no walk reaches its ledge; Archipelago gives the child's Boomerang only as a trick (logic_spirit_lobby_gs)",
+    "guides: the adult plays the Scarecrow's Song from the west hand and hooks Pierre to the Skulltula's ledge (raw/ign/spirit-temple.md:222; raw/game8/spirit-temple.md:243; raw/zeldadungeon/spirit-temple.md:161; raw/nintendolife/spirit-temple.md:186; raw/polygon/spirit-temple.md:119; raw/zeldacentral/spirit-temple.md:155-159); none names the Hover Boots or a Hookshot from the floor",
+    "Ship: the Longshot from the floor, the Hookshot from the inner west hand, any kill from the ledge (RC_SPIRIT_TEMPLE_GS_LOBBY); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang under logic_spirit_lobby_gs",
+]
+
+[[check]]
+hash = 7951190351490769890
+guess = true
+
+[[check]]
+hash = 11376619372284527696
+guess = true
+
+[[check]]
+hash = 12959656942046734931
+needs = "kill-gold-skulltula"
+why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+guess = true
+
+[[check]]
+hash = 13852283723126411131
+needs = "flag:#e688b6ee"
+why = "0.1 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e688b6ee"
+guess = true
+
+[[check]]
+hash = 778407491583679134
+part = "d"
+guess = true
+
+[[check]]
+hash = 4299081678185954776
+part = "d"
+guess = true
