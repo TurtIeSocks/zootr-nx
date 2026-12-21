@@ -1,0 +1,61 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 6
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+to = "b"
+needs = "lock:7940689721898796461"
+via = "door"
+why = "door 7940689721898796461; Door Chain Lock A 01 7940689721898796461: lock:7940689721898796461; Door Chain Lock A 01 11922218857071310806: lock:7940689721898796461"
+guess = true
+
+[[link]]
+from = "b"
+to = 2
+needs = "always"
+via = "walk"
+why = "walk, 7 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = 2
+needs = "always"
+via = "drop"
+why = "drop 3.5 m"
+guess = true
+
+[[link]]
+from = "b"
+to = 2
+needs = "jump"
+via = "jump"
+why = "level gap 2.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "lock:7940689721898796461"
+via = "door"
+why = "door 7940689721898796461; Door Chain Lock A 01 7940689721898796461: lock:7940689721898796461; Door Chain Lock A 01 11922218857071310806: lock:7940689721898796461"
+guess = true
+
+# Settled by playtest.
+[[link]]
+from = "b"
+to = 12
+needs = "never"
+via = "jump"
+why = "the stone pillars at x -24.6 stand between the hall and the west courtyard; derive read the 1.7 m level gap as a running jump"
+guess = true
+evidence = [
+    "playtest 2026-11-30 (Forest round 4, a slot): from the hall side Link crossed once at z -9.5 (to -30.2, 99.3, -9.4) and never again in seven tries at that spot, stopping at x -21.5 or falling at x -24.5; from the courtyard side all five tries stopped at x -25.7. The one crossing could not be repeated, so it is not counted as a way",
+    "both references reach the northwest courtyard from the main hall only through the Song of Time block room",
+]

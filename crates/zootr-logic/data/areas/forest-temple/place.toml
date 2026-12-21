@@ -1,5 +1,6 @@
 name = "Forest Temple"
 derived = true
+drawn = true
 rooms = "forest-temple"
 
 # Five locks, in one line, so each needs 1 plus the locks before it.

@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "lock:102355006597276177"
+via = "door"
+why = "door 102355006597276177, 1163369963105284964, 3967848886505136537; Door Chain Lock A 01 102355006597276177: lock:102355006597276177; Door Chain Lock A 01 15099468637345032468: lock:102355006597276177"
+guess = true

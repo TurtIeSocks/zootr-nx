@@ -1,0 +1,125 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 2
+needs = "song-of-time"
+via = "walk"
+why = "walk, 1 edges; Song Of Time Block A 01 18213160908111148771: song-of-time"
+guess = true
+
+# The block room's door is on the upper ledge, between two shutters. The
+# doorway's floor is a part of its own that no spot names, so derive's walk
+# through it left from the courtyard floor's part. The ledge's own way in
+# is left out: the ledge is reached only past the block room, so nothing
+# is lost.
+[[link]]
+to = 6
+needs = "never"
+via = "walk"
+why = "the courtyard's floor reaches the block room only through the upper ledge's door, 7.9 m above it"
+evidence = [
+    "game data: the only arcs between rooms 12 and 6 cross the ledge's door: the ledge's face 1413 (-48.8, 107.0, -13.5) to the doorway's 2931 (-48.3, 107.0, -12.9) through Switch Shutter A 02 12119757978883278710, then on to room 6's 1384 (-48.5, 107.0, -12.2) through it and Forest Temple Switch Shutter A 03 9521508169413026823; 2931 is a part of its own that no spot names",
+    "guides (raw/ign/forest-temple.md:215, raw/ign/forest-temple.md:239, raw/zeldadungeon/forest-temple.md:169-172): Link comes out on the ledge from the floors above and takes its southern door back into the block room",
+    "both references: Ship joins the Block Push Room's courtyard alcove to the NW Courtyard Upper alone, and Archipelago's NW Outdoors has no way into the Block Push Room",
+]
+
+[[link]]
+to = "5b"
+needs = "never"
+via = "jump"
+why = "back through the pillar line at x -24.6, as from the hall"
+guess = true
+evidence = [
+    "playtest 2026-11-30 (Forest round 4, a slot): from the hall side Link crossed once at z -9.5 (to -30.2, 99.3, -9.4) and never again in seven tries at that spot, stopping at x -21.5 or falling at x -24.5; from the courtyard side all five tries stopped at x -25.7. The one crossing could not be repeated, so it is not counted as a way",
+    "both references reach the northwest courtyard from the main hall only through the Song of Time block room",
+]
+
+# Settled by game data and both references.
+[[link]]
+to = "b"
+needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
+via = "drop"
+why = "into the flooded well: Link floats at the surface unless the Iron Boots sink him or the Golden Scale dives him to the bottom, or the west ledge's switch has drained it"
+guess = true
+evidence = [
+    "game data: the well's floor (walk floor 1166) lies about 12 m under the water plane at y 98.4",
+    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots",
+]
+
+[[link]]
+to = "b"
+needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
+via = "climb"
+why = "as the drop: the ladders run down under water"
+guess = true
+evidence = [
+    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots",
+]
+
+[[link]]
+to = "d"
+needs = "never"
+via = "walk"
+why = "up from the courtyard floor to its upper ledge, 7.9 m higher: no stair or ivy is known to join them"
+guess = true
+evidence = [
+    "Archipelago: the Outside Upper Ledge drops to the NW Outdoors (True) but has no way back up; it's reached from the Straightened Hall or, on Hover Boots, the Block Push Room",
+    "game data: the ledge's walk floor 1285 lies at y 107, the courtyard's floor at y 99.1",
+]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "climb"
+why = "climb 1544035643326433655, 3353681705757016538, 11115006134363743909"
+guess = true
+
+[[link]]
+from = "b"
+to = 15
+needs = "swim"
+via = "drop"
+why = "drop 0.9 m into water"
+guess = true
+
+[[link]]
+from = "b"
+to = 15
+needs = "jump"
+via = "jump"
+why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+from = "b"
+to = 15
+needs = "iron-boots"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 4 edges"
+guess = true
+
+[[link]]
+from = "d"
+to = "a"
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+from = "d"
+to = 21
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+from = "d"
+to = 22
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true

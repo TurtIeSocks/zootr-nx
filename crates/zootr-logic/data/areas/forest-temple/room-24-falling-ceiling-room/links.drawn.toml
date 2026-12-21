@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 14
+needs = "swim"
+via = "drop"
+why = "drop 1.3 to 1.4 m into water"
+guess = true
+
+[[link]]
+to = 25
+needs = "flag:#36ff4d30"
+via = "walk"
+why = "walk, 1 edges; Forest Temple Switch Shutter A 03 1276499942178318549 shut until flag #36ff4d30"
+guess = true
+
+[[link]]
+to = "14d"
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
+guess = true

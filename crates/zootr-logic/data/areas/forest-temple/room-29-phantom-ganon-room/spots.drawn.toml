@@ -1,0 +1,10 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x3cbb6a9c
+name = "Forest Temple Start Pos Sage Of Forest"
+
+[[exit]]
+hash = 0x494bac21
+name = "Phantom Ganon Stage"

@@ -1,0 +1,136 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = 2
+needs = "jump"
+via = "jump"
+why = "level gap 1.8 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 2
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = 2
+needs = "swim"
+via = "swim"
+why = "swim 4365440801167259198"
+guess = true
+
+# Settled by game data and both references.
+# Down the east courtyard's flooded well to its floor (room 15).
+[[link]]
+to = 15
+needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
+via = "drop"
+why = "into the flooded well: Link floats at the surface unless the Iron Boots sink him or the Golden Scale dives him to the bottom, or the west ledge's switch has drained it"
+guess = true
+evidence = [
+    "game data: room 15's floor (face 543 at 12.4, 88.06, -40.9) lies about 10 m under the water plane 6526670197347426122 at y 98.5",
+    "both references: the well's chest and pots on the Iron Boots (Ship's sewer also on the Golden Scale)",
+]
+
+[[link]]
+to = 15
+needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
+via = "climb"
+why = "as the drop: the ladder runs down under water"
+guess = true
+evidence = [
+    "game data: Ladder A 01 6306446343189810327 (17.8, 88.0, -41.0) from the rim to the well's floor 12 m below, under water",
+]
+
+[[link]]
+to = "2b"
+needs = "always"
+via = "walk"
+why = "walk, 10 edges"
+guess = true
+
+[[link]]
+to = "2b"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = "2b"
+needs = "swim"
+via = "swim"
+why = "swim 4365440801167259198, 6526670197347426122"
+guess = true
+
+[[link]]
+to = "c"
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot to target 7861713398700387905 from 9.4 to 11.3 m, within its reach (11.4 m)"
+guess = true
+
+[[link]]
+to = "c"
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 7861713398700387905 from 16.2 to 21.2 m, within its reach (21.4 m)"
+guess = true
+
+[[link]]
+from = "c"
+to = 2
+needs = "swim"
+via = "drop"
+why = "drop 3.8 m into water"
+guess = true
+
+[[link]]
+from = "c"
+to = "a"
+needs = "swim"
+via = "drop"
+why = "drop 3.7 to 3.8 m into water"
+guess = true
+
+[[link]]
+from = "d"
+to = "a"
+needs = "always"
+via = "drop"
+why = "drop 1.3 to 4.0 m"
+guess = true
+
+[[link]]
+from = "d"
+to = 24
+needs = "always"
+via = "walk"
+why = "walk, 3 edges"
+guess = true
+
+[[link]]
+from = "d"
+to = "c"
+needs = "always"
+via = "drop"
+why = "drop 4.0 m"
+guess = true
+
+[[link]]
+from = "d"
+to = "c"
+needs = "jump"
+via = "jump"
+why = "gap 0.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall)"
+guess = true

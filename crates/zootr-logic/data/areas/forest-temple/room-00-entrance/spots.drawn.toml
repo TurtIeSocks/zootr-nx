@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x715f3e8b
+name = "Forest Temple Forest Temple"
+
+[[arrival]]
+hash = 0xe9168541
+name = "Forest Temple Entrance Pos"
+
+[[exit]]
+hash = 0x418db387
+name = "Sacred Forest Meadow Child Outside Of Forest Temple"
+
+[[exit]]
+hash = 0x7e17b824
+name = "Sacred Forest Meadow Adult Outside Of Forest Temple"
