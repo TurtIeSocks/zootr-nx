@@ -4,17 +4,33 @@
 //! door's way out, a teleport) was shut in with nothing to fight.
 //!
 //! ```text
-//! Lizalfos made: Link comes in by the entrance, or the room's flag is on
-//!                (now: or by the exit)
-//! flag set:      Link comes in by the entrance (now: Lizalfos made)
+//! Lizalfos made:  Link comes in by the entrance, or the room's flag is on
+//!                 (now: or by the exit)
+//! flag set:       Link comes in by the entrance (now: Lizalfos made)
+//! Lizalfos shown: the entrance's event, played as it opens on a barred room
+//!                 (now: the exit plays it too)
 //! ```
+//!
+//! They're made hidden, and only that event shows them. It finds them, and
+//! the marks its camera looks at, by name among what its door links to, so
+//! the exit gains the entrance's.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_formats::{Byml, ModBuilder, Romfs};
 
+use crate::checks::{DYNAMIC, actors, actors_mut, hash_of, str_field};
 use crate::graphs::logic;
 use crate::known::{Name, field, map};
+
+/// Each fight's doors, the lower room's first: its entrance and its exit.
+const DOORS: [(u64, u64); 2] = [
+    (5859121431558704523, 9415944883117694992),
+    (955735929808822097, 2644993904249439673),
+];
+
+const LINKS: &str = "Links";
+const NAME: &str = "Name";
 
 /// The two fights' modules, the lower room's first.
 const ROOMS: [&Name; 2] = [
@@ -56,11 +72,114 @@ fn from_either_door(room: &[u8]) -> Result<Vec<u8>> {
     f.to_bytes()
 }
 
+/// Each fight's exit in `root`, a map's placements, playing its entrance's
+/// event. Whether the map held one.
+pub fn place(root: &mut Byml) -> Result<bool> {
+    let mut any = false;
+    for (entrance, exit) in DOORS {
+        let door = |hash| actors(root).map(|a| a.iter().find(|a| hash_of(a) == Some(hash)));
+        let Some(entrance) = door(entrance)? else {
+            continue;
+        };
+        let event = (entrance.as_map()?.get(DYNAMIC))
+            .and_then(|d| str_field(d, field::SHUTTER_EVENT))
+            .context("the entrance plays no event")?
+            .to_owned();
+        // Each door has shutters and camera marks of its own, by the same
+        // names.
+        let theirs = linked(root, door(exit)?.context("no exit")?)?;
+        let mut gained = Vec::new();
+        for (link, name) in linked(root, entrance)? {
+            if name.is_none() || theirs.iter().any(|(_, theirs)| *theirs == name) {
+                continue;
+            }
+            let mut link = link.clone();
+            link.as_mut_map()?.insert("Src".into(), Byml::U64(exit));
+            gained.push(link);
+        }
+
+        let exit = (actors_mut(root)?.iter_mut()).find(|a| hash_of(a) == Some(exit));
+        let exit = exit.context("no exit")?.as_mut_map()?;
+        let dynamic = exit.get_mut(DYNAMIC).context("an exit with no Dynamic")?;
+        let key = field::SHUTTER_EVENT.get().into();
+        (dynamic.as_mut_map()?).insert(key, Byml::String(event.into()));
+        let links = exit.get_mut(LINKS).context("an exit with no links")?;
+        links.as_mut_array()?.extend(gained);
+        any = true;
+    }
+    Ok(any)
+}
+
+/// Each of `door`'s links in `root`, with the name of what it leads to.
+fn linked<'a>(root: &'a Byml, door: &'a Byml) -> Result<Vec<(&'a Byml, Option<&'a str>)>> {
+    let links = door.as_map()?.get(LINKS).context("a door with no links")?;
+    let all = actors(root)?;
+    let named = |link: &'a Byml| {
+        let to = link.as_map().ok()?.get("Dst")?.as_int::<u64>().ok()?;
+        str_field(all.iter().find(|a| hash_of(a) == Some(to))?, NAME)
+    };
+    Ok((links.as_array()?.iter()).map(|l| (l, named(l))).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use ounce_formats::ainb::check;
 
     use super::*;
+    use crate::checks::{banc_files, load_banc};
+
+    /// Each exit plays its entrance's event, with everything the entrance
+    /// links by name under the same names, and keeps its own links.
+    #[test]
+    fn the_exits_show_the_lizalfos_too() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut placed = 0;
+        for rel in banc_files(&romfs).unwrap() {
+            if !rel.contains(map::DODONGO_CAVERN.get()) {
+                continue;
+            }
+            let before = load_banc(&romfs, &rel).unwrap().root;
+            let mut root = before.clone();
+            if !place(&mut root).unwrap() {
+                assert_eq!(before, root, "{rel}");
+                continue;
+            }
+            placed += 1;
+            for (entrance, exit) in DOORS {
+                let door = |root: &Byml, hash| {
+                    let all = actors(root).unwrap();
+                    let found = all.iter().find(|a| hash_of(a) == Some(hash));
+                    found.unwrap().clone()
+                };
+                let event = |door: &Byml| {
+                    let dynamic = &door.as_map().unwrap()[DYNAMIC];
+                    str_field(dynamic, field::SHUTTER_EVENT).map(str::to_owned)
+                };
+                let names = |hash| -> Vec<String> {
+                    let door = door(&root, hash);
+                    let mut names: Vec<String> = (linked(&root, &door).unwrap().iter())
+                        .filter_map(|(_, name)| Some((*name)?.to_owned()))
+                        .collect();
+                    names.sort();
+                    names
+                };
+                let (was, now) = (door(&before, exit), door(&root, exit));
+                assert_eq!(event(&was), None);
+                assert!(event(&now).is_some());
+                assert_eq!(event(&now), event(&door(&root, entrance)));
+                assert_eq!(names(exit), names(entrance));
+                let links =
+                    |door: &Byml| door.as_map().unwrap()[LINKS].as_array().unwrap().to_vec();
+                let (was, now) = (links(&was), links(&now));
+                assert_eq!(now[..was.len()], was);
+                let src = |l: &Byml| l.as_map().unwrap()["Src"].as_int::<u64>().unwrap();
+                assert!(now.iter().all(|l| src(l) == exit));
+            }
+        }
+        assert_eq!(placed, 1);
+    }
 
     /// Every door that bars Link in also makes the Lizalfos, and the flag
     /// that keeps them made is set whichever door he took.
