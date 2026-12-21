@@ -1,0 +1,260 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = "g"
+needs = "lock:11988615565039423740"
+via = "door"
+why = "door 11988615565039423740; Door Chain Lock A 01 11988615565039423740: lock:11988615565039423740; Door Chain Lock A 01 13453627328859108020: lock:11988615565039423740"
+guess = true
+
+[[link]]
+to = "h"
+needs = "lock:16032980200030652239"
+via = "door"
+why = "door 16032980200030652239; Door Chain Lock A 01 16032980200030652239: lock:16032980200030652239; Door Chain Lock A 01 16921349922895077794: lock:16032980200030652239"
+guess = true
+
+# Settled by game data.
+# The catwalk's one door, the statue room's north door, opens only once the
+# statue is cleared, from this side as well.
+[[link]]
+from = "b"
+to = "4b"
+needs = "flag:#a08ebbb9 and goron-tunic"
+via = "walk"
+why = "the statue room's north door stays locked until the statue's eyes are shot, from the catwalk's side too"
+evidence = [
+    "game data: room 4's graph (Room_04_Prefab_5200 #1, #6, #14) locks the north door's switch shutter (at -2.3, 106.0, -58.9) on not Room04 OpenDoor, which sets with Room04 Spawn Treasure Box (#a08ebbb9)",
+]
+
+[[link]]
+from = "b"
+to = "4b"
+needs = "flag:#a08ebbb9 and goron-tunic"
+via = "jump"
+why = "as the walk: the same door"
+evidence = [
+    "as the walk link to the statue room",
+]
+
+[[link]]
+from = "b"
+to = "v"
+needs = "always"
+via = "drop"
+why = "drop 2.1 m"
+guess = true
+
+[[link]]
+from = "c"
+to = "f"
+needs = "lock:4729034710058592315"
+via = "door"
+why = "door 4729034710058592315; Door Chain Lock A 01 4729034710058592315: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710: lock:4729034710058592315"
+guess = true
+
+# The maze's right side (r) opens off the maze lobby through two locked
+# doors, the lobby's east door into the cell between (c) and the cell's
+# door on, or from the lava room's west ledge (6d) with none. The keys
+# they take are the calculator's to count.
+[[link]]
+from = "c"
+to = "r"
+needs = "lock:6260297592277477468"
+via = "door"
+why = "into the maze's right side through its locked doors off the maze lobby; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+    "the maintainer, 2026-12-08: 2 keys open the maze lobby off the training ground's lobby; the maze splits left and right there, and the two sides never meet",
+    "game data: the right side's door off the maze's main part is Gerudo Switch Shutter A 06 9161635131903213609 at 15.0, 98.0, -38.4, chain locked",
+]
+
+[[link]]
+from = "d"
+to = "e"
+needs = "lock:16269947655335899386"
+via = "door"
+why = "door 16269947655335899386; Door Chain Lock A 01 16269947655335899386: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662: lock:16269947655335899386"
+guess = true
+
+[[link]]
+from = "d"
+to = "i"
+needs = "lock:14257004884708516555"
+via = "door"
+why = "door 14257004884708516555; Door Chain Lock A 01 14257004884708516555: lock:14257004884708516555; Door Chain Lock A 01 14381737056932368094: lock:14257004884708516555"
+guess = true
+
+[[link]]
+from = "e"
+to = "d"
+needs = "lock:16269947655335899386"
+via = "door"
+why = "door 16269947655335899386; Door Chain Lock A 01 16269947655335899386: lock:16269947655335899386; Door Chain Lock A 01 18415963744164319662: lock:16269947655335899386"
+guess = true
+
+[[link]]
+from = "e"
+to = "j"
+needs = "lock:7140426876303506519"
+via = "door"
+why = "door 7140426876303506519; Door Chain Lock A 01 7140426876303506519: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322: lock:7140426876303506519"
+guess = true
+
+[[link]]
+from = "f"
+to = 0
+needs = "always"
+via = "walk"
+why = "walk, 16 edges"
+guess = true
+
+[[link]]
+from = "f"
+to = 0
+needs = "(longshot) and (lens)"
+via = "longshot"
+why = "longshot to target 11182647876438515984 from 11.4 to 20.3 m, within its reach (21.4 m); TBox Glass Truth A 01 11182647876438515984: lens"
+guess = true
+
+[[link]]
+from = "f"
+to = "c"
+needs = "lock:4729034710058592315"
+via = "door"
+why = "door 4729034710058592315; Door Chain Lock A 01 4729034710058592315: lock:4729034710058592315; Door Chain Lock A 01 5430321367886809710: lock:4729034710058592315"
+guess = true
+
+[[link]]
+from = "f"
+to = "g"
+needs = "lock:6529416815503050438"
+via = "door"
+why = "door 6529416815503050438; Door Chain Lock A 01 6529416815503050438: lock:6529416815503050438; Door Chain Lock A 01 7086260418021088058: lock:6529416815503050438"
+guess = true
+
+[[link]]
+from = "g"
+to = "a"
+needs = "lock:11988615565039423740"
+via = "door"
+why = "door 11988615565039423740; Door Chain Lock A 01 11988615565039423740: lock:11988615565039423740; Door Chain Lock A 01 13453627328859108020: lock:11988615565039423740"
+guess = true
+
+[[link]]
+from = "g"
+to = "f"
+needs = "lock:6529416815503050438"
+via = "door"
+why = "door 6529416815503050438; Door Chain Lock A 01 6529416815503050438: lock:6529416815503050438; Door Chain Lock A 01 7086260418021088058: lock:6529416815503050438"
+guess = true
+
+# Past the lobby's west door, a mesh wall climbs through an illusory
+# ceiling to the top floor and the hidden ceiling chest.
+[[link]]
+from = "g"
+to = "t"
+needs = "always"
+via = "climb"
+why = "climb the mesh wall past the lobby's west door, through the illusory ceiling, to the top floor"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:133, raw/game8/gerudo-training-ground.md:129, raw/nintendolife/gerudo-training-ground.md:140-142): through the first door on the left, climb the mesh wall through the illusory ceiling to the chest with the last key",
+    "the maintainer, 2026-12-08: the Hidden Ceiling Chest needs 1 key and the Lens",
+]
+
+[[link]]
+from = "h"
+to = "a"
+needs = "lock:16032980200030652239"
+via = "door"
+why = "door 16032980200030652239; Door Chain Lock A 01 16032980200030652239: lock:16032980200030652239; Door Chain Lock A 01 16921349922895077794: lock:16032980200030652239"
+guess = true
+
+[[link]]
+from = "h"
+to = "i"
+needs = "lock:16716979847497849479"
+via = "door"
+why = "door 16716979847497849479; Door Chain Lock A 01 16716979847497849479: lock:16716979847497849479; Door Chain Lock A 01 17376844688619404139: lock:16716979847497849479"
+guess = true
+
+[[link]]
+from = "i"
+to = "d"
+needs = "lock:14257004884708516555"
+via = "door"
+why = "door 14257004884708516555; Door Chain Lock A 01 14257004884708516555: lock:14257004884708516555; Door Chain Lock A 01 14381737056932368094: lock:14257004884708516555"
+guess = true
+
+[[link]]
+from = "i"
+to = "h"
+needs = "lock:16716979847497849479"
+via = "door"
+why = "door 16716979847497849479; Door Chain Lock A 01 16716979847497849479: lock:16716979847497849479; Door Chain Lock A 01 17376844688619404139: lock:16716979847497849479"
+guess = true
+
+[[link]]
+from = "j"
+to = "e"
+needs = "lock:7140426876303506519"
+via = "door"
+why = "door 7140426876303506519; Door Chain Lock A 01 7140426876303506519: lock:7140426876303506519; Door Chain Lock A 01 7700350783966633322: lock:7140426876303506519"
+guess = true
+
+# The fence between the center and the maze lobby (spots.toml's wall)
+# falls once the chest in the center is opened, so the way back out is
+# one way: in, it's the whole chain of locked doors round the left.
+[[link]]
+from = "j"
+to = "f"
+needs = "always"
+via = "walk"
+why = "open the Ice Arrows chest in the center, and the fence to the maze lobby falls"
+evidence = [
+    "the maintainer, 2026-12-12: the maze is a one-way chain; opening the center chest opens a way that completes the ring, but only once Link has gone the whole chain on the left",
+    "game data: the falling net (Obj SpiritTemple FallNet B 03, 17323391692123588522) stands between them at -1.8, 98.0, -43.1, with the camera anchor 08_FenceFallDown_CamAim beside it; no flag names it (probe key)",
+]
+
+[[link]]
+from = "r"
+to = "c"
+needs = "lock:6260297592277477468"
+via = "door"
+why = "door 6260297592277477468; Door Chain Lock A 01 6260297592277477468: lock:6260297592277477468; Door Chain Lock A 01 13200908959849401163: lock:6260297592277477468"
+guess = true
+
+[[link]]
+from = "r"
+to = "6d"
+needs = "goron-tunic"
+via = "walk"
+why = "out of the maze's right side through the lava room's west door, which needs nothing"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+]
+
+[[link]]
+from = "t"
+to = "v"
+needs = "always"
+via = "climb"
+why = "climb 9914200936478672052"
+guess = true
+
+# Two chests stand above the maze, and neither way up reaches the other's.
+# The east side's invisible climb, the mirror of the west one, tops out
+# where the hidden ceiling chest shows but can't be reached: only the
+# illusory ceiling past the lobby's west door leads to it.
+[[link]]
+from = "v"
+to = "t"
+needs = "never"
+via = "climb"
+why = "the east side's climb doesn't reach the hidden ceiling chest's floor, which only the west side's illusory ceiling does"
+evidence = [
+    "the maintainer, 2026-12-12: the hidden ceiling chest is reached only by climbing through the illusory ceiling after 1 key to the left; the other chest above the maze only through the door by Pierre in the statue room",
+    "guides (raw/ign/gerudo-training-ground.md:130-132): the right side's mesh wall climbs to a top floor 'where you can spot a chest that can be accessed from the other side', and the left side's, through an illusory ceiling, to the final key",
+    "game data: the east side's invisible climb wall 9914200936478672052 at 4.2, 102.6, -36.9 mirrors the west side's 11636873578844201596 at -7.8, 102.6, -36.9",
+]

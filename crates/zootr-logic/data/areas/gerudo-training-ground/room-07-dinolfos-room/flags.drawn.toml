@@ -1,0 +1,33 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+# Settled by playtest and game data.
+[[flag]]
+hash = 0x1c7725f8
+name = "Gerudo Training Ground Dungeon Room07 Defeat Enemy"
+needs = "defeat"
+why = "the flag waits on the Beamos with the Dinolfos; only bombs, the Hammer and its own laser off the Mirror Shield hurt a Beamos (actors/enemies.toml)"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Beamos Chest and any door on from the room need the Lizalfos and the Beamos beaten, and the Hammer kills the Beamos",
+    "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt; both Dinolfos died to arrows and the sword with the flag still 0; the third thrown bomb killed the Beamos, the flag went to 1 and the chest rose",
+    "both references: the Beamos Chest on explosives (Archipelago has_explosives; Ship CanKillEnemy(RE_BEAMOS))",
+    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it",
+    "game data disagrees on paper: Enemy Beamos has Life 2 and damage rate 1 for every kind (probe hurts); the playtest settles it",
+]
+
+[[flag]]
+hash = 0x2195565e
+name = "Enemy Counter A 01 9996965408637768995"
+needs = "defeat"
+why = "Enemy Beamos sets it (3): explosives or hammer or mirror-shield; Enemy Dinolfos sets it (3): kill-dinolfos"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
+guess = true
+
+[[flag]]
+hash = 0xb3346289
+name = "Enemy Counter A 01 12560746390455419877"
+needs = "defeat"
+why = "Enemy Beamos sets it (3): explosives or hammer or mirror-shield; Enemy Dinolfos sets it (3): kill-dinolfos"
+defeats = [2867582777575272608, 12009423391904997210, 12467404423873689606]
+guess = true

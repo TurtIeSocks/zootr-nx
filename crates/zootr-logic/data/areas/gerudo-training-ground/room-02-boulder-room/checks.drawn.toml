@@ -1,0 +1,67 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 2179702105562313507
+guess = true
+
+[[check]]
+hash = 4054698303206481466
+needs = "hookshot"
+why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+guess = true
+
+[[check]]
+hash = 4218416340058423109
+needs = "hookshot"
+why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
+guess = true
+
+[[check]]
+hash = 5955622514981452373
+guess = true
+
+[[check]]
+hash = 6087088908881183668
+needs = "hookshot"
+why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot",
+    "room-03-wolfos-room/flags.toml: the set's five [[rupee]] needs",
+]
+
+# Settled by playtest.
+[[check]]
+hash = 6475582617743324466
+needs = "hookshot"
+why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot",
+    "room-03-wolfos-room/flags.toml: the set's five [[rupee]] needs",
+]
+
+[[check]]
+hash = 6488780355878508928
+guess = true
+
+[[check]]
+hash = 6921854117581717250
+guess = true
+
+[[check]]
+hash = 8950711599469309027
+needs = "hookshot"
+why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot",
+    "room-03-wolfos-room/flags.toml: the set's five [[rupee]] needs",
+]
+
+[[check]]
+hash = 11171532316470786710
+needs = "hookshot"
+why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot",
+    "room-03-wolfos-room/flags.toml: the set's five [[rupee]] needs",
+]

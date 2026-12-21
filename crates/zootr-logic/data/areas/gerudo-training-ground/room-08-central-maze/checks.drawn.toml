@@ -1,0 +1,75 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# The maze path's chests, each past its locked doors and nothing else:
+# the links between the maze's parts name the doors.
+[[check]]
+hash = 10696620323243142689
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Maze Path First Chest needs 2 keys",
+]
+
+# The chest over the maze, on the catwalk from the statue room's walkway:
+# the way there is the Boulder Room, the Wolfos Room's ledge and the
+# statue's eyes, which the catwalk's door asks.
+[[check]]
+hash = 9911316961118170383
+part = "b"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Near Scarecrow Chest needs the Boulder Room cleared, the heavy block room and the Bow (the eye statues), the Scarecrow optional",
+]
+
+[[check]]
+hash = 10743352138513225188
+part = "d"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Maze Path Third Chest needs 5 keys",
+]
+
+[[check]]
+hash = 8186301369655588602
+part = "i"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Maze Path Second Chest needs 4 keys",
+]
+
+[[check]]
+hash = 1941083939696166170
+part = "j"
+guess = true
+
+# The maze's right side: its key count is on the way in from the maze
+# lobby (links.toml), so the lava room's west door opens it with none.
+[[check]]
+hash = 196331300747102419
+part = "r"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+]
+
+[[check]]
+hash = 1883068192328530224
+part = "r"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+]
+
+[[check]]
+hash = 11683433230229591151
+part = "r"
+evidence = [
+    "playtest 2026-12-08, the maintainer: Maze Right Key / Maze Right Central / Maze Right Side: reaching the lava room's west entrance, or 2 keys",
+]
+
+# Settled by playtest. The maze's locked doors are counted in place.toml's
+# [keys], not here.
+# The hidden ceiling chest stands on a platform only the Lens of Truth
+# shows (or Pro's No Lens of Truth, which the word folds in), past 1 key.
+[[check]]
+hash = 4320448574091221496
+needs = "lens"
+why = "its platform shows only through the Lens of Truth"
+part = "t"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Hidden Ceiling Chest needs 1 key and the Lens",
+]

@@ -1,0 +1,37 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+# Settled by playtest, game data and the guides.
+# The clear chest and the door to the lava room's ledge wait on the room's
+# Keese and Torch Slugs.
+[[flag]]
+hash = 0x88cc699c
+name = "Gerudo Training Ground Dungeon Room05 Defeat Enemy"
+needs = "defeat"
+why = "the Hammer Room Clear Chest appears once the room's Keese and Torch Slugs are beaten"
+defeats = [6755452948339883936, 12390950219315169688, 13935234899752532283, 16992713854034533303]
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Hammer Room Clear Chest only needs killing the Keese and the Torch Slugs",
+]
+
+# The eye switch over the door to the statue room is walled in by a stack
+# of hammer pillars.
+[[flag]]
+hash = 0xa3d05770
+name = "Gerudo Training Ground Dungeon Room05 Eye Switch"
+needs = "hammer and projectile"
+why = "the eye switch is hidden behind hammer pillars: the Hammer clears them, then a seed, an arrow, the Boomerang or the Hookshot hits the eye"
+evidence = [
+    "playtest 2026-12-08, the maintainer: leaving by the south door needs the Hammer and the Bow (the eye switch behind hammer blocks)",
+    "game data: Eye Switch A 03 2864754272314825573 at 46.9, 101.9, -92.4, with Fire Temple Hammer Slip Pillar A 01 and A 02 stacked 1.5 m in front of it at 46.9, 98.0 to 101.0, -90.9 (6748959461558834270, 9806263126452024151, 16351411035985685148, 807514757404832420, 1019359882882045852, 17409324969187941129); probe tools: the pillars take the Hammer",
+    "guides (raw/ign/gerudo-training-ground.md:75, raw/game8/gerudo-training-ground.md:79, raw/zeldadungeon/gerudo-training-ground.md:105-107): the Hammer knocks out the statues, one of which hides the eye switch that unlocks the door back to the statue room",
+    "play 2026-12-08, room 0's eye: the Boomerang tripped it from 6 m out, the Hookshot from 7 m out (flag reset, then set again). Every eye switch kind shares one hit list: Slingshot seed, arrow, Boomerang, Hookshot",
+]
+
+[[flag]]
+hash = 0xaf1f50c2
+name = "Enemy Counter A 01 13770965283852828354"
+needs = "defeat"
+why = "Enemy Torch Slug sets it (4): kill-torch-slug; Enemy Keese Fire sets it (4): kill-keese"
+defeats = [6755452948339883936, 12390950219315169688, 13935234899752532283, 16992713854034533303]
+guess = true
