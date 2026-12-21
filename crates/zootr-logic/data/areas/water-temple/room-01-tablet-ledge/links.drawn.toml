@@ -1,0 +1,12 @@
+# The way back down off the tablet's ledge, which derive left without a
+# link out: with none, the middle water set here reached nothing else.
+[[link]]
+to = "0c"
+needs = "always"
+via = "drop"
+why = "off the middle water's tablet ledge back down into the pillar: after the Lullaby the guides sink down the hole the floating block leaves, or swim out the pillar's door"
+evidence = [
+    "guides: Hookshot up to the ledge, the Lullaby raises the water to 2F, then the Iron Boots down the hole the pillar's floating block leaves (IGN 93-97, Game8 145-157 and 299, Zelda Dungeon 65-70, Nintendo Life 83-87, Polygon 61-65; raw/<guide>/water-temple.md)",
+    "guides: back up the pillar and out its door onto 2F at the middle water (IGN 103, Polygon 69; raw/<guide>/water-temple.md)",
+]
+guess = true

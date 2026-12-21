@@ -26,3 +26,11 @@ name = "Hyrule Field Child Outside Of Water Temple"
 [[exit]]
 hash = 0xe543e342
 name = "Hyrule Field Adult Outside Of Water Temple"
+
+[[part-name]]
+part = "b"
+name = "north chain-door hall: the half-flooded passage on to the river, the boulders and the Boss Key"
+
+[[part-name]]
+part = "c"
+name = "inside the central pillar: the Hookshot target up to the middle water's tablet and the way down to B1"

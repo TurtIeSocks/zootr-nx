@@ -11,7 +11,7 @@ guess = true
 # Settled by playtest.
 [[link]]
 to = 15
-needs = "iron-boots and (hover-boots or (explosives and goron-bracelet)) and longshot"
+needs = "iron-boots and (hover-boots or (explosives and push)) and longshot"
 via = "swim"
 why = "from the pool's step switch east to room 15's north ledge: the switch takes the Iron Boots or the block behind the middle cracked wall, and the way up to the ledge is the references' ledge jump or the block"
 guess = true
@@ -22,4 +22,5 @@ evidence = [
     "both references: North Basement to the Boss Key Chest room on Iron Boots and (Hover Boots or explosives and strength); the rule is theirs until the boots' part is seen",
     "playtests rounds 5 and 6 (a slot): from room 15's north ledge, with the step switch pressed and its jets up, Link reached the first pad but every jump to the next fell 9 m, about 1.3 m short (8 tries); with the Hover Boots he floated 7 to 11 m and fell 1 m short of the south platform; nothing else crosses to the boss key chest",
     "both references put the Longshot on the way into the north basement; ours asks it here, on the one way into rooms 15 and 24, until a Longshot crossing is seen",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]

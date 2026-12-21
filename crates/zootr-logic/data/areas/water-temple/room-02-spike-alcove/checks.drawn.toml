@@ -3,19 +3,21 @@
 
 [[check]]
 hash = 116284582719887989
-needs = "water:low and explosives and hookshot"
-why = "the basement's south side by the gate: reached at the low water, past a bombable way; the Hookshot is kept, the conservative choice, though the guides' use of it is the way up to the tower's ledge the Lullaby is played on"
+needs = "(water:low and explosives and hookshot) or (water:middle and hookshot)"
+why = "the basement's south side by the gate: reached at the low water, past a bombable way; the Hookshot is kept, the conservative choice, though the guides' use of it is the way up to the tower's ledge the Lullaby is played on. Or the guides' way: at the middle water, down the hole the pillar's floating block leaves, the Hookshot on the switch that opens the gate, and up into the chest's chamber, beside which the pots stand"
 guess = true
 evidence = [
     "guides (raw/ign/water-temple.md:93, raw/game8/water-temple.md:151-155, raw/zeldadungeon/water-temple.md:66-67): Link Hookshots to the tower's ledge to play the Lullaby before he sinks to the basement, so the Hookshot is needed whatever crosses the gap",
     "game data: Behind Gate Pots 1 to 4 at x 11.0, y 92.3, z -0.5, 1.9, -8.5 and -10.9, under the main water volume (Water Plane A 01 12541865752730803128)",
     "both references: Archipelago's South Basement from Lowered Water Levels on has_explosives and (Iron Boots or a dive) and (Hookshot or Hover Boots); Ship's Near Cage Steps on the low water level and explosives",
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
+    "guides: the Lullaby at the pillar's tablet raises the water to the middle level, the Iron Boots down the hole the floating block leaves, the Hookshot on the switch, and up through the gate into the chamber with the Red Rupee chest, with no bombs (IGN 93-101, Game8 145-157 and 299, Zelda Dungeon 65-72, Nintendo Life 83-89, Polygon 61-69; raw/<guide>/water-temple.md); the pots go unnamed there",
+    "game data: the pots (x 11.0, y 92.3) stand a metre from the B1 Central Pillar Chest (12.0, 92.7, -4.5), the guides' Red Rupee chest",
 ]
 
 [[check]]
 hash = 2730270174636576878
-needs = "water:low and explosives and hookshot"
+needs = "(water:low and explosives and hookshot) or (water:middle and hookshot)"
 why = "as Behind Gate Pot 1"
 guess = true
 evidence = [
@@ -24,7 +26,7 @@ evidence = [
 
 [[check]]
 hash = 5604234566446979847
-needs = "water:low and explosives and hookshot"
+needs = "(water:low and explosives and hookshot) or (water:middle and hookshot)"
 why = "as Behind Gate Pot 1"
 guess = true
 evidence = [
@@ -46,8 +48,8 @@ evidence = [
 # Settled by both references.
 [[check]]
 hash = 16157272130665282352
-needs = "water:low and explosives and hookshot and (adult-sword or hammer)"
-why = "the token behind the cage: low water, the cracked wall at the cage's steps, the Hookshot across, and a blade on the cage's switch"
+needs = "(water:low and explosives and hookshot and (adult-sword or hammer)) or (water:middle and hookshot)"
+why = "the token behind the cage: low water, the cracked wall at the cage's steps, the Hookshot across, and a blade on the cage's switch. Or the guides' way: at the middle water, down the hole the pillar's floating block leaves, the Hookshot on the switch that opens the gate, and up into the chest's chamber, where the Hookshot takes the token off the wall"
 guess = true
 evidence = [
     "game data: cage switch 1008148824362712952 at 2.0, 90.5, -4.5 in front of the cage's shutter at x 6.2 (10993538903737952825 and 14177778306488671729), cracked wall 8886778375471620346 at -4.5, 100.0, 11.6",
@@ -55,11 +57,12 @@ evidence = [
     "Archipelago: South Basement on lowered water, explosives, Iron Boots or a dive, and the Hookshot or Hover Boots",
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
     "the Hookshot stays: the guides use it to reach the tower's ledge the Lullaby is played on, which logic's reach to the marker now carries, but it also crosses to the cage, so it is kept until a playtest drops it",
+    "guides: the Skulltula on the wall of the chamber above the B1 gate, reached at the middle water down the pillar's hole and through the gate the Hookshot's switch opens, killed with the Hookshot, with no bombs (IGN 93-101, Game8 299, Zelda Dungeon 65-72, Nintendo Life 83-89, Polygon 61-69; raw/<guide>/water-temple.md)",
 ]
 
 [[check]]
 hash = 16356631288008319500
-needs = "water:low and explosives and hookshot"
+needs = "(water:low and explosives and hookshot) or (water:middle and hookshot)"
 why = "as Behind Gate Pot 1"
 guess = true
 evidence = [
