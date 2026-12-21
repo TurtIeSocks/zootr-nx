@@ -43,7 +43,7 @@ use crate::known::{actor, field};
 use crate::shows;
 
 const ID: &str = "Id";
-const PATH: &str = "Path";
+pub(super) const PATH: &str = "Path";
 const LOGIC: &str = "Logic";
 /// An OR's inputs and the output it reads true on.
 const MULTI: &str = "BoolMulti";

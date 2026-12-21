@@ -171,6 +171,7 @@ pub const LAND_KOKIRI_PLANT_G_01: &Name = &n!(0x3affd3ed61d81f18);
 pub const LAND_KOKIRI_ZENMAI_A_02: &Name = &n!(0x2d65a53e0308ee60);
 pub const LAND_LON_LON_DOOR_SIGN_A: &Name = &n!(0x687d88c14d1bf8dd);
 pub const LAND_LON_LON_DOOR_SIGN_A_01: &Name = &n!(0x532d2ebf875faec9);
+pub const LAND_SKULLTULA_GOLD_SPIDER_WEB_A_01: &Name = &n!(0x6c80ebf0ed5465f8);
 pub const LAND_SPIRIT_TEMPLE_CLIMB_WALL_A_07: &Name = &n!(0x2d9081fb56bf8d5d);
 pub const LOCATOR: &Name = &n!(0xf58b7c61fea1126b);
 pub const LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE: &Name = &n!(0x6476ed2b88a5d01d);

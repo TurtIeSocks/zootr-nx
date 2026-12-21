@@ -35,6 +35,7 @@ pub mod steps;
 pub mod taken;
 pub mod trees;
 pub(crate) mod variants;
+pub mod webs;
 
 use drops::own_drop;
 pub use drops::pickup_for;
