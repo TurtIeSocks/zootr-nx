@@ -69,6 +69,16 @@ evidence = [
 ]
 
 [[link]]
+to = "c"
+needs = "hookshot"
+via = "hookshot"
+why = "up the east vines, their Skullwalltulas shot down with the Hookshot, to the first balcony, then the Hookshot to the target on the drain ledge to the north"
+evidence = [
+    "guides: IGN 83-85, Game8 143-153, Zelda Dungeon 113-114, Nintendo Life 55-57, Polygon 37-41, ootguide 21 (raw/<guide>/forest-temple.md)",
+]
+guess = true
+
+[[link]]
 from = "b"
 to = "a"
 needs = "always"
@@ -98,6 +108,17 @@ to = 15
 needs = "iron-boots"
 via = "sink"
 why = "walk floor under deep water in the Iron Boots, 4 edges"
+guess = true
+
+[[link]]
+from = "b"
+to = 15
+needs = "flag:#eb6e7c9e"
+via = "walk"
+why = "with the well drained, Link lands in shallow water and runs along the passage to the key chest's end"
+evidence = [
+    "guides: IGN 87, Game8 153-157, Zelda Dungeon 115, Nintendo Life 59, Polygon 41, ootguide 21 (raw/<guide>/forest-temple.md)",
+]
 guess = true
 
 [[link]]

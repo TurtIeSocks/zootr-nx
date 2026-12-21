@@ -30,3 +30,15 @@ why = "the courtyard's upper ledge: the Floormaster room's door, the shutter to 
 evidence = [
     "game data: walk floor 1285 at y 107 (face 1365 at -49.7, 107.0, -17.5) holds the doors to rooms 21 and 22; derive joined it to the courtyard floor 7.9 m below as one part",
 ]
+
+[[part-name]]
+part = "b"
+name = "well floor: the flooded or drained well, and the passage east to the other courtyard's well"
+
+[[part-name]]
+part = "c"
+name = "drain ledge: the step switch that drains the well, past the vines and a Hookshot target"
+
+[[part-name]]
+part = "d"
+name = "upper ledge: the doors to the pool room, the Floormaster room and the block room, over the courtyard"
