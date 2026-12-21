@@ -5,7 +5,7 @@
 //! map, else the table's for his age.
 
 use super::dev::{Arg, CHILD, get_bool, idle, map_change, request_event, set_bool, single};
-use super::refill::entry;
+use super::refill::{entry, get_int};
 use super::songbook::now;
 use super::{func, shared};
 use crate::start_card::{EVENT, SHOWN};
@@ -28,6 +28,8 @@ pub(super) const SELECT: u32 = 1;
 pub(super) const BACK: u32 = 0;
 /// GameData's String64 of the map Link is in.
 const CURRENT_BANC: u32 = 0x1d61_89da;
+/// GameData's `DungeonRoom`, the dungeon room he stands in.
+const DUNGEON_ROOM: u32 = 0x9b52_9f63;
 
 const _: () = assert!(ASK.0 == crate::ui::Buttons::Y.0);
 
@@ -123,14 +125,15 @@ pub(super) unsafe fn card(main: usize, table: &Table, actor: usize) {
     }
 }
 
-/// Request the warp from Link's map and age. `None` where the table names
+/// Request the warp from Link's map, room and age. `None` where the table names
 /// no start for them (a refused map), or GameData can't say.
 unsafe fn ask(main: usize, table: &Table, actor: usize) -> Option<Outcome> {
     let o = table.offsets;
     let gd = unsafe { single(main, o.gamedata)? };
     let child = unsafe { get_bool(main, o, gd, CHILD)? };
     let banc = unsafe { current_banc(gd)? };
-    let (asks, to) = find(fixed(), table.starts, banc, child)?;
+    let room = unsafe { get_int(gd, DUNGEON_ROOM) }.and_then(|r| u8::try_from(r).ok());
+    let (asks, to) = find(fixed(), table.starts, banc, room, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
     // The prompt's end after its shared beginning, kept short of the 0.
     let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());

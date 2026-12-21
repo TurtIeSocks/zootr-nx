@@ -43,7 +43,7 @@ impl Hook {
     /// slot's `b` written in, and Return to Start's fixed starts at
     /// `__starts` as a u16 length and their bytes, the same in every seed.
     pub(super) fn rooms(&self) -> Result<Vec<(Room, Vec<u8>)>> {
-        let starts = zootr_hook::starts::bytes(&crate::return_start::fixed_starts());
+        let starts = zootr_hook::starts::bytes(&crate::return_start::fixed_starts(), &[]);
         let len = u16::try_from(starts.len()).expect("the fixed starts fit a u16");
         let starts = [&len.to_le_bytes()[..], &starts].concat();
         ensure!(

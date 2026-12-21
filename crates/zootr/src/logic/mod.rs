@@ -37,6 +37,7 @@ mod rides;
 mod rooms;
 pub mod show;
 pub mod why;
+pub(crate) use doorways::rooms as rooms_past_boss_door;
 pub(crate) use rooms::LEVEL;
 mod scan;
 pub mod scope;

@@ -12,8 +12,6 @@ use crate::look::Look;
 use crate::look::LookSpec;
 #[cfg(not(target_os = "none"))]
 use crate::spots::Spot;
-#[cfg(not(target_os = "none"))]
-use crate::starts::StartSpec;
 use crate::ui::{MAX_SLOTS, MultiSlot, Page};
 
 pub const MAGIC: &[u8; 4] = b"ZLTA";
@@ -493,9 +491,9 @@ pub(crate) fn push_name(out: &mut Vec<u8>, name: &str) {
 
 /// The table for `lines`, then the [`KEYED`] lines `keyed`, each lowest
 /// level first as (drop, pouch name), with the seed's `flags`, `credits`
-/// by name, Return to Start's `starts`, the Dream World's checks `dream`,
-/// the `slots` Link cycles and how many holders' `spots` the seed writes to
-/// GameData.
+/// by name, Return to Start's `starts` ([`crate::starts::bytes`]), the Dream
+/// World's checks `dream`, the `slots` Link cycles and how many holders'
+/// `spots` the seed writes to GameData.
 #[cfg(not(target_os = "none"))]
 #[allow(clippy::too_many_arguments)]
 pub fn encode(
@@ -506,7 +504,7 @@ pub fn encode(
     slots: &[SlotSpec],
     spots: &[Spot],
     look: Option<&LookSpec>,
-    starts: &[StartSpec],
+    starts: &[u8],
     dream: &[DreamSpec],
     reach: u32,
     bunny: u32,
@@ -553,7 +551,7 @@ pub fn encode(
     let slot = body.len() - size - credits;
     body.extend(look.map(LookSpec::bytes).unwrap_or_default());
     let look = body.len() - size - credits - slot;
-    body.extend(crate::starts::bytes(starts));
+    body.extend(starts);
     let starts = body.len() - size - credits - slot - look;
     body.extend(crate::dream::bytes(dream));
     let dream = body.len() - size - credits - slot - look - starts;
@@ -606,7 +604,7 @@ mod tests {
             &[SLOT, MASKS, HOOKS],
             SPOTS,
             Some(&look()),
-            STARTS,
+            &crate::starts::bytes(STARTS, &[]),
             DREAM,
             REACH,
             BUNNY,
@@ -619,7 +617,7 @@ mod tests {
         f(Table::parse(&header, &bytes[HEADER..]).unwrap())
     }
 
-    const STARTS: &[StartSpec] = &[StartSpec {
+    const STARTS: &[crate::starts::StartSpec] = &[crate::starts::StartSpec {
         from: crate::starts::From::Child,
         to: Some(crate::starts::Arrival {
             map: "FakeForest_Child",
@@ -647,7 +645,8 @@ mod tests {
     #[test]
     fn the_starts_come_whole() {
         with_table(|t| {
-            let (_, to) = crate::starts::find(&[], t.starts, b"FakeField_Child", true).unwrap();
+            let (_, to) =
+                crate::starts::find(&[], t.starts, b"FakeField_Child", None, true).unwrap();
             assert_eq!(
                 (to.map, to.spot),
                 (&b"FakeForest_Child"[..], &b"FakeBed"[..])

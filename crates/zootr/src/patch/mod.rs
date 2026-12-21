@@ -8,7 +8,6 @@ use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
 use zootr_hook::dream::DreamSpec;
 use zootr_hook::look::LookSpec;
-use zootr_hook::starts::StartSpec;
 use zootr_hook::{Build, Credit, DEV, MENU_CYCLE, Spot, V65536, V131072, encode};
 
 use crate::game::Release;
@@ -223,7 +222,7 @@ impl Hook {
         credits: &[(&str, Credit)],
         spots: &[Spot],
         look: Option<&LookSpec>,
-        starts: &[StartSpec],
+        starts: &[u8],
         dream: &[DreamSpec],
         cycled: &menu_slots::Cycled,
         bunny: u32,
@@ -392,7 +391,7 @@ mod tests {
             }
             None => crate::entrances::Spawns::default(),
         };
-        let starts = crate::return_start::seed_starts(&spawns);
+        let starts = crate::return_start::seed_bytes(&spawns, &[0; 8]);
         for h in Hook::all() {
             for (keys, silver) in [
                 DungeonKeys::Vanilla,
