@@ -3,8 +3,11 @@
 
 [[check]]
 hash = 664854582515905358
-needs = "song-of-time"
-why = "Song Of Time Block A 01 7387093753918398613 in front: song-of-time; 11.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "song-of-time or push"
+why = "Song Of Time Block A 01 7387093753918398613 in front: song-of-time; 11.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced. Or the guides' way: every silver rupee here is reached by sliding the room's ice block under its pillar or ledge and climbing it, and the Song of Time's blocks lead only to the Red Rupee chest's ledge"
+evidence = [
+    "guides: the five silver rupees on tall pillars, a lower platform and the red ice ledge, each reached by pushing the sliding ice block under it and climbing up, the Song of Time only for the blocks to the northwest chest (IGN 135-150, Game8 122-148, Zelda Dungeon 72-77, Nintendo Life 89-108; raw/<guide>/ice-cavern.md)",
+]
 guess = true
 
 # Settled by playtest.
