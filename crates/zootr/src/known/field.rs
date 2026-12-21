@@ -470,6 +470,7 @@ pub const IS_OPEN_ACTION_GUIDE: &Name = &n!(0xb377c428deec8201);
 pub const IS_OPEN_DOOR: &Name = &n!(0xc4ab2db6387d9ea5);
 pub const IS_OVERRIDE_STYLE: &Name = &n!(0xda808d17ba5d538e);
 pub const IS_OVERRIDE_TRAVERSE_BASE_POS: &Name = &n!(0x2961a73a7b5e5f94);
+pub const IS_PLAYING_EVENT: &Name = &n!(0xff1ce3fd18466cff);
 pub const IS_PLAY_AS_ALL_SLOT: &Name = &n!(0xdca6dce4ee98ccee);
 pub const IS_POSSIBLE_TO_BOTTLE: &Name = &n!(0x12b9ba9d202d0b23);
 pub const IS_SET_MESSAGE_TARGET_ACTOR_NAME: &Name = &n!(0x34afc18d0135d093);
