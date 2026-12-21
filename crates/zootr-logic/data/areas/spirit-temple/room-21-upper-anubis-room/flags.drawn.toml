@@ -1,0 +1,48 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+# The room's two enemy counters count the same three Anubis and Beamos,
+# so they clear on the same kills, the fire trap's included.
+[[flag]]
+hash = 0x1bd2eb53
+name = "Enemy Counter A 09 3818704965131892585"
+needs = "defeat or explosives or mirror-shield"
+why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
+defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
+evidence = [
+    "game data: flags.derived.toml lists the same four defeats for this counter as for #b01e10bd",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap",
+]
+
+[[flag]]
+hash = 0xb01e10bd
+name = "Enemy Counter A 09 13547558550158380706"
+needs = "defeat or explosives or mirror-shield"
+why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
+defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
+evidence = [
+    "game data: flags.derived.toml lists the same four defeats for this counter as for #1bd2eb53",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap",
+]
+
+# Settled by playtest.
+# Three Anubis and a Beamos. Walking off the ledge, at a heart's cost,
+# lures every Anubis onto the floor plate's fire trap; the Beamos takes
+# explosives or its laser thrown back by the Mirror Shield. Enemies the
+# seed draws in their place are `defeat`'s, and the loader asks for
+# that word here. Through it the Beamos's kind also lets the Hammer
+# (with fire for the Anubis) clear the room, which no guide does and
+# two plays could not try: this Beamos stands past the fire trap and
+# a pit. Open until a play puts a Hammer on it or shows none can.
+[[flag]]
+hash = 0xe0103d5e
+name = "Spirit Temple Room22 Unlocked 01"
+needs = "defeat or explosives or mirror-shield"
+why = "walking off the ledge, at a heart's cost, lures all three Anubis onto the floor plate's fire trap; the Beamos takes explosives or the Mirror Shield; drawn enemies are defeat's"
+defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
+evidence = [
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap, with no Song of Time, by walking off the ledge, which costs a heart",
+    "the Beamos's hand row: explosives or the Mirror Shield",
+    "guides (raw/ign/spirit-temple.md:228, raw/zeldadungeon/spirit-temple.md:176, raw/polygon/spirit-temple.md:129, raw/game8/spirit-temple.md:253, raw/ootguide/spirit-temple.md:71): the room's Beamos sits on a platform across the pit and takes a thrown bomb; no guide uses the Hammer here",
+    "playtest 2026-12-19 (a slot), twice with the Hammer, Din's Fire and no bombs: warped 3.3 m in front of this Beamos, Link was stopped by the Anubis fire wall 1.4 to 2.2 m ahead, still lit with all three Anubis dead, pits 17 m deep on both sides; no swing reached it, so the Hammer is neither shown nor ruled out. The first run swung at a high-place Beamos by the spike walls instead",
+]

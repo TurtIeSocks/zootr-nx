@@ -1,0 +1,62 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "child"
+via = "crawl"
+why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: child; Air Wall Crawl Hole 11201623088262835932: child"
+guess = true
+
+[[link]]
+to = "b"
+needs = "lock:10169003630175364030"
+via = "door"
+why = "door 10169003630175364030; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+to = "b"
+needs = "lock:10169003630175364030"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+to = "b"
+needs = "(hover-boots) and (lock:10169003630175364030)"
+via = "hover"
+why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "lock:10169003630175364030"
+via = "door"
+why = "door 10169003630175364030; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "lock:10169003630175364030"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 5866554311248263901, Spirit Temple Door Chain Lock A 01 10169003630175364030, Spirit Temple Door Chain Lock A 01 16853843819679863729; Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "(hover-boots) and (lock:10169003630175364030)"
+via = "hover"
+why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Spirit Temple Door Chain Lock A 01 10169003630175364030: lock:10169003630175364030; Spirit Temple Door Chain Lock A 01 16853843819679863729: lock:10169003630175364030"
+guess = true
+
+[[link]]
+from = "b"
+to = 6
+needs = "always"
+via = "climb"
+why = "climb 11669494390516371978"
+guess = true

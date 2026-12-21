@@ -1,0 +1,36 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 6302770351223577241
+guess = true
+
+# Settled by playtest.
+# The gold skulltula in the alcove a Song of Time block fills once the song
+# raises it: until then the alcove is open floor, and Link takes it from there.
+[[check]]
+hash = 8120267919866495114
+needs = "melee or smash or projectile or dins-fire"
+why = "1.3 m from its room's floor, within a blade's reach (2 m): its block starts hidden, and the song raises it over the alcove"
+evidence = [
+    "playtest 2026-12-09, the maintainer: a block stands at the start, over a silver rupee; the Song of Time moves it to block the gold skulltula, which is free when taken first",
+    "game data: Gold Skulltula 8120267919866495114 at 39.0, 104.2, -62.9; Song Of Time Block A 01 12526051389673761730 at 40.4, 102.8, -62.7, its sign default inactive, over room 15's faces 1179, 1180 and 1182 (y 102.86)",
+]
+
+[[check]]
+hash = 8942644781111939555
+guess = true
+
+[[check]]
+hash = 14510242595331530655
+needs = "song-of-time"
+why = "it stands in a part of its room closed off; Song Of Time Block A 01 816426928096534912 in front: song-of-time"
+guess = true
+
+[[check]]
+hash = 15588846086688340690
+guess = true
+
+[[check]]
+hash = 16834511564996005869
+guess = true

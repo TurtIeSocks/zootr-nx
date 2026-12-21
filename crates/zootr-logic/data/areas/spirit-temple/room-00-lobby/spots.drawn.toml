@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0xcff3ce08
+name = "Spirit Temple Spirit Temple Entrance"
+
+[[arrival]]
+hash = 0xdc1fb0d0
+name = "Spirit Temple Entrance Pos"
+
+[[exit]]
+hash = 0x7b189a1f
+name = "Desert Colossus Child Desert Colossus From Spirit Temple Entrance"
+
+[[exit]]
+hash = 0xdb3e529b
+name = "Desert Colossus Adult Desert Colossus From Spirit Temple Entrance"
