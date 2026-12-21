@@ -444,9 +444,9 @@ mod tests {
     fn a_name_is_set_where_it_is_written() {
         needs_names!();
         let dir = scratch_tree("zootr-logic-set-name");
-        // Derive rules every check in the data, so one silver rupee's spot
-        // loses its derived rule here: named alone, with no rule.
-        let room = dir.join("areas/ice-cavern/room-03-spinning-blade-room/checks.derived.toml");
+        // Every check in the data has a rule, so one silver rupee's spot
+        // loses its drawn entry here: named alone, with no rule.
+        let room = dir.join("areas/ice-cavern/room-03-spinning-blade-room/checks.drawn.toml");
         let text = fs::read_to_string(&room).unwrap();
         let blocks = text.split("\n\n");
         let kept: Vec<&str> = blocks
