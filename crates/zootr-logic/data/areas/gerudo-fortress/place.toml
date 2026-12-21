@@ -1,5 +1,6 @@
 name = "Gerudo's Fortress"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "gerudo-fortress-adult"
