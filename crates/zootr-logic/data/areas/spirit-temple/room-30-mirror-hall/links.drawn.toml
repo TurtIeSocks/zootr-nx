@@ -41,7 +41,7 @@ evidence = [
 # Settled by the references until a playtest.
 [[link]]
 to = "7d"
-needs = "hookshot and mirror-shield and explosives and goron-bracelet"
+needs = "hookshot and mirror-shield and explosives and push"
 via = "hookshot"
 why = "the mirrors pushed and lit lower the platform out of this hall, and from it the Hookshot reaches the target over the statue's head, the platform before the Nabooru room's door"
 guess = true
@@ -49,4 +49,5 @@ evidence = [
     "game data: this hall's floor (y 153) stands over the statue hall's platform (room 7 part d, y 135), with Hook Shot Target A 12 6414055861848387666 at 0.0, 139.1, -68.7 over it; derive finds no walk, drop or jump onto the platform from anywhere",
     "Ship: the Big Mirror Room lowers the platform once the 4F mirrors are pushed (explosives and the Power Bracelet) and lit by the Mirror Shield; from the lowered platform the Hookshot reaches the Statue Head, whose exit is the boss entryway",
     "Archipelago: the Big Mirror Room to the Boss Door on explosives, the Mirror Shield and the Hookshot",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
