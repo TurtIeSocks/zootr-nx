@@ -1,0 +1,40 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+# Settled by playtest.
+[[link]]
+to = 0
+needs = "always"
+via = "walk"
+why = "the way back is open: the red ice nearby holds pots, not the path"
+evidence = [
+    "playtest 2026-11-24, the maintainer: the entrance isn't blocked by red ice, a few pots are in it",
+]
+
+[[link]]
+to = 0
+needs = "jump"
+via = "jump"
+why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 0
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = 2
+needs = "flag:#80b64019"
+via = "walk"
+why = "walk, 15 edges; Enemy Counter A 06 13930176761513686547 shut until flag #80b64019"
+guess = true
+
+[[link]]
+to = 2
+needs = "flag:#80b64019"
+via = "jump"
+why = "level gap 0.8 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 06 13930176761513686547; Enemy Counter A 06 13930176761513686547 shut until flag #80b64019"
+guess = true

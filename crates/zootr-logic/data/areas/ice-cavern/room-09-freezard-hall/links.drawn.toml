@@ -1,0 +1,41 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 8
+needs = "always"
+via = "walk"
+why = "walk, 14 edges"
+guess = true
+
+[[link]]
+to = 8
+needs = "jump"
+via = "jump"
+why = "gap 0.8 to 2.8 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall)"
+guess = true
+
+[[link]]
+to = 10
+needs = "blue-fire"
+via = "walk"
+why = "walk, 19 edges; Red Ice A 04 16134962554615344128: blue-fire"
+guess = true
+
+[[link]]
+to = 10
+needs = "blue-fire"
+via = "step"
+why = "step up 0.6 to 0.9 m; Red Ice A 04 16134962554615344128: blue-fire"
+guess = true
+
+# Settled by game data.
+[[link]]
+to = 10
+needs = "jump and blue-fire"
+via = "jump"
+why = "the Iron Boots Room door is walled by red ice in front of its shutter: no jump goes round it"
+evidence = [
+    "game data: Red Ice A 04 16134962554615344128 at -46.7, 109.1, 24.9, in front of Switch Shutter A 02 8075604269458561056 (-46.3, 109.6, 25.4) and Ice Cave Switch Shutter A 02 6080385011425235023 (-46.3, 109.6, 25.8); the baseline's walk and step links already need blue-fire for it",
+    "Ship: After Block Room to Before Final Room on BlueFire",
+]

@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x1497ff0e
+name = "Ice Cavern Entrance Pos"
+
+[[arrival]]
+hash = 0x6e36cdf5
+name = "Ice Cavern Ice Cavern From Zora Fountain"
+
+[[exit]]
+hash = 0xa704c4dd
+name = "Zora Fountain Child Zora Fountain From Ice Cavern"
+
+[[exit]]
+hash = 0xa76ee407
+name = "Zora Fountain Adult Zora Fountain From Ice Cavern"

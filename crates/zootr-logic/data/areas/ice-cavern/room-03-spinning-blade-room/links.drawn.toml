@@ -1,0 +1,79 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 2
+needs = "always"
+via = "walk"
+why = "walk, 19 edges"
+guess = true
+
+# Settled by game data.
+[[link]]
+to = 4
+needs = "blue-fire"
+via = "walk"
+why = "the east exit to the Icicle Corridor is walled by red ice; past it lie the corridor and the Compass Room"
+evidence = [
+    "game data: Red Ice A 04 6188311488374461733 at 24.2, 103.9, -12.7; logic explain puts every edge through it inside room 4 (faces 303 to 344, 'room 4 to room 4, through Red Ice A 04'), so the 3 to 4 border edge carries no gate",
+    "both references reach the Compass Room only with blue fire (Archipelago: Ice Cavern Behind Ice Walls on here(Blue Fire); Ship: the hub to the Compass Room on BlueFire)",
+    "logic/ice-cavern.toml: 'blue fire melts the red ice to the Compass Room and the Block Puzzle'",
+]
+
+[[link]]
+to = 4
+needs = "blue-fire"
+via = "hover"
+why = "the hover across to the corridor ends behind the same red ice wall"
+evidence = [
+    "game data: Red Ice A 04 6188311488374461733 stands across the corridor mouth (24.2, 103.9, -12.7), on every edge into room 4's far part",
+    "both references gate the Compass Room on blue fire alone, with no Hover Boots route",
+]
+
+[[link]]
+to = 5
+needs = "always"
+via = "walk"
+why = "walk, 11 edges"
+guess = true
+
+[[link]]
+to = 5
+needs = "jump"
+via = "jump"
+why = "level gap 0.7 to 2.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 5
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = 7
+needs = "blue-fire"
+via = "walk"
+why = "the west exit to the Upper Icicle Hall is walled by red ice, as the jump link already says"
+evidence = [
+    "game data: Red Ice A 04 12214319674592646459 at -5.4, 100.0, -14.2; logic explain shows the edges through it as room 7 to room 7 and room 3 to room 3 (faces 830 to 912, 1471, 2252), so the border edge carries no gate; the baseline's jump link 3 to 7 already needs blue-fire for the same ice",
+    "both references reach the Block Puzzle only with blue fire (Archipelago: Behind Ice Walls; Ship: the hub to the Block Room on BlueFire)",
+]
+
+[[link]]
+to = 7
+needs = "blue-fire"
+via = "jump"
+why = "gap 0.7 to 2.3 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall); no jump: over the seam the navmesh leaves under Red Ice A 04 12214319674592646459; Red Ice A 04 12214319674592646459: blue-fire"
+guess = true
+
+[[link]]
+to = 7
+needs = "blue-fire"
+via = "hover"
+why = "the hover to the upper hall ends behind the same red ice"
+evidence = [
+    "game data: Red Ice A 04 12214319674592646459 (-5.4, 100.0, -14.2) is the only opening to room 7 from the hub",
+    "both references gate the Block Room on blue fire",
+]

@@ -1,0 +1,39 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1612219105489330028
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 9440081431188561357
+needs = "blue-fire and suns-song"
+why = "the spot lies past red ice derive reads as blue-fire, and the song played there calls the fairy"
+evidence = [
+    "game data: a song spot's fairy spirit appears through an event on its song, Sun's Song or Song of Storms (fairy checks spec, step 0)",
+    "derive: Red Ice A 06 5982607659326270053 in front: blue-fire",
+]
+
+[[check]]
+hash = 13542013937093159888
+guess = true
+
+[[check]]
+hash = 15011057361189787608
+needs = "blue-fire"
+why = "frozen in red ice; the room's own blue fire melts it"
+evidence = [
+    "game data: Pot A 04 at 80.3, 103.0, -1.4 inside Red Ice A 06 5982607659326270053 (79.8, 103.0, -1.7); Blue Fire A 01 1500566488932665284 at 82.7, 103.3, 13.0",
+    "both references reach these pots only with blue fire",
+]
+
+# Settled by game data.
+[[check]]
+hash = 17314383705983097019
+needs = "blue-fire"
+why = "frozen in red ice; the room's own blue fire melts it"
+evidence = [
+    "game data: Pot A 04 at 79.6, 103.0, -1.4 inside Red Ice A 06 5982607659326270053 (79.8, 103.0, -1.7); Blue Fire A 01 1500566488932665284 burns in the room at 82.7, 103.3, 13.0",
+    "both references reach these pots only with blue fire",
+]

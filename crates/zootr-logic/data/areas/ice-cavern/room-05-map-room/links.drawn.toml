@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 11 edges"
+guess = true
+
+[[link]]
+to = 3
+needs = "jump"
+via = "jump"
+why = "level gap 0.7 to 2.5 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
