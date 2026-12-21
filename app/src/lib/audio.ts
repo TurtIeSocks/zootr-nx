@@ -43,6 +43,7 @@ interface Loose {
   pools?: Partial<Record<Pool, PoolMode | undefined>>;
   tracks?: Record<string, string | undefined>;
   n64?: boolean;
+  n64_pools?: Record<string, Pool[] | undefined>;
 }
 
 /** `draft` with its keys sorted and its empty maps left out, as the
@@ -57,19 +58,22 @@ export function tidy(draft: Loose): AudioDraft {
     );
   const pools = sorted(draft.pools);
   const tracks = sorted(draft.tracks);
+  const n64Pools = sorted(draft.n64_pools);
   return {
     ...(Object.keys(pools).length > 0 && { pools }),
     ...(Object.keys(tracks).length > 0 && { tracks }),
     ...(draft.n64 && { n64: true }),
+    ...(Object.keys(n64Pools).length > 0 && { n64_pools: n64Pools }),
   };
 }
 
 /** How many choices `draft` holds: each pool mode and track override,
- * and the N64 music. */
+ * the N64 music, and each N64 song's pools. */
 export const sizeOf = (draft: AudioDraft) =>
   Object.keys(draft.pools ?? {}).length +
   Object.keys(draft.tracks ?? {}).length +
-  (draft.n64 ? 1 : 0);
+  (draft.n64 ? 1 : 0) +
+  Object.keys(draft.n64_pools ?? {}).length;
 
 export const poolMode = (draft: AudioDraft, pool: Pool): PoolMode =>
   draft.pools?.[pool] ?? "vanilla";
@@ -83,6 +87,17 @@ export function trackMode(draft: AudioDraft, id: string): TrackMode {
 export const setN64 =
   (on: boolean): Change =>
   (c) => ({ audio: tidy({ ...c.audio, n64: on }) });
+
+/** Puts the N64 song at `path` (`N64/<title>`) in `pools`: no music
+ * folder holds the N64 game's songs, so the draft keeps their pools. */
+export const setN64Pools =
+  (path: string, pools: Pool[]): Change =>
+  (c) => ({
+    audio: tidy({
+      ...c.audio,
+      n64_pools: { ...c.audio.n64_pools, [path]: pools },
+    }),
+  });
 
 /** Sets `pool`'s mode. Vanilla leaves the draft, as it's what an unnamed
  * pool is. */

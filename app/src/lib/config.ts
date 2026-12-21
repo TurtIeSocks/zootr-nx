@@ -51,7 +51,7 @@ export const full = (c: Config): FullConfig => ({
   audio_sets: c.audio_sets ?? {},
   color_locks: c.color_locks ?? [],
   overlays: c.overlays ?? [],
-  music: c.music ?? null,
+  music: c.music ?? [],
   n64_rom: c.n64_rom ?? null,
   editor: c.editor ?? "",
 });

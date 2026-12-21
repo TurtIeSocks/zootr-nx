@@ -17,14 +17,12 @@ interface N64SongsProps {
 /** The N64 game's songs that join `pool`, with N64 music on: donors its
  * shuffle and picks draw from. */
 export function N64Songs({ pool, player }: N64SongsProps) {
-  const folder = useDraft((s) => s.config.music) ?? "";
-
-  const all = useCustomSongs((s) => s.folders[folder]?.songs);
+  const all = useCustomSongs((s) => s.view?.songs);
 
   const n64 = useDraft((s) => s.config.audio.n64);
 
   const songs = n64
-    ? (all ?? []).filter((s) => s.n64 && s.pools.includes(pool))
+    ? (all ?? []).filter((s) => s.folder === null && s.pools.includes(pool))
     : [];
 
   if (songs.length === 0) return null;
@@ -54,8 +52,7 @@ interface N64SongRowProps {
   player: ReturnType<typeof usePlayer> | null;
 }
 
-/** One N64 song: its title, length and loop, play, and its pools while
- * there's a music folder to keep them in. */
+/** One N64 song: its title, length and loop, play, and its pools. */
 function N64SongRow({ song, pool, player }: N64SongRowProps) {
   return (
     <li className="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -80,9 +77,7 @@ interface N64PlayProps {
 
 /** Plays the song as this pool's donor. */
 function N64Play({ song, pool, player }: N64PlayProps) {
-  const folder = useDraft((s) => s.config.music) ?? "";
-
-  const tracks = useCustomSongs((s) => s.folders[folder]?.tracks);
+  const tracks = useCustomSongs((s) => s.view?.tracks);
 
   const track = tracks?.find((t) => t.id === song.donor && t.pool === pool);
 

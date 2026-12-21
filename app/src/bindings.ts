@@ -105,15 +105,17 @@ export const commands = {
 	/**  Every track a seed can change: the fixed pool is left out. */
 	audioCatalog: () => __TAURI_INVOKE<TrackView[]>("audio_catalog"),
 	/**
-	 *  The songs in custom music folder `folder`, its N64 sequences played
-	 *  with the N64 ROM at `rom`, and with `n64` the N64 game's own songs.
+	 *  The songs in the custom music folders `folders`, their N64 sequences
+	 *  played with the N64 ROM at `rom`, and with `n64` the N64 game's own
+	 *  songs, in the pools `n64_pools` sets them. Their songs are kept for
+	 *  their previews.
 	 */
-	customSongs: (folder: string | null, rom: string | null, n64: boolean) => typedError<FolderView, string>(__TAURI_INVOKE("custom_songs", { folder, rom, n64 })),
+	customSongs: (folders: string[], rom: string | null, n64: boolean, n64Pools: { [key in string]: Pool[] }) => typedError<MusicView, string>(__TAURI_INVOKE("custom_songs", { folders, rom, n64, n64Pools })),
 	/**
-	 *  Sets the song at `path` in `folder` to join `pools`, and gives the
-	 *  folder as it reads now, as [`custom_songs`] reads it.
+	 *  Sets the song at `path` in music folder `folder` to join `pools`, in
+	 *  the folder's list: [`custom_songs`] reads it so after.
 	 */
-	setSongPools: (folder: string, path: string, pools: Pool[], rom: string | null, n64: boolean) => typedError<FolderView, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools, rom, n64 })),
+	setSongPools: (folder: string, path: string, pools: Pool[]) => typedError<null, string>(__TAURI_INVOKE("set_song_pools", { folder, path, pools })),
 	/**
 	 *  Every slot holding a save, newest first: run `run`'s, else the picked
 	 *  target's.
@@ -855,6 +857,11 @@ export type AudioDraft = {
 	 *  player's N64 ROM (`custom::vanilla`).
 	 */
 	n64?: boolean,
+	/**
+	 *  The pools the player set for the N64 game's songs, by path
+	 *  (`N64/<title>`): no music folder holds them.
+	 */
+	n64_pools?: { [key in string]: Pool[] },
 };
 
 /**  A bench seed, as the dev map keys on it. */
@@ -1472,10 +1479,11 @@ export type Draft = {
 	 */
 	overlays?: Overlay[],
 	/**
-	 *  The custom music folder: songs that join the music pools
-	 *  (`crate::audio::custom`). None plays the game's songs alone.
+	 *  The custom music folders: songs that join the music pools
+	 *  (`crate::audio::custom`). None plays the game's songs alone. Kept
+	 *  as `music`, which held one folder before several were read.
 	 */
-	music?: string | null,
+	music?: string[],
 	/**
 	 *  The player's N64 ROM, whose instruments play the music packs' N64
 	 *  sequences (`crate::audio::n64`). None leaves those songs out.
@@ -1685,14 +1693,6 @@ export type FloorZone = {
 	rings: (([(number | null), (number | null)])[])[],
 	/**  Under 1 m2: most likely a navmesh sliver. */
 	small: boolean,
-};
-
-/**  What a custom music folder holds. */
-export type FolderView = {
-	songs: SongView[],
-	/**  Each song as a donor of each of its pools, for the picks. */
-	tracks: TrackView[],
-	left_out: LeftOut[],
 };
 
 /**
@@ -2113,8 +2113,11 @@ export type Landmark = {
 	links: Through[],
 };
 
-/**  A file the folder holds that isn't a song, and why. */
+/**  A file a music folder holds that isn't a song, and why. */
 export type LeftOut = {
+	/**  Its music folder, or none for the N64 game's songs. */
+	folder: string | null,
+	/**  Its path in the folder, empty for the whole folder. */
 	path: string,
 	why: string,
 };
@@ -2350,6 +2353,14 @@ export type Moment = {
 	/**  Unix seconds, when the app saw it. */
 	time: number | null,
 	what: What,
+};
+
+/**  What the custom music folders hold, with the N64 game's songs. */
+export type MusicView = {
+	songs: SongView[],
+	/**  Each song as a donor of each of its pools, for the picks. */
+	tracks: TrackView[],
+	left_out: LeftOut[],
 };
 
 /**
@@ -3264,9 +3275,17 @@ export type Snapshot = {
 	next: number,
 };
 
-/**  A custom song as the folder's list shows it. */
+/**  A custom song as the pane lists it. */
 export type SongView = {
-	/**  Its path in the folder: its key in the folder's `songs.toml`. */
+	/**
+	 *  The music folder it was found in, or none for one of the N64
+	 *  game's own songs, which its pool's tab lists.
+	 */
+	folder: string | null,
+	/**
+	 *  Its path in the folder: its key in the folder's `songs.toml`, or
+	 *  for an N64 song in the audio draft's `n64_pools`.
+	 */
 	path: string,
 	title: string,
 	pools: Pool[],
@@ -3276,11 +3295,6 @@ export type SongView = {
 	loop_ms: number | null,
 	/**  Its id as a donor, `custom:<id>`: its tracks' id. */
 	donor: string,
-	/**
-	 *  One of the N64 game's own songs: its pool's tab lists it, not the
-	 *  folder's list.
-	 */
-	n64: boolean,
 };
 
 /**  What a landmark is, for its icon. */

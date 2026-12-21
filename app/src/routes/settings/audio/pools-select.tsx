@@ -6,10 +6,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { setN64Pools } from "@/lib/audio";
 import { useRequestState } from "@/lib/request";
 import { useScope } from "@/lib/scope";
-import { setSongPools } from "@/stores/custom-songs";
-import { draftNow, useDraft } from "@/stores/draft";
+import { reloadSongs, setSongPools } from "@/stores/custom-songs";
+import { draftNow, saveDraft } from "@/stores/draft";
 
 /** The pools a song may join together: looping ones or one-shot ones,
  * never both. */
@@ -29,32 +30,29 @@ interface PoolsSelectProps {
   song: SongView;
 }
 
-/** The pools a song joins, written to the music folder's list as it
- * changes. Not shown without a folder to write it to. */
+/** The pools a song joins, written as it changes: a folder's song to its
+ * folder's list, the songs then read again, and an N64 song to the audio
+ * draft. */
 export function PoolsSelect({ song }: PoolsSelectProps) {
-  const folder = useDraft((s) => s.config.music);
   const scope = useScope();
   const save = useRequestState();
 
-  const set = (folder: string, key: string) => {
-    const draft = draftNow(scope);
-    return setSongPools(
-      folder,
-      song.path,
-      key.split("+") as Pool[],
-      draft.n64_rom,
-      draft.audio.n64 ?? false,
-    );
+  const set = async (key: string) => {
+    const pools = key.split("+") as Pool[];
+    if (song.folder === null) {
+      await saveDraft(setN64Pools(song.path, pools), scope);
+      return;
+    }
+    await setSongPools(song.folder, song.path, pools);
+    await reloadSongs(draftNow(scope));
   };
-
-  if (!folder) return null;
 
   return (
     <div className="w-48">
       <Select
         value={keyOf(song.pools)}
         disabled={save.busy}
-        onValueChange={(key) => save.run(() => set(folder, key))}
+        onValueChange={(key) => save.run(() => set(key))}
       >
         <SelectTrigger className="w-full" aria-label={`${song.title}'s pools`}>
           <SelectValue />

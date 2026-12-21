@@ -35,9 +35,9 @@ pub(crate) async fn generate(
     blocking(move || {
         let config = Config::load()?;
         let (extras, drafts) = (config.extras(), config.drafts());
-        let (overlays, music, n64_rom) = (
+        let (overlays, music_folders, n64_rom) = (
             extras.overlays.clone(),
-            extras.music.clone(),
+            extras.music_folders.clone(),
             extras.n64_rom.clone(),
         );
         let (seed, settings, extras) = match seed.as_deref().map(str::trim) {
@@ -54,11 +54,11 @@ pub(crate) async fn generate(
             ),
         };
         // A share code leaves colors, music and mods out: the seed takes
-        // this machine's. The folder before the styling, which deals its
-        // songs.
+        // this machine's. The folders before the styling, which deals
+        // their songs.
         let extras = generate::Extras {
             overlays,
-            music,
+            music_folders,
             n64_rom,
             ..extras
         }

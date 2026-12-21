@@ -2,6 +2,7 @@
 //! and each song's preview at `zootr-audio://localhost/<track>.wav` (a
 //! custom song's at `custom/<id>.wav`).
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
@@ -80,10 +81,14 @@ fn ms(secs: f32) -> u32 {
     (secs * 1000.0).round() as u32
 }
 
-/// A custom song as the folder's list shows it.
+/// A custom song as the pane lists it.
 #[derive(Serialize, Type)]
 pub struct SongView {
-    /// Its path in the folder: its key in the folder's `songs.toml`.
+    /// The music folder it was found in, or none for one of the N64
+    /// game's own songs, which its pool's tab lists.
+    folder: Option<PathBuf>,
+    /// Its path in the folder: its key in the folder's `songs.toml`, or
+    /// for an N64 song in the audio draft's `n64_pools`.
     path: String,
     title: String,
     pools: Vec<Pool>,
@@ -93,33 +98,34 @@ pub struct SongView {
     loop_ms: Option<u32>,
     /// Its id as a donor, `custom:<id>`: its tracks' id.
     donor: String,
-    /// One of the N64 game's own songs: its pool's tab lists it, not the
-    /// folder's list.
-    n64: bool,
 }
 
-/// A file the folder holds that isn't a song, and why.
+/// A file a music folder holds that isn't a song, and why.
 #[derive(Serialize, Type)]
 pub struct LeftOut {
+    /// Its music folder, or none for the N64 game's songs.
+    folder: Option<PathBuf>,
+    /// Its path in the folder, empty for the whole folder.
     path: String,
     why: String,
 }
 
-/// What a custom music folder holds.
+/// What the custom music folders hold, with the N64 game's songs.
 #[derive(Serialize, Type)]
-pub struct FolderView {
+pub struct MusicView {
     songs: Vec<SongView>,
     /// Each song as a donor of each of its pools, for the picks.
     tracks: Vec<TrackView>,
     left_out: Vec<LeftOut>,
 }
 
-impl From<&Found> for FolderView {
+impl From<&Found> for MusicView {
     fn from(found: &Found) -> Self {
         let songs = &found.songs;
-        FolderView {
+        MusicView {
             songs: (songs.iter())
                 .map(|s| SongView {
+                    folder: s.folder.clone(),
                     path: s.path.clone(),
                     title: s.title.clone(),
                     pools: s.pools.clone(),
@@ -127,69 +133,59 @@ impl From<&Found> for FolderView {
                     looping: s.looping(),
                     loop_ms: s.loop_start.map(ms),
                     donor: s.donor().to_owned(),
-                    n64: s.n64,
                 })
                 .collect(),
             tracks: (songs.iter())
                 .flat_map(|s| s.pools.iter().map(|&p| TrackView::custom(s, p)))
                 .collect(),
             left_out: (found.left_out.iter())
-                .map(|(path, why)| LeftOut {
-                    path: path.clone(),
-                    why: why.clone(),
+                .map(|l| LeftOut {
+                    folder: l.folder.clone(),
+                    path: l.path.clone(),
+                    why: l.why.clone(),
                 })
                 .collect(),
         }
     }
 }
 
-/// The songs last read from a folder: what a custom song's preview plays.
+/// The songs last read: what a custom song's preview plays.
 #[derive(Default)]
 pub struct Customs(Mutex<Vec<Song>>);
 
-/// The songs in custom music folder `folder`, its N64 sequences played
-/// with the N64 ROM at `rom`, and with `n64` the N64 game's own songs.
+/// The songs in the custom music folders `folders`, their N64 sequences
+/// played with the N64 ROM at `rom`, and with `n64` the N64 game's own
+/// songs, in the pools `n64_pools` sets them. Their songs are kept for
+/// their previews.
 #[tauri::command]
 #[specta::specta]
 pub async fn custom_songs(
     app: AppHandle,
-    folder: Option<PathBuf>,
+    folders: Vec<PathBuf>,
     rom: Option<PathBuf>,
     n64: bool,
-) -> Res<FolderView> {
-    blocking(move || read(&app, folder.as_deref(), rom.as_deref(), n64)).await
-}
-
-/// Sets the song at `path` in `folder` to join `pools`, and gives the
-/// folder as it reads now, as [`custom_songs`] reads it.
-#[tauri::command]
-#[specta::specta]
-pub async fn set_song_pools(
-    app: AppHandle,
-    folder: PathBuf,
-    path: String,
-    pools: Vec<Pool>,
-    rom: Option<PathBuf>,
-    n64: bool,
-) -> Res<FolderView> {
+    n64_pools: BTreeMap<String, Vec<Pool>>,
+) -> Res<MusicView> {
     blocking(move || {
-        custom::set_pools(&folder, &path, &pools)?;
-        read(&app, Some(&folder), rom.as_deref(), n64)
+        let sources = custom::Sources {
+            folders,
+            rom,
+            n64_pools,
+        };
+        let found = custom::found(&sources, n64);
+        let view = MusicView::from(&found);
+        *app.state::<Customs>().0.lock().unwrap() = found.songs;
+        Ok(view)
     })
     .await
 }
 
-/// Reads `folder`, keeping its songs for their previews.
-fn read(
-    app: &AppHandle,
-    folder: Option<&std::path::Path>,
-    rom: Option<&std::path::Path>,
-    n64: bool,
-) -> anyhow::Result<FolderView> {
-    let found = custom::found(folder, rom, n64)?;
-    let view = FolderView::from(&found);
-    *app.state::<Customs>().0.lock().unwrap() = found.songs;
-    Ok(view)
+/// Sets the song at `path` in music folder `folder` to join `pools`, in
+/// the folder's list: [`custom_songs`] reads it so after.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_song_pools(folder: PathBuf, path: String, pools: Vec<Pool>) -> Res<()> {
+    blocking(move || custom::set_pools(&folder, &path, &pools)).await
 }
 
 /// Every track a seed can change: the fixed pool is left out.
