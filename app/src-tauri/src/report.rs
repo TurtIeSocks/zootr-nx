@@ -40,9 +40,10 @@ pub(crate) async fn report_save(
     let version = app.package_info().version.to_string();
     blocking(move || {
         let commit = env!("ZNX_COMMIT").into();
+        let app_log = app_log::current_file();
         let input = match run {
-            Some(id) => Input::for_run(version, commit, page, note, &id)?,
-            None => Input::current(version, commit, page, note, app_log::current_file())?,
+            Some(id) => Input::for_run(version, commit, page, note, app_log, &id)?,
+            None => Input::current(version, commit, page, note, app_log)?,
         };
         report_bundle::write(&input, &path)?;
         // The zip is saved: failing to show it isn't a failure to save.

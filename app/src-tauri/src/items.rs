@@ -1,7 +1,7 @@
 //! The Items tab and its pop out: what Link has in a run, from the live
 //! game while the run plays, else from its last save.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use serde::Serialize;
 use specta::Type;
@@ -129,6 +129,11 @@ impl Grid {
 }
 
 impl Items {
+    /// The grids, built again from the save after a panic poisoned them.
+    fn grids(&self) -> MutexGuard<'_, Grids> {
+        crate::lock_fresh(&self.0)
+    }
+
     /// Run `run`'s grid, or with none the run playing's, else the run
     /// played last's, built if it isn't held yet.
     pub(crate) fn state(&self, app: &AppHandle, run: Option<&str>) -> anyhow::Result<ItemsState> {
@@ -140,7 +145,7 @@ impl Items {
             .and_then(Tracked::save_stamp);
         let run = tracked.as_ref().map(|t| t.run.clone());
         let seed = tracked.as_ref().and_then(|t| t.seed);
-        let mut grids = self.0.lock().unwrap();
+        let mut grids = self.grids();
         let slot = match playing {
             true => &mut grids.live,
             false => &mut grids.saved,
@@ -154,7 +159,7 @@ impl Items {
     }
 
     pub(crate) fn change(&self, app: &AppHandle, change: &Change) {
-        let mut grids = self.0.lock().unwrap();
+        let mut grids = self.grids();
         let Some(grid) = grids.live.as_mut() else {
             return;
         };
@@ -177,7 +182,7 @@ impl Items {
         if !base.in_play {
             return;
         }
-        if let Some(grid) = &mut self.0.lock().unwrap().live {
+        if let Some(grid) = &mut self.grids().live {
             grid.fill(base.flags(), |h| base.scalar(h));
         }
         self.emit(app);
@@ -194,7 +199,7 @@ impl Items {
     /// Tells every window, so the tab and the pop out never disagree: the
     /// run playing's grid, else the run played last's.
     pub(crate) fn emit(&self, app: &AppHandle) {
-        let live = (self.0.lock().unwrap().live.as_ref()).and_then(|g| g.run.clone());
+        let live = (self.grids().live.as_ref()).and_then(|g| g.run.clone());
         if let Ok(state) = self.state(app, live.as_deref()) {
             let _ = ItemsEvent(state).emit(app);
         }

@@ -1,7 +1,7 @@
 //! The zootr window: Tauri commands over the `zootr` library.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Context, bail};
 use baked::Icons;
@@ -169,13 +169,26 @@ fn romfs(config: &Config) -> anyhow::Result<Romfs> {
     zootr::game::prepare(game, None, &Run::silent())
 }
 
+/// Locks `held`, a cache the app can build again. A panic while it was
+/// held may have left it half changed, so a poisoned one starts over
+/// from its default instead: one panic once poisoned the item grid, and
+/// every read after it panicked too until the app was quit (#1769).
+fn lock_fresh<T: Default>(held: &Mutex<T>) -> MutexGuard<'_, T> {
+    held.lock().unwrap_or_else(|poisoned| {
+        held.clear_poison();
+        let mut fresh = poisoned.into_inner();
+        *fresh = T::default();
+        fresh
+    })
+}
+
 /// What `slot` holds, loaded into it by `load` the first time. Kept until
 /// the app closes, so a changed dump takes a restart.
 fn cached<T>(
     slot: &Mutex<Option<Arc<T>>>,
     load: impl FnOnce() -> anyhow::Result<T>,
 ) -> anyhow::Result<Arc<T>> {
-    let mut slot = slot.lock().unwrap();
+    let mut slot = lock_fresh(slot);
     if let Some(kept) = &*slot {
         return Ok(kept.clone());
     }
@@ -701,6 +714,23 @@ mod tests {
     use anyhow::anyhow;
 
     use super::*;
+
+    #[test]
+    fn a_lock_a_panic_poisoned_starts_over_and_stays_usable() {
+        let held = Mutex::new(Some(7));
+        let poisoned = std::thread::scope(|s| {
+            s.spawn(|| {
+                let _held = held.lock().unwrap();
+                panic!("a FakeGrid half built");
+            })
+            .join()
+        });
+        assert!(poisoned.is_err() && held.is_poisoned());
+        assert_eq!(*lock_fresh(&held), None, "what the panic left is dropped");
+        *lock_fresh(&held) = Some(8);
+        assert!(!held.is_poisoned());
+        assert_eq!(*held.lock().unwrap(), Some(8));
+    }
 
     #[test]
     fn an_error_logs_its_whole_chain() {
