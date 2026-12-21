@@ -400,17 +400,25 @@ pub fn scratch(tag: &str) -> scratch::Scratch {
 }
 
 /// The logic folder copied to a scratch one, with the Deku Tree turned
-/// back into a derived place: its `.drawn.toml` files end `.derived.toml`
-/// again, a check that took its kind's need gets one and a why (derive
-/// writes both for every check), and its `place.toml` loses `drawn =
-/// true`. A test of how derive's files load or are overridden takes its
-/// subject from it, since every place in the data moves to drawn.
+/// back into a derived place (`undraw`). A test of how derive's files load
+/// or are overridden takes its subject from it, since every place in the
+/// data moves to drawn.
 #[cfg(test)]
 pub fn derived_scratch(tag: &str) -> scratch::Scratch {
-    use super::tree::{AREAS, DERIVED, DRAWN, PLACE};
     let dir = scratch(tag);
-    let folder = format!("{AREAS}deku-tree/");
-    for (name, text) in data::read(&dir).unwrap() {
+    undraw(&dir, "deku-tree");
+    dir
+}
+
+/// Turns `place`, drawn in the data folder `dir`, back into a derived
+/// place: its `.drawn.toml` files end `.derived.toml` again, a check that
+/// took its kind's need gets one and a why (derive writes both for every
+/// check), and its `place.toml` loses `drawn = true`.
+#[cfg(any(test, feature = "fixture"))]
+pub fn undraw(dir: &Path, place: &str) {
+    use super::tree::{AREAS, DERIVED, DRAWN, PLACE};
+    let folder = format!("{AREAS}{place}/");
+    for (name, text) in data::read(dir).unwrap() {
         if let Some(stem) = (name.strip_prefix(&folder)).and_then(|n| n.strip_suffix(DRAWN)) {
             fs::remove_file(dir.join(&name)).unwrap();
             let to = dir.join(format!("{folder}{stem}{DERIVED}"));
@@ -419,14 +427,13 @@ pub fn derived_scratch(tag: &str) -> scratch::Scratch {
     }
     let path = dir.join(format!("{folder}{PLACE}"));
     let text = fs::read_to_string(&path).unwrap();
-    assert!(text.contains("drawn = true\n"), "the Deku Tree is drawn");
+    assert!(text.contains("drawn = true\n"), "{place} is drawn");
     fs::write(&path, text.replace("drawn = true\n", "")).unwrap();
-    dir
 }
 
 /// `text` with `needs = "always"` and a why under each `[[check]]` that
 /// has no need.
-#[cfg(test)]
+#[cfg(any(test, feature = "fixture"))]
 fn own_needs(text: &str) -> String {
     let mut out: Vec<&str> = vec![];
     let mut tables = text.split_inclusive('\n').peekable();
