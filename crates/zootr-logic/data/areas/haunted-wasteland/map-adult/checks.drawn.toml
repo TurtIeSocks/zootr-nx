@@ -1,0 +1,34 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 12727181966767362695
+guess = true
+
+[[check]]
+hash = 2709540841225524749
+guess = true
+
+[[check]]
+hash = 5411720365708262050
+guess = true
+
+[[check]]
+hash = 5947730631239458151
+guess = true
+
+[[check]]
+hash = 8825521833684392638
+needs = "flag:#65135953"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #65135953"
+guess = true
+
+[[check]]
+hash = 14313291033423603590
+guess = true
+
+[[check]]
+hash = 14910672274965350769
+needs = "kill-gold-skulltula"
+why = "1.4 m from its room's floor, within a blade's reach (2 m)"
+guess = true

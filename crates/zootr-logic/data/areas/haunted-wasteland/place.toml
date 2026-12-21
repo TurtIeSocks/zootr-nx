@@ -1,5 +1,6 @@
 name = "Haunted Wasteland"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "haunted-wasteland-adult"

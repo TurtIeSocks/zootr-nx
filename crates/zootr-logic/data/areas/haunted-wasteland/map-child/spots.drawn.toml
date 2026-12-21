@@ -1,0 +1,51 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+room = 2
+
+# The Haunted Wasteland's three stretches. The navmesh runs round both
+# tips of the river of sand and across the open desert, so the derive
+# walks the whole map as one floor. Hand walls cut it where the hand
+# regions (../links.toml) put their rules: the river (the Longshot or the
+# Hover Boots) and the Lens of Truth stretch before the Colossus.
+# The fortress's bank, east of the river, where the fortress's way in
+# lands.
+[[part]]
+key = "b"
+at = "93.6,91.48,43.8"
+why = "the fortress's bank of the river of sand: the fortress's way in lands here"
+region = "haunted-wasteland-fortress-side"
+evidence = [
+    "game data: Start Pos Hounted Wasteland From Gerudo Fortress stands at 115.8, 95.4, 53.6; the quicksand (Obj Gerudo QuickSand A 01) at 86.2, 100.0, 34.2",
+    "guide (raw/game8/haunted-wasteland.md:41-47): once in the desert, cross to the other side, then follow the flagpoles",
+]
+
+# The Colossus's end, where its way in lands.
+[[part]]
+key = "c"
+at = "-111.7,98.94,-51.1"
+why = "the Colossus's end of the desert: the Colossus's way in lands here"
+region = "haunted-wasteland-colossus-side"
+evidence = [
+    "game data: Start Pos Hounted Wasteland From Desert Colossus stands at -103.2, 99.2, -55.8, and its exit trigger at -117.4, 111.5, -55.8",
+    "guide (raw/game8/haunted-wasteland.md:63-71): past the stone monument, the Lens of Truth shows the Phantom Guide, who leads to the two flagpoles before the Colossus",
+]
+
+[[part]]
+key = "e"
+at = "-129.75313,115.109375,-12.525"
+why = "derived: a walk of 549 faces"
+
+[[arrival]]
+hash = 0x06cbc700
+name = "Hounted Wasteland Child Hounted Wasteland From Desert Colossus"
+part = "c"
+
+[[arrival]]
+hash = 0xe04dab1f
+name = "Hounted Wasteland Child Entrance Pos"
+part = "c"
+
+[[exit]]
+hash = 0x5ebf45e5
+name = "Desert Colossus Child Desert Colossus From Hounted Wasteland"
+part = "c"
