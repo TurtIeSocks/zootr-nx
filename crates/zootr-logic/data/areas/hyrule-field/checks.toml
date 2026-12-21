@@ -1415,7 +1415,7 @@ name = "HF North Child Tree 6"
 
 [[check]]
 hash = 15392240691556369609
-name = "HF North Sign 1"
+name = "LLR Sign"
 
 [[check]]
 hash = 17882738011250794122
@@ -1455,11 +1455,11 @@ name = "HF South Child Sign"
 
 [[check]]
 hash = 7072875581016876419
-name = "HF Southwest Adult Tree"
+name = "LH Southwest Shore Adult Tree 1"
 
 [[check]]
 hash = 944053536421371717
-name = "HF Southwest Child Tree"
+name = "LH Southwest Shore Child Tree 1"
 
 [[check]]
 hash = 8872817083316962397
@@ -1543,19 +1543,19 @@ name = "LH Near Scarecrows Child Tree 2"
 
 [[check]]
 hash = 3818811429225407652
-name = "LH Southwest Shore Adult Tree 1"
-
-[[check]]
-hash = 2274960724750589737
 name = "LH Southwest Shore Adult Tree 2"
 
 [[check]]
+hash = 2274960724750589737
+name = "LH Southwest Shore Adult Tree 3"
+
+[[check]]
 hash = 3738284544038345833
-name = "LH Southwest Shore Child Tree 1"
+name = "LH Southwest Shore Child Tree 2"
 
 [[check]]
 hash = 8498469865312032287
-name = "LH Southwest Shore Child Tree 2"
+name = "LH Southwest Shore Child Tree 3"
 
 [[check]]
 hash = 12334051181793794980
