@@ -5,7 +5,7 @@
 //! does ([`crate::pickups::steps`]): a placement per step, each standing
 //! while its step is the one. Every one stands only until the fish gives
 //! its item, and a plain fish, one more copy, stands from then on. The
-//! gates are lazy, so a fish already swimming swaps once Link levels up.
+//! gates are eager, so a fish already swimming swaps once Link levels up.
 //! Every placement is a spot of the fish's, so the hook names the fish
 //! whichever is landed. The fairies show theirs the same way
 //! ([`Display::holder`]).
