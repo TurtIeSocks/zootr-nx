@@ -1,12 +1,13 @@
 //! Custom music: the player's own songs, from a folder of WAV, Ogg Vorbis
-//! and FLAC files, each made into a stream the game plays like its own
-//! ([`stream`]). Each song picks its pools in the folder's `songs.toml`
+//! and FLAC files and Ship's `.o2r` music packs ([`pack`]), each made into
+//! a stream the game plays like its own ([`stream`]). Each song picks its pools in the folder's `songs.toml`
 //! and joins them as a donor beside the vanilla songs. We ship no audio:
 //! a seed carries only the songs its folder holds. See
 //! `superpowers/specs/2026-12-20-custom-music-design.md`.
 
 mod decode;
 pub mod level;
+mod pack;
 mod resample;
 mod stream;
 mod write;
@@ -55,8 +56,16 @@ pub struct Song {
     pub secs: f32,
     /// Where its file says it loops back to, in seconds.
     pub loop_start: Option<f32>,
-    file: PathBuf,
+    source: Source,
     donor: String,
+}
+
+/// Where a song's audio is.
+#[derive(Clone, Debug, PartialEq)]
+enum Source {
+    File(PathBuf),
+    /// A song in the pack at that path.
+    Pack(PathBuf, pack::Track),
 }
 
 impl Song {
@@ -73,6 +82,15 @@ impl Song {
     /// Its length band in `pool`, as a vanilla song's.
     pub fn band(&self, pool: Pool) -> usize {
         pool.band(self.secs, self.looping())
+    }
+
+    /// Its audio, decoded up to `secs` seconds.
+    fn pcm(&self, secs: f32) -> Result<decode::Pcm> {
+        match &self.source {
+            Source::File(file) => decode::decode(&read(file)?, &extension(file), secs),
+            Source::Pack(file, track) => pack::decode(file, track, secs),
+        }
+        .with_context(|| format!("decoding {}", self.path))
     }
 }
 
@@ -112,17 +130,45 @@ pub fn found(folder: &Path) -> Result<Found> {
             .map(|c| c.as_os_str().to_string_lossy())
             .collect::<Vec<_>>()
             .join("/");
-        match song(&file, &path, pools.get(&path)) {
-            Ok(song) => match found.songs.iter().find(|s| s.id == song.id) {
-                Some(same) => {
-                    (found.left_out).push((path, format!("the same song as {}", same.path)))
+        match extension(&file).as_str() {
+            pack::KIND => match pack::tracks(&file) {
+                Ok(tracks) => {
+                    for (name, track) in tracks {
+                        let path = format!("{path}/{name}");
+                        let song = track.and_then(|t| packed(&file, &path, t, pools.get(&path)));
+                        found.add(path, song);
+                    }
                 }
-                None => found.songs.push(song),
+                Err(e) => found.add(path, Err(e)),
             },
-            Err(e) => found.left_out.push((path, format!("{e:#}"))),
+            pack::OLD => found.add(
+                path,
+                Err(anyhow::anyhow!(
+                    "an .otr pack, Ship's older kind: only .o2r packs are read"
+                )),
+            ),
+            _ => {
+                let song = song(&file, &path, pools.get(&path));
+                found.add(path, song);
+            }
         }
     }
     Ok(found)
+}
+
+impl Found {
+    /// `song` at `path`, or why it's left out: a song already found is.
+    fn add(&mut self, path: String, song: Result<Song>) {
+        match song {
+            Ok(song) => match self.songs.iter().find(|s| s.id == song.id) {
+                Some(same) => {
+                    (self.left_out).push((path, format!("the same song as {}", same.path)))
+                }
+                None => self.songs.push(song),
+            },
+            Err(e) => self.left_out.push((path, format!("{e:#}"))),
+        }
+    }
 }
 
 /// Sets the song at `path` in `folder` to join `pools`, in the folder's
@@ -162,7 +208,7 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
     };
     let whole = frames as f32 / info.rate as f32;
     anyhow::ensure!(whole >= SHORTEST, "shorter than {SHORTEST} s");
-    let id = id(&bytes);
+    let id = id(&Sha256::digest(&bytes));
     Ok(Song {
         donor: format!("{PREFIX}{id}"),
         id,
@@ -171,7 +217,29 @@ fn song(file: &Path, path: &str, pools: Option<&Vec<Pool>>) -> Result<Song> {
         secs: whole.min(limit(&pools)),
         loop_start: info.looped.map(|l| l.start as f32 / info.rate as f32),
         pools,
-        file: file.to_owned(),
+        source: Source::File(file.to_owned()),
+    })
+}
+
+/// The song `track` in the pack at `file`, at `path` in its folder,
+/// joining `pools`. Its title is `pack: title`.
+fn packed(file: &Path, path: &str, track: pack::Track, pools: Option<&Vec<Pool>>) -> Result<Song> {
+    let pools = match pools {
+        Some(pools) => checked(pools)?,
+        None => default_pools(&track.name),
+    };
+    anyhow::ensure!(track.secs >= SHORTEST, "shorter than {SHORTEST} s");
+    let id = id(&track.digest);
+    let pack = (file.file_stem()).map_or(String::new(), |s| s.to_string_lossy().into_owned());
+    Ok(Song {
+        donor: format!("{PREFIX}{id}"),
+        id,
+        path: path.to_owned(),
+        title: format!("{pack}: {}", track.title),
+        secs: track.secs.min(limit(&pools)),
+        loop_start: track.loop_start,
+        pools,
+        source: Source::Pack(file.to_owned(), track),
     })
 }
 
@@ -182,9 +250,9 @@ fn read(file: &Path) -> Result<Vec<u8>> {
     Ok(std::fs::read(file)?)
 }
 
-/// The id of a song of `bytes`: the crc32 of their SHA-256.
-fn id(bytes: &[u8]) -> String {
-    format!("{:08x}", crc32(&Sha256::digest(bytes)))
+/// The id of a song whose bytes have the SHA-256 `digest`: its crc32.
+fn id(digest: &[u8]) -> String {
+    format!("{:08x}", crc32(digest))
 }
 
 /// `pools` as a song may take them: some, each music, all of one kind.
@@ -249,7 +317,8 @@ fn files(folder: &Path) -> Result<Vec<PathBuf>> {
             let path = entry?.path();
             if path.is_dir() {
                 dirs.push(path);
-            } else if KINDS.contains(&extension(&path).as_str()) {
+            } else if (KINDS.iter().chain(&[pack::KIND, pack::OLD])).any(|k| *k == extension(&path))
+            {
                 out.push(path);
             }
         }
@@ -318,6 +387,50 @@ pub(crate) mod tests {
             found.songs[1].donor(),
             format!("custom:{}", found.songs[1].id)
         );
+    }
+
+    #[test]
+    fn a_packs_songs_join_the_folder_by_title_and_an_otr_is_left_out() {
+        let dir = folder(
+            "zootr-custom-packs",
+            &[("Town.wav", 1.0)],
+            "\"packs/Fake.o2r/Town_SEQ.xml\" = [\"battle\"]\n",
+        );
+        std::fs::create_dir_all(dir.join("packs")).unwrap();
+        std::fs::write(dir.join("packs/Fake.o2r"), pack::tests::fixture()).unwrap();
+        std::fs::write(dir.join("Older.otr"), b"MPQ").unwrap();
+        let found = found(&dir).unwrap();
+        let songs: Vec<_> = (found.songs.iter())
+            .map(|s| (s.path.as_str(), s.title.as_str(), s.pools.clone()))
+            .collect();
+        assert_eq!(
+            songs,
+            [
+                ("Town.wav", "Town", vec![Pool::Area]),
+                (
+                    "packs/Fake.o2r/Town_SEQ.xml",
+                    "Fake: Town",
+                    vec![Pool::Battle]
+                ),
+                (
+                    "packs/Fake.o2r/Chest_SEQ.xml_fanfare",
+                    "Fake: Chest",
+                    vec![Pool::Fanfare]
+                ),
+            ]
+        );
+        let left: Vec<_> = found.left_out.iter().map(|(p, _)| p.as_str()).collect();
+        assert_eq!(
+            left,
+            [
+                "Older.otr",
+                "packs/Fake.o2r/Lost_SEQ.xml",
+                "packs/Fake.o2r/Old_SEQ.xml"
+            ]
+        );
+        let pcm = found.songs[2].pcm(LONGEST_LOOP).unwrap();
+        assert_eq!(pcm.rate, 48_000);
+        assert_ne!(pcm.channels[0], pcm.channels[1]);
     }
 
     #[test]

@@ -68,7 +68,7 @@ function FolderPath() {
   return (
     <span className="break-all text-ink-muted text-xs">
       {folder ??
-        "Your own WAV, Ogg and FLAC songs, which join the pools below."}
+        "Your own WAV, Ogg and FLAC songs and Ship .o2r music packs, which join the pools below."}
     </span>
   );
 }

@@ -4,10 +4,10 @@
 
 use anyhow::{Context, Result};
 
-use super::decode::{self, Pcm};
+use super::decode::Pcm;
 use super::level::{self, Loudness};
 use super::resample::{RATE, resample};
-use super::{Song, extension, limit, read};
+use super::{Song, limit};
 
 /// Bumped when a change to the making changes the streams made, so the
 /// cache makes them again.
@@ -22,10 +22,8 @@ pub fn stream(song: &Song) -> Result<Vec<u8>> {
     if let Ok(made) = std::fs::read(&file) {
         return Ok(made);
     }
-    let bytes = read(&song.file)?;
     // Past the limit, so the cut sees the song goes on and fades it.
-    let pcm = decode::decode(&bytes, &extension(&song.file), limit + FADE)
-        .with_context(|| format!("decoding {}", song.path))?;
+    let pcm = song.pcm(limit + FADE)?;
     let made = make(pcm, song.looping(), limit, level::target(&song.pools))?;
     std::fs::create_dir_all(file.parent().context("a cache folder")?)?;
     // Written whole, then renamed: a seed racing the encode never reads half.
