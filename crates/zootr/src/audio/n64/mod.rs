@@ -375,18 +375,20 @@ pub(crate) mod tests {
         Some(Rom::open(&dump_rom_path()?).unwrap())
     }
 
-    /// Where the dev's N64 ROM is, if it has one beside the dump.
+    /// Where the dev's N64 ROM is, if it has one beside the dump: the
+    /// first this reads, past another game's ROM kept there.
     pub(crate) fn dump_rom_path() -> Option<std::path::PathBuf> {
         let dir = Path::new(crate::game::DEV_DUMP).parent()?;
-        std::fs::read_dir(dir)
-            .ok()?
-            .flatten()
+        let mut roms: Vec<_> = (std::fs::read_dir(dir).ok()?.flatten())
             .map(|e| e.path())
-            .find(|p| {
+            .filter(|p| {
                 p.extension()
                     .and_then(|e| e.to_str())
                     .is_some_and(|e| KINDS.contains(&e))
             })
+            .collect();
+        roms.sort();
+        roms.into_iter().find(|p| Rom::open(p).is_ok())
     }
 
     pub(super) const FAKE: Build = Build {
