@@ -1,0 +1,79 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 6
+needs = "lock:3911543763743438890 and goron-tunic"
+via = "door"
+why = "door 3911543763743438890, 8924322743887267313, 17882013266314738226; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+guess = true
+
+[[link]]
+to = 6
+needs = "lock:3911543763743438890 and goron-tunic"
+via = "jump"
+why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3911543763743438890, Door Chain Lock A 04 9610047693107658139; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+guess = true
+
+# The boulder maze reaches the fire wall room only through the connecting
+# passage (room 6, past the locked door) and the block shortcut, which is
+# pushed from the fire wall room's side. Derive's links cross terrain floor.
+[[link]]
+to = 16
+needs = "never and goron-tunic"
+via = "walk"
+why = "the maze reaches the fire wall room through the connecting passage, past its locked door, or once the block at the fire wall room's north end is pushed down from that side, which room 16's walk to the maze already stands for"
+evidence = [
+    "game data: derive's walk crosses only terrain faces labelled the maze's: 28448 to 28459 (37.3 to 38.7, 147.0, -15.3 to -14.8), beside the shortcut's block (Fire Temple Movable Box A 02 7468251232987904214 at 40.6, 150.4, -17.5), and slopes of 42 to 46 degrees round 21.9, 147.4, -12.3 onto room 16's 3715",
+    "guides (raw/ign/fire-temple.md:146-153, raw/ign/fire-temple.md:171): from the maze Link opens the locked door into the connecting passage and takes its south door into the fire wall room, whose large block he pushes back into the maze for a shortcut",
+    "both references: Ship's Boulder Maze Lower reaches the Narrow Path Room on small keys and the Boulder Maze Upper never; Archipelago's Boulder Maze Lower reaches the Narrow Path Room on a key, and the Boulder Maze Upper only from it",
+]
+
+[[link]]
+to = 16
+needs = "never and goron-tunic"
+via = "jump"
+why = "as the walk: the maze and the fire wall room meet only at the shortcut's block and through the connecting passage"
+evidence = [
+    "game data: as the walk",
+]
+
+[[link]]
+to = "4b"
+needs = "smash"
+via = "fall"
+why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: smash"
+guess = true
+
+# Settled by game data.
+# Nav sees Pierre's feet, not his body, so the ledge's lip hides him
+# from every maze floor spot and derive writes no pull up to him.
+[[link]]
+to = "b"
+needs = "hookshot and scarecrows-song"
+via = "hookshot"
+why = "play the Scarecrow's Song on the maze floor, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
+evidence = [
+    "game data: Pierre appears at 41.9, 157.0, -10.5 once the Scarecrow's Song sets Appear SCARECROW FIRE TEMPLE 01, and the Scarecrow Marker B 00 17503730889789491193 that the hookshot catches stands at his spot",
+    "both references: Ship enters Boulder Maze 4F from Boulder Maze Upper by ReachScarecrow (hookshot and the Scarecrow's Song); Archipelago gates the scarecrow chest and both scarecrow gold skulltulas on the same",
+]
+
+[[link]]
+to = "b"
+needs = "(longshot) and (scarecrows-song)"
+via = "longshot"
+why = "longshot to target 17503730889789491193 from 11.4 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 17503730889789491193: scarecrows-song"
+guess = true
+
+# From the ledge the hookshot catches the target on the rising floor,
+# which carries Link up into the Skulltula Ledge room.
+[[link]]
+from = "b"
+to = 7
+needs = "hookshot"
+via = "hookshot"
+why = "hookshot the target on the rising floor (Fire Temple Hook Shot Target A 03 16005178873997678947), which carries Link up to the alcove at 177 m"
+evidence = [
+    "playtest 2026-11-29, round 2 on a slot: from Pierre's ledge Link hookshot the target, flew from 41.9, 157.0, -10.5 to 42.3, 166.2, -20.2, and the rising floor (Fire Temple Rise Floor A 02 230833259470483108) carried him to 42.2, 177.0, -20.2 in room 7",
+    "both references: Ship's Boulder Maze 4F leads on to the GS Climb 4F with no need",
+]

@@ -1,0 +1,28 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3688520809244472975
+guess = true
+
+[[check]]
+hash = 9634924691849556346
+needs = "flag:#7c6a945f"
+why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7c6a945f"
+guess = true
+
+[[check]]
+hash = 12567412825200613393
+needs = "flag:#a5207b77"
+why = "0.8 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #a5207b77"
+guess = true
+
+# Settled by game data.
+[[check]]
+hash = 12751796212121957464
+needs = "smash"
+why = "behind a cracked wall; once it breaks, a sword reaches the token from the floor"
+evidence = [
+    "game data: Obj FireTemple CrackWall A 01 3767799004117692338 at 59.0, 147.0, -28.8 stands 1.2 m in front of the token (59.0, 148.4, -30.0)",
+    "both references: has_explosives (Archipelago Boulder Maze Lower; Ship HasExplosives and adult)",
+]

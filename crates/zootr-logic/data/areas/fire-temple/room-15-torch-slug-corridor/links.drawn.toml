@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 0
+needs = "(hammer) and (lock:8669400158877863529)"
+via = "walk"
+why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: lock:8669400158877863529; Door Chain Lock A 04 14517330329424907466 on the way across the room: lock:8669400158877863529"
+guess = true
+
+[[link]]
+to = 0
+needs = "(hammer) and (lock:8669400158877863529)"
+via = "jump"
+why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 02 2966013654519463067, Fire Temple Hammer Slip Pillar A 02 8631015018825373343, Fire Temple Hammer Slip Pillar A 01 16092149592750100840; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: lock:8669400158877863529; Door Chain Lock A 04 14517330329424907466 on the way across the room: lock:8669400158877863529"
+guess = true
+
+[[link]]
+to = 18
+needs = "(flag:#2ef8bc0d) and (flag:#950d163c) and (hammer) and (lock:8669400158877863529)"
+via = "walk"
+why = "walk, 2 edges; Switch Shutter A 02 7411802255801677123 shut until flag #2ef8bc0d; Switch Shutter A 02 7411802255801677123 shut until flag #950d163c; Fire Temple Switch Shutter A 01 11164201979525523373 shut until flag #2ef8bc0d; Fire Temple Switch Shutter A 01 11164201979525523373 shut until flag #950d163c; Fire Temple Hammer Slip Pillar A 02 2966013654519463067 on the way across the room: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343 on the way across the room: hammer; Door Chain Lock A 04 8669400158877863529 on the way across the room: lock:8669400158877863529; Switch Shutter A 02 8678044286117625838 on the way across the room shut until flag #950d163c; Door Chain Lock A 04 14517330329424907466 on the way across the room: lock:8669400158877863529; Fire Temple Hammer Slip Pillar A 01 16092149592750100840 on the way across the room: hammer; Enemy Counter A 01 16966275272169484262 on the way across the room shut until flag #2ef8bc0d"
+guess = true

@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x8f62d9dc
+name = "Fire Temple Hit Eye Switch 01"
+needs = "projectile"
+why = "Eye Switch A 02 sets it (1): projectile"
+guess = true

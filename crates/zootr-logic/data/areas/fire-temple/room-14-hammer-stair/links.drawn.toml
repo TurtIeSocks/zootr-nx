@@ -1,0 +1,38 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 25
+needs = "hammer"
+via = "fall"
+why = "fall; Fire Temple Hammer Drop Floor A 01 14787586599670225959: hammer"
+guess = true
+
+[[link]]
+to = 27
+needs = "hammer"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Fire Temple Hammer Slip Pillar A 01 95065336675622363, Fire Temple Hammer Slip Pillar A 02 9185805985358835848; Fire Temple Hammer Slip Pillar A 01 95065336675622363: hammer; Fire Temple Hammer Slip Pillar A 02 9185805985358835848: hammer"
+guess = true
+
+[[link]]
+to = 27
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+# Settled by the guides and Ship.
+# The giant face pillar over Volvagia's door: hammered, it falls into
+# Darunia's room as a bridge and carries Link down in front of the door.
+[[link]]
+to = 33
+needs = "hammer and goron-tunic"
+via = "drop"
+why = "hammer the giant face pillar and ride it down to the boss door"
+guess = true
+evidence = [
+    "IGN fire-temple.md:298: a giant panel by the last Goron's cell connects to the pillar; hit it with the Megaton Hammer and you drop to 1F in front of the Boss Door",
+    "game data: the pillar's base (Land FireTemple 10 Bace A 04 10380249198335426552 at -28.0, 167.0, 0.0) stands on this room's floor, over the boss door (-25.8, 100.3, 0.1)",
+    "Ship fire_temple.cpp: the fire maze platforms hit the platform with the Megaton Hammer (LOGIC_FIRE_HIT_PLATFORM), which opens the near boss pillar and the boss door from it",
+]

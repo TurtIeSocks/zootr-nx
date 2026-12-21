@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 27
+needs = "hammer"
+via = "fall"
+why = "fall; Fire Temple Hammer Drop Floor A 01 6493136168919099662: hammer"
+guess = true

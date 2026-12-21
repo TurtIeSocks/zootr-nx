@@ -1,5 +1,6 @@
 name = "Fire Temple"
 derived = true
+drawn = true
 rooms = "fire-temple"
 
 # Eight locks, in one line but for the loop door and the eighth (below).
