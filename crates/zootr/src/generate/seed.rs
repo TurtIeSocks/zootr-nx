@@ -495,6 +495,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<NewGame> 
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
         overlays: extras.overlays.clone(),
+        music: extras.music.clone(),
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
         ..NewGame::from_settings(&settings, &defaults)?
@@ -561,7 +562,10 @@ fn build(
         report.spoiler(&icons),
         crate::enemies::shuffle::spoiler(&dump, &drawn)?,
         crate::colors::spoiler(&extras.colors),
-        crate::audio::spoiler(&extras.audio)
+        crate::audio::spoiler(
+            &extras.audio,
+            &crate::audio::custom::played(&extras.audio, extras.music.as_deref())?
+        )
     );
     std::fs::write(mod_dir.join(crate::generate::SPOILER), spoiler)?;
     Ok(report)

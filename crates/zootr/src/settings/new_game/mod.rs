@@ -246,6 +246,8 @@ pub struct NewGame {
     pub audio: crate::audio::Audio,
     /// The mods laid over the seed, top first.
     pub overlays: Vec<std::path::PathBuf>,
+    /// The custom music folder its custom songs come from.
+    pub music: Option<std::path::PathBuf>,
     /// The code patch leaves the − menu's Randomizer tab out.
     pub no_randomizer_tab: bool,
 }

@@ -90,6 +90,7 @@ pub fn run() -> Result<()> {
             audio_list(pool);
             Ok(())
         }
+        Command::Audio(AudioCommand::Songs { dir }) => audio_songs(&dir),
         Command::Audio(AudioCommand::Play { song, out }) => {
             std::fs::write(&out, crate::audio::wav(&path()?, &song)?)?;
             println!("wrote {}", out.display());
@@ -436,6 +437,33 @@ fn colors_list() {
             p.label
         );
     }
+}
+
+/// `audio songs`: one song a line, then each file left out.
+fn audio_songs(dir: &Path) -> Result<()> {
+    let found = crate::audio::custom::found(dir)?;
+    for song in &found.songs {
+        let pools: Vec<_> = song.pools.iter().map(|p| p.name()).collect();
+        let plays = match (song.looping(), song.loop_start) {
+            (false, _) => "once".to_owned(),
+            (true, None) => "loops whole".to_owned(),
+            (true, Some(at)) => format!("loops from {at:.1}s"),
+        };
+        println!(
+            "{}  {:<14}  {:>6.1}s  {plays:<16}  {}",
+            song.donor(),
+            pools.join(","),
+            song.secs,
+            song.path
+        );
+    }
+    for (path, why) in &found.left_out {
+        println!("left out  {path}: {why}");
+    }
+    if found.songs.is_empty() && found.left_out.is_empty() {
+        println!("no songs in {}", dir.display());
+    }
+    Ok(())
 }
 
 /// `audio list`: one track a line.

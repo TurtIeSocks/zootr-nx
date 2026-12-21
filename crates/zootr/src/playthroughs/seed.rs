@@ -69,6 +69,7 @@ impl Runs {
                     let extras = Extras {
                         release: extras.release,
                         overlays: extras.overlays,
+                        music: extras.music,
                         no_randomizer_tab: extras.no_randomizer_tab,
                         ..code.extras
                     };

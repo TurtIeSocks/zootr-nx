@@ -31,6 +31,7 @@ mod hurts;
 mod landmarks;
 mod logic;
 mod looks;
+mod loudness;
 mod map;
 mod names;
 mod navmesh;
@@ -103,6 +104,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             });
             Ok(())
         }
+        Probe::Loudness { prefix } => loudness::loudness(game, &prefix),
         Probe::Text {
             pattern,
             mod_dir,

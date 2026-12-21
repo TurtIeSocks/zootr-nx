@@ -61,7 +61,7 @@ pub fn files() -> impl Iterator<Item = &'static str> {
         .chain(crate::chest_looks::FILES)
         .chain(crate::door_keys::FILES)
         .chain(crate::colors::files())
-        .chain([crate::audio::TABLE])
+        .chain([crate::audio::TABLE, crate::audio::MUSIC_BANK])
         .chain(crate::znx_menu::FILES)
         .chain(crate::audio::VOICE_FILES.iter().map(String::as_str))
         .filter(move |f| seen.insert(*f))

@@ -37,6 +37,11 @@ pub struct SeedArgs {
     /// the first wins. The seed wins over every mod.
     #[arg(long, value_name = "DIR")]
     pub overlay: Vec<PathBuf>,
+    /// A folder of your own songs (WAV, Ogg Vorbis, FLAC), which join the
+    /// music pools beside the game's. Its `songs.toml` names each song's
+    /// pools; `audio songs DIR` lists what it finds.
+    #[arg(long, value_name = "DIR")]
+    pub music_folder: Option<PathBuf>,
     /// Leave the − menu's Randomizer tab out of the code patch, for a game
     /// whose other mods (a co-op mod) hook the same − menu. A game that
     /// builds the patch in rebuilds when this changes.
@@ -179,6 +184,7 @@ impl SeedArgs {
             release: self.release,
             vanilla: self.vanilla,
             overlays: self.overlay.clone(),
+            music: self.music_folder.clone(),
             no_randomizer_tab: self.no_randomizer_tab,
             ..Default::default()
         }

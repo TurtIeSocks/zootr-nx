@@ -488,7 +488,8 @@ pub fn write_mod(
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     // After ageless items, which add to the same sound users.
-    crate::audio::write(&mut builder, &new_game.audio, new_game.seed)?;
+    let songs = crate::audio::custom::played(&new_game.audio, new_game.music.as_deref())?;
+    crate::audio::write(&mut builder, &new_game.audio, &songs, new_game.seed)?;
     // Last: a feature copying a texture copies it as the dump has it.
     let mut custom_files = laid.notes;
     let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;

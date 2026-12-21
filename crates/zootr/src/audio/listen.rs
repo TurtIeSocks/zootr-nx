@@ -40,7 +40,11 @@ pub fn listen(
     let streams = names
         .iter()
         .map(|n| {
-            let (name, data) = super::stream(game, n)?;
+            // A file: a stream made outside the dump, a custom song's.
+            let (name, data) = match Path::new(n).is_file() {
+                true => (n.as_str(), std::fs::read(n)?),
+                false => super::stream(game, n)?,
+            };
             let channels = ounce_formats::bwav::decode(&data)?;
             Ok((name.to_owned(), down(&mono(&channels))))
         })
