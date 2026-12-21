@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 use crate::checks::banc_area;
 use crate::entrances::DUNGEONS;
 use crate::generate::Spot;
-use crate::known::actor;
+use crate::gifts::GIFTS;
+use crate::known::{Name, actor, scene};
 use crate::standins::float;
 
 /// Each dungeon map's floors: the base game's, not the DLC's copy.
@@ -23,6 +24,13 @@ const DLC: &str = "AoC1/";
 /// spot. Their checks pin at each way in instead ([`ways_in`]), and where
 /// none is found the map drops their pins, so they list off it.
 pub const LEFT_OUT: [&str; 1] = ["BossRushIntervalRoom"];
+/// Checks standing in a room their area's picture leaves out, by name,
+/// each pinned where the gift given in that room is: the Royal Family's
+/// Tomb's Sun's Song fairies at its Triforce, beside the song's check.
+const BESIDE: [(&str, &Name); 2] = [
+    ("Graveyard Suns Song Adult Fairy", scene::MELODY_GET_SUN_03),
+    ("Graveyard Suns Song Child Fairy", scene::MELODY_GET_SUN_03),
+];
 
 /// A check where it sits.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -119,6 +127,16 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
         stand_ins.insert(copy, vec![rupee]);
     }
     let silver: HashSet<u64> = silver.iter().map(|s| s.2).collect();
+    let mut beside = HashSet::new();
+    for (name, flow) in BESIDE {
+        let check = crate::check_names::named(name).with_context(|| format!("no check {name}"))?;
+        let gift = (GIFTS.iter())
+            .find(|g| g.flow == flow)
+            .context("no gift there")?;
+        let givers = stand_ins.get(&gift.hash()).cloned().unwrap_or_default();
+        stand_ins.insert(check, givers);
+        beside.insert(check);
+    }
     let mut by_area: BTreeMap<&str, Vec<&Spot>> = BTreeMap::new();
     spots
         .iter()
@@ -131,7 +149,8 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
         for spot in spots {
             for (map, pose) in (maps.iter()).filter_map(|(m, poses)| {
                 let stand_in = stand_ins.get(&spot.hash).into_iter().flatten();
-                let pose = std::iter::once(&spot.hash)
+                let own = (!beside.contains(&spot.hash)).then_some(&spot.hash);
+                let pose = (own.into_iter())
                     .chain(stand_in)
                     .find_map(|h| poses.get(h))?;
                 Some((m, pose))
