@@ -1,0 +1,17 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 4733634471038136588
+needs = "flag:#03384d24"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #03384d24"
+guess = true
+
+# Settled by game data.
+[[check]]
+hash = 15320975652699461295
+needs = "lens"
+why = "the chest itself is hidden: only the Lens shows it"
+evidence = [
+    "game data: the placement is TBox Glass Truth A 01 (a Glass Truth chest) at -52.2, 100.0, -16.5; probe tools reads Glass Truth as lens",
+]

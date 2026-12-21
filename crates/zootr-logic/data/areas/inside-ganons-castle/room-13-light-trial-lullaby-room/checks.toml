@@ -1,10 +1,3 @@
-# Settled by game data.
-
 [[check]]
 hash = 15320975652699461295
 name = "Ganons Castle Light Trial Invisible Chest" # guess: new chest, shown by the Lens in the Lullaby room
-needs = "lens"
-why = "the chest itself is hidden: only the Lens shows it"
-evidence = [
-    "game data: the placement is TBox Glass Truth A 01 (a Glass Truth chest) at -52.2, 100.0, -16.5; probe tools reads Glass Truth as lens",
-]

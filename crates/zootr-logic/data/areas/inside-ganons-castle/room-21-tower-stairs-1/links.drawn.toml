@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 20
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+to = 20
+needs = "always"
+via = "jump"
+why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 5075846104240857100, Switch Shutter A 02 8577396838863388927"
+guess = true
+
+[[link]]
+to = 22
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true

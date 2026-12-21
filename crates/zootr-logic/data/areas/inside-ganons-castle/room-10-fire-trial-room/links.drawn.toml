@@ -1,0 +1,36 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "(hookshot) and (hover-boots) and (longshot)"
+via = "hookshot"
+why = "hookshot to target 11976521141879737435 from 6.5 m, within its reach (11.4 m); by hover across the room: hover-boots; by longshot across the room: longshot"
+guess = true
+
+[[link]]
+to = 1
+needs = "(longshot) and (hover-boots)"
+via = "longshot"
+why = "longshot to target 11976521141879737435 from 19.6 m, within its reach (21.4 m); by hover across the room: hover-boots"
+guess = true
+
+# Settled by game data and both references.
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "walk"
+why = "the walk to the core's shutter crosses the lava pit"
+evidence = [
+    "game data: Abyss Lava A 01 9533392720410218922; Hook Shot Target A 01 16439447793147494925 at -46.8, 106.2, -99.8 by the counter (-49.3, 104.0, -98.3) at the core's door",
+    "both references: Longshot to the barred door",
+]
+
+[[link]]
+to = 11
+needs = "flag:#7a447d5e and longshot and goron-tunic"
+via = "jump"
+why = "as the walk"
+evidence = [
+    "both references: Longshot to the barred door",
+]
