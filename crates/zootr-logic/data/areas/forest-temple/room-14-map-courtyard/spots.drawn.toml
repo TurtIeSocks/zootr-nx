@@ -20,3 +20,11 @@ why = "the upper balcony: the Falling Ceiling Room's step switch, a door at 42.3
 evidence = [
     "game data: floor 56 (x 39.8 to 62.2, y 104 to 105.5) carries Step Switch 15952851340812126071 at 51.2, 104.0, -37.2 and walks on to room 24 at 51.9, 104.06, -57.7; no navmesh arc rises to it from the courtyard (y 99)",
 ]
+
+[[part-name]]
+part = "c"
+name = "raised island: the Map chest"
+
+[[part-name]]
+part = "d"
+name = "upper balcony: the falling ceiling room's way out and its step switch, over the courtyard"

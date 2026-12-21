@@ -31,9 +31,12 @@ guess = true
 
 [[check]]
 hash = 11081821111317815057
-needs = "longshot"
-why = "14.3 m from its room's floor: its token stays there, in each one's range"
+needs = "hookshot"
+why = "14.3 m from its room's floor, out of the Hookshot's reach from there, but the guides climb the east vines to the high branches, where the key chest is, and fire the Hookshot at it from near the top"
 guess = true
+evidence = [
+    "guides: IGN 21-26, Game8 61 and 399, Zelda Dungeon 95, Nintendo Life 43, Polygon 21, Zelda Central 25-29, ootguide markers 158 (raw/<guide>/forest-temple.md)",
+]
 
 [[check]]
 hash = 13371956606267437079

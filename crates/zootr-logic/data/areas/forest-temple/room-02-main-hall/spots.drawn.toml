@@ -16,3 +16,7 @@ evidence = [
 [[arrival]]
 hash = 0x9ac17617
 name = "Forest Temple Start Pos Sage Of Forest Step06"
+
+[[part-name]]
+part = "b"
+name = "east pocket behind the grate: the step switch that opens it and the door to the map courtyard"

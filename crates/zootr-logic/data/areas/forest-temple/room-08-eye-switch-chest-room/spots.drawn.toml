@@ -11,3 +11,7 @@ why = "the eye switch chest's pad, cut off from the main floor by a hole in the 
 evidence = [
     "logic explain: the pad's walk floor 1432 holds the chest (15920957434854338961 at -52.83, 115.0, 4.23); no navmesh face lies at -52.6, 115.0, -2.2 between it and the main floor's walk floor 1426",
 ]
+
+[[part-name]]
+part = "b"
+name = "eye switch chest's pad: the chest the eye drops in"

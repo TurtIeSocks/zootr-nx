@@ -11,3 +11,7 @@ why = "the upper ledge (floor 1638, 4.5 m over the floor), which walks into room
 evidence = [
     "playtest 2026-11-30 (Forest round 20, a slot): the only room 7 to room 8 walk on the navmesh is face 3158 to 3159 at -76.4, 114.1, 13.0, on this ledge; from the floor (-73.5, 109.2, 13.2) Link met a plain stone wall, no ladder or ivy (frame f20-up)",
 ]
+
+[[part-name]]
+part = "b"
+name = "upper ledge: the walk into the eye switch room, which only drops back to the floor"
