@@ -3,13 +3,15 @@
 
 [[link]]
 to = 4
-needs = "goron-bracelet"
+needs = "goron-bracelet or push"
 via = "ride"
-why = "push the block onto the geyser and ride it up to the floor over this room"
+why = "push the block onto the geyser and ride it up to the floor over this room: the references ask the Goron Bracelet, the guides push it with no bracelet named, so the block's own grip opens it too"
 evidence = [
     "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
     "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
+    "guides: IGN 105, Game8 75, Zelda Dungeon 72, Nintendo Life 67, Polygon 45, ootguide 27 (raw/<guide>/fire-temple.md): push the block off its ledge onto the fire jet and ride it up, no bracelet named",
 ]
+guess = true
 
 # Settled by game data and both references.
 [[link]]

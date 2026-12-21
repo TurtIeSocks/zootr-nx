@@ -10,3 +10,11 @@ why = "derived: behind small-key door 724416859636160277"
 key = "c"
 at = "67.881386,104.94632,-0.64895314"
 why = "derived: behind small-key door 3614902084320549987"
+
+[[part-name]]
+part = "b"
+name = "past the second locked door: holds nothing in ours, where the guides climb the mesh to the block"
+
+[[part-name]]
+part = "c"
+name = "the lava room's doorstep: the bridge's end before the first locked door"

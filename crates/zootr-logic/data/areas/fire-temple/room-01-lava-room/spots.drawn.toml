@@ -9,3 +9,7 @@ why = "the south platforms over the lava, where the moving floor to the bombable
 evidence = [
     "game data: Fire Temple Move Floor A 01 15427281463429534640 is room 1's (DefaultDungeonRoomIndex 1) and rides its rail from 57.0, 104.6, 18.3 to 57.0, 104.6, 26.8, between these platforms and the corridor outside the cell",
 ]
+
+[[part-name]]
+part = "b"
+name = "south lava platforms: the moving floor to the third Goron's cracked wall"
