@@ -8,12 +8,14 @@ guess = true
 # Settled by game data and both references.
 [[check]]
 hash = 5781953901224064730
-needs = "goron-bracelet"
+needs = "push"
+guess = true
 why = "on the umbrella's top, 7 m over the floor: the push block is the way up"
 evidence = [
     "derive's own note: no way there from where Link enters the room; the top (part 1047, y 63.5) has no edge from the floor",
     "game data: Movable Box A 05 17736598613341920976 at 27.0, 56.4, 84.7 is the room's only block; what pushing it takes is not read, so the word is the references'",
     "both references: Goron's Bracelet (Archipelago Falling Spikes Upper/Switch Chest: Progressive Strength Upgrade; Ship STONE_UMBRELLA_UPPER: adult and Goron's Bracelet)",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
 
 # The fairies (fairies setting).
@@ -39,20 +41,24 @@ guess = true
 
 [[check]]
 hash = 15223760367968746914
-needs = "goron-bracelet"
+needs = "push"
+guess = true
 why = "on the umbrella's top, 7 m over the floor: the push block is the way up"
 evidence = [
     "derive's own note: no way there from where Link enters the room; the top (part 1047, y 63.5) has no edge from the floor",
     "game data: Movable Box A 05 17736598613341920976 at 27.0, 56.4, 84.7 is the room's only block; what pushing it takes is not read, so the word is the references'",
     "both references: Goron's Bracelet (Archipelago Falling Spikes Upper/Switch Chest: Progressive Strength Upgrade; Ship STONE_UMBRELLA_UPPER: adult and Goron's Bracelet)",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
 
 [[check]]
 hash = 15785610174252975907
-needs = "goron-bracelet"
+needs = "push"
+guess = true
 why = "on the umbrella's top, 7 m over the floor: the push block is the way up"
 evidence = [
     "derive's own note: no way there from where Link enters the room; the top (part 1047, y 63.5) has no edge from the floor",
     "game data: Movable Box A 05 17736598613341920976 at 27.0, 56.4, 84.7 is the room's only block; what pushing it takes is not read, so the word is the references'",
     "both references: Goron's Bracelet (Archipelago Falling Spikes Upper/Switch Chest: Progressive Strength Upgrade; Ship STONE_UMBRELLA_UPPER: adult and Goron's Bracelet)",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
