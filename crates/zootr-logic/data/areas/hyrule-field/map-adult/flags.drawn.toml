@@ -1,0 +1,43 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+# The grotto on the islet by the lab hides its chest behind four
+# candlesticks. Derive guesses they light with `sticks or fire`, but a
+# Deku Stick lights one only from a flame, and no flame near the grotto
+# lights a stick, so bare sticks cannot light them. Din's Fire or Fire
+# Arrows (`fire`) light the candlesticks directly. This lays over the
+# derived flag in both age maps.
+[[flag]]
+hash = 0x8bb7f3ce
+name = "Lake Hylia Secret Hole Appear Treasure Box"
+needs = "fire"
+why = "the grotto's four candlesticks need Din's Fire or Fire Arrows (`fire`): a Deku Stick lights one only from a flame, and no flame near the grotto lights a stick, so sticks alone cannot light them"
+part = "ai"
+evidence = [
+    "issue #1430: the LH Grotto Chest was marked available to Child Link with sticks alone, but the reporter played it; creating fire (Fire Arrows or Din's Fire with Magic) is necessary in the first place, and regular arrows or sticks only transfer that fire to the other torches",
+    "the maintainer, 2026-12-11: a narrow override for these spots; Din's Fire and Fire Arrows are valid any number of times",
+]
+
+[[flag]]
+hash = 0x016e6bba
+name = "Hiding Hole 05 Is Enemy Dead 01"
+needs = "kill-gibdo"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
+part = "ar"
+guess = true
+
+[[flag]]
+hash = 0xbdbf9ba5
+name = "Kakariko Village Gimmick Is Re Dead Destroyed"
+needs = "kill-gibdo"
+why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
+part = "ar"
+guess = true
+
+[[flag]]
+hash = 0xf3f1f35e
+name = "Hiding Hole 05 Is Enemy Dead 00"
+needs = "kill-gibdo"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
+part = "ar"
+guess = true

@@ -1,5 +1,6 @@
 name = "Hyrule Field"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "hyrule-field-adult"
