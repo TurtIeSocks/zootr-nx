@@ -26,6 +26,11 @@
 # The sweep runs everything and times each test, which is where "slower"
 # comes from. Whatever this can't tell (a path it doesn't know, a box
 # with no record, a test with no time) runs.
+#
+# A red run stops early: once a pass goes red, the passes after it are
+# skipped, and once the other shard's job has failed, this one stops too,
+# killing the pass it's in. A red run keeps the old list of hashes, so
+# the next run owes whatever this one skipped.
 set -uo pipefail
 
 mode=
@@ -105,6 +110,14 @@ export MALLOC_ARENA_MAX=2
 
 red=0
 failing=()
+# Why the run stopped early, once it has: the rest is skipped.
+stop=
+# The other shard's job, which `stopped` watches.
+case $shard in
+  zootr) other=live ;;
+  live) other=zootr ;;
+esac
+other="$([ "$mode" = sweep ] && echo Sweep || echo Suite) ($other)"
 
 # What changed since the last green run, from the two lists of hashes.
 # `everything` says why every test runs, when it must. Else the changed
@@ -250,11 +263,33 @@ keep() {
   rm -f "$1"
 }
 
+# Whether the run has stopped: a pass went red, or the other shard's job
+# failed. GH_TOKEN reads the run's jobs. Without it, or when the API
+# doesn't answer, nothing stops: the run goes on as it would.
+stopped() {
+  [ -n "$stop" ] && return 0
+  if [ "$red" -ne 0 ]; then
+    stop="a pass went red"
+    return 0
+  fi
+  [ -n "${GH_TOKEN:-}" ] || return 1
+  curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
+    jq -e --arg name "$other" '.jobs[] | select(.name == $name and .conclusion == "failure")' > /dev/null ||
+    return 1
+  stop="$other went red"
+  red=1
+}
+
 # pass LABEL TEST...: these tests of `lib`'s library in a process of their
 # own, from the crate's folder as cargo runs them.
 pass() {
-  local label=$1 out pid kb peak=0 status ran
+  local label=$1 out pid kb peak=0 status ran tick=0
   shift
+  if stopped; then
+    echo "$label: skipped, $stop"
+    return
+  fi
   if [ $# -eq 0 ]; then
     # With no name the binary would run every test.
     echo "$label: no test by that name"
@@ -275,6 +310,11 @@ pass() {
   while kb=$(awk '/^VmHWM:/ { print $2 }' "/proc/$pid/status" 2> /dev/null) && [ -n "$kb" ]; do
     peak=$kb
     sleep 1
+    # Every half minute, whether the other shard went red.
+    if [ $((++tick % 30)) -eq 0 ] && stopped; then
+      echo "$label: stopped, $stop"
+      kill "$pid" 2> /dev/null
+    fi
   done
   wait "$pid"
   status=$?
@@ -287,8 +327,9 @@ pass() {
   grep -q '^test result:' "$out" ||
     echo "no result line: the tests ended with status $status" | tee -a "$out"
   keep "$out"
-  # A renamed module or test can't pass with nothing checked.
-  if [ "${ran:-0}" -eq 0 ]; then
+  # A renamed module or test can't pass with nothing checked. A pass the
+  # other shard stopped ran nothing to the end.
+  if [ "${ran:-0}" -eq 0 ] && [ -z "$stop" ]; then
     echo "$label ran no test"
     status=1
   fi
@@ -405,6 +446,10 @@ cd "$root" || exit 1
 # small ARG...: a `cargo test` of tests that are small, in one go.
 small() {
   local out
+  if stopped; then
+    echo "cargo test $*: skipped, $stop"
+    return
+  fi
   out=$(mktemp)
   cargo test "$@" > "$out" 2>&1 || red=1
   keep "$out"
@@ -418,6 +463,16 @@ fi
 # The new times, whole: a test that is gone drops out, and one that failed
 # or never ran has no time, so the next merge runs it.
 if [ -n "$timing" ]; then
+  # A run that stopped early keeps the last times of the tests it skipped,
+  # or the merges after it would owe every one. A failed test drops its
+  # time, so the next merge runs it.
+  if [ -n "$stop" ] && [ -s "$times" ]; then
+    awk -F '\t' -v failed="${failing[*]}" '
+      BEGIN { n = split(failed, f, " "); for (i = 1; i <= n; i++) gone[f[i]] = 1 }
+      FNR == NR { timed[$1 FS $2] = 1; print; next }
+      !(($1 FS $2) in timed) && !($2 in gone)' "$timing" "$times" > "$timing.all" &&
+      mv "$timing.all" "$timing"
+  fi
   [ -s "$timing" ] && mv "$timing" "$times"
   rm -f "$timing"
 fi
