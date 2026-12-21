@@ -433,13 +433,22 @@ mod tests {
         }
         // Only at the low water.
         assert!(!book.need(rule, &high).unwrap().met(&have(&all), Era::Adult));
-        // The way in pushes the red block, and asks no shot but the Hookshot.
+        // The way in pushes the red block, a plain one: with lifting
+        // shuffled it takes the Power Bracelet, and no shot but the Hookshot.
         let lobby = water_room(&book, 0);
         let way = (lobby.link.iter()).find(|l| l.to == 8).unwrap();
-        let way = book.need(&way.expr, &c).unwrap();
+        let lift = Ctx {
+            lines: crate::progressive::Lines {
+                power_bracelet: true,
+                ..Default::default()
+            },
+            ..ctx(false, &["shuffle-lift=on"])
+        }
+        .at_water(Some("low"));
+        let way = book.need(&way.expr, &lift).unwrap();
         let mut with = all.to_vec();
         assert!(!way.met(&have(&with), Era::Adult));
-        with.push(item::GAUNTLET_GORON);
+        with.push(crate::power_bracelet::BRACELET);
         assert!(way.met(&have(&with), Era::Adult));
     }
 
