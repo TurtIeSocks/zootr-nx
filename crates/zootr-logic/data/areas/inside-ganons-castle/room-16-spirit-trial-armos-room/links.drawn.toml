@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
+
+[[link]]
+to = 17
+needs = "flag:#cf4f16d6"
+via = "walk"
+why = "walk, 2 edges; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
+guess = true

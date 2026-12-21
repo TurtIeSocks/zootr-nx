@@ -1,0 +1,8 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 17092385671602176550
+needs = "flag:#a03ca29b"
+why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #a03ca29b"
+guess = true

@@ -1,5 +1,6 @@
 name = "Ganon's Castle"
 derived = true
+drawn = true
 rooms = "inside-ganons-castle"
 
 # One lock, in the Light Trial, between the Lens of Truth chest's room

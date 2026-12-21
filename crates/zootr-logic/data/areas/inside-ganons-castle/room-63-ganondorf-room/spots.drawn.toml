@@ -1,0 +1,10 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0xa13f8779
+name = "Inside Ganon Castle Start Pos Defeat Ganon"
+
+[[exit]]
+hash = 0x5d9eb6d8
+name = "Ganondorf Stage"

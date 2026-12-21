@@ -1,0 +1,22 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 12
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+# Settled by game data.
+# The chained key door to the Boulder Room: the two navmesh parts meet at
+# the door with no edge, so derive's only way on is the door's arc.
+[[link]]
+to = 14
+needs = "lock:2283475099250961327"
+via = "door"
+why = "through the chained key door to the Boulder Room; Door Chain Lock A 01 2283475099250961327: lock:2283475099250961327; Door Chain Lock A 01 10894516617929325162: lock:2283475099250961327"
+evidence = [
+    "game data: Door Chain Lock A 01 10894516617929325162 and 2283475099250961327 at -56.5, 99.7, -21.0; logic explain: face 1638 (room 13, part 1534) and face 3192 (room 14, part 1652) meet at the door with no edge",
+    "both references go on to the Boulder Room on a small key (Archipelago: two Ganon's Castle keys; Ship: SmallKeys 2)",
+]

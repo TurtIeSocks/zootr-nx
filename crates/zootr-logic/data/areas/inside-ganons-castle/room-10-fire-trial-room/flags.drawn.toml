@@ -1,0 +1,48 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+# Settled by game data and both references.
+[[flag]]
+hash = 0x7a447d5e
+name = "Inside Ganon Castle Dungeon Room10 Silver Rupee"
+needs = "gold-gauntlets and goron-tunic"
+why = "one silver rupee lies under a pillar only the Golden Gauntlets lift, in a lava room"
+evidence = [
+    "game data: Rupee Token Silver 8585876699831930812 at -47.5, 105.7, -71.0 under Lift Rock C 01 3853917559410573871 (-47.5, 105.7, -70.9), gold-gauntlets by probe tools",
+    "both references: the fire silver rupees on the Golden Gauntlets and the Goron Tunic (Ship: FireTimer and CanUse(RG_GOLDEN_GAUNTLETS); Archipelago: Fire Trial Ending on Goron Tunic and Golden Gauntlets)",
+]
+
+[[rupee]]
+rupee = 1686951565661788206
+puzzle = "inside-ganon-castle-fire-trial-room"
+needs = "jump"
+why = "it stands in a part of its room closed off; by jump: jump; 5.2 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 3781585389835018966
+puzzle = "inside-ganon-castle-fire-trial-room"
+needs = "always"
+why = "in reach from its room; 4.4 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 3877375224278289387
+puzzle = "inside-ganon-castle-fire-trial-room"
+needs = "always"
+why = "in reach from its room; 10.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[rupee]]
+rupee = 7321859387112602995
+puzzle = "inside-ganon-castle-fire-trial-room"
+needs = "always"
+why = "in reach from its room"
+guess = true
+
+[[rupee]]
+rupee = 8585876699831930812
+puzzle = "inside-ganon-castle-fire-trial-room"
+needs = "hover-boots"
+why = "it stands in a part of its room closed off; by hover: hover-boots; 9.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true

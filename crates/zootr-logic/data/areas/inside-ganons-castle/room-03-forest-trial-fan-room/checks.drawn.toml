@@ -1,0 +1,48 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3807209565362426456
+needs = "hover-boots and longshot"
+why = "the rupee hangs over the Hookshot target a floor switch on the far platforms raises"
+guess = true
+evidence = [
+    "game data: Rupee Token Silver 8097387562381544300 at 41.9, 105.5, 40.8 over Extending Platform A 01 and Hook Shot Target A 09 (42.2, 100.8, 41.2), raised by Step Switch A 01 (46.3, 99.0, 50.0)",
+    "guides: the switch, then a Longshot target (raw/ign/ganons-castle.md:91, raw/game8/ganons-castle.md:168-178, raw/polygon/ganons-castle.md:55; Zelda Dungeon line 66 and Nintendo Life line 177 say Hookshot)",
+    "playtest 2026-12-20, a slot, the same kit: from the entry platform a roll and a walk went 4.5 m of the 14.2 m and fell into the pit. The Hookshot and the Longshot at the target are unplayed",
+]
+
+[[check]]
+hash = 5986563308578024673
+needs = "song-of-time"
+why = "Song Of Time Block A 01 11362469908826992779 in front: song-of-time; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[check]]
+hash = 6463326613794191087
+needs = "jump"
+why = "it stands in a part of its room closed off; by jump: jump; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+guess = true
+
+[[check]]
+hash = 9807539954873926575
+needs = "hover-boots"
+why = "the rupee hangs over the pit 3 m west of the exit-side platform, which is itself across the pit"
+evidence = [
+    "game data: Rupee Token Silver 11815666052437125601 at 39.1, 103.1, 57.6, beside the counter (45.0, 102.9, 57.8)",
+    "guides: the far side is reached on the Hover Boots (raw/zeldadungeon/ganons-castle.md:65-67, raw/ootguide/ganons-castle.md:88)",
+    "playtest 2026-12-20, a slot, the same kit: from the exit platform's west edge at 42.1, 102.9, 57.2, a walk off the edge passed 1.1 m from the rupee and 28 m below it",
+]
+
+# Settled by the guides, game data and play: no rupee here is reached on
+# foot. Rupee 4's Longshot is a guess until one is fired at its target.
+[[check]]
+hash = 16532726164613047509
+needs = "hover-boots"
+why = "the rupee stands across the pit from the entry platform, 10.3 m up, and every guide crosses on the fans in the Hover Boots"
+evidence = [
+    "game data: Rupee Token Silver 13035701009514315398 at 31.9, 101.5, 46.6, over Abyss A 01 (37.3, 80.5, 44.6)",
+    "guides: the Hover Boots on the wind (raw/ign/ganons-castle.md:85-89, raw/game8/ganons-castle.md:146-176, raw/zeldadungeon/ganons-castle.md:65-67, raw/ootguide/ganons-castle.md:88)",
+    "Ship asks the adult only for this room (ganons_castle.cpp:92-101): the remake's room differs",
+    "playtest 2026-12-20, a slot, an adult with no Hover Boots, Longshot or Roc's Feather: from the entry platform a roll and a walk went 2.7 m of the 12.2 m and fell, and a jump attack went 1.7 m and fell 28.8 m; no fan pushed Link",
+]
