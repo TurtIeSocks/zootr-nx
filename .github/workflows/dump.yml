@@ -8,6 +8,10 @@ name: Dump tests
 # a dispatch with `sweep`): every test, then the tests too slow for every
 # merge. A red sweep publishes no nightly.
 #
+# A red run stops early (dump-suite.sh): a shard skips its passes after a
+# red one, and stops once the other shard's job has failed, which it reads
+# with the run's token (actions: read).
+#
 # A run is never cancelled. With cancel-in-progress off, GitHub lets the
 # running one finish and keeps only the newest one waiting, so a burst of
 # merges costs two runs and every run that starts reports. While the suite
@@ -36,6 +40,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ inputs.sweep && 'dump-sweep' || 'dump' }}
@@ -194,6 +199,8 @@ jobs:
 
       - name: cargo test, with the dump
         id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: .github/scripts/dump-suite.sh "$SHARD"
 
   suite-live:
@@ -212,6 +219,8 @@ jobs:
 
       - name: cargo test, with the dump
         id: tests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: .github/scripts/dump-suite.sh ${MODE:+"$MODE"} "$SHARD"
 
   # The sweep, alone in its run: every test (a merge's run leaves the slow
