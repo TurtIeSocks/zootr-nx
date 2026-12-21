@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use super::super::tables::ARGS_FIRST;
 use super::channel::Channel;
 use super::script::{FLOW_FIRST, Flow, Script, jumps_back};
-use super::{CHANNELS, Driver, KINDS, Pool, PoolId, TICKS_PER_BEAT};
+use super::{CHANNELS, Driver, KINDS, Pool, PoolId, TICKS, TICKS_PER_BEAT};
 
 /// Mute behaviours: stop the scripts, stop new notes, soften the volume.
 pub const MUTE_STOP_SCRIPT: u8 = 0x80;
@@ -54,7 +54,7 @@ pub struct Player {
     pub pool: Pool,
     script_counter: u32,
     io: [i8; 8],
-    /// The update each script place first ran in, for the loop.
+    /// The tick each script place first ran in, for the loop.
     seen: Vec<Option<u32>>,
 }
 
@@ -207,11 +207,11 @@ impl Driver<'_> {
     /// for the tick ends there, its channels unrun.
     fn run_player_script(&mut self, p: usize) -> Result<bool> {
         loop {
-            let updates = self.updates;
+            let now = self.updates * TICKS as u32 + self.tick as u32;
             let player = &mut self.players[p];
             let at = player.script.pc;
             if let Some(seen) = player.seen.get_mut(at) {
-                seen.get_or_insert(updates);
+                seen.get_or_insert(now);
             }
             let data = &player.data;
             let cmd = player.script.u8(data)?;
@@ -222,7 +222,7 @@ impl Driver<'_> {
                 let flow = player.script.flow(&player.data, cmd, arg)?;
                 if p == 0 && self.looped.is_none() && jumps_back(cmd, at, player.script.pc) {
                     let start = player.seen.get(player.script.pc).copied().flatten();
-                    self.looped = start.map(|s| (s, updates));
+                    self.looped = start.map(|s| (s, now));
                 }
                 match flow {
                     Flow::Next | Flow::Wait(0) => continue,

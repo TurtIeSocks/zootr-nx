@@ -85,8 +85,12 @@ pub enum Probe {
         rom: PathBuf,
         /// Write instrument FONT:INSTRUMENT's normal sample as a WAV
         /// instead, at the rate its tuning gives.
-        #[arg(long, value_name = "FONT:INSTRUMENT")]
+        #[arg(long, value_name = "FONT:INSTRUMENT", conflicts_with = "render")]
         sample: Option<String>,
+        /// Render sequence SEQ as the console plays it, to its end or its
+        /// loop, as a 32 kHz stereo WAV instead.
+        #[arg(long, value_name = "SEQ")]
+        render: Option<usize>,
         #[arg(long, default_value = "sample.wav")]
         out: PathBuf,
     },

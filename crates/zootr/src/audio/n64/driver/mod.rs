@@ -163,8 +163,8 @@ pub struct Driver<'r> {
     /// The two slow loads, and the one the next takes.
     slow: [player::SlowLoad; 2],
     slow_pos: usize,
-    /// Where the first player's script first jumped back: (the target's
-    /// update, the jump's update).
+    /// Where the first player's script first jumped back: (the tick the
+    /// target first ran in, the jump's tick), counting `TICKS` an update.
     pub looped: Option<(u32, u32)>,
 }
 
@@ -260,9 +260,27 @@ impl<'r> Driver<'r> {
         }
     }
 
-    /// A number from the game's per-update random value.
-    fn random(&self) -> u32 {
+    /// The game's per-update random value.
+    pub(crate) fn random(&self) -> u32 {
         self.random
+    }
+
+    /// The synthesis started note `n` afresh.
+    pub(crate) fn note_started(&mut self, n: usize) {
+        self.notes[n].sample.finished = false;
+    }
+
+    /// The synthesis played note `n`'s sample to its end in `tick`: the
+    /// note is finished, and off for the update's later ticks unless one
+    /// starts it again.
+    pub(crate) fn note_finished(&mut self, n: usize, tick: usize) {
+        self.notes[n].sample.finished = true;
+        for later in &mut self.ticks[tick + 1..] {
+            if later[n].needs_init {
+                break;
+            }
+            later[n].enabled = false;
+        }
     }
 
     /// A fresh random number.
@@ -332,7 +350,7 @@ impl<'r> Driver<'r> {
         Ok(())
     }
 
-    fn tuned(&self, tuned: TunedRef) -> Result<&Tuned> {
+    pub(crate) fn tuned(&self, tuned: TunedRef) -> Result<&Tuned> {
         let missing = || format!("{tuned:?}, which its font doesn't hold");
         let tuned = match tuned {
             TunedRef::Inst { font, inst, range } => {
@@ -416,12 +434,13 @@ fn decay_table() -> [f32; 256] {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::super::tests::{FAKE, dump_rom, fake_rom};
     use super::*;
 
     /// The fake ROM with `seq` as its first sequence.
-    fn rom_with(seq: &[u8]) -> Rom {
+    /// The fake ROM with `seq` as its first sequence.
+    pub(crate) fn rom_with(seq: &[u8]) -> Rom {
         let mut rom = Rom::of(&FAKE, &fake_rom()).unwrap();
         rom.seqs_file = seq.to_vec();
         rom.seqs[0] = super::super::Entry {
@@ -440,7 +459,7 @@ mod tests {
     }
 
     #[rustfmt::skip]
-    const ONE_NOTE: &[u8] = &[
+    pub(crate) const ONE_NOTE: &[u8] = &[
         0xDB, 0x7F,             // the player's volume, full
         0xDD, 0x78,             // 120 beats a minute
         0xD7, 0x00, 0x01,       // channel 0 takes the player's font
@@ -495,9 +514,9 @@ mod tests {
         run(&mut driver, 200);
         assert!(!driver.ended());
         let (start, end) = driver.looped.expect("a loop");
-        // 48 ticks at 5760 of 10770 a tick is 90 ticks, 30 updates.
-        assert_eq!(start, 0);
-        assert!((29..=31).contains(&end), "{end}");
+        // 48 ticks at 5760 of 10770 a tick is 90 ticks.
+        assert!(start < 3, "{start}");
+        assert!((88..=92).contains(&(end - start)), "{start} to {end}");
     }
 
     #[test]
