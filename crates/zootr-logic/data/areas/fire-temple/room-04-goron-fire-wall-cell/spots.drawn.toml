@@ -14,3 +14,7 @@ evidence = [
     "game data: Treasure Box A 01 16785682308850448108 at 77.4, 141.1, 0.2 and Goron 002 at 78.6, 141.1, -1.0 stand on walk floor 117 (face 2969 at 79.1, 141.12, 0.0), under Fire Temple Crack Floor A 01 5036984609780716265 at 63.4, 151.1, 0.0 (room 5); the block's ride from the geyser room lands at 93.4, 127.0, 4.1",
     "local guide (thewayfinder, Fire Temple 5.1): on the boulder maze's walls, defeat the Torch Slug, bomb the cracked floor, climb down into the hole and free the Goron trapped below",
 ]
+
+[[part-name]]
+part = "b"
+name = "the Goron's cell under the boulder maze's cracked floor: the Shortcut chest"

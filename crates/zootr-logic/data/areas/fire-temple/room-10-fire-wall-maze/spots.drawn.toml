@@ -5,3 +5,7 @@
 key = "b"
 at = "5.653562,150.50858,-0.38775554"
 why = "derived: behind small-key door 4570572956140385418"
+
+[[part-name]]
+part = "b"
+name = "the landing between the compass room and the flame maze's locked door"
