@@ -1,5 +1,6 @@
 name = "Death Mountain Crater"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "death-mountain-crater-adult"

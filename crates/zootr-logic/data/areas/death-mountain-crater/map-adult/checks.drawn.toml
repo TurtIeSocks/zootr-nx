@@ -1,0 +1,245 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1926142912245196445
+guess = true
+
+[[check]]
+hash = 2109842002649137583
+guess = true
+
+[[check]]
+hash = 4256755263998205765
+guess = true
+
+[[check]]
+hash = 5524931827254348969
+guess = true
+
+[[check]]
+hash = 8572656032555563605
+guess = true
+
+[[check]]
+hash = 8740412976381850469
+guess = true
+
+[[check]]
+hash = 9284120517102697436
+guess = true
+
+[[check]]
+hash = 10291266372915035962
+guess = true
+
+[[check]]
+hash = 11298927640547352220
+guess = true
+
+[[check]]
+hash = 12149948234252356692
+guess = true
+
+[[check]]
+hash = 12189550029126530073
+guess = true
+
+[[check]]
+hash = 5461607116687866226
+part = "b"
+guess = true
+
+[[check]]
+hash = 6686679322197761182
+needs = "bean:12044463103654268862 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "b"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 6987338395680713863
+part = "b"
+guess = true
+
+[[check]]
+hash = 14216626233574515210
+part = "b"
+guess = true
+
+[[check]]
+hash = 1233567783471664958
+part = "c"
+guess = true
+
+[[check]]
+hash = 8679993994356197333
+part = "c"
+guess = true
+
+[[check]]
+hash = 11477097298279134715
+part = "c"
+guess = true
+
+[[check]]
+hash = 11571574743199210991
+part = "c"
+guess = true
+
+[[check]]
+hash = 16987791207545600180
+part = "c"
+guess = true
+
+[[check]]
+hash = 163222268581924143
+part = "d"
+guess = true
+
+[[check]]
+hash = 1158729434763801603
+part = "d"
+guess = true
+
+[[check]]
+hash = 3943721227043271732
+part = "d"
+guess = true
+
+[[check]]
+hash = 8039316352414536735
+part = "d"
+guess = true
+
+[[check]]
+hash = 10254537967204215143
+part = "d"
+guess = true
+
+[[check]]
+hash = 10520267131921302353
+part = "d"
+guess = true
+
+[[check]]
+hash = 10978770931857326044
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "d"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 4077912846886775366
+part = "e"
+guess = true
+
+[[check]]
+hash = 6794008535785537922
+part = "e"
+guess = true
+
+[[check]]
+hash = 11105674007629451672
+part = "e"
+guess = true
+
+[[check]]
+hash = 12599391464019187002
+part = "e"
+guess = true
+
+[[check]]
+hash = 16794923646428529814
+part = "e"
+guess = true
+
+[[check]]
+hash = 17170677546946622823
+part = "e"
+guess = true
+
+[[check]]
+hash = 17524442172396680694
+part = "e"
+guess = true
+
+# Checks a magic bean's ride reaches, with any other way up. A bean
+# planted as a child grows for the adult, so each wants an adult. The
+# leaves floating on water nearby are no rides (`tools.rs`): the ride
+# grows from the soil each check here stands above.
+# On the volcano, 16 m over the crater's soil. The soil lies by the
+# Bolero warp, on the crater floor past the gap, in the heat (#622).
+[[check]]
+hash = 744856631664786545
+needs = "magic-beans and goron-tunic"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+guess = true
+
+[[check]]
+hash = 12575210264974120106
+part = "h"
+guess = true
+
+[[check]]
+hash = 10331043360028932045
+part = "j"
+guess = true
+
+# Hidden grottos whose chest a logic graph gates. Each grotto hides under
+# a cover the obstacle table doesn't read: a rock, or a patch of grass
+# the Song of Storms clears. Inside, the chest appears once Link clears
+# the room, so each rule names the cover and what clears the room.
+# Their enemies fall to what their kill- words say (the damage model), and
+# only explosives beat a Beamos (here also its laser off the Mirror
+# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
+# Death Mountain Crater's upper ledge: under a breakable rock, two
+# Dinolfos.
+[[check]]
+hash = 9128916506605227251
+needs = "smash and kill-dinolfos"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "o"
+guess = true
+
+[[check]]
+hash = 2137181062354999972
+needs = "always"
+why = "in reach from its room"
+part = "p"
+guess = true
+
+[[check]]
+hash = 9089638521355540295
+needs = "always"
+why = "in reach from its room"
+part = "p"
+guess = true
+
+[[check]]
+hash = 14962149652005504200
+needs = "always"
+why = "in reach from its room"
+part = "p"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 12960547196297036508
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+part = "t"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
+
+[[check]]
+hash = 14936226666394533208
+part = "ad"
+guess = true
