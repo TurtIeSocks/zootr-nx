@@ -290,6 +290,16 @@ mod tests {
             .collect()
     }
 
+    /// An overworld area's derive id, drawn or not: a scope is asked for
+    /// by name whatever its place, and every area moves to drawn.
+    fn an_area() -> String {
+        let book = crate::rules::Book::load().unwrap();
+        (book.places.iter())
+            .find(|p| p.rooms.is_none() && !p.maps.is_empty())
+            .map(|p| areas::area(&p.maps[0].1))
+            .unwrap()
+    }
+
     /// The scopes asked for.
     fn asked(ids: &[&str], dungeons: bool, all: bool) -> Option<Vec<Scope>> {
         let romfs = crate::game::dev_dump()?;
@@ -309,28 +319,28 @@ mod tests {
     fn named_scopes_come_in_the_order_named() {
         needs_names!();
         let [first, second] = [&DUNGEONS[3], &DUNGEONS[0]];
-        let live = derived_areas();
-        let Some(scopes) = asked(&[first.id, &live[0], second.id], false, false) else {
+        let area = an_area();
+        let Some(scopes) = asked(&[first.id, &area, second.id], false, false) else {
             return;
         };
         let nodes = nodes(&scopes);
         assert_eq!(nodes[0], first.node.get());
-        assert_eq!(folder(nodes[1]), live[0]);
+        assert_eq!(folder(nodes[1]), area);
         assert_eq!(nodes[2], second.node.get());
     }
 
     #[test]
     fn every_dungeon_comes_first_and_a_scope_named_twice_once() {
         needs_names!();
-        let live = derived_areas();
-        let Some(scopes) = asked(&[DUNGEONS[5].id, &live[0]], true, false) else {
+        let area = an_area();
+        let Some(scopes) = asked(&[DUNGEONS[5].id, &area], true, false) else {
             return;
         };
         let nodes = nodes(&scopes);
         let (dungeons, rest) = nodes.split_at(DUNGEONS.len());
         assert_eq!(dungeons, dungeon_nodes());
         assert_eq!(rest.len(), 1, "{rest:?}");
-        assert_eq!(folder(rest[0]), live[0]);
+        assert_eq!(folder(rest[0]), area);
     }
 
     #[test]

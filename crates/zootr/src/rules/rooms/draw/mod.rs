@@ -556,7 +556,7 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::write::scratch;
+    use super::super::write::{derived_scratch, scratch};
     use super::*;
 
     /// The leaf of the moved Deku Tree's room `n`.
@@ -578,7 +578,7 @@ mod tests {
     #[test]
     fn a_place_not_moved_is_refused() {
         needs_names!();
-        let dir = scratch("draw-unmoved");
+        let dir = derived_scratch("draw-unmoved");
         let book = Book::load_from(&dir).unwrap();
         let leaf = (book.rooms.iter())
             .find(|r| r.live && !r.drawn)

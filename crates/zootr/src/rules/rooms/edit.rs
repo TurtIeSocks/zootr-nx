@@ -191,7 +191,7 @@ pub fn set_part_name(dir: &Path, leaf: &str, part: Key, name: &str) -> Result<Pa
 
 #[cfg(test)]
 mod tests {
-    use super::super::write::scratch;
+    use super::super::write::{derived_scratch, scratch};
     use super::*;
 
     /// A live room's leaf and a derived check of it on its main part, and
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn set_link_overrides_a_derived_link_then_edits_its_entry_of_yours() {
         needs_names!();
-        let dir = scratch("set-link");
+        let dir = derived_scratch("set-link");
         let book = Book::load_from(&dir).unwrap();
         let (room, link) = (book.rooms.iter())
             .filter(|r| r.live)

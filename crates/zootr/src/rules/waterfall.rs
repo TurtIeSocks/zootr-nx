@@ -365,6 +365,7 @@ fn link_line(from: &Room, l: &super::rooms::Link) -> LinkLine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::rooms::write;
 
     /// A live room's check with an entry of yours over a derived one.
     fn overridden(book: &Book) -> (&Room, u64) {
@@ -376,11 +377,22 @@ mod tests {
             .expect("some live check of yours replaces a derived one")
     }
 
+    /// Its subject is a check of a derived place overridden in a scratch
+    /// copy, since every place in the data moves to drawn.
     #[test]
     fn yours_over_derived_keeps_the_derived_entry_to_strike_through() {
         needs_names!();
-        let book = Book::load().unwrap();
-        let (room, hash) = overridden(&book);
+        let dir = write::derived_scratch("waterfall-yours");
+        let book = Book::load_from(&dir).unwrap();
+        let (leaf, hash) = (book.rooms.iter().filter(|r| r.live && !r.drawn))
+            .find_map(|r| {
+                let c = r.file.check.iter().find(|c| !c.confirmed)?;
+                Some((r.leaf.clone(), c.hash))
+            })
+            .unwrap();
+        write::override_check(&dir, &leaf, hash).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let room = book.rooms.iter().find(|r| r.leaf == leaf).unwrap();
         let fall = waterfall(&book, &BTreeMap::new(), hash);
         assert_eq!(fall.rule, Rule::Yours);
         let copy = (fall.copies.iter()).find(|c| c.leaf == room.leaf).unwrap();
