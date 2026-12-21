@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0xad89f015
+name = "Shadow Temple Level Room 01 Clear A"
+needs = "always"
+why = "Shadow Temple Statue A 01 sets it (1): always"
+guess = true

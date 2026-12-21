@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 5
+needs = "(flag:#2ad60a3f) and (flag:#418ee387) and (flag:#8cbb6633)"
+via = "walk"
+why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 4373805949764113382 shut until flag #2ad60a3f; Shadow Temple Switch Shutter A 04 4373805949764113382 shut until flag #418ee387; Shadow Temple Switch Shutter A 04 4373805949764113382 shut until flag #8cbb6633; Switch Shutter A 02 5774015889621001657 shut until flag #2ad60a3f; Switch Shutter A 02 5774015889621001657 shut until flag #418ee387; Switch Shutter A 02 5774015889621001657 shut until flag #8cbb6633"
+guess = true

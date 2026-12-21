@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1252191464782579179
+guess = true
+
+[[check]]
+hash = 6564827077422769808
+guess = true
+
+[[check]]
+hash = 12345747231768877602
+needs = "lens"
+why = "0.5 m from its room's floor, within a small chest's reach (1.25 m); TBox Glass Truth A 01 12345747231768877602 in front: lens"
+guess = true

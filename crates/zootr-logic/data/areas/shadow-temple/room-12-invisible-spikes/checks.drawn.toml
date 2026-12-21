@@ -1,0 +1,26 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 5026023670281609359
+guess = true
+
+[[check]]
+hash = 6358261996912177550
+needs = "lens"
+why = "it stands in a part of its room closed off; Shadow Temple Glass Truth A 16 8589045983142644252 in front: lens"
+guess = true
+
+[[check]]
+hash = 11857371665618878460
+guess = true
+
+[[check]]
+hash = 14186808753390508560
+guess = true
+
+[[check]]
+hash = 14922998410944387455
+needs = "hookshot"
+why = "in reach from its room; 4.1 m from its room's floor, 1.9 m under hookshot target 16595400179210990767: the pull to it carries Link through it"
+guess = true
