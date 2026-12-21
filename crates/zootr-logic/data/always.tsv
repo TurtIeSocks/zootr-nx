@@ -110,7 +110,6 @@ hyrule-field	HF Northeast Child Tree	child	2
 hyrule-field	HF Northwest Crate	adult	1
 hyrule-field	HF Northwest Grass	adult	1
 hyrule-field	HF South Chest	adult	1
-hyrule-field	HF Southwest Adult Tree	adult	1
 hyrule-field	HF Stone Bridge Adult Tree	adult	1
 hyrule-field	HF Stone Bridge Chest	adult	1
 hyrule-field	HF Stone Bridge Child Tree	child	2
@@ -137,6 +136,7 @@ hyrule-field	LH Near Scarecrows Child Tree 1	child	2
 hyrule-field	LH Near Scarecrows Child Tree 2	child	2
 hyrule-field	LH Southwest Shore Adult Tree 1	adult	1
 hyrule-field	LH Southwest Shore Adult Tree 2	adult	1
+hyrule-field	LH Southwest Shore Adult Tree 3	adult	1
 hyrule-field	LLR GS Tree	adult	1
 ice-cavern	Ice Cavern Hall Pot 1	adult	2
 ice-cavern	Ice Cavern Hall Pot 2	adult	2
