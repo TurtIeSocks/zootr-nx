@@ -1,0 +1,15 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+hot = true
+
+[[arrival]]
+hash = 0x763867b5
+name = "Fire Temple Boss Defeat"
+
+[[arrival]]
+hash = 0xf78e59d2
+name = "Fire Temple Start Pos Sage Of Fire"
+
+[[exit]]
+hash = 0x879d1173
+name = "Volvagia Stage"

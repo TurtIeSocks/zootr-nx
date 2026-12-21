@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[arrival]]
+hash = 0x9802db36
+name = "Fire Temple Fire Temple"
+
+[[arrival]]
+hash = 0xd3365fee
+name = "Fire Temple Entrance Pos"
+
+[[exit]]
+hash = 0xcd854748
+name = "Death Mountain Crater Child Outside Of Fire Temple"
+
+[[exit]]
+hash = 0xea8f82f0
+name = "Death Mountain Crater Adult Outside Of Fire Temple"

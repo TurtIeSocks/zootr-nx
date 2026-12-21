@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x7c6a945f
+name = "Npc Goron 008 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+guess = true
+
+[[flag]]
+hash = 0xa5207b77
+name = "Npc Goron 007 Delete"
+needs = "always"
+why = "confirmed: talk to the Goron in the cell once a floor switch (Gimmick StepOn Open 01) opens its cage"
+guess = true

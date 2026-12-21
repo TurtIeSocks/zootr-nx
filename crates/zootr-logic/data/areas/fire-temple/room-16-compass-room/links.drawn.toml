@@ -1,0 +1,51 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 5
+needs = "always"
+via = "walk"
+why = "walk, 14 edges"
+guess = true
+
+[[link]]
+to = 5
+needs = "jump"
+via = "jump"
+why = "gap 0.7 to 2.3 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall)"
+guess = true
+
+[[link]]
+to = 6
+needs = "goron-tunic"
+via = "walk"
+why = "walk, 35 edges"
+guess = true
+
+[[link]]
+to = 6
+needs = "jump and goron-tunic"
+via = "jump"
+why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = "10b"
+needs = "always"
+via = "walk"
+why = "walk, 58 edges"
+guess = true
+
+[[link]]
+to = "10b"
+needs = "jump"
+via = "jump"
+why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
+guess = true
+
+[[link]]
+to = "10b"
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true

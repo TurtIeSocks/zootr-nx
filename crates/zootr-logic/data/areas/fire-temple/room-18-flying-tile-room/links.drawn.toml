@@ -1,0 +1,16 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 3
+needs = "hammer"
+via = "walk"
+why = "walk, 1 edges; Fire Temple Hammer Slip Pillar A 02 4010543461087900505: hammer; Fire Temple Hammer Slip Pillar A 02 8684087693452416221: hammer; Fire Temple Hammer Slip Pillar A 01 14163206495245714986: hammer"
+guess = true
+
+[[link]]
+to = 15
+needs = "always"
+via = "walk"
+why = "walk, 2 edges"
+guess = true
