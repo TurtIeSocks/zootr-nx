@@ -1,0 +1,12 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by game data and both references.
+[[check]]
+hash = 14426685265732353862
+needs = "kill-morpha and soul-morpha"
+why = "beating Morpha drops it: the Longshot pulls her nucleus out of the water, and a sword or the Hammer hurts it"
+evidence = [
+    "playtest 2026-12-09, the maintainer: the Hammer hurts the nucleus the Longshot pulls out",
+    "both references: Morpha's room on can_use(Hookshot) (Archipelago Morpha Boss Room; Ship Water Temple Boss Room)",
+]

@@ -1,0 +1,23 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 0
+needs = "always"
+via = "walk"
+why = "walk, 1 edges"
+guess = true
+
+[[link]]
+to = 0
+needs = "jump"
+via = "jump"
+why = "level gap 2.2 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 0
+needs = "iron-boots"
+via = "sink"
+why = "walk floor under deep water in the Iron Boots, 2 edges"
+guess = true

@@ -1,0 +1,28 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; spots.toml overrides it.
+
+[[part]]
+key = "b"
+at = "-4.341797,100.02344,-55.117188"
+why = "derived: behind small-key door 8668424997716871402"
+
+[[part]]
+key = "c"
+at = "-8.861328,100.75,-4.5078125"
+why = "derived: behind small-key door 2575464487536116969"
+
+[[arrival]]
+hash = 0x2c8af39f
+name = "Water Temple Water Temple From Lake Hylia"
+
+[[arrival]]
+hash = 0x5693d310
+name = "Water Temple Water Temple From Lake Hylia Air"
+
+[[exit]]
+hash = 0x890a5e70
+name = "Hyrule Field Child Outside Of Water Temple"
+
+[[exit]]
+hash = 0xe543e342
+name = "Hyrule Field Adult Outside Of Water Temple"

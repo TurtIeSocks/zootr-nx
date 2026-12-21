@@ -1,0 +1,18 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; flags.toml overrides it.
+
+[[flag]]
+hash = 0x21ca72a6
+name = "Enemy Counter A 01 6515079686964049298"
+needs = "defeat"
+why = "Enemy Middle Boss Dark Link sets it (1): kill-middle-boss-dark-link"
+defeats = [5292890785803316934]
+guess = true
+
+[[flag]]
+hash = 0xf324b64a
+name = "Enemy Counter A 01 7885811586962070752"
+needs = "defeat"
+why = "Enemy Middle Boss Dark Link sets it (1): kill-middle-boss-dark-link"
+defeats = [5292890785803316934]
+guess = true

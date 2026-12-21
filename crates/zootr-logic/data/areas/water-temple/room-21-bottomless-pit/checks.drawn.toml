@@ -1,0 +1,47 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 6304980196399281219
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+[[check]]
+hash = 7109345210051555604
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+[[check]]
+hash = 7934783801419233385
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]
+
+# Settled by game data and both references.
+[[check]]
+hash = 15506432733081566465
+needs = "hookshot and song-of-time and iron-boots"
+why = "the river past Dark Link: its gate opens on the Song of Time, and the token lies under water"
+evidence = [
+    "Archipelago: River on can_play(Song_of_Time) past the Dark Link region (Hookshot); GS River on Iron Boots",
+]
+
+[[check]]
+hash = 16885214594534747225
+needs = "hookshot and song-of-time"
+why = "the river's pots lie past Dark Link and the Song of Time's block, as its token does"
+guess = true
+evidence = [
+    "both references: the River Pots inside the River region, which opens on the Song of Time past the Dark Link region (Hookshot)",
+]

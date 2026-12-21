@@ -1,0 +1,26 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1279554567131519582
+guess = true
+
+[[check]]
+hash = 3585686260179499649
+guess = true
+
+[[check]]
+hash = 4025608826386451139
+guess = true
+
+[[check]]
+hash = 5848096526143037248
+guess = true
+
+[[check]]
+hash = 7397402781751080416
+guess = true
+
+[[check]]
+hash = 9614156843162683069
+guess = true

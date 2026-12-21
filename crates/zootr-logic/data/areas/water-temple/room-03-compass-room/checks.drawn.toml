@@ -1,0 +1,37 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 4495046968780299020
+needs = "smash and hookshot and (water:low or iron-boots)"
+why = "the pot stands beside the compass chest, in the same jet room, on the chest's rule"
+evidence = [
+    "game data: pots at -68.9, 104.3, 22.0 and 18.3, the chest at -68.3, 104.3, 20.1",
+    "Archipelago: Near Compass Pot 1 and 2 on (Zelda's Lullaby or Iron Boots) and Hookshot (Water Temple Dive)",
+    "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
+    "the remake guides, all seven (raw/ign/water-temple.md:57-77 ...): the cracked wall on the pagoda's south side is blasted open before the passage to the Compass room; derive's swim link through Water Plane 13937421458905101070 (-4.5, 99.5, 11.4) crosses that wall (Crack Wall A 01 8886778375471620346) with nothing asked",
+]
+
+[[check]]
+hash = 4630615646721664618
+needs = "smash and hookshot and (water:low or iron-boots)"
+why = "the pot stands beside the compass chest, in the same jet room, on the chest's rule"
+evidence = [
+    "game data: pots at -68.9, 104.3, 22.0 and 18.3, the chest at -68.3, 104.3, 20.1",
+    "Archipelago: Near Compass Pot 1 and 2 on (Zelda's Lullaby or Iron Boots) and Hookshot (Water Temple Dive)",
+    "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
+    "the remake guides, all seven (raw/ign/water-temple.md:57-77 ...): the cracked wall on the pagoda's south side is blasted open before the passage to the Compass room; derive's swim link through Water Plane 13937421458905101070 (-4.5, 99.5, 11.4) crosses that wall (Crack Wall A 01 8886778375471620346) with nothing asked",
+]
+
+# Settled by game data and both references.
+[[check]]
+hash = 16424266294822218796
+needs = "smash and hookshot and (water:low or iron-boots)"
+why = "the Hookshot reaches the room's door and switch; the low water or the Iron Boots bring Link to it"
+evidence = [
+    "both references: Compass Chest on (can_play(Zeldas Lullaby) or Iron Boots) and Hookshot (Archipelago Water Temple Dive)",
+    "game data: the water level is a main volume (Water Plane A 01 12541865752730803128, IsMainVolume) moved by Water Temple Water Level Change01..03; derive bakes one level",
+    "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
+    "the remake guides, all seven (raw/ign/water-temple.md:57-77 ...): the cracked wall on the pagoda's south side is blasted open before the passage to the Compass room; derive's swim link through Water Plane 13937421458905101070 (-4.5, 99.5, 11.4) crosses that wall (Crack Wall A 01 8886778375471620346) with nothing asked",
+    "playtest 2026-12-20, a slot, the Iron Boots and no bombs or Hammer: a walk and a roll into Crack Wall A 01 from the lobby floor both stopped at x -5.5, z 11.1 with the wall intact, and the lobby's south and west floor showed no other way into the pocket. With the boots off Link floated to the surface and never swam at the wall under water, so derive's swim link itself is unplayed",
+]

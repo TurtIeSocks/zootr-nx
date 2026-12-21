@@ -1,0 +1,43 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 0
+needs = "always"
+via = "walk"
+why = "walk, 23 edges"
+guess = true
+
+[[link]]
+to = 0
+needs = "jump"
+via = "jump"
+why = "level gap 0.8 m: within a running jump (2.7 m)"
+guess = true
+
+[[link]]
+to = 0
+needs = "swim"
+via = "swim"
+why = "swim 12541865752730803128"
+guess = true
+
+[[link]]
+to = 18
+needs = "flag:#4b9c4e36"
+via = "walk"
+why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #4b9c4e36"
+guess = true
+
+# Settled by game data and both references.
+[[link]]
+to = 25
+needs = "smash and (water:low or water:middle)"
+via = "walk"
+why = "the cracked wall to the shell blade alcove: a bomb or the hammer breaks it, and the alcove lies under the high water, so Link reaches it at the low or middle water"
+evidence = [
+    "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5 takes full damage from bombs and the hammer (kinds.toml); the alcove under the main water volume (Water Plane A 01 12541865752730803128)",
+    "both references: Ship's Side Tower 2F to Cracked Wall on the low or middle water level and explosives; Archipelago's Cracked Wall region from Middle Water Level, itself past the Lullaby",
+    "playtest round 6 (a slot): at the high water the alcove is flooded, Link swimming at y 115.5 with the Gold Skulltula 4.8 m below him; round 5 broke the crack with a bomb set down in front of it",
+    "the level: low or middle, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
+]

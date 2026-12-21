@@ -1,0 +1,9 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 1
+needs = "longshot"
+via = "longshot"
+why = "longshot to target 16717503271093479163 from 16.6 m, within its reach (21.4 m)"
+guess = true
