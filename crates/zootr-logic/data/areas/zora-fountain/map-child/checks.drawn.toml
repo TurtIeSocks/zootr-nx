@@ -1,0 +1,107 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 697465442349235192
+part = "d"
+guess = true
+
+[[check]]
+hash = 4117475603241592218
+part = "d"
+guess = true
+
+[[check]]
+hash = 7152962033963346563
+part = "d"
+guess = true
+
+[[check]]
+hash = 7692213673625838330
+part = "d"
+guess = true
+
+[[check]]
+hash = 7870652284690645781
+part = "d"
+guess = true
+
+[[check]]
+hash = 8934070999893489886
+part = "d"
+guess = true
+
+[[check]]
+hash = 10835121848480419248
+part = "d"
+guess = true
+
+[[check]]
+hash = 11382955502959013110
+part = "d"
+guess = true
+
+[[check]]
+hash = 13900228636579078839
+part = "d"
+guess = true
+
+[[check]]
+hash = 14550468904672764621
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "d"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 16104987164384252147
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "d"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 17232595302518493540
+part = "d"
+guess = true
+
+[[check]]
+hash = 17355397719442343054
+needs = "kill-gold-skulltula"
+why = "it pops out and drops 7.6 m to its room's floor, within a blade's reach"
+part = "d"
+guess = true
+
+[[check]]
+hash = 14131098108744088630
+part = "e"
+guess = true
+
+[[check]]
+hash = 18012345028628492631
+part = "e"
+guess = true
+
+[[check]]
+hash = 9537398183107003742
+part = "e"
+guess = true
+
+[[check]]
+hash = 9537398183107003742
+part = "o"
+guess = true
+
+[[check]]
+hash = 9537398183107003742
+part = "s"
+guess = true
+
+[[check]]
+hash = 7152962033963346563
+part = "v"
+guess = true

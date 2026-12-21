@@ -80,17 +80,9 @@ evidence = [
 hash = 12406896586250888098
 name = "ZF Iceberg Freestanding PoH"
 
-# At the bottom of the fountain, with the Iron Boots: OoTR's heart piece
-# and the green rupees around it. Link sinks to it in the Iron Boots and
-# breathes there in the Zora Tunic (the remake guides and Archipelago).
 [[check]]
 hash = 8030885465575590602
 name = "ZF Bottom Freestanding PoH"
-needs = "iron-boots and zora-tunic"
-why = "the hand rule from before the area went live, laid over derive's"
-evidence = [
-    "play (2026-12-07, zf-guessed, player-1207-072242 f013 f016 f017): in the Zora Tunic and Iron Boots Link sank from the ice to a terrace at 36.4, 76.3, -21.8 and walked about 26 s down to the lowest point, where he took the heart piece and the eight rupees around it",
-]
 
 [[check]]
 hash = 4077060633972129211
@@ -207,32 +199,18 @@ name = "ZF Butterfly"
 hash = 13900228636579078839
 name = "ZF Near Jabu Sign"
 
-# The fairies (fairies setting).
-
 [[check]]
 hash = 4534058693020697448
 name = "ZF Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 14550468904672764621
 name = "ZF Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 3668679160653433921
 name = "ZF Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 16104987164384252147
 name = "ZF Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
