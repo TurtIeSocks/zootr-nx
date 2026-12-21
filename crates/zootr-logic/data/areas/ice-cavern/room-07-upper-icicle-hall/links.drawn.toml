@@ -1,0 +1,37 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; links.toml overrides it.
+
+[[link]]
+to = 3
+needs = "always"
+via = "walk"
+why = "walk, 4 edges"
+guess = true
+
+[[link]]
+to = 3
+needs = "blue-fire"
+via = "jump"
+why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Red Ice A 04 12214319674592646459; Red Ice A 04 12214319674592646459: blue-fire"
+guess = true
+
+[[link]]
+to = 3
+needs = "hover-boots"
+via = "hover"
+why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+guess = true
+
+[[link]]
+to = 8
+needs = "always"
+via = "walk"
+why = "walk, 16 edges"
+guess = true
+
+[[link]]
+to = 8
+needs = "jump"
+via = "jump"
+why = "level gap 1.0 m: within a running jump (2.7 m)"
+guess = true

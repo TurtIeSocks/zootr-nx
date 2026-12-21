@@ -1,0 +1,30 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3105481948394149361
+needs = "(blue-fire) and (break-pot)"
+why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Red Ice A 01 8455825898678675056 in front: blue-fire; 0.0 m from its room's floor: what breaks it from there"
+guess = true
+
+[[check]]
+hash = 7618173156337128046
+guess = true
+
+[[check]]
+hash = 9643663083142689369
+guess = true
+
+# Settled by playtest.
+# Blue fire burns in this room, so an empty bottle is all it takes.
+[[check]]
+hash = 11498802739257120175
+needs = "blue-fire"
+why = "frozen in red ice, and the room's own blue fire melts it"
+evidence = [
+    "playtest 2026-11-24, the maintainer: red ice, but blue fire is in the room so only a bottle is needed",
+]
+
+[[check]]
+hash = 15995328541699816119
+guess = true

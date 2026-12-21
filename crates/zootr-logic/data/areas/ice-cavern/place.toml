@@ -1,5 +1,6 @@
 name = "Ice Cavern"
 derived = true
+drawn = true
 rooms = "ice-cavern"
 
 # 02. The ice gate on the hub's north side, between the Spinning Blade

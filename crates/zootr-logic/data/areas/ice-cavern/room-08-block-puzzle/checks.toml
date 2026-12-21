@@ -1,21 +1,7 @@
-# Settled by playtest.
-
 [[check]]
 hash = 4128092231168513176
 name = "Ice Cavern Push Block Room Chest" # guess: new chest, on the Song of Time block
-needs = "song-of-time or longshot"
-why = "out of reach from the floor until the Song of Time raises its block, or the Longshot pulls Link to the chest itself"
-evidence = [
-    "playtest 2026-11-24, the maintainer: Song of Time and the Ocarina",
-    "playtest 2026-12-17, the maintainer: the Longshot to the chest, the pull derive finds once chests are hookshot targets",
-]
 
 [[check]]
 hash = 14822647495538506998
 name = "Ice Cavern GS Push Block Room"
-needs = "kill-gold-skulltula-far"
-why = "on the wall left of the entrance, in the Hookshot's reach from the floor"
-evidence = [
-    "guide: thewayfinder ice-cavern.md lines 163 and 349, the Skulltula on the wall left of the entrance, Hookshot it",
-    "both references: Archipelago Ice Cavern GS Push Block Room on Hookshot or Boomerang; Ship on the Gold Skulltula's Boomerang drop, which the Hookshot meets",
-]

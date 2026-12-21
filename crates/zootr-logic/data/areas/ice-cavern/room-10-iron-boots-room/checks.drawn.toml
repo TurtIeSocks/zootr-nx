@@ -1,0 +1,11 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by playtest.
+[[check]]
+hash = 6859289214373847284
+needs = "flag:#3e9fae66"
+why = "the chest appears once the White Wolfos dies"
+evidence = [
+    "playtest 2026-11-24, the maintainer: it only appears after the White Wolfos is defeated",
+]
