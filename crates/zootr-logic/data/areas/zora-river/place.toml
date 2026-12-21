@@ -1,5 +1,6 @@
 name = "Zora's River"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "zora-river-adult"
