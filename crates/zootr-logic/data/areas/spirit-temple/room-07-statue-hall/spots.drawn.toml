@@ -36,3 +36,15 @@ evidence = [
 hash = 0x593848ff
 name = "Spirit Temple Start Pos Sage Of Spirit"
 part = "d"
+
+[[part-name]]
+part = "b"
+name = "east stair and east 3F: the locked door to the spike wall hall and the jump to the mirror room"
+
+[[part-name]]
+part = "c"
+name = "top of the balcony's block, 5 m over both sides"
+
+[[part-name]]
+part = "d"
+name = "platform under the statue's face: the chained door to Nabooru's room and two 3F pots"

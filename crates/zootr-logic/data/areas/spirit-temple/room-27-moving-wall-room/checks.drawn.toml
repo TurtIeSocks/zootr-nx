@@ -4,20 +4,22 @@
 # Settled by playtest and both references.
 [[check]]
 hash = 5898541057490100836
-needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+needs = "longshot or hookshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hammer))"
 why = "on the landing at y 151, up the moving climb walls"
 guess = true
 evidence = [
     "game data: the pot at 16.5, 151.0, -40.0, on the landing over the door's floor (y 130)",
     "playtest round 9 (a slot): Link never reached the landing on foot with bombs and the Bow",
+    "guides: Game8 283-287, Nintendo Life 224-230 and Polygon 145 (raw/<guide>/spirit-temple.md) climb the moving walls on the Hookshot or the Longshot alone, with no stun first",
 ]
 
 [[check]]
 hash = 12710212233257432556
-needs = "longshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hookshot or hammer))"
+needs = "longshot or hookshot or bombchus or ((bombs or nuts or dins-fire) and (bow or hammer))"
 why = "on the landing at y 151, up the moving climb walls"
 guess = true
 evidence = [
     "game data: the pot at 23.0, 151.0, -40.0, on the landing over the door's floor (y 130)",
     "playtest round 9 (a slot): Link never reached the landing on foot with bombs and the Bow",
+    "guides: Game8 283-287, Nintendo Life 224-230 and Polygon 145 (raw/<guide>/spirit-temple.md) climb the moving walls on the Hookshot or the Longshot alone, with no stun first",
 ]
