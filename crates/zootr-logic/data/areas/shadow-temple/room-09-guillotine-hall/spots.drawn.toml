@@ -28,3 +28,15 @@ why = "the pit floor, which holds the door to the falling spikes room"
 evidence = [
     "playtest 2026-11-30 (Shadow round 4, a slot): walking off the hall's end drops 29.6 m into the abyss; Link rode the first two moving platforms but never stood on this floor",
 ]
+
+[[part-name]]
+part = "b"
+name = "east door platform across the pit: the Deku Scrub and the door to the invisible blade room"
+
+[[part-name]]
+part = "c"
+name = "north door ledge across the pit, at the locked door to the invisible spikes room"
+
+[[part-name]]
+part = "d"
+name = "the pit floor: two silver rupees, two pots and the door to the falling spikes room"

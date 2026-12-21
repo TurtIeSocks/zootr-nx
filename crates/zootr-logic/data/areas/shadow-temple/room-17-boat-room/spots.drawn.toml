@@ -21,3 +21,7 @@ evidence = [
 [[arrival]]
 hash = 0x4f3933d7
 name = "Shadow Temple Start Pos Sage Of Shadow Battle On Ship"
+
+[[part-name]]
+part = "b"
+name = "far landing across the river: seven pots, the web to the maze and the crack that drops the bridge to the boss door"
