@@ -18,6 +18,16 @@ evidence = [
 ]
 
 [[link]]
+to = 28
+needs = "hookshot"
+via = "hookshot"
+why = "the Hookshot into the moving climb walls as high as it reaches, then the climb to the landing, and again on the taller wall past the Lizalfos: the guides' way up, with no stun first"
+evidence = [
+    "guides: Game8 283-287 (Hookshot the moving grates to reach the top), Nintendo Life 224-230 (the Hookshot as high as you can, then climb the rest; the same on the taller wall), Polygon 145 (the Longshot on the highest wall, then climb) (raw/<guide>/spirit-temple.md)",
+]
+guess = true
+
+[[link]]
 to = "21b"
 needs = "always"
 via = "walk"
