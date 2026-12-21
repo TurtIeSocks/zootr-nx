@@ -7,12 +7,14 @@
 # 124.5 m), where the key door leads on.
 [[link]]
 to = 9
-needs = "goron-bracelet"
+needs = "push"
+guess = true
 via = "climb"
-why = "push the middle block to the wall with the Goron Bracelet and climb it to the room's top"
+why = "push the middle block to the wall and climb it to the room's top"
 evidence = [
-    "both references reach the block push room's top only with the Goron Bracelet, as adult (Ship: the middle block push room to the upper one on adult and the Goron Bracelet, then the climb to its top; Archipelago: the block push room to the bow region on the first strength upgrade and adult)",
+    "both references reach the block push room's top only, as adult (Ship: the middle block push room to the upper one on adult and the Goron Bracelet, then the climb to its top; Archipelago: the block push room to the bow region on the first strength upgrade and adult)",
     "game data: a pushable block (Movable Box A 05, 2.5 m) stands on the middle floor at 115 m, 9.5 m under the top's floor at 124.5 m, by the chained key door at 124.5 m",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
 
 [[link]]

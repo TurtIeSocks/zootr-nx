@@ -3,16 +3,17 @@
 
 # Settled by both references and a playtest.
 # Room 8's main floor is 5.5 m over room 7's: the block room's first
-# block, pushed with the Goron Bracelet, is the step up.
+# block, pushed, is the step up.
 [[link]]
 to = 8
-needs = "goron-bracelet"
+needs = "push"
 via = "climb"
-why = "push the block with the Goron Bracelet and climb it to the eye switch chest room's floor"
+why = "push the block and climb it to the eye switch chest room's floor"
 guess = true
 evidence = [
     "both references reach the block push room's eye switch only with the first strength upgrade (Archipelago: the Eye Switch Chest on the strength upgrade and a bow or slingshot)",
     "playtest 2026-11-30 (Forest round 20, a slot): with no Goron Bracelet, Link found no way from room 7's floor (y 109.5) up to room 8's (y 115.0); the block push itself is not yet played",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
 
 [[link]]
