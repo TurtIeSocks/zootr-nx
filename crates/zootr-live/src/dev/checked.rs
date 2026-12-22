@@ -11,6 +11,7 @@ use serde::Serialize;
 use super::Dev;
 use crate::gamedata::GameData;
 use crate::history::History;
+use crate::ledger::NoCheck;
 use crate::tracker::Flag;
 use crate::{ledger, live};
 
@@ -48,6 +49,12 @@ impl<M: live::Memory> Dev<M> {
     /// [`Dev::checked`] for each of `hashes`, by `gd`, the installed seed's,
     /// the seed's spots read once.
     pub fn checks(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<Vec<Checked>> {
+        self.each(romfs, gd, hashes)?.into_iter().collect()
+    }
+
+    /// [`Dev::checks`], each hash with its own answer: one that is no check
+    /// fails alone.
+    fn each(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<Vec<Result<Checked>>> {
         let history = History::load()?;
         let spots = match history.installed().id.map(|id| history.report(id)) {
             Some(report) => report?.spots,
@@ -64,22 +71,44 @@ impl<M: live::Memory> Dev<M> {
                 Some(Flag::Key(k)) => Checked::Is(live::keys(game, self.global())?.contains(&k)),
             })
         };
-        hashes.iter().copied().map(checked).collect()
+        Ok(hashes.iter().copied().map(checked).collect())
     }
 
-    /// Of `hashes`, those whose check is marked now, by [`Dev::checks`].
+    /// Of `hashes`, those whose check is marked now. One that is no check
+    /// (the plain pot a broken one comes back as) is never marked.
     pub fn taken(&self, romfs: &Romfs, gd: &GameData, hashes: &[u64]) -> Result<BTreeSet<u64>> {
-        let checked = self.checks(romfs, gd, hashes)?;
-        Ok((hashes.iter().zip(checked))
-            .filter(|(_, c)| *c == Checked::Is(true))
-            .map(|(&h, _)| h)
-            .collect())
+        marked(hashes, self.each(romfs, gd, hashes)?)
     }
+}
+
+/// Of `hashes`, those `checked` says are marked, [`NoCheck`] left out.
+fn marked(hashes: &[u64], checked: Vec<Result<Checked>>) -> Result<BTreeSet<u64>> {
+    let mut marked = BTreeSet::new();
+    for (&hash, checked) in hashes.iter().zip(checked) {
+        match checked {
+            Ok(Checked::Is(true)) => drop(marked.insert(hash)),
+            Ok(_) => {}
+            Err(e) if e.is::<NoCheck>() => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(marked)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The plain pot standing in a broken one's place cost every pot in
+    /// reach its mark (slot, 2026-12-21).
+    #[test]
+    fn one_that_is_no_check_leaves_the_rest_their_marks() {
+        let no_check = || Err(NoCheck(3).into());
+        let read = vec![Ok(Checked::Is(true)), Ok(Checked::Is(false)), no_check()];
+        assert_eq!(marked(&[1, 2, 3], read).unwrap(), BTreeSet::from([1]));
+        let failed = vec![Ok(Checked::Is(true)), Err(anyhow::anyhow!("a bad read"))];
+        assert!(marked(&[1, 2], failed).is_err(), "any other failure fails");
+    }
 
     #[test]
     fn a_check_says_one_of_four_things() {
