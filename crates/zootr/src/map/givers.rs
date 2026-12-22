@@ -8,6 +8,7 @@ use ounce_formats::Romfs;
 use crate::checks::{DYNAMIC, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
 use crate::gifts::GIFTS;
 use crate::known::{Name, actor, field, flow, scene};
+use crate::starting;
 
 /// Givers no name leads to, by the gift's flow: what marks where it's
 /// given, an actor, a spot or the event a placement starts.
@@ -159,6 +160,8 @@ const MARKED: &[(&Name, &[&Name])] = &[
     ),
     // The Royal Family's Tomb opens where Link plays at its Triforce.
     (scene::MELODY_GET_SUN_03, &[actor::OBJ_TRI_FORCE_POINT_A_11]),
+    // Link's Pocket is given as he wakes, by his own bed.
+    (starting::OPENING, &[actor::OBJ_KOKIRI_BED_A_01]),
 ];
 
 /// Each gift's givers, by gift hash: in the gift's area, the placements
@@ -217,7 +220,6 @@ mod tests {
     use oot_api::{Check, Placement};
 
     use super::*;
-    use crate::gifts::How;
 
     #[test]
     fn every_gift_has_a_giver() {
@@ -226,7 +228,6 @@ mod tests {
         };
         let givers = givers(&romfs).unwrap();
         let missing: Vec<_> = (GIFTS.iter())
-            .filter(|g| !matches!(g.how, How::Opening))
             .filter(|g| !givers.contains_key(&g.hash()))
             .map(|g| format!("{} {} {}", g.area.get(), g.flow.get(), g.giver))
             .collect();
