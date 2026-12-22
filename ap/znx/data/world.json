@@ -60345,19 +60345,9 @@
       "to": "anywhere-child"
     },
     {
-      "from": "barinade-room-child",
-      "rule": true,
-      "to": "jabu-jabu-child"
-    },
-    {
       "from": "bongo-bongo-room-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "bongo-bongo-room-adult",
-      "rule": true,
-      "to": "shadow-temple-adult"
     },
     {
       "from": "bongo-bongo-room-child",
@@ -62866,22 +62856,12 @@
     {
       "from": "deku-tree-room-10-adult",
       "rule": true,
-      "to": "deku-tree-adult"
-    },
-    {
-      "from": "deku-tree-room-10-adult",
-      "rule": true,
       "to": "gohma-room-adult"
     },
     {
       "from": "deku-tree-room-10-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "deku-tree-room-10-child",
-      "rule": true,
-      "to": "deku-tree-child"
     },
     {
       "from": "deku-tree-room-10-child",
@@ -65138,11 +65118,6 @@
     },
     {
       "from": "dodongos-cavern-room-21-adult",
-      "rule": true,
-      "to": "dodongos-cavern-adult"
-    },
-    {
-      "from": "dodongos-cavern-room-21-adult",
       "rule": {
         "ref": 657
       },
@@ -65152,11 +65127,6 @@
       "from": "dodongos-cavern-room-21-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "dodongos-cavern-room-21-child",
-      "rule": true,
-      "to": "dodongos-cavern-child"
     },
     {
       "from": "dodongos-cavern-room-21-child",
@@ -65173,22 +65143,12 @@
     {
       "from": "dodongos-cavern-room-22-adult",
       "rule": true,
-      "to": "dodongos-cavern-adult"
-    },
-    {
-      "from": "dodongos-cavern-room-22-adult",
-      "rule": true,
       "to": "king-dodongo-room-adult"
     },
     {
       "from": "dodongos-cavern-room-22-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "dodongos-cavern-room-22-child",
-      "rule": true,
-      "to": "dodongos-cavern-child"
     },
     {
       "from": "dodongos-cavern-room-22-child",
@@ -65988,11 +65948,6 @@
       "from": "fire-temple-room-33-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "fire-temple-room-33-adult",
-      "rule": true,
-      "to": "fire-temple-adult"
     },
     {
       "from": "fire-temple-room-33-adult",
@@ -66962,11 +66917,6 @@
       "from": "forest-temple-room-29-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "forest-temple-room-29-adult",
-      "rule": true,
-      "to": "forest-temple-adult"
     },
     {
       "from": "forest-temple-room-29-adult",
@@ -68714,19 +68664,9 @@
       "to": "anywhere-adult"
     },
     {
-      "from": "gohma-room-adult",
-      "rule": true,
-      "to": "deku-tree-adult"
-    },
-    {
       "from": "gohma-room-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "gohma-room-child",
-      "rule": true,
-      "to": "deku-tree-child"
     },
     {
       "from": "goron-city-adult",
@@ -76784,11 +76724,6 @@
       "to": "barinade-room-child"
     },
     {
-      "from": "jabu-jabu-room-15-child",
-      "rule": true,
-      "to": "jabu-jabu-child"
-    },
-    {
       "from": "jabu-jabu-room-16-child",
       "rule": true,
       "to": "anywhere-child"
@@ -77670,19 +77605,9 @@
       "to": "anywhere-adult"
     },
     {
-      "from": "king-dodongo-room-adult",
-      "rule": true,
-      "to": "dodongos-cavern-adult"
-    },
-    {
       "from": "king-dodongo-room-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "king-dodongo-room-child",
-      "rule": true,
-      "to": "dodongos-cavern-child"
     },
     {
       "from": "kokiri-forest-adult",
@@ -79276,13 +79201,6 @@
       "to": "anywhere-adult"
     },
     {
-      "from": "morpha-room-adult",
-      "rule": {
-        "ref": 473
-      },
-      "to": "water-temple-adult"
-    },
-    {
       "from": "morpha-room-child",
       "rule": true,
       "to": "anywhere-child"
@@ -79291,11 +79209,6 @@
       "from": "phantom-ganon-room-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "phantom-ganon-room-adult",
-      "rule": true,
-      "to": "forest-temple-adult"
     },
     {
       "from": "phantom-ganon-room-child",
@@ -80654,11 +80567,6 @@
     {
       "from": "shadow-temple-room-23-adult",
       "rule": true,
-      "to": "shadow-temple-adult"
-    },
-    {
-      "from": "shadow-temple-room-23-adult",
-      "rule": true,
       "to": "shadow-temple-room-24-adult"
     },
     {
@@ -80680,11 +80588,6 @@
       "from": "shadow-temple-room-24-adult",
       "rule": true,
       "to": "bongo-bongo-room-adult"
-    },
-    {
-      "from": "shadow-temple-room-24-adult",
-      "rule": true,
-      "to": "shadow-temple-adult"
     },
     {
       "from": "shadow-temple-room-24-child",
@@ -82632,11 +82535,6 @@
     },
     {
       "from": "spirit-temple-room-32-adult",
-      "rule": true,
-      "to": "spirit-temple-adult"
-    },
-    {
-      "from": "spirit-temple-room-32-adult",
       "rule": {
         "count": 1,
         "items": [
@@ -82649,11 +82547,6 @@
       "from": "spirit-temple-room-32-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "spirit-temple-room-32-child",
-      "rule": true,
-      "to": "spirit-temple-child"
     },
     {
       "from": "spirit-temple-room-32-child",
@@ -82673,11 +82566,6 @@
     {
       "from": "spirit-temple-room-33-adult",
       "rule": true,
-      "to": "spirit-temple-adult"
-    },
-    {
-      "from": "spirit-temple-room-33-adult",
-      "rule": true,
       "to": "spirit-temple-room-32-adult"
     },
     {
@@ -82689,11 +82577,6 @@
       "from": "spirit-temple-room-33-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "spirit-temple-room-33-child",
-      "rule": true,
-      "to": "spirit-temple-child"
     },
     {
       "from": "spirit-temple-room-33-child",
@@ -82711,29 +82594,14 @@
       "to": "anywhere-adult"
     },
     {
-      "from": "twinrova-room-adult",
-      "rule": true,
-      "to": "spirit-temple-adult"
-    },
-    {
       "from": "twinrova-room-child",
       "rule": true,
       "to": "anywhere-child"
     },
     {
-      "from": "twinrova-room-child",
-      "rule": true,
-      "to": "spirit-temple-child"
-    },
-    {
       "from": "volvagia-room-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "volvagia-room-adult",
-      "rule": true,
-      "to": "fire-temple-adult"
     },
     {
       "from": "water-temple-adult",
@@ -84266,13 +84134,6 @@
       "from": "water-temple-room-23-adult",
       "rule": true,
       "to": "morpha-room-adult"
-    },
-    {
-      "from": "water-temple-room-23-adult",
-      "rule": {
-        "ref": 473
-      },
-      "to": "water-temple-adult"
     },
     {
       "from": "water-temple-room-23-child",
