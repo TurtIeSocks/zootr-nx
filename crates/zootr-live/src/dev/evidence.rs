@@ -112,9 +112,78 @@ pub fn scene<M: Memory>(dev: &Dev<M>) -> Result<Vec<Actor>> {
     actors::actors(dev.game(), dev.main)
 }
 
+/// What a report calls an actor: its name, and its placement's hash when
+/// one made it.
+pub fn called(name: &str, hash: Option<u64>) -> String {
+    match hash {
+        Some(hash) => format!("{name} {hash}"),
+        None => name.to_owned(),
+    }
+}
+
 /// The live actor of placement `hash`, if it's there now.
 pub fn live<M: Memory>(dev: &Dev<M>, hash: u64) -> Result<Option<Actor>> {
-    Ok(scene(dev)?.into_iter().find(|a| a.hash == Some(hash)))
+    Which::Placed(hash).live(dev)
+}
+
+/// A live actor to look for again, still there or gone.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Which {
+    /// By its placement's hash.
+    Placed(u64),
+    /// One no placement made (a pot's drop): by where it lives in memory,
+    /// and its name.
+    Loose { at: u64, name: String },
+}
+
+impl Which {
+    /// Its placement's hash, `None` for one no placement made.
+    pub fn hash(&self) -> Option<u64> {
+        match self {
+            Self::Placed(hash) => Some(*hash),
+            Self::Loose { .. } => None,
+        }
+    }
+
+    /// Whether `a` is it.
+    pub fn is(&self, a: &Actor) -> bool {
+        match self {
+            Self::Placed(hash) => a.hash == Some(*hash),
+            Self::Loose { at, name } => a.hash.is_none() && a.at == *at && a.name == *name,
+        }
+    }
+
+    /// Its live actor, if it's there now.
+    pub fn live<M: Memory>(&self, dev: &Dev<M>) -> Result<Option<Actor>> {
+        Ok(scene(dev)?.into_iter().find(|a| self.is(a)))
+    }
+}
+
+impl From<u64> for Which {
+    fn from(hash: u64) -> Self {
+        Self::Placed(hash)
+    }
+}
+
+impl From<&Actor> for Which {
+    fn from(a: &Actor) -> Self {
+        match a.hash {
+            Some(hash) => Self::Placed(hash),
+            None => Self::Loose {
+                at: a.at,
+                name: a.name.clone(),
+            },
+        }
+    }
+}
+
+impl fmt::Display for Which {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Placed(hash) => write!(f, "{hash}"),
+            Self::Loose { name, .. } => f.write_str(name),
+        }
+    }
 }
 
 /// The first live actor named `name`.
@@ -160,6 +229,24 @@ mod tests {
             model: None,
             hidden: Default::default(),
         }
+    }
+
+    #[test]
+    fn a_loose_actor_is_found_again_by_its_address_and_name() {
+        let drop = actor(5, None, [0.0; 3]);
+        let which = Which::from(&drop);
+        assert_eq!((which.hash(), which.to_string()), (None, drop.name.clone()));
+        assert!(which.is(&actor(5, None, [3.0, 0.0, 0.0])), "it bounced");
+        assert!(!which.is(&actor(6, None, [0.0; 3])), "another of its name");
+        assert!(!which.is(&actor(5, Some(1), [0.0; 3])), "a placed one");
+        let other = Actor {
+            name: "Obj_FakeRock".into(),
+            ..drop
+        };
+        assert!(!which.is(&other), "its place in memory used again");
+        let placed = Which::from(&actor(5, Some(1), [0.0; 3]));
+        assert_eq!(placed, Which::Placed(1));
+        assert!(placed.is(&actor(9, Some(1), [0.0; 3])), "loaded again");
     }
 
     #[test]

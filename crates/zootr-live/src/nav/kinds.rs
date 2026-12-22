@@ -105,6 +105,11 @@ const KINDS: &[Kind] = &[
     // 2026-11-18).
     kind("Letter", ITEM, Some(Act::Over)),
     kind("Container", ITEM, Some(Act::Face { stand: 0.5 })),
+    // What the seed builds to stand for an item it put somewhere: after
+    // the doors and pots, whose tinted copies carry the prefix too.
+    kind("Rando", ITEM, Some(Act::Over)),
+    kind("RandoStep", ITEM, Some(Act::Over)),
+    kind("RandoAp", ITEM, Some(Act::Over)),
     // Before a tree: the Deku Tree's ladder is a ladder.
     kind("Ladder", LADDER, None),
     // Link's treehouse ladder, his way down from his house.
@@ -172,6 +177,28 @@ pub fn is_chest_or_pot(name: &str) -> bool {
 /// Whether a placement named `name` is an item lying out.
 pub fn is_item(name: &str) -> bool {
     word(name) == Some(ITEM)
+}
+
+/// What the game drops (a pot's rupee, a scrub's nuts), by the part after
+/// `Obj_`. No [`KINDS`]: a placed one is told and walked to by its name.
+const DROPS: &[&str] = &[
+    "Rupee",
+    "RupeeToken",
+    "Heart",
+    "MagicJar",
+    "ArrowBundle",
+    "DekuSeed",
+    "DekuNut",
+    "DekuStick",
+    "Bomb",
+    "Bombchu",
+];
+
+/// Whether Link picks up an actor named `name`: an item lying out, or what
+/// the game drops.
+pub fn is_pickup(name: &str) -> bool {
+    let drop = (name.strip_prefix("Obj_")).and_then(|n| n.split('_').next());
+    is_item(name) || drop.is_some_and(|d| DROPS.contains(&d))
 }
 
 /// Whether Link swims in a placement named `name`: a water plane. Effect
@@ -309,5 +336,28 @@ mod tests {
         assert_eq!(act("Item_G"), Some(Act::Over));
         assert_eq!(act(actor::OBJ_BOTTLE_LETTER), Some(Act::Over));
         assert_eq!(act("Tree_FakeKokiri"), None);
+    }
+
+    #[test]
+    fn a_drop_is_picked_up_and_what_shares_its_word_isnt() {
+        for name in [
+            "Obj_Rando_073",
+            "Obj_RandoStep_163_0",
+            "Obj_FakeHeartPiece",
+            "Item_FakeRupee",
+            "Obj_Rupee_Fake",
+            "Obj_Heart_Fake",
+            "Obj_Bomb_Fake",
+        ] {
+            assert!(is_pickup(name), "{name}");
+        }
+        for name in [
+            "Obj_Rando_FakeDoor_Lock",
+            "Obj_FakeTBox",
+            "Npc_FakeKid",
+            "Obj_BombFlower_Fake",
+        ] {
+            assert!(!is_pickup(name), "{name}");
+        }
     }
 }

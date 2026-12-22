@@ -7,7 +7,7 @@ use std::collections::BinaryHeap;
 use std::fmt;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_formats::Romfs;
 use serde::Serialize;
 
@@ -15,7 +15,9 @@ use super::Level;
 use super::graph::{Arc, Cross, FLOOR, Graph, Via, dist};
 use crate::checks::xyz;
 use crate::dev::Dev;
+use crate::dev::evidence::called;
 use crate::live::Memory;
+use crate::target::Picked;
 
 /// A spot to walk to, and how it is reached from the one before.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -279,7 +281,8 @@ pub fn plan(graph: &Graph, from: [f32; 3], to: [f32; 3]) -> Result<Route> {
 pub struct Plan {
     pub map: String,
     pub name: String,
-    pub hash: u64,
+    /// Its placement's, `None` for a drop no placement made.
+    pub hash: Option<u64>,
     pub goal: [f32; 3],
     #[serde(flatten)]
     pub route: Route,
@@ -298,36 +301,33 @@ fn climbing(e: anyhow::Error, name: &str) -> anyhow::Error {
     }
 }
 
-/// The route from `from` to the placement with `hash` in `level`.
-pub fn plan_to(level: &Level, from: [f32; 3], hash: u64) -> Result<Plan> {
-    let (map, placed) = (&level.map, &level.placed);
-    let goal = (placed.iter().find(|p| p.hash == Some(hash)))
-        .with_context(|| format!("{hash} isn't placed in {map}"))?;
+/// The route from `from` to `picked` in `level`.
+pub fn plan_to(level: &Level, from: [f32; 3], picked: &Picked) -> Result<Plan> {
+    let goal = picked.placement(level)?;
     let graph = level.graph();
     Ok(Plan {
-        map: map.to_owned(),
-        name: goal.name.clone(),
-        hash,
-        goal: goal.pose.at,
+        map: level.map.clone(),
         route: plan(&graph, from, goal.pose.at).map_err(|e| climbing(e, &goal.name))?,
+        hash: goal.hash,
+        goal: goal.pose.at,
+        name: goal.name,
     })
 }
 
-/// The route from where Link is in the running game to a placement of his
-/// map, without moving him.
-pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, hash: u64) -> Result<Plan> {
+/// The route from where Link is in the running game to `picked` in his map,
+/// without moving him.
+pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, picked: &Picked) -> Result<Plan> {
     let level = Level::read(dev, romfs, game)?;
-    plan_to(&level, dev.link()?, hash)
+    plan_to(&level, dev.link()?, picked)
 }
 
 impl fmt::Display for Plan {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         writeln!(
             f,
-            "Route in {} to {} {} at {}: {} waypoints, {:.1} m",
+            "Route in {} to {} at {}: {} waypoints, {:.1} m",
             self.map,
-            self.name,
-            self.hash,
+            called(&self.name, self.hash),
             xyz(self.goal),
             self.route.waypoints.len(),
             self.route.length
@@ -375,7 +375,12 @@ mod tests {
                 placed("Obj_FakePot", Some(3), at),
             ],
         );
-        let said = |hash| format!("{:#}", plan_to(&level, [2.0, 0.0, 2.0], hash).unwrap_err());
+        let said = |hash| {
+            format!(
+                "{:#}",
+                plan_to(&level, [2.0, 0.0, 2.0], &Picked::Hash(hash)).unwrap_err()
+            )
+        };
         assert_eq!(said(1), "no route, a climb: `climb` rides it");
         assert_eq!(said(2), "no route, a climb: `climb` rides it");
         assert_eq!(said(3), "no route");
@@ -489,14 +494,14 @@ mod tests {
         };
         let game = Path::new("../../dump/oot.nup");
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
-        let (chest, door) = (10831981390482426294, 5297260056723171008);
+        let (chest, door) = (Picked::Hash(10831981390482426294), 5297260056723171008);
         let graph = level.graph();
         let door_links = graph.arcs.iter().flatten().filter(
             |a| matches!(a.cross, Cross::Link { via: Via::Door(Some(h)), .. } if h == door),
         );
         assert_eq!(door_links.count(), 2);
 
-        let plan = plan_to(&level, [-31.0, 110.0, -20.0], chest).unwrap();
+        let plan = plan_to(&level, [-31.0, 110.0, -20.0], &chest).unwrap();
         let at = (level.placed)
             .iter()
             .find(|p| p.hash == Some(door))
@@ -513,7 +518,7 @@ mod tests {
         assert!(flat(*spots.last().unwrap(), [-50.3, 112.3, -42.0]) < 1.5);
 
         // From the ledge above, the way down is the vine wall.
-        let down = plan_to(&level, [-32.0, 121.2, -65.2], chest).unwrap();
+        let down = plan_to(&level, [-32.0, 121.2, -65.2], &chest).unwrap();
         let vias = down.route.waypoints.iter().map(|w| w.via);
         assert!(vias.clone().any(|v| matches!(v, Via::Climb(_))), "{down}");
     }

@@ -56,7 +56,7 @@ pub struct Finding {
 #[tool_router(router = senses, vis = "pub(super)")]
 impl Server {
     #[tool(
-        description = "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now, and `taken` where its check is marked (a taken pickup's actor can stay). Live things load only near Link: warp beside a spot before reading what stands there."
+        description = "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now, and `taken` where its check is marked (a taken pickup's actor can stay; a broken pot is marked once what it dropped is taken). A drop lying loose is live with no hash: `use` takes it by its name. Live things load only near Link: warp beside a spot before reading what stands there."
     )]
     async fn around(
         &self,

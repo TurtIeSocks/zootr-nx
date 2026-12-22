@@ -253,9 +253,9 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
             ..
         } => {
-            let hash = target.hash(&game, romfs)?;
+            let picked = target.picked(&game, romfs)?;
             said(
-                &crate::nav::route::read(&game, romfs, game_path, hash)?,
+                &crate::nav::route::read(&game, romfs, game_path, &picked)?,
                 json,
             )?
         }
@@ -267,13 +267,13 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
             ..
         } => {
-            let hash = target.hash(&game, romfs)?;
+            let picked = target.picked(&game, romfs)?;
             let how = drive::How {
                 then_use: use_it,
                 warp,
                 budget: Duration::from_secs(budget),
             };
-            let gone = drive::go(&game, &mut input()?, romfs, game_path, hash, &how)?;
+            let gone = drive::go(&game, &mut input()?, romfs, game_path, &picked, &how)?;
             // No route from where he stands: say where that is, in bounds
             // or not.
             let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
@@ -366,10 +366,10 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             said(&wielded, json)?
         }
         DevCommand::Collect { target, json } => {
-            let hash = target.hash(&game, romfs)?;
+            let pickup = target.which(&game, romfs)?;
             let gd = recorder::gamedata(romfs)?;
             said(
-                &dev::collect::collect(&game, &gd, &mut input()?, hash)?,
+                &dev::collect::collect(&game, &gd, &mut input()?, &pickup)?,
                 json,
             )?
         }
@@ -446,11 +446,9 @@ pub(super) fn dev(romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<()
             json,
         } => {
             let gd = recorder::gamedata(romfs)?;
-            let hash = target.hash(&game, romfs)?;
-            let (input, paths, shot) = (&mut input()?, (romfs, game_path), act::frame(hash)?);
-            let touched = touched(&game, &gd, input, paths, &hash.into(), Some(shot), |_| {
-                Ok(())
-            })?;
+            let which = target.which(&game, romfs)?;
+            let (input, paths, shot) = (&mut input()?, (romfs, game_path), act::frame(which)?);
+            let touched = touched(&game, &gd, input, paths, &target, Some(shot), |_| Ok(()))?;
             said(&touched, json)?
         }
         DevCommand::Use { target, json, .. } => {

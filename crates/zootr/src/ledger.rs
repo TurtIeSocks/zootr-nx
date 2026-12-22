@@ -542,8 +542,21 @@ pub(crate) fn kept_out(c: &ItemCheck) -> bool {
         || !gifts::is_gift(c) && holder().is_some_and(|(_, why)| matches!(why, Why::Maintainer))
 }
 
+/// `hash` is no check, in any seed.
+#[derive(Debug)]
+pub struct NoCheck(pub u64);
+
+impl std::fmt::Display for NoCheck {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "no check {}", self.0)
+    }
+}
+
+impl std::error::Error for NoCheck {}
+
 /// What the tracker reads once check `hash` is done in a vanilla game,
-/// as the Checks tab does. `None` when it has no known flag.
+/// as the Checks tab does. `None` when it has no known flag, [`NoCheck`]
+/// when it's no check.
 pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
     let new_game = NewGame::from_settings(&every_shuffle(), &[])?;
     let dealt = checks::dealt(romfs, &new_game)?;
@@ -551,7 +564,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
         Some(c) => c,
         None => (census(romfs, &breakables(romfs)?)?.into_iter())
             .find(|c| c.hash == hash)
-            .with_context(|| format!("no check {hash}"))?,
+            .ok_or(NoCheck(hash))?,
     };
     let held = [check.item.as_str()].into_iter().filter(|i| !i.is_empty());
     let names = crate::names::Names::load(romfs, held)?;

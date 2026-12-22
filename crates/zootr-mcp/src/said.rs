@@ -266,6 +266,10 @@ fn worded(refused: &target::Refused) -> String {
         target::Refused::Point { target } => {
             format!("{target} is a point: this takes a placement, by its hash or its name")
         }
+        target::Refused::Loose { target } => format!(
+            "{target} is a loose drop: this takes a placement, by its hash or its name. `use` and \
+             `go` take a drop"
+        ),
         target::Refused::Unplaced {
             target,
             map,

@@ -186,11 +186,12 @@ pub fn spot(graph: &Graph, placement: &Placement, link: [f32; 3]) -> Result<[f32
     Ok(stand(graph, placement, act_of(placement)?, link))
 }
 
-/// The frame of using `hash`, in a folder of its own.
-pub fn frame(hash: u64) -> Result<PathBuf> {
-    let dir = crate::play::folder("play", &format!("use {hash}"))?;
+/// The frame of using `what`, a placement's hash or a loose drop's name,
+/// in a folder of its own.
+pub fn frame(what: impl fmt::Display) -> Result<PathBuf> {
+    let dir = crate::play::folder("play", &format!("use {what}"))?;
     std::fs::create_dir_all(&dir)?;
-    Ok(dir.join(format!("use-{hash}.png")))
+    Ok(dir.join(format!("use-{what}.png")))
 }
 
 impl<S: Sense, I: Input> Drive<'_, S, I> {
@@ -364,18 +365,18 @@ pub fn used<M: Memory, I: Input>(
     hash: u64,
 ) -> Result<Used> {
     let level = Level::read(dev, romfs, game)?;
-    used_in(dev, input, &level, hash, Some(frame(hash)?))
+    let placement = level.placement(hash)?;
+    used_in(dev, input, &level, placement, Some(frame(hash)?))
 }
 
-/// [`used`] in `level`, Link's, saving a frame as `shot` when given.
+/// [`used`] on `placement` in `level`, Link's, saving a frame as `shot` when given.
 pub(crate) fn used_in<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     level: &Level,
-    hash: u64,
+    placement: &Placement,
     shot: Option<PathBuf>,
 ) -> Result<Used> {
-    let placement = level.placement(hash)?;
     Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 

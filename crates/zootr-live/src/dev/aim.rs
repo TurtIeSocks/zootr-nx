@@ -23,7 +23,7 @@ use ounce_formats::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
-use super::evidence::{self, Watch};
+use super::evidence::{self, Watch, Which};
 use crate::checks::dist;
 use crate::gamedata::GameData;
 use crate::gear;
@@ -34,7 +34,7 @@ use crate::nav::drive::{Drive, TAP_MS};
 use crate::nav::flat_dir;
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
-use crate::target::{Picked, Target};
+use crate::target::Target;
 
 /// The camera's turn per millisecond of a full stick, in degrees, as first
 /// guessed: each axis learns its own from the turns it makes.
@@ -469,14 +469,11 @@ pub fn aim<M: Memory, I: Input>(
 ) -> Result<Aimed> {
     let picked = target.picked(dev, romfs)?;
     let placed = picked.spot(dev, romfs, game)?;
-    let hash = match picked {
-        Picked::Hash(hash) => Some(hash),
-        Picked::Point(_) => None,
-    };
+    let which = picked.which();
     // Where it stands live when loaded: Morpha's nucleus moves, and every
     // aim at her placement shot at the same empty point (2026-12-07).
     let live = || -> Result<[f32; 3]> {
-        let actor = hash.map(|h| evidence::live(dev, h)).transpose()?.flatten();
+        let actor = (which.as_ref().map(|w| w.live(dev))).transpose()?.flatten();
         Ok(actor.map_or(placed, |a| a.pos))
     };
     let at = live()?;
@@ -564,8 +561,8 @@ pub fn aim<M: Memory, I: Input>(
         .fold(f32::MAX, f32::min);
     // A target with no live actor of its own (a hook target is part of the
     // room) says nothing by being absent after.
-    let seen = |h: u64, all: &[actors::Actor]| all.iter().any(|a| a.hash == Some(h));
-    let there = (hash.filter(|&h| seen(h, &scene))).map(|h| seen(h, &after));
+    let seen = |w: &Which, all: &[actors::Actor]| all.iter().any(|a| w.is(a));
+    let there = (which.filter(|w| seen(w, &scene))).map(|w| seen(&w, &after));
     let (flags, changed) = evidence::split(&changes);
     Ok(Aimed {
         item,

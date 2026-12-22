@@ -63,7 +63,8 @@ pub struct Warping {
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Going {
     /// A placement of Link's map: its hash, as `around` or `find` gives it,
-    /// or a name it places once. For example `"12345678901234567890"`.
+    /// or a name it places once; or the name of a drop lying loose, which
+    /// has no hash: the nearest. For example `"12345678901234567890"`.
     pub target: String,
     /// Then use it, once there, as `use` does. For example `true`.
     #[serde(default, rename = "use")]
@@ -82,7 +83,8 @@ pub struct Going {
 #[derive(Deserialize, Serialize, schemars::JsonSchema)]
 pub struct Using {
     /// A placement of Link's map: its hash, as `around` or `find` gives it,
-    /// or a name it places once. For example `"12345678901234567890"`.
+    /// or a name it places once; or the name of a drop lying loose, which
+    /// has no hash: the nearest. For example `"12345678901234567890"`.
     pub target: String,
 }
 
@@ -117,7 +119,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
+        description = "Walk Link to a placement of his map or a loose drop, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense."
     )]
     async fn go(
         &self,
@@ -141,7 +143,7 @@ impl Server {
 
     #[tool(
         name = "use",
-        description = "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it."
+        description = "Use a placement of Link's map the way its kind takes, or take a loose drop (what a pot or a grass left) by its name: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it. A loose drop that went with no get and no value moved says nothing: it vanished by itself."
     )]
     async fn use_it(
         &self,
@@ -182,16 +184,16 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         deadline,
     } = game;
     let files = reader.files();
-    let hash = target.hash(dev, files.0)?;
+    let picked = target.picked(dev, files.0)?;
     if going.plan {
-        return planned(route::read(dev, files.0, files.1, hash));
+        return planned(route::read(dev, files.0, files.1, &picked));
     }
     let how = drive::How {
         then_use: going.then_use,
         warp: going.warp,
         budget: drive::BUDGET,
     };
-    let to = To::Target(Target::from(hash));
+    let to = To::Target(picked.target());
     let warp = || arrive::arrive(dev, reader, &to, None, Spot::default(), None, &[]);
     let mut turn = None;
     let using = |drive: &mut Drive<'_, Dev, Box<dyn Input + Send>>,
@@ -199,7 +201,6 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
                  _: &Placement,
                  under: bool| {
         let input = &mut *drive.input;
-        let target = Target::from(hash);
         if !under {
             let opened = |input: &mut Box<dyn Input + Send>| {
                 turn.get_or_insert_with(|| runner.shots.taken_by(|to| shoot(input, deadline, to)));
@@ -228,7 +229,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
         turn = Some(frame);
         touched.unwrap_or_else(|| Err(anyhow!("the use under water never began")))
     };
-    let walk = drive::go_using(dev, input, files, hash, &how, warp, using)?;
+    let walk = drive::go_using(dev, input, files, &picked, &how, warp, using)?;
     // A stalled walk says what stands ahead, not the route it planned.
     let in_way = match walk.went.reason {
         Some(Reason::Blocked) => {
@@ -698,9 +699,9 @@ mod tests {
         ];
         Touched {
             name: "FakeRupee".into(),
-            hash: HASH,
+            hash: Some(HASH),
             way: Way::Collect(Collected {
-                hash: HASH,
+                hash: Some(HASH),
                 name: "FakeRupee".into(),
                 at: [1.0, 2.0, 3.0],
                 tries: vec![],
