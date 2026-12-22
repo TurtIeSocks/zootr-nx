@@ -38,18 +38,10 @@ pub unsafe fn refill(main: usize, table: &Table, actor: usize) {
         let Some(value) = at else {
             continue;
         };
-        let cap = match r.cap.in_seed(table.flags) {
-            Cap::Int(hash) => unsafe { get_int(gd, hash) },
-            Cap::Bag(hash, caps) => unsafe {
-                let text = |e| slice::from_raw_parts(e as *const u8, STRING64_SIZE);
-                entry(gd, STRING64, hash).map(|e| bag_cap(text(e), caps))
-            },
-            Cap::Fixed(cap) => Some(cap),
-            // `in_seed` has picked the bag or a fixed cap.
-            Cap::Bombchus => None,
-        };
         let value = value as *mut i32;
-        if let Some(full) = cap.and_then(|cap| top_up(unsafe { *value }, cap)) {
+        if let Some(full) =
+            unsafe { cap(gd, table.flags, r.cap) }.and_then(|cap| top_up(unsafe { *value }, cap))
+        {
             unsafe { *value = full };
             // GameData's saved copy follows its value. Link copies a meter
             // to GameData himself.
@@ -57,6 +49,21 @@ pub unsafe fn refill(main: usize, table: &Table, actor: usize) {
                 unsafe { *value.add(1) = full };
             }
         }
+    }
+}
+
+/// What `of` caps a value at in a seed with the table's `flags`: 0 for a
+/// bag Link doesn't have, `None` when GameData doesn't hold it.
+pub(super) unsafe fn cap(gd: usize, flags: u32, of: Cap) -> Option<i32> {
+    match of.in_seed(flags) {
+        Cap::Int(hash) => unsafe { get_int(gd, hash) },
+        Cap::Bag(hash, caps) => unsafe {
+            let text = |e| slice::from_raw_parts(e as *const u8, STRING64_SIZE);
+            entry(gd, STRING64, hash).map(|e| bag_cap(text(e), caps))
+        },
+        Cap::Fixed(cap) => Some(cap),
+        // `in_seed` has picked the bag or a fixed cap.
+        Cap::Bombchus => None,
     }
 }
 

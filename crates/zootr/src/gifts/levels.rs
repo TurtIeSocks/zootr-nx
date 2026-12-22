@@ -5,25 +5,53 @@
 //! picking the archery quiver.
 
 use super::*;
-use crate::ammo;
 use crate::flows::Model;
+use crate::gamedata::IS_GET;
 use crate::known::Name;
 use crate::progressive::Lines;
+use crate::{ammo, low};
 
-/// The pouch question every chain asks, as the archery flow asks it.
-pub(crate) fn model(flows: &Flows) -> Result<Model> {
+/// The questions a chain asks.
+pub struct Asks {
+    /// Whether Link holds an item.
+    pouch: Model,
+    /// Whether a Bool is set: a supply's ([`low`]), which no pouch holds.
+    bool: Model,
+}
+
+impl Asks {
+    /// The question whether Link owns `pouch`. Case 0 is yes.
+    fn about(&self, pouch: &str) -> Result<(&Model, Params)> {
+        let (model, key, name) = match low::is_supply(pouch) {
+            true => (&self.bool, GAME_DATA.get(), format!("{IS_GET}.{pouch}")),
+            false => (&self.pouch, ACTOR, pouch.to_owned()),
+        };
+        let mut params = model.params.clone();
+        flows::set(&mut params, key, string(&name))?;
+        Ok((model, params))
+    }
+}
+
+/// The pouch question every chain asks, as the archery flow asks it, and
+/// the Bool question as the first flow by name to ask one does.
+pub(crate) fn model(flows: &Flows) -> Result<Asks> {
     let archery = flow::MINIGAME_HORSEBACK_ARCHERY;
     let chart = (flows.charts.get(&**archery)).with_context(|| format!("no {archery} flow"))?;
     let at = flows::switch(chart, IN_POUCH)
         .with_context(|| format!("{archery} never asks the pouch"))?;
-    flows::model(chart, IN_POUCH, at)
+    let pouch = flows::model(chart, IN_POUCH, at)?;
+    let asking = |c: &Flowchart| flows::switch(c, IS_BOOL).map(|at| (c.name.clone(), at));
+    let (name, at) =
+        (flows.charts.values().filter_map(asking).min()).context("no flow asks a Bool")?;
+    let bool = flows::model(&flows.charts[&name], IS_BOOL, at)?;
+    Ok(Asks { pouch, bool })
 }
 
 /// The pouch question, and whether progressive items are on: what a holder
 /// needs to give the step Link owns.
 #[derive(Clone, Copy)]
 pub struct Level<'a> {
-    pub model: &'a Model,
+    pub model: &'a Asks,
     pub lines: Lines,
 }
 
@@ -63,17 +91,19 @@ pub(crate) fn steps(item: &str, lines: Lines) -> impl Iterator<Item = &'static s
 /// What `item` gives by what Link owns, lowest first, each a drop and the
 /// pouch name owning it means, with how many steps past the highest owned a
 /// grant gives. A line's level gives the next level. Ammo steps from
-/// [`ammo::WITHOUT`] to itself, once per level of what fires it, and gives
-/// the highest step.
-fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static Name)>, usize)> {
+/// [`ammo::WITHOUT`] through each supply Link can be low on to itself, once
+/// per level of what fires it, and gives the highest step.
+fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static str)>, usize)> {
     let Some((ammo, fires)) = ammo::need(item, lines) else {
-        return lines.line(item).map(|l| (l.to_vec(), 1));
+        let level = |&(drop, pouch): &(&'static Name, &'static Name)| (drop, pouch.get());
+        return lines.line(item).map(|l| (l.iter().map(level).collect(), 1));
     };
     let steps = ammo::pouches(fires, lines)
         .into_iter()
-        .map(|pouch| (ammo, pouch));
+        .map(|pouch| (ammo, pouch.get()));
     Some((
-        std::iter::once((ammo::WITHOUT, ammo::WITHOUT))
+        std::iter::once((ammo::WITHOUT, ammo::WITHOUT.get()))
+            .chain(low::supplies(lines))
             .chain(steps)
             .collect(),
         0,
@@ -82,11 +112,11 @@ fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static Name
 
 /// What a chain for `item` would give a Link who owns `owned`: the level
 /// after the highest owned, or for ammo the highest step.
-pub(super) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Lines) -> &'a str {
+pub(crate) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Lines) -> &'a str {
     let Some((ladder, next)) = ladder(item, lines) else {
         return item;
     };
-    let has = |(_, own): &(&Name, &Name)| owned.contains(own.get());
+    let has = |(_, own): &(&Name, &str)| owned.contains(*own);
     let at = ladder.iter().rposition(has).map_or(0, |i| i + next);
     ladder[at.min(ladder.len() - 1)].0.get()
 }
@@ -98,7 +128,7 @@ pub(super) fn owned_level<'a>(item: &'a str, owned: &BTreeSet<String>, lines: Li
 /// With `only`, just the grants at those events.
 pub(super) fn by_level(
     flow: &mut Flowchart,
-    model: &Model,
+    model: &Asks,
     item: &str,
     only: Option<&[u16]>,
     lines: Lines,
@@ -121,7 +151,7 @@ pub(super) fn by_level(
 /// it gives the level after the highest Link owns.
 pub(crate) fn by_level_at(
     flow: &mut Flowchart,
-    model: &Model,
+    model: &Asks,
     item: &str,
     at: u16,
     lines: Lines,
@@ -136,7 +166,7 @@ pub(crate) fn by_level_at(
 /// highest he owns.
 pub(super) fn talks_by_level(
     flow: &mut Flowchart,
-    model: &Model,
+    model: &Asks,
     item: &str,
     says: &str,
     after: bool,
@@ -187,8 +217,8 @@ fn params(kind: &EventKind) -> &Params {
 /// `at` itself stays as the lowest level's branch.
 fn chain(
     flow: &mut Flowchart,
-    model: &Model,
-    line: &[(&Name, &Name)],
+    model: &Asks,
+    line: &[(&Name, &str)],
     at: u16,
     after: usize,
     item: &str,
@@ -206,8 +236,7 @@ fn chain(
                 copy
             }
         };
-        let mut params = model.params.clone();
-        flows::set(&mut params, ACTOR, string(pouch))?;
+        let (model, params) = model.about(pouch)?;
         let (actor, query) = flow.query(&model.actor, model.name);
         // Case 0 is "he owns it".
         head = flow.push(EventKind::Switch {
@@ -406,7 +435,7 @@ mod tests {
     fn ammo_steps_from_the_rupee_through_every_level_that_fires_it() {
         needs_names!();
         let (bombs, next) = ladder(item::BOMB_BUNDLE_SMALL, Lines::default()).unwrap();
-        let pouches: Vec<&str> = bombs.iter().map(|(_, p)| p.get()).collect();
+        let pouches: Vec<&str> = bombs.iter().map(|(_, p)| *p).collect();
         let bags = [
             item::BOMB_BAG_SMALL,
             item::BOMB_BAG_MEDIUM,

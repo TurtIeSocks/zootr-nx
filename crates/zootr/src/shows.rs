@@ -14,7 +14,7 @@ use crate::checks::{self, hash_of};
 use crate::gamedata::{GameData, IS_GET, Op};
 use crate::known::field;
 use crate::world::Presence;
-use crate::{ammo, progressive};
+use crate::{ammo, low, progressive};
 
 /// A placement's instance name, which an event binds it by.
 pub(crate) const NAME: &str = "Name";
@@ -27,13 +27,22 @@ pub(crate) fn steps(
     progressive: progressive::Lines,
 ) -> Option<Vec<(&'static str, Vec<Op>)>> {
     if let Some((bundle, fires)) = ammo::need(item, progressive) {
-        let owns = any(ammo::pouches(fires, progressive)
-            .iter()
-            .map(|p| owned(p.get())));
-        return Some(vec![
-            (ammo::WITHOUT.get(), not(owns.clone())),
-            (bundle.get(), owns),
-        ]);
+        let owns = ammo::owns(fires, progressive);
+        // The bottom stands while no supply's Bool is set, not by a Bool of
+        // its own: it's there even before the hook has set any.
+        let without = not(owns.clone());
+        let supplies: Vec<_> = low::supplies(progressive).collect();
+        let none = supplies.iter().map(|(_, pouch)| not(owned(pouch)));
+        let bottom = all([without.clone()].into_iter().chain(none));
+        let low =
+            (supplies.iter()).map(|(item, pouch)| (item.get(), and(without.clone(), owned(pouch))));
+        return Some(
+            [(ammo::WITHOUT.get(), bottom)]
+                .into_iter()
+                .chain(low)
+                .chain([(bundle.get(), owns)])
+                .collect(),
+        );
     }
     let line = progressive.climbs(item)?;
     let owns: Vec<_> = line.iter().map(|(_, pouch)| owned(pouch.get())).collect();

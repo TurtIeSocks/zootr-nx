@@ -26,6 +26,7 @@ mod hunt;
 mod known;
 mod landing;
 mod look;
+mod low;
 mod menu;
 mod one_hit;
 mod pot;
@@ -577,7 +578,7 @@ pub unsafe extern "C" fn content_name(
         };
         let give = if name(*key).is_some_and(|k| *k == *KEY) {
             let now = name(*value);
-            let level = now.and_then(|now| level_for(main, &table, now));
+            let level = now.and_then(|now| level_for(main, &table, now, true));
             let mut vanilla = None;
             if let Some(actor) = at(node, 8).and_then(|n| at(n, 8)) {
                 shared(main).with(|l| l.opened(actor));
@@ -692,7 +693,10 @@ extern "C" fn map_loaded() {
     hooked(|main, table| {
         shared(main).with(List::clear);
         one_hit::forget(main);
-        unsafe { rescue::loaded(main, table.offsets) };
+        unsafe {
+            rescue::loaded(main, table.offsets);
+            low::loaded(main, table);
+        }
     })
 }
 
@@ -861,6 +865,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             refill::refill(main, &table, actor);
             dev::serve(main, table.offsets, actor);
         }
+        low::watch(main, &table);
         // After the switches, so held health still holds.
         one_hit::watch(main, &table, actor);
         start::serve(main, &table, actor);

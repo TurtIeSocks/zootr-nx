@@ -470,6 +470,8 @@ pub fn write_mod(
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     gamedata::add_valued_ints(&mut data.root, &crate::hunt::piece::ints(new_game.hunt))?;
+    let low = crate::low::rule(Lines::of(new_game), &new_game.on);
+    gamedata::add_valued_ints(&mut data.root, &low)?;
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
     if new_game.fast_fishing {
@@ -508,6 +510,7 @@ pub fn write_mod(
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))
         .chain(parts.pot_line())
+        .chain(crate::low::line(Lines::of(new_game)))
         .collect();
     let release = Release::of(romfs.root());
     let led = (parts.reads.doors.as_ref())

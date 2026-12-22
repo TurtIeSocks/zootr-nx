@@ -32,7 +32,7 @@ use crate::known::{Name, actor, field, flag, flow, map, scene};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
 use crate::standins::{self, StandIn, Tables};
-use crate::{ammo, gifts, shows};
+use crate::{ammo, gifts, low, shows};
 
 /// The pot's placement, in child Goron City's static file.
 pub const HASH: u64 = 14691060592470890818;
@@ -96,7 +96,7 @@ pub fn flag_at(hash: u64) -> Option<String> {
 fn stand_in(k: usize) -> String {
     match k {
         0 => NEW.to_owned(),
-        k => format!("{NEW}_{k}"),
+        k => format!("{NEW}{k}"),
     }
 }
 
@@ -129,9 +129,17 @@ pub fn exps(drops: &HashMap<u64, Drop>, lines: Lines) -> Vec<(String, Vec<Op>)> 
 pub fn line(drops: &HashMap<u64, Drop>, lines: Lines) -> Option<Vec<(String, String)>> {
     let item = dealt(drops)?;
     if let Some(line) = ammo::line(item, lines) {
-        // The red rupee's, then the ammo's at every level that fires it.
-        let steps = line.into_iter().enumerate();
-        return Some(steps.map(|(i, (_, p))| (stand_in(i.min(1)), p)).collect());
+        // The red rupee's, each supply's Link can be low on, then the
+        // ammo's at every level that fires it.
+        let fired = line.into_iter().skip(1).map(|(_, pouch)| pouch);
+        let supplies = low::supplies(lines).map(|(_, pouch)| pouch.to_owned());
+        let ammo = 1 + low::supplies(lines).count();
+        let above: Vec<_> = (supplies.enumerate().map(|(i, pouch)| (i + 1, pouch)))
+            .chain(fired.map(|pouch| (ammo, pouch)))
+            .collect();
+        let bottom = (0, above.first()?.1.clone());
+        let steps = [bottom].into_iter().chain(above);
+        return Some(steps.map(|(k, pouch)| (stand_in(k), pouch)).collect());
     }
     let levels = lines.climbs(item)?.iter().enumerate();
     Some(
@@ -563,9 +571,7 @@ mod tests {
         }
         let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
         assert_eq!(held(arrows, &[]), NEW);
-        for &(_, bow) in crate::progressive::line(item::RANGE_BOW).unwrap() {
-            assert_eq!(held(arrows, &[bow.get()]), stand_in(1), "{bow}");
-        }
+        assert_eq!(held(arrows, &[&ammo::any(item::RANGE_BOW)]), stand_in(1));
     }
 
     #[test]

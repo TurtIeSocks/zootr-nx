@@ -9,8 +9,7 @@ use super::spots::{Branch, RED, edits, plain};
 use super::*;
 use crate::checks::Drop;
 use crate::flows::{
-    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, Model, Rewrites, events, param,
-    reachable,
+    self, ACTOR as ACTOR_PARAM, GAME_DATA, IN_POUCH, IS_BOOL, Rewrites, events, param, reachable,
 };
 use crate::game::dev_dump;
 use crate::known::field::VALUE;
@@ -55,8 +54,8 @@ fn drops(at: &[(usize, impl AsRef<str>)]) -> HashMap<u64, Drop> {
         .collect()
 }
 
-/// The pouch question the chains ask.
-fn model(romfs: &ounce_formats::Romfs) -> Model {
+/// The questions the chains ask.
+fn model(romfs: &ounce_formats::Romfs) -> crate::gifts::levels::Asks {
     let flows = crate::events::Flows::shared(romfs).unwrap();
     crate::gifts::levels::model(&flows).unwrap()
 }

@@ -1,16 +1,19 @@
 //! Resources a check gives only once Link has what uses them: ammo, and
 //! magic jars once he has a magic meter.
 
+use std::collections::BTreeMap;
+
 use anyhow::Result;
 use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs};
-use zootr_hook::ANY_MAGIC;
+use zootr_hook::{AMMO_COPY, IF};
 
 use crate::bombchu_bags;
 use crate::checks::Swap;
-use crate::copies::MADE;
+use crate::gamedata::Op;
 use crate::known::{Name, actor, item};
 use crate::magic::meter::METER;
 use crate::progressive::{self, Lines};
+use crate::shows;
 use crate::standins::{Tables, actor_path, raw, write_clone};
 
 /// Each resource and what fires it. A starter bag's rows count only in a
@@ -59,22 +62,27 @@ fn by_magic(fires: &Name) -> bool {
     *fires == *METER
 }
 
-/// A chest holding `item` drops it once Link has what it needs. The game's
-/// swap checks one item, so a magic jar has none ([`chest_copy`]).
+/// Whether a chest gives a row naming `fires` through the hook: the game's
+/// swap checks one item, and knows one stand-in.
+fn by_hook(fires: &Name, lines: Lines) -> bool {
+    by_magic(fires) || lines.stand_ins
+}
+
+/// A chest holding `item` drops it once Link has what it needs, by the
+/// game's own swap where that will do ([`by_hook`]).
 pub fn swap(item: &str, lines: Lines) -> Option<Swap> {
     need(item, lines)
-        .filter(|(_, fires)| !by_magic(fires))
+        .filter(|(_, fires)| !by_hook(fires, lines))
         .map(|(then, check)| Swap {
             check: check.get(),
             then: then.get(),
         })
 }
 
-/// The Red Rupee copy a chest holding a magic jar drops in place of a
-/// swap, as a prize chest does: the hook gives the jar once Link has a
-/// magic meter ([`line`]).
+/// The Red Rupee copy a chest holding `item` drops where the hook gives
+/// it ([`by_hook`]), as a prize chest does ([`line`]).
 pub fn chest_copy(item: &str, lines: Lines) -> Option<String> {
-    need(item, lines).filter(|(_, fires)| by_magic(fires))?;
+    need(item, lines).filter(|(_, fires)| by_hook(fires, lines))?;
     copy(item, lines)
 }
 
@@ -91,20 +99,21 @@ pub fn pouches(fires: &'static Name, lines: Lines) -> Vec<&'static Name> {
     }
 }
 
-/// What follows [`MADE`] in a Red Rupee copy's name.
-const COPY: &str = "Ammo";
-
 /// The Red Rupee copy a minigame prize chest drops for `item`, a chest of
-/// a minigame being no substitute chest, and a chest holding a magic jar
-/// ([`chest_copy`]). The hook swaps it for `item` once
-/// Link owns what fires it ([`line`]). As long as `item`'s name, since the
-/// hook writes the swap over the drop's string.
+/// a minigame being no substitute chest, and any the hook gives
+/// ([`chest_copy`]). The hook swaps it for `item` once Link owns what fires
+/// it ([`line`]). As long as `item`'s name, since the hook writes the swap
+/// over the drop's string.
 pub fn copy(item: &str, lines: Lines) -> Option<String> {
     need(item, lines)?;
-    let k = NEEDS.iter().position(|(a, _)| *a == item)?;
-    let base = format!("{MADE}{COPY}");
-    let width = item.len().saturating_sub(base.len()).max(1);
-    Some(format!("{base}{k:0>width$}"))
+    let k = number(item)?;
+    let width = item.len().saturating_sub(AMMO_COPY.len()).max(1);
+    Some(format!("{AMMO_COPY}{k:0>width$}"))
+}
+
+/// The number `item`'s copy goes by, from 1.
+fn number(item: &str) -> Option<usize> {
+    Some(NEEDS.iter().position(|(a, _)| *a == item)? + 1)
 }
 
 /// The ammo `name` is the Red Rupee copy of, if it's one.
@@ -116,23 +125,33 @@ pub fn copied(name: &str) -> Option<&'static str> {
 }
 
 /// The hook's keyed line for a chest dropping `item`'s copy in a seed with
-/// `lines`: its copy, then `item` once Link owns any pouch name that fires
-/// it. The copy's own pouch name is the first of those, so the level after
-/// it is the ammo. A magic jar's waits on [`ANY_MAGIC`], which the hook
-/// owns once Link has a magic meter: listing every item that turns magic
-/// on would overflow the table.
+/// `lines`: its copy by number, then `item` once Link owns any pouch name
+/// that fires it ([`any`]).
 pub fn line(item: &str, lines: Lines) -> Option<Vec<(String, String)>> {
     let (bundle, fires) = need(item, lines)?;
-    let fired: Vec<String> = match by_magic(fires) {
-        true => vec![ANY_MAGIC.to_owned()],
-        false => pouches(fires, lines)
-            .iter()
-            .map(|p| p.to_string())
-            .collect(),
-    };
-    let bottom = (copy(item, Lines::widest(false))?, fired.first()?.clone());
-    let levels = fired.iter().map(|p| (bundle.to_string(), p.clone()));
-    Some([bottom].into_iter().chain(levels).collect())
+    let copy = number(item)?.to_string();
+    Some(vec![(copy.clone(), copy), (bundle.to_string(), any(fires))])
+}
+
+/// The BoolExp true once Link owns any of `fires`' [`pouches`], which the
+/// hook asks: listing them on every line would overflow its table.
+pub(crate) fn any(fires: &Name) -> String {
+    let row = NEEDS.iter().position(|(_, f)| *f == fires);
+    format!("{IF}{}", row.expect("a row names what fires it"))
+}
+
+/// The BoolExp of each row's [`any`] in a seed with `lines`.
+pub(crate) fn exps(lines: Lines) -> BTreeMap<String, Vec<Op>> {
+    let needs = NEEDS.iter().filter_map(|(item, _)| need(item, lines));
+    needs
+        .map(|(_, fires)| (any(fires), owns(fires, lines)))
+        .collect()
+}
+
+/// True once Link owns any pouch name that means owning `fires`.
+pub(crate) fn owns(fires: &'static Name, lines: Lines) -> Vec<Op> {
+    let pouches = pouches(fires, lines);
+    shows::any(pouches.iter().map(|p| shows::owned(p.get())))
 }
 
 /// The Red Rupee copies `drops` name, each once, in order.
@@ -208,18 +227,14 @@ mod tests {
         };
         let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
         let line = line(arrows, Lines::default()).unwrap();
+        let fires = any(item::RANGE_BOW);
+        let want = [("2", "2"), (arrows, fires.as_str())];
+        assert_eq!(line, want.map(|(d, p)| (d.to_owned(), p.to_owned())));
+        assert!(copy(arrows, Lines::default()).unwrap().ends_with("02"));
         let bows = names(item::RANGE_BOW, Lines::default());
         assert!(bows.len() > 1, "the bow's line");
-        assert_eq!(
-            line[0],
-            (copy(arrows, Lines::default()).unwrap(), bows[0].to_owned())
-        );
-        let rest: Vec<_> = line[1..]
-            .iter()
-            .map(|(d, p)| (d.as_str(), p.as_str()))
-            .collect();
-        let want: Vec<_> = bows.iter().map(|&p| (arrows, p)).collect();
-        assert_eq!(rest, want);
+        let owned = shows::any(bows.iter().map(|&b| shows::owned(b)));
+        assert_eq!(exps(Lines::default())[&fires], owned);
         assert_eq!(super::line(item::HOOKSHOT.get(), Lines::default()), None);
     }
 
@@ -274,14 +289,6 @@ mod tests {
                 assert!(chest_copy(jar, seed).is_some(), "{jar}");
             }
         }
-        // A chest's keyed line waits on the meter itself.
-        let jar = actor::OBJ_MAGIC_JAR_SMALL;
-        let keyed = line(jar, Lines::default()).unwrap();
-        let want = [
-            (copy(jar, Lines::default()).unwrap(), ANY_MAGIC.to_owned()),
-            (jar.to_string(), ANY_MAGIC.to_owned()),
-        ];
-        assert_eq!(keyed, want);
         // Other ammo keeps the swap.
         let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL;
         assert!(swap(arrows, Lines::default()).is_some());
@@ -324,16 +331,10 @@ mod tests {
                 bombchus,
                 ..Lines::default()
             };
-            let line = line(chus, lines)?;
-            Some(line.into_iter().map(|(_, p)| p).collect::<Vec<_>>())
+            Some(line(chus, lines)?.pop()?.1)
         };
-        let bomb_bags = names(item::BOMB_BAG_SMALL, Lines::default());
-        let chu_bags = names(bombchu_bags::SMALL, Lines::default());
-        fn want<'a>(bags: &[&'a str]) -> Vec<&'a str> {
-            [&bags[..1], bags].concat()
-        }
-        assert_eq!(keyed(Bombchus::BombBag).unwrap(), want(&bomb_bags));
-        assert_eq!(keyed(Bombchus::Bag).unwrap(), want(&chu_bags));
+        assert_eq!(keyed(Bombchus::BombBag), Some(any(item::BOMB_BAG_SMALL)));
+        assert_eq!(keyed(Bombchus::Bag), Some(any(bombchu_bags::SMALL)));
         assert_eq!(keyed(Bombchus::Free), None);
     }
 

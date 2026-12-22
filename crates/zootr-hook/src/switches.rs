@@ -69,6 +69,12 @@ pub(crate) const NUT_BAG_SLOT: u32 = 0x0da3_a7a7;
 /// The saved expansion actors for Deku Seeds and arrows.
 pub(crate) const BULLET_BAG_SLOT: u32 = 0xd732_dd7f;
 pub(crate) const QUIVER_SLOT: u32 = 0xb629_4119;
+/// The Bools set once Link owns the Slingshot and the Bow.
+pub(crate) const HAS_SLINGSHOT: u32 = 0x0ec2_2ee1;
+pub(crate) const HAS_BOW: u32 = 0x69ec_28be;
+/// The Bool set once Link has ever held a Bombchu, which the game's own
+/// Bombchu drops wait for.
+pub(crate) const HAS_BOMBCHU: u32 = 0x5ab4_9c8e;
 /// The saved Bombchu slot entry (the current expansion actor for Bombchus),
 /// which a seed with Bombchu Bags adds.
 pub const BOMBCHU_SLOT: u32 = 0x9b12_34e0;
@@ -116,6 +122,9 @@ const fn bag(value: u32, kind: u32, caps: [i32; 3]) -> Refill {
 
 /// `PlayerStatus.MPMax`, the magic meter's size: 0 until Link has one.
 pub const MP_MAX: u32 = 0x12d6_3a97;
+
+/// Link's rupees' place in [`REFILLS`].
+pub const WALLET: usize = 8;
 
 /// Every refill, by name hash.
 pub const REFILLS: [Refill; 9] = [

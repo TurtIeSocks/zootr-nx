@@ -3,11 +3,10 @@
 
 use core::ffi::CStr;
 
-use super::refill::get_int;
 use super::{ACTOR, Hash, MAX, at, dev, dream, func, name, shared};
-use crate::switches::MP_MAX;
+use crate::low::LOW;
 use crate::traps::COMPONENTS;
-use crate::{ANY_MAGIC, CHESTS, Chest, Offsets, Table, after_grant, pick, pick_with};
+use crate::{CHESTS, Chest, IF, List, Offsets, Table, after_grant, give, pick};
 
 /// The pouch count of a name.
 pub(super) type Count = unsafe extern "C" fn(usize, *const *const u8, u32, u32) -> i32;
@@ -49,7 +48,12 @@ pub(super) unsafe fn record(main: usize, table: &Table, node: usize) -> Option<(
         line,
         done: false,
     };
-    shared(main).with(|l| l.made(chest));
+    shared(main).with(|l| {
+        l.made(chest);
+        // One made as ammo's Red Rupee copy gives the supply Link is low
+        // on from the next refresh.
+        l.inventory_changed();
+    });
     Some(())
 }
 
@@ -84,7 +88,7 @@ pub(super) unsafe fn refresh(main: usize, table: &Table) -> Option<()> {
     let shared = shared(main);
     for (line, _, levels) in table.lines() {
         let loaded = shared.with(|l| l.chests().iter().any(|c| c.line == line && !c.done));
-        if loaded && let Some(next) = pick(levels, &owns) {
+        if loaded && let Some(next) = give(table, levels, &owns) {
             unsafe { remake(main, table, line, next.as_ptr() as usize) };
         }
     }
@@ -224,7 +228,9 @@ pub(super) unsafe fn rewrite(main: usize, table: &Table, placement: usize, value
     let give = actor
         .and_then(|a| unsafe { dream::given(main, table, a) })
         .or_else(|| {
-            (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now) })
+            // A supply stays out of the placement: its name wouldn't say
+            // which line the chest is.
+            (unsafe { name(value) }).and_then(|now| unsafe { level_for(main, table, now, false) })
         });
     let Some(give) = give else {
         return;
@@ -252,22 +258,27 @@ pub(super) unsafe fn owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) ->
 }
 
 /// A stand-in can set a level's ownership flag and capacity without adding
-/// stock under the original pouch name. [`ANY_MAGIC`] is owned once the
-/// magic meter is above 0.
+/// stock under the original pouch name. A name that's a
+/// BoolExp's ([`IF`]) is owned while that holds, and a supply's ([`LOW`])
+/// while its Bool is set.
 ///
 /// # Safety
 /// The offsets are this build's.
 pub(super) unsafe fn progression_owned(main: usize, o: &Offsets) -> Option<impl Fn(&[u8]) -> bool> {
     let count = unsafe { owned(main, o) }?;
     let gd = unsafe { dev::single(main, o.gamedata) };
+    let flagged = move |pouch: &[u8]| gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) });
     // In the Hall of Fallen Foes, Link's own pouch is in its stash.
     let stash = unsafe { dream::stash(main, o) };
     Some(move |pouch: &[u8]| match stash {
-        _ if pouch == ANY_MAGIC.as_bytes() => gd
-            .and_then(|gd| unsafe { get_int(gd, MP_MAX) })
-            .is_some_and(|mp| mp > 0),
+        // The table's names end with a 0.
+        _ if pouch.starts_with(IF.as_bytes()) => gd.is_some_and(|gd| unsafe {
+            let hash: Hash = func(main, o.hash);
+            dev::get_bool_exp(main, o, gd, hash(pouch.as_ptr(), 0)) == Some(true)
+        }),
+        _ if pouch.starts_with(LOW.as_bytes()) => flagged(pouch),
         Some(stash) => unsafe { dream::stashed(stash, pouch) },
-        None => count(pouch) || gd.is_some_and(|gd| unsafe { owns_flag(main, o, gd, pouch) }),
+        None => count(pouch) || flagged(pouch),
     })
 }
 
@@ -293,12 +304,22 @@ unsafe fn owns_flag(main: usize, o: &Offsets, gd: usize, pouch: &[u8]) -> bool {
     unsafe { dev::get_bool(main, o, gd, hash) == Some(true) }
 }
 
-/// The level to give in place of `now`, when it needs changing.
+/// The level to give in place of `now`, when it needs changing: with
+/// `supplies`, the one Link is low on in place of ammo he can't fire.
 ///
 /// # Safety
 /// The table's offsets are this build's.
-pub(super) unsafe fn level_for<'a>(main: usize, table: &Table<'a>, now: &[u8]) -> Option<&'a [u8]> {
+pub(super) unsafe fn level_for<'a>(
+    main: usize,
+    table: &Table<'a>,
+    now: &[u8],
+    supplies: bool,
+) -> Option<&'a [u8]> {
     let owns = unsafe { progression_owned(main, table.offsets) }?;
     let (_, levels, _) = table.find(now)?;
-    pick_with(levels, b"", &owns).filter(|&give| give != now)
+    let level = match supplies {
+        true => give(table, levels, &owns),
+        false => pick(levels, &owns),
+    };
+    level.filter(|&give| give != now)
 }

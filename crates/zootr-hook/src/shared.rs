@@ -275,7 +275,10 @@ pub struct Shared {
     /// The system counter when the last trap sprang, 0 before any.
     pub sprung: AtomicU64,
     /// 1 while a trap's sensor is out, until the hook takes it away.
-    pub sensing: AtomicU32,
+    pub sensing: AtomicU16,
+    /// The dungeon room [`crate::low`] was last worked out in, plus 2, or
+    /// 0 since the map loaded.
+    pub low: AtomicU16,
     /// 1 while the ice's shells hold child Link's size, see
     /// [`crate::look`].
     pub child_ice: AtomicU16,
