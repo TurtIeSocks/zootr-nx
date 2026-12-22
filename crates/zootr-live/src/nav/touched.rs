@@ -16,7 +16,7 @@ use super::{drive, sink};
 use crate::dev::Dev;
 use crate::dev::checked::Checked;
 use crate::dev::collect::{self, Collected, Dismissed};
-use crate::dev::evidence::{self, Watch};
+use crate::dev::evidence::{self, Watch, Which};
 use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::play::Input;
@@ -65,7 +65,8 @@ impl Way {
 #[derive(Debug, Serialize)]
 pub struct Touched {
     pub name: String,
-    pub hash: u64,
+    /// Its placement's, `None` for a drop no placement made.
+    pub hash: Option<u64>,
     #[serde(flatten)]
     pub way: Way,
     pub outcome: Option<Outcome>,
@@ -88,13 +89,8 @@ impl fmt::Display for Touched {
             Some(closed) if !closed.quiet => " (an event left playing)",
             _ => "",
         };
-        write!(
-            f,
-            "{} {}: {word}{open}, by {}",
-            self.name,
-            self.hash,
-            self.way.word()
-        )?;
+        let name = evidence::called(&self.name, self.hash);
+        write!(f, "{name}: {word}{open}, by {}", self.way.word())?;
         match &self.way {
             Way::Use(used) => write!(f, "\n{used}")?,
             Way::Collect(collected) => write!(f, "\n{collected}")?,
@@ -148,6 +144,13 @@ fn ended(gone: bool, was: Option<Checked>, now: Option<Checked>) -> bool {
     gone || (was == Some(Checked::Is(false)) && now == Some(Checked::Is(true)))
 }
 
+/// Whether a collect took its pickup, which is `gone`. A placed one only
+/// goes when taken. One lying `loose` also goes by itself in a while, so
+/// it was taken only if a get opened or something `moved`.
+fn took(gone: bool, loose: bool, got: bool, moved: bool) -> bool {
+    gone && (!loose || got || moved)
+}
+
 /// `use` `target`: a pickup is collected, anything else walked to and used,
 /// saving a frame as `shot` when given: a pickup's while its get plays,
 /// else once it is taken. While what it opened is open, `opened` has its
@@ -179,30 +182,32 @@ pub fn touched_in<M: Memory, I: Input>(
     under: bool,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
-    let hash = target.hash(dev, romfs)?;
-    let live = evidence::live(dev, hash)?;
+    let picked = target.picked(dev, romfs)?;
+    let which = picked.which().ok_or_else(|| target.refused_point())?;
+    let live = which.live(dev)?;
     if !under && live.as_ref().is_some_and(|a| pickup(&a.name)) {
-        return collected(dev, gd, input, hash, shot, opened);
+        return collected(dev, gd, input, &which, shot, opened);
     }
     let level = Level::read(dev, romfs, game)?;
-    let placement = level.placement(hash)?;
+    let placement = &picked.placement(&level)?;
     let name = placement.name.clone();
     // Gone or not loaded: collect says which.
     if !under && pickup(&name) {
-        return collected(dev, gd, input, hash, shot, opened);
+        return collected(dev, gd, input, &which, shot, opened);
     }
     let window = match kinds::is_chest(&name) {
         true => Some(dev.shown()?),
         false => None,
     };
     // Its own check, where the seed gives it one: unread is unknown.
-    let own = || dev.checks(romfs, gd, &[hash]).ok().map(|mut c| c.remove(0));
+    let hash = which.hash();
+    let own = || Some(dev.checks(romfs, gd, &[hash?]).ok()?.remove(0));
     let was = own();
     let mut watch = Watch::start(dev, gd)?;
     let used = match under {
-        false => act::used_in(dev, input, &level, hash, shot)?,
+        false => act::used_in(dev, input, &level, placement, shot)?,
         true => {
-            let shot = shot.map_or_else(|| act::frame(hash), Ok)?;
+            let shot = shot.map_or_else(|| act::frame(&which), Ok)?;
             let mut drive = drive::Drive::new(dev, input);
             sink::touch_under(&mut drive, gd, &level.graph(), placement, shot)?
         }
@@ -215,7 +220,7 @@ pub fn touched_in<M: Memory, I: Input>(
     let loading = dev.state()?.loading;
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
-    let gone = live.is_some() && evidence::live(dev, hash)?.is_none();
+    let gone = live.is_some() && which.live(dev)?.is_none();
     let gone = ended(gone, was, own());
     Ok(Touched {
         outcome: outcome(&name, used.result, used.reached, !flags.is_empty(), gone),
@@ -234,7 +239,7 @@ fn collected<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    hash: u64,
+    which: &Which,
     mut shot: Option<PathBuf>,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<Touched> {
@@ -244,17 +249,20 @@ fn collected<M: Memory, I: Input>(
             saved = input.shot(&to).is_ok().then_some(to);
         }
     };
-    let (mut collected, closed) = collect::collect_with(dev, gd, input, hash, |input| {
+    let (mut collected, closed) = collect::collect_with(dev, gd, input, which, |input| {
         save(input, &mut shot);
         opened(input)
     })?;
     save(input, &mut shot);
     collected.shot = saved;
     let loading = dev.state()?.loading;
+    let hash = which.hash();
+    let moved = !collected.flags.is_empty() || !collected.changed.is_empty();
+    let took = took(collected.gone, hash.is_none(), closed.is_some(), moved);
     Ok(Touched {
         name: collected.name.clone(),
         hash,
-        outcome: collected.gone.then_some(Outcome::Took),
+        outcome: took.then_some(Outcome::Took),
         closed,
         loading,
         flags: collected.flags.clone(),
@@ -317,8 +325,21 @@ mod tests {
         assert_eq!(said, Some(Outcome::Broke));
     }
 
+    /// A drop from cut grass vanishes in a few seconds.
+    #[test]
+    fn a_loose_drop_that_went_with_nothing_to_show_wasnt_taken() {
+        assert!(took(true, false, false, false), "a placed one");
+        assert!(!took(true, true, false, false), "it vanished");
+        assert!(took(true, true, true, false), "its get opened");
+        assert!(took(true, true, false, true), "a count moved");
+        assert!(!took(false, true, true, true), "still there");
+    }
+
     #[test]
     fn a_pickup_is_collected_and_the_rest_used() {
+        assert!(pickup("Obj_Rando_073"));
+        assert!(pickup("Obj_RandoStep_163_0"));
+        assert!(!pickup("Obj_Rando_FakeDoor_Lock"), "a door's copy");
         assert!(pickup("Obj_FakeHeartPiece"));
         assert!(pickup("Item_FakeRupee"));
         assert!(!pickup("Obj_FakeTBox"));
@@ -339,7 +360,7 @@ mod tests {
         };
         let touched = Touched {
             name: "Obj_FakeTBox".into(),
-            hash: 77,
+            hash: Some(77),
             way: Way::Use(used),
             outcome: Some(Outcome::Opened),
             closed: Some(Dismissed {
@@ -397,7 +418,7 @@ mod tests {
     #[test]
     fn a_collect_says_what_closing_took_and_its_frame() {
         let collected = Collected {
-            hash: 78,
+            hash: Some(78),
             name: "Item_FakeRupee".into(),
             at: [1.0, 2.0, 3.0],
             tries: vec![collect::Try::RunThrough],
@@ -408,7 +429,7 @@ mod tests {
         };
         let touched = Touched {
             name: "Item_FakeRupee".into(),
-            hash: 78,
+            hash: Some(78),
             outcome: Some(Outcome::Took),
             closed: Some(Dismissed {
                 presses: 1,

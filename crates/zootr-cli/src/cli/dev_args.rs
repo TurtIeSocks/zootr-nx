@@ -319,7 +319,8 @@ pub(super) enum DevCommand {
         #[arg(long)]
         json: bool,
     },
-    /// Take a pickup by its placement hash or a name the map places once,
+    /// Take a pickup by its placement hash, a name the map places once, or
+    /// the name of a drop lying loose (the nearest),
     /// as a player does: run through it, then jump through it, then A on
     /// it. Says whether its live actor went and the flags and counts that
     /// changed.

@@ -1,4 +1,5 @@
-//! `go`: a walk to a placement of Link's map, then its use when asked.
+//! `go`: a walk to a placement of Link's map or a drop lying loose there,
+//! then its use when asked.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -17,6 +18,7 @@ use crate::nav::graph::Graph;
 use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
 use crate::play::Input;
+use crate::target::Picked;
 use crate::warp::Placement;
 
 /// `went`, then a warp begun at `start` that left Link `left` m off.
@@ -38,18 +40,20 @@ pub struct How {
     pub budget: Duration,
 }
 
-/// Walk Link to the placement with `hash` in his map, and then `use` it
-/// when asked.
+/// Walk Link to `picked` in his map, and then `use` it when asked.
 pub fn go<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
     game: &Path,
-    hash: u64,
+    picked: &Picked,
     how: &How,
 ) -> Result<Gone> {
     let using = |drive: &mut Drive<'_, Dev<M>, I>, graph: &Graph, placement: &Placement, under| {
-        let shot = act::frame(hash)?;
+        let shot = match placement.hash {
+            Some(hash) => act::frame(hash)?,
+            None => act::frame(&placement.name)?,
+        };
         match under {
             false => drive.touch(graph, placement, shot),
             true => {
@@ -58,8 +62,8 @@ pub fn go<M: Memory, I: Input>(
             }
         }
     };
-    let warp = || crate::dev::stand::warp(dev, romfs, game, &hash.into(), Default::default());
-    let went = go_using(dev, input, (romfs, game), hash, how, warp, using)?;
+    let warp = || crate::dev::stand::warp(dev, romfs, game, &picked.target(), Default::default());
+    let went = go_using(dev, input, (romfs, game), picked, how, warp, using)?;
     Ok(Gone {
         went: went.went,
         used: went.used,
@@ -85,13 +89,13 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     dev: &Dev<M>,
     input: &mut I,
     (romfs, game): (&Romfs, &Path),
-    hash: u64,
+    picked: &Picked,
     how: &How,
     warp: impl FnOnce() -> Result<W>,
     using: impl FnOnce(&mut Drive<'_, Dev<M>, I>, &Graph, &Placement, bool) -> Result<U>,
 ) -> Result<Walk<W, U>> {
     let level = Level::read(dev, romfs, game)?;
-    let placement = level.placement(hash)?;
+    let placement = &picked.placement(&level)?;
     let graph = level.graph();
     // To use it, the walk ends at the spot its kind needs, which for a door
     // is on Link's side.

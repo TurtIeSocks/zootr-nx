@@ -183,7 +183,7 @@
   },
   {
     "name": "around",
-    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now, and `taken` where its check is marked (a taken pickup's actor can stay). Live things load only near Link: warp beside a spot before reading what stands there.",
+    "description": "What is around Link within RADIUS m: the ground by clock hour from his facing (12 ahead, 3 to his right), walls, drops and steps, then each thing in reach nearest first with its name, placement hash, distance, height and hour, `placed` or `live` where a loaded actor stands now, and `taken` where its check is marked (a taken pickup's actor can stay; a pot is marked as it breaks, before what it dropped is taken). A drop lying loose is live with no hash: `use` takes it by its name. Live things load only near Link: warp beside a spot before reading what stands there.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -398,7 +398,7 @@
   },
   {
     "name": "go",
-    "description": "Walk Link to a placement of his map, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
+    "description": "Walk Link to a placement of his map or a loose drop, or with WARP warp beside it (where `warp` lands) when there is no route; then with USE use it, as `use` does, its frame the same. Says `arrived` or `warped`, or why the walk stopped: no route, blocked (with what stands ahead of Link, or that the map holds nothing there, so the route missed what stopped him), left map, event, voided out or budget. With USE and Link near, says what the use came to, `nothing` included, the walk in the evidence. With PLAN, only the route, and Link stays: a sense.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
@@ -408,7 +408,7 @@
           "type": "boolean"
         },
         "target": {
-          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once; or the name of a drop lying loose, which\nhas no hash: the nearest. For example `\"12345678901234567890\"`.",
           "type": "string"
         },
         "use": {
@@ -673,12 +673,12 @@
   },
   {
     "name": "use",
-    "description": "Use a placement of Link's map the way its kind takes: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it.",
+    "description": "Use a placement of Link's map the way its kind takes, or take a loose drop (what a pot or a grass left) by its name: a pickup is collected, anything else walked to and used (opened, talked, entered, broke, took). What it opened is closed before the flags are read, and the act's frame is saved while it is open: a chest's once its get window is up. Says which way it took, the flags that moved, and the named values that moved with a count of the unnamed. Cut grass can read as nothing though the cut worked: the frame or the pickup's flag settles it. A loose drop that went with no get and no value moved says nothing: it vanished by itself.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "properties": {
         "target": {
-          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once. For example `\"12345678901234567890\"`.",
+          "description": "A placement of Link's map: its hash, as `around` or `find` gives it,\nor a name it places once; or the name of a drop lying loose, which\nhas no hash: the nearest. For example `\"12345678901234567890\"`.",
           "type": "string"
         }
       },

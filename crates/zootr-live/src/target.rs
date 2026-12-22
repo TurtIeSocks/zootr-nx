@@ -1,5 +1,5 @@
 //! What a verb acts on, as a player names it: a placement hash, a point
-//! `x,y,z`, or a name the map places.
+//! `x,y,z`, a name the map places, or the name of a drop lying loose.
 
 use std::fmt;
 use std::path::Path;
@@ -9,11 +9,13 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::Romfs;
 use serde::Serialize;
 
+use crate::dev::evidence::{self, Which};
 use crate::dev::{Dev, distance};
 use crate::live::Memory;
-use crate::nav::Level;
+use crate::live::actors::{Actor, Hidden};
+use crate::nav::{Level, kinds};
 use crate::nearest::MOST;
-use crate::warp::{self, Placement};
+use crate::warp::{self, Placement, Pose};
 
 /// A target as written: kept as text, so a report says it back the same.
 #[derive(Clone, Debug, PartialEq)]
@@ -56,28 +58,88 @@ impl From<u64> for Target {
     }
 }
 
+impl From<[f32; 3]> for Target {
+    fn from(at: [f32; 3]) -> Self {
+        let [x, y, z] = at;
+        Self {
+            text: format!("{x},{y},{z}"),
+            read: Read::Point(at),
+        }
+    }
+}
+
 impl fmt::Display for Target {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str(&self.text)
     }
 }
 
-/// A target once its name is looked up: a placement's hash, or a point.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// A target once its name is looked up: a placement's hash, a point, or a
+/// drop no placement made (what a pot dropped), as it lay when looked up.
+#[derive(Clone, Debug)]
 pub enum Picked {
     Hash(u64),
     Point([f32; 3]),
+    Loose(Actor),
 }
 
 impl Picked {
-    /// Where it is: the point, or where its placement stands in the map
-    /// Link is in.
-    pub fn spot<M: Memory>(self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
+    /// Where it is: the point, where its placement stands in the map Link
+    /// is in, or where the drop lies.
+    pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
         match self {
-            Self::Point(at) => Ok(at),
-            Self::Hash(hash) => Ok(Level::read(dev, romfs, game)?.placement(hash)?.pose.at),
+            Self::Point(at) => Ok(*at),
+            Self::Hash(hash) => Ok(Level::read(dev, romfs, game)?.placement(*hash)?.pose.at),
+            Self::Loose(drop) => Ok(drop.pos),
         }
     }
+
+    /// This as a target again: a drop as the point where it lies.
+    pub fn target(&self) -> Target {
+        match self {
+            Self::Hash(hash) => Target::from(*hash),
+            Self::Point(at) => Target::from(*at),
+            Self::Loose(drop) => Target::from(drop.pos),
+        }
+    }
+
+    /// Its placement in `level`, Link's. A drop's stands where it lies,
+    /// for a walk to it.
+    pub fn placement(&self, level: &Level) -> Result<Placement> {
+        match self {
+            Self::Point(at) => Err(Target::from(*at).refused_point().into()),
+            Self::Hash(hash) => level.placement(*hash).cloned(),
+            Self::Loose(drop) => Ok(Placement {
+                name: drop.name.clone(),
+                hash: None,
+                label: None,
+                pose: Pose {
+                    at: drop.pos,
+                    rotate: [0.0; 3],
+                    scale: [1.0; 3],
+                },
+                presence: None,
+            }),
+        }
+    }
+
+    /// The live actor to look for, `None` for a point.
+    pub fn which(&self) -> Option<Which> {
+        match self {
+            Self::Point(_) => None,
+            Self::Hash(hash) => Some(Which::Placed(*hash)),
+            Self::Loose(drop) => Some(drop.into()),
+        }
+    }
+}
+
+/// The pickup named `name` that no placement made, of the `live` actors,
+/// nearest `link`. One the game hides isn't there to take.
+fn loose(name: &str, live: Vec<Actor>, link: [f32; 3]) -> Option<Actor> {
+    (live.into_iter())
+        .filter(|a| a.name == name && a.hash.is_none() && a.hidden == Hidden::Shown)
+        .filter(|a| kinds::is_item(&a.name))
+        .min_by(|a, b| distance(link, a.pos).total_cmp(&distance(link, b.pos)))
 }
 
 /// Why a target names no one placement.
@@ -94,6 +156,8 @@ pub enum Refused {
         map: String,
         nearest: Vec<String>,
     },
+    /// A drop no placement made, where the verb needs a placement.
+    Loose { target: String },
     /// A name `map` places more than once, nearest Link first.
     Several {
         target: String,
@@ -119,6 +183,10 @@ impl fmt::Display for Refused {
             Self::Point { target } => write!(
                 f,
                 "{target} is a point: this takes a placement, by its hash or its name"
+            ),
+            Self::Loose { target } => write!(
+                f,
+                "{target} is a loose drop: this takes a placement, by its hash or its name"
             ),
             Self::Unplaced {
                 target,
@@ -258,7 +326,8 @@ impl Target {
     }
 
     /// This in the map Link is in: a name looked up to its placement's
-    /// hash. A hash is taken as it is, for the verb to check.
+    /// hash, or, when the map places none, to the nearest drop lying loose
+    /// under that name. A hash is taken as it is, for the verb to check.
     pub fn picked<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<Picked> {
         Ok(match self.read {
             Read::Hash(hash) => Picked::Hash(hash),
@@ -266,29 +335,45 @@ impl Target {
             Read::Name => {
                 let map = dev.state()?.map;
                 let placed = warp::placements_in(romfs, &map)?;
-                let found = self.placement(&map, placed, self.link(dev)?)?;
+                let found = match self.placement(&map, placed, self.link(dev)?) {
+                    Err(refused @ Refused::Unplaced { .. }) => {
+                        let drop = loose(&self.text, evidence::scene(dev)?, dev.link()?);
+                        return drop.map(Picked::Loose).ok_or_else(|| refused.into());
+                    }
+                    found => found?,
+                };
                 let hash = (found.hash).with_context(|| format!("{self} has no hash in {map}"))?;
                 Picked::Hash(hash)
             }
         })
     }
 
-    /// [`Target::picked`], refusing a point: for a verb that acts on a
-    /// placement.
+    /// [`Target::picked`], refusing a point or a loose drop: for a verb
+    /// that acts on a placement.
     pub fn hash<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<u64> {
         match self.picked(dev, romfs)? {
             Picked::Hash(hash) => Ok(hash),
             Picked::Point(_) => Err(self.refused_point().into()),
+            Picked::Loose(_) => {
+                let target = self.text.clone();
+                Err(Refused::Loose { target }.into())
+            }
         }
     }
 
-    /// Where it is: the point, or where its placement stands in the map
-    /// Link is in.
+    /// The live actor to look for, refusing a point: for a verb that takes
+    /// a pickup, placed or loose.
+    pub fn which<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<Which> {
+        let which = self.picked(dev, romfs)?.which();
+        which.ok_or_else(|| self.refused_point().into())
+    }
+
+    /// Where it is ([`Picked::spot`]).
     pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
         self.picked(dev, romfs)?.spot(dev, romfs, game)
     }
 
-    fn refused_point(&self) -> Refused {
+    pub fn refused_point(&self) -> Refused {
         Refused::Point {
             target: self.text.clone(),
         }
@@ -335,6 +420,7 @@ mod tests {
             "said back as written"
         );
         assert_eq!(Target::from(9), target("9"));
+        assert_eq!(Target::from([1.5, -2.0, 0.1]), target("1.5,-2,0.1"));
         let long = target("123456789012345678901234567890");
         assert_eq!(long.written_hash(), None, "too long for a hash: a name");
         assert_eq!(target("nan,1,2").point(), None, "not a number: a name");
@@ -414,6 +500,37 @@ mod tests {
             format!("99 isn't placed in {MAP}. `zootr probe actors` lists placed actors"),
             "a hash's refusal reads as before"
         );
+    }
+
+    #[test]
+    fn a_name_nothing_places_is_the_nearest_drop_lying_loose() {
+        const DROP: &str = "Obj_Rando_007";
+        let actor = |name: &str, at, hash, x| Actor {
+            at,
+            name: name.into(),
+            pos: [x, 0.0, 0.0],
+            hash,
+            model: None,
+            hidden: Hidden::Shown,
+        };
+        let live = || {
+            vec![
+                actor(DROP, 1, None, 9.0),
+                actor(DROP, 2, None, 3.0),
+                actor(DROP, 3, Some(5), 1.0),
+                actor(SIGN, 4, None, 1.0),
+                Actor {
+                    hidden: Hidden::Game,
+                    ..actor(DROP, 6, None, 2.0)
+                },
+            ]
+        };
+        let found = loose(DROP, live(), [0.0; 3]).unwrap();
+        assert_eq!(found.at, 2, "shown, unplaced and nearest");
+        let which = Picked::Loose(found).which().unwrap();
+        assert_eq!(which.hash(), None);
+        assert!(loose(SIGN, live(), [0.0; 3]).is_none(), "no pickup");
+        assert!(loose("Obj_Rando_008", live(), [0.0; 3]).is_none());
     }
 
     #[test]

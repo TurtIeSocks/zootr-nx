@@ -105,6 +105,11 @@ const KINDS: &[Kind] = &[
     // 2026-11-18).
     kind("Letter", ITEM, Some(Act::Over)),
     kind("Container", ITEM, Some(Act::Face { stand: 0.5 })),
+    // What the seed builds to stand for an item it put somewhere: after
+    // the doors and pots, whose tinted copies carry the prefix too.
+    kind("Rando", ITEM, Some(Act::Over)),
+    kind("RandoStep", ITEM, Some(Act::Over)),
+    kind("RandoAp", ITEM, Some(Act::Over)),
     // Before a tree: the Deku Tree's ladder is a ladder.
     kind("Ladder", LADDER, None),
     // Link's treehouse ladder, his way down from his house.

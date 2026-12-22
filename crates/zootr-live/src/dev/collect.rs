@@ -14,12 +14,13 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
 use super::Dev;
-use super::evidence::{self, Watch};
+use super::evidence::{self, Watch, Which};
 use crate::gamedata::GameData;
 use crate::live::Memory;
 use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
+use crate::pickups::taken::PREFIX;
 use crate::play::Input;
 
 /// How far from the pickup each try starts, in m.
@@ -39,6 +40,17 @@ pub enum Try {
 
 impl Try {
     const ALL: [Try; 3] = [Try::RunThrough, Try::JumpThrough, Try::PressA];
+
+    /// The tries at `pickup`, first to last. A loose stand-in lies under
+    /// "Take" until A, and may be gone before two runs through it end.
+    fn order(pickup: &Which) -> [Try; 3] {
+        match pickup {
+            Which::Loose { name, .. } if name.starts_with(PREFIX) => {
+                [Try::PressA, Try::RunThrough, Try::JumpThrough]
+            }
+            _ => Self::ALL,
+        }
+    }
 
     /// Its control steps, Link already facing the pickup.
     fn steps(self) -> Vec<Step> {
@@ -67,7 +79,8 @@ pub fn start(target: [f32; 3], link: [f32; 3]) -> [f32; 3] {
 /// What collecting did.
 #[derive(Debug, Serialize)]
 pub struct Collected {
-    pub hash: u64,
+    /// Its placement's, `None` for a drop no placement made.
+    pub hash: Option<u64>,
     pub name: String,
     pub at: [f32; 3],
     /// The tries made, in order. When it went, it went during the last.
@@ -87,11 +100,8 @@ impl fmt::Display for Collected {
             (true, Some(last)) => format!("gone after {last:?}"),
             _ => "still there".to_string(),
         };
-        write!(
-            f,
-            "{} {} at {x:.1},{y:.1},{z:.1}: {how}",
-            self.name, self.hash
-        )?;
+        let name = evidence::called(&self.name, self.hash);
+        write!(f, "{name} at {x:.1},{y:.1},{z:.1}: {how}")?;
         write!(f, "\ntried {:?}", self.tries)?;
         for line in &self.flags {
             write!(f, "\nflag {line}")?;
@@ -220,15 +230,14 @@ fn closing<S: Sense, I: Input>(
     dismissing(game, input, pace.page).map(Some)
 }
 
-/// Collect the pickup whose placement hash is `hash`, trying each way in
-/// turn until its live actor is gone.
+/// Collect `pickup`, trying each way in turn until its live actor is gone.
 pub fn collect<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    hash: u64,
+    pickup: &Which,
 ) -> Result<Collected> {
-    Ok(collect_with(dev, gd, input, hash, |_| Ok(()))?.0)
+    Ok(collect_with(dev, gd, input, pickup, |_| Ok(()))?.0)
 }
 
 /// [`collect`], giving `opened` its turn while a try's get plays, before
@@ -237,43 +246,45 @@ pub fn collect_with<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
-    hash: u64,
+    pickup: &Which,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<(Collected, Option<Dismissed>)> {
-    let pickup = evidence::live(dev, hash)?
-        .with_context(|| format!("{hash} has no live actor: taken already, or not loaded"))?;
+    let found = (pickup.live(dev)?)
+        .with_context(|| format!("{pickup} has no live actor: taken already, or not loaded"))?;
     ensure!(
-        pickup.hidden == Hidden::Shown,
-        "{hash} is hidden ({:?}): the game shows it only once its room asks",
-        pickup.hidden
+        found.hidden == Hidden::Shown,
+        "{pickup} is hidden ({:?}): the game shows it only once its room asks",
+        found.hidden
     );
-    let at = pickup.pos;
-    let from = start(at, dev.link()?);
+    let link = dev.link()?;
+    // A drop still bounces and rolls: each try goes where it is now.
+    let mut now = found.pos;
     let mut watch = Watch::start(dev, gd)?;
     let mut tries = vec![];
     let mut gone = false;
     let mut closed = None;
-    for t in Try::ALL {
+    for t in Try::order(pickup) {
         match t {
-            Try::PressA => dev.warp(at)?,
-            _ => dev.warp(from)?,
+            Try::PressA => dev.warp(now)?,
+            _ => dev.warp(start(now, link))?,
         };
-        Drive::new(dev, input).face(at)?;
+        Drive::new(dev, input).face(now)?;
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.
         closed = close(dev, input, &mut opened, None)?.or(closed);
-        if evidence::live(dev, hash)?.is_none() {
+        let Some(still) = pickup.live(dev)? else {
             gone = true;
             break;
-        }
+        };
+        now = still.pos;
     }
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
     let collected = Collected {
-        hash,
-        name: pickup.name,
-        at,
+        hash: pickup.hash(),
+        name: found.name,
+        at: found.pos,
         tries,
         gone,
         flags,
@@ -312,6 +323,18 @@ mod tests {
                 .any(|s| s.to_string().contains("+X"))
         );
         assert_eq!(Try::ALL[2].steps(), [Step::Hold("A".into(), 0.2)]);
+    }
+
+    #[test]
+    fn a_loose_stand_in_is_taken_with_a_before_it_goes() {
+        let loose = |name: &str| Which::Loose {
+            at: 1,
+            name: name.into(),
+        };
+        let stand_in = Try::order(&loose(&format!("{PREFIX}_007")));
+        assert_eq!(stand_in[0], Try::PressA);
+        assert_eq!(Try::order(&loose("Item_FakeRupee")), Try::ALL);
+        assert_eq!(Try::order(&Which::Placed(7)), Try::ALL);
     }
 
     /// A game in an event that ends after `after` presses of A, or never.
