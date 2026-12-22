@@ -4,24 +4,24 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use oot_api::{Holds, Placement, placement};
+use oot_api::{Check, Holds, Placement, placement};
 
 use crate::checks::{Drop, ItemCheck};
 
 /// Alternate actor, then the actor whose check ID and vanilla item we keep.
 #[rustfmt::skip]
-pub(crate) const LINKED: &[(Placement, Placement)] = &[
-    (placement!(10656348214587939196), placement!(17186151219195818834)), // KF Rock Circle Adult Rock 1
-    (placement!(5853846732169153879), placement!(13002777795600434992)), // KF Rock Circle Adult Rock 3
-    (placement!(8931631613049749371), placement!(6429280567576879719)), // KF Rock Circle Adult Rock 4
-    (placement!(13164882936498639212), placement!(16857565298886773615)), // KF Rock Circle Adult Rock 6
-    (placement!(802407974539353270), placement!(7243630621233515413)), // KF Rock Circle Adult Rock 8
-    (placement!(15388836867476865988), placement!(4182932136190668163)), // KF Rock Circle Adult Rock 10
-    (placement!(2657789777104100407), placement!(8795160036094865435)), // KF Rock Circle Adult Rock 11
-    (placement!(5675403228854574159), placement!(13321954940214063371)), // KF Rock Circle Adult Rock 13
-    (placement!(6087670250388905572), placement!(11138816988756551783)), // DMT Above Signposts Rock 1
-    (placement!(11074416093858939225), placement!(3302088556978088009)), // DMT Above Signposts Rock 4
-    (placement!(8668774813841012997), placement!(8438942300162055419)), // GC Middle Floor Adult Boulder
+pub(crate) const LINKED: &[(Placement, Check)] = &[
+    (placement!(10656348214587939196), Check::KFRockCircleChildRock1), // KF Rock Circle Adult Rock 1
+    (placement!(5853846732169153879), Check::KFRockCircleChildRock3), // KF Rock Circle Adult Rock 3
+    (placement!(8931631613049749371), Check::KFRockCircleChildRock4), // KF Rock Circle Adult Rock 4
+    (placement!(13164882936498639212), Check::KFRockCircleChildRock6), // KF Rock Circle Adult Rock 6
+    (placement!(802407974539353270), Check::KFRockCircleChildRock8), // KF Rock Circle Adult Rock 8
+    (placement!(15388836867476865988), Check::KFRockCircleChildRock10), // KF Rock Circle Adult Rock 10
+    (placement!(2657789777104100407), Check::KFRockCircleChildRock11), // KF Rock Circle Adult Rock 11
+    (placement!(5675403228854574159), Check::KFRockCircleChildRock13), // KF Rock Circle Adult Rock 13
+    (placement!(6087670250388905572), Check::DMTAboveSignpostsRock2), // DMT Above Signposts Rock 1
+    (placement!(11074416093858939225), Check::DMTAboveSignpostsRock3), // DMT Above Signposts Rock 4
+    (placement!(8668774813841012997), Check::GCMiddleFloorChildBoulder), // GC Middle Floor Adult Boulder
 ];
 
 pub(crate) const EXCLUDED: &[Placement] = &[
@@ -56,7 +56,7 @@ pub(crate) const EXCLUDED: &[Placement] = &[
 pub(crate) fn canonical(hash: u64) -> u64 {
     LINKED
         .iter()
-        .find_map(|&(alternate, main)| (hash == alternate).then_some(main.hash))
+        .find_map(|&(alternate, main)| (hash == alternate).then_some(main.hash()))
         .unwrap_or(hash)
 }
 
@@ -83,7 +83,7 @@ pub(crate) fn checks(mut pieces: Vec<ItemCheck>) -> Result<Vec<ItemCheck>> {
             .iter()
             .find(|c| c.hash == main)
             .with_context(|| format!("variant {alternate:?} needs check {main:?}"))?;
-        check.hash = main.hash;
+        check.hash = main.hash();
         check.item.clone_from(&original.item);
         alternates.push(check);
     }
@@ -98,7 +98,7 @@ pub(crate) fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap
     for &(alternate, main) in LINKED {
         if let Some(original) = pieces.iter().find(|c| c.hash == main) {
             let item = drops
-                .get(&main.hash)
+                .get(&main.hash())
                 .cloned()
                 .unwrap_or_else(|| Drop::from(original.item.clone()));
             out.insert(alternate.hash, item);

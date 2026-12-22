@@ -90,12 +90,14 @@ fn hits(actors: &[Byml]) -> Result<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Check;
+
     use super::super::tests::on;
     use super::*;
     use crate::settings::CHEST_GAME_SURE_WIN;
 
     /// The prize chest, the game's check.
-    const PRIZE: u64 = placement!(16881481538337649070).hash;
+    const PRIZE: u64 = Check::MarketTreasureChestGameReward.hash();
 
     #[test]
     fn every_room_chest_runs_a_hit_and_holds_the_key() {

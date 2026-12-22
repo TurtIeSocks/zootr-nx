@@ -116,7 +116,7 @@ mod tests {
     use super::*;
     use crate::known::{actor, flag};
     use crate::steps;
-    use oot_api::{SageOfSpirit, SageOfWater, placement};
+    use oot_api::{Check, SageOfSpirit, SageOfWater};
 
     #[test]
     fn a_chest_that_rises_is_planned_with_the_flag_that_raises_it() {
@@ -128,7 +128,7 @@ mod tests {
         // that doesn't take.
         let dodongo = planned
             .iter()
-            .find(|p| p.spot.hash == placement!(7764016096998075927));
+            .find(|p| p.spot.hash == Check::DodongosCavern1FLowerLizalfosChest);
         let Some(Trigger::Open {
             ready, foes, latch, ..
         }) = dodongo.map(|p| &p.trigger)
@@ -168,13 +168,13 @@ mod tests {
         let mut planner = Planner::new(&romfs, BTreeSet::new());
         let mut raised = |hash| planner.appear(hash).unwrap();
         // Read live from the quest system: past Step07_2 is Step08.
-        let water = raised(placement!(14426685265732353862).hash);
+        let water = raised(Check::WaterTemple3FMorphaHeart.hash());
         assert_eq!(water.1, [steps::named(SageOfWater::Step08)]);
         // Through a BoolExp, the Spirit sage's "after step 9" one.
-        let spirit = raised(placement!(4720088048159616469).hash);
+        let spirit = raised(Check::SpiritTemple3FTwinrovaHeart.hash());
         assert_eq!(spirit.1, [steps::named(SageOfSpirit::Step10)]);
         // A plain flag.
-        let fire = raised(placement!(9478330070473364248).hash);
+        let fire = raised(Check::FireTemple1FVolvagiaHeart.hash());
         assert_eq!(
             (fire.0, fire.1),
             (
@@ -203,11 +203,11 @@ mod tests {
             .collect();
         // The Ice Cavern's two pots and its map chest.
         let cavern = [
-            placement!(3105481948394149361),
-            placement!(13545259034644162992),
-            placement!(11498802739257120175),
+            Check::IceCavernMapRoomPot4,
+            Check::IceCavernEntrancePot,
+            Check::IceCavernMapChest,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         assert!(cavern.iter().all(|h| frozen.contains(h)), "{frozen:?}");
         assert!(frozen.len() < 10, "{frozen:?}");
     }
@@ -228,8 +228,8 @@ mod tests {
         let planned = plan(
             &romfs,
             &[
-                chest(placement!(4372363658229299619).hash),
-                chest(placement!(2436665354602612279).hash),
+                chest(Check::GerudoTrainingGroundHammerRoomSwitchChest.hash()),
+                chest(Check::GerudoTrainingGroundLobbyRightChest.hash()),
             ],
         );
         let wields: Vec<_> = (planned.unwrap().into_iter())

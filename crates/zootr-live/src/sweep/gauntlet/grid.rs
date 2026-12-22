@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use anyhow::{Result, bail};
 use clap::ValueEnum;
-use oot_api::{Placement, placement};
+use oot_api::Check;
 use serde::Serialize;
 
 use super::loads;
@@ -30,93 +30,87 @@ pub enum Group {
 pub struct HolderKind {
     /// As the command line and the report spell it, like `small-chest`.
     pub name: &'static str,
-    pub holder: u64,
+    pub holder: Check,
 }
 
-/// A kind whose holder the game places.
-const fn holder(name: &'static str, holder: Placement) -> HolderKind {
-    gift(name, holder.hash)
-}
-
-/// A kind whose holder has no placement, by its check's own id.
-const fn gift(name: &'static str, holder: u64) -> HolderKind {
+const fn holder(name: &'static str, holder: Check) -> HolderKind {
     HolderKind { name, holder }
 }
 
 /// Every holder kind, as the spec lists them.
 pub const HOLDERS: [HolderKind; 23] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
-    holder("small-chest", placement!(18277713685010400796)),
+    holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
-    holder("big-chest", placement!(14535080241831873137)),
+    holder("big-chest", Check::ShadowTempleB1HoverBootsChest),
     // Dodongo's Cavern: 7 of 7.
-    holder("pot", placement!(4234933260265093025)),
+    holder("pot", Check::DodongosCavern2FBladeRoomPot1),
     // Hyrule Castle box: 1 of 1.
-    holder("crate", placement!(5862372604076992768)),
+    holder("crate", Check::HCCourtyardCrate1),
     // Hyrule Field, adult: 1 of 1.
-    holder("grass", placement!(9816312395494594323)),
+    holder("grass", Check::HFCowGrottoAdultGrass1),
     // Desert Colossus: 1 of 2.
-    holder("rock", placement!(6141646481426607938)),
+    holder("rock", Check::ColossusLedgeAdultRock7),
     // Kakariko: no trigger yet.
-    holder("beehive", placement!(313487388078450371)),
+    holder("beehive", Check::KakSkulltulaHouseGrottoAdultBeehive3),
     // Zora River: 6 of 6.
-    holder("freestanding", placement!(4189391771527808272)),
+    holder("freestanding", Check::ZRNearDomainFreestandingPoH),
     // A Hyrule Field Green Rupee.
-    holder("loose", placement!(578077075299673958)),
+    holder("loose", Check::LHWaterTempleEntranceGreenRupee1),
     // Graveyard: no trigger yet.
-    holder("skulltula", placement!(229475726653285413)),
+    holder("skulltula", Check::GraveyardGSWall),
     // Lost Woods, sticks: 8 of 9, a drill's control.
-    holder("scrub", placement!(5406759280757349546)),
+    holder("scrub", Check::LWDekuScrubNearBridge),
     // Kokiri Shop 3: 8 of 8.
-    holder("shop", placement!(12274555791381804315)),
+    holder("shop", Check::KFShopItem3),
     // Medigoron: 6 of 6.
-    gift("merchant", 16722769607033707959),
+    holder("merchant", Check::GCMedigoron),
     // The Lake Scientist, a drill's.
-    gift("npc-gift", 10888561858771484232),
+    holder("npc-gift", Check::LHLabDive),
     // Dampe's race, second prize: a minigame prize that opens.
-    holder("minigame", placement!(5534919361313859554)),
+    holder("minigame", Check::GraveyardDampeRaceHeartPieceChest),
     // Great Fairy of Wisdom: 3 of 4.
-    gift("great-fairy", 7533377855264181032),
+    holder("great-fairy", Check::DMCGreatFairyReward),
     // Zelda's song (Song of Time): 10 of 10.
-    gift("song", 3701241424386675305),
+    holder("song", Check::HFSongFromOcarinaOfTime),
     // Gerudo Valley cow: 5 of 5.
-    holder("cow", placement!(9796879244811108931)),
+    holder("cow", Check::GVCow),
     // Granny's Odd Mushroom trade.
-    gift("trade", 3994987831222113762),
+    holder("trade", Check::KakTradeOddMushroom),
     // No trigger yet.
-    gift("running-man", 11582029116926037889),
+    holder("running-man", Check::GVRunningManRace),
     // Forest Temple: 6 of 6.
-    holder("boss-heart", placement!(18379569660496940670)),
+    holder("boss-heart", Check::ForestTempleB2PhantomGanonHeart),
     // Queen Gohma's reward: no trigger yet.
-    gift("dungeon-reward", 7976713952680358969),
+    holder("dungeon-reward", Check::DekuTreeB2QueenGohma),
     // No trigger yet.
-    gift("master-sword", 6465850391777915933),
+    holder("master-sword", Check::MarketToTMasterSword),
 ];
 
 /// The small chests `items` puts one item kind each in: the 21 the nights
 /// passed most, none ever failing.
-pub const SMALL_CHESTS: [Placement; ITEMS.len()] = [
-    placement!(18277713685010400796),
-    placement!(14404733996390762670),
-    placement!(17445672702269453589),
-    placement!(11929552275106311978),
-    placement!(13027331340815880287),
-    placement!(196331300747102419),
-    placement!(3949488292768750868),
-    placement!(16785682308850448108),
-    placement!(10696620323243142689),
-    placement!(12567412825200613393),
-    placement!(9634924691849556346),
-    placement!(12945617941305968586),
-    placement!(10521366928524045067),
-    placement!(1171460703078800858),
-    placement!(9911316961118170383),
-    placement!(1883068192328530224),
-    placement!(4320448574091221496),
-    placement!(2503861086004941173),
-    placement!(12042193296697281461),
-    placement!(1111717451118505545),
-    placement!(8838426083116998768),
+pub const SMALL_CHESTS: [Check; ITEMS.len()] = [
+    Check::GanonsCastleShadowTrialFrontChest,
+    Check::GanonsCastleWaterTrialRightChest,
+    Check::LLRTowerChest,
+    Check::KakWindmillAdultChest,
+    Check::DekuTree2FSlingshotRoomSideChest,
+    Check::GerudoTrainingGroundMazeRightCentralChest,
+    Check::FireTemple1FBigLavaRoomLowerOpenDoorChest,
+    Check::FireTemple2FBoulderMazeShortcutChest,
+    Check::GerudoTrainingGroundMazePathFirstChest,
+    Check::FireTemple3FBoulderMazeLowerChest,
+    Check::FireTemple3FBoulderMazeUpperChest,
+    Check::FireTemple3FBoulderMazeSideRoomChest,
+    Check::FireTemple3FHighestGoronChest,
+    Check::ForestTemple1FFirstRoomChest,
+    Check::GerudoTrainingGroundNearScarecrowChest,
+    Check::GerudoTrainingGroundMazeRightKeyChest,
+    Check::GerudoTrainingGroundHiddenCeilingChest,
+    Check::WaterTemple1FDragonChest,
+    Check::SpiritTemple3FNearFourArmosChest,
+    Check::ShadowTempleB2EarlySilverRupeeChest,
+    Check::ZROpenGrottoChest,
 ];
 
 /// What a get should change beside landing, read after each passing
@@ -343,7 +337,7 @@ impl Cell {
         Self {
             holder_kind,
             item_kind,
-            holder: HOLDERS[holder_kind].holder,
+            holder: HOLDERS[holder_kind].holder.hash(),
         }
     }
 
@@ -407,7 +401,7 @@ impl Run {
                 .collect(),
             Run::Items => (0..ITEMS.len())
                 .map(|i| Cell {
-                    holder: SMALL_CHESTS[i].hash,
+                    holder: SMALL_CHESTS[i].hash(),
                     ..Cell::at(SMALL_CHEST, i)
                 })
                 .collect(),
@@ -578,7 +572,7 @@ mod tests {
         assert_eq!(names.len(), HOLDERS.len());
         let items: BTreeSet<_> = ITEMS.iter().map(|k| k.name).collect();
         assert_eq!(items.len(), ITEMS.len());
-        let chests: BTreeSet<_> = SMALL_CHESTS.iter().map(|p| p.hash).collect();
+        let chests: BTreeSet<_> = SMALL_CHESTS.iter().collect();
         assert_eq!(chests.len(), SMALL_CHESTS.len());
     }
 }

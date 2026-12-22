@@ -182,7 +182,7 @@ pub fn by_room(check: &ItemCheck) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::{flag, flow};
@@ -259,11 +259,11 @@ mod tests {
         // Its key chest and a pot in the hall, and the purple rupee chest
         // past it: no key.
         for hash in [
-            placement!(8397646530660039355),
-            placement!(13474828754365101442),
-            placement!(11718708984125260282),
+            Check::BotWB1RightBottomFakeWallChest,
+            Check::BotWB1UnderwaterPot1,
+            Check::BotWB1InvisibleChest,
         ]
-        .map(|p| p.hash)
+        .map(|p| p.hash())
         {
             assert_eq!(count(by_hash(hash)), Some((1, 0)), "{hash}");
         }
@@ -275,7 +275,7 @@ mod tests {
         assert!(inner.iter().all(|c| count(c) == Some((1, 2))));
         // The Light Trial's Lens chest stands before its lock.
         assert_eq!(
-            count(by_hash(placement!(4733634471038136588).hash)).map(|c| c.1),
+            count(by_hash(Check::GanonsCastleLightTrialLullabyChest.hash())).map(|c| c.1),
             Some(0)
         );
         let past: Vec<_> = (checks.iter())

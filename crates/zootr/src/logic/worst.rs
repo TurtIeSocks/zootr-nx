@@ -578,7 +578,7 @@ pub(super) fn counted() -> Result<Vec<(usize, &'static Dungeon)>> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
 
@@ -626,12 +626,12 @@ mod tests {
         // The Maze Right Central, Side and Key Chests, then the Maze Path
         // First Chest.
         let chests = [
-            placement!(196331300747102419),
-            placement!(11683433230229591151),
-            placement!(1883068192328530224),
-            placement!(10696620323243142689),
+            Check::GerudoTrainingGroundMazeRightCentralChest,
+            Check::GerudoTrainingGroundMazeRightSideChest,
+            Check::GerudoTrainingGroundMazeRightKeyChest,
+            Check::GerudoTrainingGroundMazePathFirstChest,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         let got = |keys: u32, song_of_time: bool| {
             let pool = checks.iter().map(crate::keys::held);
             let mut all = crate::fill::everything(&crate::fill::start(&new_game), pool);

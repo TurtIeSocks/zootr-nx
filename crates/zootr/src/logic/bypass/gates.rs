@@ -95,7 +95,7 @@ pub fn gates(book: &Book, rooms: &[usize]) -> BTreeMap<u64, Gate> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use super::*;
 
@@ -117,7 +117,7 @@ mod tests {
             hashes(why),
             want(&[
                 (placement!(15713307316211495812).hash, "flag:#67b834a5"),
-                (placement!(5968807343188866308).hash, "break-rock"),
+                (Check::GVNearTentChildRock2.hash(), "break-rock"),
                 (123456789, "blue-fire"),
             ])
         );

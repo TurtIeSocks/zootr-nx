@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use oot_api::{Holds, Placement, placement};
+use oot_api::{Check, Holds};
 use ounce_formats::murmur3;
 use zootr_hook::dream::DreamSpec;
 
@@ -15,17 +15,17 @@ use crate::checks::Drop;
 use crate::generate::Spot;
 
 /// The Boss Rush rest room's ten chests, one a round, all on one spot.
-pub const CHESTS: [Placement; 10] = [
-    placement!(7589985979641292928),
-    placement!(7234638808238324101),
-    placement!(15858708076894317041),
-    placement!(4529748032854378492),
-    placement!(566103236844767323),
-    placement!(3522439980243161940),
-    placement!(7346745174625046398),
-    placement!(7458365564915336038),
-    placement!(2854211238375368215),
-    placement!(9947351236862205040),
+pub const CHESTS: [Check; 10] = [
+    Check::DreamWorldBossRushChest1,
+    Check::DreamWorldBossRushChest2,
+    Check::DreamWorldBossRushChest3,
+    Check::DreamWorldBossRushChest4,
+    Check::DreamWorldBossRushChest5,
+    Check::DreamWorldBossRushChest6,
+    Check::DreamWorldBossRushChest7,
+    Check::DreamWorldBossRushChest8,
+    Check::DreamWorldBossRushChest9,
+    Check::DreamWorldBossRushChest10,
 ];
 
 /// The saved Bool set once the check placed as `hash` gives its item.
@@ -46,8 +46,8 @@ pub fn flag_at(hash: u64) -> Option<String> {
 /// The once flags of the checks `drops` deals.
 pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
     (CHESTS.iter())
-        .filter(|chest| drops.contains_key(&chest.hash))
-        .map(|chest| flag(chest.hash))
+        .filter(|chest| drops.contains_key(&chest.hash()))
+        .map(|chest| flag(chest.hash()))
         .collect()
 }
 
@@ -78,7 +78,7 @@ mod tests {
             .filter(|c| c.file.starts_with(crate::pickups::REMIX) && is_chest(&c.holder))
             .collect();
         found.sort_by_key(|c| c.hash);
-        let mut hashes = CHESTS.map(|p| p.hash);
+        let mut hashes = CHESTS.map(|p| p.hash());
         hashes.sort();
         assert_eq!(found.iter().map(|c| c.hash).collect::<Vec<_>>(), hashes);
         // The drop each is written with, which the hook writes back.
@@ -93,20 +93,20 @@ mod tests {
             item: item.into(),
             swap: None,
         };
-        let drops = HashMap::from([(CHESTS[2].hash, drop("FakeItem")), (1, drop("FakeItem"))]);
-        assert_eq!(flags(&drops), [flag(CHESTS[2].hash)]);
+        let drops = HashMap::from([(CHESTS[2].hash(), drop("FakeItem")), (1, drop("FakeItem"))]);
+        assert_eq!(flags(&drops), [flag(CHESTS[2].hash())]);
         let spot = |hash, vanilla: &str| Spot {
             hash,
             vanilla: vanilla.into(),
             ..Default::default()
         };
-        let spots = [spot(CHESTS[2].hash, "FakeGold"), spot(1, "FakeRupee")];
+        let spots = [spot(CHESTS[2].hash(), "FakeGold"), spot(1, "FakeRupee")];
         let rows = table(&spots);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].placement, CHESTS[2]);
-        assert_eq!(rows[0].flag, murmur3(flag(CHESTS[2].hash).as_bytes()));
+        assert_eq!(rows[0].flag, murmur3(flag(CHESTS[2].hash()).as_bytes()));
         assert_eq!(rows[0].vanilla, "FakeGold");
-        assert_eq!(flag_at(CHESTS[0].hash), Some(flag(CHESTS[0].hash)));
+        assert_eq!(flag_at(CHESTS[0].hash()), Some(flag(CHESTS[0].hash())));
         assert_eq!(flag_at(1), None);
     }
 }

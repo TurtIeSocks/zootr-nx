@@ -472,7 +472,7 @@ mod tests {
                 chest(small, item::HOOKSHOT, Some(&mido)),
                 chest(small, item::HOOKSHOT, Some("FakeScene_Open")),
                 chest(small, actor::OBJ_RUPEE_RED, None),
-                placed(crate::dream::CHESTS[0].hash, small, item::HOOKSHOT, None),
+                placed(crate::dream::CHESTS[0].hash(), small, item::HOOKSHOT, None),
             ]),
         )]);
         let n = levels.name(&romfs, &mut root, &mut HashMap::new()).unwrap();

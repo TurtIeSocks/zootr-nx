@@ -18,7 +18,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use oot_api::{Placement, SageOfSpirit, Step, placement};
+use oot_api::{Check, Placement, SageOfSpirit, Step, placement};
 use ounce_formats::{ModBuilder, Romfs};
 
 use crate::checks::Drop;
@@ -58,7 +58,7 @@ pub struct Cell {
     /// [`flag::IS_CHAIN_LOCK_DOOR_OPEN`].
     pub shutter: Placement,
     /// The pot inside the cell.
-    pub pot: Placement,
+    pub pot: Check,
     /// True once he's freed; the cell's logic then deletes him, and the
     /// valley camp shows his escaped copy.
     pub saved: &'static Name,
@@ -89,7 +89,7 @@ pub const CELLS: [Cell; 4] = [
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
         shutter: placement!(3863558049542520938),
-        pot: placement!(10284629266025908616),
+        pot: Check::GFHideout2TorchJailPot3,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_013_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_013_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_013_ADULT,
@@ -104,7 +104,7 @@ pub const CELLS: [Cell; 4] = [
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
         shutter: placement!(12201947902126135747),
-        pot: placement!(2601738864413660498),
+        pot: Check::GFHideout3TorchJailPot,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_014_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_014_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_014_ADULT,
@@ -119,7 +119,7 @@ pub const CELLS: [Cell; 4] = [
         carries: false,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
         shutter: placement!(13654920463841843247),
-        pot: placement!(6163979871466990965),
+        pot: Check::GFHideout1TorchJailPot3,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_015_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_015_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_015_ADULT,
@@ -134,7 +134,7 @@ pub const CELLS: [Cell; 4] = [
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
         shutter: placement!(13796324535605592497),
-        pot: placement!(14149922038181651872),
+        pot: Check::GFHideout4TorchJailPot1,
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_016_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_016_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_016_ADULT,
@@ -279,26 +279,26 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let placed =
             crate::warp::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
-        let at = |Placement { hash, .. }| {
+        let at = |hash: u64| {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))
         };
         let apart = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
         for c in &CELLS {
-            let carpenter = at(c.placement);
+            let carpenter = at(c.placement.hash);
             assert!(
-                at(c.thief)
+                at(c.thief.hash)
                     .name
                     .starts_with(actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF.get()),
                 "{}",
                 c.n
             );
             // Neither a door nor a pot has a known name of its own.
-            assert!(at(c.shutter).name.contains("SwitchShutter"), "{}", c.n);
-            assert!(at(c.pot).name.contains("Pot"), "{}", c.n);
-            for near in [c.shutter, c.pot] {
+            assert!(at(c.shutter.hash).name.contains("SwitchShutter"), "{}", c.n);
+            assert!(at(c.pot.hash()).name.contains("Pot"), "{}", c.n);
+            for near in [c.shutter.hash, c.pot.hash()] {
                 let d = apart(carpenter.pose.at, at(near).pose.at);
-                assert!(d < 6.0, "cell {}: {} is {d} m from him", c.n, near.hash);
+                assert!(d < 6.0, "cell {}: {} is {d} m from him", c.n, near);
             }
         }
     }

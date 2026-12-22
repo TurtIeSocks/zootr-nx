@@ -176,7 +176,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::map;
     use crate::{shops, steps};
-    use oot_api::{GetStoneOfFire, placement};
+    use oot_api::{Check, GetStoneOfFire};
 
     /// The first slot of each shop of `names`, as a seed's spot.
     fn shop_spots(romfs: &ounce_formats::Romfs, names: &[&str]) -> Vec<Spot> {
@@ -231,15 +231,15 @@ mod tests {
         // nuts scrubs, which shoot Link mid-talk while they're enemies.
         let bombs = planned
             .iter()
-            .find(|p| p.spot.hash == placement!(16672855544778411393));
+            .find(|p| p.spot.hash == Check::LLRDekuScrubGrottoRight);
         let Some(Trigger::Talk { ready, .. }) = bombs.map(|p| &p.trigger) else {
             panic!("{bombs:?}");
         };
         for neighbour in [
-            placement!(12901354557574090016),
-            placement!(17418042722045679657),
+            Check::LLRDekuScrubGrottoCenter,
+            Check::LLRDekuScrubGrottoLeft,
         ]
-        .map(|p| p.hash)
+        .map(|p| p.hash())
         {
             let flag = format!("{}.{neighbour}", field::IS_NPC_SCRUB_BUSINESS);
             assert!(ready.contains(&flag), "{ready:?}");

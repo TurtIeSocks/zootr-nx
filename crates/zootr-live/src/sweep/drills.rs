@@ -5,7 +5,7 @@
 
 use anyhow::{Result, bail};
 use clap::ValueEnum;
-use oot_api::{Placement, placement};
+use oot_api::Check;
 use serde::Serialize;
 use serde_json::json;
 
@@ -65,18 +65,11 @@ pub struct Drill {
     /// Short and readable, like `chest facing a wall`.
     pub name: &'static str,
     pub skill: Skill,
-    /// The holder to reach and use, by its check's id: its placement's
-    /// hash, when it has one.
-    pub holder: u64,
+    /// The holder to reach and use.
+    pub holder: Check,
 }
 
-/// A drill at a holder the game places.
-const fn drill(name: &'static str, skill: Skill, holder: Placement) -> Drill {
-    gift(name, skill, holder.hash)
-}
-
-/// A drill at a holder with no placement, by its check's own id.
-const fn gift(name: &'static str, skill: Skill, holder: u64) -> Drill {
+const fn drill(name: &'static str, skill: Skill, holder: Check) -> Drill {
     Drill {
         name,
         skill,
@@ -88,84 +81,72 @@ const fn gift(name: &'static str, skill: Skill, holder: u64) -> Drill {
 /// for a reason the harness, not the seed, is to blame for. The Lost Woods
 /// scrub passed and stays as a control.
 pub const DRILLS: &[Drill] = &[
-    gift("poe collector's bottle", Skill::Door, 7975754981590731986),
+    drill("poe collector's bottle", Skill::Door, Check::Market5BigPoes),
     drill(
         "potion shop shelf",
         Skill::Door,
-        placement!(16594423016797951568),
+        Check::MarketPotionShopItem1,
     ),
     drill(
         "glass chest, training ground",
         Skill::NoRoute,
-        placement!(5329807728555596183),
+        Check::GerudoTrainingGroundHeavyBlockThirdChest,
     ),
-    drill(
-        "gerudo valley chest",
-        Skill::NoRoute,
-        placement!(13612880783193811229),
-    ),
-    gift("man on the roof", Skill::Climb, 9780435211847824593),
+    drill("gerudo valley chest", Skill::NoRoute, Check::GVChest),
+    drill("man on the roof", Skill::Climb, Check::KakManOnRoof),
     drill(
         "water temple red rupee",
         Skill::Swim,
-        placement!(11682974908842171598),
+        Check::WaterTempleB1CentralPillarChest,
     ),
     drill(
         "ruto's letter, a dive",
         Skill::Swim,
-        placement!(474136620438465634),
+        Check::LHUnderwaterItem,
     ),
     drill(
         "chest facing a wall, well",
         Skill::Chest,
-        placement!(8397646530660039355),
+        Check::BotWB1RightBottomFakeWallChest,
     ),
     drill(
         "chest that rises, ice cavern",
         Skill::Chest,
-        placement!(6859289214373847284),
+        Check::IceCavernIronBootsChest,
     ),
     drill(
         "chest that rises, water temple",
         Skill::Chest,
-        placement!(3693930347660122883),
+        Check::WaterTemple1FCentralBowTargetChest,
     ),
     drill(
         "hyrule field box",
         Skill::Box,
-        placement!(4706627579492125828),
+        Check::HFTektiteGrottoAdultCrate2,
     ),
+    drill("colossus rock", Skill::Lift, Check::ColossusLedgeChildRock1),
+    drill("lake scientist, no choice", Skill::Talk, Check::LHLabDive),
     drill(
-        "colossus rock",
-        Skill::Lift,
-        placement!(12414690125675705208),
-    ),
-    gift(
-        "lake scientist, no choice",
-        Skill::Talk,
-        10888561858771484232,
-    ),
-    gift(
         "carpet merchant, a choice",
         Skill::Talk,
-        17038515111946271548,
+        Check::WastelandBombchuSalesman,
     ),
     drill(
         "kokiri forest stick scrub",
         Skill::Scrub,
-        placement!(182031956235860994),
+        Check::KFDekuScrubNearBridge,
     ),
     drill(
         "lost woods stick scrub",
         Skill::Scrub,
-        placement!(5406759280757349546),
+        Check::LWDekuScrubNearBridge,
     ),
     drill(
         "bombchu shop slot",
         Skill::Shop,
-        placement!(7981518132387036590),
+        Check::MarketBombchuShopItem1,
     ),
-    drill("kakariko cow", Skill::Song, placement!(3581309213670406493)),
+    drill("kakariko cow", Skill::Song, Check::KakImpasHouseCow),
 ];
 
 /// The ladder's seed. Shuffling nothing, its number changes nothing.
@@ -319,7 +300,7 @@ mod tests {
 
     #[test]
     fn a_holder_the_seed_lacks_is_named() {
-        let fake = gift("fake drill", Skill::Chest, 1);
+        let fake = drill("fake drill", Skill::Chest, Check::KFLinksHouseCow);
         let err = matched(&[&fake], &[]).unwrap_err().to_string();
         assert!(err.contains("fake drill"), "{err}");
     }

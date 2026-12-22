@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail};
-use oot_api::{Placement, placement};
+use oot_api::Check;
 use ounce_formats::{
     Actor, ActorPack, Byml, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs, Value, pack_file,
     pack_path,
@@ -36,7 +36,7 @@ use crate::standins::{self, StandIn, Tables};
 use crate::{ammo, gifts, low, shows};
 
 /// The pot's placement, in child Goron City's static file.
-pub const HASH: Placement = placement!(14691060592470890818);
+pub const HASH: Check = Check::GCPotFreestandingPoH;
 /// The pot.
 const POT: &Name = actor::OBJ_GORON_CITY_LARGE_POT_A_01;
 /// What it drops: the stand-ins' template.
@@ -74,7 +74,13 @@ fn file() -> String {
 /// The pot's check, dealt with the freestanding setting like every other
 /// heart piece lying in the world.
 pub fn check() -> ItemCheck {
-    gifts::check(file(), flag::GORON_CITY, HASH.hash, POT.to_string(), PIECE)
+    gifts::check(
+        file(),
+        flag::GORON_CITY,
+        HASH.hash(),
+        POT.to_string(),
+        PIECE,
+    )
 }
 
 /// Whether `check` is the pot's.
@@ -108,7 +114,7 @@ fn gate(k: usize) -> String {
 
 /// What the pot drops when that isn't its heart piece.
 fn dealt(drops: &HashMap<u64, Drop>) -> Option<&str> {
-    Some(gifts::item_at(drops, HASH.hash, PIECE)).filter(|item| **item != **PIECE)
+    Some(gifts::item_at(drops, HASH.hash(), PIECE)).filter(|item| **item != **PIECE)
 }
 
 /// Each step of what the pot drops past its first, by its number, with the
@@ -350,7 +356,7 @@ mod tests {
         };
         let doc = BymlDoc::parse(&romfs.read(&file()).unwrap()).unwrap();
         let actors = actors(&doc.root).unwrap();
-        let placed = actors.iter().find(|a| hash_of(a) == Some(HASH.hash));
+        let placed = actors.iter().find(|a| hash_of(a) == Some(HASH.hash()));
         assert_eq!(str_field(placed.unwrap(), GYAML), Some(POT.get()));
     }
 
@@ -400,7 +406,7 @@ mod tests {
     }
 
     fn deal(item: &str) -> HashMap<u64, Drop> {
-        HashMap::from([(HASH.hash, Drop::from(item.to_owned()))])
+        HashMap::from([(HASH.hash(), Drop::from(item.to_owned()))])
     }
 
     fn climbing() -> NewGame {
@@ -538,8 +544,8 @@ mod tests {
         };
         assert!(dealt(true));
         assert!(!dealt(false));
-        assert_eq!(flag_at(HASH.hash), Some(TAKEN.to_string()));
-        assert_eq!(flag_at(HASH.hash + 1), None);
+        assert_eq!(flag_at(HASH.hash()), Some(TAKEN.to_string()));
+        assert_eq!(flag_at(HASH.hash() + 1), None);
     }
 
     #[test]

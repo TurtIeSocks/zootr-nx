@@ -153,7 +153,7 @@ impl super::RoomPlaces {
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::rules::Book;
@@ -237,8 +237,8 @@ mod tests {
         use crate::known::map::KAKARIKO_VILLAGE_CHILD;
         // The open grotto's chest, and the beehive over the skulltula house
         // grotto's room, which the Boomerang knocks down.
-        const OPEN: u64 = placement!(12902291359202819102).hash;
-        const HIVE: u64 = placement!(630435123241072803).hash;
+        const OPEN: u64 = Check::KakOpenGrottoChest.hash();
+        const HIVE: u64 = Check::KakSkulltulaHouseGrottoChildBeehive1.hash();
         let table = crate::entrances::Table::read(&romfs).unwrap();
         let swapped = [
             (

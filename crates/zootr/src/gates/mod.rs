@@ -684,7 +684,7 @@ impl World {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::{actor, field, flag};
@@ -707,10 +707,10 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const JABU_BOOMERANG: u64 = placement!(5527401621172639818).hash;
-        const MIRROR_SHIELD: u64 = placement!(10012167258643363548).hash;
-        const FIRE_KEY: u64 = placement!(12945617941305968586).hash;
-        const SPIRIT_BOMBCHUS: u64 = placement!(1501288453962537671).hash;
+        const JABU_BOOMERANG: u64 = Check::Jabu1FBoomerangChest.hash();
+        const MIRROR_SHIELD: u64 = Check::SpiritTempleMirrorShieldChest.hash();
+        const FIRE_KEY: u64 = Check::FireTemple3FBoulderMazeSideRoomChest.hash();
+        const SPIRIT_BOMBCHUS: u64 = Check::SpiritTemple2FChildClimbNorthChest.hash();
         let traced = trace(&romfs).unwrap();
         let jabu = traced.iter().find(|g| g.hash == JABU_BOOMERANG).unwrap();
         let stinger = |a: &&Atom| {
@@ -744,8 +744,8 @@ mod tests {
             return;
         };
         // Dodongo's Cavern's Red Rupee chest, risen once the Lizalfos fall.
-        const DODONGO_RED_RUPEE: u64 = placement!(7764016096998075927).hash;
-        const FIRE_KEY: u64 = placement!(12945617941305968586).hash;
+        const DODONGO_RED_RUPEE: u64 = Check::DodongosCavern1FLowerLizalfosChest.hash();
+        const FIRE_KEY: u64 = Check::FireTemple3FBoulderMazeSideRoomChest.hash();
         let traced = trace(&romfs).unwrap();
         let flags = |hash| {
             let gate = traced.iter().find(|g| g.hash == hash).unwrap();

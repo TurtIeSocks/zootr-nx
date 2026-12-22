@@ -262,7 +262,7 @@ impl World {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, Holds};
 
     use super::*;
     use crate::checks;
@@ -445,7 +445,7 @@ mod tests {
         let world = super::super::tests::world(&romfs, &[]);
         // The Water Temple's fourth small key chest, underwater: Iron Boots.
         assert_eq!(
-            world.only_child(placement!(3693930347660122883).hash),
+            world.only_child(Check::WaterTemple1FCentralBowTargetChest.hash()),
             Some(false)
         );
         assert_eq!(world.only_child(1), None, "no such check");
@@ -465,8 +465,8 @@ mod tests {
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         // Hyrule Field's grotto pond crates: the child's copy needs the
         // Iron Boots, the adult's gets them.
-        assert!(world.never(placement!(13505816572168486267).hash));
-        assert!(!world.never(placement!(13942975907881711341).hash));
+        assert!(world.never(Check::HFTektiteGrottoChildCrate1.hash()));
+        assert!(!world.never(Check::HFTektiteGrottoAdultCrate1.hash()));
         assert!(!world.never(1), "no such check");
     }
 
@@ -497,9 +497,9 @@ mod tests {
                 (world.places.iter().zip(&seen))
                     .any(|(p, &seen)| seen && p.0.split('#').next() == Some(m.get()))
             };
-            let archery = [9443244066451772166, 14512106089570646515];
+            let archery = [Check::GFHBA750Points, Check::GFHBA1400Points];
             let rides = (gifts.locations.iter())
-                .filter(|l| archery.contains(&l.hash))
+                .filter(|l| archery.holds(l.hash))
                 .all(|l| l.need.met(&play.have, Era::Adult));
             (
                 inside(map::GERUDO_TRAINING_GROUND),
@@ -521,7 +521,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const DESERT_CHEST: u64 = placement!(8825521833684392638).hash;
+        const DESERT_CHEST: u64 = Check::WastelandChest.hash();
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let pool = checks.iter().map(crate::keys::held);
@@ -555,8 +555,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        const KING_ZORA: u64 = 1482054428421877865;
-        const SHELF: u64 = placement!(7406968007557772004).hash;
+        const KING_ZORA: u64 = Check::ZDKingZoraThawed.hash();
+        const SHELF: u64 = Check::ZDShopItem1.hash();
         let game = |arrows: &[&str]| crate::settings::NewGame {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             on: (arrows.iter().chain(&[crate::settings::NPC_GIFTS]))
@@ -628,18 +628,18 @@ mod tests {
         let id = |w: &str| crate::rules::vocab::id(w).unwrap();
         let held = crate::fill::everything(&crate::fill::start(&new_game), pool);
         let chests: [u64; 10] = [
-            placement!(7589985979641292928),
-            placement!(7234638808238324101),
-            placement!(15858708076894317041),
-            placement!(4529748032854378492),
-            placement!(566103236844767323),
-            placement!(3522439980243161940),
-            placement!(7346745174625046398),
-            placement!(7458365564915336038),
-            placement!(2854211238375368215),
-            placement!(9947351236862205040),
+            Check::DreamWorldBossRushChest1,
+            Check::DreamWorldBossRushChest2,
+            Check::DreamWorldBossRushChest3,
+            Check::DreamWorldBossRushChest4,
+            Check::DreamWorldBossRushChest5,
+            Check::DreamWorldBossRushChest6,
+            Check::DreamWorldBossRushChest7,
+            Check::DreamWorldBossRushChest8,
+            Check::DreamWorldBossRushChest9,
+            Check::DreamWorldBossRushChest10,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         let words = ["event:prelude-scene", "beat:barinade", "beat:phantom-ganon"];
         let words = words.iter().chain(&["beat:volvagia", "beat:morpha"]);
         let words: Vec<String> = (words.chain(&["beat:bongo-bongo", "beat:twinrova"]))

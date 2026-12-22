@@ -358,26 +358,26 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::settings::Settings;
-    use oot_api::{GetStoneOfFire, Step, placement};
+    use oot_api::{Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
     /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
-    pub(super) const MIDO: u64 = placement!(4555665598794293658).hash;
+    pub(super) const MIDO: u64 = Check::KFMidosTopRightChest.hash();
     /// The Water Temple's fourth small key chest, under water: the Iron
     /// Boots, adult only.
-    pub(super) const WATER: u64 = placement!(3693930347660122883).hash;
+    pub(super) const WATER: u64 = Check::WaterTemple1FCentralBowTargetChest.hash();
     /// The Sacred Forest Meadow north grotto chest, in a live area: no rule
     /// once beside it, in a part of the meadow past a cover to blow up.
-    pub(super) const GROTTO: u64 = placement!(1764383515296652106).hash;
+    pub(super) const GROTTO: u64 = Check::SFMNearFTGrottoChest.hash();
     /// The Business Scrub in the Lost Woods' rock grotto: child Link walks
     /// up to the rock but needs something to blow it up.
-    pub(super) const ROCK_SCRUB: u64 = placement!(2214083465643671502).hash;
+    pub(super) const ROCK_SCRUB: u64 = Check::LWDekuScrubGrottoRear.hash();
     /// Bottom of the Well's back left chest, behind a wall to blow up and
     /// fake walls the Lens of Truth shows. No rule names it: its need is
     /// what its room's obstacles compile to.
-    pub(super) const BOTW_BOMBABLE: u64 = placement!(10905582354954996284).hash;
+    pub(super) const BOTW_BOMBABLE: u64 = Check::BotWB1BackLeftBombableChest.hash();
     /// The Deku Tree's 2F Map Chest: no rule once inside.
-    pub(super) const DEKU_MAP: u64 = placement!(8579518566955184384).hash;
+    pub(super) const DEKU_MAP: u64 = Check::DekuTree2FMapChest.hash();
 
     /// A vanilla seed's standing, its doors as the player knows them.
     pub(super) fn standing(settings: &Settings, known: &[(&str, &str)]) -> Option<Standing> {
@@ -418,12 +418,12 @@ mod tests {
 
     /// The Deku Tree basement's first Gold Skulltula, behind the Slingshot
     /// once inside.
-    pub(super) const DEKU_BASEMENT_GS: u64 = placement!(16101480770659370603).hash;
+    pub(super) const DEKU_BASEMENT_GS: u64 = Check::DekuTreeB1GSBasementVines.hash();
     /// The Gold Skulltula above Gohma's room: the Slingshot and a bomb bag.
-    pub(super) const DEKU_GOHMA_GS: u64 = placement!(17501688996789643983).hash;
+    pub(super) const DEKU_GOHMA_GS: u64 = Check::DekuTreeB1GSBasementBackRoom.hash();
     /// Gerudo Valley's rock past the big bridge in the child's map, listed
     /// impossible (its `[[check]]`).
-    pub(super) const CHILD_ROCK: u64 = placement!(239101719535991464).hash;
+    pub(super) const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
 
     /// Link starts with the Kokiri Sword, as test seeds do.
     pub(super) fn sword() -> Held {
@@ -487,7 +487,7 @@ mod tests {
 
     /// Market Bombchu Bowling's first prize, the Bombchus: open once the
     /// Goron's Ruby quest is complete, after King Dodongo's blue warp.
-    const BOWLING: u64 = 9935389509796719985;
+    const BOWLING: u64 = Check::MarketBombchuBowlingBombchus.hash();
 
     /// Settings dealing the NPC gifts, the bowling prizes among them.
     fn gifts() -> Settings {
@@ -571,7 +571,7 @@ mod tests {
 
     /// Gerudo Valley's storms grotto chest: the Song of Storms opens its
     /// grotto.
-    const GV_STORMS: u64 = placement!(17750686910716887133).hash;
+    const GV_STORMS: u64 = Check::GVStormsGrottoChest.hash();
 
     #[test]
     fn a_song_not_shuffled_counts_only_once_the_save_holds_it() {
@@ -797,7 +797,7 @@ mod tests {
 
     /// The Deku Tree basement's chest, behind the web its switch candle
     /// burns.
-    pub(super) const DEKU_STICKS_CHEST: u64 = placement!(12889104996486369065).hash;
+    pub(super) const DEKU_STICKS_CHEST: u64 = Check::DekuTreeB1BasementChest.hash();
 
     #[test]
     fn the_deku_tree_basement_asks_a_swim_and_a_way_through_the_lobby_web() {

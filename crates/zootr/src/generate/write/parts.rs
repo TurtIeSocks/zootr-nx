@@ -465,7 +465,7 @@ impl<'a> Parts<'a> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::actor;
@@ -481,7 +481,7 @@ mod tests {
         };
         let gd = GameData::load(&romfs).unwrap();
         let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL.get();
-        let heart = placement!(17948245526767051747).hash;
+        let heart = Check::DekuTreeB2QueenGohmaHeart.hash();
         let keys: Vec<ItemCheck> = FORTRESS_KEYS.checks(&romfs).unwrap();
         let mut pieces: Vec<ItemCheck> = keys.clone();
         pieces.extend(

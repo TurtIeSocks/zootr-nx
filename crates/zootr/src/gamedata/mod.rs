@@ -594,7 +594,7 @@ pub use edit::*;
 mod tests {
     use super::*;
     use crate::known::flag;
-    use oot_api::{GotoHyruleCastle, Step, placement};
+    use oot_api::{Check, GotoHyruleCastle, Step};
 
     #[test]
     fn a_hash_is_taken_as_printed() {
@@ -625,11 +625,11 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        // A Kokiri Forest Gold Skulltula and heart piece. A rock's key
-        // resets with its area, and a chest's opened flag is no key.
-        assert!(gd.has_key(placement!(7116603238806634901).hash));
-        assert!(gd.has_key(placement!(12406896586250888098).hash));
-        assert!(!gd.has_key(placement!(6429280567576879719).hash));
+        // A rock's key resets with its area, and a chest's opened flag is no
+        // key.
+        assert!(gd.has_key(Check::KFGSHouseOfTwins.hash()));
+        assert!(gd.has_key(Check::ZFIcebergFreestandingPoH.hash()));
+        assert!(!gd.has_key(Check::KFRockCircleChildRock4.hash()));
         assert!(!gd.has_key(0x316d8a20));
     }
 

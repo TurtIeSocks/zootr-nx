@@ -740,7 +740,7 @@ fn kind(c: &ItemCheck) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
     use ounce_formats::murmur3;
 
     use super::*;
@@ -920,9 +920,9 @@ mod tests {
             child: true,
             adult: true,
         };
-        assert_eq!(always(placement!(9725242744547055868).hash), Some(both));
+        assert_eq!(always(Check::KFMidosTopLeftChest.hash()), Some(both));
         assert_eq!(
-            always(placement!(16757992849254467386).hash),
+            always(Check::KFKokiriSwordChest.hash()),
             Some(Always::default())
         );
     }

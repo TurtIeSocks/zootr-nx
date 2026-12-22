@@ -599,7 +599,7 @@ impl Graph<'_> {
 pub(crate) mod tests {
     use std::f32::consts::FRAC_PI_4;
 
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use super::*;
     use crate::warp::Pose;
@@ -670,11 +670,7 @@ pub(crate) mod tests {
         let graph = level.graph();
         let pool = [101.9, 109.7, -36.0];
         assert!(graph.in_water(pool));
-        let spider = level
-            .placement(placement!(8695975724114049706).hash)
-            .unwrap()
-            .pose
-            .at;
+        let spider = level.placement(Check::ZRGSLadder.hash()).unwrap().pose.at;
         let route = crate::nav::route::plan(&graph, pool, spider).unwrap();
         assert!(
             matches!(route.waypoints[1].via, Via::Swim(Some(_))),

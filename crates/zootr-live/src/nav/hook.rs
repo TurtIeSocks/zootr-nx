@@ -97,7 +97,7 @@ pub fn far(faces: &[Face], pose: &Pose, at: [f32; 3], hand: [f32; 3]) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
     use ounce_formats::murmur3;
 
     use super::*;
@@ -134,7 +134,7 @@ mod tests {
     fn a_chest_is_a_target_and_pierre_is_one() {
         targets_in(map::SACRED_FOREST_MEADOW_ADULT, |targets| {
             let chest = (targets.iter())
-                .find(|t| t.placement.hash == Some(placement!(1764383515296652106).hash))
+                .find(|t| t.placement.hash == Some(Check::SFMNearFTGrottoChest.hash()))
                 .expect("the meadow's chest");
             assert_eq!(chest.placement.name, actor::OBJ_T_BOX_A_01.get());
             let over = chest.at[1] - chest.placement.pose.at[1];

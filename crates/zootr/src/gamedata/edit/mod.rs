@@ -476,7 +476,7 @@ fn typed(like: Option<&Byml>, n: u32) -> Result<Byml> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::field;
@@ -496,7 +496,7 @@ mod tests {
         };
         let was = size(&doc.root);
         // A rock's key resets with its area. A made-up placement has none.
-        let (rock, fake) = (placement!(6429280567576879719).hash, 3);
+        let (rock, fake) = (Check::KFRockCircleChildRock4.hash(), 3);
         let twins = [(rock, 1 << 62), (fake, 5)];
         assert_eq!(add_keys(&mut doc.root, &twins).unwrap(), 1);
         assert_eq!(size(&doc.root), was + SAVE_PAIR);
@@ -530,7 +530,7 @@ mod tests {
                 .collect()
         };
         // A rock's key, and its twin's copy of it.
-        let (rock, twin) = (placement!(6429280567576879719).hash, 1 << 62);
+        let (rock, twin) = (Check::KFRockCircleChildRock4.hash(), 1 << 62);
         add_keys(&mut doc.root, &[(rock, twin)]).unwrap();
         let was = resets(&mut doc.root);
         let breakables = was.iter().filter(|(_, r)| *r == BREAKABLE).count();

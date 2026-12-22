@@ -214,7 +214,7 @@ pub fn givers(romfs: &Romfs) -> Result<HashMap<u64, Vec<u64>>> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use super::*;
 
@@ -245,7 +245,7 @@ mod tests {
         };
         let givers = givers(&romfs).unwrap();
         assert_eq!(
-            givers[&11342286987436207867],
+            givers[&Check::MarketLostDog.hash()],
             vec![placement!(1083923513955961919).hash]
         );
     }

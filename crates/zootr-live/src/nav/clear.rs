@@ -258,7 +258,7 @@ fn around(graph: &Graph, a: [f32; 3], b: [f32; 3]) -> Vec<[f32; 3]> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::map;
@@ -376,7 +376,7 @@ mod tests {
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
         let sign = (level.solids.iter())
-            .find(|s| s.hash == Some(placement!(12912552292955267819).hash))
+            .find(|s| s.hash == Some(Check::KFSariasHouseChildSign1.hash()))
             .unwrap();
         let n = sign.ring.len() as f32;
         let [x, z] = (sign.ring.iter()).fold([0.0, 0.0], |m, c| [m[0] + c[0] / n, m[1] + c[1] / n]);

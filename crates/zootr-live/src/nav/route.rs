@@ -345,7 +345,7 @@ impl fmt::Display for Plan {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
     use ounce_formats::NavMesh;
 
     use super::*;
@@ -496,7 +496,7 @@ mod tests {
         let game = Path::new("../../dump/oot.nup");
         let level = Level::of(&romfs, game, map::KOKIRI_FOREST_CHILD).unwrap();
         let (chest, door) = (
-            Picked::Hash(placement!(10831981390482426294).hash),
+            Picked::Hash(Check::KFMidosBottomLeftChest.hash()),
             placement!(5297260056723171008).hash,
         );
         let graph = level.graph();

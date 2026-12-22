@@ -70,7 +70,7 @@ pub fn hide(root: &mut Byml, kept: &HashSet<u64>) -> Result<Vec<u64>> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Placement, placement};
+    use oot_api::{Check, Placement, placement};
 
     use super::*;
     use crate::checks::{NEVER, actors, gate, load_banc};
@@ -203,7 +203,7 @@ mod tests {
             placement!(4039994172559959745),
             placement!(16597078800886776025),
         ];
-        const CHEST: u64 = placement!(5527401621172639818).hash;
+        const CHEST: u64 = Check::Jabu1FBoomerangChest.hash();
         let gate = crate::gates::trace(&romfs).unwrap();
         let gate = gate.iter().find(|g| g.hash == CHEST).unwrap();
         let read: Vec<_> = gate
