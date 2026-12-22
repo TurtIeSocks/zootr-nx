@@ -117,8 +117,8 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         (COVER, Some("explosives")),
         // Leaves floating on water, not bean rides: they sit below and far
         // from every bean patch, and in maps that have none. The ride grows
-        // from the patch's soil, so a check above a patch says
-        // `magic-beans` in its own rule.
+        // from the patch's soil, so a check above a patch asks
+        // for that soil's `bean:` word in its own rule.
         ("MagicBean", None),
     ]
 });

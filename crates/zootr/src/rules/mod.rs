@@ -546,16 +546,17 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let needs = need_at(&book, Check::DMCVolcanoFreestandingPoH, &c);
-        let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
+        let mut soil = Default::default();
+        needs.flags(&mut soil);
+        let met = |planted: bool, items: &[&str]| {
+            let mut have = have(items);
+            soil.iter().filter(|_| planted).for_each(|f| have.set(f));
+            needs.met(&have, Era::Adult)
+        };
         let tunic = actor::ARMOR_ADULT_GORON;
-        assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
-        assert!(
-            !met(&[item::MAGIC_BEAN, item::HOOKSHOT]),
-            "no tunic, it burns"
-        );
-        assert!(!met(&[tunic, item::HOOKSHOT]), "no bean, no ride");
-        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOOKSHOT]));
-        assert!(met(&[item::MAGIC_BEAN, tunic, item::HOVER_BOOT]));
+        assert!(!met(true, &[item::HOOKSHOT]), "no tunic, it burns");
+        assert!(!met(false, &[tunic, item::HOOKSHOT]), "no bean, no ride");
+        assert!(met(true, &[tunic, item::HOOKSHOT]) && met(true, &[tunic, item::HOVER_BOOT]));
     }
 
     #[test]
