@@ -162,6 +162,7 @@ pub mod starter_bags;
 pub mod starting;
 pub mod steps;
 pub mod text;
+mod thaw;
 mod time_savers;
 pub mod tools;
 pub mod tracker;

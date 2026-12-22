@@ -130,7 +130,7 @@ fn bridge(module: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// `actor`'s default schedule.
-fn schedule(actor: &Name) -> String {
+pub(crate) fn schedule(actor: &Name) -> String {
     format!("Component/AIScheduleParam/{actor}.game__component__AIScheduleParam.bgyml")
 }
 

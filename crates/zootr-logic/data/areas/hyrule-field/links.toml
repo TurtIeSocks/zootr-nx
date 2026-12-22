@@ -18,7 +18,7 @@ needs = "never"
 [[exit]]
 from = "zora-domain-adult-alternative"
 to = "hyrule-field-adult"
-needs = "silver-scale"
+needs = "silver-scale and lake-full"
 
 # The buildings a key can lock, each the part derive cuts off behind its
 # door: what stands in one with no placement of its own names it.

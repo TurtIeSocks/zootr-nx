@@ -18,9 +18,9 @@ guess = true
 [[link]]
 from = "d"
 to = "a"
-needs = "(blue-fire) or beat:morpha"
+needs = "blue-fire or domain-thawed"
 via = "drop"
-why = "drop 2.8 to 4.8 m; Red Ice A 02 5554999686001029434: blue-fire, or gone once beat:morpha"
+why = "drop 2.8 to 4.8 m; Red Ice A 02 5554999686001029434: blue-fire, or gone once domain-thawed"
 guess = true
 
 [[link]]

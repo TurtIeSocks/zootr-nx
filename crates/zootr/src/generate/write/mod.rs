@@ -200,6 +200,9 @@ fn opening(
         trade_chain::cut_timers(romfs, &mut rewrites)?;
     }
     crate::masks::write(romfs, new_game, &mut rewrites)?;
+    if new_game.on.has(Setting::ZorasDomainThawed) {
+        crate::thaw::flows(romfs, &mut rewrites)?;
+    }
     // Rauru's gift, the Light Medallion or what was dealt there, comes in
     // the opening unless the door is Closed: `gifts::give_all`.
     flags.extend(door::write(
@@ -229,6 +232,7 @@ fn opening(
         crate::hunt::ending::entry(romfs, &mut rewrites)?;
     }
     if let Some((spawn, adult)) = boot(new_game) {
+        let spawn = crate::thaw::lands(&new_game.on, spawn);
         let owned = new_game.start.owned();
         flags.extend(spawn::boot(
             romfs,
@@ -516,6 +520,8 @@ pub fn write_mod(
     let release = Release::of(romfs.root());
     let led = (parts.reads.doors.as_ref())
         .map(|d| entrances::boss::led_from(&d.table, &new_game.entrances));
+    let mut spawns = new_game.entrances.spawns.clone();
+    spawns.adult.map = crate::thaw::lands(&new_game.on, spawns.adult.map);
     let table = patch::SeedTable {
         progressive: Lines::of(new_game),
         keyed: &keyed,
@@ -523,10 +529,7 @@ pub fn write_mod(
         credits: &credits(new_game, drops),
         spots: &spots,
         look: look.as_ref(),
-        starts: &crate::return_start::seed_bytes(
-            &new_game.entrances.spawns,
-            led.as_ref().map_or(&[], |l| l),
-        ),
+        starts: &crate::return_start::seed_bytes(&spawns, led.as_ref().map_or(&[], |l| l)),
         dream: &crate::dream::table(&dealt),
         bunny_hood: new_game.bunny_hood.0.unsigned_abs(),
         cycled,

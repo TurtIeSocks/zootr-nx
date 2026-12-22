@@ -95,10 +95,17 @@
   },
   {
     "default": false,
-    "description": "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does",
+    "description": "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does, unless Zora's Domain Thawed is on",
     "id": "lake-refilled",
     "kind": "toggle",
     "label": "Lake Hylia Refilled"
+  },
+  {
+    "default": false,
+    "description": "Adult Link finds Zora's Domain, its river and its fountain thawed, without beating Morpha. King Zora isn't frozen and the shop is open. Lake Hylia stays drained until Morpha falls, unless Lake Hylia Refilled is on",
+    "id": "zoras-domain-thawed",
+    "kind": "toggle",
+    "label": "Zora's Domain Thawed"
   },
   {
     "default": false,

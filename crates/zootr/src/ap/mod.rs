@@ -79,6 +79,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
     Setting::LakeRefilled,
+    Setting::ZorasDomainThawed,
     Setting::EarlyFireArrows,
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
