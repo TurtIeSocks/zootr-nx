@@ -124,6 +124,7 @@ fn made(way: Role, block: Block) -> Result<Way<'static>> {
         hash: BASE + way.dungeon() as u64 * 16 + side.index() as u64 * 8,
         module: made::module(module)?,
         inside: false,
+        circle: false,
         // A room's door has no shutter to end a section for.
         event: scene::SY_BANC_CHANGE_GO.get(),
     })

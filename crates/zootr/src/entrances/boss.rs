@@ -1,12 +1,14 @@
 //! The boss doors (boss entrances spec). A boss's room is part of its
 //! dungeon's map, so the game has no loading zone at its doorway. With
-//! the setting on each doorway gets two: the way in, by the door, then the
-//! way back, nearer the room, so the one Link meets first says which way
-//! he's going. He lands past both.
+//! the setting on each doorway gets two, and he lands past both.
 //!
-//! A door he opens walks him in, and a zone he's walked through stays
-//! silent: only the one he stands in as the walk ends takes him. So the
-//! way in stands where that walk ends.
+//! A door he opens walks him through, and a zone he's walked through stays
+//! silent: only the one he stands in as the walk ends takes him. So each
+//! way stands where its walk ends: the way in past the door in the room, the
+//! way out past it in the hallway. [`super::locks`] opens the door from the
+//! room, and [`super::blows`] keeps the way out off one who comes up the
+//! hallway. Gohma's doorway has no door: her way out is a warp circle past
+//! the way in, so the one he meets first says which way he's going.
 //!
 //! A map change starts its arrival from the door bearing the arrival
 //! point's name, so each zone is a whole entrance set named for the
@@ -16,21 +18,23 @@
 use anyhow::Result;
 use ounce_formats::Byml;
 
+use super::blows::Kind;
 use super::made::{self, Doorway, Side, Way};
-use super::{BLOCK, Block, DUNGEONS, Role, blows, intros, leave};
-use crate::known::{field, scene};
+use super::{BLOCK, Block, DUNGEONS, Role, intros, leave};
+use crate::checks::{SCALE, placement, triple};
+use crate::known::{actor, field, scene};
 use crate::world::{Era, Exit, node_of};
 
 /// How far outside an area Link's body still touches it.
 #[cfg(test)]
 const REACH: f32 = 0.4;
 
-/// What most doorways measure. The door's own walk leaves him 2.4 in.
+/// What most doorways measure. The door's own walk leaves him 2.4 past it.
 const USUAL: Doorway = Doorway {
     at: [0.0; 3],
     way: [0.0, -1.0],
     wide: 2.0,
-    zones: [[2.0, 2.8], [4.2, 6.4]],
+    zones: [[2.0, 2.8], [-2.8, -2.0]],
     lands: [-4.0, 7.6],
     room_floor: None,
 };
@@ -80,20 +84,18 @@ const DOORWAYS: [Doorway; 8] = [
     },
     // Bongo Bongo's, at the top of a few steps on both sides. His hole's
     // rim is 7.7 in. The hallway's floor ends 4.7 out, and Link walks on
-    // almost a metre as he lands: from 4 out he went over the edge.
+    // almost a metre as he lands: from 4 out he went over the edge. He lands
+    // by the way out, which is off until he has been in the room.
     Doorway {
         at: [-138.5, 42.0, 19.1],
         way: [0.0, 1.0],
-        zones: [USUAL.zones[0], [4.2, 5.4]],
         lands: [-3.0, 6.2],
         room_floor: Some(40.1),
         ..USUAL
     },
-    // The Iron Knuckle's, with Twinrova's past it. He follows Link all over
-    // the room, so the way out keeps as near the door as the way in lets it.
+    // The Iron Knuckle's, with Twinrova's past it.
     Doorway {
         at: [0.0, 135.0, -76.7],
-        zones: [USUAL.zones[0], [3.8, 5.4]],
         ..USUAL
     },
 ];
@@ -191,20 +193,46 @@ fn side(way: Role) -> Side {
     }
 }
 
+/// Where the boss doorways' hashes start, and how many each may use.
+const BASE: u64 = 0x5a6f_6f74_7262_0000;
+const RUN: usize = 32;
+
 /// `way` as a made way, its hashes a run of its own.
 fn made(way: Role) -> Result<Way<'static>> {
-    const BASE: u64 = 0x5a6f_6f74_7262_0000;
-    let side = side(way);
+    let (side, doorway) = (side(way), &DOORWAYS[way.dungeon()]);
+    let kind = match way {
+        Role::Into(_) => Kind::In,
+        Role::OutOf(_) if doorway.door_out() => Kind::Door,
+        Role::OutOf(_) => Kind::Open,
+    };
     Ok(Way {
-        doorway: &DOORWAYS[way.dungeon()],
+        doorway,
         side,
         name: name(way),
         block: block(way),
-        hash: BASE + way.dungeon() as u64 * 32 + side.index() as u64 * 8,
-        module: made::module(blows::module(way))?,
+        hash: BASE + (way.dungeon() * RUN + side.index() * 8) as u64,
+        module: made::module(kind.module())?,
         inside: true,
+        circle: kind == Kind::Open,
         event: leave::EVENT,
     })
+}
+
+/// An area over the room side of dungeon `d`'s doorway, its hash of the way
+/// in's run.
+pub(super) fn in_the_room(d: usize) -> Result<Byml> {
+    let way = made(Role::Into(d))?;
+    Ok(way.doorway.in_the_room(way.spare()))
+}
+
+/// A speck of an area for a map with a copy of dungeon `d`'s boss room, deep
+/// under its doorway, where nothing touches it.
+pub(super) fn out_of_reach(d: usize) -> Byml {
+    let [x, y, z] = DOORWAYS[d].at;
+    let hash = BASE + (DOORWAYS.len() * RUN + d) as u64;
+    let size = vec![(SCALE, triple([0.1; 3]))];
+    let at = triple([x, y - 20.0, z]);
+    placement(actor::AREA.get(), hash, at, triple([0.0; 3]), size)
 }
 
 /// Puts both zones of the boss doorway in Banc `rel`'s map in `root`,
@@ -242,7 +270,6 @@ pub(super) mod tests {
     use crate::entrances::DOOR_ACTOR;
     use crate::entrances::roll::tests::beside;
     use crate::entrances::{Entrances, Kind, Shuffle, Table, rewrite};
-    use crate::known::actor;
     use crate::rng::Rng;
     use crate::start_pos;
 
@@ -355,7 +382,8 @@ pub(super) mod tests {
             let before = actors(&doc.root).unwrap().len();
             assert!(place(&rel, &mut doc.root).unwrap());
             let all = actors(&doc.root).unwrap();
-            assert_eq!(all.len(), before + 12);
+            // Gohma's way out has its circle.
+            assert_eq!(all.len(), before + if d == 0 { 13 } else { 12 });
             for a in all {
                 assert!(hashes.insert(crate::checks::hash_of(a)), "{rel}: {a:?}");
             }
@@ -385,19 +413,31 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn link_lands_past_both_zones_facing_away() {
+    fn link_lands_and_stops_clear_of_the_other_way() {
         for (d, door) in DOORWAYS.iter().enumerate() {
             let [into, out] = door.zones;
             let [hall, room] = door.lands;
             // He walks on a little as he lands.
             assert!(hall + REACH < into[0], "{d}");
-            assert!(out[1] + REACH < room, "{d}");
+            assert!(into[1] + REACH < room, "{d}");
             // Only Gohma's has no door he'd stand before, short of it.
             assert_eq!(0.5 < into[0], d != 0, "{d}");
-            // Walked between the two, he touches neither.
-            let between = door.between();
-            assert!(into[1] + REACH < between, "{d}: {between}");
-            assert!(between + REACH < out[0], "{d}: {between}");
+            assert_eq!(door.door_out(), d != 0, "{d}");
+            // Walked on, he touches neither zone.
+            let (goes, back) = (door.stops(Side::Near), door.stops(Side::Far));
+            assert!(into[1] + REACH < goes, "{d}: {goes}");
+            match d {
+                0 => {
+                    assert_eq!(goes, back);
+                    assert!(goes + REACH < out[0], "{d}: {goes}");
+                    assert!(out[1] + REACH < room, "{d}");
+                }
+                // A door's walk ends as far past it on both sides.
+                _ => {
+                    assert_eq!(out, [-into[1], -into[0]], "{d}");
+                    assert!(back + REACH < out[0], "{d}: {back}");
+                }
+            }
             // He faces on from the door he came through.
             assert!((door.yaw(Side::Near) - door.yaw(Side::Far)).abs() > 3.0);
         }

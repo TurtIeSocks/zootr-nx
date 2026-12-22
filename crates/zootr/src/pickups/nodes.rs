@@ -122,7 +122,8 @@ impl Wiring {
         Ok(changed)
     }
 
-    /// Writes each graph a copy needs a node in.
+    /// Writes each graph a copy needs a node in, over what the seed has
+    /// made of it so far.
     pub fn write(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
         if self.graphs.is_empty() {
             return Ok(());
@@ -130,7 +131,7 @@ impl Wiring {
         let donor = donor(romfs)?;
         for (graph, edits) in &self.graphs {
             let rel = format!("{LOGIC}/{graph}.ainb");
-            let mut f = File::parse(&romfs.read(&rel)?).with_context(|| rel.clone())?;
+            let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
             for (node, tail) in edits {
                 wire(&mut f, *node, tail, &donor).with_context(|| format!("{rel} node {node}"))?;
             }

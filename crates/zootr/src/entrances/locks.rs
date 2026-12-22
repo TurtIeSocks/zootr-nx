@@ -1,0 +1,294 @@
+//! What keeps a boss room's door shut from inside, once boss doors are
+//! shuffled (boss room doors spec). The game locks Link in with the boss,
+//! and a shuffled boss door has to let him leave before he wins. The lattice
+//! over the door follows the same input, so it stays up too. King Dodongo's
+//! door never locks from the room, and Gohma's doorway has none.
+//!
+//! Five of the doors also hang on the boss key's chain, and offer no Open
+//! while it hangs. In vanilla Link breaks it on his way in. Here he can come
+//! in by another dungeon's boss door, so the chain goes once he has been in
+//! the room. From the hallway it still wants the key.
+
+use anyhow::{Context, Result, ensure};
+use ounce_formats::ainb::{File, Graph, Value};
+use ounce_formats::{Byml, ModBuilder, Romfs};
+
+use super::blows::{INSIDE, find, latched};
+use super::{DUNGEONS, boss};
+use crate::checks::str_field;
+use crate::graphs::logic;
+use crate::known::{Name, field, map};
+use crate::world::node_of;
+
+/// Each room's graph that locks its boss door, and the input it locks it by.
+const LOCKS: [(&Name, &Name); 6] = [
+    (
+        map::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_15_PREFAB_39E3,
+        field::LOCK_DOOR,
+    ),
+    (
+        map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60,
+        field::LOCK_PLUS_Z,
+    ),
+    (
+        map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7,
+        field::LOCK_PLUS_Z,
+    ),
+    (
+        map::WATER_TEMPLE_LEVEL_ROOM_23_PREFAB_EB85,
+        field::CLOSE_SHUTTER,
+    ),
+    (
+        map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595,
+        field::LOCK_PLUS_Z,
+    ),
+    (
+        map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC,
+        field::LOCK_PLUS_Z,
+    ),
+];
+
+/// Each graph that hangs a boss door's chain, by its dungeon's place in
+/// [`DUNGEONS`]. Morpha's is the fight's own.
+const CHAINS: [(usize, &Name); 5] = [
+    (3, map::FOREST_TEMPLE_LEVEL_ROOM_22_PREFAB_BE60),
+    (4, map::FIRE_TEMPLE_LEVEL_ROOM_02_PREFAB_BDC7),
+    (5, map::ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E),
+    (6, map::SHADOW_TEMPLE_LEVEL_ROOM_B3FB4F_O_PREFAB_F595),
+    (7, map::SPIRIT_TEMPLE_LEVEL_ROOM_33_PREFAB_B8EC),
+];
+
+/// Writes the graphs of both, over what the seed has made of them so far.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+    let mut edit = |graph: &Name, change: &dyn Fn(&[u8]) -> Result<Vec<u8>>| {
+        let rel = logic(graph);
+        let made = change(&builder.read(&rel)?).with_context(|| rel.clone())?;
+        builder.write(&rel, &made)
+    };
+    for (graph, input) in LOCKS {
+        edit(graph, &|g| opened(g, input))?;
+    }
+    let parts = romfs.read(&logic(map::BIG_POE_SET))?;
+    for (_, graph) in CHAINS {
+        edit(graph, &|g| unchained(g, &parts))?;
+    }
+    Ok(())
+}
+
+/// `graph` with nothing feeding `input`, which locks a door while it's on.
+fn opened(graph: &[u8], input: &str) -> Result<Vec<u8>> {
+    let g = Graph::parse(graph)?;
+    let locked: Vec<usize> = (g.nodes.iter().enumerate())
+        .filter(|(_, n)| n.input(input).is_some_and(|i| !i.sources.is_empty()))
+        .map(|(at, _)| at)
+        .collect();
+    let [door] = locked[..] else {
+        anyhow::bail!("{} doors lock by {input}", locked.len());
+    };
+    let mut f = File::parse(graph)?;
+    f.unlink(door, input, &Value::Bool(false))?;
+    f.to_bytes()
+}
+
+/// `graph` with its boss door's chain gone once Link has been in the room,
+/// or for whatever reason it went before. `parts` holds the nodes it asks
+/// with.
+fn unchained(graph: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
+    let (mut f, own) = (File::parse(graph)?, File::parse(graph)?);
+    let class = field::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6_LOGIC_MODULE;
+    let door = find(&f, class)?;
+    let g = Graph::parse(graph)?;
+    let delete: &str = field::DELETE_CHAIN;
+    let gone = (g.nodes[door].input(delete)).context("a chain nothing takes away")?;
+    let (inside, been) = latched(&mut f, &File::parse(parts)?)?;
+    f.link(been, "Bool", inside, field::IS_HIT)?;
+    match &gone.sources[..] {
+        [] => f.link(door, delete, been, "True")?,
+        [was] => {
+            let either = f.copy_node(&own, find(&own, field::OPERATE_OR)?)?;
+            f.link(either, field::BOOL_MULTI, was.node, &was.output)?;
+            f.add_source(either, field::BOOL_MULTI, been, "True")?;
+            f.swap_source(door, delete, (was.node, &was.output), (either, "True"))?;
+        }
+        many => anyhow::bail!("{} things take the chain away", many.len()),
+    }
+    f.to_bytes()
+}
+
+/// Puts the area [`unchained`] asks in Banc `rel`'s map in `root`, where one
+/// of its groups hangs such a chain. The boss rush's Morpha runs the fight
+/// the Water Temple does, so it gets one Link can't reach: its door stays as
+/// it was. Whether `rel` has one.
+pub fn place(rel: &str, root: &mut Byml) -> Result<bool> {
+    let (node, _) = node_of(rel);
+    if !rel.contains("_Static") {
+        return Ok(false);
+    }
+    let here = CHAINS.iter().find(|(d, _)| DUNGEONS[*d].node.get() == node);
+    let area = match here {
+        Some((d, _)) => boss::in_the_room(*d)?,
+        None if node == map::MORPHA_STAGE.get() => boss::out_of_reach(5),
+        None => return Ok(false),
+    };
+    let map = root.as_mut_map()?;
+    let hash = area.as_map()?["Hash"].clone();
+    let groups = map.get_mut("AiGroups").context("no logic groups")?;
+    let mut hung = 0;
+    for group in groups.as_mut_array()? {
+        let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut("References") else {
+            continue;
+        };
+        let Some(path) = refs.iter().find_map(holder) else {
+            continue;
+        };
+        refs.push(Byml::from_iter([
+            ("Id", Byml::from(INSIDE)),
+            ("Path", format!("{path}{INSIDE}").into()),
+            (field::REFERENCE.get(), hash.clone()),
+        ]));
+        hung += 1;
+    }
+    ensure!(hung == 1, "{rel}: {hung} boss doors on a chain");
+    let actors = map.get_mut("Actors").context("no placements")?;
+    actors.as_mut_array()?.push(area);
+    Ok(true)
+}
+
+/// Where `reference` is a boss door's chain, the path of the graph that
+/// holds the door's module: the chain's own less the module and itself.
+fn holder(reference: &Byml) -> Option<String> {
+    let chain = field::CHAIN_LOCK_LOCATOR_BOSS_DOOR_FABE.get();
+    if str_field(reference, "Id")? != chain {
+        return None;
+    }
+    let (door, _) = str_field(reference, "Path")?.rsplit_once('/')?;
+    Some(match door.rsplit_once('/') {
+        Some((graph, _)) => format!("{graph}/"),
+        None => String::new(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::checks::{actors, banc_files, hash_of, load_banc};
+
+    /// What feeds `input` of `graph`'s node `at`, as `node.output`.
+    fn feeds(g: &Graph, at: usize, input: &str) -> Vec<String> {
+        let input = g.nodes[at].input(input).unwrap();
+        (input.sources.iter())
+            .map(|s| format!("{}.{}", g.nodes[s.node].name, s.output))
+            .collect()
+    }
+
+    #[test]
+    fn each_boss_door_opens_from_the_room() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        for (graph, input) in LOCKS {
+            let was = romfs.read(&logic(graph)).unwrap();
+            let now = Graph::parse(&opened(&was, input).unwrap()).unwrap();
+            let was = Graph::parse(&was).unwrap();
+            let mut cut = 0;
+            for (a, b) in was.nodes.iter().zip(&now.nodes) {
+                for (i, j) in a.inputs.iter().zip(&b.inputs) {
+                    if i.name == input.get() && !i.sources.is_empty() {
+                        assert!(j.sources.is_empty(), "{graph}");
+                        assert_eq!(j.value, Value::Bool(false), "{graph}");
+                        cut += 1;
+                    } else {
+                        assert_eq!(format!("{:?}", i.sources), format!("{:?}", j.sources));
+                    }
+                }
+            }
+            assert_eq!(cut, 1, "{graph}");
+        }
+    }
+
+    #[test]
+    fn a_chain_goes_once_link_has_been_in_the_room() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let parts = romfs.read(&logic(map::BIG_POE_SET)).unwrap();
+        let latch = field::OPERATE_OR_FIX_INPUT_TRUE_WITH_RESET_MODULE.get();
+        let (delete, multi) = (field::DELETE_CHAIN.get(), field::BOOL_MULTI.get());
+        for (d, graph) in CHAINS {
+            let was = romfs.read(&logic(graph)).unwrap();
+            let g = Graph::parse(&unchained(&was, &parts).unwrap()).unwrap();
+            let class = field::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6_LOGIC_MODULE;
+            let at = |name: &str| g.nodes.iter().position(|n| n.name == name).unwrap();
+            let been = format!("{latch}.True");
+            // The Fire Temple's also stays away until its room hangs it.
+            match d {
+                4 => {
+                    let from = g.nodes[at(class)].input(delete).unwrap().sources[0].node;
+                    let or = field::OPERATE_OR.get();
+                    assert_eq!(feeds(&g, from, multi), [format!("{or}.False"), been]);
+                }
+                _ => assert_eq!(feeds(&g, at(class), delete), [been]),
+            }
+            let inside = field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO.get();
+            let hit = field::IS_HIT.get();
+            assert_eq!(
+                feeds(&g, at(latch), "Bool"),
+                [format!("{inside}.{hit}")],
+                "{d}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_map_that_runs_a_changed_chain_has_its_area() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut placed = 0;
+        for rel in banc_files(&romfs).unwrap() {
+            let mut doc = load_banc(&romfs, &rel).unwrap();
+            // Every group running one of the graphs, at any depth.
+            let runs = |b: &Byml| {
+                let named = |r: &Byml| {
+                    str_field(r, "Logic")
+                        .is_some_and(|l| CHAINS.iter().any(|(_, g)| l.contains(&***g)))
+                };
+                named(b)
+                    || (b.as_map().ok())
+                        .and_then(|m| m.get("References")?.as_array().ok())
+                        .is_some_and(|refs| refs.iter().any(named))
+            };
+            let groups = |root: &Byml| -> usize {
+                let list = root.as_map().unwrap().get("AiGroups");
+                list.map_or(0, |l| {
+                    l.as_array().unwrap().iter().filter(|g| runs(g)).count()
+                })
+            };
+            let wanted = groups(&doc.root);
+            let before = actors(&doc.root).map_or(0, |a| a.len());
+            assert_eq!(place(&rel, &mut doc.root).unwrap(), wanted == 1, "{rel}");
+            assert!(wanted < 2, "{rel}");
+            if wanted == 1 {
+                let all = actors(&doc.root).unwrap();
+                assert_eq!(all.len(), before + 1);
+                let area = hash_of(all.last().unwrap());
+                assert_eq!(all.iter().filter(|a| hash_of(a) == area).count(), 1);
+                placed += 1;
+            }
+        }
+        assert_eq!(placed, CHAINS.len() + 1);
+    }
+
+    #[test]
+    fn the_area_goes_beside_the_module_that_asks_it() {
+        let chain = field::CHAIN_LOCK_LOCATOR_BOSS_DOOR_FABE.get();
+        let at = |path: &str| {
+            holder(&Byml::from_iter([
+                ("Id", Byml::from(chain)),
+                ("Path", format!("{path}{chain}").into()),
+            ]))
+        };
+        assert_eq!(at("_b3dd/").unwrap(), "");
+        assert_eq!(at("_ce78/_53e8/").unwrap(), "_ce78/");
+    }
+}
