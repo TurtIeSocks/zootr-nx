@@ -588,6 +588,7 @@ impl GameData {
 }
 
 mod edit;
+pub mod heap;
 pub use edit::*;
 
 #[cfg(test)]

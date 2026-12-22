@@ -69,11 +69,12 @@ pub fn files() -> impl Iterator<Item = &'static str> {
 }
 
 /// What zootr reads, under the romfs root, besides [`files`].
-pub const SUBTREES: [&str; 12] = [
+pub const SUBTREES: [&str; 13] = [
     "Banc",                                 // actor placement: chests, pots, freestanding items
     "GameData",                             // save flag table
     "Pack",                                 // actor packs and the zstd dictionaries
     "System/Resource",                      // RESTBL
+    crate::gamedata::heap::DIR,             // how much memory each part of the game gets
     "Mals",                                 // message text
     "Event/EventFlow",                      // cutscenes and NPC gifts
     "Logic",                                // logic graphs: what makes a chest appear or unlock
