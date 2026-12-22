@@ -40,6 +40,7 @@ mod here;
 mod hide;
 pub mod hold;
 mod items;
+mod land;
 pub mod moves;
 pub mod ocarina;
 mod place;
@@ -64,6 +65,7 @@ pub use event::Started;
 pub use give::Ungiven;
 use give::{Grant, KeyCounter, gift, grants, key_counter};
 pub use hide::Near;
+pub use land::NEVER_LANDED;
 pub use place::{Place, UnknownPlace, known, other_age, places, spots, twin};
 pub use redirect::REDIRECT_WAIT;
 pub use setup::{
@@ -108,8 +110,6 @@ const PLAYING: u64 = 104;
 /// How long a quest step's or grant's event gets to finish, and how often to look. The
 /// first look waits a little, since the event starts after the request.
 const SETTLE: Duration = Duration::from_secs(10);
-/// How long a teleport gets to land and its arrival to end.
-const LAND: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(100);
 
 /// What the game is doing, as far as a teleport cares, and the dev
@@ -189,9 +189,6 @@ const UNANSWERED: &str = "sent, but the event manager answered 0";
 /// How [`Dev::go_as`] fails when the game ignores the teleport, as it
 /// does right after a save loads.
 pub const NOT_TAKEN: &str = "the game didn't take the teleport";
-/// How [`Dev::land`] fails: the game took the teleport and never moved,
-/// as it does after some scenes a `Play` request started.
-pub const NEVER_LANDED: &str = "the teleport never landed";
 
 /// The error for a refusal, or `None` when the hook did it.
 fn refusal(outcome: Outcome) -> Option<anyhow::Error> {
@@ -685,33 +682,6 @@ impl<M: Memory> Dev<M> {
             .map(drop)
     }
 
-    /// Wait for a teleport to land in `map` and its arrival event to end.
-    /// The flags alone read quiet for a moment while the screen fades out,
-    /// so the map has to be the new one too.
-    pub fn land(&self, map: &str) -> Result<()> {
-        self.land_holding(map, || Ok(()))
-    }
-
-    /// [`Dev::land`], running `hold` at every look until Link lands. A value
-    /// the load resets, written again while it loads, is there when the
-    /// map's actors spawn and read it.
-    pub fn land_holding(&self, map: &str, mut hold: impl FnMut() -> Result<()>) -> Result<()> {
-        std::thread::sleep(Duration::from_secs(1));
-        let mut last = None;
-        let busy = || {
-            hold()?;
-            let s = self.state()?;
-            let busy = s.loading || s.event || s.map != map;
-            last = Some(s);
-            Ok(busy)
-        };
-        let landed = wait_while(busy, LAND, TICK);
-        landed.with_context(|| match &last {
-            Some(s) => format!("{NEVER_LANDED} in {map}: {}", busy_with(s, map)),
-            None => format!("{NEVER_LANDED} in {map}"),
-        })
-    }
-
     /// Where Link stands.
     pub fn link(&self) -> Result<[f32; 3]> {
         self.ask(&Request::Where)?;
@@ -741,21 +711,6 @@ fn floats<const N: usize>(bytes: &[u8]) -> [f32; N] {
     core::array::from_fn(|i| f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap()))
 }
 
-/// What still holds a teleport to `map` off, by the last look.
-fn busy_with(s: &State, map: &str) -> String {
-    let mut why = Vec::new();
-    if s.loading {
-        why.push("loading".to_owned());
-    }
-    if s.event {
-        why.push("an event playing".to_owned());
-    }
-    if s.map != map {
-        why.push(format!("Link in {}", s.map));
-    }
-    why.join(", ")
-}
-
 /// Poll `busy` every `tick` until it's false, or fail after `limit`.
 fn wait_while(
     mut busy: impl FnMut() -> Result<bool>,
@@ -773,7 +728,7 @@ fn wait_while(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::known::{item, map};
+    use crate::known::item;
     use crate::live::tests::Fake;
     use oot_api::GotoHyruleCastle;
 
@@ -925,27 +880,6 @@ pub(crate) mod tests {
     fn only_refusals_have_words() {
         assert!(refusal(Outcome::Done).is_none());
         assert!(refusal(Outcome::Unanswered).is_none());
-    }
-
-    #[test]
-    fn a_teleport_that_never_lands_says_what_held_it() {
-        let state = |map: &str, loading, event| State {
-            map: map.into(),
-            child: true,
-            loading,
-            event,
-            switches: Switches::default(),
-        };
-        let home = state(map::KOKIRI_FOREST_CHILD, false, false);
-        assert_eq!(
-            busy_with(&home, map::GERUDO_FORTRESS_ADULT),
-            format!("Link in {}", map::KOKIRI_FOREST_CHILD)
-        );
-        let there = state(map::GERUDO_FORTRESS_ADULT, true, true);
-        assert_eq!(
-            busy_with(&there, map::GERUDO_FORTRESS_ADULT),
-            "loading, an event playing"
-        );
         let event = refusal(Outcome::Event).unwrap();
         assert!(event.is::<EventPlaying>(), "{event}");
         assert_eq!(event.to_string(), "an event is playing");
