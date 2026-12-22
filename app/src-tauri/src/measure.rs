@@ -1,25 +1,73 @@
 //! The measuring tool (measuring tools spec): one distance between two
-//! points of the game, each where Link really stood, kept here so the dev
-//! panel's window and the map show the same one. Gone once the app closes.
+//! points, each where Link really stood or clicked on the map, kept here so
+//! the dev panel's window and the map show the same one. Gone once the app
+//! closes.
 
 use std::sync::Mutex;
 
 use anyhow::{Context, ensure};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr_live::nav::abilities::{self, Abilities};
 
 use crate::dev_panel::dev_game;
-use crate::{Res, blocking};
+use crate::{Res, blocking, map};
+
+/// One end of a measurement, and where the map draws it.
+#[derive(Clone, Debug, PartialEq, Serialize, Type)]
+pub(crate) struct MeasureEnd {
+    /// The map whose picture draws it, by Banc param name.
+    map: String,
+    /// x, y (up), z in m. One clicked on the map has no height: its y is
+    /// not a number.
+    at: [f32; 3],
+    /// In a dungeon, its floor.
+    floor: Option<String>,
+    /// The room plan it stands in, if any.
+    room: Option<String>,
+}
+
+impl MeasureEnd {
+    /// Where the map draws Link.
+    fn link(here: map::Here) -> Self {
+        Self {
+            map: here.map,
+            at: here.at,
+            floor: here.floor,
+            room: here.room,
+        }
+    }
+}
+
+/// An end clicked on the map.
+#[derive(Clone, Debug, Deserialize, Type)]
+pub(crate) struct MeasureClick {
+    /// x and z in m.
+    at: [f32; 2],
+    floor: Option<String>,
+    room: Option<String>,
+}
+
+impl MeasureClick {
+    fn end(self, map: &str) -> MeasureEnd {
+        let [x, z] = self.at;
+        MeasureEnd {
+            map: map.to_owned(),
+            at: [x, f32::NAN, z],
+            floor: self.floor,
+            room: self.room,
+        }
+    }
+}
 
 /// Where Link stood when asked.
 #[derive(Clone, Debug, PartialEq)]
 struct Stood {
     map: String,
     child: bool,
-    at: [f32; 3],
+    end: MeasureEnd,
 }
 
 /// The distance being measured, or measured.
@@ -27,12 +75,14 @@ struct Stood {
 pub(crate) struct Measured {
     /// The map both ends are on, by Banc param name.
     map: String,
-    /// Link's age at the start.
+    /// Link's age at the start, or the map's it was drawn on.
     child: bool,
-    /// Where it starts: x, y (up), z in m.
-    from: [f32; 3],
+    /// Its ends were clicked on the map, not read from the game.
+    drawn: bool,
+    /// Where it starts.
+    from: MeasureEnd,
     /// Where it stopped: `None` while it runs.
-    to: Option<[f32; 3]>,
+    to: Option<MeasureEnd>,
 }
 
 impl Measured {
@@ -40,8 +90,20 @@ impl Measured {
         Self {
             map: s.map,
             child: s.child,
-            from: s.at,
+            drawn: false,
+            from: s.end,
             to: None,
+        }
+    }
+
+    /// One drawn on `map`, from click to click.
+    fn draw(map: String, child: bool, from: MeasureClick, to: MeasureClick) -> Self {
+        Self {
+            child,
+            drawn: true,
+            from: from.end(&map),
+            to: Some(to.end(&map)),
+            map,
         }
     }
 
@@ -53,7 +115,7 @@ impl Measured {
             s.map,
             self.map
         );
-        self.to = Some(s.at);
+        self.to = Some(s.end);
         Ok(())
     }
 }
@@ -84,18 +146,16 @@ fn change(
 }
 
 /// Where Link stands now, asked of the game and not kept from a poll.
-fn stood() -> anyhow::Result<Stood> {
-    let dev = dev_game()?;
-    let state = dev.state()?;
+fn stood(app: &AppHandle) -> anyhow::Result<Stood> {
+    let state = dev_game()?.state()?;
     ensure!(
         !state.loading,
         "The game is loading. Try again once it's done"
     );
-    let at = dev.link()?;
     Ok(Stood {
         map: state.map,
         child: state.child,
-        at,
+        end: MeasureEnd::link(map::here(app)?),
     })
 }
 
@@ -118,7 +178,7 @@ pub(crate) fn measured(tape: tauri::State<Tape>) -> Option<Measured> {
 #[specta::specta]
 pub(crate) async fn measure_start(app: AppHandle) -> Res<()> {
     blocking(move || {
-        let start = Measured::start(stood()?);
+        let start = Measured::start(stood(&app)?);
         change(&app, |m| {
             *m = Some(start);
             Ok(())
@@ -132,9 +192,28 @@ pub(crate) async fn measure_start(app: AppHandle) -> Res<()> {
 #[specta::specta]
 pub(crate) async fn measure_stop(app: AppHandle) -> Res<()> {
     blocking(move || {
-        let end = stood()?;
+        let end = stood(&app)?;
         change(&app, |m| {
             m.as_mut().context("Nothing is being measured")?.stop(end)
+        })
+    })
+    .await
+}
+
+/// Takes a measurement drawn on the map, in place of the last.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn measure_draw(
+    app: AppHandle,
+    map: String,
+    child: bool,
+    from: MeasureClick,
+    to: MeasureClick,
+) -> Res<()> {
+    blocking(move || {
+        change(&app, |m| {
+            *m = Some(Measured::draw(map, child, from, to));
+            Ok(())
         })
     })
     .await
@@ -161,16 +240,21 @@ mod tests {
         Stood {
             map: map.into(),
             child: true,
-            at: [x, 1.0, 2.0],
+            end: MeasureEnd {
+                map: map.into(),
+                at: [x, 1.0, 2.0],
+                floor: None,
+                room: None,
+            },
         }
     }
 
     #[test]
     fn it_runs_from_where_link_stood_to_where_he_stands() {
         let mut m = Measured::start(at("FakeHill_Child", 0.0));
-        assert_eq!((m.from, m.to), ([0.0, 1.0, 2.0], None));
+        assert_eq!((m.from.at, &m.to), ([0.0, 1.0, 2.0], &None));
         m.stop(at("FakeHill_Child", 3.0)).unwrap();
-        assert_eq!(m.to, Some([3.0, 1.0, 2.0]));
+        assert_eq!(m.to.unwrap().at, [3.0, 1.0, 2.0]);
     }
 
     #[test]
@@ -180,5 +264,25 @@ mod tests {
         let why = m.stop(at("FakeTemple", 3.0)).unwrap_err().to_string();
         assert!(why.contains("FakeTemple"), "{why}");
         assert_eq!(m, before);
+    }
+
+    #[test]
+    fn one_drawn_on_the_map_has_floors_and_no_heights() {
+        let click = |x, floor: &str| MeasureClick {
+            at: [x, 2.0],
+            floor: Some(floor.into()),
+            room: None,
+        };
+        let m = Measured::draw(
+            "FakeTemple".into(),
+            false,
+            click(1.0, "B1"),
+            click(4.0, "1F"),
+        );
+        let sent = serde_json::to_value(&m).unwrap();
+        assert_eq!(sent["drawn"], true);
+        assert_eq!(sent["from"]["at"], serde_json::json!([1.0, null, 2.0]));
+        assert_eq!(sent["to"]["floor"], "1F");
+        assert_eq!(sent["to"]["map"], "FakeTemple");
     }
 }

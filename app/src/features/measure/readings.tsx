@@ -3,7 +3,13 @@ import { GhostButton } from "@/components/buttons/ghost";
 import { Button } from "@/components/ui/button";
 import { climb, type Distance, metres } from "@/lib/measure";
 import { useCopied } from "@/lib/use-copied";
-import { asLine, clear, useDistance, useMeasure } from "@/stores/measure";
+import {
+  asLine,
+  clear,
+  shown,
+  useDistance,
+  useMeasure,
+} from "@/stores/measure";
 
 /** Each distance's name, and how it reads. */
 const PARTS: { part: keyof Distance; label: string }[] = [
@@ -15,7 +21,7 @@ const PARTS: { part: keyof Distance; label: string }[] = [
 /** How far the measurement goes, live while it runs, and what to do with
  * it. */
 export function Readings() {
-  const none = useMeasure((s) => s.now === null);
+  const none = useMeasure((s) => shown(s) === null);
 
   if (none) return null;
 
@@ -40,15 +46,22 @@ export function Readings() {
   );
 }
 
-/** One of the three distances, or that it isn't known: Link is on another
- * map, or the game is gone. */
+/** What one of the three distances says. It isn't known while Link is on
+ * another map or the game is gone, and with no heights, straight there is
+ * the flat distance at least. */
+function said(part: keyof Distance, d: Distance | null) {
+  if (!d) return "Unknown";
+  if (part === "rise") return d.rise === null ? "Unknown" : climb(d.rise);
+  const far = metres(d[part]);
+  return part === "straight" && d.rise === null ? `At least ${far}` : far;
+}
+
+/** One of the three distances. */
 function Reading({ part }: { part: keyof Distance }) {
   const d = useDistance();
 
   return (
-    <dd className="font-semibold text-[15px] tabular-nums">
-      {!d ? "Unknown" : part === "rise" ? climb(d.rise) : metres(d[part])}
-    </dd>
+    <dd className="font-semibold text-[15px] tabular-nums">{said(part, d)}</dd>
   );
 }
 

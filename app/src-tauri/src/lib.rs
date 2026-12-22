@@ -539,6 +539,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             measure::measured,
             measure::measure_start,
             measure::measure_stop,
+            measure::measure_draw,
             measure::measure_clear,
             ui::ui_load,
             ui::ui_save,

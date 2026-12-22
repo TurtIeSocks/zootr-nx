@@ -27,7 +27,14 @@ function WhereLinkIs() {
       map === undefined || child === undefined
         ? null
         : // Not read on this map yet: his place isn't known.
-          { map, child, at: hereMap === map && at ? at : [] },
+          {
+            map,
+            child,
+            at: hereMap === map && at ? at : [],
+            // Only the map draws where he is.
+            floor: null,
+            room: null,
+          },
     );
   }, [map, child, hereMap, at]);
 

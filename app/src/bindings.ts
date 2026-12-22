@@ -665,6 +665,8 @@ export const commands = {
 	measureStart: () => typedError<null, string>(__TAURI_INVOKE("measure_start")),
 	/**  Stops the measurement where Link stands. One refused keeps running. */
 	measureStop: () => typedError<null, string>(__TAURI_INVOKE("measure_stop")),
+	/**  Takes a measurement drawn on the map, in place of the last. */
+	measureDraw: (map: string, child: boolean, from: MeasureClick, to: MeasureClick) => typedError<null, string>(__TAURI_INVOKE("measure_draw", { map, child, from, to })),
 	/**  Drops the measurement. */
 	measureClear: () => typedError<null, string>(__TAURI_INVOKE("measure_clear")),
 	/**  The calling window's part of `ui.json`, and the shared part. */
@@ -2384,16 +2386,41 @@ export type MarkLine = {
 /**  The measurement changed: what it is now. */
 export type MeasureChanged = Measured | null;
 
+/**  An end clicked on the map. */
+export type MeasureClick = {
+	/**  x and z in m. */
+	at: [(number | null), (number | null)],
+	floor: string | null,
+	room: string | null,
+};
+
+/**  One end of a measurement, and where the map draws it. */
+export type MeasureEnd = {
+	/**  The map whose picture draws it, by Banc param name. */
+	map: string,
+	/**
+	 *  x, y (up), z in m. One clicked on the map has no height: its y is
+	 *  not a number.
+	 */
+	at: [(number | null), (number | null), (number | null)],
+	/**  In a dungeon, its floor. */
+	floor: string | null,
+	/**  The room plan it stands in, if any. */
+	room: string | null,
+};
+
 /**  The distance being measured, or measured. */
 export type Measured = {
 	/**  The map both ends are on, by Banc param name. */
 	map: string,
-	/**  Link's age at the start. */
+	/**  Link's age at the start, or the map's it was drawn on. */
 	child: boolean,
-	/**  Where it starts: x, y (up), z in m. */
-	from: [(number | null), (number | null), (number | null)],
+	/**  Its ends were clicked on the map, not read from the game. */
+	drawn: boolean,
+	/**  Where it starts. */
+	from: MeasureEnd,
 	/**  Where it stopped: `None` while it runs. */
-	to: [(number | null), (number | null), (number | null)] | null,
+	to: MeasureEnd | null,
 };
 
 /**
