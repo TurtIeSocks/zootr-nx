@@ -470,7 +470,7 @@ mod tests {
     fn dampe_names_his_chest_s_item_in_english() {
         let Some(romfs) = dev_dump() else { return };
         let chest = crate::dampe::HOOKSHOT_CHEST;
-        let drops = HashMap::from([(chest, Drop::from(item::HAMMER.to_string()))]);
+        let drops = HashMap::from([(chest.hash, Drop::from(item::HAMMER.to_string()))]);
         let lines = crate::gifts::lines(&drops, Default::default());
         let line = in_english(&romfs, &[], &lines, lines[0].file);
         assert_eq!(lines.len(), 3);

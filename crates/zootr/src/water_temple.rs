@@ -19,12 +19,13 @@
 //! no door to reach there, and no Iron Boots for a child to swim down with.
 
 use anyhow::Result;
+use oot_api::{Placement, placement};
 use ounce_formats::Byml;
 
 use crate::checks::{actors_mut, hash_of, take_out};
 
 /// The wall over the mouth, in the adult lake.
-const WALL: u64 = 2935529029587700987;
+const WALL: Placement = placement!(2935529029587700987);
 
 /// Take the wall out of `root`, a map's placements, in a randomizer. A
 /// Vanilla+ Link meets the sage's step before he holds what the mouth
@@ -34,7 +35,7 @@ pub fn open(root: &mut Byml, randomized: bool) -> Result<bool> {
         return Ok(false);
     }
     for actor in actors_mut(root)? {
-        if hash_of(actor) != Some(WALL) {
+        if hash_of(actor) != Some(WALL.hash) {
             continue;
         }
         take_out(actor)?;
@@ -67,7 +68,7 @@ mod tests {
         let actor = actors(root)
             .unwrap()
             .iter()
-            .find(|a| hash_of(a) == Some(WALL))?;
+            .find(|a| hash_of(a) == Some(WALL.hash))?;
         Some(presence_of(actor).unwrap().to_string())
     }
 

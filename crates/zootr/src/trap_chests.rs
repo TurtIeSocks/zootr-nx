@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use oot_api::{Holds, Placement, placement};
 use ounce_formats::Byml;
 
 use crate::checks::Drop;
@@ -15,18 +16,18 @@ use crate::{gamedata, shows, tracker};
 
 /// The six trap chests: the Water Trial's, the Light Trial's three, the
 /// Spirit Temple's and the Gerudo Training Ground's.
-pub const HASHES: [u64; 6] = [
-    3253191540272036329,
-    5732331492537302993,
-    17726220643880970879,
-    11406545451127340703,
-    876108895472176682,
-    7881496104962067240,
+pub const HASHES: [Placement; 6] = [
+    placement!(3253191540272036329),
+    placement!(5732331492537302993),
+    placement!(17726220643880970879),
+    placement!(11406545451127340703),
+    placement!(876108895472176682),
+    placement!(7881496104962067240),
 ];
 
 /// A chest whose opened flag each new one copies: the Water Trial's other
 /// chest, beside its trap.
-const LIKE: u64 = 14404733996390762670;
+const LIKE: Placement = placement!(14404733996390762670);
 
 /// Where a dealt trap chest `hash` is placed.
 pub fn placement(hash: u64) -> u64 {
@@ -40,12 +41,12 @@ pub fn opened(hash: u64) -> String {
 
 /// [`opened`], when `hash` is a trap chest.
 pub fn opened_at(hash: u64) -> Option<String> {
-    HASHES.contains(&hash).then(|| opened(hash))
+    HASHES.holds(hash).then(|| opened(hash))
 }
 
 /// Each trap chest `drops` deals.
 fn dealt(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = u64> + '_ {
-    HASHES.into_iter().filter(|h| drops.contains_key(h))
+    (HASHES.iter().map(|p| p.hash)).filter(|h| drops.contains_key(h))
 }
 
 /// Each dealt trap chest and its placement, for the keys
@@ -60,7 +61,13 @@ pub fn keyed(drops: &HashMap<u64, Drop>) -> impl Iterator<Item = (u64, u64)> + '
 pub fn game_data(root: &mut Byml, drops: &HashMap<u64, Drop>) -> Result<()> {
     for h in dealt(drops) {
         let name = placement(h).to_string();
-        gamedata::copy_member(root, tracker::CHESTS, &LIKE.to_string(), &name, &opened(h))?;
+        gamedata::copy_member(
+            root,
+            tracker::CHESTS,
+            &LIKE.hash.to_string(),
+            &name,
+            &opened(h),
+        )?;
     }
     Ok(())
 }
@@ -80,24 +87,25 @@ mod tests {
             .map(|c| c.hash)
             .collect();
         traps.sort();
-        let mut hashes = HASHES.to_vec();
+        let mut hashes = HASHES.map(|p| p.hash);
         hashes.sort();
         assert_eq!(traps, hashes);
     }
 
     #[test]
     fn a_dealt_trap_chest_moves_to_a_hash_of_its_own_with_its_own_flag() {
+        let trap = HASHES[0].hash;
         let drops = HashMap::from([(
-            HASHES[0],
+            trap,
             Drop {
                 item: "Item_A".into(),
                 swap: None,
             },
         )]);
         let keyed: Vec<_> = keyed(&drops).collect();
-        assert_eq!(keyed, [(HASHES[0], placement(HASHES[0]))]);
-        assert!(!HASHES.contains(&placement(HASHES[0])));
-        assert_eq!(opened_at(HASHES[0]), Some(opened(HASHES[0])));
-        assert_eq!(opened_at(LIKE), None);
+        assert_eq!(keyed, [(trap, placement(trap))]);
+        assert!(!HASHES.holds(placement(trap)));
+        assert_eq!(opened_at(trap), Some(opened(trap)));
+        assert_eq!(opened_at(LIKE.hash), None);
     }
 }

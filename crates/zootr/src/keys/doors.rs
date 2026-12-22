@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
+use oot_api::placement;
 use ounce_formats::murmur3;
 
 use super::DUNGEONS;
@@ -18,7 +19,7 @@ use crate::warp::Placement;
 /// placement. The loop holds no key, so with the temple's keys in their
 /// chests a first key spent there strands the rest: a new game opens it
 /// then, as Ship does, and logic counts the key it saves ([`spent`]).
-const FIRE_LOOP: u64 = 4189300454150217955;
+const FIRE_LOOP: oot_api::Placement = placement!(4189300454150217955);
 
 /// How near two chain locks stand to be one door's, in m: a door's two
 /// stand 0 to 0.4 m apart, and the nearest two doors (the Water Temple's,
@@ -70,7 +71,10 @@ pub fn open_flag(gd: &GameData, door: u64) -> Result<u32> {
 /// strands the rest only when the Megaton Hammer can come from outside.
 pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<String>> {
     match keys == DungeonKeys::Vanilla && chests {
-        true => Ok(vec![format!("#{:08x}=true", open_flag(gd, FIRE_LOOP)?)]),
+        true => Ok(vec![format!(
+            "#{:08x}=true",
+            open_flag(gd, FIRE_LOOP.hash)?
+        )]),
         false => Ok(Vec::new()),
     }
 }
@@ -131,7 +135,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let flag = open_flag(&gd, FIRE_LOOP).unwrap();
+        let flag = open_flag(&gd, FIRE_LOOP.hash).unwrap();
         let edit = format!("#{flag:08x}=true");
         assert_eq!(opened(&gd, DungeonKeys::Vanilla, true).unwrap(), [edit]);
         assert!(opened(&gd, DungeonKeys::Vanilla, false).unwrap().is_empty());

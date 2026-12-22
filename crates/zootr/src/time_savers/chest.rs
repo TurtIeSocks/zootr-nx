@@ -7,18 +7,19 @@
 //! hit. The prize chest, the check, is left alone.
 
 use anyhow::{Context, Result, bail, ensure};
+use oot_api::{Placement, placement};
 use ounce_formats::{Byml, Romfs};
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, load_banc, str_field};
 use crate::known::{Name, actor, field, flag, flow, map};
 
 /// The miss chest of each room, first to last.
-pub(super) const MISSES: [u64; 5] = [
-    7390716194495618474,
-    12114077686306649660,
-    9591654059707200528,
-    13633455645485504369,
-    15659683110284072977,
+pub(super) const MISSES: [Placement; 5] = [
+    placement!(7390716194495618474),
+    placement!(12114077686306649660),
+    placement!(9591654059707200528),
+    placement!(13633455645485504369),
+    placement!(15659683110284072977),
 ];
 
 /// A hit chest's fields a miss takes: the event it runs, what it gives,
@@ -61,7 +62,7 @@ fn hits(actors: &[Byml]) -> Result<Vec<String>> {
     let miss = flow::MINIGAME_CHOICE_TREASURE_OPEN_MISS_TREASURE_BOX.get();
     let key = actor::OBJ_MINI_GAME_SMALL_KEY.get();
     let mut out = Vec::new();
-    for hash in MISSES {
+    for hash in MISSES.map(|p| p.hash) {
         let chest = placed(hash).with_context(|| format!("no chest game chest {hash}"))?;
         let runs = dynamic(chest, field::GET_EVENT_NAME.get());
         ensure!(
@@ -106,7 +107,7 @@ mod tests {
         let mut changed = checks::set_fields(&mut doc.root, &fields).unwrap();
         changed.sort_unstable();
         changed.dedup();
-        let mut misses = MISSES.to_vec();
+        let mut misses = MISSES.map(|p| p.hash);
         misses.sort_unstable();
         assert_eq!(changed, misses);
         let actors = checks::actors(&doc.root).unwrap();

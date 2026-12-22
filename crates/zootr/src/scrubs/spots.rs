@@ -3,6 +3,8 @@
 
 use std::collections::HashMap;
 
+use oot_api::{Placement, placement};
+
 use super::{FLOW, HOLDER};
 use crate::checks::{Drop, ItemCheck};
 use crate::flows;
@@ -30,7 +32,7 @@ pub struct Scrub {
     /// Tells the scrubs of one area apart.
     pub name: &'static str,
     /// Every placement at the spot, child first. The first is the check's id.
-    pub placements: &'static [u64],
+    pub placements: &'static [Placement],
     pub branch: Branch,
     pub item: &'static Name,
     /// The Bool the vanilla sale sets, which spots may share. A repeat spot
@@ -53,7 +55,7 @@ pub(super) const RED: &Name = actor::T_BOX_RUPEE_RED;
 const fn shop(
     area: &'static Name,
     name: &'static str,
-    placements: &'static [u64],
+    placements: &'static [Placement],
     attacked: bool,
 ) -> Scrub {
     Scrub {
@@ -72,7 +74,7 @@ const fn shop(
 const fn pouch(
     area: &'static Name,
     name: &'static str,
-    placements: &'static [u64],
+    placements: &'static [Placement],
     talk: &'static Name,
     item: &'static Name,
     sold: &'static Name,
@@ -115,7 +117,10 @@ pub const SCRUBS: [Scrub; 15] = [
     pouch(
         flag::KOKIRI_FOREST,
         "sticks",
-        &[182031956235860994, 7488448334396031424],
+        &[
+            placement!(182031956235860994),
+            placement!(7488448334396031424),
+        ],
         flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
@@ -125,7 +130,10 @@ pub const SCRUBS: [Scrub; 15] = [
     pouch(
         flag::LOST_WOOD,
         "sticks",
-        &[5406759280757349546, 11192313919554167152],
+        &[
+            placement!(5406759280757349546),
+            placement!(11192313919554167152),
+        ],
         flag::ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         item::STICK_BAG_MEDIUM,
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
@@ -135,7 +143,10 @@ pub const SCRUBS: [Scrub; 15] = [
     pouch(
         flag::LOST_WOOD,
         "nuts",
-        &[4328741615941752705, 5764461665617243979],
+        &[
+            placement!(4328741615941752705),
+            placement!(5764461665617243979),
+        ],
         flag::ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         item::NUT_BAG_MEDIUM,
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
@@ -145,7 +156,7 @@ pub const SCRUBS: [Scrub; 15] = [
     pouch(
         flag::DEATH_MOUNTAIN_CRATER,
         "heart piece",
-        &[2518138296199711695],
+        &[placement!(2518138296199711695)],
         actor::ENEMY_SCRUB_BUSINESS_HEART_02,
         actor::OBJ_HEART_PIECE,
         flag::DEATH_MOUNTAIN_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01,
@@ -156,46 +167,102 @@ pub const SCRUBS: [Scrub; 15] = [
         talk: NO_TALK,
         area: flag::HYRULE_FIELD,
         name: "heart piece",
-        placements: &[10364468093017215295, 1888007325063123154],
+        placements: &[
+            placement!(10364468093017215295),
+            placement!(1888007325063123154),
+        ],
         branch: Branch::Secret,
         item: actor::OBJ_HEART_PIECE,
         sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
         attacked: false,
         vanilla: 100,
     },
-    shop(flag::HYRULE_FIELD, "seeds", &[12901354557574090016], false).asking(15),
-    shop(flag::HYRULE_FIELD, "nuts", &[17418042722045679657], false).asking(20),
-    shop(flag::HYRULE_FIELD, "bombs", &[16672855544778411393], false).asking(35),
+    shop(
+        flag::HYRULE_FIELD,
+        "seeds",
+        &[placement!(12901354557574090016)],
+        false,
+    )
+    .asking(15),
+    shop(
+        flag::HYRULE_FIELD,
+        "nuts",
+        &[placement!(17418042722045679657)],
+        false,
+    )
+    .asking(20),
+    shop(
+        flag::HYRULE_FIELD,
+        "bombs",
+        &[placement!(16672855544778411393)],
+        false,
+    )
+    .asking(35),
     shop(
         flag::LOST_WOOD,
         "rock grotto",
-        &[2214083465643671502, 14619830301496284497],
+        &[
+            placement!(2214083465643671502),
+            placement!(14619830301496284497),
+        ],
         false,
     )
     .asking(15),
     shop(
         flag::LOST_WOOD,
         "potions",
-        &[15048088372638595204, 11385057993574159532],
+        &[
+            placement!(15048088372638595204),
+            placement!(11385057993574159532),
+        ],
         true,
     )
     .asking(30),
-    shop(flag::LOST_WOOD, "bug buyer", &[2569517939889411425], true).asking(30),
-    shop(flag::DODONGO_CAVERN, "", &[7388739057158296701], true).asking(30),
+    shop(
+        flag::LOST_WOOD,
+        "bug buyer",
+        &[placement!(2569517939889411425)],
+        true,
+    )
+    .asking(30),
+    shop(
+        flag::DODONGO_CAVERN,
+        "",
+        &[placement!(7388739057158296701)],
+        true,
+    )
+    .asking(30),
     shop(
         flag::INSIDE_JABU_JABU_BELLY,
         "",
-        &[9496373148524757782],
+        &[placement!(9496373148524757782)],
         true,
     )
     .asking(30),
-    shop(flow::BOTTOM_OF_THE_WELL, "", &[15945446340598299551], false).asking(30),
-    shop(flag::SHADOW_TEMPLE, "", &[8721287453021850502], false).asking(30),
+    shop(
+        flow::BOTTOM_OF_THE_WELL,
+        "",
+        &[placement!(15945446340598299551)],
+        false,
+    )
+    .asking(30),
+    shop(
+        flag::SHADOW_TEMPLE,
+        "",
+        &[placement!(8721287453021850502)],
+        false,
+    )
+    .asking(30),
 ];
 
 impl Scrub {
     pub fn hash(&self) -> u64 {
-        self.placements[0]
+        self.placements[0].hash
+    }
+
+    /// Each of the spot's placements by its hash.
+    pub fn hashes(&self) -> impl Iterator<Item = u64> + use<> {
+        self.placements.iter().map(|p| p.hash)
     }
 
     /// The Bool set once Link buys here, shared by every copy of the spot.

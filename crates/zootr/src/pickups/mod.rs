@@ -7,6 +7,7 @@
 //! that holds something else gets a pickup for it, a stand-in built on a
 //! pickup that gives a major item when no `Obj_*` form exists.
 
+use oot_api::Holds;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -529,7 +530,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
     for (_, kind) in on.into_iter().filter(|(on, _)| *on) {
         out.extend(kind.checks(romfs)?);
     }
-    out.retain(|c| !seats::OVER_GROTTOS.contains(&c.hash) && !variants::excluded(c.hash));
+    out.retain(|c| !seats::OVER_GROTTOS.holds(c.hash) && !variants::excluded(c.hash));
     watch(romfs, &mut out)?;
     Ok(out)
 }

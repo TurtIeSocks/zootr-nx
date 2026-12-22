@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
+use oot_api::{Placement, placement};
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
 use crate::checks::Drop;
@@ -18,11 +19,14 @@ use crate::flows::{
 use crate::known::{Name, field, flag, flow, item};
 
 /// The chest that holds the Hookshot, then the one with the heart piece.
-pub const HOOKSHOT_CHEST: u64 = 16041366920820397198;
-pub const HEART_CHEST: u64 = 5534919361313859554;
+pub const HOOKSHOT_CHEST: Placement = placement!(16041366920820397198);
+pub const HEART_CHEST: Placement = placement!(5534919361313859554);
 /// The Blue and Red Rupee chests, the race's repeat prizes. They stay
 /// vanilla, the maintainer's call (EIE spec, row 8).
-pub const REPEAT_CHESTS: [u64; 2] = [4322670163630771947, 234006393181394602];
+pub const REPEAT_CHESTS: [Placement; 2] = [
+    placement!(4322670163630771947),
+    placement!(234006393181394602),
+];
 /// Set when the first chest opens, then the second.
 pub const FIRST: &str = "Randomizer_DampeRace_First";
 pub const SECOND: &str = "Randomizer_DampeRace_Second";
@@ -51,7 +55,7 @@ const OPENED: [(&Name, &str); 2] = [
 pub fn flags(drops: &HashMap<u64, Drop>) -> Vec<String> {
     match [HOOKSHOT_CHEST, HEART_CHEST]
         .iter()
-        .any(|h| drops.contains_key(h))
+        .any(|h| drops.contains_key(&h.hash))
     {
         true => vec![FIRST.into(), SECOND.into()],
         false => Vec::new(),
@@ -214,7 +218,7 @@ mod tests {
         assert!(flags(&HashMap::new()).is_empty());
         assert!(flags(&moved(1)).is_empty());
         for chest in [HOOKSHOT_CHEST, HEART_CHEST] {
-            assert_eq!(flags(&moved(chest)), [FIRST, SECOND]);
+            assert_eq!(flags(&moved(chest.hash)), [FIRST, SECOND]);
         }
         let Some(romfs) = dev_dump() else { return };
         let vanilla = flows::load(&romfs, FLOW).unwrap().unwrap();
@@ -226,7 +230,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let flow = written(&moved(HOOKSHOT_CHEST));
+        let flow = written(&moved(HOOKSHOT_CHEST.hash));
         let held = |flag: &str| -> Vec<_> {
             let bools = asks(&flow, flows::said(IS_BOOL)).into_iter();
             bools.filter(|a| a.1 == flag).collect()

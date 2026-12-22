@@ -7,8 +7,8 @@ use std::sync::LazyLock;
 use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use oot_api::{
-    DoorOfTime, GetStoneOfFire, GetStoneOfWater, GotoHyruleCastle, MeetDekuTree, Step,
-    SubEventMaskSalesman,
+    DoorOfTime, GetStoneOfFire, GetStoneOfWater, GotoHyruleCastle, MeetDekuTree, Placement, Step,
+    SubEventMaskSalesman, placement,
 };
 use ounce_formats::Byml;
 
@@ -236,13 +236,16 @@ pub const JABU_OPEN: &str = "jabu-open";
 pub const RUTO_IN_JABU: &str = "ruto-in-jabu";
 
 /// Jabu-Jabu's mouth, the door into his belly in child Zora's Fountain.
-const JABU_MOUTH: u64 = 4228704915231375030;
+const JABU_MOUTH: Placement = placement!(4228704915231375030);
 
 /// The mouth door's first arrival runs what the fish's map change boots:
 /// the only event that moves the water stone quest to `Step09`, which
 /// Ruto's schedules and the belly's rooms wait on.
 fn jabu_arrival() -> Vec<String> {
-    crate::arrivals::first(JABU_MOUTH, flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY)
+    crate::arrivals::first(
+        JABU_MOUTH.hash,
+        flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY,
+    )
 }
 
 /// [`fields`] in the door table, before the door rewrite reads it: with
@@ -280,19 +283,19 @@ pub const ADULT_DEKU_TREE: &str = "adult-deku-tree";
 /// mouth, which the child map doesn't have. Their collision is baked into
 /// the map's physics, so moving one leaves it behind. Kept from spawning,
 /// the game drops it with them.
-const DEKU_TREE_DEBRIS: [u64; 8] = [
+const DEKU_TREE_DEBRIS: [Placement; 8] = [
     // The invisible collision the adult tree stands on: the root top that
     // walls Link in when he leaves the tree.
-    1873139170811345887,
+    placement!(1873139170811345887),
     // Two mossy rocks, three fallen props and a stump.
-    15123958794573127274,
-    3018160259590756533,
-    3542030604015290706,
-    16680444440944320445,
-    14042205327208366681,
-    3365184451401579984,
+    placement!(15123958794573127274),
+    placement!(3018160259590756533),
+    placement!(3542030604015290706),
+    placement!(16680444440944320445),
+    placement!(14042205327208366681),
+    placement!(3365184451401579984),
     // A ground piece that rested on the props, left floating without them.
-    4492590912570771242,
+    placement!(4492590912570771242),
 ];
 
 /// Each piece of [`DEKU_TREE_DEBRIS`] spawns only for child Link. Its map
@@ -301,7 +304,7 @@ fn deku_tree_clear() -> Vec<String> {
     let child = flag::SEQUENCE_IS_CHILDHOOD;
     DEKU_TREE_DEBRIS
         .iter()
-        .map(|h| format!("{h}.Presence.{}={child}", field::FLAG_NAME))
+        .map(|p| format!("{}.Presence.{}={child}", p.hash, field::FLAG_NAME))
         .collect()
 }
 
@@ -860,7 +863,7 @@ mod tests {
         assert_eq!(door.len(), 2);
         assert!(
             door.iter()
-                .all(|f| f.starts_with(&format!("{JABU_MOUTH}.")))
+                .all(|f| f.starts_with(&format!("{}.", JABU_MOUTH.hash)))
         );
         assert!(fields(&["open-waterfall".into()]).unwrap().is_empty());
         let place = |n: &str| PRESETS.iter().find(|p| p.name == n).unwrap().place;
@@ -932,7 +935,7 @@ mod tests {
             }
         }
         adult.sort();
-        let mut debris = DEKU_TREE_DEBRIS.to_vec();
+        let mut debris = DEKU_TREE_DEBRIS.map(|p| p.hash);
         debris.sort();
         assert_eq!(adult, debris);
         assert!(child.is_empty(), "{child:?}");

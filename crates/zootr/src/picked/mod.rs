@@ -887,9 +887,9 @@ mod tests {
         assert_eq!(known_flag(123), "Rando_Known_123");
         // A physical variant keeps its main check's flag, as `flag` does.
         let &(alternate, main) = &crate::pickups::variants::LINKED[0];
-        assert_eq!(known_flag(alternate), known_flag(main));
+        assert_eq!(known_flag(alternate.hash), known_flag(main.hash));
         // It's its own Bool, not the picked one.
-        assert_ne!(known_flag(main), flag(main));
+        assert_ne!(known_flag(main.hash), flag(main.hash));
     }
 
     #[test]

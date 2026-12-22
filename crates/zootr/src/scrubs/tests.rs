@@ -312,7 +312,7 @@ fn a_plain_pouch_spot_names_the_item_after_reading_the_placement() {
     // The placement keeps the item it came with and runs its own entry,
     // so the talk starts the way every other scrub's does.
     let fields = fields(&drops(&[(LW_NUTS, SONG)]), ALL);
-    for h in nuts.placements {
+    for h in nuts.hashes() {
         assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={}", nuts.item)));
         let entry = sells(nuts, SONG);
         assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={entry}")));
@@ -469,7 +469,7 @@ fn an_edited_spot_with_an_attack_entry_takes_it_over_too() {
     for item in [MEDAL, item::HAMMER] {
         let fields = fields(&drops(&[(dm, item)]), ALL);
         let entry = sells(&SCRUBS[dm], item);
-        for h in SCRUBS[dm].placements {
+        for h in SCRUBS[dm].hashes() {
             assert!(fields.contains(&format!("{h}.Dynamic.{ATTACKED}={entry}")));
         }
     }
@@ -625,11 +625,11 @@ fn every_copy_of_a_spot_takes_the_item_its_entry_and_its_sold_flag() {
     let drops = drops(&[(KOKIRI, item::BOOMERANG)]);
     let fields = fields(&drops, ALL);
     let gone = gone(&drops, ALL);
-    for h in kokiri.placements {
+    for h in kokiri.hashes() {
         assert!(fields.contains(&format!("{h}.Dynamic.{ITEM}={}", item::BOOMERANG)));
         let talk = sells(kokiri, item::BOOMERANG);
         assert!(fields.contains(&format!("{h}.Dynamic.{TALK}={talk}")));
-        assert!(gone.contains(&(*h, kokiri.flag())));
+        assert!(gone.contains(&(h, kokiri.flag())));
     }
 }
 
@@ -687,11 +687,11 @@ fn the_riddle_scrub_opens_its_shop_naming_what_it_sells() {
     let hammer = item::HAMMER.to_string();
     assert_eq!(sales, [(hammer.clone(), vec![hammer], false)]);
     let fields = fields(&drops(&[(HF_HEART, item::HAMMER)]), ALL);
-    let hf = SCRUBS[HF_HEART].placements;
+    let hf = &SCRUBS[HF_HEART];
     assert!(
         fields
             .iter()
-            .all(|f| hf.iter().all(|h| !f.starts_with(&h.to_string())))
+            .all(|f| hf.hashes().all(|h| !f.starts_with(&h.to_string())))
     );
 }
 
@@ -764,14 +764,14 @@ fn scrubs_are_placed_where_the_table_says() {
         let doc = crate::checks::load_banc(&romfs, &rel).unwrap();
         let fields: Vec<String> = SCRUBS
             .iter()
-            .flat_map(|s| s.placements.iter().map(|h| format!("{h}.Dynamic.{TALK}=x")))
+            .flat_map(|s| s.hashes().map(|h| format!("{h}.Dynamic.{TALK}=x")))
             .collect();
         let mut root = doc.root;
         found.extend(crate::checks::set_fields(&mut root, &fields).unwrap());
     }
     for s in &SCRUBS {
-        for h in s.placements {
-            assert!(found.contains(h), "{} {} {h}", s.area, s.name);
+        for h in s.hashes() {
+            assert!(found.contains(&h), "{} {} {h}", s.area, s.name);
         }
     }
 }
@@ -922,7 +922,7 @@ fn every_scrub_spot_takes_the_leaves_it_stands_in() {
     let Some(romfs) = dev_dump() else { return };
     let gone: Vec<_> = SCRUBS
         .iter()
-        .flat_map(|s| s.placements.iter().map(|h| (*h, s.flag())))
+        .flat_map(|s| s.hashes().map(|h| (h, s.flag())))
         .collect();
     let mut leaves = Vec::new();
     for (_, doc) in crate::checks::bancs(&romfs).unwrap() {

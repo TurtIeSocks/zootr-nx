@@ -14,6 +14,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
+use oot_api::{Placement, placement};
 use ounce_formats::Byml;
 
 use super::{GYAML, Kind, moved};
@@ -61,18 +62,18 @@ pub const SILVER_ROCKS: Kind = Kind {
 /// item falls in (maintainer, 2026-11-25, rocks spec). The boulders are
 /// the ones whose placement names the empty table; the silver rocks are
 /// Desert Colossus's and Gerudo Valley's, in each age's map.
-pub const OVER_GROTTOS: [u64; 11] = [
-    5524931827254348969,
-    11477097298279134715,
-    8580335210618464267,
-    15605814217953065995,
-    12960902182455217518,
-    5207698098030997501,
-    16547116969322393756,
-    10395622039634609957,
-    12476546951712559797,
-    15973093482153030029,
-    8414723300021904225,
+pub const OVER_GROTTOS: [Placement; 11] = [
+    placement!(5524931827254348969),
+    placement!(11477097298279134715),
+    placement!(8580335210618464267),
+    placement!(15605814217953065995),
+    placement!(12960902182455217518),
+    placement!(5207698098030997501),
+    placement!(16547116969322393756),
+    placement!(10395622039634609957),
+    placement!(12476546951712559797),
+    placement!(15973093482153030029),
+    placement!(8414723300021904225),
 ];
 
 /// The kinds whose item lies in a seat.
@@ -181,6 +182,7 @@ impl Seats {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Holds;
     use ounce_formats::murmur3;
     use zootr_hook::Spot;
 
@@ -198,7 +200,7 @@ mod tests {
     /// A boulder in the adult Goron City.
     const BOULDER: u64 = 3009822989781876601;
     /// A Death Mountain Crater boulder over a grotto, naming no drop table.
-    const NO_TABLE: u64 = OVER_GROTTOS[0];
+    const NO_TABLE: u64 = OVER_GROTTOS[0].hash;
     /// A red boulder only the child's Death Mountain Crater places. Most
     /// of the crater's stand in both ages' maps under one hash.
     const CHILD_RED: u64 = 15044423826661592135;
@@ -390,7 +392,7 @@ mod tests {
         }
         found.sort_unstable();
         found.dedup();
-        let mut want = OVER_GROTTOS.to_vec();
+        let mut want = OVER_GROTTOS.map(|p| p.hash);
         want.sort_unstable();
         assert_eq!(found, want);
         let dealt = checks::dealt(
@@ -401,6 +403,6 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(dealt.iter().all(|c| !OVER_GROTTOS.contains(&c.hash)));
+        assert!(dealt.iter().all(|c| !OVER_GROTTOS.holds(c.hash)));
     }
 }

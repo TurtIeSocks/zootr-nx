@@ -8,6 +8,7 @@ use crate::gifts::levels;
 use crate::known::{Name, actor, item};
 use crate::settings::{MapsCompasses, NewGame};
 use crate::{cows, dampe, gifts, keys, map_copies, pickups, scrubs, shops};
+use oot_api::Holds;
 
 /// One narrowing from the EIE spec's list: #1, #4 and #8.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -103,7 +104,7 @@ pub(crate) fn left_out(c: &ItemCheck, open: Let) -> Option<LeftOut> {
     if c.item.starts_with("Item_Dungeon_") && !moves {
         return Some(LeftOut::Setting);
     }
-    if dampe::REPEAT_CHESTS.contains(&c.hash) || pickups::seats::OVER_GROTTOS.contains(&c.hash) {
+    if dampe::REPEAT_CHESTS.holds(c.hash) || pickups::seats::OVER_GROTTOS.holds(c.hash) {
         return Some(LeftOut::Maintainer);
     }
     // Minigame events pick the outcome themselves, bar the prize chests.
@@ -475,12 +476,12 @@ pub(crate) mod tests {
         // Nothing reads the Business Scrub Seed, so its chests are dealt.
         assert_eq!(why(&chest(1, item::SCRUB_BUSINESS_SEED.get())), None);
         assert_eq!(why(&game), Some(LeftOut::Narrowed(Narrowing::Minigame)));
-        for hash in dampe::REPEAT_CHESTS
+        for placed in dampe::REPEAT_CHESTS
             .into_iter()
             .chain(pickups::seats::OVER_GROTTOS)
         {
             let repeat = ItemCheck {
-                hash,
+                hash: placed.hash,
                 ..game.clone()
             };
             assert_eq!(why(&repeat), Some(LeftOut::Maintainer));
