@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::Serialize;
 use zootr_hook::rescue::ARRIVAL;
-use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared, switches};
+use zootr_hook::{Ask, GUARD, Mailbox, NAME, Notice, Outcome, Shared};
 
 use crate::ammo;
 use crate::checks::Swap;
@@ -32,6 +32,7 @@ pub mod climb;
 pub mod clock;
 pub mod collect;
 mod common;
+pub mod death;
 pub mod event;
 pub mod evidence;
 pub mod fight;
@@ -302,13 +303,6 @@ impl<M: Memory> Dev<M> {
     /// Whether Link wears the Iron Boots.
     pub fn boots(&self) -> Result<bool> {
         self.flag(BOOTS_ON)
-    }
-
-    /// Link's hearts now, in quarters.
-    pub fn hearts(&self) -> Result<i32> {
-        let bytes = self.value_of(switches::HEARTS)?;
-        let quarters = bytes.get(..4).context("Link's hearts are under 4 bytes")?;
-        Ok(i32::from_le_bytes(quarters.try_into()?))
     }
 
     /// The dungeons with a map whose map Link hasn't found, by their

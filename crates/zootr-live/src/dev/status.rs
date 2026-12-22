@@ -18,6 +18,8 @@ use crate::world::Era;
 pub struct Stated {
     #[serde(flatten)]
     pub state: State,
+    /// Link has no hearts left ([`Dev::dead`]).
+    pub dead: bool,
     pub rescue: Option<Rescue>,
 }
 
@@ -31,7 +33,11 @@ impl fmt::Display for Stated {
             ..
         } = &self.state;
         write!(f, "{map} as {}", Era::from(*child))?;
-        let busy = [(*loading, ", loading"), (*event, ", event playing")];
+        let busy = [
+            (self.dead, ", dead"),
+            (*loading, ", loading"),
+            (*event, ", event playing"),
+        ];
         for (_, words) in busy.iter().filter(|b| b.0) {
             f.write_str(words)?;
         }
@@ -109,6 +115,7 @@ impl Dev {
     pub fn stated(&self) -> Result<Stated> {
         Ok(Stated {
             state: self.state()?,
+            dead: self.dead()?,
             rescue: self.rescue()?,
         })
     }
@@ -137,7 +144,13 @@ mod tests {
             event,
             switches: Switches::default(),
         };
-        Stated { state, rescue }.to_string()
+        let dead = false;
+        Stated {
+            state,
+            dead,
+            rescue,
+        }
+        .to_string()
     }
 
     #[test]

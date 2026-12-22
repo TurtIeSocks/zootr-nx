@@ -12,12 +12,13 @@ use anyhow::Result;
 use tokio::sync::{Mutex, OwnedMutexGuard, oneshot, watch};
 use zootr::config::TestSetup;
 use zootr_live::dev::collect::Dismissed;
+use zootr_live::dev::death::Died;
 use zootr_live::dev::status::Stated;
 use zootr_live::dev::{Goal, State};
 use zootr_live::live::{self, Deadline};
 use zootr_live::nav::bounds::Where;
 
-use crate::said::{Link, Said};
+use crate::said::{Kind, Link, Said};
 use crate::slot::Reached;
 use crate::world::Known;
 
@@ -41,6 +42,9 @@ pub trait Play: Send {
 
     /// Link's hearts, in quarters.
     fn hearts(&mut self) -> Result<i32>;
+
+    /// Link died, and no fairy brings him back.
+    fn died(&mut self) -> Result<bool>;
 
     /// The menu's name for what ZR holds.
     fn zr(&mut self) -> Result<String>;
@@ -112,6 +116,20 @@ pub(crate) fn completed(game: &mut dyn Play, said: Said, spent: &mut bool) -> Sa
     });
     let open = best(spent, || game.busy());
     Said { link, open, ..said }
+}
+
+/// `said`, an act's answer, or its give-up when Link died in it: what the
+/// act was after no longer matters.
+pub(crate) fn survived(game: &mut dyn Play, said: Said, spent: &mut bool) -> Said {
+    match best(spent, || game.died()) {
+        Some(true) => Said {
+            kind: Kind::GaveUp,
+            outcome: "died".into(),
+            why: format!("{Died}. dismiss takes its Try Again. The act: {}", said.why),
+            ..said
+        },
+        _ => said,
+    }
 }
 
 /// `read`, unless an earlier read was `spent`: failed for good. A read
@@ -239,6 +257,11 @@ impl Play for Watched<'_> {
 
     fn hearts(&mut self) -> Result<i32> {
         let read = self.game.hearts();
+        self.watch(read)
+    }
+
+    fn died(&mut self) -> Result<bool> {
+        let read = self.game.died();
         self.watch(read)
     }
 

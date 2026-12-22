@@ -21,7 +21,7 @@ use zootr_live::target::Target;
 
 use crate::boxes::Role;
 use crate::end::{End, Finished};
-use crate::frame::{Frame, Play, Run, answered, completed, off};
+use crate::frame::{Frame, Play, Run, answered, completed, off, survived};
 use crate::questions::Answer;
 use crate::run::Runner;
 use crate::said::{Kind, Link, Said};
@@ -256,7 +256,10 @@ impl Server {
             }
             let spent = &mut false;
             let said = match role {
-                Role::Act | Role::Clears => runner.shots.framed(game, said, spent),
+                Role::Act | Role::Clears => {
+                    let said = survived(game, said, spent);
+                    runner.shots.framed(game, said, spent)
+                }
                 Role::Sense | Role::Neither => said,
             };
             let said = completed(game, said, spent);
@@ -399,7 +402,7 @@ impl Server {
     }
 
     #[tool(
-        description = "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record."
+        description = "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether he's dead, a map is loading or an event playing, and the black screen rescue's record."
     )]
     async fn state(&self, context: RequestContext<RoleServer>) -> CallToolResult {
         let verb = |game: &mut dyn Play, _: &Runner, _| {
@@ -762,6 +765,7 @@ mod tests {
         };
         Stated {
             state,
+            dead: false,
             rescue: None,
         }
     }
@@ -788,6 +792,7 @@ mod tests {
                 "child": false,
                 "loading": true,
                 "event": false,
+                "dead": false,
                 "switches": { "health": false, "magic": false, "resources": false },
                 "rescue": null,
                 "where": {

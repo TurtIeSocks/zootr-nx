@@ -665,7 +665,7 @@
   },
   {
     "name": "state",
-    "description": "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether a map is loading or an event playing, and the black screen rescue's record.",
+    "description": "What the game is doing: Link's map and age, whether he stands in bounds, the dev switches, whether he's dead, a map is loading or an event playing, and the black screen rescue's record.",
     "inputSchema": {
       "properties": {},
       "type": "object"
