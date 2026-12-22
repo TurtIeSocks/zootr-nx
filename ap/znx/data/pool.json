@@ -534,6 +534,90 @@
           }
         },
         {
+          "count": 1,
+          "when": {
+            "setting": "links-pocket=anything"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=bosses"
+              },
+              {
+                "setting": "links-pocket=stone-or-medallion"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=bosses"
+              },
+              {
+                "setting": "links-pocket=stone"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=bosses"
+              },
+              {
+                "setting": "links-pocket=medallion"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=anywhere"
+              },
+              {
+                "setting": "links-pocket=stone-or-medallion"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=anywhere"
+              },
+              {
+                "setting": "links-pocket=stone"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "dungeon-rewards=anywhere"
+              },
+              {
+                "setting": "links-pocket=medallion"
+              }
+            ]
+          }
+        },
+        {
           "count": 2,
           "when": {
             "setting": "npc-gifts"
@@ -2545,6 +2629,12 @@
         {
           "count": 1,
           "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "dungeon-rewards=anywhere"
           }
         }
@@ -2682,6 +2772,12 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -3598,6 +3694,12 @@
         {
           "count": 1,
           "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "dungeon-rewards=anywhere"
           }
         }
@@ -4018,6 +4120,12 @@
         {
           "count": 1,
           "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "dungeon-rewards=anywhere"
           }
         }
@@ -4043,6 +4151,12 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -5286,6 +5400,12 @@
         {
           "count": 1,
           "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "dungeon-rewards=anywhere"
           }
         }
@@ -5760,6 +5880,12 @@
         {
           "count": 1,
           "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
             "setting": "dungeon-rewards=anywhere"
           }
         }
@@ -5993,6 +6119,12 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
         {
           "count": 1,
           "when": {
@@ -6269,6 +6401,12 @@
     },
     {
       "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "dungeon-rewards=bosses"
+          }
+        },
         {
           "count": 1,
           "when": {

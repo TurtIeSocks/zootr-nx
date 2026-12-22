@@ -168,7 +168,7 @@ mod tests {
         let err = options("everything").unwrap_err().to_string();
         assert_eq!(
             err,
-            "no preset everything: adult, age-random, all-on, defaults, hints, progressive-off, shop-prices"
+            "no preset everything: adult, age-random, all-on, boss-rewards, defaults, hints, progressive-off, shop-prices"
         );
     }
 }

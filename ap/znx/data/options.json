@@ -819,8 +819,9 @@
   },
   {
     "default": "vanilla",
-    "description": "Where the three Spiritual Stones and six medallions are. With Vanilla each boss gives its own, in the scene after the fight, and Rauru gives Light. With Anywhere each turns up at any check, and the bosses and Rauru can give any item",
+    "description": "Where the three Spiritual Stones and six medallions are. With Vanilla each boss gives its own, in the scene after the fight, and Rauru gives Light. With Bosses the nine are shuffled among the eight bosses and Rauru. With Anywhere each turns up at any check, and the bosses and Rauru can give any item",
     "id": "dungeon-rewards",
+    "joint": 5,
     "kind": "choice",
     "label": "Dungeon Rewards",
     "options": [
@@ -829,6 +830,12 @@
         "id": "vanilla",
         "label": "Vanilla",
         "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "bosses",
+        "label": "Bosses",
+        "name": "bosses"
       },
       {
         "forces": [],
@@ -841,6 +848,46 @@
       "false": "vanilla",
       "true": "anywhere"
     }
+  },
+  {
+    "default": "off",
+    "description": "A check Link is given as a new game starts. Stone or Medallion puts one of the nine dungeon rewards there, Stone one of the three Spiritual Stones, Medallion one of the six medallions and Anything any item. The first three wait on Dungeon Rewards at Bosses or Anywhere",
+    "id": "links-pocket",
+    "joint": 5,
+    "kind": "choice",
+    "label": "Link's Pocket",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
+      },
+      {
+        "forces": [],
+        "id": "stone-or-medallion",
+        "label": "Stone or Medallion",
+        "name": "stone_or_medallion"
+      },
+      {
+        "forces": [],
+        "id": "stone",
+        "label": "Stone",
+        "name": "stone"
+      },
+      {
+        "forces": [],
+        "id": "medallion",
+        "label": "Medallion",
+        "name": "medallion"
+      },
+      {
+        "forces": [],
+        "id": "anything",
+        "label": "Anything",
+        "name": "anything"
+      }
+    ]
   },
   {
     "default": "vanilla",

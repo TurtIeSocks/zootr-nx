@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, prices, rules, spawns, split
+from . import doors, prices, rewards, rules, spawns, split
 from .exported import (
     CLASSES,
     COMPAT,
@@ -408,9 +408,11 @@ class ZnxWorld(World):
         return getattr(self, "pre_fill_items", [])
 
     def pre_fill(self) -> None:
-        """Each pinned map and compass copy at a check its pick lets it
-        land at: Own Dungeon a dungeon at a time, the others all at once.
-        `KEPT` starting checks, any of them, stay open for the main fill."""
+        """The dungeon rewards where their picks put them, then each pinned
+        map and compass copy at a check its pick lets it land at: Own
+        Dungeon a dungeon at a time, the others all at once. `KEPT` starting
+        checks, any of them, stay open for the main fill."""
+        rewards.place(self)
         lands = LANDS.get(self.setting_values.get(MAPS))
         if not lands:
             return
@@ -456,8 +458,10 @@ class ZnxWorld(World):
         return state.has(VICTORY, self.player)
 
     def roomy(self) -> bool:
-        """Whether Link has at least `FREE` starting checks."""
-        return len(self.starting_checks()) >= FREE
+        """Whether Link has at least `FREE` starting checks, past those a
+        dungeon reward takes first."""
+        pocket, givers = rewards.seats(self)
+        return len([c for c in self.starting_checks() if c not in pocket + givers]) >= FREE
 
     def fits(self) -> bool:
         """Whether the checks the whole pool reaches hold every item AP's
@@ -483,13 +487,15 @@ class ZnxWorld(World):
         return state
 
     def starting_checks(self) -> list[Location]:
-        """The checks Link reaches with only what he starts with, of those
-        that may hold an item the seed needs."""
+        """The empty checks Link reaches with only what he starts with, of
+        those that may hold an item the seed needs."""
         reached = self.multiworld.get_reachable_locations(CollectionState(self.multiworld), self.player)
         return [
             location
             for location in reached
-            if location.address is not None and location.progress_type != LocationProgressType.EXCLUDED
+            if location.address is not None
+            and not location.item
+            and location.progress_type != LocationProgressType.EXCLUDED
         ]
 
     def beatable_starts(self) -> None:
