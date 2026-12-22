@@ -3,6 +3,7 @@
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde::{Deserialize, Serialize};
+use zstd::bulk::Compressor;
 
 use crate::generate::Extras;
 use crate::plain::Plain;
@@ -60,16 +61,23 @@ pub fn is_code(text: &str) -> bool {
 /// on both, and the receiver's own target picks theirs. It leaves the
 /// colors and music out too: the receiver uses their own.
 pub fn encode(seed: u64, settings: &Settings, extras: &Extras) -> String {
-    pack(Some(seed), settings, extras)
+    pack(Some(seed), settings, extras, true)
+}
+
+/// [`encode`]'s code without its checksum, as every code was before it had
+/// one. Installs are told apart by it, so it can't change under them.
+pub(crate) fn encode_for_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
+    pack(Some(seed), settings, extras, false)
 }
 
 /// The code for settings alone: it names no seed, so whoever pastes it
 /// draws a new one. Built as [`encode`] builds one.
 pub fn encode_settings(settings: &Settings, extras: &Extras) -> String {
-    pack(None, settings, extras)
+    pack(None, settings, extras, true)
 }
 
-fn pack(seed: Option<u64>, settings: &Settings, extras: &Extras) -> String {
+/// The checksum is zstd's own, so versions from before it check it too.
+fn pack(seed: Option<u64>, settings: &Settings, extras: &Extras, checksum: bool) -> String {
     let shared = Shared {
         seed,
         settings: settings.clone(),
@@ -80,7 +88,12 @@ fn pack(seed: Option<u64>, settings: &Settings, extras: &Extras) -> String {
         settings_version: SettingsVersion::CURRENT,
     };
     let json = serde_json::to_vec(&shared).expect("plain data serializes");
-    let packed = zstd::bulk::compress(&json, 19).expect("compressing to memory works");
+    let packed = Compressor::new(19)
+        .and_then(|mut zstd| {
+            zstd.include_checksum(checksum)?;
+            zstd.compress(&json)
+        })
+        .expect("compressing to memory works");
     let prefix = match seed {
         Some(_) => PREFIX,
         None => SETTINGS_PREFIX,
@@ -343,6 +356,45 @@ mod tests {
         assert_eq!(said(&changed).0, DAMAGED);
         assert_eq!(said(&code.replacen("ZR2-", "ZRS-", 1)).0, DAMAGED);
         assert!(decode("12345").is_err());
+    }
+
+    #[test]
+    fn no_changed_character_reads_as_other_settings() {
+        let settings = Settings::from([
+            ("open-forest".into(), true.into()),
+            ("logic".into(), "glitchless".into()),
+        ]);
+        let extras = Extras::default();
+        for code in [
+            encode(7, &settings, &extras),
+            encode_settings(&settings, &extras),
+        ] {
+            let whole = decode(&code).unwrap();
+            for at in PREFIX.len()..code.len() {
+                for &c in ALPHABET {
+                    let mut changed = code.clone().into_bytes();
+                    changed[at] = c;
+                    let changed = String::from_utf8(changed).unwrap();
+                    match decode(&changed) {
+                        // The last character may hold bits no byte uses.
+                        Ok(back) => assert_eq!(back, whole, "{changed}"),
+                        Err(_) => assert_eq!(said(&changed).0, DAMAGED, "{changed}"),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_stamps_code_is_as_codes_were_before_the_checksum() {
+        let settings = Settings::from([("open-forest".into(), true.into())]);
+        let extras = Extras::default();
+        let bare = encode_for_stamp(7, &settings, &extras);
+        let whole = decode(&encode(7, &settings, &extras)).unwrap();
+        let json = serde_json::to_vec(&whole).unwrap();
+        let before = zstd::bulk::compress(&json, 19).unwrap();
+        assert_eq!(bare, format!("{PREFIX}{}", to_base64(&before)));
+        assert_eq!(decode(&bare).unwrap(), whole, "an older code still reads");
     }
 
     #[test]

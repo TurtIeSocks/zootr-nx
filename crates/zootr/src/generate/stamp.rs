@@ -36,7 +36,7 @@ pub fn stamped_seed(mod_dir: &Path) -> Option<String> {
 /// mods, so two runs of one seed in different looks don't share a stamp,
 /// and whether it leaves the tab out, which changes the patch.
 pub fn seed_stamp(seed: u64, settings: &Settings, extras: &Extras) -> String {
-    let share = crate::share::encode(seed, settings, extras);
+    let share = crate::share::encode_for_stamp(seed, settings, extras);
     let looks = Extras {
         colors: extras.colors.clone(),
         audio: extras.audio.clone(),
@@ -236,7 +236,7 @@ mod tests {
         }
         assert_eq!(
             stamp(&plain),
-            crate::share::encode(7, &settings, &plain),
+            crate::share::encode_for_stamp(7, &settings, &plain),
             "a plain seed keeps its stamp"
         );
     }
