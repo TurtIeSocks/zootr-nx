@@ -15,14 +15,26 @@ use oot_api::{
     SageOfShadow, SageOfSpirit, SageOfWater, Step, SubEventGetScarecrow,
 };
 
-use super::Expr;
-use super::item::{BEAT, EVENT, ITEM_PREFIXES, held};
-use crate::door_keys;
+use crate::known::ours::name as ours;
 use crate::known::{actor, field, flag, flow, item, map, scene};
-use crate::magic::meter;
 use crate::steps;
 use crate::typed::words;
-use crate::{bombchu_bags, bronze_scale, power_bracelet, rocs_feather, souls, starter_bags};
+
+/// The game's own words naming an item actor start with one of these.
+/// Rule files use `item:` words, so only code writes these.
+pub(crate) const ITEM_PREFIXES: &[&str] = &["Item_", "TBox_", "Armor_", "Obj_", "Weapon_"];
+/// A boss defeat's id starts with this. Only a vanilla source gives one,
+/// and Link holds it like an item.
+pub(crate) const BEAT: &str = "Beat_";
+/// A story event's id, like a boss defeat's.
+pub(crate) const EVENT: &str = "Event_";
+
+/// Whether `word` is a boss defeat's or a story event's id.
+pub(crate) fn held(word: &str) -> bool {
+    [BEAT, EVENT]
+        .iter()
+        .any(|p| word.len() > p.len() && word.starts_with(p))
+}
 
 words! {
     /// Something Link can hold. A rule file asks for one by `item:<word>`
@@ -49,9 +61,9 @@ words! {
         DekuSeeds = "deku-seeds": slot item::DEKU_SEED;
         FairyOcarina = "fairy-ocarina": both item::OCARINA_FAIRY;
         OcarinaOfTime = "ocarina-of-time": both item::OCARINA_TIME;
-        BombchuBag = "bombchu-bag": both bombchu_bags::SMALL;
-        BigBombchuBag = "big-bombchu-bag": slot bombchu_bags::MEDIUM;
-        BiggestBombchuBag = "biggest-bombchu-bag": slot bombchu_bags::LARGE;
+        BombchuBag = "bombchu-bag": both ours::BOMBCHU_BAG_SMALL;
+        BigBombchuBag = "big-bombchu-bag": slot ours::BOMBCHU_BAG_MEDIUM;
+        BiggestBombchuBag = "biggest-bombchu-bag": slot ours::BOMBCHU_BAG_LARGE;
         Bombchus = "bombchus": both item::BOMBCHU;
         Hookshot = "hookshot": both item::HOOKSHOT;
         Longshot = "longshot": both item::LONGSHOT;
@@ -103,12 +115,12 @@ words! {
         ZoraTunic = "zora-tunic": both actor::ARMOR_ADULT_ZORA;
         IronBoots = "iron-boots": held item::HEAVY_BOOT, slot actor::ARMOR_ADULT_HEAVY_BOOT;
         HoverBoots = "hover-boots": held item::HOVER_BOOT, slot actor::ARMOR_ADULT_HOVER_BOOT;
-        RocsFeather = "rocs-feather": both rocs_feather::FEATHER;
-        PowerBracelet = "power-bracelet": both power_bracelet::BRACELET;
+        RocsFeather = "rocs-feather": both ours::ROCS_FEATHER;
+        PowerBracelet = "power-bracelet": both ours::POWER_BRACELET;
         GoronBracelet = "goron-bracelet": held item::GAUNTLET_GORON, slot actor::ARMOR_CHILD_GAUNTLET_GORON;
         SilverGauntlets = "silver-gauntlets": held item::GAUNTLET_SILVER, slot actor::ARMOR_ADULT_GAUNTLET_SILVER;
         GoldenGauntlets = "golden-gauntlets": held item::GAUNTLET_GOLD, slot actor::ARMOR_ADULT_GAUNTLET_GOLD;
-        BronzeScale = "bronze-scale": both bronze_scale::SCALE;
+        BronzeScale = "bronze-scale": both ours::BRONZE_SCALE;
         SilverScale = "silver-scale": both item::SCALE_SILVER;
         GoldenScale = "golden-scale": slot item::SCALE_GOLD;
         AdultsWallet = "adults-wallet": both item::WALLET_MEDIUM;
@@ -120,7 +132,7 @@ words! {
         BigBulletBag = "big-bullet-bag": slot item::BULLET_BAG_MEDIUM;
         BiggestBulletBag = "biggest-bullet-bag": slot item::BULLET_BAG_LARGE;
         HeartPieces = "heart-pieces": slot actor::OBJ_HEART_PIECE;
-        MagicMeter = "magic-meter": both meter::METER;
+        MagicMeter = "magic-meter": both ours::MAGIC_METER;
         DoubleMagic = "double-magic": both item::FAIRY_BLESS_MP_DOUBLE;
         ImprovedSpin = "improved-spin": both item::FAIRY_BLESS_MP;
         DoubleDefense = "double-defense": slot item::FAIRY_BLESS_DEFENSE_DOUBLE;
@@ -149,38 +161,38 @@ words! {
         SpiritMedallion = "spirit-medallion": both item::MEDAL_SPIRIT;
         ShadowMedallion = "shadow-medallion": both item::MEDAL_SHADOW;
         LightMedallion = "light-medallion": both item::MEDAL_LIGHT;
-        GohmaSoul = "gohma-soul": both souls::GOHMA;
-        KingDodongoSoul = "king-dodongo-soul": both souls::KING_DODONGO;
-        BarinadeSoul = "barinade-soul": both souls::BARINADE;
-        PhantomGanonSoul = "phantom-ganon-soul": both souls::PHANTOM_GANON;
-        VolvagiaSoul = "volvagia-soul": both souls::VOLVAGIA;
-        MorphaSoul = "morpha-soul": both souls::MORPHA;
-        BongoBongoSoul = "bongo-bongo-soul": both souls::BONGO_BONGO;
-        TwinrovaSoul = "twinrova-soul": both souls::TWINROVA;
-        GanonSoul = "ganon-soul": both souls::GANON;
-        GuardHouseKey = "guard-house-key": both const { door_keys::key(Item::GuardHouseKey) };
-        MarketBazaarKey = "market-bazaar-key": both const { door_keys::key(Item::MarketBazaarKey) };
-        MarketPotionShopKey = "market-potion-shop-key": both const { door_keys::key(Item::MarketPotionShopKey) };
-        MaskShopKey = "mask-shop-key": both const { door_keys::key(Item::MaskShopKey) };
-        MarketShootingGalleryKey = "market-shooting-gallery-key": both const { door_keys::key(Item::MarketShootingGalleryKey) };
-        BombchuBowlingKey = "bombchu-bowling-key": both const { door_keys::key(Item::BombchuBowlingKey) };
-        TreasureChestGameKey = "treasure-chest-game-key": both const { door_keys::key(Item::TreasureChestGameKey) };
-        BombchuShopKey = "bombchu-shop-key": both const { door_keys::key(Item::BombchuShopKey) };
-        RichardsHouseKey = "richards-house-key": both const { door_keys::key(Item::RichardsHouseKey) };
-        AlleyHouseKey = "alley-house-key": both const { door_keys::key(Item::AlleyHouseKey) };
-        KakarikoBazaarKey = "kakariko-bazaar-key": both const { door_keys::key(Item::KakarikoBazaarKey) };
-        KakarikoPotionShopKey = "kakariko-potion-shop-key": both const { door_keys::key(Item::KakarikoPotionShopKey) };
-        BossHouseKey = "boss-house-key": both const { door_keys::key(Item::BossHouseKey) };
-        GrannysPotionShopKey = "grannys-potion-shop-key": both const { door_keys::key(Item::GrannysPotionShopKey) };
-        SkulltulaHouseKey = "skulltula-house-key": both const { door_keys::key(Item::SkulltulaHouseKey) };
-        ImpasHouseKey = "impas-house-key": both const { door_keys::key(Item::ImpasHouseKey) };
-        WindmillKey = "windmill-key": both const { door_keys::key(Item::WindmillKey) };
-        KakarikoShootingGalleryKey = "kakariko-shooting-gallery-key": both const { door_keys::key(Item::KakarikoShootingGalleryKey) };
-        DampesHutKey = "dampes-hut-key": both const { door_keys::key(Item::DampesHutKey) };
-        TalonsHouseKey = "talons-house-key": both const { door_keys::key(Item::TalonsHouseKey) };
-        StablesKey = "stables-key": both const { door_keys::key(Item::StablesKey) };
-        HyliaLabKey = "hylia-lab-key": both const { door_keys::key(Item::HyliaLabKey) };
-        FishingHoleKey = "fishing-hole-key": both const { door_keys::key(Item::FishingHoleKey) };
+        GohmaSoul = "gohma-soul": both ours::SOUL_GOHMA;
+        KingDodongoSoul = "king-dodongo-soul": both ours::SOUL_KING_DODONGO;
+        BarinadeSoul = "barinade-soul": both ours::SOUL_BARINADE;
+        PhantomGanonSoul = "phantom-ganon-soul": both ours::SOUL_PHANTOM_GANON;
+        VolvagiaSoul = "volvagia-soul": both ours::SOUL_VOLVAGIA;
+        MorphaSoul = "morpha-soul": both ours::SOUL_MORPHA;
+        BongoBongoSoul = "bongo-bongo-soul": both ours::SOUL_BONGO_BONGO;
+        TwinrovaSoul = "twinrova-soul": both ours::SOUL_TWINROVA;
+        GanonSoul = "ganon-soul": both ours::SOUL_GANON;
+        GuardHouseKey = "guard-house-key": both ours::KEY_GUARD_HOUSE;
+        MarketBazaarKey = "market-bazaar-key": both ours::KEY_MARKET_BAZAAR;
+        MarketPotionShopKey = "market-potion-shop-key": both ours::KEY_MARKET_POTION_SHOP;
+        MaskShopKey = "mask-shop-key": both ours::KEY_MASK_SHOP;
+        MarketShootingGalleryKey = "market-shooting-gallery-key": both ours::KEY_MARKET_SHOOTING;
+        BombchuBowlingKey = "bombchu-bowling-key": both ours::KEY_BOWLING;
+        TreasureChestGameKey = "treasure-chest-game-key": both ours::KEY_TREASURE_GAME;
+        BombchuShopKey = "bombchu-shop-key": both ours::KEY_BOMBCHU_SHOP;
+        RichardsHouseKey = "richards-house-key": both ours::KEY_RICHARDS_HOUSE;
+        AlleyHouseKey = "alley-house-key": both ours::KEY_ALLEY_HOUSE;
+        KakarikoBazaarKey = "kakariko-bazaar-key": both ours::KEY_KAKARIKO_BAZAAR;
+        KakarikoPotionShopKey = "kakariko-potion-shop-key": both ours::KEY_KAKARIKO_POTION_SHOP;
+        BossHouseKey = "boss-house-key": both ours::KEY_BOSS_HOUSE;
+        GrannysPotionShopKey = "grannys-potion-shop-key": both ours::KEY_GRANNYS_SHOP;
+        SkulltulaHouseKey = "skulltula-house-key": both ours::KEY_SKULLTULA_HOUSE;
+        ImpasHouseKey = "impas-house-key": both ours::KEY_IMPAS_HOUSE;
+        WindmillKey = "windmill-key": both ours::KEY_WINDMILL;
+        KakarikoShootingGalleryKey = "kakariko-shooting-gallery-key": both ours::KEY_KAKARIKO_SHOOTING;
+        DampesHutKey = "dampes-hut-key": both ours::KEY_DAMPES_HUT;
+        TalonsHouseKey = "talons-house-key": both ours::KEY_TALONS_HOUSE;
+        StablesKey = "stables-key": both ours::KEY_STABLES;
+        HyliaLabKey = "hylia-lab-key": both ours::KEY_HYLIA_LAB;
+        FishingHoleKey = "fishing-hole-key": both ours::KEY_FISHING_HOLE;
         BombchusLarge = "bombchus-large": held item::BOMBCHU_BUNDLE_LARGE;
         BombchusMedium = "bombchus-medium": held item::BOMBCHU_BUNDLE_MEDIUM;
         BombchusSmall = "bombchus-small": held item::BOMBCHU_BUNDLE_SMALL;
@@ -199,7 +211,7 @@ words! {
         GoldSkulltulaToken = "gold-skulltula-token": held item::TOKEN_GOLD;
         GoronTunicPickup = "goron-tunic-pickup": held actor::OBJ_ARMOR_GORON;
         HylianShieldChest = "hylian-shield-chest": held actor::T_BOX_SHIELD_HYLIAN;
-        KokiriWallet = "kokiri-wallet": held starter_bags::WALLET;
+        KokiriWallet = "kokiri-wallet": held ours::KOKIRI_WALLET;
         MagicBean = "magic-bean": held item::MAGIC_BEAN;
         Milk = "milk": held item::BOTTLE_MILK;
         RutosLetter = "rutos-letter": held item::BOTTLE_LETTER;
@@ -488,27 +500,6 @@ fn counted(word: &str) -> (&str, String) {
     }
 }
 
-/// Swaps each friendly word in `expr` for the game's name, and refuses a
-/// name written out in a rule file.
-pub fn words(expr: &mut Expr) -> Result<()> {
-    match expr {
-        Expr::All(exprs) | Expr::Any(exprs) => exprs.iter_mut().try_for_each(words),
-        Expr::Word(word) => {
-            let friendly = ["item:", "beat:", "event:"]
-                .iter()
-                .any(|k| word.starts_with(k));
-            let written_out = ITEM_PREFIXES.iter().any(|p| word.starts_with(p)) || held(word);
-            if written_out {
-                bail!("`{word}` names the game: use an `item:`, `beat:` or `event:` word");
-            }
-            if friendly {
-                *word = id(word)?;
-            }
-            Ok(())
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -617,38 +608,6 @@ mod tests {
         }
     }
 
-    /// The words rule files use, comments left out.
-    fn used() -> BTreeSet<String> {
-        let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "-:*".contains(c);
-        let files = crate::rules::files::hand_files(crate::rules::data::BUILT_IN).unwrap();
-        (files.iter())
-            .flat_map(|(_, text)| text.lines())
-            .map(|line| line.split('#').next().unwrap_or_default())
-            .flat_map(|line| line.split(|c: char| !word(c)))
-            .map(|w| w.split('*').next().unwrap_or_default().to_owned())
-            .collect()
-    }
-
-    #[test]
-    fn every_word_is_used_by_a_rule_file() {
-        let used = used();
-        let unused: Vec<_> = every_table()
-            .into_iter()
-            .flat_map(|(kind, table)| table.into_iter().map(move |(w, _)| (kind, w)))
-            .filter(|&(kind, word)| match kind {
-                // A place word also names its node for the ledger, the AP
-                // export and the probes, so it stays without a rule. A slot
-                // is what a new game starts with, which no rule asks for.
-                "place" | "slot" => false,
-                // Prices ask their wallet in code (`Ctx::wallet`); the word
-                // names it in an item set, as `logic sample` takes one.
-                "item" if word.ends_with("-wallet") => false,
-                _ => !used.contains(&format!("{kind}:{word}")),
-            })
-            .collect();
-        assert!(unused.is_empty(), "no rule file uses {unused:?}");
-    }
-
     #[test]
     fn a_place_word_and_its_node_round_trip() {
         let Some(_) = crate::game::dev_dump() else {
@@ -671,9 +630,5 @@ mod tests {
             assert!(id(bad).is_err(), "{bad}");
         }
         assert!(node("no-such-place").is_err());
-        let mut written = Expr::Word("Item_A".into());
-        assert!(words(&mut written).is_err());
-        let mut friendly = Expr::Any(vec![Expr::Word("item:no-such".into())]);
-        assert!(format!("{:#}", words(&mut friendly).unwrap_err()).contains("item:no-such"));
     }
 }

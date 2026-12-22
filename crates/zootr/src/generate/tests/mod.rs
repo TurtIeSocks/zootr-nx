@@ -12,9 +12,9 @@ use crate::events::Flows;
 use crate::flows::Rewrites;
 use crate::known::{actor, flag, flow, item};
 use crate::progress::{Run, Step, StepEvent};
-use crate::rules::vocab::Item;
 use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;
+use crate::vocab::Item;
 use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
 
 mod copies;

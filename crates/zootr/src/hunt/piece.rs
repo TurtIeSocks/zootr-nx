@@ -17,12 +17,12 @@ use crate::actors::Tables;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
-use crate::known::{Name, hash, item, ours};
+use crate::known::{Name, item, ours};
 use crate::settings::NewGame;
 use crate::text::{Copies, CopyLine, Says};
 
 pub const NAME: &str = ours::TRIFORCE_PIECE;
-pub const PIECE: &Name = &Name(hash(NAME));
+pub const PIECE: &Name = ours::name::TRIFORCE_PIECE;
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";
 /// The model the piece's is made from.

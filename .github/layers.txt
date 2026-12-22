@@ -5,9 +5,9 @@
 # takes no new one.
 
 # what the vanilla game has, and our made-up names, which name lookup needs
-zootr-game: actors checks copies durable events flags flows foliage game gamedata graphs items joined known labels logging names nearest per_dump per_seed plain platform prune rails rng rsdb savefile start_pos value vision warp world zip
+zootr-game: actors checks copies durable events flags flows foliage game gamedata graphs items joined known labels logging names nearest per_dump per_seed plain platform progress prune rails rng rsdb savefile start_pos value vision warp world zip
 # our words and plain types
-zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed
+zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed vocab
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
@@ -19,7 +19,7 @@ zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchu_dr
 # the hook patch and the files a mod is made of
 zootr-patch: build patch port
 # settings to a finished seed, and what reads one
-zootr-seed: api_lock boss_rewards flagmap generate hearts hints ledger map progress share shuffle tracker
+zootr-seed: api_lock boss_rewards flagmap generate hearts hints ledger map share shuffle tracker
 # Archipelago
 zootr-ap: ap
 # what outlives one seed: history, config, turns

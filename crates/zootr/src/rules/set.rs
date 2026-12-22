@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
-use super::{Book, data, vocab};
+use super::{Book, data};
+use crate::vocab;
 use crate::world::Era;
 
 /// What `logic set` changes. `None` leaves a field as it is.

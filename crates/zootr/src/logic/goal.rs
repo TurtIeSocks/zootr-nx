@@ -72,8 +72,8 @@ mod tests {
     use super::*;
     use crate::keys;
     use crate::known::flag;
-    use crate::rules::vocab::{Beat, Item};
     use crate::settings::{Bombchus, Bridge, NewGame, Setting, Trials, Words};
+    use crate::vocab::{Beat, Item};
 
     /// What the tower's climb asks past the trials, the collapse's
     /// Longshot and bombs included.

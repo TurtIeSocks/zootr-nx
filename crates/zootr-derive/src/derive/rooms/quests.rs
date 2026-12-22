@@ -9,8 +9,8 @@ use ounce_romfs::Romfs;
 
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
-use crate::rules::vocab::{Deed, IMPLIES};
 use crate::steps;
+use crate::vocab::{Deed, IMPLIES};
 use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
 
@@ -107,7 +107,7 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
-    use crate::rules::vocab::Beat;
+    use crate::vocab::Beat;
 
     #[test]
     fn a_flag_names_its_quest_and_step() {

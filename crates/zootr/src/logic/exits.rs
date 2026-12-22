@@ -358,11 +358,11 @@ pub(super) mod tests {
     use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
 
-    use crate::rules::vocab::Item;
     use crate::rules::{Ctx, Have};
     use crate::settings::{
         AdultJabu, At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
     };
+    use crate::vocab::Item;
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.

@@ -9,10 +9,10 @@ use crate::{
     gifts, icons,
     known::{actor, flag, flow, item, scene},
     progress::Run,
-    rules::vocab::Item,
     settings::{NewGame, Settings},
     shuffle::Fixed,
     starting,
+    vocab::Item,
 };
 
 #[test]

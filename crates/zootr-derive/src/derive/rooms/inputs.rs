@@ -123,7 +123,7 @@ impl Scope {
         match self.place(places) {
             Some(p) => p.path(),
             None => {
-                let word = crate::rules::vocab::Place::from_name(&self.node);
+                let word = crate::vocab::Place::from_name(&self.node);
                 format!(
                     "{}{}",
                     tree::AREAS,

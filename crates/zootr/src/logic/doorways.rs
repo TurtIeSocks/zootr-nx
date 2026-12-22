@@ -235,8 +235,8 @@ mod tests {
     use crate::entrances::{Entrances, Shuffle, Table};
     use crate::known::item;
     use crate::logic::World;
-    use crate::rules::vocab::{Beat, Item};
     use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
+    use crate::vocab::{Beat, Item};
     use crate::{fill, key_tints};
 
     /// Each boss, in [`DUNGEONS`]' order.

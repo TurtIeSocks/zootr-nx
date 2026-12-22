@@ -6,22 +6,7 @@ use anyhow::{Context, Result, ensure};
 use super::Need;
 use crate::known::Name;
 use crate::progressive::Lines;
-
-/// The game's own words naming an item actor start with one of these.
-/// Rule files use `item:` words, so only code writes these.
-pub(super) const ITEM_PREFIXES: &[&str] = &["Item_", "TBox_", "Armor_", "Obj_", "Weapon_"];
-/// A boss defeat's id starts with this. Only a vanilla source gives one,
-/// and Link holds it like an item.
-pub(super) const BEAT: &str = "Beat_";
-/// A story event's id, like a boss defeat's.
-pub(super) const EVENT: &str = "Event_";
-
-/// Whether `word` is a boss defeat's or a story event's id.
-pub(super) fn held(word: &str) -> bool {
-    [BEAT, EVENT]
-        .iter()
-        .any(|p| word.len() > p.len() && word.starts_with(p))
-}
+use crate::vocab::{ITEM_PREFIXES, held};
 
 /// Whether `word` names an item, a boss defeat or a story event.
 pub(crate) fn names(word: &str) -> bool {
@@ -118,7 +103,7 @@ mod tests {
     #[test]
     fn a_boss_defeat_is_held_like_an_item_and_other_words_are_not_items() {
         assert!(names("Beat_FakeBoss"));
-        assert!(!names(BEAT));
+        assert!(!names(crate::vocab::BEAT));
         assert!(!names("always"));
     }
 

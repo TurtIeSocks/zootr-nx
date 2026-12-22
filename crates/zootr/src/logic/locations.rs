@@ -224,11 +224,11 @@ mod tests {
     use super::switches;
     use crate::known::{actor, item, map};
     use crate::logic::World;
-    use crate::rules::vocab::Beat;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::{NewGame, Setting, SilverRupees, Words};
     use crate::silver::PUZZLES;
     use crate::tools::Tools;
+    use crate::vocab::Beat;
     use crate::world::Era;
 
     #[test]

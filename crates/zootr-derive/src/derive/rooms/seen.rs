@@ -493,7 +493,7 @@ mod tests {
     #[test]
     fn a_quest_gated_obstacle_pays_its_step() {
         use super::super::quests::Gate;
-        use crate::rules::vocab::{Beat, Deed};
+        use crate::vocab::{Beat, Deed};
         let kind: Kind = toml::from_str(
             "hash = 1\nname = \"Fake Rock\"\nneeds = \"smash\"\nsets = \"opens\"\nwhy = \"fake\"",
         )

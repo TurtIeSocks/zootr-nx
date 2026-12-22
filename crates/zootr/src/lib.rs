@@ -196,6 +196,7 @@ mod twins;
 mod typed;
 pub mod value;
 pub mod vision;
+pub mod vocab;
 pub mod warp;
 mod water_temple;
 mod woods_tunnel;

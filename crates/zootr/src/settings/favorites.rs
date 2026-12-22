@@ -6,10 +6,10 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
 use super::{Bombchus, DoorOfTime, DungeonEntrances, Scrubs, Settings};
-use crate::rules::vocab::Item;
 use crate::settings::{Setting, Skip};
 use crate::shuffle::Fixed;
 use crate::starting;
+use crate::vocab::Item;
 
 /// A draft the player keeps by name: its settings, plando, colors and
 /// music. Never a test setup or flag edits.

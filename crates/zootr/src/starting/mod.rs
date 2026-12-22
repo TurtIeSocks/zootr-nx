@@ -248,7 +248,7 @@ pub fn swap_out<'a>(
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
-    use crate::rules::vocab::Item;
+    use crate::vocab::Item;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     /// What a new game starting with `items` is granted.

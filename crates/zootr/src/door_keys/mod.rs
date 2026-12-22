@@ -20,7 +20,6 @@ use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
 use crate::known::{Name, hash};
 use crate::rsdb::Tags;
-use crate::rules::vocab::Item;
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -75,18 +74,6 @@ pub(crate) const NAMES: [&str; COUNT] = {
     }
     names
 };
-
-/// The actor of the building's key `item`.
-pub(crate) const fn key(item: Item) -> &'static Name {
-    let mut i = 0;
-    while i < COUNT {
-        if BUILDINGS[i].item as usize == item as usize {
-            return ACTORS[i];
-        }
-        i += 1;
-    }
-    panic!("no building has this key")
-}
 
 /// Every key's model: the small key's, in brass.
 pub(crate) static LOOK: Look = Look {

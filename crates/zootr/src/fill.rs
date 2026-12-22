@@ -304,7 +304,6 @@ pub(crate) mod tests {
     use crate::known::item;
     use crate::progress::{self, StepEvent};
     use crate::rules::Need;
-    use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx};
     use crate::settings::{
         Bombchus, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, Setting,
@@ -312,6 +311,7 @@ pub(crate) mod tests {
     };
     use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
+    use crate::vocab::Item;
     use crate::world::Era;
     use crate::{ice_traps, key_tints, keys};
     use ounce_romfs::Romfs;

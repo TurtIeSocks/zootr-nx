@@ -226,7 +226,7 @@ pub fn swap_in(
 pub(crate) fn word(rest: &str) -> Result<(usize, u32)> {
     let (folder, count) = (rest.rsplit_once(':'))
         .with_context(|| format!("`keys:{rest}` isn't `keys:<dungeon>:<n>`"))?;
-    let node = crate::rules::vocab::node(folder)?;
+    let node = crate::vocab::node(folder)?;
     let n = dungeon_in(&node).with_context(|| format!("no dungeon with keys is `{folder}`"))?;
     let count: u32 = (count.parse()).with_context(|| format!("`{count}` isn't a key count"))?;
     let all = copies_of(n);

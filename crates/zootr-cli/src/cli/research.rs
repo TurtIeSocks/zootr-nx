@@ -13,7 +13,7 @@ use super::logic_args::{LogicCommand, RoomEntry};
 use crate::derive::rooms as derive_rooms;
 use crate::known::{field, flag};
 use crate::rules::rooms::write;
-use crate::rules::vocab::Item;
+use crate::vocab::Item;
 use crate::{
     arrivals, checks, cut, cutscenes, events, fill, flags, flows, items, keys, logic, rules,
 };

@@ -11,7 +11,7 @@ use crate::actors::{Tables, clone_pack, write_clone};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, hash, item, ours};
+use crate::known::{Name, item, ours};
 use crate::text::{CopyLine, Says};
 
 mod cell;
@@ -22,7 +22,7 @@ pub use look::FILES;
 use look::{FEATHER_TEXTURE, ICON};
 
 pub const NAME: &str = ours::ROCS_FEATHER;
-pub const FEATHER: &Name = &Name(hash(NAME));
+pub const FEATHER: &Name = ours::name::ROCS_FEATHER;
 
 /// The item whose pack, rows and model the copy takes: one that does
 /// nothing by being owned under another name.

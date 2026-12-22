@@ -4,8 +4,8 @@ use clap::ValueEnum;
 use serde_json::Value;
 
 use super::{At, DoorOfTime, Id, OpenForest, Settings, picks};
-use crate::rules::vocab::Item;
 use crate::settings::Setting;
+use crate::vocab::Item;
 
 picks! {
     /// How big each chest is.

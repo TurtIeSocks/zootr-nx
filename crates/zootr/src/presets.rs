@@ -15,12 +15,12 @@ use ounce_formats::Byml;
 use crate::cutscenes::played_set;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, field, flag, flow};
-use crate::rules::vocab::Item;
 use crate::savefile;
 use crate::settings::{OpenForest, Place, Setting, Words, place};
 use crate::starting::Start;
 use crate::steps;
 use crate::value;
+use crate::vocab::Item;
 
 /// Every flag in `names` set to `value`.
 pub(crate) fn all(

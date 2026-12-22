@@ -9,7 +9,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 pub use zootr_logic::lang::flag_hash;
 
 #[cfg(test)]
-use super::vocab::Item;
+use crate::vocab::Item;
 use crate::world::Era;
 
 /// A rule resolved for one seed's settings.

@@ -23,8 +23,8 @@ use zootr_logic::lang::{self, Tree};
 
 use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
-use crate::rules::vocab::{self, Beat, Item};
 use crate::rules::{Book, Ctx, Expr, Need};
+use crate::vocab::{self, Beat, Item};
 
 pub use cards::{
     GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_item, text as card_text,

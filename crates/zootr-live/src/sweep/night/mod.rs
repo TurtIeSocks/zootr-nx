@@ -27,13 +27,13 @@ use crate::live::{self, Game};
 use crate::names::slug;
 use crate::play::{Input, Start, boot};
 use crate::progress::Run;
-use crate::rules::vocab::Item;
 use crate::savefile;
 use crate::settings::{
     At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
     OpenForest, Scrubs, Setting, Settings, Skip,
 };
 use crate::starting;
+use crate::vocab::Item;
 
 mod known;
 

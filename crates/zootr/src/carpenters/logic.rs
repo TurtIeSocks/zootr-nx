@@ -30,9 +30,9 @@ use oot_api::Ability;
 use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
-use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FortressKeys, GerudoFortress, Setting};
+use crate::vocab::Event;
 
 /// What the check at placement `hash`, holding `item` in the game, needs
 /// from the quest beyond its place: a thief's, a cell pot's, or the
@@ -133,8 +133,8 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
 mod tests {
     use super::*;
     use crate::rules::Have;
-    use crate::rules::vocab::Item;
     use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, NewGame, Settings, Words};
+    use crate::vocab::Item;
     use crate::world::Era;
 
     const SWORD: Item = Item::MasterSword;

@@ -101,8 +101,8 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
-    use crate::rules::vocab::Item;
     use crate::settings::{At, DoorOfTime, DungeonRewards, GerudoFortress, LinksPocket};
+    use crate::vocab::Item;
     use oot_api::Check;
 
     fn on(ids: &[At]) -> Words {

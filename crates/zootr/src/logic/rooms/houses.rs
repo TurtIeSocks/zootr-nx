@@ -112,9 +112,9 @@ mod tests {
     use crate::door_keys;
     use crate::known::{Name, map};
     use crate::logic::World;
-    use crate::rules::vocab::{Beat, Item};
     use crate::rules::{Book, Have};
     use crate::settings::{NewGame, Setting, Settings};
+    use crate::vocab::{Beat, Item};
     use crate::world::Era;
 
     /// Each live map's rooms, by node.

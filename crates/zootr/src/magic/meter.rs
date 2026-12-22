@@ -11,14 +11,14 @@ use crate::colors::paint::{self, Band, Hues};
 use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, field, hash, item, ours};
+use crate::known::{Name, field, item, ours};
 
 pub use super::look::FILES;
 use super::look::ICON;
 use super::{SIZE, text};
 
 pub const NAME: &str = ours::MAGIC_METER;
-pub const METER: &Name = &Name(hash(NAME));
+pub const METER: &Name = ours::name::MAGIC_METER;
 
 /// The item it's copied from, whose model and icon it wears.
 pub(crate) const LIKE: &Name = item::FAIRY_BLESS_MP_DOUBLE;

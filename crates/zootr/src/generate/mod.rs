@@ -13,6 +13,7 @@ mod extras;
 mod frozen;
 mod install;
 pub mod kind;
+mod log;
 mod need;
 mod place;
 pub mod plando;
@@ -32,6 +33,7 @@ pub use frozen::spend_sim;
 #[cfg(any(test, feature = "fixture"))]
 pub use install::INSTALLS;
 pub use install::{install, install_stamped, refresh, running, throwaway, uninstall};
+pub use log::About;
 pub use place::{Out, Placed, Put, place, place_warned};
 pub use report::u64_text;
 pub use report::{

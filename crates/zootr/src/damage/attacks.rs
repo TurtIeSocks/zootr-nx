@@ -352,7 +352,7 @@ mod tests {
         let lifts = table.lift.iter().map(|l| &l.word);
         for word in table.attack.iter().map(|a| &a.word).chain(lifts) {
             let resolved = crate::rules::parse(word).and_then(|mut e| {
-                crate::rules::vocab::words(&mut e)?;
+                crate::rules::friendly::words(&mut e)?;
                 book.need(&e, &ctx)
             });
             resolved.unwrap_or_else(|e| panic!("{word}: {e:#}"));

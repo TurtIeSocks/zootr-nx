@@ -9,8 +9,8 @@ use anyhow::Result;
 
 use super::Verdict;
 use crate::logic::nothing::Bare;
-use crate::rules::vocab::place_word;
 use crate::rules::{Book, Expr};
+use crate::vocab::place_word;
 
 /// The fewest keys a check's rule asks at its place's age. `None` where
 /// no count meets it.
