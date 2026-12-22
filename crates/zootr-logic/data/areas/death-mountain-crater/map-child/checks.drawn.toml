@@ -1,0 +1,317 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# The pocket's second Green Rupee.
+[[check]]
+hash = 2137181062354999972
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
+
+[[check]]
+hash = 5416806354710087510
+guess = true
+
+# The pocket's first Green Rupee.
+[[check]]
+hash = 9089638521355540295
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
+
+[[check]]
+hash = 13991526616466298561
+guess = true
+
+# The child's crater, where derive's guesses fall short.
+# The pocket under the Fire Temple's doorstep: the child's navmesh has no
+# floor in it, so derive tied its rupees to the crater floor 4.5 m above
+# and guessed. Four air walls (Fld Obj Air Wall Player) close its lip.
+# The pocket's Red Rupee.
+[[check]]
+hash = 14962149652005504200
+needs = "longshot"
+why = "from the ledge east of the doorstep the Longshot hooks the pocket's target, 15.6 m off; air walls close the pocket's lip"
+evidence = [
+    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot, from the ledge east of the doorstep (13.3, 107.7, -17.1) facing northwest; walking off the doorstep doesn't reach them",
+    "game data: the child's map has the pocket's targets (Obj HookShotTarget A 03 588392284415951650 at -0.9, 107.8, -24.1, A 01 9486151316206039434 at -0.6, 109.8, -24.0) and air walls at -0.0, 111.7, -24.1, 2.5, 111.7, -25.0, -4.9, 106.5, -24.3 and 2.2, 106.5, -21.6",
+    "logic explain: the child's navmesh has no face within 1 m of the pocket's floor (-0.6, 107.9, -20.0); the ledge at 13.3, 107.7, -17.1 stands in the crater floor's part",
+]
+
+[[check]]
+hash = 15044423826661592135
+guess = true
+
+[[check]]
+hash = 6397182598322965076
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 11490269965996667291
+needs = "bean:12044463103654268862 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "b"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 2109842002649137583
+part = "c"
+guess = true
+
+[[check]]
+hash = 3608254906757039927
+part = "c"
+guess = true
+
+[[check]]
+hash = 4502491733150659917
+part = "c"
+guess = true
+
+[[check]]
+hash = 4793260471136377552
+part = "c"
+guess = true
+
+[[check]]
+hash = 5094859563924152486
+part = "c"
+guess = true
+
+[[check]]
+hash = 5524931827254348969
+part = "c"
+guess = true
+
+[[check]]
+hash = 5605006337447940100
+part = "c"
+guess = true
+
+[[check]]
+hash = 5758039723623033052
+part = "c"
+guess = true
+
+[[check]]
+hash = 7682609425523332827
+part = "c"
+guess = true
+
+[[check]]
+hash = 8995841256848496528
+part = "c"
+guess = true
+
+[[check]]
+hash = 10291266372915035962
+part = "c"
+guess = true
+
+[[check]]
+hash = 11152633378830838160
+part = "c"
+guess = true
+
+[[check]]
+hash = 12627030076101040890
+part = "c"
+guess = true
+
+[[check]]
+hash = 12764696357690143910
+part = "c"
+guess = true
+
+[[check]]
+hash = 13279296057525147608
+part = "c"
+guess = true
+
+[[check]]
+hash = 15310626505717414559
+part = "c"
+guess = true
+
+[[check]]
+hash = 17510543738023527238
+part = "c"
+guess = true
+
+[[check]]
+hash = 18219295034534354574
+needs = "kill-gold-skulltula"
+why = "0.5 m from its room's floor, within a blade's reach (2 m)"
+part = "c"
+guess = true
+
+[[check]]
+hash = 361935898459011197
+part = "d"
+guess = true
+
+[[check]]
+hash = 1392611204303480056
+part = "d"
+guess = true
+
+[[check]]
+hash = 8679993994356197333
+part = "d"
+guess = true
+
+[[check]]
+hash = 8852244876520518028
+part = "d"
+guess = true
+
+[[check]]
+hash = 11477097298279134715
+part = "d"
+guess = true
+
+[[check]]
+hash = 1117292011785988380
+part = "e"
+guess = true
+
+[[check]]
+hash = 1158729434763801603
+part = "e"
+guess = true
+
+[[check]]
+hash = 7544648525216776809
+part = "e"
+guess = true
+
+[[check]]
+hash = 7564605921637587273
+part = "e"
+guess = true
+
+[[check]]
+hash = 9702003817802877918
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "e"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 10206985919030447838
+part = "e"
+guess = true
+
+[[check]]
+hash = 17016411154641075498
+part = "e"
+guess = true
+
+[[check]]
+hash = 4077912846886775366
+part = "f"
+guess = true
+
+[[check]]
+hash = 6794008535785537922
+part = "f"
+guess = true
+
+[[check]]
+hash = 11105674007629451672
+part = "f"
+guess = true
+
+[[check]]
+hash = 12599391464019187002
+part = "f"
+guess = true
+
+[[check]]
+hash = 16794923646428529814
+part = "f"
+guess = true
+
+[[check]]
+hash = 17170677546946622823
+part = "f"
+guess = true
+
+[[check]]
+hash = 17524442172396680694
+part = "f"
+guess = true
+
+[[check]]
+hash = 12575210264974120106
+part = "h"
+guess = true
+
+# Checks a magic bean's ride reaches, with any other way up. A bean
+# planted as a child grows for the adult, so each wants an adult. The
+# leaves floating on water nearby are no rides (`tools.rs`): the ride
+# grows from the soil each check here stands above.
+# On the volcano, 16 m over the crater's soil. The soil lies by the
+# Bolero warp, on the crater floor past the gap, in the heat (#622).
+[[check]]
+hash = 744856631664786545
+needs = "magic-beans and goron-tunic"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "i"
+guess = true
+
+[[check]]
+hash = 2518138296199711695
+part = "j"
+guess = true
+
+[[check]]
+hash = 17444962966713158176
+part = "j"
+guess = true
+
+[[check]]
+hash = 10331043360028932045
+part = "k"
+guess = true
+
+# Hidden grottos whose chest a logic graph gates. Each grotto hides under
+# a cover the obstacle table doesn't read: a rock, or a patch of grass
+# the Song of Storms clears. Inside, the chest appears once Link clears
+# the room, so each rule names the cover and what clears the room.
+# Their enemies fall to what their kill- words say (the damage model), and
+# only explosives beat a Beamos (here also its laser off the Mirror
+# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
+# Death Mountain Crater's upper ledge: under a breakable rock, two
+# Dinolfos.
+[[check]]
+hash = 9128916506605227251
+needs = "smash and kill-dinolfos"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "o"
+guess = true
+
+[[check]]
+hash = 5410020083547675993
+needs = "smash and gossip-stone-song"
+why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
+part = "s"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
+]
