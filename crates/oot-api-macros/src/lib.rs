@@ -127,7 +127,7 @@ fn hashes<'a>(
 
 /// `rust`, else a compile error that says what went wrong.
 fn or_error(rust: Result<String>) -> String {
-    rust.unwrap_or_else(|e| format!("::core::compile_error!({:?})", format!("{e:#}")))
+    rust.unwrap_or_else(|e| format!("::core::compile_error!({:?});", format!("{e:#}")))
 }
 
 #[cfg(test)]
@@ -229,7 +229,7 @@ mod tests {
         let err = anyhow::anyhow!("no \"x\"").context("reading");
         assert_eq!(
             or_error(Err(err)),
-            r#"::core::compile_error!("reading: no \"x\"")"#
+            r#"::core::compile_error!("reading: no \"x\"");"#
         );
     }
 }
