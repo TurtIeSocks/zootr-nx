@@ -22,6 +22,7 @@ pub mod interiors;
 pub mod intros;
 pub mod landing;
 pub mod leave;
+pub mod let_out;
 pub mod locks;
 mod made;
 pub mod quests;

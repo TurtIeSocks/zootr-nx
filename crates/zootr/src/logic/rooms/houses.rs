@@ -112,6 +112,7 @@ mod tests {
     use crate::door_keys;
     use crate::known::{Name, map};
     use crate::logic::World;
+    use crate::rules::vocab::id;
     use crate::rules::{Book, Have};
     use crate::settings::{LOCK_DOORS, NewGame, Settings};
     use crate::world::Era;
@@ -189,52 +190,65 @@ mod tests {
         assert_eq!(others, BTreeSet::from(known));
     }
 
-    /// The world with `led` rolled and the overworld's doors locked.
-    fn world(led: &[(&str, &str)]) -> Option<World> {
+    /// The world with rooms `a` and `b` swapped, each its door's id and its
+    /// way out's, and the overworld's doors `locked`.
+    fn swapped([a, b]: [[&str; 2]; 2], locked: bool) -> Option<World> {
         let romfs = crate::game::dev_dump()?;
         let table = crate::entrances::Table::read(&romfs).unwrap();
-        let locked = Settings::from([(LOCK_DOORS.to_owned(), true.into())]);
+        let led = [(a[0], b[0]), (b[1], a[1]), (b[0], a[0]), (a[1], b[1])];
+        let settings = Settings::from([(LOCK_DOORS.to_owned(), locked.into())]);
         let new_game = NewGame {
             interior_entrances: true,
-            entrances: crate::entrances::Entrances::led(&table, led),
-            ..NewGame::from_settings(&locked, &[]).unwrap()
+            entrances: crate::entrances::Entrances::led(&table, &led),
+            ..NewGame::from_settings(&settings, &[]).unwrap()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         Some(World::build(&romfs, &Book::load().unwrap(), &ctx, &checks).unwrap())
     }
 
-    /// Whether `era`'s Link gets `check` from map `from` with `items`.
-    fn gets(world: &World, (from, era): (&Name, Era), check: Check, items: &[&Name]) -> bool {
-        let place = (from.get().to_owned(), era);
+    /// Whether the child gets a chest of Mido's from map `from` with `items`.
+    fn gets(world: &World, from: &Name, items: &[&str]) -> bool {
+        let place = (from.get().to_owned(), Era::Child);
         let from = world.places.iter().position(|p| *p == place).unwrap();
         let mut have = Have::default();
-        items.iter().for_each(|i| have.add(i.get()));
+        items.iter().for_each(|i| have.add(i));
         let seen = world.seen_in(&[from], &|_| true, &have);
         (world.locations.iter())
-            .any(|l| l.hash == check.hash() && seen[l.place] && l.need.met(&have, era))
+            .filter(|l| l.hash == Check::KFMidosTopLeftChest.hash())
+            .any(|l| seen[l.place] && l.need.met(&have, Era::Child))
     }
 
-    /// Mido's house behind Impa's door: his chests ask for her key, and
-    /// his own door leads into hers.
+    const MIDOS: [&str; 2] = ["kokiri-forest>midos-house", "midos-house>kokiri-forest"];
+
+    /// Mido's house behind Impa's door: his chests ask for her key.
     #[test]
     fn a_moved_house_asks_the_key_of_the_door_it_stands_behind() {
-        let swapped = [
-            ("kokiri-forest>midos-house", "kakariko-village>impas-house"),
-            ("impas-house>kakariko-village", "midos-house>kokiri-forest"),
-            ("kakariko-village>impas-house", "kokiri-forest>midos-house"),
-            ("midos-house>kokiri-forest", "impas-house>kakariko-village"),
+        let impas = [
+            "kakariko-village>impas-house",
+            "impas-house>kakariko-village",
         ];
-        let (Some(vanilla), Some(moved)) = (world(&[]), world(&swapped)) else {
+        let Some(world) = swapped([MIDOS, impas], true) else {
             return;
         };
         let mut buildings = door_keys::doors::BUILDINGS.iter();
         let key = buildings.position(|b| b.item == "impas-house-key").unwrap();
-        let (forest, village) = (map::KOKIRI_FOREST_CHILD, map::KAKARIKO_VILLAGE_CHILD);
-        let [forest, village] = [forest, village].map(|map| (map, Era::Child));
-        let chest = Check::KFMidosTopLeftChest;
-        assert!(gets(&vanilla, forest, chest, &[]), "vanilla");
-        assert!(!gets(&moved, village, chest, &[]), "no key");
-        assert!(gets(&moved, village, chest, &[door_keys::ACTORS[key]]));
+        let village = map::KAKARIKO_VILLAGE_CHILD;
+        assert!(!gets(&world, map::KOKIRI_FOREST_CHILD, &[]), "his door");
+        assert!(!gets(&world, village, &[]), "no key");
+        assert!(gets(&world, village, &[door_keys::ACTORS[key].get()]));
+    }
+
+    /// The Bombchu Shop's door opens to nobody before King Dodongo falls,
+    /// so neither does a house behind it.
+    #[test]
+    fn a_house_behind_the_bombchu_shops_door_waits_for_king_dodongo() {
+        let shop = ["market>bombchu-shop", "bombchu-shop>market"];
+        let Some(world) = swapped([MIDOS, shop], false) else {
+            return;
+        };
+        let market = map::MARKET_CHILD;
+        assert!(!gets(&world, market, &[]), "before he falls");
+        assert!(gets(&world, market, &[&id("beat:king-dodongo").unwrap()]));
     }
 }

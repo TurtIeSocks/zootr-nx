@@ -45,10 +45,11 @@ guess = true
 
 [[link]]
 to = "ad"
-needs = "door-bombchu-shop"
+needs = "door-bombchu-shop and beat:king-dodongo"
 via = "door"
 why = "door 11413564108633658524"
 guess = true
+evidence = ["game data: its map's graph has it answer nobody, from either side, until the quest for the Goron's Ruby is done"]
 
 [[link]]
 to = "ae"

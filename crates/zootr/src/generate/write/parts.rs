@@ -369,6 +369,7 @@ impl<'a> Parts<'a> {
         }
         if entrances::Shuffle::of(new_game).interiors {
             entrances::doorstep::write(romfs, builder)?;
+            entrances::let_out::write(builder)?;
         }
         crate::door_keys::write_logic(romfs, builder, new_game)?;
         if new_game.returns() {
