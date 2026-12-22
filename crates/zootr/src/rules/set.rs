@@ -509,7 +509,7 @@ mod tests {
                     .is_some_and(|l| l.starts_with("from = ") && l.contains('/'))
             })
             .unwrap();
-        let word = |node: &str| vocab::place_word(node).unwrap().to_owned();
+        let word = |node: &str| vocab::Place::from_name(node).unwrap().to_string();
         let way = Way::Exit {
             from: word(&exit.from),
             to: word(&exit.to),

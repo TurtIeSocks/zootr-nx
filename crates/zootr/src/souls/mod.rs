@@ -335,7 +335,8 @@ mod tests {
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
-    use crate::rules::{Book, Ctx, Have, vocab};
+    use crate::rules::vocab::{self, Beat};
+    use crate::rules::{Book, Ctx, Have};
     use crate::settings::{Settings, value_word};
     use crate::standins::{MODEL, made_pack};
     use crate::world::Era;
@@ -401,17 +402,17 @@ mod tests {
         }
     }
 
-    /// What beats each boss: its word, the soul, and the items that do it.
-    fn beaten() -> [(&'static str, &'static Name, Era); 8] {
+    /// What beats each boss: the soul and the items that do it.
+    fn beaten() -> [(Beat, &'static Name, Era); 8] {
         [
-            ("gohma", GOHMA, Era::Child),
-            ("king-dodongo", KING_DODONGO, Era::Child),
-            ("barinade", BARINADE, Era::Child),
-            ("phantom-ganon", PHANTOM_GANON, Era::Adult),
-            ("volvagia", VOLVAGIA, Era::Adult),
-            ("morpha", MORPHA, Era::Adult),
-            ("bongo-bongo", BONGO_BONGO, Era::Adult),
-            ("twinrova", TWINROVA, Era::Adult),
+            (Beat::Gohma, GOHMA, Era::Child),
+            (Beat::KingDodongo, KING_DODONGO, Era::Child),
+            (Beat::Barinade, BARINADE, Era::Child),
+            (Beat::PhantomGanon, PHANTOM_GANON, Era::Adult),
+            (Beat::Volvagia, VOLVAGIA, Era::Adult),
+            (Beat::Morpha, MORPHA, Era::Adult),
+            (Beat::BongoBongo, BONGO_BONGO, Era::Adult),
+            (Beat::Twinrova, TWINROVA, Era::Adult),
         ]
     }
 
@@ -431,8 +432,7 @@ mod tests {
         let book = Book::load().unwrap();
         let (off, on) = (game(&[]), game(&[SHUFFLE_BOSS_SOULS]));
         for (boss, soul, era) in beaten() {
-            let defeat = vocab::id(&format!("beat:{boss}")).unwrap();
-            let source = (book.sources.iter()).find(|s| s.item == defeat).unwrap();
+            let source = (book.sources.iter()).find(|s| s.item == boss.id()).unwrap();
             let heart = format!("soul-{boss}");
             let gated: Vec<_> = (book.checks())
                 .filter(|(_, c)| c.needs.to_string().contains(&heart))

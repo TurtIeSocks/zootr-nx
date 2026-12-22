@@ -59,11 +59,12 @@ pub fn room_id(map: &str, n: u32) -> String {
 mod place {
     use serde::{Deserialize, Deserializer, Serializer, de::Error, ser};
 
-    use crate::rules::vocab;
+    use crate::rules::vocab::{self, Place};
 
     pub fn serialize<S: Serializer>(map: &str, s: S) -> Result<S::Ok, S::Error> {
-        let word = vocab::place_word(map);
-        s.serialize_str(word.ok_or_else(|| ser::Error::custom(format!("no place word for {map}")))?)
+        let place = Place::from_name(map);
+        let place = place.ok_or_else(|| ser::Error::custom(format!("no place word for {map}")))?;
+        s.serialize_str(place.word())
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {

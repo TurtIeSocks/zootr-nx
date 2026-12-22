@@ -7,7 +7,9 @@
 //! Words are lowercase and hyphenated, as a player would say them. A place
 //! keeps its era suffix, so the graph has the nodes the game's data does.
 
-use anyhow::{Context, Result, bail};
+use std::fmt;
+
+use anyhow::{Result, bail};
 use oot_api::{
     DoorOfTime, GetStoneOfFire, GetStoneOfForest, GetStoneOfWater, SageOfFire, SageOfForest,
     SageOfShadow, SageOfSpirit, SageOfWater, Step, SubEventGetScarecrow,
@@ -19,6 +21,7 @@ use crate::door_keys::{self, doors::COUNT};
 use crate::joined::joined;
 use crate::known::{Name, actor, field, flag, flow, item, map, scene};
 use crate::steps;
+use crate::typed::words;
 
 /// `item:<word>`: an actor Link holds, or a pickup that stands for one.
 pub const ITEMS: &[(&str, &Name)] =
@@ -137,60 +140,107 @@ const OTHERS: &[(&str, &Name)] = &[
     ("zora-tunic-pickup", actor::OBJ_ARMOR_ZORA),
 ];
 
-/// `beat:<word>`: a boss defeat, held like an item. The const names the
-/// boss, and the item is `BEAT` and that name.
-pub const BEATS: &[(&str, &Name)] = &[
-    ("barinade", field::BARINADE),
-    ("bongo-bongo", field::BONGO_BONGO),
-    ("gohma", field::GOHMA),
-    ("king-dodongo", field::KING_DODONGO),
-    ("morpha", field::MORPHA),
-    ("phantom-ganon", field::PHANTOM_GANON),
-    ("twinrova", field::TWINROVA),
-    ("volvagia", field::VOLVAGIA),
-];
+words! {
+    /// `beat:<word>`: a boss defeat, held like an item. The name is the boss's.
+    Beat {
+        Barinade = "barinade": field::BARINADE;
+        BongoBongo = "bongo-bongo": field::BONGO_BONGO;
+        Gohma = "gohma": field::GOHMA;
+        KingDodongo = "king-dodongo": field::KING_DODONGO;
+        Morpha = "morpha": field::MORPHA;
+        PhantomGanon = "phantom-ganon": field::PHANTOM_GANON;
+        Twinrova = "twinrova": field::TWINROVA;
+        Volvagia = "volvagia": field::VOLVAGIA;
+    }
+}
 
-/// `event:<word>`: a story event, held like an item. The const names the
-/// event, and the item is `EVENT` and that name.
-pub const EVENTS: &[(&str, &Name)] = &[
-    ("carpenters-freed", flow::MEET_FOUR_CARPENTER_CLEAR_EVENT),
-    ("field-note-07", flag::HAVE_READ_HRL_FIELD_NOTE07),
-    ("field-note-11", flag::HAVE_READ_HRL_FIELD_NOTE11),
-    ("jabu-opened", flag::JAB_JAB_OPENED_MOUTH),
-    ("met-zelda", field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF),
-    ("moat-scene", scene::MELODY_GET_TIME),
-    ("prelude-scene", flag::MARKET_ADULT_GET_LIGHT_PRELUDE),
-    // The child plays the song for Pierre at Lake Hylia, which asks for it.
-    (
-        "recorded-scarecrows-song",
-        flag::ASK_BONOORU_LISTENTOTHESONG,
-    ),
-];
+words! {
+    /// `event:<word>`: a story event, held like an item. The name is the event's.
+    Event {
+        CarpentersFreed = "carpenters-freed": flow::MEET_FOUR_CARPENTER_CLEAR_EVENT;
+        FieldNote07 = "field-note-07": flag::HAVE_READ_HRL_FIELD_NOTE07;
+        FieldNote11 = "field-note-11": flag::HAVE_READ_HRL_FIELD_NOTE11;
+        JabuOpened = "jabu-opened": flag::JAB_JAB_OPENED_MOUTH;
+        MetZelda = "met-zelda": field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
+        MoatScene = "moat-scene": scene::MELODY_GET_TIME;
+        PreludeScene = "prelude-scene": flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
+        // The child plays the song for Pierre at Lake Hylia, which asks for it.
+        RecordedScarecrowsSong = "recorded-scarecrows-song": flag::ASK_BONOORU_LISTENTOTHESONG;
+    }
+}
 
-/// What a word promises about a quest: once Link has the word, the quest
+impl Beat {
+    /// The item Link holds once he has beaten the boss.
+    pub fn id(self) -> String {
+        format!("{BEAT}{}", self.name())
+    }
+}
+
+impl Event {
+    /// The item Link holds once the event is done.
+    pub fn id(self) -> String {
+        format!("{EVENT}{}", self.name())
+    }
+}
+
+/// What Link has done, a boss defeat or a story event. It shows as its
+/// rule word, `beat:gohma`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Deed {
+    Beat(Beat),
+    Event(Event),
+}
+
+impl Deed {
+    /// The item Link holds once it's done.
+    pub fn id(self) -> String {
+        match self {
+            Deed::Beat(beat) => beat.id(),
+            Deed::Event(event) => event.id(),
+        }
+    }
+
+    /// The deed item `id` stands for.
+    pub fn from_id(id: &str) -> Option<Self> {
+        let beat = || Beat::from_name(id.strip_prefix(BEAT)?).map(Deed::Beat);
+        let event = || Event::from_name(id.strip_prefix(EVENT)?).map(Deed::Event);
+        beat().or_else(event)
+    }
+}
+
+impl fmt::Display for Deed {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Deed::Beat(beat) => write!(f, "beat:{beat}"),
+            Deed::Event(event) => write!(f, "event:{event}"),
+        }
+    }
+}
+
+/// What a deed promises about a quest: once Link has done it, the quest
 /// is at that step or past it. The quest gate audit reads it, and a test
 /// checks each row against the flag map.
-pub const IMPLIES: &[(&str, Step)] = &[
-    ("event:met-zelda", DoorOfTime::Step02),
-    ("event:moat-scene", DoorOfTime::Step05),
-    ("beat:phantom-ganon", SageOfForest::Complete),
-    ("beat:volvagia", SageOfFire::Complete),
-    ("beat:morpha", SageOfWater::Complete),
-    ("beat:bongo-bongo", SageOfShadow::Complete),
-    ("beat:twinrova", SageOfSpirit::Complete),
+pub const IMPLIES: &[(Deed, Step)] = &[
+    (Deed::Event(Event::MetZelda), DoorOfTime::Step02),
+    (Deed::Event(Event::MoatScene), DoorOfTime::Step05),
+    (Deed::Beat(Beat::PhantomGanon), SageOfForest::Complete),
+    (Deed::Beat(Beat::Volvagia), SageOfFire::Complete),
+    (Deed::Beat(Beat::Morpha), SageOfWater::Complete),
+    (Deed::Beat(Beat::BongoBongo), SageOfShadow::Complete),
+    (Deed::Beat(Beat::Twinrova), SageOfSpirit::Complete),
 ];
 
-/// How the save shows a `beat:` or `event:` word done. The tracker reads
-/// it, so a check behind an event Link hasn't done yet isn't shown
-/// available. The word is the boss or the event wherever it happens, so a
-/// boss fought behind another dungeon's door reads the same.
+/// How the save shows a [`Deed`] done. The tracker reads it, so a check
+/// behind an event Link hasn't done yet isn't shown available. A deed is
+/// the boss or the event wherever it happens, so a boss fought behind
+/// another dungeon's door reads the same.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Done {
     /// The quest at this step or past it.
     Step(Step),
-    /// The word's own [`EVENTS`] name is a saved Bool, set once done.
+    /// The [`Event`]'s own name is a saved Bool, set once done.
     Bool,
-    /// The word's own [`EVENTS`] name is a flow, done once it has played.
+    /// The [`Event`]'s own name is a flow, done once it has played.
     Played,
 }
 
@@ -201,38 +251,46 @@ pub enum Done {
 /// which derive reads. The recording row is here rather than in [`IMPLIES`]:
 /// the flag map finds no event node that promises the step for its name, so
 /// the row can't be checked the way an `implies` row is.
-const DONE: &[(&str, Done)] = &[
-    ("beat:gohma", Done::Step(GetStoneOfForest::Complete)),
-    ("beat:king-dodongo", Done::Step(GetStoneOfFire::Complete)),
-    ("beat:barinade", Done::Step(GetStoneOfWater::Complete)),
+const DONE: &[(Deed, Done)] = &[
+    (
+        Deed::Beat(Beat::Gohma),
+        Done::Step(GetStoneOfForest::Complete),
+    ),
+    (
+        Deed::Beat(Beat::KingDodongo),
+        Done::Step(GetStoneOfFire::Complete),
+    ),
+    (
+        Deed::Beat(Beat::Barinade),
+        Done::Step(GetStoneOfWater::Complete),
+    ),
     // What the valley reads since the seed points it at the clear event
     // (`carpenters::valley`).
-    ("event:carpenters-freed", Done::Played),
-    ("event:field-note-07", Done::Bool),
-    ("event:field-note-11", Done::Bool),
-    ("event:jabu-opened", Done::Bool),
-    ("event:prelude-scene", Done::Bool),
+    (Deed::Event(Event::CarpentersFreed), Done::Played),
+    (Deed::Event(Event::FieldNote07), Done::Bool),
+    (Deed::Event(Event::FieldNote11), Done::Bool),
+    (Deed::Event(Event::JabuOpened), Done::Bool),
+    (Deed::Event(Event::PreludeScene), Done::Bool),
     // The child played the song for Pierre: the quest is at that step or past
     // it, which is what the tracker reads before Bonooru's check is available.
     (
-        "event:recorded-scarecrows-song",
+        Deed::Event(Event::RecordedScarecrowsSong),
         Done::Step(SubEventGetScarecrow::MeetPierre),
     ),
 ];
 
-/// Each `beat:` and `event:` word's [`Done`]: [`IMPLIES`]'s rows, then
-/// [`DONE`]'s.
-pub fn done() -> impl Iterator<Item = (&'static str, Done)> {
-    let implied = IMPLIES.iter().map(|&(w, step)| (w, Done::Step(step)));
+/// Each [`Deed`]'s [`Done`]: [`IMPLIES`]'s rows, then [`DONE`]'s.
+pub fn done() -> impl Iterator<Item = (Deed, Done)> {
+    let implied = IMPLIES.iter().map(|&(deed, step)| (deed, Done::Step(step)));
     implied.chain(DONE.iter().copied())
 }
 
-/// The save value that says `word`, a `beat:` or `event:` word, is done
-/// as `done` reads it: a quest's saved step, or a Bool.
-pub fn done_key(word: &str, done: Done) -> Result<String> {
-    let own = || {
-        let bare = word.strip_prefix("event:").unwrap_or(word);
-        find(EVENTS, bare).with_context(|| format!("{word} has no event name"))
+/// The save value that says `deed` is done as `done` reads it: a quest's
+/// saved step, or a Bool.
+pub fn done_key(deed: Deed, done: Done) -> Result<String> {
+    let own = || match deed {
+        Deed::Event(event) => Ok(event.name()),
+        Deed::Beat(_) => bail!("{deed} has no event name"),
     };
     Ok(match done {
         Done::Step(step) => steps::saved(steps::quest(step)),
@@ -241,130 +299,100 @@ pub fn done_key(word: &str, done: Done) -> Result<String> {
     })
 }
 
-/// The `beat:` or `event:` word an item id stands for: `beat:gohma` for
-/// `BEAT` and Gohma's name.
-pub fn word_of(id: &str) -> Option<String> {
-    let tables = [("beat", BEAT, BEATS), ("event", EVENT, EVENTS)];
-    tables.into_iter().find_map(|(kind, prefix, table)| {
-        let name = id.strip_prefix(prefix)?;
-        let (word, _) = table.iter().find(|(_, n)| n.get() == name)?;
-        Some(format!("{kind}:{word}"))
-    })
+words! {
+    /// A place node. A word with no era is a dungeon or a boss room.
+    Place {
+        BarinadeRoom = "barinade-room": map::BARINADE_STAGE;
+        BongoBongoRoom = "bongo-bongo-room": map::BONGO_BONGO_STAGE;
+        BossRushRestRoom = "boss-rush-rest-room": map::BOSS_RUSH_INTERVAL_ROOM;
+        BottomOfTheWell = "bottom-of-the-well": map::BOTTOM_OF_THE_WELL;
+        DeathMountainCraterAdult = "death-mountain-crater-adult": map::DEATH_MOUNTAIN_CRATER_ADULT;
+        DeathMountainCraterChild = "death-mountain-crater-child": map::DEATH_MOUNTAIN_CRATER_CHILD;
+        DeathMountainTrailAdult = "death-mountain-trail-adult": map::DEATH_MOUNTAIN_TRAIL_ADULT;
+        DeathMountainTrailChild = "death-mountain-trail-child": map::DEATH_MOUNTAIN_TRAIL_CHILD;
+        DekuTree = "deku-tree": map::INSIDE_THE_DEKU_TREE;
+        DesertColossusAdult = "desert-colossus-adult": map::DESERT_COLOSSUS_ADULT;
+        DesertColossusChild = "desert-colossus-child": map::DESERT_COLOSSUS_CHILD;
+        DodongosCavern = "dodongos-cavern": map::DODONGO_CAVERN;
+        FireTemple = "fire-temple": map::FIRE_TEMPLE;
+        ForestTemple = "forest-temple": map::FOREST_TEMPLE;
+        GanondorfRoom = "ganondorf-room": map::GANONDORF_STAGE;
+        GanonsCastle = "ganons-castle": map::GANON_CASTLE;
+        GerudoFortressAdult = "gerudo-fortress-adult": map::GERUDO_FORTRESS_ADULT;
+        GerudoTrainingGround = "gerudo-training-ground": map::GERUDO_TRAINING_GROUND;
+        GerudoValleyAdult = "gerudo-valley-adult": map::GERUDO_VALLEY_ADULT;
+        GerudoValleyChild = "gerudo-valley-child": map::GERUDO_VALLEY_CHILD;
+        GohmaRoom = "gohma-room": map::GOHMA_STAGE;
+        GoronCityAdult = "goron-city-adult": map::GORON_CITY_ADULT;
+        GoronCityChild = "goron-city-child": map::GORON_CITY_CHILD;
+        GraveyardAdult = "graveyard-adult": map::GRAVEYARD_ADULT;
+        GraveyardChild = "graveyard-child": map::GRAVEYARD_CHILD;
+        HauntedWastelandAdult = "haunted-wasteland-adult": map::HOUNTED_WASTELAND_ADULT;
+        HauntedWastelandChild = "haunted-wasteland-child": map::HOUNTED_WASTELAND_CHILD;
+        HyruleCastle = "hyrule-castle": map::HYRULE_CASTLE;
+        HyruleFieldAdult = "hyrule-field-adult": map::HYRULE_FIELD_ADULT;
+        HyruleFieldChild = "hyrule-field-child": map::HYRULE_FIELD_CHILD;
+        IceCavern = "ice-cavern": map::ICE_CAVERN;
+        InsideGanonsCastle = "inside-ganons-castle": map::INSIDE_GANON_CASTLE;
+        JabuJabu = "jabu-jabu": map::INSIDE_JABU_JABU_BELLY;
+        KakarikoVillageAdult = "kakariko-village-adult": map::KAKARIKO_VILLAGE_ADULT;
+        KakarikoVillageAdultAlternative = "kakariko-village-adult-alternative": map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE;
+        KakarikoVillageChild = "kakariko-village-child": map::KAKARIKO_VILLAGE_CHILD;
+        KingDodongoRoom = "king-dodongo-room": map::DODONGO_STAGE;
+        KokiriForestAdult = "kokiri-forest-adult": map::KOKIRI_FOREST_ADULT;
+        KokiriForestChild = "kokiri-forest-child": map::KOKIRI_FOREST_CHILD;
+        LostWoodsAdult = "lost-woods-adult": map::LOST_WOOD_ADULT;
+        LostWoodsChild = "lost-woods-child": map::LOST_WOOD_CHILD;
+        MarketAdult = "market-adult": map::MARKET_ADULT;
+        MarketChild = "market-child": map::MARKET_CHILD;
+        MorphaRoom = "morpha-room": map::MORPHA_STAGE;
+        PhantomGanonRoom = "phantom-ganon-room": map::PHANTOM_GANON_STAGE;
+        SacredForestMeadowAdult = "sacred-forest-meadow-adult": map::SACRED_FOREST_MEADOW_ADULT;
+        SacredForestMeadowChild = "sacred-forest-meadow-child": map::SACRED_FOREST_MEADOW_CHILD;
+        ShadowTemple = "shadow-temple": map::SHADOW_TEMPLE;
+        SpiritTemple = "spirit-temple": map::SPIRIT_TEMPLE;
+        TwinrovaRoom = "twinrova-room": map::TWINROVA_STAGE;
+        VolvagiaRoom = "volvagia-room": map::VOLVAGIA_STAGE;
+        WaterTemple = "water-temple": map::WATER_TEMPLE;
+        ZoraDomainAdult = "zora-domain-adult": map::ZORA_DOMAIN_ADULT;
+        ZoraDomainAdultAlternative = "zora-domain-adult-alternative": map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
+        ZoraDomainChild = "zora-domain-child": map::ZORA_DOMAIN_CHILD;
+        ZoraFountainAdult = "zora-fountain-adult": map::ZORA_FOUNTAIN_ADULT;
+        ZoraFountainChild = "zora-fountain-child": map::ZORA_FOUNTAIN_CHILD;
+        ZoraRiverAdult = "zora-river-adult": map::ZORA_RIVER_ADULT;
+        ZoraRiverChild = "zora-river-child": map::ZORA_RIVER_CHILD;
+    }
 }
-
-/// A place node. A word with no era is a dungeon or a boss room.
-pub const PLACES: &[(&str, &Name)] = &[
-    ("barinade-room", map::BARINADE_STAGE),
-    ("bongo-bongo-room", map::BONGO_BONGO_STAGE),
-    ("boss-rush-rest-room", map::BOSS_RUSH_INTERVAL_ROOM),
-    ("bottom-of-the-well", map::BOTTOM_OF_THE_WELL),
-    (
-        "death-mountain-crater-adult",
-        map::DEATH_MOUNTAIN_CRATER_ADULT,
-    ),
-    (
-        "death-mountain-crater-child",
-        map::DEATH_MOUNTAIN_CRATER_CHILD,
-    ),
-    (
-        "death-mountain-trail-adult",
-        map::DEATH_MOUNTAIN_TRAIL_ADULT,
-    ),
-    (
-        "death-mountain-trail-child",
-        map::DEATH_MOUNTAIN_TRAIL_CHILD,
-    ),
-    ("deku-tree", map::INSIDE_THE_DEKU_TREE),
-    ("desert-colossus-adult", map::DESERT_COLOSSUS_ADULT),
-    ("desert-colossus-child", map::DESERT_COLOSSUS_CHILD),
-    ("dodongos-cavern", map::DODONGO_CAVERN),
-    ("fire-temple", map::FIRE_TEMPLE),
-    ("forest-temple", map::FOREST_TEMPLE),
-    ("ganondorf-room", map::GANONDORF_STAGE),
-    ("ganons-castle", map::GANON_CASTLE),
-    ("gerudo-fortress-adult", map::GERUDO_FORTRESS_ADULT),
-    ("gerudo-training-ground", map::GERUDO_TRAINING_GROUND),
-    ("gerudo-valley-adult", map::GERUDO_VALLEY_ADULT),
-    ("gerudo-valley-child", map::GERUDO_VALLEY_CHILD),
-    ("gohma-room", map::GOHMA_STAGE),
-    ("goron-city-adult", map::GORON_CITY_ADULT),
-    ("goron-city-child", map::GORON_CITY_CHILD),
-    ("graveyard-adult", map::GRAVEYARD_ADULT),
-    ("graveyard-child", map::GRAVEYARD_CHILD),
-    ("haunted-wasteland-adult", map::HOUNTED_WASTELAND_ADULT),
-    ("haunted-wasteland-child", map::HOUNTED_WASTELAND_CHILD),
-    ("hyrule-castle", map::HYRULE_CASTLE),
-    ("hyrule-field-adult", map::HYRULE_FIELD_ADULT),
-    ("hyrule-field-child", map::HYRULE_FIELD_CHILD),
-    ("ice-cavern", map::ICE_CAVERN),
-    ("inside-ganons-castle", map::INSIDE_GANON_CASTLE),
-    ("jabu-jabu", map::INSIDE_JABU_JABU_BELLY),
-    ("kakariko-village-adult", map::KAKARIKO_VILLAGE_ADULT),
-    (
-        "kakariko-village-adult-alternative",
-        map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE,
-    ),
-    ("kakariko-village-child", map::KAKARIKO_VILLAGE_CHILD),
-    ("king-dodongo-room", map::DODONGO_STAGE),
-    ("kokiri-forest-adult", map::KOKIRI_FOREST_ADULT),
-    ("kokiri-forest-child", map::KOKIRI_FOREST_CHILD),
-    ("lost-woods-adult", map::LOST_WOOD_ADULT),
-    ("lost-woods-child", map::LOST_WOOD_CHILD),
-    ("market-adult", map::MARKET_ADULT),
-    ("market-child", map::MARKET_CHILD),
-    ("morpha-room", map::MORPHA_STAGE),
-    ("phantom-ganon-room", map::PHANTOM_GANON_STAGE),
-    (
-        "sacred-forest-meadow-adult",
-        map::SACRED_FOREST_MEADOW_ADULT,
-    ),
-    (
-        "sacred-forest-meadow-child",
-        map::SACRED_FOREST_MEADOW_CHILD,
-    ),
-    ("shadow-temple", map::SHADOW_TEMPLE),
-    ("spirit-temple", map::SPIRIT_TEMPLE),
-    ("twinrova-room", map::TWINROVA_STAGE),
-    ("volvagia-room", map::VOLVAGIA_STAGE),
-    ("water-temple", map::WATER_TEMPLE),
-    ("zora-domain-adult", map::ZORA_DOMAIN_ADULT),
-    (
-        "zora-domain-adult-alternative",
-        map::ZORA_DOMAIN_ADULT_ALTERNATIVE,
-    ),
-    ("zora-domain-child", map::ZORA_DOMAIN_CHILD),
-    ("zora-fountain-adult", map::ZORA_FOUNTAIN_ADULT),
-    ("zora-fountain-child", map::ZORA_FOUNTAIN_CHILD),
-    ("zora-river-adult", map::ZORA_RIVER_ADULT),
-    ("zora-river-child", map::ZORA_RIVER_CHILD),
-];
 
 fn find(table: &[(&str, &'static Name)], word: &str) -> Option<&'static Name> {
     table.iter().find(|(w, _)| *w == word).map(|(_, n)| *n)
 }
 
-/// The game's name for a place word, as the world graph spells its node.
+/// The game's name for a place word a file spells, as the world graph
+/// names its node. Code writes `Place::MarketChild.name()`.
 pub fn node(word: &str) -> Result<String> {
-    match find(PLACES, word) {
-        Some(name) => Ok(name.get().to_owned()),
+    match Place::from_word(word) {
+        Some(place) => Ok(place.name().get().to_owned()),
         None => bail!("unknown place `{word}`"),
     }
 }
 
-/// The place word for a node, if the table has one.
-pub fn place_word(node: &str) -> Option<&'static str> {
-    PLACES.iter().find(|(_, n)| **n == *node).map(|(w, _)| *w)
+/// The place word for `node`, or `node` itself when it has none.
+pub fn place_word(node: &str) -> &str {
+    match Place::from_name(node) {
+        Some(place) => place.word(),
+        None => node,
+    }
 }
 
-/// What an `item:`, `beat:` or `event:` word stands for, any `*n` count
-/// kept. The item behind a beat is `BEAT` and the boss's name, and behind
-/// an event `EVENT` and the event's.
+/// What an `item:`, `beat:` or `event:` word a file spells stands for, any
+/// `*n` count kept. Code writes `Beat::Gohma.id()`.
 pub fn id(word: &str) -> Result<String> {
     let (base, count) = counted(word);
     let id = match base.split_once(':') {
         Some(("item", w)) => find(ITEMS, w).map(|n| n.get().to_owned()),
-        Some(("beat", w)) => find(BEATS, w).map(|n| format!("{BEAT}{}", n.get())),
-        Some(("event", w)) => find(EVENTS, w).map(|n| format!("{EVENT}{}", n.get())),
+        Some(("beat", w)) => Beat::from_word(w).map(Beat::id),
+        Some(("event", w)) => Event::from_word(w).map(Event::id),
         _ => None,
     };
     match id {
@@ -381,7 +409,7 @@ pub fn spelled(id: &str) -> String {
     let item = ITEMS.iter().find(|(_, n)| n.get() == base);
     match item
         .map(|(w, _)| format!("item:{w}"))
-        .or_else(|| word_of(base))
+        .or_else(|| Deed::from_id(base).map(|d| d.to_string()))
     {
         Some(word) => format!("{word}{count}"),
         None => id.to_owned(),
@@ -423,14 +451,17 @@ mod tests {
 
     use super::*;
 
-    type Table = &'static [(&'static str, &'static Name)];
+    type Rows = Vec<(&'static str, &'static Name)>;
 
-    fn every_table() -> [(&'static str, Table); 4] {
+    fn every_table() -> [(&'static str, Rows); 4] {
+        let beats = Beat::ALL.iter().map(|b| (b.word(), b.name()));
+        let events = Event::ALL.iter().map(|e| (e.word(), e.name()));
+        let places = Place::ALL.iter().map(|p| (p.word(), p.name()));
         [
-            ("item", ITEMS),
-            ("beat", BEATS),
-            ("event", EVENTS),
-            ("place", PLACES),
+            ("item", ITEMS.to_vec()),
+            ("beat", beats.collect()),
+            ("event", events.collect()),
+            ("place", places.collect()),
         ]
     }
 
@@ -441,7 +472,7 @@ mod tests {
         };
         let missing: Vec<_> = every_table()
             .into_iter()
-            .flat_map(|(kind, table)| table.iter().map(move |(w, n)| (kind, *w, *n)))
+            .flat_map(|(kind, table)| table.into_iter().map(move |(w, n)| (kind, w, n)))
             .filter(|(_, _, n)| n.get().starts_with('#'))
             .map(|(kind, word, _)| format!("{kind}:{word}"))
             .collect();
@@ -454,7 +485,7 @@ mod tests {
             let mut words = BTreeSet::new();
             let mut consts = BTreeSet::new();
             for (word, name) in table {
-                assert!(words.insert(*word), "{kind} word `{word}` twice");
+                assert!(words.insert(word), "{kind} word `{word}` twice");
                 assert!(
                     consts.insert(name.0),
                     "{kind} word `{word}` repeats a const"
@@ -465,15 +496,16 @@ mod tests {
 
     #[test]
     fn every_beat_and_event_says_how_the_save_shows_it_done() {
-        let words: BTreeSet<String> = (BEATS.iter().map(|(w, _)| format!("beat:{w}")))
-            .chain(EVENTS.iter().map(|(w, _)| format!("event:{w}")))
+        let deeds: BTreeSet<Deed> = (Beat::ALL.iter().copied().map(Deed::Beat))
+            .chain(Event::ALL.iter().copied().map(Deed::Event))
             .collect();
-        let rows: Vec<&str> = done().map(|(w, _)| w).collect();
-        let listed: BTreeSet<String> = rows.iter().map(|w| (*w).to_owned()).collect();
-        assert_eq!(rows.len(), listed.len(), "a word twice");
-        assert_eq!(listed, words);
-        for w in &words {
-            assert_eq!(word_of(&id(w).unwrap()).as_deref(), Some(w.as_str()));
+        let rows: Vec<Deed> = done().map(|(deed, _)| deed).collect();
+        let listed: BTreeSet<Deed> = rows.iter().copied().collect();
+        assert_eq!(rows.len(), listed.len(), "a deed twice");
+        assert_eq!(listed, deeds);
+        for deed in deeds {
+            assert_eq!(id(&deed.to_string()).unwrap(), deed.id());
+            assert_eq!(Deed::from_id(&deed.id()), Some(deed));
         }
     }
 
@@ -481,7 +513,7 @@ mod tests {
     fn every_word_spells_back_from_its_id() {
         let words = (every_table().into_iter())
             .filter(|(kind, _)| *kind != "place")
-            .flat_map(|(kind, table)| table.iter().map(move |(w, _)| format!("{kind}:{w}")));
+            .flat_map(|(kind, table)| table.into_iter().map(move |(w, _)| format!("{kind}:{w}")));
         for w in words.chain(["item:silver-scale*2".to_owned()]) {
             assert_eq!(spelled(&id(&w).unwrap()), w);
         }
@@ -496,19 +528,19 @@ mod tests {
             return;
         };
         let gd = crate::gamedata::GameData::load(&romfs).unwrap();
-        for (word, done) in done() {
-            let key = done_key(word, done).unwrap();
+        for (deed, done) in done() {
+            let key = done_key(deed, done).unwrap();
             let hash = ounce_formats::murmur3(key.as_bytes());
             match done {
                 Done::Step(step) => {
                     let (step, steps) = (step.name(), gd.enum_values(&key).unwrap_or_default());
                     assert!(
                         steps.iter().any(|s| s == step),
-                        "{word}: {key} has no {step}"
+                        "{deed}: {key} has no {step}"
                     );
                 }
                 Done::Bool | Done::Played => {
-                    assert_eq!(gd.kind(hash), Some("Bool"), "{word}: {key}");
+                    assert_eq!(gd.kind(hash), Some("Bool"), "{deed}: {key}");
                 }
             }
         }
@@ -531,7 +563,7 @@ mod tests {
         let used = used();
         let unused: Vec<_> = every_table()
             .into_iter()
-            .flat_map(|(kind, table)| table.iter().map(move |(w, _)| (kind, *w)))
+            .flat_map(|(kind, table)| table.into_iter().map(move |(w, _)| (kind, w)))
             .filter(|&(kind, word)| match kind {
                 // A place word also names its node for the ledger, the AP
                 // export and the probes, so it stays without a rule.
@@ -550,8 +582,8 @@ mod tests {
         let Some(_) = crate::game::dev_dump() else {
             return;
         };
-        for (word, _) in PLACES {
-            assert_eq!(place_word(&node(word).unwrap()), Some(*word));
+        for &place in Place::ALL {
+            assert_eq!(Place::from_name(&node(place.word()).unwrap()), Some(place));
         }
     }
 

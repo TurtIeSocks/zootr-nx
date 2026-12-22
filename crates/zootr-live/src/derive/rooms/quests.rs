@@ -9,7 +9,7 @@ use ounce_formats::Romfs;
 
 use super::Scope;
 use crate::checks::{GYAML, actors, banc_files, hash_of, load_bancs, str_field};
-use crate::rules::vocab::IMPLIES;
+use crate::rules::vocab::{Deed, IMPLIES};
 use crate::steps;
 use crate::warp::map_of;
 use crate::world::{Presence, presence_of};
@@ -21,8 +21,8 @@ pub struct Gated {
     pub hash: u64,
     pub actor: String,
     pub presence: Presence,
-    /// The rule word that promises the step, when one does.
-    pub word: Option<&'static str>,
+    /// What promises the step, when a rule word does.
+    pub deed: Option<Deed>,
     /// It holds a check.
     pub check: bool,
 }
@@ -30,8 +30,8 @@ pub struct Gated {
 /// A quest step's gate on a placement, as derive pays it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Gate {
-    /// The rule word that promises the step.
-    pub word: &'static str,
+    /// What promises the step.
+    pub deed: Deed,
     /// It stands until the step, rather than once it's done.
     pub negated: bool,
 }
@@ -42,7 +42,7 @@ pub(super) fn gates(gated: &[Gated]) -> HashMap<u64, Gate> {
     (gated.iter())
         .filter_map(|g| {
             let gate = Gate {
-                word: g.word?,
+                deed: g.deed?,
                 negated: g.presence.negated,
             };
             Some((g.hash, gate))
@@ -62,14 +62,14 @@ fn quest_step(flag: &str) -> Option<(&str, Option<&str>)> {
     step.starts_with("Step").then_some((quest, Some(step)))
 }
 
-/// The word that promises `flag`'s step: one at that step, or one at the
+/// The deed that promises `flag`'s step: one at that step, or one at the
 /// quest's end, which is past every step.
-fn word_for(flag: &str) -> Option<&'static str> {
+fn deed_for(flag: &str) -> Option<Deed> {
     let (quest, step) = quest_step(flag)?;
     (IMPLIES.iter())
         .filter(|(_, at)| *steps::quest(*at) == *quest)
         .find(|(_, at)| at.is_last() || Some(at.name()) == step)
-        .map(|(word, _)| *word)
+        .map(|(deed, _)| *deed)
 }
 
 /// Every quest-gated placement in `scope`'s maps, in map order.
@@ -91,7 +91,7 @@ pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
                 map: map.to_owned(),
                 hash,
                 actor: str_field(a, GYAML).unwrap_or_default().to_owned(),
-                word: word_for(&presence.flag),
+                deed: deed_for(&presence.flag),
                 presence,
                 check: checks.contains(&hash),
             });
@@ -105,6 +105,7 @@ pub fn gated(romfs: &Romfs, scope: &Scope) -> Result<Vec<Gated>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::vocab::Beat;
 
     #[test]
     fn a_flag_names_its_quest_and_step() {
@@ -128,7 +129,7 @@ mod tests {
         let scope = Scope::of(&romfs, "kokiri-forest").unwrap();
         let gated = gated(&romfs, &scope).unwrap();
         let woken: Vec<_> = (gated.iter())
-            .filter(|g| g.word == Some("beat:phantom-ganon"))
+            .filter(|g| g.deed == Some(Deed::Beat(Beat::PhantomGanon)))
             .collect();
         let gone = woken.iter().filter(|g| g.presence.negated).count();
         assert!(gone >= 4, "{gated:#?}");

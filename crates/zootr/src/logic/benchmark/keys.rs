@@ -9,6 +9,7 @@ use anyhow::Result;
 
 use super::Verdict;
 use crate::logic::nothing::Bare;
+use crate::rules::vocab::place_word;
 use crate::rules::{Book, Expr};
 
 /// The fewest keys a check's rule asks at its place's age. `None` where
@@ -117,7 +118,7 @@ pub fn rows(romfs: &ounce_formats::Romfs, book: &Book) -> Result<BTreeMap<String
             0 => check.area.as_str(),
             n => crate::keys::dungeon(n).name.get(),
         };
-        let dungeon = crate::rules::vocab::place_word(node).unwrap_or(node);
+        let dungeon = place_word(node);
         let verdict = match derived.best {
             Some(k) if k == hand => Verdict::Match,
             Some(k) if k < hand => Verdict::Looser,

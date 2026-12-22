@@ -12,7 +12,7 @@ use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::held_key;
 use crate::logic::{Fewest, Gives, Source, World};
-use crate::rules::vocab;
+use crate::rules::vocab::Deed;
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
@@ -138,7 +138,7 @@ impl Standing {
         // An event's own save value says it's done ([`Event`]), never an
         // item's.
         let keys = (world.items().into_iter())
-            .filter(|a| vocab::word_of(a).is_none())
+            .filter(|a| Deed::from_id(a).is_none())
             .map(|a| (a.to_owned(), key(a)))
             .collect();
         let mut all = Have::default();
@@ -357,6 +357,7 @@ impl Standing {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::rules::vocab::{self, Beat};
     use crate::settings::Settings;
     use oot_api::{Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
@@ -496,14 +497,9 @@ mod tests {
 
     /// The Goron's Ruby quest's saved step.
     fn ruby_quest() -> u32 {
-        let key = vocab::done_key(
-            "beat:king-dodongo",
-            vocab::done()
-                .find(|(w, _)| *w == "beat:king-dodongo")
-                .unwrap()
-                .1,
-        );
-        murmur3(key.unwrap().as_bytes())
+        let king = Deed::Beat(Beat::KingDodongo);
+        let (_, done) = vocab::done().find(|(deed, _)| *deed == king).unwrap();
+        murmur3(vocab::done_key(king, done).unwrap().as_bytes())
     }
 
     /// The live watcher's change of the Goron's Ruby quest to `step`.
@@ -524,7 +520,7 @@ mod tests {
         };
         // Every item: King Dodongo is Link's to beat, but he hasn't yet.
         holding_all_but(&mut s, "");
-        let king = vocab::id("beat:king-dodongo").unwrap();
+        let king = Beat::KingDodongo.id();
         assert_eq!(needs(&s, BOWLING), Some(vec![king.clone()]));
         let details = s.details(BOWLING);
         let rule = details.steps.last().expect("the check's own rule");
@@ -565,7 +561,7 @@ mod tests {
         assert_eq!(s.status(BOWLING, false), CheckStatus::InLogic);
         s.load(saved(GetStoneOfFire::DungeonStart));
         s.update(&[], &[], &BTreeSet::new());
-        let king = vocab::id("beat:king-dodongo").unwrap();
+        let king = Beat::KingDodongo.id();
         assert_eq!(needs(&s, BOWLING), Some(vec![king]));
     }
 

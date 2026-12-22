@@ -29,11 +29,10 @@ use anyhow::Result;
 use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
+use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
 
-/// The word every jailed cell open gives: the four carpenters freed.
-const FREED: &str = "event:carpenters-freed";
 /// The word beating a thief takes.
 const MELEE: &str = "melee";
 /// The word reaching a cell up the walls takes.
@@ -59,7 +58,7 @@ pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &str) -> Result<Optio
 /// jailed cell open, for the card and the carpenters freed. `None` for
 /// every other source.
 pub fn source_need(book: &Book, ctx: &Ctx, item: &str) -> Result<Option<Need>> {
-    if item != CARD.get() && item != crate::rules::vocab::id(FREED)? {
+    if item != CARD.get() && item != Event::CarpentersFreed.id() {
         return Ok(None);
     }
     by_mode(ctx, |mode| all_open(book, ctx, mode)).map(Some)

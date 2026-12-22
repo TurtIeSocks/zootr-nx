@@ -2,7 +2,7 @@
 //! its area's and its own, an event by where this seed has it happen.
 
 use super::super::rooms::place_of;
-use super::super::vocab;
+use super::super::vocab::Deed;
 use super::{Words, title};
 
 impl Words {
@@ -74,10 +74,11 @@ impl Words {
     /// gives each one's item id and the areas it happens in.
     pub fn place_events(&mut self, at: impl IntoIterator<Item = (String, Vec<String>)>) {
         for (item, areas) in at {
-            let Some(word) = vocab::word_of(&item) else {
+            let Some(deed) = Deed::from_id(&item) else {
                 continue;
             };
-            let label = format!("{} ({})", self.label(&word), areas.join(" or "));
+            let deed = self.label(&deed.to_string());
+            let label = format!("{deed} ({})", areas.join(" or "));
             self.labels.insert(item, label);
         }
     }

@@ -3,7 +3,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::{Book, Ctx, Expr, Need, item, parse, vocab};
+use super::vocab::Beat;
+use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::settings::{
     ADULT_JABU, AdultJabu, BRIDGE, Bridge, GANONS_BOSS_KEY, GanonsBossKey, value_word,
 };
@@ -80,7 +81,7 @@ impl Book {
             "adult-jabu-jabu" if ctx.open.contains(&value_word(ADULT_JABU, "always")) => {
                 // Each value behind its word, so the edge is there whichever.
                 let at = |option| Need::Setting(value_word(ADULT_JABU, option));
-                let morpha = self.resolve(&vocab::id("beat:morpha")?, ctx)?;
+                let morpha = self.resolve(&Beat::Morpha.id(), ctx)?;
                 Need::Any(vec![
                     at("always"),
                     Need::All(vec![at("after-morpha"), morpha]),
@@ -89,7 +90,7 @@ impl Book {
             "adult-jabu-jabu" => match ctx.adult_jabu {
                 AdultJabu::Off => Need::Never,
                 AdultJabu::Always => Need::Always,
-                AdultJabu::AfterMorpha => return self.resolve(&vocab::id("beat:morpha")?, ctx),
+                AdultJabu::AfterMorpha => return self.resolve(&Beat::Morpha.id(), ctx),
             },
             BRIDGE => match ctx.try_each_open(BRIDGE, |b: Bridge| {
                 let fixed = b.preset().is_none_or(|p| p.fixed());
@@ -167,7 +168,8 @@ impl Book {
 mod tests {
     use super::super::Have;
     use super::super::lang;
-    use super::super::tests::{beat, ctx, have};
+    use super::super::tests::{ctx, have};
+    use super::super::vocab::Place;
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
@@ -277,7 +279,7 @@ mod tests {
         use crate::settings::DungeonKeys;
         needs_names!();
         let book = Book::load().unwrap();
-        let n = crate::keys::dungeon_in(&vocab::node("gerudo-training-ground").unwrap()).unwrap();
+        let n = crate::keys::dungeon_in(Place::GerudoTrainingGround.name()).unwrap();
         let ring = crate::key_tints::ring(n);
         let word = "keys:gerudo-training-ground:2";
         let at = |keys| {
@@ -366,7 +368,7 @@ mod tests {
             book.resolve(BRIDGE, &ctx).unwrap()
         };
         assert!(matches!(word(Bridge::Open, ""), Need::Always));
-        let (bongo, twinrova) = (beat("bongo-bongo"), beat("twinrova"));
+        let (bongo, twinrova) = (Beat::BongoBongo.id(), Beat::Twinrova.id());
         let vanilla = word(Bridge::Vanilla, "");
         assert!(vanilla.met(&have(&[&bongo, &twinrova]), Era::Adult));
         assert!(!vanilla.met(&have(&[&bongo]), Era::Adult));
@@ -437,7 +439,7 @@ mod tests {
         };
         assert!(matches!(word(AdultJabu::Off), Need::Never));
         assert!(matches!(word(AdultJabu::Always), Need::Always));
-        let morpha = beat("morpha");
+        let morpha = Beat::Morpha.id();
         assert!(word(AdultJabu::AfterMorpha).met(&have(&[&morpha]), Era::Adult));
         assert!(!word(AdultJabu::AfterMorpha).met(&have(&[]), Era::Adult));
     }

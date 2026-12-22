@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
-use super::super::{ALWAYS, Book, kinds, rooms, vocab};
+use super::super::vocab::{self, Beat, Deed, Event, Place, place_word};
+use super::super::{ALWAYS, Book, kinds, rooms};
 
 /// A field's values, each with its hover, in order.
 #[derive(Default)]
@@ -91,14 +92,13 @@ pub(in crate::rules) fn needs() -> Values {
             crate::ap::names::item(name.get(), false).map_or_else(|_| words(word), str::to_owned);
         out.push(format!("item:{word}"), item);
     }
-    for (word, _) in vocab::BEATS {
-        out.push(format!("beat:{word}"), format!("{} beaten", words(word)));
+    for &beat in Beat::ALL {
+        let doc = format!("{} beaten", words(beat.word()));
+        out.push(Deed::Beat(beat).to_string(), doc);
     }
-    for (word, _) in vocab::EVENTS {
-        out.push(
-            format!("event:{word}"),
-            format!("Story event: {}", words(word)),
-        );
+    for &event in Event::ALL {
+        let doc = format!("Story event: {}", words(event.word()));
+        out.push(Deed::Event(event).to_string(), doc);
     }
     out
 }
@@ -129,15 +129,15 @@ pub(super) fn items() -> Values {
 fn place_name(book: &Book, node: &str) -> String {
     match rooms::place_of(&book.places, node) {
         Some(place) => place.name.clone(),
-        None => words(vocab::place_word(node).unwrap_or(node)),
+        None => words(place_word(node)),
     }
 }
 
 /// Every place word, hovering the place that holds its map.
 pub(super) fn places(book: &Book) -> Values {
     let mut out = Values::default();
-    for (word, name) in vocab::PLACES {
-        out.push(*word, place_name(book, name.get()));
+    for place in Place::ALL {
+        out.push(place.word(), place_name(book, place.name().get()));
     }
     out
 }
@@ -151,8 +151,8 @@ pub(super) fn froms(book: &Book) -> Values {
             let parts: Vec<&str> = dir.split('/').filter(|d| !d.is_empty()).collect();
             for n in 1..=parts.len() {
                 let folder = format!("{}/{}", place.folder, parts[..n].join("/"));
-                let word = vocab::place_word(node).unwrap_or(node);
-                folders.entry(folder).or_default().insert(word.to_owned());
+                let word = place_word(node).to_owned();
+                folders.entry(folder).or_default().insert(word);
             }
         }
     }
@@ -166,13 +166,14 @@ pub(super) fn froms(book: &Book) -> Values {
 /// A map's place word without its era: what a region's `map` names.
 pub(super) fn bare_maps(book: &Book) -> Values {
     let mut seen = BTreeMap::new();
-    for (word, name) in vocab::PLACES {
+    for map in Place::ALL {
+        let word = map.word();
         let bare = ["-adult-alternative", "-adult", "-child"]
             .iter()
             .find_map(|age| word.strip_suffix(age))
             .unwrap_or(word);
         seen.entry(bare.to_owned())
-            .or_insert_with(|| place_name(book, name.get()));
+            .or_insert_with(|| place_name(book, map.name().get()));
     }
     let mut out = Values::default();
     for (word, place) in seen {

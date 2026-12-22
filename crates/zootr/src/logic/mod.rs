@@ -476,6 +476,7 @@ pub(super) mod tests {
     use crate::checks;
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
+    use crate::rules::vocab::Beat;
     use crate::{gifts, scrubs};
 
     #[test]
@@ -532,15 +533,16 @@ pub(super) mod tests {
             return;
         };
         let off = world(&romfs, &[]);
-        assert_eq!(beaten_in(&off, "barinade"), [Era::Child]);
+        assert_eq!(beaten_in(&off, Beat::Barinade), [Era::Child]);
         let on = shuffled(&romfs, Entrances::default(), &[]);
-        assert_eq!(beaten_in(&on, "barinade"), [Era::Child, Era::Adult]);
+        assert_eq!(beaten_in(&on, Beat::Barinade), [Era::Child, Era::Adult]);
     }
 
     /// The eras `boss` can be beaten in, sorted.
-    fn beaten_in(world: &World, boss: &str) -> Vec<Era> {
-        let beat = crate::rules::vocab::id(&format!("beat:{boss}")).unwrap();
-        let source = world.sources.iter().find(|s| s.item == beat).unwrap();
+    fn beaten_in(world: &World, boss: Beat) -> Vec<Era> {
+        let source = (world.sources.iter())
+            .find(|s| s.item == boss.id())
+            .unwrap();
         let mut eras: Vec<Era> = source.places.iter().map(|&p| world.places[p].1).collect();
         eras.sort();
         eras
@@ -552,7 +554,7 @@ pub(super) mod tests {
             return;
         };
         let world = world(&romfs, &[]);
-        assert_eq!(beaten_in(&world, "gohma"), [Era::Child, Era::Adult]);
+        assert_eq!(beaten_in(&world, Beat::Gohma), [Era::Child, Era::Adult]);
     }
 
     #[test]
@@ -565,11 +567,9 @@ pub(super) mod tests {
             map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.to_string(),
             Era::Adult,
         );
-        let beat = |words: &[&str]| {
+        let beat = |bosses: &[Beat]| {
             let mut have = Have::default();
-            for w in words {
-                have.add(&crate::rules::vocab::id(&format!("beat:{w}")).unwrap());
-            }
+            bosses.iter().for_each(|b| have.add(&b.id()));
             have
         };
         // The ways in from other maps: once live, the map's own parts
@@ -584,10 +584,11 @@ pub(super) mod tests {
         for e in edges {
             two &= !e
                 .need
-                .met(&beat(&["phantom-ganon", "volvagia"]), Era::Adult);
-            three |= e
-                .need
-                .met(&beat(&["phantom-ganon", "volvagia", "morpha"]), Era::Adult);
+                .met(&beat(&[Beat::PhantomGanon, Beat::Volvagia]), Era::Adult);
+            three |= e.need.met(
+                &beat(&[Beat::PhantomGanon, Beat::Volvagia, Beat::Morpha]),
+                Era::Adult,
+            );
         }
         assert!(two, "burning with two sages done");
         assert!(three, "never burning");

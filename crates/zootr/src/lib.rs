@@ -185,6 +185,7 @@ mod trade_chain;
 mod trap_chests;
 pub mod turn;
 mod twins;
+mod typed;
 pub mod value;
 pub mod vision;
 pub mod warp;

@@ -23,7 +23,8 @@ use zootr_logic::lang::{self, Tree};
 
 use crate::gamedata::{GameData, Op};
 use crate::known::{Name, flag};
-use crate::rules::{Book, Ctx, Expr, Need, vocab};
+use crate::rules::vocab::{self, Beat};
+use crate::rules::{Book, Ctx, Expr, Need};
 
 pub use cards::{
     GoalCard, GoalCards, MOST_CARDS, STEPPED, ShownCard, cards, rule_word, text as card_text,
@@ -197,38 +198,19 @@ impl Term {
     }
 }
 
-/// Each boss word's defeat, which the game keeps as `count > 0`.
-const DEFEATS: [(&str, &Name); 8] = [
-    ("gohma", flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_GOHMA),
-    (
-        "king-dodongo",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_DODONGO,
-    ),
-    (
-        "barinade",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BARINADE,
-    ),
-    (
-        "phantom-ganon",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_PHANTOM_GANON,
-    ),
-    (
-        "volvagia",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_VOLVAGIA,
-    ),
-    (
-        "morpha",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_MORPHA,
-    ),
-    (
-        "bongo-bongo",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BONGO_BONGO,
-    ),
-    (
-        "twinrova",
-        flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_TWINROVA,
-    ),
-];
+/// A boss's defeat, which the game keeps as `count > 0`.
+fn defeat(boss: Beat) -> &'static Name {
+    match boss {
+        Beat::Gohma => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_GOHMA,
+        Beat::KingDodongo => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_DODONGO,
+        Beat::Barinade => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BARINADE,
+        Beat::PhantomGanon => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_PHANTOM_GANON,
+        Beat::Volvagia => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_VOLVAGIA,
+        Beat::Morpha => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_MORPHA,
+        Beat::BongoBongo => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BONGO_BONGO,
+        Beat::Twinrova => flag::HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_TWINROVA,
+    }
+}
 
 /// A program that never holds, for a goal a seed leaves off: `x and not
 /// x`, of a Bool every save has.
@@ -435,17 +417,14 @@ fn check(word: &str) -> Result<()> {
             );
             Ok(())
         }
-        Some(("beat", boss)) => defeat(boss).map(drop),
+        Some(("beat", word)) => boss(word).map(drop),
         _ => bail!("`{word}` isn't a goal word: a goal takes `item:` and `beat:` words"),
     }
 }
 
-/// Boss word `boss`'s defeat.
-fn defeat(boss: &str) -> Result<&'static Name> {
-    let found = DEFEATS.iter().find(|(w, _)| *w == boss);
-    found
-        .map(|(_, name)| *name)
-        .with_context(|| format!("no boss `beat:{boss}`"))
+/// The boss a goal's `beat:<word>` names.
+fn boss(word: &str) -> Result<Beat> {
+    Beat::from_word(word).with_context(|| format!("no boss `beat:{word}`"))
 }
 
 /// What `word`, which [`check`] passed, reads in the game.
@@ -453,8 +432,8 @@ fn term(gd: &GameData, word: &str) -> Result<Term> {
     if let Some(c) = counted::counted(word) {
         return c.term(gd, word);
     }
-    if let Some(boss) = word.strip_prefix("beat:") {
-        let name = defeat(boss)?;
+    if let Some(word) = word.strip_prefix("beat:") {
+        let name = defeat(boss(word)?);
         let hash = murmur3(name.get().as_bytes());
         let [count] = gd.exp_inputs(hash)[..] else {
             bail!("{name} doesn't read one count");

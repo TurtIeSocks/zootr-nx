@@ -70,6 +70,7 @@ mod tests {
     use super::super::tests::{adult_edges, world};
     use super::*;
     use crate::known::flag;
+    use crate::rules::vocab::Beat;
     use crate::settings::{Bridge, NewGame};
     use crate::{checks, keys};
 
@@ -113,7 +114,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let bosses = holding(&["beat:bongo-bongo", "beat:twinrova"]);
+        let mut bosses = Have::default();
+        bosses.add(&Beat::BongoBongo.id());
+        bosses.add(&Beat::Twinrova.id());
         let medallions = holding(&[
             "item:forest-medallion",
             "item:fire-medallion",
