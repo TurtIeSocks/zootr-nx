@@ -300,7 +300,6 @@ settings/favorites.rs colors
 settings/favorites.rs rules
 settings/favorites.rs shuffle
 settings/ids.rs packs
-settings/mod.rs cutscenes
 settings/mod.rs entrances
 settings/mod.rs keys
 settings/mod.rs rules

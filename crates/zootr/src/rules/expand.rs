@@ -6,9 +6,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::rooms::BEAN;
 use super::vocab::Beat;
 use super::{Book, Ctx, Expr, Need, item, parse};
-use crate::settings::{
-    ADULT_JABU, AdultJabu, BRIDGE, Bridge, GANONS_BOSS_KEY, GanonsBossKey, value_word,
-};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, value_word};
 use crate::world::Era;
 
 impl Book {
@@ -96,9 +94,13 @@ impl Book {
             "never" => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
-            "adult-jabu-jabu" if ctx.open.contains(&value_word(ADULT_JABU, "always")) => {
+            "adult-jabu-jabu"
+                if ctx
+                    .open
+                    .contains(&value_word(Setting::AdultJabuJabu, "always")) =>
+            {
                 // Each value behind its word, so the edge is there whichever.
-                let at = |option| Need::Setting(value_word(ADULT_JABU, option));
+                let at = |option| Need::Setting(value_word(Setting::AdultJabuJabu, option));
                 let morpha = self.resolve(Beat::Morpha.id(), ctx)?;
                 Need::Any(vec![
                     at("always"),
@@ -110,28 +112,32 @@ impl Book {
                 AdultJabu::Always => Need::Always,
                 AdultJabu::AfterMorpha => return self.resolve(Beat::Morpha.id(), ctx),
             },
-            BRIDGE => match ctx.try_each_open(BRIDGE, |b: Bridge| {
-                let fixed = b.preset().is_none_or(|p| p.fixed());
-                fixed
-                    .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
-                    .transpose()
-            })? {
-                Some(open) => open,
-                None => self.gate(ctx.bridge.as_deref(), ctx)?,
-            },
-            GANONS_BOSS_KEY => match ctx.try_each_open(GANONS_BOSS_KEY, |k: GanonsBossKey| {
-                let fixed = k.preset().is_none_or(|p| p.fixed());
-                fixed
-                    .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
-                    .transpose()
-            })? {
-                Some(open) => open,
-                None => self.ganon_key(ctx.ganon_goal.as_deref(), ctx)?,
-            },
+            _ if word == Setting::RainbowBridge.word() => {
+                match ctx.try_each_open(Setting::RainbowBridge, |b: Bridge| {
+                    let fixed = b.preset().is_none_or(|p| p.fixed());
+                    fixed
+                        .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
+                        .transpose()
+                })? {
+                    Some(open) => open,
+                    None => self.gate(ctx.bridge.as_deref(), ctx)?,
+                }
+            }
+            _ if word == Setting::GanonsBossKey.word() => {
+                match ctx.try_each_open(Setting::GanonsBossKey, |k: GanonsBossKey| {
+                    let fixed = k.preset().is_none_or(|p| p.fixed());
+                    fixed
+                        .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
+                        .transpose()
+                })? {
+                    Some(open) => open,
+                    None => self.ganon_key(ctx.ganon_goal.as_deref(), ctx)?,
+                }
+            }
             _ => match word.split_once(':') {
                 Some(("setting", id)) => {
                     ensure!(self.toggles.contains(id), "no toggle `{id}`");
-                    ctx.setting(id)
+                    ctx.word(id)
                 }
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
                 Some(("silver", slug)) => {
@@ -362,7 +368,8 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
-        let words = ["off", "always", "after-morpha"].map(|o| value_word(ADULT_JABU, o));
+        let words =
+            ["off", "always", "after-morpha"].map(|o| value_word(Setting::AdultJabuJabu, o));
         c.open.extend(words.iter().cloned());
         let Need::Any(forms) = book.resolve("adult-jabu-jabu", &c).unwrap() else {
             panic!("adult Jabu-Jabu left open is an any of its values");
@@ -389,7 +396,7 @@ mod tests {
                 bridge: bridge.need_text(custom, 7),
                 ..ctx(true, &[])
             };
-            book.resolve(BRIDGE, &ctx).unwrap()
+            book.resolve(Setting::RainbowBridge.word(), &ctx).unwrap()
         };
         assert!(matches!(word(Bridge::Open, ""), Need::Always));
         let (bongo, twinrova) = (Beat::BongoBongo.id(), Beat::Twinrova.id());
@@ -413,7 +420,7 @@ mod tests {
                 ganon_goal: key.goal_text("", 7),
                 ..ctx(true, &[])
             };
-            book.resolve(GANONS_BOSS_KEY, &ctx).unwrap()
+            book.resolve(Setting::GanonsBossKey.word(), &ctx).unwrap()
         };
         let copy = crate::key_tints::boss(crate::keys::castle());
         assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
@@ -429,23 +436,30 @@ mod tests {
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
         for &b in Bridge::value_variants() {
-            c.open
-                .insert(value_word(BRIDGE, &crate::settings::choice_id(b)));
+            c.open.insert(value_word(
+                Setting::RainbowBridge,
+                &crate::settings::choice_id(b),
+            ));
         }
         for &k in GanonsBossKey::value_variants() {
-            c.open
-                .insert(value_word(GANONS_BOSS_KEY, &crate::settings::choice_id(k)));
+            c.open.insert(value_word(
+                Setting::GanonsBossKey,
+                &crate::settings::choice_id(k),
+            ));
         }
-        let forms = |word| match book.resolve(word, &c).unwrap() {
+        let forms = |word: Setting| match book.resolve(word.word(), &c).unwrap() {
             Need::Any(forms) => forms,
             other => panic!("{word} left open is {other:?}"),
         };
         // Custom and Random never reach logic: the world rolls Random.
-        let open = Need::Setting(value_word(BRIDGE, "open"));
-        assert!(forms(BRIDGE).contains(&open));
-        assert_eq!(forms(BRIDGE).len(), Bridge::value_variants().len() - 2);
+        let open = Need::Setting(value_word(Setting::RainbowBridge, "open"));
+        assert!(forms(Setting::RainbowBridge).contains(&open));
         assert_eq!(
-            forms(GANONS_BOSS_KEY).len(),
+            forms(Setting::RainbowBridge).len(),
+            Bridge::value_variants().len() - 2
+        );
+        assert_eq!(
+            forms(Setting::GanonsBossKey).len(),
             GanonsBossKey::value_variants().len() - 2
         );
     }

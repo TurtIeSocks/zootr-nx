@@ -14,7 +14,7 @@ use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, hash};
-use crate::settings::{NewGame, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
+use crate::settings::{NewGame, Setting};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
@@ -33,7 +33,7 @@ pub struct Soul {
     caption: &'static str,
     color: Color,
     /// The setting that puts it in the pool.
-    setting: &'static str,
+    setting: Setting,
 }
 
 const fn boss(
@@ -47,7 +47,7 @@ const fn boss(
         english,
         caption,
         color,
-        setting: SHUFFLE_BOSS_SOULS,
+        setting: Setting::ShuffleBossSouls,
     }
 }
 
@@ -64,7 +64,7 @@ pub const SOULS: [Soul; 9] = [
     boss("Item_Rando_SoulBongoBongo", "Bongo Bongo's Soul", "Now Bongo Bongo waits in the Shadow Temple.", [150, 80, 200]),
     boss("Item_Rando_SoulTwinrova", "Twinrova's Soul", "Now Koume and Kotake wait in the Spirit Temple.", [240, 150, 200]),
     Soul {
-        setting: SHUFFLE_GANONS_SOUL,
+        setting: Setting::ShuffleGanonsSoul,
         ..boss("Item_Rando_SoulGanon", "Ganon's Soul", "Now Ganondorf waits in Ganon's Castle.", [150, 20, 30])
     },
 ];
@@ -104,14 +104,14 @@ pub fn is_soul(item: &str) -> bool {
 
 /// The souls `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static str> + use<> {
-    let on = SOULS.map(|s| new_game.on.contains(s.setting).then_some(s.name));
+    let on = SOULS.map(|s| new_game.on.contains(s.setting.word()).then_some(s.name));
     on.into_iter().flatten()
 }
 
 /// The souls `new_game` doesn't shuffle: each boss is there without one.
 pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static Name> + use<> {
     let off = std::array::from_fn::<_, { SOULS.len() }, _>(|at| {
-        (!new_game.on.contains(SOULS[at].setting)).then_some(ACTORS[at])
+        (!new_game.on.contains(SOULS[at].setting.word())).then_some(ACTORS[at])
     });
     off.into_iter().flatten()
 }
@@ -124,7 +124,7 @@ fn made<'a>(
 ) -> Vec<(usize, &'static Soul)> {
     let placed: Vec<&str> = items.filter(|i| is_soul(i)).collect();
     (SOULS.iter().enumerate())
-        .filter(|(_, s)| new_game.on.contains(s.setting) || placed.contains(&s.name))
+        .filter(|(_, s)| new_game.on.contains(s.setting.word()) || placed.contains(&s.name))
         .map(|(at, s)| (at + 1, s))
         .collect()
 }
@@ -344,8 +344,8 @@ mod tests {
     use crate::world::Era;
 
     /// A new game with each of `on` turned on.
-    fn game(on: &[&str]) -> NewGame {
-        let settings: Settings = (on.iter()).map(|id| ((*id).into(), true.into())).collect();
+    fn game(on: &[Setting]) -> NewGame {
+        let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 
@@ -358,10 +358,14 @@ mod tests {
     fn each_setting_pools_its_own_souls_and_neither_is_on_by_default() {
         needs_names!();
         assert_eq!(souls(&game(&[])), Vec::<&str>::new());
-        assert_eq!(souls(&game(&[SHUFFLE_BOSS_SOULS])).len(), 8);
-        assert_eq!(souls(&game(&[SHUFFLE_GANONS_SOUL])), [GANON.get()]);
+        assert_eq!(souls(&game(&[Setting::ShuffleBossSouls])).len(), 8);
+        assert_eq!(souls(&game(&[Setting::ShuffleGanonsSoul])), [GANON.get()]);
         assert_eq!(
-            souls(&game(&[SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL])).len(),
+            souls(&game(&[
+                Setting::ShuffleBossSouls,
+                Setting::ShuffleGanonsSoul
+            ]))
+            .len(),
             9
         );
     }
@@ -375,7 +379,7 @@ mod tests {
         assert!(made(&off, std::iter::empty()).is_empty());
         let placed = made(&off, [MORPHA.get(), "Item_Fake"].into_iter());
         assert_eq!(placed.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [6]);
-        let both = game(&[SHUFFLE_BOSS_SOULS]);
+        let both = game(&[Setting::ShuffleBossSouls]);
         assert_eq!(made(&both, [MORPHA.get()].into_iter()).len(), 8);
     }
 
@@ -383,7 +387,7 @@ mod tests {
     fn a_new_game_starts_with_a_soul_only_while_its_shuffled() {
         let Some(romfs) = dev_dump() else { return };
         let base = crate::inventory::Pouch::load(&romfs).unwrap();
-        let starts = |on: &[&str]| {
+        let starts = |on: &[Setting]| {
             let mut pouch = base.clone();
             crate::starter_bags::seed(&mut pouch, &game(on));
             let souls = [Item::MorphaSoul, Item::GanonSoul];
@@ -392,8 +396,8 @@ mod tests {
             souls.map(|soul| start.holds(soul))
         };
         assert_eq!(starts(&[]), [false, false]);
-        assert_eq!(starts(&[SHUFFLE_BOSS_SOULS]), [true, false]);
-        assert_eq!(starts(&[SHUFFLE_GANONS_SOUL]), [false, true]);
+        assert_eq!(starts(&[Setting::ShuffleBossSouls]), [true, false]);
+        assert_eq!(starts(&[Setting::ShuffleGanonsSoul]), [false, true]);
     }
 
     #[test]
@@ -433,7 +437,7 @@ mod tests {
     fn a_boss_falls_only_once_its_soul_is_held() {
         needs_names!();
         let book = Book::load().unwrap();
-        let (off, on) = (game(&[]), game(&[SHUFFLE_BOSS_SOULS]));
+        let (off, on) = (game(&[]), game(&[Setting::ShuffleBossSouls]));
         for (boss, soul, era) in beaten() {
             let source = (book.sources.iter()).find(|s| s.item == boss.id()).unwrap();
             let heart = format!("soul-{boss}");
@@ -487,20 +491,26 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let words: BTreeSet<String> = beaten().iter().map(|(b, ..)| format!("soul-{b}")).collect();
-        let held = |on: &[&str], word: &str| {
+        let held = |on: &[Setting], word: &str| {
             let need = book.resolve(word, &Ctx::new(&game(on))).unwrap();
             need.met(&Have::default(), Era::Adult)
         };
         for word in &words {
-            assert!(held(&[], word) && held(&[SHUFFLE_GANONS_SOUL], word));
-            assert!(!held(&[SHUFFLE_BOSS_SOULS], word), "{word}");
+            assert!(held(&[], word) && held(&[Setting::ShuffleGanonsSoul], word));
+            assert!(!held(&[Setting::ShuffleBossSouls], word), "{word}");
         }
-        assert!(held(&[SHUFFLE_BOSS_SOULS], Ability::SoulGanon.word()));
-        assert!(!held(&[SHUFFLE_GANONS_SOUL], Ability::SoulGanon.word()));
+        assert!(held(
+            &[Setting::ShuffleBossSouls],
+            Ability::SoulGanon.word()
+        ));
+        assert!(!held(
+            &[Setting::ShuffleGanonsSoul],
+            Ability::SoulGanon.word()
+        ));
         assert!(
             game(&[])
                 .on
-                .contains(&value_word(SHUFFLE_BOSS_SOULS, "off"))
+                .contains(&value_word(Setting::ShuffleBossSouls, "off"))
         );
     }
 

@@ -255,13 +255,13 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::flow;
-    use crate::settings::{BIG_POES, NewGame, Settings};
+    use crate::settings::{NewGame, Setting, Settings};
     use oot_api::SubEventGhostShop;
 
     /// A new game whose collector's last check takes `n`, as the setting
     /// reads.
     fn takes(n: i32) -> NewGame {
-        let settings = Settings::from([(BIG_POES.into(), n.into())]);
+        let settings = Settings::from([(Setting::BigPoeCount, n.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 

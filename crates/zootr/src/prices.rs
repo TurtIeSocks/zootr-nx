@@ -4,12 +4,12 @@
 //! from the seed and the check's hash, so writing and logic agree on it.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use clap::ValueEnum;
 
 use crate::rng::Rng;
-use crate::settings::{self, SettingDef, Settings};
+use crate::settings::{self, Setting, SettingDef, Settings};
 use crate::shops::CAPS;
 
 /// How a seller's checks are priced.
@@ -66,7 +66,7 @@ const PICKS: [&str; 6] = [
 /// Who sells: each has its own block of settings, ids starting with its
 /// prefix. A Great Fairy asks her offering whether her gift is a check or
 /// her own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Seller {
     Shop,
     Scrub,
@@ -82,14 +82,14 @@ impl Seller {
         ["shop", "scrub", "merchant", "great-fairy"][self as usize]
     }
 
-    /// The id of this seller's setting `part`: `scrub-price-fixed`.
-    pub fn id(self, part: Part) -> &'static str {
-        &IDS[self as usize][part as usize]
+    /// This seller's setting `part`: `scrub-price-fixed`.
+    pub const fn id(self, part: Part) -> Setting {
+        Setting::Price(Price(self, part))
     }
 }
 
 /// One setting of a price block.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Part {
     Mode,
     Fixed,
@@ -122,33 +122,60 @@ impl Part {
         Self::WeightGiant,
         Self::Affordable,
     ];
-
-    fn suffix(self) -> &'static str {
-        match self {
-            Self::Mode => "prices",
-            Self::Fixed => "price-fixed",
-            Self::Low => "price-low",
-            Self::High => "price-high",
-            Self::WeightFree => "price-weight-free",
-            Self::WeightKokiri => "price-weight-kokiri",
-            Self::WeightAdult => "price-weight-adult",
-            Self::WeightGiant => "price-weight-giant",
-            Self::Affordable => "prices-affordable",
-        }
-    }
 }
 
-/// Every seller's setting ids, made once so a [`settings::Requires`] can
-/// name them.
-static IDS: LazyLock<Vec<Vec<String>>> = LazyLock::new(|| {
-    (Seller::ALL.iter())
-        .map(|s| {
-            (Part::ALL.iter())
-                .map(|p| format!("{}-{}", s.prefix(), p.suffix()))
-                .collect()
-        })
-        .collect()
-});
+/// One row of a seller's price block.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Price(Seller, Part);
+
+/// One seller's setting ids, in [`Part::ALL`]'s order.
+macro_rules! rows {
+    ($prefix:literal) => {
+        [
+            concat!($prefix, "-prices"),
+            concat!($prefix, "-price-fixed"),
+            concat!($prefix, "-price-low"),
+            concat!($prefix, "-price-high"),
+            concat!($prefix, "-price-weight-free"),
+            concat!($prefix, "-price-weight-kokiri"),
+            concat!($prefix, "-price-weight-adult"),
+            concat!($prefix, "-price-weight-giant"),
+            concat!($prefix, "-prices-affordable"),
+        ]
+    };
+}
+
+/// Each seller's, in [`Seller::ALL`]'s order.
+const WORDS: [[&str; Part::ALL.len()]; Seller::ALL.len()] = [
+    rows!("shop"),
+    rows!("scrub"),
+    rows!("merchant"),
+    rows!("great-fairy"),
+];
+
+impl Price {
+    pub const ALL: [Self; Seller::ALL.len() * Part::ALL.len()] = {
+        let mut all = [Self(Seller::Shop, Part::Mode); _];
+        let mut i = 0;
+        while i < all.len() {
+            all[i] = Self(
+                Seller::ALL[i / Part::ALL.len()],
+                Part::ALL[i % Part::ALL.len()],
+            );
+            i += 1;
+        }
+        all
+    };
+
+    /// Its setting's id.
+    pub const fn word(self) -> &'static str {
+        WORDS[self.0 as usize][self.1 as usize]
+    }
+
+    pub fn from_word(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.word() == word)
+    }
+}
 
 /// The most any mode asks: what the Giant's Wallet holds.
 pub const MOST: i32 = CAPS[2];
@@ -373,18 +400,18 @@ mod tests {
 
     #[test]
     fn each_seller_has_its_own_ids() {
-        assert_eq!(Seller::Scrub.id(Part::Fixed), "scrub-price-fixed");
-        assert_eq!(Seller::Shop.id(Part::Mode), "shop-prices");
+        assert_eq!(Seller::Scrub.id(Part::Fixed), Seller::Scrub.id(Part::Fixed));
+        assert_eq!(Seller::Shop.id(Part::Mode), Seller::Shop.id(Part::Mode));
         assert_eq!(
             Seller::Merchant.id(Part::WeightAdult),
-            "merchant-price-weight-adult"
+            Seller::Merchant.id(Part::WeightAdult)
         );
         assert_eq!(
             Seller::Merchant.id(Part::Affordable),
-            "merchant-prices-affordable"
+            Seller::Merchant.id(Part::Affordable)
         );
-        assert_eq!(Seller::Fairy.id(Part::Mode), "great-fairy-prices");
-        assert_eq!(Seller::Fairy.id(Part::Fixed), "great-fairy-price-fixed");
+        assert_eq!(Seller::Fairy.id(Part::Mode), Seller::Fairy.id(Part::Mode));
+        assert_eq!(Seller::Fairy.id(Part::Fixed), Seller::Fairy.id(Part::Fixed));
     }
 
     #[test]

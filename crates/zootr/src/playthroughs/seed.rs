@@ -258,6 +258,7 @@ mod tests {
     use crate::config::Draft;
     use crate::config::tests::target;
     use crate::game::Release;
+    use crate::settings::Setting;
 
     /// One target, `FakeTarget` on 1.1.1, its save folder `saves`.
     fn config(saves: Option<&Path>) -> Config {
@@ -280,7 +281,7 @@ mod tests {
             .id
             .clone();
         let draft = Draft {
-            settings: Settings::from([("chests".into(), true.into())]),
+            settings: Settings::from([(Setting::Chests, true.into())]),
             no_randomizer_tab: true,
             ..Default::default()
         };
@@ -311,12 +312,12 @@ mod tests {
             .id
             .clone();
         let draft = Draft {
-            settings: Settings::from([("chests".into(), false.into())]),
+            settings: Settings::from([(Setting::Chests, false.into())]),
             no_randomizer_tab: true,
             ..Default::default()
         };
         runs.save_draft(&id, draft.clone()).unwrap();
-        let shared = Settings::from([("chests".into(), true.into())]);
+        let shared = Settings::from([(Setting::Chests, true.into())]);
         let extras = Extras {
             place: [(7, "FakeItem".to_string())].into(),
             ..Default::default()
@@ -348,7 +349,7 @@ mod tests {
         let dir = scratch::dir("zootr-runs-reroll-seed");
         let (config, runs, _history, id) = started(&dir);
         assert_eq!(runs.to_reroll(&config, &id, Some(" 9 ")).unwrap().seed, 9);
-        let shared = Settings::from([("chests".into(), true.into())]);
+        let shared = Settings::from([(Setting::Chests, true.into())]);
         let code = crate::share::encode(12, &shared, &Default::default());
         let build = runs.to_reroll(&config, &id, Some(&code)).unwrap();
         assert_eq!((build.seed, &build.settings), (12, &shared));
@@ -536,7 +537,7 @@ mod tests {
         let config = config(None);
         let mut runs = Runs::empty(&dir.join("playthroughs"));
         let mut history = History::load_from(dir.join("history")).unwrap();
-        let settings = Settings::from([("chests".into(), true.into())]);
+        let settings = Settings::from([(Setting::Chests, true.into())]);
         let extras = Extras {
             place: [(7, "FakeItem".to_string())].into(),
             overlays: vec!["/fake/mod".into()],
@@ -557,7 +558,7 @@ mod tests {
             crate::colors::Pick::Mode(crate::colors::Mode::Random),
         )]
         .into();
-        run.draft.settings = Settings::from([("chests".into(), false.into())]);
+        run.draft.settings = Settings::from([(Setting::Chests, false.into())]);
         let (entry, build) = runs.to_restyle(&id, &history).unwrap();
         assert_eq!((entry, build.seed), (seed, 9));
         assert_eq!(build.settings, settings, "the seed's settings");

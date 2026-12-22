@@ -47,11 +47,14 @@ pub fn write(builder: &mut ModBuilder, grade: Grade) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::Name;
     use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx, Have};
+    use crate::settings::Setting;
     use crate::standins::resolved;
     use crate::world::Era;
 
@@ -88,14 +91,17 @@ mod tests {
     fn a_child_lifts_silver_rocks_in_the_golden_gauntlets_too() {
         needs_names!();
         let book = Book::load().unwrap();
-        let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
-        let lifts = |on: &[&str], held| {
+        let (silver, gold) = (
+            Setting::BothAgesSilverGauntlets,
+            Setting::BothAgesGoldenGauntlets,
+        );
+        let lifts = |on: &[Setting], held| {
             let ctx = Ctx {
                 progressive: false,
                 on: on.iter().map(|s| s.to_string()).collect(),
                 ..Ctx::for_checks()
             };
-            let need = book.resolve("silver-gauntlets", &ctx).unwrap();
+            let need = book.resolve(Ability::SilverGauntlets, &ctx).unwrap();
             need.met(&Have::of(&[held]), Era::Child)
         };
         for (on, in_silver, in_gold) in [

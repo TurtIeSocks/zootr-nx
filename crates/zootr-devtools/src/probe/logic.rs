@@ -11,6 +11,7 @@ use super::show;
 use crate::checks::{banc_files, load_banc, str_field};
 use crate::gamedata::GameData;
 use crate::known::field;
+use crate::settings::{Setting, Settings};
 use crate::tools::Tools;
 
 pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
@@ -219,7 +220,7 @@ pub(super) fn entrances(
     placed: bool,
 ) -> Result<()> {
     use crate::entrances::{Entrances, Shuffle, Table};
-    use crate::settings::{self, NewGame, Settings};
+    use crate::settings::NewGame;
     let table = Table::read(romfs)?;
     if ids {
         let data = crate::logic::Data::read(romfs, &[])?;
@@ -240,14 +241,14 @@ pub(super) fn entrances(
         }
         return Ok(());
     }
-    let mut settings: Settings = settings.iter().cloned().collect();
+    let mut settings = Settings::spelled(settings.iter().cloned());
     let shuffles = [
-        settings::DUNGEON_ENTRANCES,
-        settings::OVERWORLD_ENTRANCES,
-        settings::BOSS_ENTRANCES,
+        Setting::ShuffleDungeonEntrances,
+        Setting::ShuffleOverworldEntrances,
+        Setting::ShuffleBossEntrances,
     ];
-    if !shuffles.iter().any(|id| settings.contains_key(*id)) {
-        settings.insert(settings::DUNGEON_ENTRANCES.into(), "on".into());
+    if !shuffles.iter().any(|id| settings.has(*id)) {
+        settings.set(Setting::ShuffleDungeonEntrances, "on");
     }
     let new_game = NewGame::from_settings(&settings, &[])?;
     let shuffle = Shuffle::of(&new_game);
@@ -340,11 +341,11 @@ pub(super) fn entrances(
 pub(super) fn spheres(
     romfs: &Romfs,
     seeds: u64,
-    mut base: crate::settings::Settings,
+    mut base: Settings,
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
     use std::collections::BTreeMap;
-    base.extend(settings.iter().cloned());
+    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = crate::settings::NewGame::from_settings(&base, &[])?;
     let checks = crate::checks::dealt(romfs, &new_game)?;
     let book = crate::rules::Book::load()?;
@@ -391,10 +392,10 @@ pub(super) fn spheres(
 /// tries, and the last failure's reason. `settings` lie over `base`.
 pub(super) fn plando(
     romfs: &Romfs,
-    mut base: crate::settings::Settings,
+    mut base: Settings,
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
-    base.extend(settings.iter().cloned());
+    base.lay(Settings::spelled(settings.iter().cloned()));
     let got = crate::generate::plando::options(romfs, &base, &Default::default())?;
     let art = |i: &crate::generate::plando::PlandoItem| match &i.got {
         Some(g) => format!("{g:?}"),
@@ -427,11 +428,11 @@ pub(super) fn plando(
 pub(super) fn seeds(
     romfs: &Romfs,
     seeds: u64,
-    mut base: crate::settings::Settings,
+    mut base: Settings,
     settings: &[(String, serde_json::Value)],
 ) -> Result<()> {
     use crate::settings::NewGame;
-    base.extend(settings.iter().cloned());
+    base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = NewGame::from_settings(&base, &[])?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");
@@ -493,8 +494,8 @@ pub(super) fn checks(
     never: bool,
 ) -> Result<()> {
     use crate::generate::Spot;
-    use crate::settings::{NewGame, Settings};
-    let new_game = NewGame::from_settings(&settings.iter().cloned().collect::<Settings>(), &[])?;
+    use crate::settings::NewGame;
+    let new_game = NewGame::from_settings(&Settings::spelled(settings.iter().cloned()), &[])?;
     let all = crate::checks::dealt(romfs, &new_game)?;
     let fixed = crate::shuffle::Fixed::new();
     let deal = crate::shuffle::deal(&all, &fixed, &new_game)?;
@@ -542,9 +543,9 @@ pub(super) fn settings() {
     let needs = |list: &[Requires]| {
         let needs: Vec<String> = (list.iter())
             .map(|r| match (r.not, r.holds) {
-                (Some(pick), _) => format!("{} not {pick}", r.id),
-                (_, Some(word)) => format!("{} holding {word}", r.id),
-                _ => r.id.to_string(),
+                (Some(pick), _) => format!("{} not {pick}", r.id.word()),
+                (_, Some(word)) => format!("{} holding {word}", r.id.word()),
+                _ => r.id.word().to_owned(),
             })
             .collect();
         (!list.is_empty()).then(|| format!("needs {}", needs.join(" or ")))

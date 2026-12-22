@@ -29,8 +29,7 @@ use ounce_formats::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};
-use crate::presets;
-use crate::settings::{AdultJabu, NewGame};
+use crate::settings::{AdultJabu, NewGame, Setting};
 
 /// The adult copy's group, named as a module path names it.
 pub const ADULT: &str = "ZootrAdultJabuMouth";
@@ -40,7 +39,7 @@ pub const ADULT: &str = "ZootrAdultJabuMouth";
 /// Jabu-Jabu on, writes [`ADULT`] as well: the vanilla group, its mouth
 /// areas made too under the preset.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
-    let open = new_game.on.contains(presets::JABU_OPEN);
+    let open = new_game.on.contains(Setting::JabuOpen.word());
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
     let vanilla = romfs.read(&module)?;
     if new_game.randomized {

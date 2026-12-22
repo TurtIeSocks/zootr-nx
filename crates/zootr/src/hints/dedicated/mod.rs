@@ -9,6 +9,7 @@ use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
 use crate::known::{Name, flow};
 use crate::progressive::{LINES, Level, Lines};
+use crate::settings::Setting;
 
 /// The diary whose page describes the gravekeeper's keepsake.
 const DIARY: &Name = flow::DIARY_HYLIA_DAMPE_ADULT;
@@ -56,8 +57,8 @@ pub struct Line {
 /// lines it takes over.
 #[derive(Debug, PartialEq)]
 pub struct Spec {
-    /// Its setting id.
-    pub id: &'static str,
+    /// Its setting.
+    pub id: Setting,
     /// The message file it takes its lines from, named by its flow or by
     /// the actor or cutscene that speaks them.
     pub file: &'static Name,
@@ -95,7 +96,7 @@ pub fn dedicated(
     let answer = |spec, line| answer(spots, given, foreign, progressive, spec, line);
     SPECS
         .iter()
-        .filter(|s| on.contains(s.id))
+        .filter(|s| on.contains(s.id.word()))
         .flat_map(|s| s.lines.iter().filter_map(move |l| answer(s, l)))
         .collect()
 }
@@ -213,14 +214,14 @@ mod tests {
             item: item::HOOKSHOT.to_string(),
             ..Default::default()
         }];
-        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
         (spots.clone(), dedicated(&spots, &on))
     }
 
     #[test]
     fn a_where_hint_skips_a_copy_the_opening_gives() {
         let (mut spots, _) = diary();
-        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
         spots[0].given = true;
         assert!(dedicated(&spots, &on).is_empty(), "Link holds the only one");
         spots.push(Spot {
@@ -236,7 +237,7 @@ mod tests {
     fn a_where_hint_names_a_climbed_line_by_its_label() {
         needs_names!();
         let (spots, _) = diary();
-        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
         let climbing = super::dedicated(&spots, &on, None, &[], Lines::climbing());
         let named = climbing[0].named.as_deref();
         assert_eq!(named, Some("Progressive Hookshot"));
@@ -291,15 +292,15 @@ mod tests {
     /// Every token hint's setting id.
     pub(super) fn token_settings() -> BTreeSet<String> {
         [
-            crate::settings::TOKEN_10,
-            crate::settings::TOKEN_20,
-            crate::settings::TOKEN_30,
-            crate::settings::TOKEN_40,
-            crate::settings::TOKEN_50,
-            crate::settings::TOKEN_100,
+            Setting::TenTokenHint,
+            Setting::TwentyTokenHint,
+            Setting::ThirtyTokenHint,
+            Setting::FortyTokenHint,
+            Setting::FiftyTokenHint,
+            Setting::HundredTokenHint,
         ]
         .into_iter()
-        .map(String::from)
+        .map(|s| s.to_string())
         .collect()
     }
 
@@ -322,7 +323,7 @@ mod tests {
             item: item::HAMMER.to_string(),
             ..spots[0].clone()
         };
-        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
         assert!(dedicated(&[none], &on).is_empty());
     }
 
@@ -331,7 +332,7 @@ mod tests {
         let spots = tokens();
         let answered = dedicated(&spots, &token_settings());
         assert_eq!(answered.len(), 6);
-        for spec in (SPECS.iter()).filter(|s| token_settings().contains(s.id)) {
+        for spec in (SPECS.iter()).filter(|s| token_settings().contains(s.id.word())) {
             let hint = answered.iter().find(|h| h.spec.id == spec.id).unwrap();
             let giver = match spec.lines[0].names {
                 Names::What(giver) => giver,
@@ -376,7 +377,7 @@ mod tests {
     #[test]
     fn the_mask_shop_hint_names_each_theater_reward_in_the_seed() {
         let spots = theater();
-        let on = BTreeSet::from([crate::settings::MASK_SHOP.to_owned()]);
+        let on = BTreeSet::from([Setting::MaskShopHint.word().to_owned()]);
         let items = |spots: &[Spot]| {
             (dedicated(spots, &on).into_iter())
                 .map(|h| h.item)
@@ -404,7 +405,7 @@ mod tests {
     #[test]
     fn the_stone_bird_names_where_this_seeds_suns_song_is_at_every_hour() {
         needs_names!();
-        let on = BTreeSet::from([crate::settings::STONE_BIRD.to_owned()]);
+        let on = BTreeSet::from([Setting::StoneBirdHint.word().to_owned()]);
         let answered = dedicated(&sun(), &on);
         assert_eq!(answered.len(), 8);
         for hint in &answered {
@@ -422,17 +423,14 @@ mod tests {
 
     /// The altar's spec.
     pub(super) fn altar() -> &'static Spec {
-        SPECS
-            .iter()
-            .find(|s| s.id == crate::settings::ALTAR)
-            .unwrap()
+        SPECS.iter().find(|s| s.id == Setting::AltarHint).unwrap()
     }
 
     #[test]
     fn the_altar_hint_names_where_each_medallion_is() {
         needs_names!();
         let spots = medals();
-        let on = BTreeSet::from([crate::settings::ALTAR.to_owned()]);
+        let on = BTreeSet::from([Setting::AltarHint.word().to_owned()]);
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), altar().lines.len());
         for line in altar().lines {
@@ -499,17 +497,17 @@ mod tests {
     /// Every reveal hint's setting id.
     pub(super) fn reveal_settings() -> BTreeSet<String> {
         [
-            crate::settings::ZELDA_ARROWS,
-            crate::settings::GANONDORF,
-            crate::settings::OCARINA_TIME,
+            Setting::ZeldaLightArrowsHint,
+            Setting::GanondorfHint,
+            Setting::OcarinaOfTimeHint,
         ]
         .into_iter()
-        .map(String::from)
+        .map(|s| s.to_string())
         .collect()
     }
 
     /// The spec a setting belongs to.
-    pub(super) fn spec(id: &str) -> &'static Spec {
+    pub(super) fn spec(id: Setting) -> &'static Spec {
         SPECS.iter().find(|s| s.id == id).unwrap()
     }
 
@@ -557,7 +555,7 @@ mod tests {
             item: item::OCARINA_FAIRY.to_string(),
             ..Default::default()
         }];
-        let on = BTreeSet::from([crate::settings::OCARINA_TIME.to_string()]);
+        let on = BTreeSet::from([Setting::OcarinaOfTimeHint.word().to_string()]);
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
@@ -620,9 +618,9 @@ mod tests {
     }
 
     pub(super) fn sword_settings() -> BTreeSet<String> {
-        [crate::settings::MIDO, crate::settings::BIGGORON]
+        [Setting::MidoHint, Setting::BiggoronHint]
             .into_iter()
-            .map(String::from)
+            .map(|s| s.to_string())
             .collect()
     }
 
@@ -632,7 +630,7 @@ mod tests {
         let answered = dedicated(&spots, &sword_settings());
         assert_eq!(answered.len(), 2);
         let mido = (answered.iter())
-            .find(|h| h.spec.id == crate::settings::MIDO)
+            .find(|h| h.spec.id == Setting::MidoHint)
             .unwrap();
         assert_eq!(mido.item, item::SWORD_KOKIRI.get());
         assert_eq!(mido.area(), flag::LOST_WOOD.get());
@@ -643,7 +641,10 @@ mod tests {
             area: flag::KOKIRI_FOREST.to_string(),
             ..spots[0].clone()
         };
-        let still = dedicated(&[home], &BTreeSet::from([crate::settings::MIDO.to_owned()]));
+        let still = dedicated(
+            &[home],
+            &BTreeSet::from([Setting::MidoHint.word().to_owned()]),
+        );
         assert_eq!(still.len(), 1);
         assert_eq!(still[0].area(), flag::KOKIRI_FOREST.get());
     }
@@ -653,7 +654,7 @@ mod tests {
         let spots = swords();
         let answered = dedicated(&spots, &sword_settings());
         let biggoron = (answered.iter())
-            .find(|h| h.spec.id == crate::settings::BIGGORON)
+            .find(|h| h.spec.id == Setting::BiggoronHint)
             .unwrap();
         assert_eq!(biggoron.item, item::SWORD_BIGGORON.get());
         assert_eq!(biggoron.area(), flag::GANON_CASTLE.get());
@@ -663,7 +664,7 @@ mod tests {
             area: flag::DEATH_MOUNTAIN_TRAIL.to_string(),
             ..spots[1].clone()
         };
-        let on = BTreeSet::from([crate::settings::BIGGORON.to_owned()]);
+        let on = BTreeSet::from([Setting::BiggoronHint.word().to_owned()]);
         assert!(dedicated(&[home], &on).is_empty());
     }
 
@@ -681,7 +682,7 @@ mod tests {
     #[test]
     fn an_archipelago_seed_names_where_its_item_waits_in_any_world() {
         let (spots, _) = diary();
-        let on = BTreeSet::from([crate::settings::DAMPES_DIARY.to_owned()]);
+        let on = BTreeSet::from([Setting::DampesDiary.word().to_owned()]);
         let words = Place::Words("Fake Pot 3 (Zelda)".into());
         let theirs = super::dedicated(
             &spots,
@@ -710,7 +711,7 @@ mod tests {
     #[test]
     fn a_given_answer_at_the_lines_own_check_says_nothing() {
         let spots = swords();
-        let on = BTreeSet::from([crate::settings::BIGGORON.to_owned()]);
+        let on = BTreeSet::from([Setting::BiggoronHint.word().to_owned()]);
         let home = Spot {
             holder: "Biggoron".to_string(),
             ..spots[1].clone()

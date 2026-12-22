@@ -16,11 +16,8 @@ use crate::known::{Name, actor, flag, item};
 use crate::rules::vocab::Item;
 use crate::save_editor::{LIFE, MAX_LIFE, RUPEES};
 use crate::savefile::Edit;
-use crate::settings::Settings;
+use crate::settings::{Setting, Settings};
 use crate::steps;
-
-/// Its setting's id.
-pub const SETTING: &str = "start-inventory";
 
 /// What a new game starts with while the setting is unset: nothing, as in
 /// the game.
@@ -133,7 +130,7 @@ pub struct Start(pub BTreeMap<String, i32>);
 impl Start {
     /// The setting's value, [`DEFAULT`] when unset.
     pub fn from_settings(settings: &Settings) -> Result<Self> {
-        let start: Self = match settings.get(SETTING) {
+        let start: Self = match settings.get(Setting::StartInventory) {
             Some(v) => {
                 serde_json::from_value(v.clone()).context("reading the starting inventory")?
             }
@@ -611,7 +608,8 @@ mod tests {
         assert!(Start::default().add_word(HEARTS, CONTAINERS + 1).is_err());
         let err = saved(&[("hookshoot", 1)]).check().unwrap_err();
         assert!(err.to_string().contains("hookshoot"));
-        let settings = Settings::from([(SETTING.into(), serde_json::json!({ "nope": 1 }))]);
+        let settings =
+            Settings::from([(Setting::StartInventory, serde_json::json!({ "nope": 1 }))]);
         assert!(Start::from_settings(&settings).is_err());
         let pieces = Item::HeartPieces.word();
         for bad in [
@@ -629,7 +627,7 @@ mod tests {
             Start::from_settings(&Settings::new()).unwrap(),
             Start::of(&DEFAULT)
         );
-        let none = Settings::from([(SETTING.into(), serde_json::json!({}))]);
+        let none = Settings::from([(Setting::StartInventory, serde_json::json!({}))]);
         assert_eq!(Start::from_settings(&none).unwrap(), Start::default());
     }
 

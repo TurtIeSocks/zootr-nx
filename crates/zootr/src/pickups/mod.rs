@@ -21,7 +21,7 @@ use crate::checks::{
 use crate::gifts;
 use crate::known::{Name, actor, field as fields, item};
 use crate::per_dump::PerDump;
-use crate::settings::{NPC_GIFTS, NewGame};
+use crate::settings::{NewGame, Setting};
 use crate::world::presence_of;
 
 mod drops;
@@ -495,7 +495,7 @@ pub fn every(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 
 /// The checks of every kind `new_game` turns on.
 pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
-    let npc_gifts = new_game.on.contains(NPC_GIFTS);
+    let npc_gifts = new_game.on.contains(Setting::NpcGifts.word());
     let on = [
         (new_game.freestanding, &FREESTANDING),
         (new_game.loose_items, &LOOSE),
@@ -522,7 +522,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         // With King Zora moved, the letter is dealt as a bottle, so its
         // spot always deals, or it would hand over a letter nobody reads.
         (
-            npc_gifts || new_game.on.contains(crate::presets::KING_ZORA_MOVED),
+            npc_gifts || new_game.on.contains(Setting::KingZoraMoved.word()),
             &RUTOS_LETTER,
         ),
     ];
@@ -643,7 +643,7 @@ mod tests {
         };
         assert_eq!(letters(&NewGame::default()), 0);
         let moved = NewGame {
-            on: [crate::presets::KING_ZORA_MOVED.to_owned()].into(),
+            on: [Setting::KingZoraMoved.word().to_owned()].into(),
             ..NewGame::default()
         };
         assert_eq!(letters(&moved), 1);
@@ -788,7 +788,7 @@ mod tests {
         assert!(loose.iter().all(|c| c.item == c.holder));
         let deals = |on: bool| {
             let mut settings = crate::ledger::every_shuffle();
-            settings.insert(crate::settings::LOOSE_ITEMS.into(), on.into());
+            settings.set(Setting::LooseItems, on);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             let dealt = dealt(&romfs, &new_game).unwrap();
             dealt.iter().filter(|c| LOOSE.holds(c)).count()
@@ -810,7 +810,7 @@ mod tests {
         let every = every(&romfs).unwrap();
         assert!(every.iter().all(|c| !drops.contains(&c.hash)));
         let mut settings = crate::ledger::every_shuffle();
-        settings.insert(crate::settings::LOOSE_ITEMS.into(), true.into());
+        settings.set(Setting::LooseItems, true);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let dealt = dealt(&romfs, &new_game).unwrap();
         assert!(dealt.iter().all(|c| !drops.contains(&c.hash)));

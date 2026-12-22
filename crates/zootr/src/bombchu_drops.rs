@@ -6,7 +6,7 @@
 //! some. Every supply table with bombs in it takes Bombchus beside them,
 //! at the same chance, and Bombchus count as short where bombs do, by share
 //! of what Link can hold. A setting of its own
-//! ([`crate::settings::BOMBCHU_DROPS`]), on in every randomizer.
+//! ([`crate::settings::Setting::BombchuDrops`]), on in every randomizer.
 
 use std::collections::BTreeSet;
 

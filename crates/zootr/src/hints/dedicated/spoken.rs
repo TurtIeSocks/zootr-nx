@@ -210,6 +210,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::generate::Spot;
     use crate::known::{actor, item};
+    use crate::settings::Setting;
     use std::collections::BTreeSet;
 
     #[test]
@@ -388,7 +389,7 @@ mod tests {
     #[test]
     fn the_altar_names_each_medallion_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([crate::settings::ALTAR.to_owned()]);
+        let on = BTreeSet::from([Setting::AltarHint.word().to_owned()]);
         let answered = dedicated(&medals(), &on);
         assert_eq!(answered.len(), 5);
         for rel in text::archives(&romfs).unwrap() {
@@ -410,17 +411,17 @@ mod tests {
 
     #[test]
     fn the_reveal_frames_keep_the_speaker_s_own_line() {
-        let zelda = &spec(crate::settings::ZELDA_ARROWS).lines[0];
+        let zelda = &spec(Setting::ZeldaLightArrowsHint).lines[0];
         assert_eq!(
             voiced(zelda, "Light Arrows", "in the Spirit Temple", true),
             "The sacred light arrows are not mine to give.\nThey wait in the Spirit Temple."
         );
-        let ganon = &spec(crate::settings::GANONDORF).lines[0];
+        let ganon = &spec(Setting::GanondorfHint).lines[0];
         assert_eq!(
             voiced(ganon, "Light Arrows", "in the Spirit Temple", true),
             "Prepare yourself, child. The light arrows\nin the Spirit Temple will not save you."
         );
-        let oot = &spec(crate::settings::OCARINA_TIME).lines[0];
+        let oot = &spec(Setting::OcarinaOfTimeHint).lines[0];
         assert_eq!(
             voiced(oot, "Ocarina of Time", "in the Forest Temple", true),
             "I meant to entrust the Ocarina of Time to you.\nIt waits in the Forest Temple."
@@ -443,17 +444,17 @@ mod tests {
         let data = romfs.read(&rel).unwrap();
         let wrote = [
             (
-                spec(crate::settings::OCARINA_TIME).file,
+                spec(Setting::OcarinaOfTimeHint).file,
                 "Text_001_b",
                 "In that moment, I knew I had to\nentrust the Ocarina of Time to you.",
             ),
             (
-                spec(crate::settings::ZELDA_ARROWS).file,
+                spec(Setting::ZeldaLightArrowsHint).file,
                 "Text_014_b",
                 "I offer you the sacred light arrows!",
             ),
             (
-                spec(crate::settings::GANONDORF).file,
+                spec(Setting::GanondorfHint).file,
                 "Text_028_b",
                 "Prepare yourself, child.",
             ),
@@ -488,12 +489,12 @@ mod tests {
 
     #[test]
     fn the_mido_and_biggoron_frames_keep_their_own_lines() {
-        let mido = spec(crate::settings::MIDO).lines[0];
+        let mido = spec(Setting::MidoHint).lines[0];
         assert_eq!(
             voiced(&mido, "Kokiri Sword", "in the Lost Woods", true),
             "Stop right there, Mr. No Fairy!\n\nThe Kokiri Sword you need waits in the Lost Woods."
         );
-        let biggoron = spec(crate::settings::BIGGORON).lines[0];
+        let biggoron = spec(Setting::BiggoronHint).lines[0];
         assert_eq!(
             voiced(
                 &biggoron,
@@ -521,13 +522,13 @@ mod tests {
         // The game's own line breaks fall mid-phrase, so each line is read
         // with the breaks taken back out.
         let flat = |s: &str| s.replace(['\n', ' '], "");
-        let mido = spec(crate::settings::MIDO).file;
+        let mido = spec(Setting::MidoHint).file;
         let took = label(mido, At::Label("Talk_00"));
         assert!(
             flat(&said(&data, mido, &took)).starts_with("Stoprightthere,Mr.NoFairy!"),
             "{took}"
         );
-        let biggoron = spec(crate::settings::BIGGORON).file;
+        let biggoron = spec(Setting::BiggoronHint).file;
         let took = label(biggoron, At::Label("Talk_312"));
         assert!(
             flat(&said(&data, biggoron, &took)).starts_with("Itmightbealittlebigforyouuu"),
@@ -555,17 +556,17 @@ mod tests {
             .collect::<Vec<_>>();
         let mut on = token_settings();
         for id in [
-            crate::settings::DAMPES_DIARY,
-            crate::settings::ALTAR,
-            crate::settings::ZELDA_ARROWS,
-            crate::settings::GANONDORF,
-            crate::settings::OCARINA_TIME,
-            crate::settings::MIDO,
-            crate::settings::BIGGORON,
-            crate::settings::MASK_SHOP,
-            crate::settings::STONE_BIRD,
+            Setting::DampesDiary,
+            Setting::AltarHint,
+            Setting::ZeldaLightArrowsHint,
+            Setting::GanondorfHint,
+            Setting::OcarinaOfTimeHint,
+            Setting::MidoHint,
+            Setting::BiggoronHint,
+            Setting::MaskShopHint,
+            Setting::StoneBirdHint,
         ] {
-            on.insert(id.to_owned());
+            on.insert(id.to_string());
         }
         let answered = dedicated(&spots, &on);
         assert_eq!(
@@ -624,10 +625,10 @@ mod tests {
             .unwrap();
         let data = romfs.read(&rel).unwrap();
         let mut on = token_settings();
-        on.insert(crate::settings::MIDO.to_owned());
+        on.insert(Setting::MidoHint.word().to_owned());
         let answered = dedicated(&swords(), &on);
         let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
-        let mido = spec(crate::settings::MIDO).file;
+        let mido = spec(Setting::MidoHint).file;
         let parts = |data: &[u8]| {
             let sarc = Sarc::new(data).unwrap();
             let msbt = Msbt::parse(sarc.get_data(&message(mido)).unwrap()).unwrap();
@@ -655,8 +656,8 @@ mod tests {
     #[test]
     fn the_mask_shop_sign_gives_each_theater_reward_a_page() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([crate::settings::MASK_SHOP.to_owned()]);
-        let file = spec(crate::settings::MASK_SHOP).file;
+        let on = BTreeSet::from([Setting::MaskShopHint.word().to_owned()]);
+        let file = spec(Setting::MaskShopHint).file;
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
             let pages = |spots: &[Spot]| {
@@ -687,9 +688,9 @@ mod tests {
     #[test]
     fn the_stone_bird_tells_the_hour_then_where_the_sun_s_song_is() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([crate::settings::STONE_BIRD.to_owned()]);
+        let on = BTreeSet::from([Setting::StoneBirdHint.word().to_owned()]);
         let answered = dedicated(&sun(), &on);
-        let bird = spec(crate::settings::STONE_BIRD);
+        let bird = spec(Setting::StoneBirdHint);
         let song = item::MELODY_SUN_SONG.get();
         let name = crate::names::name_label(&romfs, song).unwrap();
         let labels = HashMap::from([(song, name.unwrap())]);

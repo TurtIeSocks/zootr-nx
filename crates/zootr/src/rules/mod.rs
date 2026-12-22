@@ -191,7 +191,8 @@ mod tests {
     use super::*;
     use crate::gifts;
     use crate::known::{actor, item, map};
-    use crate::settings::SHUFFLE_KOKIRI_WALLET;
+
+    use crate::settings::Setting;
     use crate::world::Era;
 
     pub(super) fn ctx(progressive: bool, on: &[&str]) -> Ctx {
@@ -291,7 +292,9 @@ mod tests {
             Ability::GoldGauntlets => "golden-gauntlets",
             other => other.word(),
         };
-        let every: Vec<&str> = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
+        let every: Vec<&str> = crate::ageless::toggles::TOGGLES
+            .map(|t| t.id.word())
+            .to_vec();
         for (ability, item, home) in cases {
             let id = format!("both-ages-{}", toggle(ability));
             assert!(every.contains(&id.as_str()), "no toggle {id}");
@@ -340,12 +343,12 @@ mod tests {
         let tricks = [
             (
                 Ability::GoronTunic,
-                crate::settings::TRICK_NO_GORON_TUNIC,
+                Setting::TrickNoGoronTunic,
                 actor::ARMOR_ADULT_GORON,
             ),
             (
                 Ability::ZoraTunic,
-                crate::settings::TRICK_NO_ZORA_TUNIC,
+                Setting::TrickNoZoraTunic,
                 actor::ARMOR_ADULT_ZORA,
             ),
         ];
@@ -353,7 +356,7 @@ mod tests {
             let strict = book.resolve(word, &ctx(true, &[])).unwrap();
             assert!(!strict.met(&have(&[]), Era::Adult), "{word}");
             assert!(strict.met(&have(&[tunic]), Era::Adult), "{word}");
-            let free = book.resolve(word, &ctx(true, &[trick])).unwrap();
+            let free = book.resolve(word, &ctx(true, &[trick.word()])).unwrap();
             assert!(free.met(&have(&[]), Era::Adult), "{word}");
             assert!(free.met(&have(&[]), Era::Child), "{word}");
         }
@@ -372,8 +375,8 @@ mod tests {
         assert!(!strict.met(&have(&[]), Era::Child));
         assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
         assert!(strict.met(&have(lens), Era::Child));
-        let trick = crate::settings::TRICK_NO_LENS;
-        let blind = need_at(&book, chest, &ctx(true, &[trick]));
+        let trick = Setting::TrickNoLens;
+        let blind = need_at(&book, chest, &ctx(true, &[trick.word()]));
         assert!(blind.met(&have(&[]), Era::Child));
     }
 
@@ -711,7 +714,7 @@ mod tests {
                 kokiri_wallet: true,
                 ..Default::default()
             },
-            ..ctx(true, &[SHUFFLE_KOKIRI_WALLET])
+            ..ctx(true, &[Setting::ShuffleKokiriWallet.word()])
         };
         let none = have(&[]);
         for giver in ["Market shooting gallery", "Diving game", "Dampe's dig"] {

@@ -13,7 +13,7 @@ use crate::inventory::Section;
 use crate::map::pins::{self, Floors, LEFT_OUT, Pin};
 use crate::names::Names;
 use crate::progressive::{self, Line, Lines};
-use crate::settings::{self, NewGame, Settings, group};
+use crate::settings::{self, NewGame, Setting, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::Got;
 use crate::{checks, keys, places};
@@ -137,7 +137,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let (listed, needs): (Vec<&ItemCheck>, Vec<Option<String>>) = listed.unzip();
     let pool = pool_of(&dealt, &new_game)?;
     let mut unstarted = settings.clone();
-    unstarted.remove(crate::starting::SETTING);
+    unstarted.remove(Setting::StartInventory);
     let unstarted = dealt_pool(romfs, &every, &unstarted)?;
     let lines = Lines::of(&new_game);
     // With progressive items on, a line is one item: a level outside the
@@ -290,7 +290,7 @@ fn pool_item(names: &Names, lines: Lines, line: Option<&Line>, actor: &str) -> P
 }
 
 /// The choices whose picks the list offers, as it does a toggle.
-const PICKS: [&str; 1] = [settings::FROGS];
+const PICKS: [Setting; 1] = [Setting::Frogs];
 
 /// The checks `settings` don't deal that one more setting would, by hash,
 /// with that setting's id, or its pick as a rule spells it (`frogs=all`):
@@ -304,33 +304,26 @@ fn skipped(
     dealt: &BTreeSet<u64>,
 ) -> Result<BTreeMap<u64, (String, ItemCheck)>> {
     let on = settings::toggles_on(settings);
-    let off: Vec<(String, String, Value)> = (settings::schema().into_iter())
+    let off: Vec<(String, Setting, Value)> = (settings::schema().into_iter())
         .filter(|d| d.group == group::SHUFFLES)
         .flat_map(|d| match d.kind {
-            settings::Kind::Toggle { .. } => vec![(d.id.clone(), d.id, true.into())],
-            settings::Kind::Choice { options, .. } if PICKS.contains(&d.id.as_str()) => (options
+            settings::Kind::Toggle { .. } => vec![(d.id.to_string(), d.id, true.into())],
+            settings::Kind::Choice { options, .. } if PICKS.contains(&d.id) => (options
                 .into_iter())
-            .map(|o| {
-                (
-                    settings::value_word(&d.id, &o.id),
-                    d.id.clone(),
-                    o.id.into(),
-                )
-            })
+            .map(|o| (settings::value_word(d.id, &o.id), d.id, o.id.into()))
             .collect(),
             _ => vec![],
         })
         .filter(|(word, ..)| !on.contains(word))
         .collect();
     // Each setting reads its own holders from the dump, so they read at once.
-    let dealt_with = |id: &str, value: &Value| -> Result<Vec<ItemCheck>> {
-        let mut more = settings.clone();
-        more.insert(id.to_owned(), value.clone());
+    let dealt_with = |id: Setting, value: &Value| -> Result<Vec<ItemCheck>> {
+        let more = settings.clone().with(id, value.clone());
         checks::dealt_of(romfs, every.to_vec(), &NewGame::from_settings(&more, &[])?)
     };
     let each: Vec<Result<Vec<ItemCheck>>> = std::thread::scope(|scope| {
         let jobs: Vec<_> = (off.iter())
-            .map(|(_, id, value)| scope.spawn(move || dealt_with(id, value)))
+            .map(|(_, id, value)| scope.spawn(move || dealt_with(*id, value)))
             .collect();
         jobs.into_iter()
             .map(|job| job.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
@@ -407,10 +400,10 @@ mod tests {
             return;
         };
         let mut settings = crate::settings::favorites::randomizer();
-        settings.insert(settings::CHESTS.into(), true.into());
-        settings.insert(settings::PROGRESSIVE.into(), false.into());
+        settings.set(Setting::Chests, true);
+        settings.set(Setting::ProgressiveItems, false);
         let start = serde_json::json!({ "hover-boots": 1 });
-        settings.insert(crate::starting::SETTING.into(), start);
+        settings.set(Setting::StartInventory, start);
         let got = options(&romfs, &settings, &Fixed::new()).unwrap();
         let rows = got.items.iter().chain(got.outside.iter().map(|o| &o.item));
         let rows: Vec<_> = rows.collect();
@@ -479,7 +472,7 @@ mod tests {
             0,
             "no level row"
         );
-        let gift = |c: &&PlandoCheck| c.needs.as_deref() == Some(settings::NPC_GIFTS);
+        let gift = |c: &&PlandoCheck| c.needs.as_deref() == Some(Setting::NpcGifts.word());
         assert!(
             got.checks
                 .iter()

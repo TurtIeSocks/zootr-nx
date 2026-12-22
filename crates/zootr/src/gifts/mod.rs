@@ -70,9 +70,7 @@ use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
 use crate::settings::{
-    BEANS_SHUFFLED, BEGGAR, EARLY_GRANNY, FISHERMANS_HAT, FROGS_ALL, FROGS_HEARTS, MASTER_SWORD,
-    MERCHANTS, NPC_GIFTS, POCKET_ANYTHING, REWARDS_ANYWHERE, RUNNING_RACE, SONGS, TRADE_CHAIN,
-    past_rauru,
+    BEANS_SHUFFLED, FROGS_ALL, FROGS_HEARTS, POCKET_ANYTHING, REWARDS_ANYWHERE, Setting, past_rauru,
 };
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
@@ -167,7 +165,7 @@ pub fn give_all(
     merchants: Asking,
 ) -> Result<()> {
     let on = rules.on;
-    if on.contains(NPC_GIFTS) {
+    if on.contains(Setting::NpcGifts.word()) {
         kokiri_shop::once(romfs, rewrites)?;
     }
     let mut marks = found::Marks::default();
@@ -232,7 +230,7 @@ pub fn give_all(
         };
         mine.extend(&took);
         // Her shop opens early only while her sale is a check.
-        if matches!(gift.how, How::Shop) && given && on.contains(EARLY_GRANNY) {
+        if matches!(gift.how, How::Shop) && given && on.contains(Setting::EarlyGranny.word()) {
             flows::edit(romfs, rewrites, gift.flow, granny::early)?;
         }
         marks.mark(romfs, rewrites, gift, &took, on)?;
@@ -292,7 +290,7 @@ pub fn give_all(
         }
     }
     pedestal::swords(romfs, rewrites, rules)?;
-    if on.contains(NPC_GIFTS) {
+    if on.contains(Setting::NpcGifts.word()) {
         rules::paid_late(romfs, rewrites)?;
     }
     // The windmill man teaches only while Link holds the Song of Storms, so a
@@ -627,14 +625,14 @@ mod tests {
         )
     }
 
-    pub(super) fn skip_all() -> crate::cutscenes::Skips {
-        crate::cutscenes::Skips {
+    pub(super) fn skip_all() -> crate::settings::Skips {
+        crate::settings::Skips {
             intro: true,
             saria: true,
             owl: true,
             great_deku: true,
             arrivals: true,
-            areas: crate::cutscenes::AREAS.iter().map(|a| a.0).collect(),
+            areas: crate::settings::skip::AREAS.iter().map(|a| a.0).collect(),
         }
     }
 
@@ -642,7 +640,7 @@ mod tests {
     /// the gift whose scene is `flow`.
     pub(super) fn seed(
         romfs: &Romfs,
-        skips: &crate::cutscenes::Skips,
+        skips: &crate::settings::Skips,
         dealt: Option<(&Name, &Name)>,
     ) -> (Rewrites, Vec<String>) {
         let all = Flows::shared(romfs).unwrap();
@@ -750,9 +748,9 @@ mod tests {
         let race = (GIFTS.iter())
             .find(|g| g.flow == actor::NPC_HYLIA_RUNNING_MAN_ADULT)
             .unwrap();
-        let on = |ids: &[&str]| ids.iter().map(|&i| i.to_owned()).collect();
-        assert!(race.dealt(&on(&[RUNNING_RACE])));
-        assert!(!race.dealt(&on(&[NPC_GIFTS])));
+        let on = |ids: &[Setting]| ids.iter().map(|i| i.to_string()).collect();
+        assert!(race.dealt(&on(&[Setting::RunningRace])));
+        assert!(!race.dealt(&on(&[Setting::NpcGifts])));
         let all = Flows::shared(&romfs).unwrap();
         let before = flows::render(&flows::load(&romfs, race.flow).unwrap().unwrap());
         let after = dealt_flow(&romfs, &all, &[(race, "Item_Fake00".into())]);

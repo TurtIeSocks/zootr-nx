@@ -354,14 +354,14 @@ pub(super) mod tests {
     use crate::checks;
     use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
-    use crate::presets::JABU_OPEN;
+
     use crate::rules::vocab::Item;
     use crate::rules::{Ctx, Have};
-    use crate::settings::{AdultJabu, DOOR_OPEN, DungeonEntrances, NewGame};
+    use crate::settings::{AdultJabu, DOOR_OPEN, DungeonEntrances, NewGame, Setting};
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
-    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[&str]) -> World {
+    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[Setting]) -> World {
         let new_game = crate::settings::NewGame {
             dungeon_entrances: DungeonEntrances::On,
             entrances: doors,
@@ -484,13 +484,19 @@ pub(super) mod tests {
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
     fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
-        let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
-        let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
+        let bridge = crate::settings::value_word(Setting::RainbowBridge, "vanilla");
+        let chus = crate::settings::value_word(Setting::Bombchus, "free");
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
             entrances: doors,
             adult_jabu,
-            on: [JABU_OPEN.into(), DOOR_OPEN.into(), bridge, chus].into(),
+            on: [
+                Setting::JabuOpen.word().into(),
+                DOOR_OPEN.into(),
+                bridge,
+                chus,
+            ]
+            .into(),
             ..Default::default()
         }
     }
@@ -551,7 +557,7 @@ pub(super) mod tests {
             return;
         };
         let doors = Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "water-temple");
-        let world = shuffled(&romfs, doors, &[crate::presets::ADULT_DEKU_TREE]);
+        let world = shuffled(&romfs, doors, &[Setting::AdultDekuTree]);
         let place =
             |node: &Name, era| (world.places.iter()).position(|p| *p == (node.to_string(), era));
         let into = |era| {

@@ -4,6 +4,7 @@
 //! his scene again, and Link plays Epona's Song at the windmill for nothing.
 
 use super::*;
+use crate::settings::Setting;
 
 /// The man in the windmill, whose own flow starts his song's scene.
 const MAN: &Name = actor::NPC_HYLIA_009_ADULT;
@@ -13,7 +14,7 @@ const MAN: &Name = actor::NPC_HYLIA_009_ADULT;
 /// and a Link who starts the seed holding the song shouldn't be shown a get
 /// for it.
 pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    if !on.contains(SONGS) {
+    if !on.contains(Setting::Songs.word()) {
         return Ok(());
     }
     flows::edit(romfs, rewrites, MAN, |f| {
@@ -82,12 +83,7 @@ mod tests {
 
     /// The windmill's check holding `item`, after `skips` and the gifts, with
     /// the songs shuffled or not.
-    fn seed(
-        romfs: &Romfs,
-        skips: &crate::cutscenes::Skips,
-        item: &str,
-        shuffled: bool,
-    ) -> Rewrites {
+    fn seed(romfs: &Romfs, skips: &crate::settings::Skips, item: &str, shuffled: bool) -> Rewrites {
         let all = Flows::shared(romfs).unwrap();
         let (mut rewrites, _) = crate::cutscenes::skip(romfs, &all, skips).unwrap();
         let gift = GIFTS
@@ -96,7 +92,7 @@ mod tests {
             .unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item.to_owned()))]);
         let on: BTreeSet<String> = match shuffled {
-            true => [SONGS].map(String::from).into(),
+            true => [Setting::Songs.word()].map(String::from).into(),
             false => BTreeSet::new(),
         };
         give_all(
@@ -186,7 +182,7 @@ mod tests {
                 })
                 .count()
         };
-        for skips in [crate::cutscenes::Skips::default(), skip_all()] {
+        for skips in [crate::settings::Skips::default(), skip_all()] {
             let rewrites = seed(&romfs, &skips, "Item_A", true);
             assert_eq!(asks_scene(&rewrites), 2, "{skips:?}");
             // His scene gives the dealt item, or the flow that starts it does,
@@ -200,7 +196,7 @@ mod tests {
             );
         }
         // With the songs left vanilla he keeps asking for the song he teaches.
-        for skips in [crate::cutscenes::Skips::default(), skip_all()] {
+        for skips in [crate::settings::Skips::default(), skip_all()] {
             let rewrites = seed(&romfs, &skips, "Item_A", false);
             assert_eq!(asks_scene(&rewrites), 0, "{skips:?}");
         }

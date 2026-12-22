@@ -52,7 +52,7 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{actor, flow};
-    use crate::settings::MEMORY_GAME_ONE_ROUND;
+    use crate::settings::Setting;
 
     /// What each of `wins` won sessions gives, of `items`.
     fn won(flow: &Flowchart, wins: usize, items: &[&str]) -> Vec<Vec<String>> {
@@ -83,13 +83,13 @@ mod tests {
         );
         let items = [heart, blue, red];
         let name = actor::NPC_SKULL_KID_CHILD_02;
-        let flow = written(&romfs, &on(&[MEMORY_GAME_ONE_ROUND]), name);
+        let flow = written(&romfs, &on(&[Setting::MemoryGameOneRound]), name);
         assert_eq!(won(&flow, 2, &items), [[heart], [blue]]);
         let vanilla = flows::timeline(&romfs, name).unwrap();
         assert_eq!(won(&vanilla, 3, &items), [[blue], [red], [heart]]);
         let flow = dealt(
             &romfs,
-            &on(&[MEMORY_GAME_ONE_ROUND]),
+            &on(&[Setting::MemoryGameOneRound]),
             "Skull Kid's Memory Game",
         );
         assert_eq!(won(&flow, 1, &[FAKE]), [[FAKE]]);

@@ -12,7 +12,7 @@ use crate::flows::Rewrites;
 use crate::known::{actor, flag, flow, item};
 use crate::progress::{Run, Step, StepEvent};
 use crate::rules::vocab::Item;
-use crate::settings::{NewGame, Settings};
+use crate::settings::{NewGame, Setting, Settings};
 use crate::shuffle::Fixed;
 use crate::standins;
 use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
@@ -91,7 +91,7 @@ fn grants_land_on_top_of_the_intro_skip() {
         return;
     };
     let mut new_game = NewGame {
-        skips: crate::cutscenes::Skips {
+        skips: crate::settings::Skips {
             intro: true,
             ..Default::default()
         },
@@ -518,7 +518,7 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::NPC_GIFTS;
+
     let dir = scratch::dir("lake-gen");
     let held = |r: &Report| -> usize {
         let hashes = [&pickups::FIRE_ARROWS, &pickups::RUTOS_LETTER]
@@ -526,7 +526,7 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
         r.spots.iter().filter(|s| hashes.contains(&s.hash)).count()
     };
     let on = NewGame {
-        on: [NPC_GIFTS.into()].into(),
+        on: [Setting::NpcGifts.word().into()].into(),
         ..Default::default()
     };
     let report = shuffle(
@@ -555,7 +555,7 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{BEANS_SHUFFLED, Beans, MERCHANTS};
+    use crate::settings::{BEANS_SHUFFLED, Beans};
     let dir = scratch::dir("merchants-gen");
     let sales: Vec<_> = gifts::GIFTS.iter().filter(|g| g.is_sale()).collect();
     assert_eq!(sales.len(), 4);
@@ -577,7 +577,7 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     ]
     .map(crate::flows::rel);
     let on = NewGame {
-        on: [MERCHANTS.into(), BEANS_SHUFFLED.into()].into(),
+        on: [Setting::Merchants.word().into(), BEANS_SHUFFLED.into()].into(),
         beans: Beans::Shuffled,
         ..Default::default()
     };
@@ -645,7 +645,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{HUNDRED_TOKENS, NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN};
+    use crate::settings::REWARDS_ANYWHERE;
     // With every option off, one seed answers for each setting.
     let off_dir = scratch::dir("gifts-off");
     let off = shuffle(
@@ -658,7 +658,12 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     )
     .unwrap();
     // Each setting's seed builds on its own, so they build at once.
-    let settings = [NPC_GIFTS, REWARDS_ANYWHERE, SONGS, TRADE_CHAIN];
+    let settings = [
+        Setting::NpcGifts.word(),
+        REWARDS_ANYWHERE,
+        Setting::Songs.word(),
+        Setting::TradeChain.word(),
+    ];
     ounce_formats::par_map(&settings, |&setting| {
         let dir = scratch::dir(&format!("gifts-{setting}"));
         let ours: Vec<&gifts::Gift> = gifts::GIFTS
@@ -673,7 +678,9 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
         let first = Fixed::from([(ours[0].hash(), item::HOOKSHOT.to_string())]);
         // With the 100-token reward on, as it is unless turned off.
         let on = NewGame {
-            on: [setting, HUNDRED_TOKENS].map(String::from).into(),
+            on: [setting, Setting::HundredTokenReward.word()]
+                .map(String::from)
+                .into(),
             ..Default::default()
         };
         let report = shuffle(&romfs, &dir, 7, &first, &on, &Run::silent()).unwrap();
@@ -921,7 +928,7 @@ fn blue_warps_keep_age_with_the_adult_deku_tree() {
     };
     let mut new_game = NewGame::default();
     let off = warp(&new_game);
-    new_game.on.insert(crate::presets::ADULT_DEKU_TREE.into());
+    new_game.on.insert(Setting::AdultDekuTree.word().into());
     assert_ne!(warp(&new_game), off);
 }
 

@@ -15,6 +15,7 @@ use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need, vocab};
+use crate::settings::Setting;
 use crate::world::Era;
 
 /// One node's rule: a part of the dungeon at one age.
@@ -532,7 +533,7 @@ pub(super) fn door_need(
     };
     // Ganon's Castle's key may come from a goal: its word says which.
     let key = match n == crate::keys::castle() {
-        true => book.resolve(crate::settings::GANONS_BOSS_KEY, ctx)?,
+        true => book.resolve(Setting::GanonsBossKey.word(), ctx)?,
         false => crate::keys::boss_key(n),
     };
     Ok(Some(crate::keys::boss_door(key, small)))

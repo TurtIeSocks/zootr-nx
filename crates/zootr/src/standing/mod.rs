@@ -373,7 +373,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::rules::vocab::{self, Beat};
-    use crate::settings::Settings;
+    use crate::settings::{Setting, Settings};
     use oot_api::{Ability, Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn a_check_generation_left_as_impossible_reads_unknown() {
-        let rocks = Settings::from([(crate::settings::ROCKS.into(), true.into())]);
+        let rocks = Settings::from([(Setting::Rocks, true.into())]);
         let Some(mut s) = standing(&rocks, &[]) else {
             return;
         };
@@ -507,7 +507,7 @@ mod tests {
 
     /// Settings dealing the NPC gifts, the bowling prizes among them.
     fn gifts() -> Settings {
-        Settings::from([(crate::settings::NPC_GIFTS.into(), true.into())])
+        Settings::from([(Setting::NpcGifts, true.into())])
     }
 
     /// The Goron's Ruby quest's saved step.
@@ -604,7 +604,7 @@ mod tests {
 
     #[test]
     fn a_check_behind_one_item_needs_that_item() {
-        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let skulltulas = Settings::from([(Setting::GoldSkulltulas, true.into())]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
@@ -623,8 +623,8 @@ mod tests {
         // stick bag besides: the torch room's door on to it waits for its
         // torches, which a stick lit at another one lights.
         let skulltulas = Settings::from([
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::settings::SHUFFLE_STICK_BAG.into(), true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::ShuffleStickBag, true.into()),
         ]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
@@ -784,8 +784,8 @@ mod tests {
     #[test]
     fn both_deku_tree_basement_blocks_ask_a_push() {
         let on = Settings::from([
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::settings::SHUFFLE_LIFT.into(), true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::ShuffleLift, true.into()),
         ]);
         let Some(mut s) = standing(&on, &[]) else {
             return;
@@ -816,7 +816,7 @@ mod tests {
 
     #[test]
     fn the_deku_tree_basement_asks_a_swim_and_a_way_through_the_lobby_web() {
-        let swim = Settings::from([(crate::settings::SHUFFLE_SWIM.into(), true.into())]);
+        let swim = Settings::from([(Setting::ShuffleSwim, true.into())]);
         let Some(mut s) = standing(&swim, &[]) else {
             return;
         };
@@ -872,7 +872,7 @@ mod tests {
 
     #[test]
     fn a_hidden_door_closes_its_dungeon_and_a_known_one_opens_it() {
-        let shuffled = Settings::from([(crate::settings::DUNGEON_ENTRANCES.into(), "on".into())]);
+        let shuffled = Settings::from([(Setting::ShuffleDungeonEntrances, "on".into())]);
         let deku = crate::entrances::DUNGEONS[0].id;
         let map_chest = |known: &[(&str, &str)]| {
             let mut s = standing(&shuffled, known)?;

@@ -368,6 +368,7 @@ impl Config {
 pub(crate) mod tests {
     use super::*;
     use crate::known::{actor, flag, item, map, scene};
+    use crate::settings::Setting;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
 
     /// The one custom files folder from before reads as one mod, on; the
@@ -600,7 +601,7 @@ pub(crate) mod tests {
         ]}"#;
         let old = Config::parse(json).unwrap();
         let mut want = before_vanilla();
-        want.insert("chests".into(), false.into());
+        want.set(Setting::Chests, false);
         assert_eq!(old.draft.settings, want);
         assert_eq!(old.favorites[0].settings, before_vanilla());
         assert_eq!(old.settings_version, SettingsVersion::CURRENT);
@@ -611,10 +612,10 @@ pub(crate) mod tests {
         // Saved before Shuffle the Magic Meter, which its unsaid default
         // pooled the meter as, and before the comforts every seed had.
         let mut chests = crate::settings::Settings::from([
-            ("chests".into(), true.into()),
-            (crate::settings::SHUFFLE_MAGIC_METER.into(), true.into()),
+            (Setting::Chests, true.into()),
+            (Setting::ShuffleMagicMeter, true.into()),
         ]);
-        chests.extend(COMFORTS.map(|id| (id.into(), true.into())));
+        chests.extend(COMFORTS.map(|id| (id, true.into())));
         assert_eq!(new.draft.settings, chests);
     }
 
@@ -670,7 +671,7 @@ pub(crate) mod tests {
             config.draft.place,
             Fixed::from([(u64::MAX, "FakeItem".into())])
         );
-        assert!(config.draft.no_randomizer_tab && config.draft.settings.contains_key("chests"));
+        assert!(config.draft.no_randomizer_tab && config.draft.settings.has(Setting::Chests));
         assert_eq!(config.draft.overlays.len(), 1);
         assert_eq!(serde_json::to_value(&config).unwrap(), file);
     }

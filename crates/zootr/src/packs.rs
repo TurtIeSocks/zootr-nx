@@ -311,7 +311,7 @@ pub(crate) fn named(ammo: &Ammo, n: i32, name: &str, one: Option<&str>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{NewGame, PACK_SIZES, PACKS, choice_id};
+    use crate::settings::{NewGame, PACKS, Setting, choice_id};
     use crate::shuffle::{Fixed, deal};
     use crate::{ammo, checks, names};
     use ounce_formats::{Msbt, Part};
@@ -370,7 +370,7 @@ mod tests {
         };
         let new_game = |sizes: Sizes| {
             let mut settings = crate::ledger::every_shuffle();
-            settings.insert(PACK_SIZES.into(), choice_id(sizes).into());
+            settings.set(Setting::PackSizes, choice_id(sizes));
             NewGame::from_settings(&settings, &[]).unwrap()
         };
         let normal = new_game(Sizes::Normal);
@@ -530,8 +530,8 @@ mod tests {
     #[test]
     fn custom_reads_a_number_for_each_kind() {
         let mut settings = crate::ledger::every_shuffle();
-        settings.insert(PACK_SIZES.into(), choice_id(Sizes::Custom).into());
-        settings.insert(PACKS[2].into(), 12.into());
+        settings.set(Setting::PackSizes, choice_id(Sizes::Custom));
+        settings.set(PACKS[2], 12);
         let packs = NewGame::from_settings(&settings, &[]).unwrap().packs;
         assert_eq!(packs.counts(), [3, 3, 12, 6, 2, 2]);
         let plain = NewGame::from_settings(&Default::default(), &[]).unwrap();

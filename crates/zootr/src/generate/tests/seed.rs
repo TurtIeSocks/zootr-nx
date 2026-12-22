@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use oot_api::{Check, SageOfSpirit};
 
+use crate::settings::Setting;
 use crate::{
     events::Flows,
     generate::{Extras, Spot, generate, shuffle, tests::tree, write::flows_alone},
@@ -21,7 +22,7 @@ fn same_seed_and_settings_give_the_same_mod() {
     };
     let dir = scratch::dir("gen");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-        "open-forest".into(),
+        Setting::OpenForest,
         "open".into(),
     )]));
     let extras = Extras::default();
@@ -51,7 +52,7 @@ fn a_seed_with_the_forest_open_can_call_navi_without_the_deku_tree() {
         &romfs,
         &dir,
         1,
-        &Settings::from([(crate::settings::OPEN_FOREST.into(), "open".into())]),
+        &Settings::from([(Setting::OpenForest, "open".into())]),
         &Extras::default(),
         &Run::silent(),
     )
@@ -117,8 +118,8 @@ fn a_logic_seed_keeps_each_spots_round_hero_and_rule() {
     let dir = scratch::dir("logic");
     // The game's own bridge and Bombchus' default cap (for the Spirit
     // trial), which a hand-built new game holds no word for.
-    let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
-    let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
+    let bridge = crate::settings::value_word(Setting::RainbowBridge, "vanilla");
+    let chus = crate::settings::value_word(Setting::Bombchus, "free");
     let new_game = NewGame {
         on: [bridge, chus].into(),
         ..Default::default()
@@ -153,10 +154,8 @@ fn a_check_no_item_reaches_stays_vanilla_and_the_report_says_so() {
     // adult crosses the bridge.
     const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
     let dir = scratch::dir("impossible");
-    let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-        crate::settings::ROCKS.into(),
-        true.into(),
-    )]));
+    let settings =
+        crate::settings::favorites::randomizer_and(Settings::from([(Setting::Rocks, true.into())]));
     let report = generate(
         &romfs,
         &dir,
@@ -195,7 +194,7 @@ fn a_logic_seed_lists_what_link_starts_with() {
         on: ["open-forest=open", "no-pickup-texts"]
             .map(String::from)
             .into(),
-        defaults: crate::presets::expand(&["no-pickup-texts".into()], &[]).unwrap(),
+        defaults: crate::presets::expand(&[Setting::NoPickupTexts], &[]),
         ..NewGame::default()
     };
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
@@ -260,10 +259,10 @@ fn a_met_zelda_seed_marks_her_three_checks_given_at_start() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{MET_ZELDA, NPC_GIFTS, SONGS, Settings};
+    use crate::settings::Settings;
     let dir = scratch::dir("met-zelda");
-    let on = [MET_ZELDA, NPC_GIFTS, SONGS];
-    let settings = Settings::from(on.map(|id| (id.into(), true.into())));
+    let on = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs];
+    let settings = Settings::from(on.map(|id| (id, true.into())));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
     let given: Vec<&Spot> = report.spots.iter().filter(|s| s.given).collect();

@@ -1,7 +1,7 @@
 //! Seeds' edits to GameData.
 
 use super::*;
-use crate::settings::{BREAKABLES_RESPAWN, POTS, SHUFFLE_MASKS, favorites};
+use crate::settings::{Setting, favorites};
 
 /// How many placement keys a built seed resets each way, by reset type.
 fn resets(romfs: &ounce_formats::Romfs, dir: &Path) -> HashMap<i64, usize> {
@@ -24,8 +24,8 @@ fn breakables_and_their_twins_respawn_on_load_only_with_the_setting() {
     let dir = scratch::dir("breakables-respawn");
     let build = |respawn: bool, to: &str| {
         let settings = favorites::randomizer_and(Settings::from([
-            (POTS.into(), true.into()),
-            (BREAKABLES_RESPAWN.into(), respawn.into()),
+            (Setting::Pots, true.into()),
+            (Setting::BreakablesRespawn, respawn.into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         shuffle(
@@ -58,8 +58,8 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
     };
     let dir = scratch::dir("known-gates");
     let settings = favorites::randomizer_and(Settings::from([
-        (POTS.into(), true.into()),
-        (SHUFFLE_MASKS.into(), true.into()),
+        (Setting::Pots, true.into()),
+        (Setting::ShuffleMasks, true.into()),
     ]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let silent = Run::silent();

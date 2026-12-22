@@ -23,7 +23,7 @@ const fn npc(
             call,
             found: Some(found),
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(Setting::NpcGifts.word()),
     }
 }
 
@@ -41,7 +41,7 @@ const fn unmarked(
         giver,
         item,
         how: How::Calls { call, found: None },
-        setting: Some(NPC_GIFTS),
+        setting: Some(Setting::NpcGifts.word()),
     }
 }
 
@@ -88,7 +88,7 @@ const fn trade(
         giver,
         item,
         how: How::Calls { call, found: None },
-        setting: Some(TRADE_CHAIN),
+        setting: Some(Setting::TradeChain.word()),
     }
 }
 
@@ -106,7 +106,7 @@ const fn song(
         giver,
         item,
         how: How::Cut { then: None },
-        setting: Some(SONGS),
+        setting: Some(Setting::Songs.word()),
     }
 }
 
@@ -263,7 +263,7 @@ pub const GIFTS: [Gift; 98] = [
                 flag::HAVE_TALKED_SPECIAL_NPC_HYLIA_RUNNING_MAN_ADULT_RUNNING_RACE_CLEAR_EVENT32,
             ),
         },
-        setting: Some(RUNNING_RACE),
+        setting: Some(Setting::RunningRace.word()),
     },
     npc(
         potion::FLOW,
@@ -370,7 +370,7 @@ pub const GIFTS: [Gift; 98] = [
             caller: flow::GET_STONE_OF_FIRE,
             found: flag::HAVE_PLAYED_EVENT_DM_GORON_0030,
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(Setting::NpcGifts.word()),
     },
     // Link the Goron, stopped as an adult. His first talk after that is
     // the only way to the grant, and it sets his quest step's Bool.
@@ -478,7 +478,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Master Sword pedestal",
         item: actor::WEAPON_SWORD_MASTER,
         how: How::Pedestal,
-        setting: Some(MASTER_SWORD),
+        setting: Some(Setting::MasterSwordShuffle.word()),
     },
     npc(
         flow::GATHERING_TOKEN_GOLD,
@@ -541,7 +541,7 @@ pub const GIFTS: [Gift; 98] = [
             caller: flow::GOTO_HYRULE_CASTLE,
             found: SCENE_PLAYED,
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(Setting::NpcGifts.word()),
     },
     unmarked(
         flow::GOTO_HYRULE_CASTLE,
@@ -648,7 +648,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Added {
             also: &[actor::NPC_HYLIA_TALON_ADULT],
         },
-        setting: Some(TRADE_CHAIN),
+        setting: Some(Setting::TradeChain.word()),
     },
     trade(
         actor::NPC_HYLIA_017_ADULT,
@@ -726,7 +726,7 @@ pub const GIFTS: [Gift; 98] = [
             gate: Some(ask_medigorons_bool),
             shop: set_medigorons_bool,
         },
-        setting: Some(MERCHANTS),
+        setting: Some(Setting::Merchants.word()),
     },
     Gift {
         flow: BEAN_SELLER,
@@ -756,7 +756,7 @@ pub const GIFTS: [Gift; 98] = [
             gate: Some(sell_bombchus_after),
             shop: set_carpet_bool,
         },
-        setting: Some(MERCHANTS),
+        setting: Some(Setting::Merchants.word()),
     },
     Gift {
         flow: granny::GRANNY,
@@ -764,7 +764,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Granny",
         item: item::BOTTLE_BLUE_POTION,
         how: How::Shop,
-        setting: Some(MERCHANTS),
+        setting: Some(Setting::Merchants.word()),
     },
     npc(
         flow::MINI_GAME_BOMBCHU_BOWLING,
@@ -861,7 +861,7 @@ pub const GIFTS: [Gift; 98] = [
             call: &[POUCH_GRANT],
             found: Some(flag::ROYAL_FAMILY_TOMB_MELODY_GET_CLEAR),
         },
-        setting: Some(SONGS),
+        setting: Some(Setting::Songs.word()),
     },
     // Zelda's cut copies this grant after her gift, so renaming it there
     // makes the song its own check.
@@ -874,7 +874,7 @@ pub const GIFTS: [Gift; 98] = [
             call: &[POUCH_GRANT],
             found: Some(SCENE_PLAYED),
         },
-        setting: Some(SONGS),
+        setting: Some(Setting::Songs.word()),
     },
     // Bonooru's grant, the game's only one of the song: the child records it
     // for Pierre, and only the adult gets the item. No setting deals this
@@ -904,7 +904,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Reward {
             at: rewards::after_pay,
         },
-        setting: Some(BEGGAR),
+        setting: Some(Setting::Beggar.word()),
     },
     Gift {
         flow: flow::MINI_GAME_FISHING_SUB,
@@ -914,7 +914,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Reward {
             at: rewards::hat_back,
         },
-        setting: Some(FISHERMANS_HAT),
+        setting: Some(Setting::FishermansHat.word()),
     },
     frogs("Frogs: Zelda's Lullaby", frogs::Song::Lullaby),
     frogs("Frogs: Saria's Song", frogs::Song::Saria),

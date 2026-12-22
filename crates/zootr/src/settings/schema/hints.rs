@@ -7,17 +7,17 @@ use super::*;
 pub(super) fn hint_defs() -> Vec<SettingDef> {
     vec![
         choice(
-            HINTS,
+            Setting::Hints,
             place::HINTS,
             "Gossip Stone Hints",
             "What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk",
             StoneHints::label,
         ),
         unless(
-            HINTS,
+            Setting::Hints,
             HINTS_OFF_PICK,
             choice(
-                HINT_DISTRIBUTION,
+                Setting::HintDistribution,
                 place::HINTS,
                 "Hint Distribution",
                 "Which items the gossip stones name. Everything draws from every shuffled check, junk included. Needed draws from the checks holding an item some rule asks for. Way of the Hero draws only from the items Link must find to win, the earliest first. No two stones say the same thing until the hints run out",
@@ -25,10 +25,10 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             ),
         ),
         unless(
-            HINTS,
+            Setting::Hints,
             HINTS_OFF_PICK,
             choice(
-                HINT_CLARITY,
+                Setting::HintClarity,
                 place::HINTS,
                 "Hint Clarity",
                 "How closely a gossip stone says where an item is. With Area, \"They say that Kokiri Forest hides the item\". With Check, it names the check too, as the tracker does: \"They say that Midos Top Right Chest in Kokiri Forest hides the item\"",
@@ -37,10 +37,10 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
         ),
         // The distribution waits on the stones speaking, so this does too.
         unless(
-            HINT_DISTRIBUTION,
+            Setting::HintDistribution,
             THE_WAY_PICK,
             number(
-                BARREN_HINTS,
+                Setting::BarrenHints,
                 place::HINTS,
                 "Barren Hints",
                 "How many gossip stones name an area where nothing Link needs is hidden, taken out of the 40 stones. Each stone says \"They say that Kokiri Forest hides nothing you need\" and no area is named twice. An area counts as barren when none of its checks is on the Way of the Hero. Fewer areas than the count leave their stones naming items. 0 leaves every stone naming an item",
@@ -49,15 +49,15 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             ),
         ),
         experimental(and_unless(
-            HINT_DISTRIBUTION,
+            Setting::HintDistribution,
             THE_WAY_PICK,
             any_of(
                 &[
-                    Requires::not(DUNGEON_ENTRANCES, DUNGEON_ENTRANCES_OFF_PICK),
-                    Requires::on(OVERWORLD_ENTRANCES),
+                    Requires::not(Setting::ShuffleDungeonEntrances, DUNGEON_ENTRANCES_OFF_PICK),
+                    Requires::on(Setting::ShuffleOverworldEntrances),
                 ],
                 number(
-                    ENTRANCE_HINTS,
+                    Setting::EntranceHints,
                     place::HINTS,
                     "Entrance Hints",
                     "How many gossip stones say where a shuffled entrance leads, taken out of the 40 stones. Each stone says \"They say the way from Kokiri Forest to the Lost Woods now leads to Lake Hylia\", and no entrance is named twice. A way and its way back share one stone, unless entrances are decoupled. Two entrances between the same two areas are never named, nor one moved to another door of the area it led to. 0 leaves every stone naming something else",
@@ -67,99 +67,99 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             ),
         )),
         toggle(
-            DAMPES_DIARY,
+            Setting::DampesDiary,
             place::HINTS,
             "Dampe's Diary Hint",
             "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
         ),
         toggle(
-            TOKEN_10,
+            Setting::TenTokenHint,
             place::HINTS,
             "10 Token Reward Hint",
             "The cursed son freed at 10 tokens names what this seed's 10 token reward is. Off, he reads as in the game",
         ),
         toggle(
-            TOKEN_20,
+            Setting::TwentyTokenHint,
             place::HINTS,
             "20 Token Reward Hint",
             "The cursed son freed at 20 tokens names what this seed's 20 token reward is. Off, he reads as in the game",
         ),
         toggle(
-            TOKEN_30,
+            Setting::ThirtyTokenHint,
             place::HINTS,
             "30 Token Reward Hint",
             "The cursed son freed at 30 tokens names what this seed's 30 token reward is. Off, he reads as in the game",
         ),
         toggle(
-            TOKEN_40,
+            Setting::FortyTokenHint,
             place::HINTS,
             "40 Token Reward Hint",
             "The cursed son freed at 40 tokens names what this seed's 40 token reward is. Off, he reads as in the game",
         ),
         toggle(
-            TOKEN_50,
+            Setting::FiftyTokenHint,
             place::HINTS,
             "50 Token Reward Hint",
             "The cursed son freed at 50 tokens names what this seed's 50 token reward is. Off, he reads as in the game",
         ),
         toggle(
-            TOKEN_100,
+            Setting::HundredTokenHint,
             place::HINTS,
             "100 Token Reward Hint",
             "The rich man's last handover names what this seed's 100 token reward is. Off, it reads as in the game",
         ),
         any_of(
-            &[Requires::is(DOOR_OF_TIME, DOOR_CLOSED_PICK)],
+            &[Requires::is(Setting::DoorOfTime, DOOR_CLOSED_PICK)],
             toggle(
-                ALTAR,
+                Setting::AltarHint,
                 place::HINTS,
                 "Altar Legend Hint",
                 "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
             ),
         ),
         toggle(
-            ZELDA_ARROWS,
+            Setting::ZeldaLightArrowsHint,
             place::HINTS,
             "Zelda's Light Arrows Hint",
             "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game",
         ),
         toggle(
-            GANONDORF,
+            Setting::GanondorfHint,
             place::HINTS,
             "Ganondorf Hint",
             "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game",
         ),
         toggle(
-            OCARINA_TIME,
+            Setting::OcarinaOfTimeHint,
             place::HINTS,
             "Ocarina of Time Hint",
             "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game",
         ),
         toggle(
-            MIDO,
+            Setting::MidoHint,
             place::HINTS,
             "Mido's Kokiri Sword Hint",
             "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game",
         ),
         toggle(
-            BIGGORON,
+            Setting::BiggoronHint,
             place::HINTS,
             "Biggoron Hint",
             "Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game",
         ),
         requires(
-            NPC_GIFTS,
+            Setting::NpcGifts,
             toggle(
-                MASK_SHOP,
+                Setting::MaskShopHint,
                 place::HINTS,
                 "Mask Shop Hint",
                 "The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game",
             ),
         ),
         requires(
-            SONGS,
+            Setting::Songs,
             toggle(
-                STONE_BIRD,
+                Setting::StoneBirdHint,
                 place::HINTS,
                 "Stone Bird Hint",
                 "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",

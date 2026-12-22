@@ -334,8 +334,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::cutscenes::{self, Skips};
+    use crate::cutscenes;
     use crate::known::scene;
+    use crate::settings::Skips;
 
     /// Every skip's rewrites, before and after the wrappers go.
     fn skipped(romfs: &Romfs, all: &Flows) -> (Rewrites, Rewrites) {

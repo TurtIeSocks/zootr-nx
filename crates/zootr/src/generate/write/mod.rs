@@ -27,8 +27,7 @@ use crate::hints::{Dedicated, Hint};
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Bombchus, Scrubs};
-use crate::settings::{GATE_SHOP_SHIELDS, NewGame, TRADE_CHAIN};
+use crate::settings::{Bombchus, NewGame, Scrubs, Setting};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -162,7 +161,7 @@ fn opening(
     stones: &[String],
 ) -> Result<(Rewrites, Vec<String>)> {
     // The opening movie and Navi's wake-up play in Kokiri Forest only.
-    let skips = cutscenes::Skips {
+    let skips = crate::settings::Skips {
         intro: new_game.skips.intro || boot(new_game).is_some(),
         ..new_game.skips.clone()
     };
@@ -253,7 +252,7 @@ fn deals(
     reads: &Reads,
 ) -> Result<()> {
     crate::packs::scrubs(romfs, rewrites, &new_game.packs)?;
-    if new_game.on.contains(TRADE_CHAIN) {
+    if new_game.on.contains(Setting::TradeChain.word()) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
     // First: the race swaps its own questions about the Hookshot for its
@@ -323,7 +322,7 @@ fn deals(
         ice_traps::one_page(romfs, rewrites, &traps)?;
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
-    if new_game.on.contains(presets::ADULT_DEKU_TREE) {
+    if new_game.on.contains(Setting::AdultDekuTree.word()) {
         blue_warps::keep_age(romfs, rewrites)?;
     }
     if let Some(d) = &reads.doors {
@@ -418,7 +417,7 @@ pub fn write_mod(
         .collect();
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
-    let page = match new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+    let page = match new_game.on.contains(Setting::RandomizerTab.word()) {
         true => Some(crate::znx_menu::page_text(
             romfs, &gd, &dealt, new_game, hints,
         )?),
@@ -480,13 +479,13 @@ pub fn write_mod(
     crate::time_savers::write(romfs, &mut builder, new_game)?;
     let cycled = crate::menu_slots::Cycled::of(new_game);
     crate::menu_slots::write(&mut builder, &cycled)?;
-    if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+    if new_game.on.contains(Setting::RandomizerTab.word()) {
         crate::znx_menu::write(&mut builder)?;
     }
     dig::write(romfs, &mut builder, drops, new_game)?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
-    if new_game.on.contains(crate::settings::BOMBCHU_DROPS) {
+    if new_game.on.contains(Setting::BombchuDrops.word()) {
         crate::bombchu_drops::write(&mut builder)?;
     }
     // After the seed's own files, which win over every mod, and before the
@@ -622,13 +621,13 @@ fn write_text(
         new_game.returns(),
     ));
     copies.extend(crate::entrances::warp_captions(&new_game.entrances.warps));
-    if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
+    if new_game.on.contains(Setting::KeepProgress.word()) {
         copies.push(crate::retry::caption());
     }
-    if new_game.on.contains(crate::settings::ONE_TAP_SONGS) {
+    if new_game.on.contains(Setting::OneTapSongs.word()) {
         copies.push(crate::songbook::captions());
     }
-    if new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
+    if new_game.on.contains(Setting::RandomizerTab.word()) {
         copies.push(crate::znx_menu::captions());
     }
     copies.extend(crate::time_savers::captions(new_game));
@@ -660,7 +659,7 @@ fn given<'a>(
 /// by the hook, which every seed carries.
 fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
     let mut items = given(new_game, drops);
-    new_game.on.contains(crate::settings::KEY_COLORS)
+    new_game.on.contains(Setting::KeyColors.word())
         || new_game.key_modes().copies()
         || new_game.fortress_keys.copies()
         || items.any(|i| key_tints::key_dungeon(i).is_some())
@@ -808,7 +807,7 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let new_game = NewGame {
-            skips: cutscenes::Skips::every(),
+            skips: crate::settings::Skips::every(),
             ..NewGame::default()
         };
         let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();
@@ -830,8 +829,8 @@ mod tests {
         let sword = actor::WEAPON_SWORD_MASTER.get();
         let opening = |start: serde_json::Value| {
             let settings = crate::settings::Settings::from([
-                (crate::settings::STARTING_AGE.into(), "adult".into()),
-                (starting::SETTING.into(), start),
+                (Setting::StartingAge, "adult".into()),
+                (Setting::StartInventory, start),
             ]);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             let (rewrites, _) = flows_alone(&romfs, &all, &new_game, &HashMap::new()).unwrap();

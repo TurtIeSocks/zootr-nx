@@ -165,11 +165,11 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::item;
-    use crate::settings::{ANJU_CUCCOS, NewGame, Settings};
+    use crate::settings::{NewGame, Setting, Settings};
 
     /// A new game whose Anju wants `n`, as the setting reads.
     fn wants(n: i32) -> NewGame {
-        let settings = Settings::from([(ANJU_CUCCOS.into(), n.into())]);
+        let settings = Settings::from([(Setting::AnjuCuccoCount, n.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 

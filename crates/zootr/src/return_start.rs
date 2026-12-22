@@ -4,7 +4,7 @@
 //! map change flow, which asks first ([`branch`]). Each age's start is the
 //! seed's ([`Spawns`]): Link's house and the Temple of Time unless spawns
 //! shuffle. A seed has it while its setting is on
-//! ([`crate::settings::RETURN_TO_START`]), as every randomizer does.
+//! ([`crate::settings::Setting::ReturnToStart`]), as every randomizer does.
 
 use std::sync::LazyLock;
 

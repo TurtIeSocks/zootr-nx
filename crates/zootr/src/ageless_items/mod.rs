@@ -783,7 +783,7 @@ mod tests {
             .iter()
             .find(|t| t.part == crate::ageless::toggles::Part::Clips)
             .unwrap();
-        let on = crate::ageless::toggles::Enabled::of(&[clips.id.to_owned()].into());
+        let on = crate::ageless::toggles::Enabled::of(&[clips.id.to_string()].into());
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
         let mut tables = crate::standins::Tables::load(&romfs).unwrap();
         on.write(&romfs, &mut builder, &mut tables, &Default::default())

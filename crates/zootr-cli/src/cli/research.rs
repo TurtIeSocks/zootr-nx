@@ -40,7 +40,7 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
         println!(
             "{:<40} {:<16} {:<8} {:<5} {:<60} {}",
             c.name,
-            c.area.unwrap_or("-"),
+            c.area.map_or("-", |a| a.name()),
             tier,
             if c.flag { "flag" } else { "-" },
             from.join(","),

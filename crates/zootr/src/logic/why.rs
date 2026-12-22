@@ -56,7 +56,7 @@ pub fn find(book: &Book, check: &str) -> Result<u64> {
 pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
     let name = book.check(hash).map_or("a check", |c| c.name.as_str());
     let mut settings = nothing::settings();
-    settings.extend(crate::ledger::every_shuffle());
+    settings.lay(crate::ledger::every_shuffle());
     let gd = GameData::load(romfs)?;
     let mut standing = Standing::known(
         romfs,

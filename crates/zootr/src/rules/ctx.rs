@@ -12,8 +12,7 @@ use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
 use crate::settings::{
-    AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
-    value_word,
+    AdultJabu, DungeonKeys, Id, NewGame, Setting, SilverRupees, choice_id, value_word,
 };
 use crate::world::Era;
 
@@ -97,7 +96,13 @@ impl Ctx {
 
     /// Toggle `id`: met when on, unmet when off, left to the player when
     /// open.
-    pub fn setting(&self, id: &str) -> Need {
+    pub fn setting(&self, id: Setting) -> Need {
+        self.word(id.word())
+    }
+
+    /// [`Self::setting`] for a word a rule reads: a toggle's id, or a
+    /// setting's value as `id=value`.
+    pub fn word(&self, id: &str) -> Need {
         if self.open.contains(id) {
             Need::Setting(id.into())
         } else if self.on.contains(id) {
@@ -170,13 +175,13 @@ impl Ctx {
     /// level's items each way (`rules::item`), and the export's world
     /// has to hold both.
     pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        self.either(PROGRESSIVE, self.progressive, form)
+        self.either(Setting::ProgressiveItems, self.progressive, form)
     }
 
     /// What `form` needs with toggle `id` as the seed has it (`on`), or
     /// with it left open, either form behind its own word.
-    fn either(&self, id: &str, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(id) {
+    fn either(&self, id: Setting, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
+        if !self.open.contains(id.word()) {
             return form(on);
         }
         let (on, off) = (form(true)?, form(false)?);
@@ -185,7 +190,7 @@ impl Ctx {
         }
         Ok(Need::Any(vec![
             Need::All(vec![self.setting(id), on]),
-            Need::All(vec![self.setting(&value_word(id, "off")), off]),
+            Need::All(vec![self.word(&value_word(id, "off")), off]),
         ]))
     }
 
@@ -195,7 +200,7 @@ impl Ctx {
     /// the seed's own value.
     pub fn each_open<T: ValueEnum + Copy>(
         &self,
-        id: &str,
+        id: impl Into<Id>,
         ask: impl Fn(T) -> Need,
     ) -> Option<Need> {
         let open = self.try_each_open(id, |value| Ok(Some(ask(value))));
@@ -206,9 +211,10 @@ impl Ctx {
     /// (`None`) that never reaches logic.
     pub fn try_each_open<T: ValueEnum + Copy>(
         &self,
-        id: &str,
+        id: impl Into<Id>,
         ask: impl Fn(T) -> Result<Option<Need>>,
     ) -> Result<Option<Need>> {
+        let id = id.into();
         let mut forms = Vec::new();
         for &value in T::value_variants() {
             let word = value_word(id, &choice_id(value));
@@ -243,8 +249,8 @@ impl Ctx {
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.
     pub fn wallet(&self, price: i32) -> Result<Need> {
-        let shuffled = self.on.contains(SHUFFLE_KOKIRI_WALLET);
-        self.either(SHUFFLE_KOKIRI_WALLET, shuffled, |kokiri| {
+        let shuffled = self.on.contains(Setting::ShuffleKokiriWallet.word());
+        self.either(Setting::ShuffleKokiriWallet, shuffled, |kokiri| {
             self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
         })
     }

@@ -72,7 +72,7 @@ mod tests {
     use super::*;
     use crate::known::flag;
     use crate::rules::vocab::{Beat, Item};
-    use crate::settings::{Bridge, NewGame};
+    use crate::settings::{Bridge, NewGame, Setting};
     use crate::{checks, keys};
 
     /// What the tower's climb asks past the trials, the collapse's
@@ -147,7 +147,7 @@ mod tests {
         };
         let (climb, trials) = (CLIMB, TRIALS);
         // Bombchus at their default cap, as a new game's settings have it.
-        let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
+        let chus = crate::settings::value_word(Setting::Bombchus, "free");
         // Holding every dungeon key, as keys from the start give: the tower's
         // boss door asks for Ganon's Castle's.
         // The trials' silver rupees, each taken: vanilla rupees are flags
@@ -162,7 +162,7 @@ mod tests {
             crate::keys::SINGLES.iter().for_each(|k| have.add(k));
             taken.iter().for_each(|w| have.set(w));
             let have = &have;
-            let on = crate::settings::value_word(crate::settings::TRIALS, trials);
+            let on = crate::settings::value_word(Setting::GanonsTrials, trials);
             let world = world(&romfs, &[&on, &chus]);
             // The castle is live: the trials gate the lobby's way up the tower.
             let room = |n: u32| format!("{}#{n:02}", map::INSIDE_GANON_CASTLE);
@@ -206,8 +206,8 @@ mod tests {
         let book = crate::rules::Book::load().unwrap();
         let word = crate::settings::value_word;
         let on = [
-            word(crate::settings::TRIALS, "all-six"),
-            word(crate::settings::BOMBCHUS, "free"),
+            word(Setting::GanonsTrials, "all-six"),
+            word(Setting::Bombchus, "free"),
         ];
         let new_game = crate::settings::NewGame {
             on: on.into(),
@@ -235,13 +235,14 @@ mod tests {
             return;
         };
         let book = crate::rules::Book::load().unwrap();
-        let done = crate::settings::value_word(crate::settings::TRIALS, "done");
+        let done = crate::settings::value_word(Setting::GanonsTrials, "done");
         let mut have = Have::of(&CLIMB);
         let n = keys::dungeon_in(flag::INSIDE_GANON_CASTLE).unwrap();
         have.add(&crate::key_tints::boss(n));
-        let beaten = |setting: &str, have: &Have| {
-            let mut settings = crate::settings::Settings::from([(setting.into(), true.into())]);
-            settings.insert(crate::settings::TRIALS.into(), "done".into());
+        let beaten = |setting: Setting, have: &Have| {
+            let settings = crate::settings::Settings::new()
+                .with(setting, true)
+                .with(Setting::GanonsTrials, "done");
             let shuffled = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
             assert!(shuffled.on.contains(&done));
             let new_game = crate::settings::NewGame {
@@ -252,8 +253,8 @@ mod tests {
             let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
             world.goal().iter().any(|(_, n)| n.met(have, Era::Adult))
         };
-        let soul = crate::settings::SHUFFLE_GANONS_SOUL;
-        assert!(beaten(crate::settings::SHUFFLE_BOSS_SOULS, &have));
+        let soul = Setting::ShuffleGanonsSoul;
+        assert!(beaten(Setting::ShuffleBossSouls, &have));
         assert!(!beaten(soul, &have), "without his soul");
         have.add(crate::souls::GANON);
         assert!(beaten(soul, &have));
@@ -266,7 +267,7 @@ mod tests {
         };
         let book = crate::rules::Book::load().unwrap();
         // The trials done, so the climb is all the rest the goal needs.
-        let done = crate::settings::value_word(crate::settings::TRIALS, "done");
+        let done = crate::settings::value_word(Setting::GanonsTrials, "done");
         let new_game = crate::settings::NewGame {
             on: [done].into(),
             ..crate::settings::NewGame::rings()

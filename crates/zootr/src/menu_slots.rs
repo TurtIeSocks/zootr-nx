@@ -21,7 +21,7 @@ use zootr_hook::ui::{Age, Page};
 
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, field, item};
-use crate::settings::{HOOKSHOT_SELECT, MENU_CYCLING, NewGame};
+use crate::settings::{NewGame, Setting};
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -38,7 +38,7 @@ pub struct MenuSlot {
     /// The slot's row in the game's list, before any split.
     cell: u8,
     /// The setting that turns the slot on.
-    setting: &'static str,
+    setting: Setting,
     /// Whether the seed splits the slot's row into one row per item.
     split: bool,
     items: &'static [(&'static Name, u8)],
@@ -55,7 +55,7 @@ const TRADE: MenuSlot = MenuSlot {
     list: field::ITEM_ARRAY,
     deal: Some(field::SWORD_BIG_GORON_CHALLENGE),
     cell: 22,
-    setting: MENU_CYCLING,
+    setting: Setting::MenuCycling,
     split: true,
     items: &[
         (item::CLAIM_CHECK, ADULT),
@@ -83,7 +83,7 @@ const MASKS: MenuSlot = MenuSlot {
     list: field::EQUIPMENT_ARRAY,
     deal: Some(field::MASK),
     cell: 12,
-    setting: MENU_CYCLING,
+    setting: Setting::MenuCycling,
     split: false,
     items: &[
         (actor::ARMOR_CHILD_MASK_TRUTH, BOTH),
@@ -107,7 +107,7 @@ const HOOKSHOT: MenuSlot = MenuSlot {
     list: field::ITEM_ARRAY,
     deal: None,
     cell: 7,
-    setting: HOOKSHOT_SELECT,
+    setting: Setting::HookshotSelect,
     split: true,
     items: &[(item::LONGSHOT, ADULT), (item::HOOKSHOT, ADULT)],
     kind: |i| 6 - i as u8,
@@ -173,7 +173,9 @@ impl Cycled {
     fn with(several: bool, on: &BTreeSet<String>) -> Self {
         Self {
             slots: (ALL.into_iter())
-                .filter(|s| on.contains(s.setting) || several && s.setting == MENU_CYCLING)
+                .filter(|s| {
+                    on.contains(s.setting.word()) || several && s.setting == Setting::MenuCycling
+                })
                 .collect(),
             opened: crate::ageless::toggles::Enabled::of(on).rows(),
         }
@@ -455,24 +457,24 @@ mod tests {
 
     #[test]
     fn the_hookshot_slot_is_hookshot_select_s() {
-        let on = |ids: &[&str]| Cycled::with(true, &ids.iter().map(|s| s.to_string()).collect());
+        let on = |ids: &[Setting]| Cycled::with(true, &ids.iter().map(|s| s.to_string()).collect());
         assert_eq!(on(&[]).slots.len(), 2);
-        assert_eq!(on(&[crate::settings::HOOKSHOT_SELECT]).slots.len(), 3);
+        assert_eq!(on(&[Setting::HookshotSelect]).slots.len(), 3);
     }
 
     #[test]
     fn a_both_ages_toggle_opens_its_item_in_the_slot_to_the_child() {
-        let on = |ids: &[&str]| {
+        let on = |ids: &[Setting]| {
             let mut ids: BTreeSet<String> = ids.iter().map(|s| s.to_string()).collect();
-            ids.insert(crate::settings::HOOKSHOT_SELECT.into());
+            ids.insert(Setting::HookshotSelect.word().into());
             Cycled::with(true, &ids).actors()[2]
                 .iter()
                 .map(|a| a.1)
                 .collect::<Vec<_>>()
         };
         assert_eq!(on(&[]), [ADULT, ADULT]);
-        assert_eq!(on(&["both-ages-hookshot"]), [ADULT, BOTH]);
-        assert_eq!(on(&["both-ages-longshot"]), [BOTH, ADULT]);
+        assert_eq!(on(&[Setting::BothAgesHookshot]), [ADULT, BOTH]);
+        assert_eq!(on(&[Setting::BothAgesLongshot]), [BOTH, ADULT]);
     }
 
     #[test]

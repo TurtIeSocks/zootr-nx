@@ -13,24 +13,24 @@ use super::{Data, World, rooms};
 use crate::entrances::DUNGEONS;
 use crate::rules::rooms::{Place, place_of, room_part};
 use crate::rules::{Book, Ctx, Have, Need};
-use crate::settings::{self, NewGame, Settings};
+use crate::settings::{self, NewGame, Setting, Settings};
 use crate::world::Era;
 use crate::{checks, fill};
 
 /// The shuffles that take an ability away until its item is found.
-pub const ABILITY_SHUFFLES: [&str; 6] = [
-    settings::SHUFFLE_NUT_BAG,
-    settings::SHUFFLE_STICK_BAG,
-    settings::SHUFFLE_KOKIRI_WALLET,
-    settings::SHUFFLE_LIFT,
-    settings::SHUFFLE_SWIM,
-    settings::SHUFFLE_JUMP,
+pub const ABILITY_SHUFFLES: [Setting; 6] = [
+    Setting::ShuffleNutBag,
+    Setting::ShuffleStickBag,
+    Setting::ShuffleKokiriWallet,
+    Setting::ShuffleLift,
+    Setting::ShuffleSwim,
+    Setting::ShuffleJump,
 ];
 
 /// The Randomizer favorite with every ability shuffle on.
 pub fn settings() -> Settings {
     let mut out = settings::favorites::randomizer();
-    out.extend(ABILITY_SHUFFLES.map(|s| (s.to_owned(), true.into())));
+    out.extend(ABILITY_SHUFFLES.map(|s| (s, true.into())));
     out
 }
 

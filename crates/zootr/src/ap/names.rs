@@ -432,7 +432,7 @@ pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
             }
         }
         if !lines.is_empty() {
-            out.insert(spec.id, lines);
+            out.insert(spec.id.word(), lines);
         }
     }
     Ok(out)
@@ -610,6 +610,7 @@ fn title(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Setting;
 
     /// Every breakable reads as what holds it, never its drop: "Kakariko
     /// Village East Pot 3".
@@ -619,9 +620,15 @@ mod tests {
             return;
         };
         let on = [
-            "pots", "crates", "rocks", "grass", "bushes", "trees", "hives",
+            Setting::Pots,
+            Setting::Crates,
+            Setting::Rocks,
+            Setting::Grass,
+            Setting::Bushes,
+            Setting::Trees,
+            Setting::Hives,
         ];
-        let settings = on.map(|id| (id.to_owned(), true.into())).into();
+        let settings = on.map(|id| (id, true.into())).into();
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let mut checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         checks.retain(|c| breakable(c).is_some());
@@ -747,13 +754,13 @@ mod tests {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
         assert_eq!(asked.len(), 8);
-        let diary = &asked[crate::settings::DAMPES_DIARY];
+        let diary = &asked[Setting::DampesDiary.word()];
         assert_eq!(diary.len(), 1);
         assert!(diary[0].contains("Hookshot") && diary[0].contains("Progressive Hookshot"));
         // Zelda's two lines both ask for the Light Arrows: one ask.
-        assert_eq!(asked[crate::settings::ZELDA_ARROWS].len(), 1);
-        assert_eq!(asked[crate::settings::ALTAR].len(), 5);
+        assert_eq!(asked[Setting::ZeldaLightArrowsHint.word()].len(), 1);
+        assert_eq!(asked[Setting::AltarHint.word()].len(), 5);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
-        assert_eq!(asked[crate::settings::STONE_BIRD].len(), 1);
+        assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);
     }
 }

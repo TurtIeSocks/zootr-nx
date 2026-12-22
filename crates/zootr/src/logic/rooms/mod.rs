@@ -220,6 +220,7 @@ mod tests {
     use super::*;
     use crate::rules::rooms::RoomFile;
     use crate::rules::vocab::Item;
+    use crate::settings::Setting;
     use crate::world::Era;
 
     pub(super) fn room(node: &str, text: &str) -> Room {
@@ -527,8 +528,8 @@ mod tests {
             shuffle_jump: true,
             ..new_game
         };
-        let jump = crate::settings::SHUFFLE_JUMP;
-        (new_game.on).retain(|id| !id.starts_with(jump));
+        let jump = Setting::ShuffleJump;
+        (new_game.on).retain(|id| !id.starts_with(jump.word()));
         (new_game.on).insert(format!("{jump}=on"));
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
@@ -571,9 +572,9 @@ mod tests {
     /// is met from the start: the child's way to her waits on a jump too.
     #[test]
     fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
-        use crate::settings::{MET_ZELDA, NewGame, POTS, Settings};
-        let on = [POTS, MET_ZELDA];
-        let settings = Settings::from(on.map(|id| (id.into(), true.into())));
+        use crate::settings::{NewGame, Settings};
+        let on = [Setting::Pots, Setting::MetZelda];
+        let settings = Settings::from(on.map(|id| (id, true.into())));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let feather = crate::rocs_feather::FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
@@ -603,7 +604,7 @@ mod tests {
         .map(|p| p.hash());
         let got = |trick: bool, tunic: bool| {
             let new_game = crate::settings::NewGame {
-                on: (trick.then(|| crate::settings::TRICK_NO_GORON_TUNIC.into()))
+                on: (trick.then(|| Setting::TrickNoGoronTunic.word().into()))
                     .into_iter()
                     .collect(),
                 ..Default::default()
@@ -760,10 +761,15 @@ mod tests {
             return;
         };
         use crate::known::{flag, item, map};
-        use crate::settings::{SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM, SONGS};
+
         let book = crate::rules::Book::load().unwrap();
-        let picks =
-            [SONGS, SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM].map(|s| (s.into(), true.into()));
+        let picks = [
+            Setting::Songs,
+            Setting::ShuffleJump,
+            Setting::ShuffleLift,
+            Setting::ShuffleSwim,
+        ]
+        .map(|s| (s, true.into()));
         let settings = crate::settings::favorites::randomizer_and(picks.into());
         let pad = |era: Era| crate::entrances::Start {
             map: match era {
@@ -915,7 +921,7 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        let world = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let world = super::super::tests::world(&romfs, &[Setting::NpcGifts.word()]);
         let city = map::GORON_CITY_CHILD.get();
         let in_city = |i: usize| {
             let (node, era) = &world.places[i];

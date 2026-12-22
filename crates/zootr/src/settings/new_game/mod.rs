@@ -180,7 +180,7 @@ pub struct NewGame {
     pub difficulty: Difficulty,
     /// The enemy families Shuffled draws, by id
     /// ([`crate::enemies::shuffle::FAMILIES`]).
-    pub enemy_kinds: Vec<&'static str>,
+    pub enemy_kinds: Vec<Setting>,
     /// How many cuccos Anju wants in her pen, when not all of them.
     pub anju_cuccos: Option<i32>,
     /// How many Big Poes the Poe collector's last check takes, when not the
@@ -265,9 +265,9 @@ impl NewGame {
         crate::prices::Pricing::carried(prices, self.seed, self.carried_prices.clone())
     }
 
-    /// Whether Link can warp back to his start ([`super::RETURN_TO_START`]).
+    /// Whether Link can warp back to his start ([`Setting::ReturnToStart`]).
     pub fn returns(&self) -> bool {
-        self.on.contains(super::RETURN_TO_START)
+        self.on.contains(Setting::ReturnToStart.word())
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.
@@ -331,8 +331,8 @@ mod tests {
 
     #[test]
     fn a_shuffled_ability_is_found_not_handed_over() {
-        let on = |id: &str| Settings::from([(id.into(), true.into())]);
-        let game = NewGame::from_settings(&on(SHUFFLE_LIFT), &[]).unwrap();
+        let on = |id: Setting| Settings::from([(id, true.into())]);
+        let game = NewGame::from_settings(&on(Setting::ShuffleLift), &[]).unwrap();
         assert!(
             !game
                 .give
@@ -349,7 +349,7 @@ mod tests {
         assert!(of(&Settings::new()));
         let mut randomizer = super::super::favorites::randomizer();
         assert!(of(&randomizer));
-        randomizer.insert(LOGIC.into(), choice_id(Logic::NoLogic).into());
+        randomizer.set(Setting::Logic, choice_id(Logic::NoLogic));
         assert!(!of(&randomizer));
     }
 

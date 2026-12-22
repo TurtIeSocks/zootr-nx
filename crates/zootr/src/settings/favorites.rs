@@ -5,17 +5,9 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-use super::{
-    ANJU_CUCCOS, BIG_POES, BIGGORON_NO_CLOCK, BOMBCHUS, BOSS_ENTRANCES, BOWLING_ALL_PRIZES,
-    BUNNY_HOOD_SPEED, Bombchus, CHEST_GAME_SURE_WIN, CHESTS, DAMPE_FIRST_DIG, DECOUPLED_ENTRANCES,
-    DOOR_OF_TIME, DUNGEON_ENTRANCES, DoorOfTime, DungeonEntrances, EARLY_GRANNY, FAST_FISHING,
-    FISHING_ANY_SIZE, KEEP_PROGRESS, KEY_COLORS, MEMORY_GAME_ONE_ROUND, MENU_CYCLING,
-    MIXED_ENTRANCES, OVERWORLD_ENTRANCES, OWL_ALWAYS_FLIES, PROGRESSIVE, QUIET_NAVI,
-    RANDOMIZER_TAB, RETURN_TO_START, SCRUBS, SHUFFLE_MAGIC_METER, SHUFFLE_OWL_DROPS,
-    SHUFFLE_WARP_SONGS, SKIP_ALL, SKIP_ARRIVALS, SKIP_INTRO, SPAWNS, Scrubs, Settings,
-    TALON_ONE_CUCCO, choice_id,
-};
+use super::{Bombchus, DoorOfTime, DungeonEntrances, Scrubs, Settings, choice_id};
 use crate::rules::vocab::Item;
+use crate::settings::{Setting, Skip};
 use crate::shuffle::Fixed;
 use crate::starting;
 
@@ -72,26 +64,26 @@ pub struct BuiltIn {
 pub fn randomizer() -> Settings {
     let start = starting::Start::of(&[Item::MasterSword]);
     let mut settings = on(&[
-        CHESTS,
-        PROGRESSIVE,
-        SHUFFLE_MAGIC_METER,
-        QUIET_NAVI,
-        SKIP_INTRO,
-        SKIP_ARRIVALS,
-        EARLY_GRANNY,
-        "menus",
-        "no-tutorials",
-        "no-pickup-texts",
+        Setting::Chests,
+        Setting::ProgressiveItems,
+        Setting::ShuffleMagicMeter,
+        Setting::QuietNavi,
+        Setting::Skip(Skip::Intro),
+        Setting::Skip(Skip::Arrivals),
+        Setting::EarlyGranny,
+        Setting::Menus,
+        Setting::NoTutorials,
+        Setting::NoPickupTexts,
     ]);
-    settings.extend(time_savers());
-    settings.extend(on(&COMFORTS));
+    settings.lay(time_savers());
+    settings.lay(on(&COMFORTS));
     settings.extend([
-        (DOOR_OF_TIME.into(), choice_id(DoorOfTime::Open).into()),
-        (BOMBCHUS.into(), choice_id(Bombchus::Free).into()),
-        (SCRUBS.into(), choice_id(Scrubs::All).into()),
-        (BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into()),
+        (Setting::DoorOfTime, choice_id(DoorOfTime::Open).into()),
+        (Setting::Bombchus, choice_id(Bombchus::Free).into()),
+        (Setting::Scrubs, choice_id(Scrubs::All).into()),
+        (Setting::BunnyHoodSpeed, FAVORITE_HOOD_SPEED.into()),
         (
-            starting::SETTING.into(),
+            Setting::StartInventory,
             serde_json::to_value(start).expect("a map"),
         ),
     ]);
@@ -103,7 +95,7 @@ pub fn randomizer() -> Settings {
 #[cfg(any(test, feature = "fixture"))]
 pub fn randomizer_and(over: Settings) -> Settings {
     let mut settings = randomizer();
-    settings.extend(over);
+    settings.lay(over);
     settings
 }
 
@@ -111,50 +103,50 @@ pub fn randomizer_and(over: Settings) -> Settings {
 const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver that's a toggle, on in both built-in favorites.
-const TIME_SAVERS: [&str; 9] = [
-    FAST_FISHING,
-    FISHING_ANY_SIZE,
-    DAMPE_FIRST_DIG,
-    BOWLING_ALL_PRIZES,
-    MEMORY_GAME_ONE_ROUND,
-    CHEST_GAME_SURE_WIN,
-    TALON_ONE_CUCCO,
-    BIGGORON_NO_CLOCK,
-    OWL_ALWAYS_FLIES,
+const TIME_SAVERS: [Setting; 9] = [
+    Setting::FastFishing,
+    Setting::FishingAnySize,
+    Setting::DampeFirstDig,
+    Setting::BowlingAllPrizes,
+    Setting::MemoryGameOneRound,
+    Setting::ChestGameSureWin,
+    Setting::TalonOneCucco,
+    Setting::BiggoronNoClock,
+    Setting::OwlAlwaysFlies,
 ];
 
 /// Every time saver that counts, at its fewest in both.
-const COUNTS: [&str; 2] = [ANJU_CUCCOS, BIG_POES];
+const COUNTS: [Setting; 2] = [Setting::AnjuCuccoCount, Setting::BigPoeCount];
 
 /// Every time saver, as both built-in favorites have it.
 fn time_savers() -> Settings {
     let mut settings = on(&TIME_SAVERS);
-    settings.extend(COUNTS.map(|id| (id.into(), 1.into())));
+    settings.extend(COUNTS.map(|id| (id, 1.into())));
     settings
 }
 
 /// What every seed did before each had a setting, on in both built-in
 /// favorites and in settings saved before then ([`super::upgrade`]).
-pub(crate) const COMFORTS: [&str; 5] = [
-    KEEP_PROGRESS,
-    KEY_COLORS,
-    MENU_CYCLING,
-    RANDOMIZER_TAB,
-    RETURN_TO_START,
+pub(crate) const COMFORTS: [Setting; 5] = [
+    Setting::KeepProgress,
+    Setting::KeyColors,
+    Setting::MenuCycling,
+    Setting::RandomizerTab,
+    Setting::ReturnToStart,
 ];
 
 /// Nothing shuffled, with the comfort enhancements and time savers on.
 fn vanilla_plus() -> Settings {
     let mut settings = on(&[
-        SKIP_ALL,
-        QUIET_NAVI,
-        "menus",
-        "no-tutorials",
-        "no-pickup-texts",
+        Setting::Skip(Skip::All),
+        Setting::QuietNavi,
+        Setting::Menus,
+        Setting::NoTutorials,
+        Setting::NoPickupTexts,
     ]);
-    settings.extend(time_savers());
-    settings.extend(on(&COMFORTS));
-    settings.insert(BUNNY_HOOD_SPEED.into(), FAVORITE_HOOD_SPEED.into());
+    settings.lay(time_savers());
+    settings.lay(on(&COMFORTS));
+    settings.set(Setting::BunnyHoodSpeed, FAVORITE_HOOD_SPEED);
     settings
 }
 
@@ -162,23 +154,23 @@ fn vanilla_plus() -> Settings {
 /// door among the dungeons' (total entrance shuffle spec).
 fn total_entrances() -> Settings {
     let mut settings = randomizer();
-    settings.extend(on(&[
-        OVERWORLD_ENTRANCES,
-        BOSS_ENTRANCES,
-        SPAWNS,
-        SHUFFLE_WARP_SONGS,
-        SHUFFLE_OWL_DROPS,
-        MIXED_ENTRANCES,
-        DECOUPLED_ENTRANCES,
+    settings.lay(on(&[
+        Setting::ShuffleOverworldEntrances,
+        Setting::ShuffleBossEntrances,
+        Setting::ShuffleSpawns,
+        Setting::ShuffleWarpSongs,
+        Setting::ShuffleOwlDrops,
+        Setting::MixedEntrancePools,
+        Setting::DecoupledEntrances,
     ]));
     let dungeons = choice_id(DungeonEntrances::OnGanon);
-    settings.insert(DUNGEON_ENTRANCES.into(), dungeons.into());
+    settings.set(Setting::ShuffleDungeonEntrances, dungeons);
     settings
 }
 
 /// `ids`, each on.
-fn on(ids: &[&str]) -> Settings {
-    ids.iter().map(|id| ((*id).into(), true.into())).collect()
+fn on(ids: &[Setting]) -> Settings {
+    ids.iter().map(|&id| (id, true.into())).collect()
 }
 
 /// The favorites that come with the app, in the order the list shows them.
@@ -255,7 +247,7 @@ mod tests {
     use crate::audio::Draft as AudioDraft;
     use crate::colors::{Draft as PaletteDraft, Mode, Pick};
     use crate::known::item;
-    use crate::settings::{Kind, SKIP_EPONA_RACE, schema};
+    use crate::settings::{Id, Kind, schema};
 
     fn mine(name: &str, settings: Settings) -> Favorite {
         Favorite {
@@ -317,11 +309,11 @@ mod tests {
     #[test]
     fn every_default_is_vanilla_and_the_randomizer_favorite_differs_from_each() {
         let schema = schema();
-        for (id, value) in randomizer() {
-            let def = schema.iter().find(|d| d.id == id);
+        for (id, value) in randomizer().known() {
+            let def = schema.iter().find(|d| Id::from(d.id) == id);
             let def = def.unwrap_or_else(|| panic!("no setting {id}"));
             let default = def.kind.default_value();
-            assert_ne!(value, default, "{id}");
+            assert_ne!(*value, default, "{id}");
         }
         for def in &schema {
             // One on by default does nothing until a setting it needs is
@@ -339,18 +331,18 @@ mod tests {
     #[test]
     fn the_time_savers_are_on_in_both_favorites() {
         // A quest moved on at the start is neither favorite's.
-        let moves = |id: &str| {
-            id == SKIP_EPONA_RACE || crate::presets::PRESETS.iter().any(|p| p.name == id)
+        let moves = |id: Setting| {
+            id == Setting::SkipEponaRace || crate::presets::PRESETS.iter().any(|p| p.name == id)
         };
         let savers = (schema().into_iter())
             .filter(|d| d.section == crate::settings::place::TIME_SAVERS.section)
-            .filter(|d| !moves(&d.id))
+            .filter(|d| !moves(d.id))
             .map(|d| d.id);
-        let savers: Vec<String> = savers.collect();
+        let savers: Vec<Setting> = savers.collect();
         assert!(savers.len() > 1, "{savers:?}");
-        for id in &savers {
+        for id in savers {
             // A count is on at its fewest.
-            let want = match COUNTS.contains(&id.as_str()) {
+            let want = match COUNTS.contains(&id) {
                 true => 1.into(),
                 false => true.into(),
             };
@@ -362,7 +354,7 @@ mod tests {
     #[test]
     fn what_every_seed_did_is_on_in_both_favorites_and_in_older_settings() {
         use crate::settings::upgrade::{SettingsVersion, upgrade};
-        let mut older = Settings::from([(KEY_COLORS.into(), false.into())]);
+        let mut older = Settings::from([(Setting::KeyColors, false.into())]);
         upgrade(&mut older, SettingsVersion::MAGIC_METER);
         let mut current = Settings::new();
         upgrade(&mut current, SettingsVersion::CURRENT);
@@ -374,7 +366,7 @@ mod tests {
             };
             assert_eq!(randomizer().get(id), Some(&want), "{id}");
             assert_eq!(vanilla_plus().get(id), Some(&want), "{id}");
-            let kept = id != KEY_COLORS;
+            let kept = id != Setting::KeyColors;
             assert_eq!(older.get(id), Some(&kept.into()), "{id}");
             assert_eq!(current.get(id), None, "{id}");
         }
@@ -384,15 +376,16 @@ mod tests {
     fn every_built_in_value_is_a_setting() {
         let schema = schema();
         for b in built_in() {
-            for id in b.settings.keys() {
-                assert!(schema.iter().any(|d| &d.id == id), "{}: {id}", b.name);
+            for (id, _) in b.settings.iter() {
+                let known = schema.iter().any(|d| d.id.word() == id);
+                assert!(known, "{}: {id}", b.name);
             }
         }
     }
 
     #[test]
     fn a_favorite_is_found_by_id_or_name_ignoring_case() {
-        let own = Settings::from([(CHESTS.into(), false.into())]);
+        let own = Settings::from([(Setting::Chests, false.into())]);
         let list = [mine("My Run", own.clone())];
         assert_eq!(find("randomizer", &list).unwrap(), randomizer());
         assert_eq!(find("VANILLA+", &list).unwrap(), vanilla_plus());

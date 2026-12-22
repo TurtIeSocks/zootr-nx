@@ -97,7 +97,7 @@ mod tests {
     use crate::logic::World;
     use crate::progress::Run;
     use crate::rules::{Book, Ctx};
-    use crate::settings::{self, DOOR_OF_TIME, DUNGEON_REWARDS, NPC_GIFTS, SONGS, Settings};
+    use crate::settings::{self, Setting, Settings};
     use crate::shuffle::{Fixed, deal, scatter};
 
     /// Each check of `placements` that holds a stone or medallion, or is a
@@ -109,8 +109,8 @@ mod tests {
             .collect()
     }
 
-    fn bosses() -> (String, serde_json::Value) {
-        (DUNGEON_REWARDS.into(), "bosses".into())
+    fn bosses() -> (Setting, serde_json::Value) {
+        (Setting::DungeonRewards, "bosses".into())
     }
 
     #[test]
@@ -122,10 +122,10 @@ mod tests {
         seeds_fill_and(
             &Settings::from([
                 bosses(),
-                (DOOR_OF_TIME.into(), "closed".into()),
-                (NPC_GIFTS.into(), true.into()),
-                (SONGS.into(), true.into()),
-                (settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+                (Setting::DoorOfTime, "closed".into()),
+                (Setting::NpcGifts, true.into()),
+                (Setting::Songs, true.into()),
+                (Setting::MapsCompasses, "own-dungeon".into()),
             ]),
             nine,
         );
@@ -133,8 +133,8 @@ mod tests {
 
     fn pocket_and(rewards: &str, pocket: &str) -> Settings {
         Settings::from([
-            (DUNGEON_REWARDS.into(), rewards.into()),
-            (settings::LINKS_POCKET.into(), pocket.into()),
+            (Setting::DungeonRewards, rewards.into()),
+            (Setting::LinksPocket, pocket.into()),
         ])
     }
 
@@ -313,7 +313,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let settings = settings::favorites::randomizer_and(Settings::from([
             bosses(),
-            (settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+            (Setting::MapsCompasses, "own-dungeon".into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = checks::dealt(&romfs, &new_game).unwrap();

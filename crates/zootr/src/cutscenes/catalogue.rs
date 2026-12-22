@@ -29,7 +29,7 @@ impl Tier {
 #[derive(Clone)]
 pub struct Cutscene {
     pub name: String,
-    pub area: Option<&'static str>,
+    pub area: Option<Skip>,
     pub tier: Tier,
     /// Flows with a transition to it.
     pub flows: BTreeSet<String>,
@@ -209,18 +209,18 @@ impl Catalogue {
         if skips.owl {
             named.extend(OWL);
         }
-        if skips.areas.contains(ZELDA_AREA) {
+        if skips.areas.contains(&Skip::Castle) {
             named.extend(ZELDA);
         }
-        if skips.areas.contains(DEKU_DEATH_AREA) {
+        if skips.areas.contains(&Skip::Kokiri) {
             named.extend(DEKU_DEATH);
         }
-        if skips.areas.contains(IMPA_AREA) {
+        if skips.areas.contains(&Skip::Songs) {
             named.extend(IMPA);
         }
         // The final battle and the ending play whole, whatever the areas.
         let area = |c: &&Cutscene| {
-            c.area.is_some_and(|a| skips.areas.contains(a)) && !super::whole(&c.name)
+            c.area.is_some_and(|a| skips.areas.contains(&a)) && !super::whole(&c.name)
         };
         let mut out: Vec<&Cutscene> = self
             .0
@@ -265,7 +265,7 @@ impl Catalogue {
     /// The scenes with effects that `skips` cuts instead of relinking: the
     /// ones in its areas the rule in `cut` takes, and the plan for each.
     pub(crate) fn cut(&self, skips: &Skips, all: &Flows) -> Vec<(&Cutscene, cut::Plan)> {
-        let area = |c: &&Cutscene| c.area.is_some_and(|a| skips.areas.contains(a));
+        let area = |c: &&Cutscene| c.area.is_some_and(|a| skips.areas.contains(&a));
         // The arrival skip has its own way with the ranch's intro.
         let arrival = |c: &&Cutscene| skips.arrivals && arrivals::requested(&c.name);
         self.0
@@ -284,8 +284,8 @@ impl Catalogue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::Skips;
     use crate::known::scene;
+    use crate::settings::Skips;
 
     fn names_of<'a>(picked: &[&'a Cutscene]) -> BTreeSet<&'a str> {
         picked.iter().map(|c| c.name.as_str()).collect()

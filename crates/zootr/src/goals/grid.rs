@@ -14,7 +14,7 @@ use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Placement, Pouch, S
 use crate::known::actor;
 use crate::rules::vocab::Item;
 use crate::save_editor::ItemsView;
-use crate::settings::{BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL, Settings};
+use crate::settings::{Setting, Settings};
 use crate::starting::{BARRED, BASE_HEARTS, Start};
 
 /// Why a cell with no goal word is locked.
@@ -54,7 +54,7 @@ pub fn steps() -> Vec<GoalStep> {
 /// it.
 pub fn dealing(settings: &Settings) -> Settings {
     let mut out = settings.clone();
-    for id in [BRIDGE_GOAL, GANONS_BOSS_KEY_GOAL] {
+    for id in [Setting::BridgeGoal, Setting::GanonsBossKeyGoal] {
         out.remove(id);
     }
     out
@@ -276,10 +276,10 @@ mod tests {
 
     #[test]
     fn a_goal_that_doesnt_read_still_deals_the_grid() {
-        use crate::settings::{BRIDGE, NewGame};
+        use crate::settings::NewGame;
         let settings: Settings = [
-            (BRIDGE.to_string(), "custom".into()),
-            (BRIDGE_GOAL.to_string(), "\"".into()),
+            (Setting::RainbowBridge, "custom".into()),
+            (Setting::BridgeGoal, "\"".into()),
         ]
         .into();
         assert!(NewGame::from_settings(&settings, &[]).is_err());

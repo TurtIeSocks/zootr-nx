@@ -306,11 +306,7 @@ pub(crate) mod tests {
     use crate::rules::Need;
     use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx};
-    use crate::settings::{
-        BOMBCHUS, CHESTS, CRATES, DOOR_OF_TIME, DUNGEON_REWARDS, FORTRESS_KEYS, ICE_TRAPS, KEYS,
-        LOCK_DOORS, NPC_GIFTS, PROGRESSIVE, ROCKS, SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL, SONGS,
-        Settings,
-    };
+    use crate::settings::{Setting, Settings};
     use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
     use crate::world::Era;
@@ -396,7 +392,7 @@ pub(crate) mod tests {
     fn starting_with(romfs: &Romfs, items: &[Item], settings: Settings) -> NewGame {
         let start = serde_json::to_value(Start::of(items)).unwrap();
         let mut settings = crate::settings::favorites::randomizer_and(settings);
-        settings.insert(starting::SETTING.into(), start);
+        settings.set(Setting::StartInventory, start);
         let mut new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let pouch = Pouch::load(romfs).unwrap().seeded(&new_game);
         new_game.settle_start(&pouch);
@@ -424,14 +420,14 @@ pub(crate) mod tests {
                     continue;
                 };
                 let settings = Settings::from([
-                    (PROGRESSIVE.into(), progressive.into()),
+                    (Setting::ProgressiveItems, progressive.into()),
                     // So a starting Bombchu Bag stays in the seed.
-                    (BOMBCHUS.into(), "bag".into()),
+                    (Setting::Bombchus, "bag".into()),
                     // And a starting soul.
-                    (SHUFFLE_BOSS_SOULS.into(), true.into()),
-                    (SHUFFLE_GANONS_SOUL.into(), true.into()),
+                    (Setting::ShuffleBossSouls, true.into()),
+                    (Setting::ShuffleGanonsSoul, true.into()),
                     // So does a building's key.
-                    (LOCK_DOORS.into(), true.into()),
+                    (Setting::LockOverworldDoors, true.into()),
                 ]);
                 let new_game = starting_with(&romfs, &[item], settings);
                 let id = rule.held().unwrap().get();
@@ -449,7 +445,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let book = Book::load().unwrap();
         let chus = |items: &[Item]| {
-            let settings = Settings::from([(BOMBCHUS.into(), "bomb-bag".into())]);
+            let settings = Settings::from([(Setting::Bombchus, "bomb-bag".into())]);
             starts_meeting(
                 &book,
                 &starting_with(&romfs, items, settings),
@@ -541,8 +537,8 @@ pub(crate) mod tests {
     /// A new game with crates and rocks dealt, its checks and its world.
     fn crates_and_rocks(romfs: &Romfs) -> (NewGame, Vec<crate::checks::ItemCheck>, World) {
         let settings = crate::settings::favorites::randomizer_and(Settings::from([
-            (CRATES.into(), true.into()),
-            (ROCKS.into(), true.into()),
+            (Setting::Crates, true.into()),
+            (Setting::Rocks, true.into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(romfs, &new_game).unwrap();
@@ -730,33 +726,33 @@ pub(crate) mod tests {
 
     #[test]
     fn seeds_with_chests_kept_reach_every_provable_check() {
-        seeds_fill(&Settings::from([(CHESTS.into(), false.into())]));
+        seeds_fill(&Settings::from([(Setting::Chests, false.into())]));
         seeds_fill(&Settings::from([
-            (CHESTS.into(), false.into()),
-            (PROGRESSIVE.into(), false.into()),
-            (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), "anywhere".into()),
-            (SONGS.into(), true.into()),
+            (Setting::Chests, false.into()),
+            (Setting::ProgressiveItems, false.into()),
+            (Setting::NpcGifts, true.into()),
+            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn closed_door_seeds_reach_every_provable_check() {
-        seeds_fill(&Settings::from([(DOOR_OF_TIME.into(), "closed".into())]));
+        seeds_fill(&Settings::from([(Setting::DoorOfTime, "closed".into())]));
     }
 
     #[test]
     fn seeds_with_every_gift_dealt_reach_every_provable_check() {
         seeds_fill(&Settings::from([
-            (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), "anywhere".into()),
-            (SONGS.into(), true.into()),
+            (Setting::NpcGifts, true.into()),
+            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn seeds_with_every_junk_a_trap_reach_every_provable_check() {
-        let mayhem = || (ICE_TRAPS.into(), "mayhem".into());
+        let mayhem = || (Setting::IceTraps, "mayhem".into());
         let traps = |filled: &Filled| {
             let traps = filled
                 .placements
@@ -767,15 +763,15 @@ pub(crate) mod tests {
         seeds_fill_and(&Settings::from([mayhem()]), traps);
         seeds_fill(&Settings::from([
             mayhem(),
-            (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), "anywhere".into()),
-            (SONGS.into(), true.into()),
+            (Setting::NpcGifts, true.into()),
+            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn fortress_keysanity_seeds_fill_with_no_copy_at_the_card_s_check() {
-        let fortress = || (FORTRESS_KEYS.into(), "singles".into());
+        let fortress = || (Setting::FortressKeys, "singles".into());
         let dealt = |filled: &Filled| {
             let copy = key_tints::fortress();
             let copies: Vec<_> = (filled.placements.iter())
@@ -793,7 +789,7 @@ pub(crate) mod tests {
         };
         seeds_fill_and(&Settings::from([fortress()]), dealt);
         seeds_fill_and(
-            &Settings::from([fortress(), (NPC_GIFTS.into(), true.into())]),
+            &Settings::from([fortress(), (Setting::NpcGifts, true.into())]),
             dealt,
         );
     }
@@ -802,7 +798,7 @@ pub(crate) mod tests {
     #[test]
     fn single_and_mixed_key_seeds_pass_the_spend_sim() {
         for mode in ["singles", "mixed"] {
-            seeds_fill(&Settings::from([(KEYS.into(), mode.into())]));
+            seeds_fill(&Settings::from([(Setting::Keys, mode.into())]));
         }
     }
 
@@ -811,7 +807,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let fewest =
             crate::logic::benchmark::keys::by_check(&romfs, &Book::load().unwrap()).unwrap();
-        let rings = || (KEYS.into(), "rings".into());
+        let rings = || (Setting::Keys, "rings".into());
         let at_home = std::sync::atomic::AtomicU32::new(0);
         let outside = |filled: &Filled| {
             for p in filled.placements.iter() {
@@ -837,9 +833,9 @@ pub(crate) mod tests {
         assert!(at_home.into_inner() > 0);
         seeds_fill(&Settings::from([
             rings(),
-            (NPC_GIFTS.into(), true.into()),
-            (DUNGEON_REWARDS.into(), "anywhere".into()),
-            (SONGS.into(), true.into()),
+            (Setting::NpcGifts, true.into()),
+            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::Songs, true.into()),
         ]));
     }
 }

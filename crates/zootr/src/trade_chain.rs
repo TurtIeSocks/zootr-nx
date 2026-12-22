@@ -18,7 +18,7 @@ use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::known::{Name, actor, field, flag, flow, item, map};
-use crate::settings::{BIGGORON_NO_CLOCK, TRADE_CHAIN};
+use crate::settings::Setting;
 
 /// The flow holding the chain's shared entries, the countdowns among them.
 const CHAIN: &Name = flow::SUB_EVENT_GET_SWORD_BIG_GORON;
@@ -35,9 +35,9 @@ const COUNTING: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_STEP;
 
 /// Whether a new game with `on` runs no countdown.
 pub fn untimed(on: &BTreeSet<String>) -> bool {
-    [BIGGORON_NO_CLOCK, TRADE_CHAIN]
+    [Setting::BiggoronNoClock, Setting::TradeChain]
         .iter()
-        .any(|s| on.contains(*s))
+        .any(|s| on.contains(s.word()))
 }
 
 /// Each countdown entry runs only the short wait after its timer setting,

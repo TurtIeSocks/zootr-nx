@@ -1,10 +1,8 @@
 //! The Difficulty settings: how hard Link is hit, and how tough and fast
 //! enemies are, each a percent of the game's. At 100 each writes nothing.
 
-use super::{
-    DAMAGE_MULTIPLIER, ENEMY_HEALTH, ENEMY_SPEED, ONE_HIT_KO, SettingDef, Settings, is_on,
-    number_of,
-};
+use super::{SettingDef, Settings, is_on, number_of};
+use crate::settings::Setting;
 
 /// A seed's difficulty.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -34,10 +32,10 @@ impl Difficulty {
     pub(super) fn of(schema: &[SettingDef], settings: &Settings) -> Self {
         let percent = |id| Percent(number_of(schema, settings, id));
         Self {
-            one_hit_ko: is_on(schema, settings, ONE_HIT_KO),
-            damage: percent(DAMAGE_MULTIPLIER),
-            health: percent(ENEMY_HEALTH),
-            speed: percent(ENEMY_SPEED),
+            one_hit_ko: is_on(schema, settings, Setting::OneHitKo),
+            damage: percent(Setting::DamageMultiplier),
+            health: percent(Setting::EnemyHealth),
+            speed: percent(Setting::EnemySpeed),
         }
     }
 }

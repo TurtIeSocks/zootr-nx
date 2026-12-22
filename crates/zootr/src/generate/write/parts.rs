@@ -2,6 +2,7 @@
 //! passes that write the mod's game data and assets from it.
 
 use super::*;
+use crate::settings::Setting;
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
 /// out for it once.
@@ -181,7 +182,7 @@ impl<'a> Parts<'a> {
         if self.new_game.freestanding {
             exps.extend(goron_pot::exps(self.drops, Lines::of(self.new_game)));
         }
-        if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
+        if self.new_game.on.contains(Setting::GateShopShields.word()) {
             exps.extend(shops::gate::exps());
         }
         Ok(exps)
@@ -201,7 +202,7 @@ impl<'a> Parts<'a> {
         if trade_chain::untimed(&new_game.on) {
             trade_chain::never_counting(root)?;
         }
-        if new_game.on.contains(TRADE_CHAIN) {
+        if new_game.on.contains(Setting::TradeChain.word()) {
             trade_chain::by_pouch(root)?;
         }
         // Each Great Fairy's lines show her price by an Int's default.
@@ -343,13 +344,13 @@ impl<'a> Parts<'a> {
             fields.extend(shelved);
             cursors = entries;
         }
-        if new_game.on.contains(GATE_SHOP_SHIELDS) {
+        if new_game.on.contains(Setting::GateShopShields.word()) {
             shops::gate::write(romfs, builder, &shelves.sold)?;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
-        if new_game.on.contains(crate::settings::BLUE_FIRE_ARROWS) {
+        if new_game.on.contains(Setting::BlueFireArrows.word()) {
             crate::blue_fire_arrows::write(romfs, builder)?;
         }
         if new_game.randomized {
@@ -369,7 +370,7 @@ impl<'a> Parts<'a> {
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }
-        if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
+        if new_game.on.contains(Setting::KeepProgress.word()) {
             retry::write(romfs, builder)?;
         }
         let pieces = &self.reads.pieces;

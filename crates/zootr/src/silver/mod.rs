@@ -22,7 +22,7 @@ use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::names::slug;
 use crate::rules::{Ctx, Need};
-use crate::settings::{SILVER_RUPEES, SilverRupees};
+use crate::settings::{Setting, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 
@@ -245,7 +245,7 @@ pub fn is_copy(item: &str) -> bool {
 /// left open, each value's ask behind its word ([`Ctx::each_open`]).
 pub fn need(nn: usize, ctx: &Ctx, taken: &[String]) -> Need {
     let ask = |mode| asks(nn, mode, taken);
-    ctx.each_open(SILVER_RUPEES, ask)
+    ctx.each_open(Setting::SilverRupees, ask)
         .unwrap_or_else(|| ask(ctx.silver))
 }
 
@@ -494,7 +494,7 @@ mod tests {
     #[test]
     fn an_open_silver_door_asks_each_value_s_form_behind_its_word() {
         use SilverRupees::{Pouches, Shuffled, Vanilla};
-        let word = |mode| value_word(SILVER_RUPEES, &choice_id(mode));
+        let word = |mode| value_word(Setting::SilverRupees, &choice_id(mode));
         let ctx = |silver, open: &[SilverRupees]| Ctx {
             silver,
             open: open.iter().map(|m| word(*m)).collect(),
@@ -588,7 +588,7 @@ mod tests {
             return;
         };
         let mut settings = crate::settings::Settings::new();
-        settings.insert(crate::settings::POTS.into(), true.into());
+        settings.set(Setting::Pots, true);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

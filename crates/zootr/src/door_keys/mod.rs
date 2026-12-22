@@ -19,7 +19,7 @@ use crate::keys::SMALL;
 use crate::known::{Name, hash};
 use crate::rsdb::Tags;
 use crate::rules::vocab::Item;
-use crate::settings::{LOCK_DOORS, NewGame};
+use crate::settings::{NewGame, Setting};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
@@ -116,7 +116,7 @@ pub fn flag(actor: &str) -> String {
 
 /// Whether `new_game` locks the doors.
 pub fn locked(new_game: &NewGame) -> bool {
-    new_game.on.contains(LOCK_DOORS)
+    new_game.on.contains(Setting::LockOverworldDoors.word())
 }
 
 /// The keys `new_game` adds to the pool.
@@ -292,7 +292,7 @@ mod tests {
     use crate::world::Era;
 
     fn game(on: bool) -> NewGame {
-        let settings = Settings::from([(LOCK_DOORS.into(), on.into())]);
+        let settings = Settings::from([(Setting::LockOverworldDoors, on.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 
@@ -307,7 +307,11 @@ mod tests {
         assert_eq!(keys(&vanilla), 0);
         assert_eq!(keys(&game(false)), 0);
         assert_eq!(keys(&game(true)), COUNT);
-        assert!(vanilla.on.contains(&value_word(LOCK_DOORS, "off")));
+        assert!(
+            vanilla
+                .on
+                .contains(&value_word(Setting::LockOverworldDoors, "off"))
+        );
     }
 
     /// A seed writes the keys it deals, and one a plando placed or another

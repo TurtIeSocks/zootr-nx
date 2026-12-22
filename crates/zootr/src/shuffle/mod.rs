@@ -198,7 +198,7 @@ pub fn shuffle<'a>(
 mod tests {
     use crate::known::{Name, item};
     use crate::rules::vocab::Item;
-    use crate::settings::{MET_ZELDA, MapsCompasses};
+    use crate::settings::{MapsCompasses, Setting};
     use crate::{bottles, progressive, settings, starting};
 
     use super::*;
@@ -700,7 +700,7 @@ mod tests {
         let hash = |i: &Name| gifts::GIFTS.iter().find(|g| g.item == i).unwrap().hash();
         let count = |p: &[Placement], i: &Name| p.iter().filter(|p| p.item == i.get()).count();
         let met = NewGame {
-            on: [MET_ZELDA.to_owned()].into(),
+            on: [Setting::MetZelda.word().to_owned()].into(),
             ..game(false, &[])
         };
         for seed in 0..20 {
@@ -725,7 +725,7 @@ mod tests {
     #[test]
     fn gerudo_fortress_freed_deals_the_card_with_no_check_of_its_own() {
         needs_names!();
-        let on = [crate::settings::FORTRESS_FREED, crate::settings::NPC_GIFTS].map(str::to_owned);
+        let on = [crate::settings::FORTRESS_FREED, Setting::NpcGifts.word()].map(str::to_owned);
         let freed = NewGame {
             on: on.into(),
             ..game(false, &[])

@@ -3,8 +3,9 @@
 use clap::ValueEnum;
 use serde_json::Value;
 
-use super::Settings;
+use super::{Id, Settings};
 use crate::rules::vocab::Item;
+use crate::settings::Setting;
 
 /// How big each chest is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
@@ -522,7 +523,7 @@ impl DungeonEntrances {
     pub(super) fn forces(self) -> Forces {
         match self {
             Self::Off => NOTHING,
-            Self::On | Self::OnGanon => (&[crate::presets::ADULT_DEKU_TREE], &[]),
+            Self::On | Self::OnGanon => (&[Forced::On(Setting::AdultDekuTree)], &[]),
         }
     }
 }
@@ -549,14 +550,30 @@ impl BossEntrances {
     pub(super) fn forces(self) -> Forces {
         match self {
             Self::Off => NOTHING,
-            Self::On => (&[crate::presets::ADULT_DEKU_TREE], &[]),
+            Self::On => (&[Forced::On(Setting::AdultDekuTree)], &[]),
         }
     }
 }
 
-/// What a choice's pick turns on: toggles and other choices' picks (as
-/// `id=option`), then start inventory words.
-pub(super) type Forces = (&'static [&'static str], &'static [Item]);
+/// What a pick makes of another setting: a toggle on, or a choice's pick.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Forced {
+    On(Setting),
+    Pick(Setting, &'static str),
+}
+
+/// As the app reads it: the toggle's id, or `id=option`.
+impl serde::Serialize for Forced {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+        match *self {
+            Self::On(id) => to.serialize_str(id.word()),
+            Self::Pick(id, option) => to.collect_str(&format_args!("{id}={option}")),
+        }
+    }
+}
+
+/// What a choice's pick makes of others, then the items it starts Link with.
+pub(super) type Forces = (&'static [Forced], &'static [Item]);
 const NOTHING: Forces = (&[], &[]);
 
 /// How old Link is on a new file.
@@ -589,7 +606,13 @@ impl StartingAge {
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult => (&[super::DOOR_OPEN, super::FOREST_OPEN], &[]),
+            Self::Adult => (
+                &[
+                    Forced::Pick(Setting::DoorOfTime, "open"),
+                    Forced::Pick(Setting::OpenForest, "open"),
+                ],
+                &[],
+            ),
             Self::Child | Self::Random => NOTHING,
         }
     }
@@ -742,20 +765,13 @@ impl EnemyOdds {
     }
 }
 
-/// The word carrying part `n` (from 1) of choice `id`'s roll: Mixed
-/// keys' dungeon `n`, Random slots' shop `n`. A seed takes a carried part
-/// over its own roll, so the Archipelago world can roll them.
-pub fn part(id: &str, n: usize) -> String {
-    format!("{id}@{n}")
-}
-
 /// Each of `id`'s `N` parts as `settings` carry them.
 pub(super) fn carried<T: ValueEnum, const N: usize>(
     settings: &Settings,
-    id: &str,
+    id: Setting,
 ) -> [Option<T>; N] {
     std::array::from_fn(|i| {
-        let value = settings.get(&part(id, i + 1)).and_then(Value::as_str)?;
+        let value = settings.get(Id::Part(id, i + 1)).and_then(Value::as_str)?;
         T::from_str(value, false).ok()
     })
 }

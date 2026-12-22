@@ -12,10 +12,7 @@ use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, actor, field, flow};
-use crate::settings::{
-    BIGGORON_NO_CLOCK, BOWLING_ALL_PRIZES, CHEST_GAME_SURE_WIN, DAMPE_FIRST_DIG, FISHING_ANY_SIZE,
-    MEMORY_GAME_ONE_ROUND, NewGame, OWL_ALWAYS_FLIES, SKIP_EPONA_RACE, TALON_ONE_CUCCO,
-};
+use crate::settings::{NewGame, Setting};
 use crate::starting;
 use crate::steps;
 
@@ -52,14 +49,14 @@ const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 type Edit = fn(&Romfs, &mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
-const EDITS: [(&str, Edit); 7] = [
-    (DAMPE_FIRST_DIG, dampe::flow),
-    (BOWLING_ALL_PRIZES, bowling::flow),
-    (MEMORY_GAME_ONE_ROUND, memory::flow),
-    (FISHING_ANY_SIZE, fishing::flow),
-    (TALON_ONE_CUCCO, talon::flow),
-    (BIGGORON_NO_CLOCK, crate::gifts::biggoron_ready),
-    (OWL_ALWAYS_FLIES, owl::flow),
+const EDITS: [(Setting, Edit); 7] = [
+    (Setting::DampeFirstDig, dampe::flow),
+    (Setting::BowlingAllPrizes, bowling::flow),
+    (Setting::MemoryGameOneRound, memory::flow),
+    (Setting::FishingAnySize, fishing::flow),
+    (Setting::TalonOneCucco, talon::flow),
+    (Setting::BiggoronNoClock, crate::gifts::biggoron_ready),
+    (Setting::OwlAlwaysFlies, owl::flow),
 ];
 
 /// The quest steps a new game with `on` moves, as `(challenge, step)`: Skip
@@ -67,7 +64,7 @@ const EDITS: [(&str, Edit); 7] = [
 /// Malon's song moves the quest back, so [`crate::steps::hold`] steps over
 /// that move.
 pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
-    match on.contains(SKIP_EPONA_RACE) {
+    match on.contains(Setting::SkipEponaRace.word()) {
         true => vec![steps::named(GetEpona::Complete)],
         false => Vec::new(),
     }
@@ -79,7 +76,7 @@ pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
 /// the ranch and her song calls no horse. The game reads the list as a map
 /// loads, so she comes from the first map after the opening.
 pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    if !on.contains(SKIP_EPONA_RACE) {
+    if !on.contains(Setting::SkipEponaRace.word()) {
         return Ok(());
     }
     let epona = (
@@ -114,7 +111,7 @@ fn reworded(file: &'static str, lines: &[(&Name, Runs)]) -> crate::text::Copies<
 /// Rewrite the flows of each time saver `game` has.
 pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
     for (id, edit) in EDITS {
-        if game.on.contains(id) {
+        if game.on.contains(id.word()) {
             edit(romfs, rewrites)?;
         }
     }
@@ -130,7 +127,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<(
 /// The placement fields of each time saver `game` has, as
 /// `HASH.PATH=VALUE` ([`crate::checks::set_fields`]).
 pub fn fields(romfs: &Romfs, game: &NewGame) -> Result<Vec<String>> {
-    match game.on.contains(CHEST_GAME_SURE_WIN) {
+    match game.on.contains(Setting::ChestGameSureWin.word()) {
         true => chest::fields(romfs),
         false => Ok(vec![]),
     }
@@ -232,9 +229,9 @@ mod tests {
     pub(super) const FAKE: &str = "Item_FakePrize";
 
     /// A new game with the toggles `ids` on.
-    pub(super) fn on(ids: &[&str]) -> NewGame {
+    pub(super) fn on(ids: &[Setting]) -> NewGame {
         NewGame {
-            on: ids.iter().map(|id| (*id).to_owned()).collect(),
+            on: ids.iter().map(|id| id.to_string()).collect(),
             ..NewGame::default()
         }
     }
@@ -301,7 +298,7 @@ mod tests {
         needs_names!();
         assert!(progress(&on(&[]).on).is_empty());
         let over = steps::named(GetEpona::Complete);
-        assert_eq!(progress(&on(&[SKIP_EPONA_RACE]).on), [over]);
+        assert_eq!(progress(&on(&[Setting::SkipEponaRace]).on), [over]);
     }
 
     #[test]
@@ -315,7 +312,7 @@ mod tests {
         let mut rewrites = Rewrites::default();
         opening(&romfs, &mut rewrites, &on(&[]).on).unwrap();
         assert!(rewrites.is_empty());
-        opening(&romfs, &mut rewrites, &on(&[SKIP_EPONA_RACE]).on).unwrap();
+        opening(&romfs, &mut rewrites, &on(&[Setting::SkipEponaRace]).on).unwrap();
         let flow = flows::current(&romfs, &rewrites, starting::OPENING).unwrap();
         let set = (
             field::GAME_DATA_ACTOR,
@@ -349,15 +346,21 @@ mod tests {
         flows(&romfs, &mut rewrites, &on(&[])).unwrap();
         assert!(rewrites.is_empty());
         let named = [
-            (DAMPE_FIRST_DIG, crate::known::actor::NPC_HYLIA_DAMPE_001),
-            (BOWLING_ALL_PRIZES, flow::MINI_GAME_BOMBCHU_BOWLING),
             (
-                MEMORY_GAME_ONE_ROUND,
+                Setting::DampeFirstDig,
+                crate::known::actor::NPC_HYLIA_DAMPE_001,
+            ),
+            (Setting::BowlingAllPrizes, flow::MINI_GAME_BOMBCHU_BOWLING),
+            (
+                Setting::MemoryGameOneRound,
                 crate::known::actor::NPC_SKULL_KID_CHILD_02,
             ),
-            (FISHING_ANY_SIZE, flow::MINI_GAME_FISHING),
-            (TALON_ONE_CUCCO, flow::MINIGAME_FIND_OUT_CUCCO),
-            (OWL_ALWAYS_FLIES, flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL),
+            (Setting::FishingAnySize, flow::MINI_GAME_FISHING),
+            (Setting::TalonOneCucco, flow::MINIGAME_FIND_OUT_CUCCO),
+            (
+                Setting::OwlAlwaysFlies,
+                flow::NPC_KAEPORA_DEATH_MOUNTAIN_TRAIL,
+            ),
         ];
         for (id, name) in named {
             let mut rewrites = Rewrites::default();
@@ -367,7 +370,7 @@ mod tests {
         }
         // The chest game's edit is placement data alone.
         let mut rewrites = Rewrites::default();
-        flows(&romfs, &mut rewrites, &on(&[CHEST_GAME_SURE_WIN])).unwrap();
+        flows(&romfs, &mut rewrites, &on(&[Setting::ChestGameSureWin])).unwrap();
         assert!(rewrites.is_empty());
     }
 }

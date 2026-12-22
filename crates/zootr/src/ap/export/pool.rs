@@ -17,7 +17,7 @@ use crate::ap::when::{Counts, steps, sums};
 use crate::ice_traps;
 use crate::known::{Name, item};
 use crate::progressive::Lines;
-use crate::settings::{IceTraps, PROGRESSIVE, Settings, choice_id};
+use crate::settings::{IceTraps, Setting, Settings, choice_id};
 use crate::starter_bags;
 
 /// Items a release shipped that no pool deals any more, with their class
@@ -49,7 +49,7 @@ impl<'s> Counted<'s> {
                 return Ok(seeds[n]);
             }
             let mut off = settings[n].clone();
-            off.insert(PROGRESSIVE.into(), false.into());
+            off.set(Setting::ProgressiveItems, false);
             let at = settings.iter().position(|s| *s == off);
             Ok(seeds[at.with_context(|| format!("no seed {off:?}"))?])
         };

@@ -9,14 +9,14 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
     let schema = schema();
     let settings = &super::with_picks(&schema, settings);
     let on = (schema.iter())
-        .filter(|d| is_on(&schema, settings, &d.id))
-        .map(|d| d.id.clone());
+        .filter(|d| is_on(&schema, settings, d.id))
+        .map(|d| d.id.word().to_owned());
     let values = (schema.iter()).filter_map(|d| {
         let value = match &d.kind {
-            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(&schema, settings, &d.id))],
+            Kind::Toggle { .. } => [OFF, ON][usize::from(is_on(&schema, settings, d.id))],
             Kind::Choice {
                 default, options, ..
-            } => (settings.get(&d.id))
+            } => (settings.get(d.id))
                 .and_then(Value::as_str)
                 .filter(|v| options.iter().any(|o| o.id == *v))
                 .unwrap_or(default),
@@ -24,7 +24,7 @@ pub(crate) fn toggles_on(settings: &Settings) -> BTreeSet<String> {
             // reads it.
             Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => return None,
         };
-        Some(value_word(&d.id, value))
+        Some(value_word(d.id, value))
     });
     on.chain(values).collect()
 }
@@ -46,8 +46,8 @@ pub(super) const OFF: &str = "off";
 
 /// How rules name setting `id` holding `value`: `id=value`, a choice's
 /// option or a toggle's `on` or `off`.
-pub(crate) fn value_word(id: &str, value: &str) -> String {
-    format!("{id}={value}")
+pub(crate) fn value_word(id: impl Into<Id>, value: &str) -> String {
+    format!("{}={value}", id.into())
 }
 
 /// Every word a rule may read after `setting:`: each toggle's id, and each
@@ -56,10 +56,14 @@ pub(crate) fn toggles() -> BTreeSet<String> {
     let words = schema().into_iter().flat_map(|d| {
         let values: Vec<String> = match &d.kind {
             Kind::Toggle { .. } => {
-                vec![d.id.clone(), value_word(&d.id, ON), value_word(&d.id, OFF)]
+                vec![
+                    d.id.word().to_owned(),
+                    value_word(d.id, ON),
+                    value_word(d.id, OFF),
+                ]
             }
             Kind::Choice { options, .. } => {
-                (options.iter()).map(|o| value_word(&d.id, &o.id)).collect()
+                (options.iter()).map(|o| value_word(d.id, &o.id)).collect()
             }
             Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => vec![],
         };
@@ -70,7 +74,7 @@ pub(crate) fn toggles() -> BTreeSet<String> {
 
 /// Whether setting `id` is on: its own value or default, its parent's, or
 /// as every randomizer has it.
-pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> bool {
+pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: Setting) -> bool {
     schema.iter().find(|d| d.id == id).is_some_and(|d| {
         let own = match d.kind {
             Kind::Toggle { default } => {
@@ -82,7 +86,7 @@ pub(crate) fn is_on(schema: &[SettingDef], settings: &Settings, id: &str) -> boo
             | Kind::Goal { .. } => false,
         };
         own || d.parent.is_some_and(|p| is_on(schema, settings, p))
-            || super::forced(schema, settings).0.contains(&id)
+            || super::forced(schema, settings).0.contains(&Forced::On(id))
             || d.always && super::randomized_in(schema, settings)
     })
 }

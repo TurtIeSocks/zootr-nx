@@ -142,13 +142,15 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use oot_api::Ability;
 
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{BLUE_FIRE_ARROWS, NewGame};
+    use crate::settings::{NewGame, Setting};
     use crate::world::Era;
     use ounce_formats::ainb::{Node, check};
 
@@ -251,10 +253,10 @@ mod tests {
     fn an_ice_arrow_is_a_blue_fire_source_only_with_the_setting_on() {
         needs_names!();
         let book = Book::load().unwrap();
-        let at = |on: &[&str]| {
+        let at = |on: &[Setting]| {
             // With the meter shuffled, the arrows alone bring no magic.
-            let on = on.iter().chain(&["shuffle-magic-meter=on"]);
-            let on = on.map(|s| s.to_string()).collect();
+            let mut on: BTreeSet<String> = on.iter().map(|s| s.to_string()).collect();
+            on.insert("shuffle-magic-meter=on".into());
             let ctx = Ctx::new(&NewGame {
                 on,
                 ..Default::default()
@@ -266,7 +268,7 @@ mod tests {
             items.iter().for_each(|i| have.add(i));
             have
         };
-        let (with, vanilla) = (at(&[BLUE_FIRE_ARROWS]), at(&[]));
+        let (with, vanilla) = (at(&[Setting::BlueFireArrows]), at(&[]));
         let (ice, bow, magic) = (item::ARROW_ICE, item::RANGE_BOW, crate::magic::meter::METER);
         let (arrows, bottle) = (
             have(&[ice, bow, magic]),
@@ -283,6 +285,6 @@ mod tests {
         }
         // The bow is adult's until Both Ages opens it, and then so is the arrow.
         assert!(!with.met(&arrows, Era::Child));
-        assert!(at(&[BLUE_FIRE_ARROWS, "both-ages-bow"]).met(&arrows, Era::Child));
+        assert!(at(&[Setting::BlueFireArrows, Setting::BothAgesBow]).met(&arrows, Era::Child));
     }
 }

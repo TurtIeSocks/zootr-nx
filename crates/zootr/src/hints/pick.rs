@@ -198,7 +198,7 @@ pub(super) mod tests {
     use super::*;
     use crate::generate::Report;
     use crate::known::item;
-    use crate::settings::{HINT_CLARITY, HINT_DISTRIBUTION, NewGame, favorites};
+    use crate::settings::{NewGame, Setting, favorites};
     use scratch::Scratch;
 
     #[test]
@@ -466,11 +466,11 @@ pub(super) mod tests {
     pub(in crate::hints) fn seeded(
         romfs: &Romfs,
         name: &str,
-        more: &[(&str, serde_json::Value)],
+        more: &[(Setting, serde_json::Value)],
     ) -> (Report, Scratch) {
         let mut settings = favorites::randomizer();
-        settings.insert("hints".into(), "always".into());
-        settings.extend(more.iter().map(|(id, v)| ((*id).to_owned(), v.clone())));
+        settings.set(Setting::Hints, "always");
+        settings.extend(more.iter().cloned());
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let dir = scratch::dir(name);
         let fixed = crate::shuffle::Fixed::new();
@@ -484,9 +484,9 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doors = (crate::settings::ENTRANCE_HINTS, 6.into());
+        let doors = (Setting::EntranceHints, 6.into());
         let on = [
-            (crate::settings::DUNGEON_ENTRANCES, "on".into()),
+            (Setting::ShuffleDungeonEntrances, "on".into()),
             doors.clone(),
         ];
         let (report, _dir) = seeded(&romfs, "stone-doors", &on);
@@ -503,7 +503,7 @@ pub(super) mod tests {
         let the_way = [
             on[0].clone(),
             doors.clone(),
-            (HINT_DISTRIBUTION, "the-way".into()),
+            (Setting::HintDistribution, "the-way".into()),
         ];
         for (name, more) in [("stone-way-doors", &the_way[..]), ("stone-still", &[doors])] {
             let (report, _dir) = seeded(&romfs, name, more);
@@ -517,10 +517,10 @@ pub(super) mod tests {
             return;
         };
         let on = (
-            crate::settings::DUNGEON_ENTRANCES,
+            Setting::ShuffleDungeonEntrances,
             serde_json::Value::from("on"),
         );
-        let zero = [on.clone(), (crate::settings::ENTRANCE_HINTS, 0.into())];
+        let zero = [on.clone(), (Setting::EntranceHints, 0.into())];
         let (report, _a) = seeded(&romfs, "stone-unset", &[on]);
         let (same, _b) = seeded(&romfs, "stone-zero", &zero);
         assert_eq!(report.stones, same.stones);
@@ -575,8 +575,8 @@ pub(super) mod tests {
             return;
         };
         let more = [
-            (HINT_CLARITY, "place".into()),
-            (HINT_DISTRIBUTION, "everything".into()),
+            (Setting::HintClarity, "place".into()),
+            (Setting::HintDistribution, "everything".into()),
         ];
         let (report, dir) = seeded(&romfs, "stone-places", &more);
         holds_both_rules(&romfs, &report);
@@ -621,8 +621,8 @@ pub(super) mod tests {
         };
         // Barren hints wait while every stone names a step of the way.
         let more = [
-            (HINT_DISTRIBUTION, "the-way".into()),
-            (crate::settings::BARREN_HINTS, 10.into()),
+            (Setting::HintDistribution, "the-way".into()),
+            (Setting::BarrenHints, 10.into()),
         ];
         let (report, _dir) = seeded(&romfs, "stone-way", &more);
         assert_eq!(report.stones.len(), STONES);

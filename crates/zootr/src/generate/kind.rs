@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::Spot;
 use crate::checks::{self, ItemCheck};
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 use crate::{cows, gifts, pickups, scrubs, settings, shops};
 
 /// What holds a check, as the map draws it.
@@ -92,7 +92,7 @@ pub fn of(c: &ItemCheck) -> CheckKind {
     }
     if let Some(g) = gifts::of(c) {
         return match g.setting {
-            Some(settings::SONGS) => CheckKind::Song,
+            Some(s) if s == Setting::Songs.word() => CheckKind::Song,
             Some(settings::REWARDS_ANYWHERE) => CheckKind::Reward,
             _ => CheckKind::Gift,
         };
