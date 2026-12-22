@@ -19,8 +19,10 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
+use oot_api::{SageOfSpirit, Step};
 use ounce_formats::{EventKind, Flowchart, Link, Params, Romfs, Value};
 
+use super::CLEARED;
 use crate::checks::Drop;
 use crate::flows::{self, GRANT, IS_BOOL, IS_EXP, Model, Rewrites, running, set, string, switch};
 use crate::gifts::GIFTS;
@@ -31,15 +33,8 @@ use crate::steps;
 pub const CARD: &Name = item::TOKEN_GERUDO;
 /// The quest the guards read.
 pub const CHALLENGE: &Name = flow::SAGE_OF_SPIRIT;
-/// The step past which the guards stand down.
-const STAND_DOWN: &str = super::CLEARED;
 /// The quest's first step, which the head carpenter's intro moves it to.
-const FIRST: &str = "Step01";
-/// The quest's steps before the guards stand down: a card held moves it
-/// on from any of them.
-pub const ON_WATCH: [&str; 3] = ["NotReady", "Ready", FIRST];
-/// The step the card moves the quest to.
-pub const STANDING_DOWN: &str = STAND_DOWN;
+const FIRST: Step = SageOfSpirit::Step01;
 /// The Haunted Wasteland's gate, which the fortress's own get of the card
 /// opens.
 pub const GATE: &Name = flag::GERUDO_PHANTOMDESERT_GATE;
@@ -84,8 +79,9 @@ impl Models {
     }
 
     /// The progress to `step`, with no banner.
-    fn progress(&self, challenge: &str, step: &str) -> Result<Params> {
-        steps::moving(&self.progress, string(challenge), string(step))
+    fn progress(&self, step: Step) -> Result<Params> {
+        let quest = Name(step.quest());
+        steps::moving(&self.progress, string(&quest), string(step.name()))
     }
 }
 
@@ -134,7 +130,7 @@ fn grants(flow: &Flowchart) -> Vec<u16> {
 /// step, move it on, then go to `after`. Returns the check's first event.
 fn check(flow: &mut Flowchart, models: &Models, after: u16) -> Result<u16> {
     let (actor, action) = flow.action(&models.progress.actor, models.progress.name);
-    let params = models.progress(CHALLENGE, STAND_DOWN)?;
+    let params = models.progress(CLEARED)?;
     let progress = flow.push(EventKind::Action {
         next: Some(after),
         actor,
@@ -204,19 +200,20 @@ pub fn stand_down(
 pub fn never_back(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
     let models = Models::load(romfs)?;
     flows::edit(romfs, rewrites, HEAD_CARPENTER, |flow| {
-        let moves = steps::rewinds(flow, CHALLENGE, &[FIRST.to_owned()]);
+        let moves = steps::rewinds(flow, CHALLENGE, &[FIRST.name().to_owned()]);
         ensure!(
             !moves.is_empty(),
-            "{} never moves {} to {FIRST}",
+            "{} never moves {} to {}",
             flow.name,
-            &**CHALLENGE
+            &**CHALLENGE,
+            FIRST.name()
         );
         for e in moves {
             let EventKind::Action {
                 next: Some(after), ..
             } = flow.events[e as usize].kind
             else {
-                bail!("{}'s move to {FIRST} ends the flow", flow.name);
+                bail!("{}'s move to {} ends the flow", flow.name, FIRST.name());
             };
             let into = flow.links_to(e);
             let head = ask(flow, &models.is_exp, PAST_FIRST, after, e)?;
@@ -245,7 +242,10 @@ mod tests {
         assert_eq!(guard_card(flag::GERUDO_TRAINING_GROUND, &[]), Some(CARD));
         assert_eq!(guard_card(flow::GERUDO_VALLEY, &[]), None);
         // A spot that moves the quest itself keeps its own step.
-        let own = [(CHALLENGE.to_string(), "Step04".to_owned())];
+        let own = [(
+            CHALLENGE.to_string(),
+            SageOfSpirit::Step04.name().to_owned(),
+        )];
         assert_eq!(guard_card(flag::GERUDO_FORTRESS, &own), None);
     }
 
@@ -296,7 +296,10 @@ mod tests {
         let (held, early, progress, exits) = chain(flow, head);
         assert_eq!(held, format!("IsGet.{CARD}"));
         assert_eq!(early, PAST_FIRST);
-        assert_eq!(flows::param(&progress, field::STEP_NAME), Some(STAND_DOWN));
+        assert_eq!(
+            flows::param(&progress, field::STEP_NAME),
+            Some(CLEARED.name())
+        );
         assert_eq!(
             flows::param(&progress, field::CHALLENGE_NAME),
             Some(&**CHALLENGE)
@@ -395,7 +398,7 @@ mod tests {
         let flow = Flowchart::parse(&rewrites[&flows::rel(name)])
             .unwrap()
             .unwrap();
-        let moves = steps::rewinds(&before, CHALLENGE, &[FIRST.to_owned()]);
+        let moves = steps::rewinds(&before, CHALLENGE, &[FIRST.name().to_owned()]);
         assert!(!moves.is_empty());
         for e in moves {
             let EventKind::Action { next: was, .. } = before.events[e as usize].kind else {

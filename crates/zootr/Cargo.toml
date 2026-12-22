@@ -15,6 +15,7 @@ jiff.workspace = true
 log.workspace = true
 memchr.workspace = true
 nup-format.workspace = true
+oot-api.workspace = true
 ounce-formats.workspace = true
 png.workspace = true
 roead.workspace = true
@@ -53,6 +54,7 @@ nup-format = { workspace = true, features = ["fixture"] }
 ounce-formats = { workspace = true, features = ["fixture"] }
 yaxpeax-arch.workspace = true
 yaxpeax-arm.workspace = true
+oot-dump.workspace = true
 scratch.workspace = true
 # Validates every logic file against its schema, with no tool outside cargo.
 jsonschema = { version = "0.60", default-features = false }

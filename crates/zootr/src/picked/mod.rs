@@ -639,7 +639,7 @@ mod tests {
     fn a_module_named_holder_stands_with_an_eager_twin_from_the_next_load() {
         let pots = [
             16954699510563627060, // Goron City's Deku Stick pot
-            crate::carpenters::CELLS[3].pot,
+            crate::carpenters::CELLS[3].pot.hash,
             6677233868797591943,  // Bottom of the Well's camera wall pot
             13098892055243633233, // Forest Temple 2F Upper Stalfos Pot 1
         ];

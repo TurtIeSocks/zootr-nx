@@ -74,6 +74,7 @@ always_zootr=(
   a_check_without_a_rule_reads_its_compiled_need_in_words
   every_gift_has_a_giver
   the_logic_schemas_are_fresh
+  the_api_lock_is_fresh
 )
 # shellcheck disable=SC2034
 always_zootr_live=(derived_areas_maps_match_a_fresh_derive)
@@ -211,6 +212,9 @@ else
         changed_zootr+=(rules)
         changed_zootr_live+=(nav)
         ;;
+      # What a machine with no dump builds with: here the build reads the
+      # dump, and only the lock's own tests read this.
+      ./crates/oot-api/oot-api.lock) changed_zootr+=(api_lock) ;;
       # Nothing a test reads.
       ./app/* | ./.github/workflows/* | ./.vscode/* | ./CHANGELOG.md | ./CONTRIBUTING.md | ./README.md | ./GUIDE.md | \
         ./LICENSE | ./cliff.toml | ./biome.json | ./.gitignore | ./.gitattributes) ;;

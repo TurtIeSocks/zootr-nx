@@ -18,6 +18,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
+use oot_api::{Placement, SageOfSpirit, Step, placement};
 use ounce_formats::{ModBuilder, Romfs};
 
 use crate::checks::Drop;
@@ -43,10 +44,10 @@ pub struct Cell {
     /// the table's test checks every other placement against).
     pub carpenter: &'static Name,
     #[cfg_attr(not(test), allow(dead_code))]
-    pub placement: u64,
+    pub placement: Placement,
     /// The thief guarding him, by placement, and the flow entry that runs
     /// as she falls and moves her key to her.
-    pub thief: u64,
+    pub thief: Placement,
     pub thief_call: &'static Name,
     /// Whether she also carries her key as a drop, which a seed moving the
     /// keys clears, so the one key she gives is the seed's.
@@ -55,9 +56,9 @@ pub struct Cell {
     pub key: &'static Name,
     /// The door's shutter, whose placement keys the cell's door Bool in
     /// [`flag::IS_CHAIN_LOCK_DOOR_OPEN`].
-    pub shutter: u64,
+    pub shutter: Placement,
     /// The pot inside the cell.
-    pub pot: u64,
+    pub pot: Placement,
     /// True once he's freed; the cell's logic then deletes him, and the
     /// valley camp shows his escaped copy.
     pub saved: &'static Name,
@@ -82,13 +83,13 @@ pub const CELLS: [Cell; 4] = [
     Cell {
         n: 1,
         carpenter: actor::NPC_HYLIA_013_ADULT,
-        placement: 9866222048459639395,
-        thief: 3350876166368957251,
+        placement: placement!(9866222048459639395),
+        thief: placement!(3350876166368957251),
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF01,
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_01,
-        shutter: 3863558049542520938,
-        pot: 10284629266025908616,
+        shutter: placement!(3863558049542520938),
+        pot: placement!(10284629266025908616),
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_013_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_013_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_013_ADULT,
@@ -97,13 +98,13 @@ pub const CELLS: [Cell; 4] = [
     Cell {
         n: 2,
         carpenter: actor::NPC_HYLIA_014_ADULT,
-        placement: 7927735019387187870,
-        thief: 3233425834948791513,
+        placement: placement!(7927735019387187870),
+        thief: placement!(3233425834948791513),
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF02,
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_02,
-        shutter: 12201947902126135747,
-        pot: 2601738864413660498,
+        shutter: placement!(12201947902126135747),
+        pot: placement!(2601738864413660498),
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_014_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_014_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_014_ADULT,
@@ -112,13 +113,13 @@ pub const CELLS: [Cell; 4] = [
     Cell {
         n: 3,
         carpenter: actor::NPC_HYLIA_015_ADULT,
-        placement: 12805708668838722693,
-        thief: 18433860338868908771,
+        placement: placement!(12805708668838722693),
+        thief: placement!(18433860338868908771),
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF03,
         carries: false,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_03,
-        shutter: 13654920463841843247,
-        pot: 6163979871466990965,
+        shutter: placement!(13654920463841843247),
+        pot: placement!(6163979871466990965),
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_015_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_015_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_015_ADULT,
@@ -127,13 +128,13 @@ pub const CELLS: [Cell; 4] = [
     Cell {
         n: 4,
         carpenter: actor::NPC_HYLIA_016_ADULT,
-        placement: 5615021988618946450,
-        thief: 13730570727502202323,
+        placement: placement!(5615021988618946450),
+        thief: placement!(13730570727502202323),
         thief_call: flow::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF04,
         carries: true,
         key: actor::OBJ_DUNGEON_SMALL_KEY_GERUDO_FORTRESS_04,
-        shutter: 13796324535605592497,
-        pot: 14149922038181651872,
+        shutter: placement!(13796324535605592497),
+        pot: placement!(14149922038181651872),
         saved: flag::GERUDO_FORTRESS_SAVED_NPC_HYLIA_016_ADULT,
         beaten: flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_016_ADULT,
         opened: flag::GERUDO_FORTRESS_IS_AFTER_HELP_CARPENTER_NPC_HYLIA_016_ADULT,
@@ -143,7 +144,7 @@ pub const CELLS: [Cell; 4] = [
 
 /// The Spirit quest's step once the four are free, which the clear event
 /// moves it to: past it the guards stand down.
-pub const CLEARED: &str = "Step02";
+pub const CLEARED: Step = SageOfSpirit::Step02;
 
 /// The cell Gerudo Fortress Fast leaves jailed, as Ship does: the 1 Torch
 /// Jail, the one off the fortress floor.
@@ -263,22 +264,28 @@ mod tests {
         }
     }
 
+    #[test]
+    fn every_cell_holds_its_own_carpenter() {
+        for c in &CELLS {
+            assert_eq!(c.placement.actor, c.carpenter.0, "cell {}", c.n);
+        }
+    }
+
     /// Each placement in `CELLS` is what it says, in the adult fortress:
-    /// the carpenter, his thief, the key, the door and the pot, and the door
-    /// and pot within a few metres of him.
+    /// the thief, the door and the pot, and the door and pot within a few
+    /// metres of the carpenter.
     #[test]
     fn every_cell_names_its_own_placements() {
         let Some(romfs) = dev_dump() else { return };
         let placed =
             crate::warp::placements_in(&romfs, crate::known::map::GERUDO_FORTRESS_ADULT).unwrap();
-        let at = |hash: u64| {
+        let at = |Placement { hash, .. }| {
             let p = placed.iter().find(|p| p.hash == Some(hash));
             p.unwrap_or_else(|| panic!("no placement {hash}"))
         };
         let apart = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[2] - b[2]);
         for c in &CELLS {
             let carpenter = at(c.placement);
-            assert_eq!(carpenter.name, c.carpenter.get());
             assert!(
                 at(c.thief)
                     .name
@@ -291,7 +298,7 @@ mod tests {
             assert!(at(c.pot).name.contains("Pot"), "{}", c.n);
             for near in [c.shutter, c.pot] {
                 let d = apart(carpenter.pose.at, at(near).pose.at);
-                assert!(d < 6.0, "cell {}: {near} is {d} m from him", c.n);
+                assert!(d < 6.0, "cell {}: {} is {d} m from him", c.n, near.hash);
             }
         }
     }

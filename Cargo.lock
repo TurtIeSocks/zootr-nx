@@ -7200,6 +7200,8 @@ dependencies = [
  "log",
  "memchr",
  "nup-format",
+ "oot-api",
+ "oot-dump",
  "opus-pure",
  "ounce-formats",
  "png",

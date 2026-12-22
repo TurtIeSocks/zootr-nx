@@ -57,7 +57,7 @@ pub fn edits(gd: &GameData, mode: GerudoFortress) -> Result<Vec<String>> {
 /// card in the pool they watch until Link finds it ([`super::guards`]).
 pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
     match card_in_hand(on) {
-        true => vec![(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())],
+        true => vec![(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.name().to_owned())],
         false => Vec::new(),
     }
 }
@@ -105,7 +105,7 @@ fn introduced() -> [String; 2] {
 /// `cell`'s door Bool, which the game sets as its lock breaks: its
 /// shutter's open flag.
 fn door(gd: &GameData, cell: &Cell) -> Result<u32> {
-    crate::keys::doors::open_flag(gd, cell.shutter).with_context(|| format!("cell {}", cell.n))
+    crate::keys::doors::open_flag(gd, cell.shutter.hash).with_context(|| format!("cell {}", cell.n))
 }
 
 #[cfg(test)]
@@ -159,7 +159,7 @@ mod tests {
         needs_names!();
         let moved = |on: &[&str]| progress(&on.iter().map(|&i| i.to_owned()).collect());
         assert!(moved(&[]).is_empty() && moved(&[FORTRESS_FAST]).is_empty());
-        let cleared = [(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.to_owned())];
+        let cleared = [(flow::SAGE_OF_SPIRIT.to_string(), CLEARED.name().to_owned())];
         assert_eq!(moved(&[FORTRESS_FREED]), cleared);
         assert!(moved(&[FORTRESS_FREED, NPC_GIFTS]).is_empty());
     }
