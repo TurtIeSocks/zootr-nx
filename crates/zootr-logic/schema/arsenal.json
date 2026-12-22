@@ -40,6 +40,14 @@
           },
           "type": "array"
         },
+        "hang": {
+          "description": "The widest gap he still crosses by grabbing the far edge and\nhanging, past `value`, which lands him on top. Only the measuring\ntool reads it.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "value": {
           "format": "float",
           "type": "number"

@@ -85,12 +85,13 @@ evidence = ["static: SwimStartClamberHeight 0.6, both ages"]
 # The widest gap at one height a running jump (X) crosses, in m: its
 # run speed times its 0.70 s in the air. Glitchless logic links a gap up
 # to `margin` of it.
-# Landing on top: past it he grabs the far edge and hangs, played up to
-# 3.9 (child) and 4.8 (adult), which these rows don't count yet. Played
-# on the test course's gaps, the maintainer, 2026-12-18 (seeds "Course
-# gaps 2.5 to 6.0", "3.1 to 3.8", "3.9 to 4.95").
+# `value` lands him on top. Past it he grabs the far edge and hangs, up to
+# `hang`, which logic doesn't count. Played on the test course's gaps, the
+# maintainer, 2026-12-18 (seeds "Course gaps 2.5 to 6.0", "3.1 to 3.8",
+# "3.9 to 4.95").
 [child.level-jump]
 value = 3.2
+hang = 3.9
 evidence = [
     "static: JumpMaxInitSpeed 4.5 m/s, and a jump is 0.70 s in the air (JumpHeight 0.7, measured every time)",
     "measured: tops 3.2, hangs at 3.3 to 3.9, falls at 4.0",
@@ -100,6 +101,7 @@ evidence = [
 
 [adult.level-jump]
 value = 3.9
+hang = 4.8
 evidence = [
     "measured: tops 3.9 every time (4.05 once, 4.0 only frame perfect), hangs at 4.8 far more often than at 4.95 or 5.0, falls at 5.5",
 ]
@@ -111,10 +113,12 @@ evidence = [
 # the adult's: `margin` of it is under the child's row too.
 [child.hover]
 value = 6.4
+hang = 7.5
 evidence = ["measured: tops 6.4, hangs at 7.45 and 7.5, falls at 8.0"]
 
 [adult.hover]
 value = 7.5
+hang = 9.0
 evidence = [
     "static: HoverBootsFloatingTime 84 frames, 1.4 s at 60 fps (probe arsenal)",
     "measured: tops 7.45 and 7.5, hangs at 9.0, falls at 9.5",
