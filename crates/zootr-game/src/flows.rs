@@ -206,16 +206,11 @@ pub fn set_after(
     let EventKind::SubFlow { next, .. } = flow.events[at as usize].kind else {
         bail!("{} event {at} isn't a call", flow.name);
     };
-    let (actor, action) = flow.action(&setter.actor, setter.name);
-    let mut params = setter.params.clone();
-    set(&mut params, GAME_DATA, string(name))?;
-    set(&mut params, field::VALUE, value)?;
-    let after = flow.push(EventKind::Action {
+    let after = setter.push(
+        flow,
+        [(GAME_DATA, string(name)), (field::VALUE, value)],
         next,
-        actor,
-        action,
-        params,
-    });
+    )?;
     flow.link(Link::Next(at), Some(after))
 }
 
@@ -236,17 +231,7 @@ pub fn set_true_after(flow: &mut Flowchart, at: u16, name: &str) -> Result<()> {
 pub fn set_true(flow: &mut Flowchart, name: &str, next: Option<u16>) -> Result<u16> {
     let sets = (running(flow, SET_BOOL).first().copied())
         .with_context(|| format!("{} sets no Bool", flow.name))?;
-    let sets = model(flow, SET_BOOL, sets)?;
-    let mut params = sets.params;
-    set(&mut params, GAME_DATA, string(name))?;
-    set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&sets.actor, sets.name);
-    Ok(flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    }))
+    model(flow, SET_BOOL, sets)?.mark(flow, string(name), next)
 }
 
 /// A one-string param value.
@@ -383,12 +368,10 @@ pub fn fade_in(flow: &mut Flowchart, next: Option<u16>) -> u16 {
             (field::USE_EVENT_AS.to_string(), string(UNUSED)),
         ],
     };
-    let (actor, action) = flow.action(&ui, FADE_IN);
-    flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params: vec![
+    flow.act(
+        &ui,
+        FADE_IN,
+        vec![
             ("Length".into(), Value::Int(vec![1])),
             (field::IS_WAIT_END.to_string(), Value::Bool(vec![true])),
             (
@@ -397,7 +380,8 @@ pub fn fade_in(flow: &mut Flowchart, next: Option<u16>) -> u16 {
             ),
             (field::COLOR.to_string(), Value::Int(vec![0])),
         ],
-    })
+        next,
+    )
 }
 
 /// The events in `flow` running `what`, an action or a query, with their
@@ -446,6 +430,29 @@ pub struct Model {
     pub actor: Actor,
     pub name: &'static str,
     pub params: Params,
+}
+
+impl Model {
+    /// Push a copy of it onto `flow`, with `sets` over its own params,
+    /// going on to `next`. Returns the copy.
+    pub fn push(
+        &self,
+        flow: &mut Flowchart,
+        sets: impl IntoIterator<Item = (&'static Name, Value)>,
+        next: Option<u16>,
+    ) -> Result<u16> {
+        let mut params = self.params.clone();
+        for (key, value) in sets {
+            set(&mut params, key, value)?;
+        }
+        Ok(flow.act(&self.actor, self.name, params, next))
+    }
+
+    /// [`Self::push`] for a set of a Bool, which marks `name` true.
+    pub fn mark(&self, flow: &mut Flowchart, name: Value, next: Option<u16>) -> Result<u16> {
+        let yes = Value::Bool(vec![true]);
+        self.push(flow, [(GAME_DATA, name), (field::VALUE, yes)], next)
+    }
 }
 
 /// A call's actor and name as text, to compare with a flow's own.
@@ -518,16 +525,7 @@ impl Bools {
 
     /// Push a set of Bool `name` to true, then `next`. Returns the set.
     pub fn set(&self, flow: &mut Flowchart, name: Value, next: Option<u16>) -> Result<u16> {
-        let mut params = self.set_bool.params.clone();
-        set(&mut params, GAME_DATA, name)?;
-        set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-        let (actor, action) = flow.action(&self.set_bool.actor, self.set_bool.name);
-        Ok(flow.push(EventKind::Action {
-            next,
-            actor,
-            action,
-            params,
-        }))
+        self.set_bool.mark(flow, name, next)
     }
 }
 

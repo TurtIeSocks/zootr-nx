@@ -61,16 +61,7 @@ fn granting(
     item: &str,
     next: Option<u16>,
 ) -> Result<u16> {
-    let (actor, action) = flow.action(&setter.actor, setter.name);
-    let mut params = setter.params.clone();
-    flows::set(&mut params, GAME_DATA, string(GOT))?;
-    flows::set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-    let set = flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    });
+    let set = setter.mark(flow, string(GOT), next)?;
     models(flows)?.push(flow, string(item), Some(set))
 }
 

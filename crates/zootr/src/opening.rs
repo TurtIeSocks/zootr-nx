@@ -58,13 +58,7 @@ pub(crate) fn before_save(flow: &mut Flowchart, events: Vec<(&Actor, &str, Param
     let callers = flow.links_to(save);
     let mut first = save;
     for (actor, action, params) in events.into_iter().rev() {
-        let (actor, action) = flow.action(actor, action);
-        first = flow.push(EventKind::Action {
-            next: Some(first),
-            actor,
-            action,
-            params,
-        });
+        first = flow.act(actor, action, params, Some(first));
     }
     for link in callers {
         flow.link(link, Some(first))?;

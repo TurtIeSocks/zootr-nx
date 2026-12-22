@@ -131,14 +131,13 @@ fn grants(flow: &Flowchart) -> Vec<u16> {
 /// The check: if Link holds the card and the quest is still at its first
 /// step, move it on, then go to `after`. Returns the check's first event.
 fn check(flow: &mut Flowchart, models: &Models, after: u16) -> Result<u16> {
-    let (actor, action) = flow.action(&models.progress.actor, models.progress.name);
     let params = models.progress(CLEARED)?;
-    let progress = flow.push(EventKind::Action {
-        next: Some(after),
-        actor,
-        action,
+    let progress = flow.act(
+        &models.progress.actor,
+        models.progress.name,
         params,
-    });
+        Some(after),
+    );
     let early = ask(flow, &models.is_exp, PAST_FIRST, after, progress)?;
     ask(flow, &models.is_bool, &got_flag(CARD), early, after)
 }

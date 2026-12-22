@@ -215,13 +215,7 @@ pub(crate) fn quiet_end(flow: &mut Flowchart, wait: &Model) -> u16 {
     if let Some(end) = flows::ending(flow) {
         return end;
     }
-    let (actor, action) = flow.action(&wait.actor, wait.name);
-    flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params: wait.params.clone(),
-    })
+    flow.act(&wait.actor, wait.name, wait.params.clone(), None)
 }
 
 /// `flow`'s events moving `step`'s quest to it.

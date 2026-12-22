@@ -5,7 +5,7 @@
 //! starts that event once Link is free (`zootr_hook::traps`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, EntryPoint, EventKind};
+use ounce_formats::{Byml, BymlDoc, BymlMap, EntryPoint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
 use roead::sarc::SarcWriter;
 use zootr_hook::traps::{END, EVENT, SENSOR};
@@ -14,7 +14,7 @@ use crate::actors::{
     COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
     raw, reference, renamed, resolved,
 };
-use crate::flows::{self, Rewrites, set, string};
+use crate::flows::{self, Rewrites, string};
 use crate::known::{Name, actor, field, flow, scene};
 use crate::rsdb::Events;
 
@@ -77,22 +77,8 @@ pub fn flow(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
         .context("the song flow makes no sensor")?;
     let model = flows::model(&songs, MAKE, at)?;
     flows::edit(romfs, rewrites, FLOW, |flow| {
-        let (actor, action) = flow.action(&model.actor, model.name);
-        let mut params = model.params.clone();
-        set(&mut params, field::ACTOR_NAME, string(SENSOR))?;
-        let make = flow.push(EventKind::Action {
-            next: None,
-            actor,
-            action,
-            params,
-        });
-        let (actor, action) = flow.action(&model.actor, UNMAKE.get());
-        let unmake = flow.push(EventKind::Action {
-            next: None,
-            actor,
-            action,
-            params: vec![],
-        });
+        let make = model.push(flow, [(field::ACTOR_NAME, string(SENSOR))], None)?;
+        let unmake = flow.act(&model.actor, UNMAKE.get(), vec![], None);
         for (name, main) in [(name(), make), (end(), unmake)] {
             flow.entry_points.push(EntryPoint {
                 name: name.into(),

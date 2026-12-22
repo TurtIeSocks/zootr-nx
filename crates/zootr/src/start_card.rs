@@ -6,12 +6,12 @@
 //! this guide shown" check, so No Tutorials leaves it on.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Value, murmur3};
+use ounce_formats::{Byml, BymlDoc, EntryPoint, Flowchart, Value, murmur3};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::{EVENT, SHOWN};
 
-use crate::flows::{self, running, set};
+use crate::flows::{self, running};
 use crate::known::{self, Name, field, flow};
 use crate::rsdb;
 use crate::steps::{BANC, arg};
@@ -37,19 +37,11 @@ pub(crate) fn entry(romfs: &Romfs, flow: &mut Flowchart) -> Result<()> {
     let guides = flows::timeline(romfs, flow::ACTION_GUIDE)?;
     let at = *(running(&guides, OPEN).first()).context("the guides' flow opens no card")?;
     let open = flows::model(&guides, OPEN, at)?;
-    let mut params = open.params.clone();
-    set(
-        &mut params,
-        field::ACTION_GUIDE_TYPE,
-        Value::Int(vec![TYPE.0]),
+    let main = open.push(
+        flow,
+        [(field::ACTION_GUIDE_TYPE, Value::Int(vec![TYPE.0]))],
+        None,
     )?;
-    let (actor, action) = flow.action(&open.actor, open.name);
-    let main = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
     flow.entry_points.push(EntryPoint {
         name: arg(EVENT),
         main: Some(main),

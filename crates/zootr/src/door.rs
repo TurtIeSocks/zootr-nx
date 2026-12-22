@@ -139,13 +139,7 @@ fn start_forest(
     let callers = flow.links_to(adult);
     let mut step = adult;
     for (actor, action, params) in forest.into_iter().rev() {
-        let (actor, action) = flow.action(actor, action);
-        step = flow.push(EventKind::Action {
-            next: Some(step),
-            actor,
-            action,
-            params,
-        });
+        step = flow.act(actor, action, params, Some(step));
     }
     let asks = flows::switch(sages, IS_EXP).context("the first adult flow asks no BoolExp")?;
     let asks = flows::model(sages, IS_EXP, asks)?;

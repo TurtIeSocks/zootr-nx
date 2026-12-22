@@ -106,9 +106,9 @@ impl<'a> Models<'a> {
         let mut first = next;
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;
-            first = Some(action(flow, actor, TALK, params.clone(), first));
+            first = Some(flow.act(actor, TALK, params.clone(), first));
         }
-        Ok(action(flow, grant, GRANT.1, params, first))
+        Ok(flow.act(grant, GRANT.1, params, first))
     }
 }
 
@@ -124,23 +124,6 @@ fn told<'a>(pouch: &'a Flowchart, id: &str) -> Result<(&'a Actor, &'a Params)> {
             _ => None,
         })
         .with_context(|| format!("{POUCH} never shows {id}"))
-}
-
-/// Push `actor.action(params)` onto `flow`, going on to `next`.
-fn action(
-    flow: &mut Flowchart,
-    actor: &Actor,
-    action: &str,
-    params: Params,
-    next: Option<u16>,
-) -> u16 {
-    let (actor, action) = flow.action(actor, action);
-    flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    })
 }
 
 /// The giverless get: Link holds the item up, as a gift with no giver does

@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{EntryPoint, EventKind, Flowchart};
+use ounce_formats::{EntryPoint, Flowchart};
 use ounce_romfs::Romfs;
 
 use super::{BLOCK, Kind, Role, Table};
@@ -185,16 +185,8 @@ pub fn flows(
         flows::edit(romfs, rewrites, flow, |flow| {
             let at = entry_at(flow, entry)
                 .with_context(|| format!("{} has no entry for {}", flow.name, a.event))?;
-            let (actor, action) = flow.action(&model.actor, model.name);
-            let mut params = model.params.clone();
-            flows::set(&mut params, GAME_DATA, flows::string(&a.flag))?;
             let old = flow.entry_points[at].clone();
-            let set = flow.push(EventKind::Action {
-                next: old.main,
-                actor,
-                action,
-                params,
-            });
+            let set = model.push(flow, [(GAME_DATA, flows::string(&a.flag))], old.main)?;
             match &a.copy {
                 Some(copy) => flow.entry_points.push(EntryPoint {
                     name: copy.clone(),
@@ -218,6 +210,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::settings::DungeonEntrances;
     use crate::world::node_of;
+    use ounce_formats::EventKind;
 
     /// Dungeon doors with Ganon's Castle, the overworld and the boss doors.
     fn arrivals(romfs: &Romfs) -> (Table, Vec<usize>, Vec<Arrival>) {

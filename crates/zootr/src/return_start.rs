@@ -15,7 +15,7 @@ use zootr_hook::starts::{self, Arrival, Doorway, From, StartSpec};
 use zootr_hook::{ARG_ASK, ARG_WARP, RETURN_EVENT};
 
 use crate::entrances::{DUNGEONS, Spawns, boss};
-use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, set, switch};
+use crate::flows::{self, BANC_CHANGE, Model, Rewrites, events, switch};
 use crate::known::{Name, field, flag, flow, map, scene};
 use crate::logic::rooms_past_boss_door;
 use crate::rsdb;
@@ -260,21 +260,13 @@ fn land(flow: &mut Flowchart, models: &Models) -> Result<u16> {
         .with_context(|| format!("{BANC} has no {}", flag::ENTRY_POINT0))?;
     let asks = switch(flow, IS_BOOL).with_context(|| format!("{BANC} never asks {IS_BOOL:?}"))?;
     let asks = flows::model(flow, IS_BOOL, asks)?;
-    let mut params = models.warp.params.clone();
-    for key in [
+    let given = [
         field::NEXT_BANC,
         field::NEXT_START_POS,
         field::BOOT_EVENT_NAME,
-    ] {
-        set(&mut params, key, Value::Argument(key.to_string()))?;
-    }
-    let (actor, action) = flow.action(&models.warp.actor, models.warp.name);
-    let warp = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    ]
+    .map(|key| (key, Value::Argument(key.to_string())));
+    let warp = models.warp.push(flow, given, None)?;
     when(flow, &asks, ARG_WARP, warp, entry)
 }
 
@@ -288,21 +280,15 @@ fn ask(flow: &mut Flowchart, models: &Models, go: u16) -> Result<()> {
         params: models.choice.params.clone(),
         cases: vec![(0, go)],
     });
-    let mut params = models.talk.params.clone();
-    set(
-        &mut params,
-        field::MESSAGE_ID,
-        Value::Argument(arg(ARG_ASK)),
+    let talk = models.talk.push(
+        flow,
+        [
+            (field::MESSAGE_ID, Value::Argument(arg(ARG_ASK))),
+            (field::CHOICE_LABEL1, Value::Int(vec![YES.0])),
+            (field::CHOICE_LABEL2, Value::Int(vec![NO.0])),
+        ],
+        Some(choice),
     )?;
-    set(&mut params, field::CHOICE_LABEL1, Value::Int(vec![YES.0]))?;
-    set(&mut params, field::CHOICE_LABEL2, Value::Int(vec![NO.0]))?;
-    let (actor, action) = flow.action(&models.talk.actor, models.talk.name);
-    let talk = flow.push(EventKind::Action {
-        next: Some(choice),
-        actor,
-        action,
-        params,
-    });
     flow.entry_points.push(EntryPoint {
         name: arg(RETURN_EVENT),
         main: Some(talk),

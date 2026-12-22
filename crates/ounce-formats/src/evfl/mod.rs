@@ -543,6 +543,18 @@ impl Flowchart {
         )
     }
 
+    /// Push `actor`'s `action` with `params`, going on to `next`, as
+    /// [`Self::action`] finds or adds the two. Returns the event.
+    pub fn act(&mut self, actor: &Actor, action: &str, params: Params, next: Option<u16>) -> u16 {
+        let (actor, action) = self.action(actor, action);
+        self.push(EventKind::Action {
+            next,
+            actor,
+            action,
+            params,
+        })
+    }
+
     /// [`Self::action`] for a query.
     pub fn query(&mut self, template: &Actor, query: &str) -> (u16, u16) {
         let actor = self.actor_like(template);

@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{Check, Placement};
-use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_formats::{EventKind, Flowchart, Link};
 use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
@@ -134,7 +134,6 @@ fn read(flow: &mut Flowchart, is_bool: &Model) -> Result<()> {
 /// Each chest's opening also sets its Bool, right where the race notes the
 /// chest opened.
 fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
-    let (actor, action) = flow.action(&set_bool.actor, set_bool.name);
     for (opened, flag) in OPENED {
         let notes: Vec<u16> = running(flow, SET_ENUM)
             .into_iter()
@@ -155,15 +154,7 @@ fn set_when_opened(flow: &mut Flowchart, set_bool: &Model) -> Result<()> {
             let EventKind::Action { next, .. } = flow.events[note as usize].kind else {
                 unreachable!("running finds actions");
             };
-            let mut params = set_bool.params.clone();
-            set(&mut params, GAME_DATA, string(flag))?;
-            set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-            let sets = flow.push(EventKind::Action {
-                next,
-                actor,
-                action,
-                params,
-            });
+            let sets = set_bool.mark(flow, string(flag), next)?;
             flow.link(Link::Next(note), Some(sets))?;
         }
     }
@@ -175,6 +166,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
+    use ounce_formats::Value;
 
     fn moved(hash: u64) -> HashMap<u64, Drop> {
         HashMap::from([(hash, Drop::from(item::BOTTLE.to_string()))])

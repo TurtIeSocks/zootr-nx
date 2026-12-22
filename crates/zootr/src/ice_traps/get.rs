@@ -78,13 +78,7 @@ fn step_over(
     let EventKind::Action { next: after, .. } = flow.events[caption as usize].kind else {
         unreachable!("windows finds actions");
     };
-    let (actor, action) = flow.action(&models.wait.actor, models.wait.name);
-    let past = flow.push(EventKind::Action {
-        next: after,
-        actor,
-        action,
-        params: models.wait.params.clone(),
-    });
+    let past = models.wait.push(flow, [], after)?;
     let mut head = caption;
     for trap in traps.iter().rev() {
         let (actor, query) = flow.query(&models.is_string.actor, models.is_string.name);

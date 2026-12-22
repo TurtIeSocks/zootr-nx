@@ -159,13 +159,7 @@ fn action(
         .find(|a| a.name == **actor && a.secondary_name.is_empty())
         .cloned()
         .with_context(|| format!("{} has no {actor}", flow.name))?;
-    let (actor, action) = flow.action(&found, name);
-    Ok(flow.push(EventKind::Action {
-        next,
-        actor,
-        action,
-        params,
-    }))
+    Ok(flow.act(&found, name, params, next))
 }
 
 /// A copy of the action at `at`, its params edited, then `next`.

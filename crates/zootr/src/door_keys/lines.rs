@@ -7,7 +7,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use ounce_romfs::Romfs;
 
 use crate::buildings::{BUILDINGS, Building};
-use crate::flows::{self, Bools, Model, Rewrites, set, string};
+use crate::flows::{self, Bools, Model, Rewrites, string};
 use crate::gamedata::got_flag;
 use crate::known::{Name, actor, field, flow, scene};
 use crate::return_start::Models;
@@ -142,17 +142,15 @@ fn refuse(flow: &mut Flowchart, entry: &Name, doors: &Doors, talk: &Model) -> Re
 /// else its building's line. Returns the question.
 fn keyed(flow: &mut Flowchart, item: Item, hour: u16, talk: &Model) -> Result<u16> {
     let building = (BUILDINGS.iter().find(|b| b.item == item)).context("no such key")?;
-    let mut params = talk.params.clone();
     let id = format!("{TEXT}:{}", label(building));
-    set(&mut params, field::MESSAGE_ID, string(&id))?;
-    set(&mut params, field::IS_CLOSE_DIALOG, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&talk.actor, talk.name);
-    let says = flow.push(EventKind::Action {
-        next: None,
-        actor,
-        action,
-        params,
-    });
+    let says = talk.push(
+        flow,
+        [
+            (field::MESSAGE_ID, string(&id)),
+            (field::IS_CLOSE_DIALOG, Value::Bool(vec![true])),
+        ],
+        None,
+    )?;
     // Link stands before the door as he does for the flow's own lines.
     let door: &str = flow::INIT_TALK_DOOR;
     let stands = |e: &&ounce_formats::Event| matches!(&e.kind, EventKind::SubFlow { entry_point, .. } if entry_point == door);

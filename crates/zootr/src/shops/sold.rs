@@ -119,20 +119,6 @@ pub fn write(
     })
 }
 
-/// Push an event setting Bool `name` true, then going to `next`.
-fn set_true(flow: &mut Flowchart, set: &Model, name: &str, next: u16) -> Result<u16> {
-    let mut params = set.params.clone();
-    flows::set(&mut params, GAME_DATA, string(name))?;
-    flows::set(&mut params, field::VALUE, Value::Bool(vec![true]))?;
-    let (actor, action) = flow.action(&set.actor, set.name);
-    Ok(flow.push(EventKind::Action {
-        next: Some(next),
-        actor,
-        action,
-        params,
-    }))
-}
-
 /// Push the questions run before `sale`: which keeper is talking, then
 /// which of its slots sold. Each answer ends at `sale`. Returns the first.
 fn ask(
@@ -150,7 +136,7 @@ fn ask(
             // Which step shows, if the slot has steps. One always does.
             let mut shown = sale;
             for step in steps.get(&slot.hash()).into_iter().flatten().rev() {
-                let set_step = set_true(flow, set, &step.sold, sale)?;
+                let set_step = set.mark(flow, string(&step.sold), Some(sale))?;
                 let mut params = is_bool.params.clone();
                 flows::set(&mut params, GAME_DATA, string(&step.shows))?;
                 let (actor, query) = flow.query(&is_bool.actor, flows::IS_EXP.1);
@@ -161,7 +147,7 @@ fn ask(
                     cases: vec![(0, set_step), (1, shown)],
                 });
             }
-            let sold = set_true(flow, set, &flag(slot), shown)?;
+            let sold = set.mark(flow, string(&flag(slot)), Some(shown))?;
             let mut params = is_bool.params.clone();
             flows::set(&mut params, GAME_DATA, string(flag::SHOP_SELECT_ITEM_INDEX))?;
             params.push((field::VALUE.to_string(), Value::Int(vec![slot.goods_index])));

@@ -576,14 +576,8 @@ fn prepend(f: &mut Flowchart, name: &str, setters: &[Model]) -> Result<()> {
     let at = f.entry_points.iter().position(|e| e.name == name);
     let at = at.with_context(|| format!("no entry {name}"))?;
     for setter in setters.iter().rev() {
-        let (actor, action) = f.action(&setter.actor, setter.name);
         let next = f.entry_points[at].main;
-        let set = f.push(EventKind::Action {
-            next,
-            actor,
-            action,
-            params: setter.params.clone(),
-        });
+        let set = setter.push(f, [], next)?;
         f.link(Link::Entry(at), Some(set))?;
     }
     Ok(())
