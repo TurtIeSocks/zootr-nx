@@ -637,7 +637,7 @@ impl std::fmt::Display for Finding {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use super::super::{Gives, Location, Source};
     use super::*;
@@ -964,7 +964,7 @@ mod tests {
         // The Shield Grave Chest's part, which the adult reached round its
         // tombstone through Dampe's race tunnel (#920, fixed by #1161).
         let book = Book::load().unwrap();
-        let chest = placement!(16912540161937823130).hash;
+        let chest = Check::GraveyardShieldGraveChest.hash();
         let adult = crate::known::map::GRAVEYARD_ADULT.get();
         let part = (book.rooms.iter().filter(|r| r.node == adult))
             .find_map(|r| {

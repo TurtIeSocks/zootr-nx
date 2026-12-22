@@ -876,7 +876,7 @@ fn every_edited_spot_sets_its_own_bool_once_paid() {
     flags.dedup();
     assert_eq!(flags.len(), all);
     assert_eq!(all, SCRUBS.len() - 1);
-    let placed: usize = at.iter().map(|(s, _)| SCRUBS[*s].placements.len()).sum();
+    let placed: usize = at.iter().map(|(s, _)| SCRUBS[*s].hashes().count()).sum();
     assert_eq!(gone(&drops, ALL).len(), placed);
 }
 
@@ -930,7 +930,7 @@ fn every_scrub_spot_takes_the_leaves_it_stands_in() {
     }
     for s in &SCRUBS {
         let n = leaves.iter().filter(|(_, f)| *f == s.flag()).count();
-        assert!(n >= s.placements.len(), "{} stands in {n} leaves", s.name);
+        assert!(n >= s.hashes().count(), "{} stands in {n} leaves", s.name);
     }
 }
 

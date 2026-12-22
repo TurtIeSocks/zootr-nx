@@ -176,7 +176,7 @@ mod tests {
 
     /// The 1 Torch Jail's pot, off the floor, and a pot up the walls.
     fn pots(ctx: &Ctx, have: &Have) -> [bool; 2] {
-        [&CELLS[0], &CELLS[1]].map(|c| met(ctx, c.pot.hash, "", have))
+        [&CELLS[0], &CELLS[1]].map(|c| met(ctx, c.pot.hash(), "", have))
     }
 
     #[test]
@@ -242,7 +242,7 @@ mod tests {
                 .into(),
             ..ctx("normal", keys)
         };
-        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash, "").unwrap();
+        let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash(), "").unwrap();
         // A cell pot exists only with Pots on, so the export never sees it
         // under each Fortress Keys value: its need has to hold them all.
         let each = ["vanilla", "rings", "singles"].map(pot);

@@ -163,7 +163,7 @@ fn middle(mesh: &NavMesh, f: usize) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Placement, placement};
+    use oot_api::{Check, Placement, placement};
 
     use super::*;
     use crate::known::map;
@@ -241,7 +241,7 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
-        let id = placement!(1764383515296652106).hash.to_string();
+        let id = Check::SFMNearFTGrottoChest.hash().to_string();
         let chest = (hooks.iter())
             .find(|h| h.hash.as_deref() == Some(&*id))
             .expect("the meadow's chest");

@@ -35,7 +35,7 @@ fn the_api_lock_is_fresh() {
 fn the_api_lock_answers_as_the_dump_does() {
     let lock = Lock::parse(&committed()).unwrap();
     for cell in &CELLS {
-        for p in [cell.placement, cell.thief, cell.shutter, cell.pot] {
+        for p in [cell.placement, cell.thief, cell.shutter] {
             assert_eq!(lock.placements.get(&p.hash), Some(&p.actor), "{}", p.hash);
         }
     }

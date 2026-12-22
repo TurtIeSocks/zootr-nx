@@ -2,7 +2,7 @@
 //! copies they deal.
 
 use anyhow::Context as _;
-use oot_api::placement;
+use oot_api::Check;
 
 use super::*;
 
@@ -360,7 +360,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
         return;
     };
     // A Kokiri Forest pot, its vanilla drop a Blue Rupee.
-    const POT: u64 = placement!(5133775918408786238).hash;
+    const POT: u64 = Check::KFNearHouseOfTwinsChildPot1.hash();
     let dir = scratch::dir("pot-compass");
     let anywhere = crate::settings::choice_id(crate::settings::MapsCompasses::Anywhere);
     let settings = crate::settings::favorites::randomizer_and(Settings::from([

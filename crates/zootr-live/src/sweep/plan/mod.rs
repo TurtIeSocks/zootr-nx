@@ -502,7 +502,7 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use crate::known::{actor, field, flag, flow};
     use std::sync::OnceLock;
@@ -598,7 +598,7 @@ mod tests {
         };
         let chest = planned
             .iter()
-            .find(|p| p.spot.hash == placement!(10012167258643363548));
+            .find(|p| p.spot.hash == Check::SpiritTempleMirrorShieldChest);
         let Some(Trigger::Open { ready, map, .. }) = chest.map(|p| &p.trigger) else {
             panic!("{chest:?}");
         };
@@ -615,11 +615,11 @@ mod tests {
         // Both stand on one spot, and the prize enum picks which rises.
         for (hash, prize) in [
             (
-                placement!(16041366920820397198).hash,
+                Check::GraveyardDampeRaceHookshotChest.hash(),
                 field::APPEAR_HOOK_SHOT,
             ),
             (
-                placement!(5534919361313859554).hash,
+                Check::GraveyardDampeRaceHeartPieceChest.hash(),
                 field::APPEAR_HEART_PIECE,
             ),
         ] {
@@ -755,12 +755,12 @@ mod tests {
         };
         let spots = [
             at(
-                placement!(2108281022000564101).hash,
+                Check::KFNearKnowItAllHouseChildPot1.hash(),
                 actor::OBJ_POT_A_01,
                 flag::KOKIRI_FOREST,
             ),
             at(
-                placement!(10331043360028932045).hash,
+                Check::DMCWallFreestandingPoH.hash(),
                 actor::OBJ_HEART_PIECE,
                 flag::DEATH_MOUNTAIN_CRATER,
             ),
@@ -790,9 +790,9 @@ mod tests {
             ..Default::default()
         };
         let spots = [
-            at(placement!(3407692112799570510).hash, "Item_A"),
-            at(placement!(6896071498853277403).hash, "Item_B"),
-            at(placement!(15334540056586068351).hash, "Item_C"),
+            at(Check::GVStormsGrottoAdultPot2.hash(), "Item_A"),
+            at(Check::GVStormsGrottoAdultPot1.hash(), "Item_B"),
+            at(Check::GVStormsGrottoAdultPot3.hash(), "Item_C"),
         ];
         let planned = plan(&romfs, &spots).unwrap();
         let Trigger::Open { near, map, .. } = &planned[0].trigger else {
@@ -826,7 +826,7 @@ mod tests {
         };
         // The crater's box, and 1.9 m off the box a Gold Skulltula hides in.
         let spot = Spot {
-            hash: placement!(4502491733150659917).hash,
+            hash: Check::DMCNearDMTCrate2.hash(),
             area: flag::DEATH_MOUNTAIN_CRATER.to_string(),
             holder: actor::OBJ_BROKEN_BOX_A_01.to_string(),
             ..Default::default()

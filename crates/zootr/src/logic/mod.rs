@@ -469,7 +469,7 @@ impl Build<'_> {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::exits::tests::shuffled;
     use super::*;
@@ -517,8 +517,8 @@ pub(super) mod tests {
                 .collect::<BTreeSet<_>>()
         };
         let (bridge, grotto) = (
-            at(placement!(5406759280757349546).hash),
-            at(placement!(2214083465643671502).hash),
+            at(Check::LWDekuScrubNearBridge.hash()),
+            at(Check::LWDekuScrubGrottoRear.hash()),
         );
         let (bare, bombs) = (reached(&[]), reached(&[item::BOMB_BAG_SMALL]));
         assert!(bridge.iter().any(|p| bare.contains(*p)), "{bridge:?}");
@@ -824,9 +824,12 @@ pub(super) mod tests {
             );
         }
         // Talon's cuccos and the courtyard need no egg under Met Zelda.
-        const TALON: u64 = 14014730143884270499;
         let talon = |world: &World| {
-            let l = world.locations.iter().find(|l| l.hash == TALON).unwrap();
+            let l = world
+                .locations
+                .iter()
+                .find(|l| l.hash == Check::LLRTalonsChickens)
+                .unwrap();
             l.need.met(&Have::default(), Era::Child)
         };
         assert!(talon(&met));

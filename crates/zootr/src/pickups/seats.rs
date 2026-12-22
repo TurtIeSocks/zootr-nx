@@ -182,7 +182,7 @@ impl Seats {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Holds;
+    use oot_api::{Check, Holds};
     use ounce_formats::murmur3;
     use zootr_hook::Spot;
 
@@ -198,15 +198,15 @@ mod tests {
     use crate::world::presence_of;
 
     /// A boulder in the adult Goron City.
-    const BOULDER: u64 = placement!(3009822989781876601).hash;
+    const BOULDER: u64 = Check::GCUpperStaircaseBoulder4.hash();
     /// A Death Mountain Crater boulder over a grotto, naming no drop table.
     const NO_TABLE: u64 = OVER_GROTTOS[0].hash;
     /// A red boulder only the child's Death Mountain Crater places. Most
     /// of the crater's stand in both ages' maps under one hash.
-    const CHILD_RED: u64 = placement!(15044423826661592135).hash;
+    const CHILD_RED: u64 = Check::DMCNearFireTempleRedBoulder2.hash();
     /// A silver rock in the child's and the adult's Goron City maze.
-    const CHILD_SILVER: u64 = placement!(14579027738236428127).hash;
-    const ADULT_SILVER: u64 = placement!(7587980043199731531).hash;
+    const CHILD_SILVER: u64 = Check::GCMazeChildSilverRock1.hash();
+    const ADULT_SILVER: u64 = Check::GCMazeAdultSilverRock1.hash();
 
     /// The boulder placed as `hash`, dealt `drops`, with every edit the
     /// seed makes to its map: the map, and the hook's spots in it.

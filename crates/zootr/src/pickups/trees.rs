@@ -13,7 +13,7 @@
 //! behind would lose the check (maintainer, 2026-12-19).
 
 use anyhow::Result;
-use oot_api::{Placement, placement};
+use oot_api::{Check, Placement, placement};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{ModBuilder, Romfs};
 
@@ -40,7 +40,7 @@ pub const TREES: Kind = Kind {
 const EMPTY: &str = "None";
 
 /// Hyrule Field's Blue Rupee tree (child).
-pub const RUPEE_TREE: Placement = placement!(9860797772243961676);
+pub const RUPEE_TREE: Check = Check::HFStoneBridgeChildTree;
 
 /// The plain tree the Blue Rupee tree's module makes in its place.
 const AFTER: Placement = placement!(11354987278416404894);
@@ -73,7 +73,7 @@ fn swapped(module: Vec<u8>) -> Result<Vec<u8>> {
         reads,
         flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get(),
     )?;
-    let picked = crate::picked::flag(RUPEE_TREE.hash);
+    let picked = crate::picked::flag(RUPEE_TREE.hash());
     patch.set_str(shaken, field::GAME_DATA_NAME_BOOL.get(), &picked)?;
     Ok(patch.into_bytes())
 }
@@ -134,7 +134,7 @@ mod tests {
                 |n: &&ounce_formats::ainb::Node| n.str(field::GAME_DATA_NAME_BOOL) == Some(name);
             g.nodes.iter().filter(read).count()
         };
-        assert_eq!(reads(&crate::picked::flag(RUPEE_TREE.hash)), 1);
+        assert_eq!(reads(&crate::picked::flag(RUPEE_TREE.hash())), 1);
         // The shake still sets its own flag: only the swap stopped reading it.
         assert_eq!(reads(flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get()), 1);
     }

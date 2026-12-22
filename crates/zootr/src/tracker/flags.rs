@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use oot_api::{Placement, placement};
+use oot_api::Check;
 use ounce_formats::murmur3;
 
 use crate::gamedata::GameData;
@@ -43,7 +43,7 @@ impl std::fmt::Display for Flag {
 }
 
 /// The Treasure Chest Game's final prize chest, in the Market.
-const CHEST_GAME_PRIZE: Placement = placement!(16881481538337649070);
+const CHEST_GAME_PRIZE: Check = Check::MarketTreasureChestGameReward;
 
 /// The Bool a minigame prize's own opened flag never sets, which its
 /// clear flag does: the chest game's prize chest stays unopened to its
@@ -126,10 +126,10 @@ mod tests {
     fn the_chest_games_prize_ticks_by_the_games_clear_flag() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE.hash), spot(1)]).unwrap();
+        let t = Tracker::new(&gd, &[spot(CHEST_GAME_PRIZE.hash()), spot(1)]).unwrap();
         let clear = flag::MINIGAME_CHOICE_TREASURE_IS_CLEAR;
         assert_eq!(
-            t.flags.get(&CHEST_GAME_PRIZE.hash),
+            t.flags.get(&CHEST_GAME_PRIZE.hash()),
             Some(&Flag::Bool(murmur3(clear.get().as_bytes())))
         );
         assert!(!t.flags.contains_key(&1));
@@ -178,7 +178,7 @@ mod tests {
     fn cows_map_to_their_own_flags() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let hash = placement!(11142894434822030727).hash;
+        let hash = Check::KFLinksHouseCow.hash();
         let t = Tracker::new(&gd, &[spot(hash)]).unwrap();
         let flag = cows::flag_at(hash).unwrap();
         assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag.as_bytes()))));
@@ -189,7 +189,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         // Kokiri Forest's rock, whose own key resets with its area.
-        let hash = placement!(6429280567576879719).hash;
+        let hash = Check::KFRockCircleChildRock4.hash();
         let rock = Spot {
             holder: actor::OBJ_LIFT_ROCK_A_01.to_string(),
             ..spot(hash)

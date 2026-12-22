@@ -610,7 +610,7 @@ pub fn is_pickup(check: &ItemCheck) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::placement;
+    use oot_api::{Check, placement};
     use ounce_formats::ActorPack;
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
@@ -736,10 +736,10 @@ mod tests {
         let mut checks = GRASS.checks(&romfs).unwrap();
         watch(&romfs, &mut checks).unwrap();
         for hash in [
-            placement!(12536486041203664147),
-            placement!(2540384747854371104),
+            Check::DekuTree2FSlingshotRoomGrass2,
+            Check::DekuTreeB1PushBlockRoomGrass1,
         ]
-        .map(|p| p.hash)
+        .map(|p| p.hash())
         {
             let check = checks.iter().find(|c| c.hash == hash).unwrap();
             assert_eq!(check.watched, Watched::Quiet, "{hash}");
@@ -757,19 +757,19 @@ mod tests {
         // Death Mountain Crater's, Goron City's, Hyrule Field's and the
         // Market guard house's, then the crate each one's death makes.
         let skulltulas = [
-            placement!(18219295034534354574),
-            placement!(569390966671955163),
-            placement!(7388645484070660331),
-            placement!(8942465719711548237),
+            Check::DMCGSCrate,
+            Check::GCGSBoulderMaze,
+            Check::LHGSLabCrate,
+            Check::MarketGSGuardHouse,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         let crates = [
-            placement!(12627030076101040890),
-            placement!(8694345348366441423),
-            placement!(16274291912323313727),
-            placement!(14951295602089760727),
+            Check::DMCNearDMTCrate1,
+            Check::GCBoulderMazeCrate,
+            Check::LHLabAdultCrate,
+            Check::MarketGuardHouseCrate4,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         let watched = watchers(&romfs).unwrap();
         for hash in skulltulas.into_iter().chain(crates) {
             assert_eq!(watched.get(&hash), Some(&Watched::Loud), "{hash}");

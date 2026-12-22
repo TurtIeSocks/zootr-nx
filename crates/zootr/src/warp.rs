@@ -444,7 +444,7 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use crate::known::{actor, field, flag, flow, map};
     use std::f32::consts::FRAC_PI_2;
@@ -467,12 +467,9 @@ mod tests {
             return;
         };
         let popped = pops_out(&romfs, map::KAKARIKO_VILLAGE_CHILD.get()).unwrap();
+        assert!(popped.contains(&Check::KakGSTree.hash()), "{popped:?}");
         assert!(
-            popped.contains(&placement!(7677963516305772491).hash),
-            "{popped:?}"
-        );
-        assert!(
-            !popped.contains(&placement!(15118290503807073158).hash),
+            !popped.contains(&Check::KakGSWatchtower.hash()),
             "{popped:?}"
         );
     }
@@ -630,10 +627,7 @@ mod tests {
         let hole = signs
             .iter()
             .find(|p| p.label.as_deref() == Some(field::GORON_CITY_000));
-        assert_eq!(
-            hole.unwrap().hash,
-            Some(placement!(5027760269036258092).hash)
-        );
+        assert_eq!(hole.unwrap().hash, Some(Check::GCNearLostWoodsSign2.hash()));
         assert!(actors_in(&romfs, "Nowhere").unwrap().is_empty());
     }
 

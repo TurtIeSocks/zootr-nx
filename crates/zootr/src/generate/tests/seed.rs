@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use oot_api::{SageOfSpirit, placement};
+use oot_api::{Check, SageOfSpirit};
 
 use crate::{
     events::Flows,
@@ -150,7 +150,7 @@ fn a_check_no_item_reaches_stays_vanilla_and_the_report_says_so() {
     };
     // Gerudo Valley's rock past the big bridge in the child's map: only an
     // adult crosses the bridge.
-    const CHILD_ROCK: u64 = placement!(239101719535991464).hash;
+    const CHILD_ROCK: u64 = Check::GVNearBridgeChildRock.hash();
     let dir = scratch::dir("impossible");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
         crate::settings::ROCKS.into(),

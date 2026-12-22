@@ -5,7 +5,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result};
-use oot_api::{Placement, placement};
+use oot_api::Check;
 
 use crate::checks::ItemCheck;
 use crate::known::{Name, actor, flag, flow, item, map};
@@ -85,13 +85,13 @@ pub fn dungeon_in(area: &str) -> Option<usize> {
 /// The two keys lying in the open, by placement, and the Bool their
 /// room's logic module sets once Link takes what lies there. The module
 /// deletes the spot's actor once it's set, whatever the seed put there.
-pub const LOOSE: [(Placement, &Name); 2] = [
+pub const LOOSE: [(Check, &Name); 2] = [
     (
-        placement!(17649154319341333603),
+        Check::BotWB1FreestandingKey,
         flag::BOTTOM_OF_THE_WELL_LEVEL_ROOM_03_GET_SMALL_KEY,
     ),
     (
-        placement!(12562389953863361839),
+        Check::ShadowTempleB3FreestandingKey,
         flag::SHADOW_TEMPLE_LEVEL_ROOM_13_GET_KEY,
     ),
 ];
@@ -553,7 +553,7 @@ mod tests {
         };
         let found = crate::pickups::LOOSE_KEYS.checks(&romfs).unwrap();
         let found: std::collections::BTreeSet<u64> = found.iter().map(|c| c.hash).collect();
-        let listed = LOOSE.iter().map(|l| l.0.hash).collect();
+        let listed = LOOSE.iter().map(|l| l.0.hash()).collect();
         assert_eq!(found, listed);
         let creators = crate::gates::creators(&romfs).unwrap();
         for (hash, taken) in LOOSE {
@@ -565,7 +565,7 @@ mod tests {
                     && n.str(crate::known::field::GAME_DATA_NAME_BOOL) == Some(taken.get())
             });
             assert!(sets, "{} never sets {}", module.graph, taken.get());
-            assert_eq!(loose_taken(hash.hash), Some(taken.get()));
+            assert_eq!(loose_taken(hash.hash()), Some(taken.get()));
         }
     }
 

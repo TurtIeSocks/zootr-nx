@@ -4,14 +4,18 @@
 //! They come from the player's dump ([`Dump`]), or from the committed lock
 //! ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds only
 //! what our source uses ([`uses`]), and names in words only what our source
-//! already names.
+//! already names. The checks' names ([`names`]) are ours, and need neither.
 
 use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
 
 mod dump;
 #[cfg(test)]
 mod fixture;
 mod lock;
+pub mod names;
 mod source;
 pub mod uses;
 
@@ -63,4 +67,30 @@ pub const fn hash(name: &str) -> u64 {
 /// underscores, which the name guard would take for the game's own.
 pub fn ident(name: &str) -> String {
     name.replace('_', "")
+}
+
+/// Every file under the folder `dir` of the workspace at `root`, by its path
+/// from there, sorted. A folder `enter` turns down is left out, and a `dir`
+/// that isn't there has none.
+fn files(root: &Path, dir: &str, enter: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>> {
+    let mut found = Vec::new();
+    let mut folders = vec![dir.to_owned()];
+    while let Some(dir) = folders.pop() {
+        let at = root.join(&dir);
+        if !at.is_dir() {
+            continue;
+        }
+        for entry in std::fs::read_dir(at).with_context(|| format!("reading {dir}"))? {
+            let entry = entry?;
+            let rel = format!("{dir}/{}", entry.file_name().to_string_lossy());
+            let kind = entry.file_type()?;
+            if kind.is_dir() && enter(&rel) {
+                folders.push(rel);
+            } else if kind.is_file() {
+                found.push((rel, entry.path()));
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
 }

@@ -261,7 +261,7 @@ fn number(spots: &mut [Spot], mut found: Vec<(usize, Chest)>) {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::flag;
@@ -328,19 +328,19 @@ mod tests {
         };
         let corners = [
             (
-                placement!(4555665598794293658).hash,
+                Check::KFMidosTopRightChest.hash(),
                 "Mido's House Front Left",
             ),
             (
-                placement!(12786193094758345086).hash,
+                Check::KFMidosBottomRightChest.hash(),
                 "Mido's House Back Left",
             ),
             (
-                placement!(10831981390482426294).hash,
+                Check::KFMidosBottomLeftChest.hash(),
                 "Mido's House Back Right",
             ),
             (
-                placement!(9725242744547055868).hash,
+                Check::KFMidosTopLeftChest.hash(),
                 "Mido's House Front Right",
             ),
         ];

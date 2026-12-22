@@ -20,10 +20,15 @@ Read the rules first. A pull request that breaks one can't be merged.
   draws a glyph the Rust side picks. `zootr probe hash NAME`
   prints the `n!(0x…)` to paste. A test that needs a made-up name uses
   one like `Item_A`. The guard test in `known/guard.rs` enforces this.
-- A quest step (`DoorOfTime::Step02`) or a placement (`placement!(HASH)`)
-  from `oot-api` is checked against the dump as the code compiles. After
-  using a new one, run `zootr api lock` on a machine with the dump and
-  commit the lock: a machine without one builds from it.
+- A check goes by its name from `oot-api` (`Check::KFLinksHouseCow` is `KF
+  Links House Cow`), never by its hash. The names come from the
+  `checks.toml` files: rename a check there and the code that uses it has to
+  follow before it compiles.
+- A quest step (`DoorOfTime::Step02`) or a placement that's no named check
+  (`placement!(HASH)`) comes from `oot-api` too, checked against the dump
+  as the code compiles. After using a new one, run `zootr api lock` on a
+  machine with the dump and commit the lock: a machine without one builds
+  from it.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
   `crate::game::dev_dump()` and returns early when that's `None`:
@@ -72,8 +77,8 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/nup-format` | Reader for `.nup` game dumps |
-| `crates/oot-api` | The game's quest steps and placements as types |
-| `crates/oot-api-macros` | The macros that make them, from the dump or `oot-api.lock` |
+| `crates/oot-api` | The game's quest steps, checks and placements as types |
+| `crates/oot-api-macros` | The macros that make them, from the dump or `oot-api.lock` and the `checks.toml` files |
 | `crates/oot-dump` | What those macros and `zootr api lock` read |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 

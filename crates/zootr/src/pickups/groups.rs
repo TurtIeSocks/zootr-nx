@@ -83,17 +83,17 @@ pub(super) fn reference(r: &Byml) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::checks;
     use crate::game::dev_dump;
 
     /// A pot in Ganon's Castle's first room, made once the barriers show.
-    const LATE_POT: u64 = placement!(4656702765770784238).hash;
+    const LATE_POT: u64 = Check::GanonsCastleBarrierPot3.hash();
 
     /// A Shadow Temple pot a room's module watches through 2 sensor areas.
-    const POT: u64 = placement!(645964684709624210).hash;
+    const POT: u64 = Check::ShadowTempleB4AfterBoatUpperPot2.hash();
 
     /// The map of `kind`'s check `hash`.
     fn doc(romfs: &ounce_formats::Romfs, kind: &crate::pickups::Kind, hash: u64) -> Byml {

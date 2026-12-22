@@ -1,21 +1,22 @@
 //! The macros behind `oot-api`, which is what our code imports. They only
 //! turn what `oot-dump` reads into Rust.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result, anyhow};
+use oot_dump::names::{Check, Checks, checks};
 use oot_dump::{Quest, Quests, Source};
 use proc_macro::{Span, TokenStream, TokenTree};
 
 /// The API of the dump at a path from the workspace's root: a type for each
-/// quest with a const for each step, and the `placement!` macro. For
-/// `oot-api` alone.
+/// quest with a const for each step, the `Check` enum, and the `placement!`
+/// macro. For `oot-api` alone.
 #[proc_macro]
 pub fn dump(input: TokenStream) -> TokenStream {
     let made = || {
         let path = path(input.into_iter().next())?;
-        Ok(api(&source(&path)?.quests()?, &path))
+        Ok(api(&source(&path)?.quests()?, &checks(&root()?)?, &path))
     };
     tokens(made(), Span::call_site())
 }
@@ -47,13 +48,16 @@ fn path(token: Option<TokenTree>) -> Result<String> {
         .to_owned())
 }
 
+/// The workspace of the crate being compiled.
+fn root() -> Result<PathBuf> {
+    let from = std::env::var("CARGO_MANIFEST_DIR").context("cargo runs the compiler")?;
+    oot_dump::root(Path::new(&from))
+}
+
 /// The dump at `path`, or the lock, read once for the crate being compiled.
 fn source(path: &str) -> Result<&'static Source> {
     static SOURCE: OnceLock<Result<Source, String>> = OnceLock::new();
-    let open = || {
-        let from = std::env::var("CARGO_MANIFEST_DIR").context("cargo runs the compiler")?;
-        Source::open(&oot_dump::root(Path::new(&from))?, path)
-    };
+    let open = || Source::open(&root()?, path);
     let source = SOURCE.get_or_init(|| open().map_err(|e| format!("{e:#}")));
     source.as_ref().map_err(|e| anyhow!("{e}"))
 }
@@ -74,9 +78,9 @@ fn tokens(rust: Result<String>, span: Span) -> TokenStream {
     made.into_iter().map(at).collect()
 }
 
-/// The Rust for `quests`, and for a `placement!` that asks the dump at
-/// `path`.
-fn api(quests: &Quests, path: &str) -> String {
+/// The Rust for `quests` and `checks`, and for a `placement!` that asks the
+/// dump at `path`.
+fn api(quests: &Quests, checks: &Checks, path: &str) -> String {
     let mut rust = format!(
         "/// The dump this comes from, by its path from the workspace's root.\n\
          pub const DUMP: &str = {path:?};\n"
@@ -103,6 +107,20 @@ fn api(quests: &Quests, path: &str) -> String {
              const SAVED: &'static [u32] = &{saved:?};\n\
              {consts}}}\n"
         );
+    }
+    rust += "/// A check with a name for players, worth its hash.\n\
+             #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\n\
+             #[repr(u64)]\n\
+             pub enum Check {\n";
+    for (variant, Check { name, hash }) in &checks.named {
+        let doc = format!("`{name}`, {hash}.");
+        rust += &format!("#[doc = {doc:?}]\n{variant} = {hash},\n");
+    }
+    rust += "}\n";
+    // A changed file rebuilds what uses the names. From `oot-api`'s `src`.
+    for file in &checks.files {
+        let file = format!("../../../{file}");
+        rust += &format!("const _: &str = include_str!({file:?});\n");
     }
     rust += &format!(
         "/// The [`Placement`] with this hash, which the game has to have.\n\
@@ -139,7 +157,7 @@ mod tests {
             step(9, Some("Step01_2")),
         ];
         let quests = [("SageOfFake".to_owned(), Quest { name: 0xab, steps })].into();
-        let rust = api(&quests, "dump/oot.nup");
+        let rust = api(&quests, &Checks::default(), "dump/oot.nup");
         for want in [
             "pub enum SageOfFake {}",
             "const SAVED: &'static [u32] = &[7, 5, 9];",
@@ -152,15 +170,32 @@ mod tests {
     }
 
     #[test]
+    fn a_check_is_a_variant_worth_its_hash() {
+        let (name, hash) = ("FH Fake's Pot".to_owned(), 12345678901234567890);
+        let checks = Checks {
+            named: [("FHFakesPot".to_owned(), Check { name, hash })].into(),
+            files: vec!["crates/fake/checks.toml".to_owned()],
+        };
+        let rust = api(&Quests::new(), &checks, "dump/oot.nup");
+        for want in [
+            "#[repr(u64)]\npub enum Check {\n",
+            "#[doc = \"`FH Fake's Pot`, 12345678901234567890.\"]\nFHFakesPot = 12345678901234567890,\n",
+            "const _: &str = include_str!(\"../../../crates/fake/checks.toml\");\n",
+        ] {
+            assert!(rust.contains(want), "no {want} in\n{rust}");
+        }
+    }
+
+    #[test]
     fn a_placement_asks_the_same_dump_for_its_actor() {
-        let rust = api(&Quests::new(), "dump/oot.nup");
+        let rust = api(&Quests::new(), &Checks::default(), "dump/oot.nup");
         let want = "$crate::Placement::new($hash, $crate::__actor!(\"dump/oot.nup\", $hash))";
         assert!(rust.contains(want), "{rust}");
     }
 
     #[test]
     fn the_dumps_path_is_there_for_the_lock_to_read_the_same_one() {
-        let rust = api(&Quests::new(), "dump/oot.nup");
+        let rust = api(&Quests::new(), &Checks::default(), "dump/oot.nup");
         let want = "pub const DUMP: &str = \"dump/oot.nup\";";
         assert!(rust.contains(want), "{rust}");
     }

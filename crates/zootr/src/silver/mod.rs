@@ -473,7 +473,7 @@ fn graph_path(pack: &ActorPack) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
 
     use super::*;
     use crate::checks::TRANSLATE;
@@ -572,7 +572,7 @@ mod tests {
         assert!(hand.behind(&check(
             "FakeColossus",
             None,
-            placement!(2490063409521505179).hash
+            Check::SpiritTempleSilverGauntletsChest.hash()
         )));
     }
 
@@ -590,12 +590,12 @@ mod tests {
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let basement = by_slug("bottom-of-the-well-basement").unwrap().1;
         let stairs = [
-            placement!(310141963798030249),
-            placement!(5265023541749704555),
-            placement!(11499567238563790266),
-            placement!(8990185526417596110),
+            Check::BotWB1LeftSidePot1,
+            Check::BotWB1LeftSidePot2,
+            Check::BotWB1LeftSidePot6,
+            Check::BotWB1LeftSidePot7,
         ]
-        .map(|p| p.hash);
+        .map(|p| p.hash());
         for hash in stairs {
             let pot = checks.iter().find(|c| c.hash == hash);
             let pot = pot.unwrap_or_else(|| panic!("{hash} isn't dealt"));

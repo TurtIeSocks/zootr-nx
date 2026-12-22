@@ -1,4 +1,4 @@
-use oot_api::{SageOfSpirit, placement};
+use oot_api::{Check, SageOfSpirit, placement};
 use ounce_formats::{BymlDoc, Flowchart, Link, murmur3};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -483,7 +483,7 @@ fn a_freestanding_gold_skulltula_token_clears_the_floor() {
         .checks(&romfs)
         .unwrap()
         .into_iter()
-        .find(|check| check.hash == placement!(13389209437182306002))
+        .find(|check| check.hash == Check::KakWindmillFreestandingPoH)
         .unwrap();
     let fixed = Fixed::from([(check.hash, item::TOKEN_GOLD.to_string())]);
     let new_game = NewGame {
@@ -954,14 +954,14 @@ fn the_pool_uses_one_check_per_linked_rock_and_excludes_missable_holders() {
         assert!(!hashes.contains(&hash), "extra check {hash}");
     }
     for hash in [
-        placement!(17186151219195818834), // Child Rock 1
-        placement!(2661037609348760452),  // Rock 7
-        placement!(11138816988756551783), // Early signpost rock
-        placement!(8438942300162055419),  // Child shortcut boulder
-        placement!(13727300571360846696), // Barrier pot
-        placement!(1256062463004045470),  // Tower pot before Ganondorf
+        Check::KFRockCircleChildRock1,
+        Check::KFRockCircleRock7,
+        Check::DMTAboveSignpostsRock2,
+        Check::GCMiddleFloorChildBoulder,
+        Check::GanonsCastleBarrierPot1,
+        Check::GanonsCastleTowerPot1,
     ]
-    .map(|p| p.hash)
+    .map(|p| p.hash())
     {
         assert!(hashes.contains(&hash), "missing check {hash}");
     }

@@ -288,7 +288,7 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
     use ounce_formats::murmur3;
 
     use super::*;
@@ -377,19 +377,19 @@ mod tests {
         // Gohma's heart container, dealt 10 Arrows in the seed that hung
         // (issue #539): her room's module makes it once she's beaten.
         assert_eq!(
-            gates.get(&placement!(17948245526767051747).hash),
+            gates.get(&Check::DekuTreeB2QueenGohmaHeart.hash()),
             Some(&vec![Op::Bool(murmur3(
                 flag::GOHMA_DEFEAT_BOSS.get().as_bytes(),
             ))]),
         );
         // Morpha's waits on the quest being past a step, which no program says.
-        assert!(!gates.contains_key(&placement!(14426685265732353862).hash));
+        assert!(!gates.contains_key(&Check::WaterTemple3FMorphaHeart.hash()));
         // Goron City's Deku Stick pot's module makes it outright: nothing to
         // read, so its copy keeps its node.
-        assert!(!gates.contains_key(&placement!(16954699510563627060).hash));
+        assert!(!gates.contains_key(&Check::GCLowerStaircaseChildPot2.hash()));
         // A quiet holder's copy shares its group, so it needs no gate of its
         // own: Bottom of the Well's regrowing pot.
-        assert!(!gates.contains_key(&placement!(13073030852500161257).hash));
+        assert!(!gates.contains_key(&Check::BotWB2BasementPot1.hash()));
         // Every holder counted here is one every graph that makes it gates on
         // something a program can name, and each gate says at least that.
         let every = crate::gates::creators(&romfs).unwrap();
@@ -426,7 +426,7 @@ mod tests {
         assert_eq!(
             gates(&romfs, &gd)
                 .unwrap()
-                .get(&placement!(12562389953863361839).hash),
+                .get(&Check::ShadowTempleB3FreestandingKey.hash()),
             Some(&vec![Op::Bool(got), Op::Not]),
         );
     }

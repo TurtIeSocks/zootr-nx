@@ -1,11 +1,11 @@
 //! What our source uses of the game: each `placement!(HASH)` and each
 //! `Quest::Step`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 
-use crate::{Dump, Lock, Quest, Quests, Step};
+use crate::{Dump, Lock, Quest, Quests, Step, files};
 
 /// What to scan, under the workspace's root.
 const SCANNED: [&str; 2] = ["crates", "app/src-tauri"];
@@ -69,38 +69,19 @@ fn word_after(text: &str) -> &str {
     &text[..text.len() - text.trim_start_matches(in_word).len()]
 }
 
-/// The Rust files under `dir`, which is `rel` from the workspace's root, as
-/// paths from there.
-fn sources(dir: &Path, rel: &str, out: &mut Vec<(String, PathBuf)>) -> Result<()> {
-    for entry in std::fs::read_dir(dir).with_context(|| format!("reading {rel}"))? {
-        let entry = entry?;
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        let rel = format!("{rel}/{name}");
-        let kind = entry.file_type()?;
-        if kind.is_dir() && name != "target" && !OURS.contains(&&*rel) {
-            sources(&entry.path(), &rel, out)?;
-        } else if kind.is_file() && name.ends_with(".rs") {
-            out.push((rel, entry.path()));
-        }
-    }
-    Ok(())
-}
-
 /// A lock holding what the source under `root` uses, read from `dump`. A
 /// use the game doesn't have is an error, by its file and line: a step only
 /// where the file names `oot_api`, since elsewhere it's another type's.
 pub fn lock(root: &Path, dump: &Dump) -> Result<Lock> {
     let (quests, placed) = (dump.quests()?, dump.placements()?);
-    let mut files = Vec::new();
+    let ours = |rel: &str| !rel.ends_with("/target") && !OURS.contains(&rel);
+    let mut sources = Vec::new();
     for rel in SCANNED {
-        if root.join(rel).is_dir() {
-            sources(&root.join(rel), rel, &mut files)?;
-        }
+        sources.extend(files(root, rel, ours)?);
     }
-    files.sort();
+    sources.retain(|(rel, _)| rel.ends_with(".rs"));
     let mut lock = Lock::default();
-    for (rel, path) in files {
+    for (rel, path) in sources {
         let text = std::fs::read_to_string(path)?;
         for (line, used) in uses(&text, &quests) {
             match used {

@@ -387,7 +387,7 @@ mod tests {
     /// `item`.
     fn race_after(item: &str, progressive: bool) -> (HashMap<u64, Drop>, Flowchart) {
         let flow = flow::MINI_GAME_DAMPE_RACE;
-        flow_after(flow, dampe::HOOKSHOT_CHEST.hash, item, progressive)
+        flow_after(flow, dampe::HOOKSHOT_CHEST.hash(), item, progressive)
     }
 
     /// `flow` after the gift pass, the check `hash` dealt `item`.

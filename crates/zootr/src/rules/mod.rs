@@ -183,7 +183,7 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Placement, placement};
+    use oot_api::Check;
 
     use super::files::ABILITIES;
     use super::*;
@@ -206,8 +206,8 @@ mod tests {
     }
 
     /// What the book's entry for a placement comes to under `ctx`.
-    fn need_at(book: &Book, check: Placement, ctx: &Ctx) -> Need {
-        (book.need(&book.check(check.hash).unwrap().needs, ctx)).unwrap()
+    fn need_at(book: &Book, check: Check, ctx: &Ctx) -> Need {
+        (book.need(&book.check(check.hash()).unwrap().needs, ctx)).unwrap()
     }
 
     pub(super) fn have(items: &[&str]) -> Have {
@@ -369,7 +369,7 @@ mod tests {
     fn no_lens_of_truth_opens_the_wells_hidden_chest_blind() {
         needs_names!();
         let book = Book::load().unwrap();
-        let chest = placement!(11718708984125260282);
+        let chest = Check::BotWB1InvisibleChest;
         let lens: &[&str] = &[item::GLASS_TRUTH, crate::magic::meter::METER];
         let strict = need_at(&book, chest, &ctx(true, &[]));
         assert!(!strict.met(&have(&[]), Era::Child));
@@ -387,8 +387,8 @@ mod tests {
         let c = ctx(true, &[]);
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
         for check in [
-            placement!(12988877782812797760),
-            placement!(5429815628949128345),
+            Check::BotWB1UnderwaterRightChest,
+            Check::BotWB1UnderwaterFrontChest,
         ] {
             let needs = need_at(&book, check, &c);
             assert!(!needs.met(&have(&[]), Era::Child), "{check:?}");
@@ -401,7 +401,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(false, &[]);
-        let needs = need_at(&book, placement!(3693930347660122883), &c);
+        let needs = need_at(&book, Check::WaterTemple1FCentralBowTargetChest, &c);
         let all: [&str; 4] = [
             item::RANGE_BOW,
             item::LONGSHOT,
@@ -432,7 +432,7 @@ mod tests {
         let high = ctx(false, &[]);
         let c = high.at_water(Some("low"));
         let all: [&str; 2] = [item::HEAVY_BOOT, item::HOOKSHOT];
-        let check = placement!(2503861086004941173);
+        let check = Check::WaterTemple1FDragonChest;
         let needs = need_at(&book, check, &c);
         assert!(needs.met(&have(&all), Era::Adult));
         for missing in all {
@@ -520,7 +520,7 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let floor = "death-mountain-crater-floor";
-        let sheik = book.check(7517995748820283814).unwrap();
+        let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
         assert_eq!(sheik.region.as_deref(), Some(floor));
         let needs = book.need(&sheik.needs, &c).unwrap();
         let tunic = actor::ARMOR_ADULT_GORON;
@@ -549,7 +549,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let needs = need_at(&book, placement!(744856631664786545), &c);
+        let needs = need_at(&book, Check::DMCVolcanoFreestandingPoH, &c);
         let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
         let tunic = actor::ARMOR_ADULT_GORON;
         assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
@@ -582,7 +582,7 @@ mod tests {
             assert!(!needs.met(&have(&[]), era), "{giver} with nothing");
             assert!(needs.met(&have(items), era), "{giver} with {items:?}");
         }
-        let sheik = book.check(7517995748820283814).unwrap();
+        let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
         let sheik = book.need(&sheik.needs, &c).unwrap();
         let given = have(&[actor::OBJ_ARMOR_GORON, item::HOOKSHOT]);
         assert!(sheik.met(&given, Era::Adult), "the given tunic counts");
@@ -770,8 +770,8 @@ mod tests {
         let c = ctx(true, &[]);
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
-            ("Fire Arrows", placement!(4598657944866228526).hash),
-            ("Ruto's letter", placement!(474136620438465634).hash),
+            ("Fire Arrows", Check::LHSun.hash()),
+            ("Ruto's letter", Check::LHUnderwaterItem.hash()),
         ];
         let gift = |giver: &str| {
             let hash = match pickups.iter().find(|p| p.0 == giver) {

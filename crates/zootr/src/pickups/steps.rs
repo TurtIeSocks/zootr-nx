@@ -198,7 +198,7 @@ impl Steps {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::{Check, placement};
     use ounce_formats::murmur3;
 
     use super::*;
@@ -210,8 +210,8 @@ mod tests {
     use crate::world::presence_of;
 
     /// A Kokiri Forest pot, and the Death Mountain Crater heart piece.
-    const POT: u64 = placement!(2108281022000564101).hash;
-    const PIECE: u64 = placement!(10331043360028932045).hash;
+    const POT: u64 = Check::KFNearKnowItAllHouseChildPot1.hash();
+    const PIECE: u64 = Check::DMCWallFreestandingPoH.hash();
 
     /// As `placed`, with the holder standing at a module nothing can read.
     fn placed(kind: &Kind, hash: u64, item: &str) -> (Steps, Byml, Vec<Spot>) {
@@ -392,7 +392,7 @@ mod tests {
             return;
         };
         // A Gold Skulltula in the Deku Tree.
-        let skulltula = placement!(17501688996789643983).hash;
+        let skulltula = Check::DekuTreeB1GSBasementBackRoom.hash();
         let arrows = actor::OBJ_ARROW_BUNDLE_SMALL.get();
         let checks: Vec<ItemCheck> = (SKULLTULAS.checks(&romfs).unwrap().into_iter())
             .filter(|c| c.hash == skulltula)
@@ -413,11 +413,9 @@ mod tests {
         // A shuffled rock outside Mido's house and a rock that holds a Bomb
         // in the unshuffled game, on Death Mountain Trail.
         for rock in [
-            placement!(13002777795600434992),
-            placement!(6087670250388905572),
-        ]
-        .map(|p| p.hash)
-        {
+            Check::KFRockCircleChildRock3.hash(),
+            placement!(6087670250388905572).hash,
+        ] {
             let (_, root, _) = placed(&ROCKS, rock, actor::OBJ_BOMB);
             let (_, rupee) = at(&root, rock, super::super::DROP);
             let (_, bomb) = at(&root, copy_hash(rock, 1), super::super::DROP);

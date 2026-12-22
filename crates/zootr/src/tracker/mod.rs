@@ -513,17 +513,17 @@ pub fn set_in(
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::{actor, item};
 
     /// Mido's House, front left to far right, and each chest's flag.
     pub(super) const MIDO: [(u64, u32); 4] = [
-        (placement!(4555665598794293658).hash, 0xc8643846),
-        (placement!(12786193094758345086).hash, 0x467020fd),
-        (placement!(10831981390482426294).hash, 0x316d8a20),
-        (placement!(9725242744547055868).hash, 0xf870d00b),
+        (Check::KFMidosTopRightChest.hash(), 0xc8643846),
+        (Check::KFMidosBottomRightChest.hash(), 0x467020fd),
+        (Check::KFMidosBottomLeftChest.hash(), 0x316d8a20),
+        (Check::KFMidosTopLeftChest.hash(), 0xf870d00b),
     ];
 
     pub(super) fn spot(hash: u64) -> Spot {

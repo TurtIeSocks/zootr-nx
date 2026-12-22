@@ -191,7 +191,7 @@ pub fn refuses(keys: DungeonKeys) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::known::map::BOTTOM_OF_THE_WELL;
@@ -199,7 +199,7 @@ mod tests {
 
     /// A Bottom of the Well token in room 5, the skulltula cell, behind
     /// one of the well's three locks.
-    const CELL_TOKEN: u64 = placement!(7460556442932201772).hash;
+    const CELL_TOKEN: u64 = Check::BotWB1GSWestInnerRoom.hash();
 
     /// With the silver rupees in pouches, the way from the Spirit Temple's
     /// hand room out to the Silver Gauntlets ledge asks the sun block

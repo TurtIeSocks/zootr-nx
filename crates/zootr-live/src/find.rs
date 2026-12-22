@@ -372,7 +372,7 @@ fn actors(romfs: &Romfs) -> Result<Arc<Vec<String>>> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::*;
     use crate::game::dev_dump;
@@ -511,7 +511,7 @@ mod tests {
             placed: vec![
                 placed(
                     POT,
-                    Some(placement!(3310819903461047792).hash),
+                    Some(Check::KakGSAboveImpasHouse.hash()),
                     [3.0, 4.0, 0.0],
                 ),
                 placed("Obj_FakeChest", Some(7), [1.0, 0.0, 0.0]),
@@ -522,7 +522,7 @@ mod tests {
         let hits = things("3310819903461047792", &here);
         assert_eq!(hits.len(), 1, "{hits:?}");
         assert_eq!(hits[0].name, POT);
-        assert_eq!(hits[0].hash, Some(placement!(3310819903461047792).hash));
+        assert_eq!(hits[0].hash, Some(Check::KakGSAboveImpasHouse.hash()));
         assert_eq!(hits[0].distance, Some(5.0));
         assert!(things("8", &here).is_empty(), "a hash the map lacks");
     }
@@ -537,12 +537,7 @@ mod tests {
             map: map.into(),
         };
         // A Gold Skulltula of its static file, and a chest of its dynamic.
-        for hash in [
-            placement!(3310819903461047792),
-            placement!(11929552275106311978),
-        ]
-        .map(|p| p.hash)
-        {
+        for hash in [Check::KakGSAboveImpasHouse, Check::KakWindmillAdultChest].map(|p| p.hash()) {
             let hits = things(&hash.to_string(), &here);
             assert_eq!(hits.len(), 1, "{hash}: {hits:?}");
             assert_eq!(hits[0].hash, Some(hash));

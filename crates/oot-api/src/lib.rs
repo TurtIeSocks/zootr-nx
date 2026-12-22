@@ -1,13 +1,16 @@
-//! The game's quest steps and placements, as types.
+//! The game's quest steps, checks and placements, as types.
 //!
-//! [`dump!`](oot_api_macros::dump) makes them as this crate compiles, from
-//! the dump, or on a machine with none from `oot-api.lock`. A step or a
-//! placement the game doesn't have doesn't compile.
+//! [`dump!`](oot_api_macros::dump) makes them as this crate compiles. The
+//! steps and placements come from the dump, or on a machine with none from
+//! `oot-api.lock`: one the game doesn't have doesn't compile. The checks come
+//! from the logic data's `checks.toml` files, which every machine has.
 //!
 //! - A quest step is a const of its quest: `SageOfSpirit::Step02`, a [`Step`].
-//! - A placement is `placement!(HASH)`, a [`Placement`].
+//! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
+//! - Any other placement is `placement!(HASH)`, a [`Placement`].
 //!
-//! After using a new one, run `zootr api lock` on a machine with the dump.
+//! After using a new step or placement, run `zootr api lock` on a machine with
+//! the dump.
 
 pub use oot_api_macros::__actor;
 
@@ -70,7 +73,27 @@ impl Step {
     }
 }
 
-/// One actor placed in the game's maps.
+impl Check {
+    /// Its hash: its placement's, or our own id for one with none, like a
+    /// song.
+    pub const fn hash(self) -> u64 {
+        self as u64
+    }
+}
+
+impl PartialEq<u64> for Check {
+    fn eq(&self, hash: &u64) -> bool {
+        self.hash() == *hash
+    }
+}
+
+impl PartialEq<Check> for u64 {
+    fn eq(&self, check: &Check) -> bool {
+        check == self
+    }
+}
+
+/// One actor placed in the game's maps that is no named check.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
     /// Its own hash in the map files.
@@ -99,15 +122,15 @@ impl PartialEq<Placement> for u64 {
     }
 }
 
-/// A list of placements, asked by a plain hash.
+/// A list of checks or placements, asked by a plain hash.
 pub trait Holds {
     /// Whether `hash` is one of them.
     fn holds(&self, hash: u64) -> bool;
 }
 
-impl Holds for [Placement] {
+impl<T: PartialEq<u64>> Holds for [T] {
     fn holds(&self, hash: u64) -> bool {
-        self.iter().any(|placed| *placed == hash)
+        self.iter().any(|one| *one == hash)
     }
 }
 
@@ -148,5 +171,19 @@ mod tests {
     fn a_list_of_placements_holds_the_plain_hashes_in_it() {
         let list = [335, 336].map(|hash| Placement::new(hash, 0xab));
         assert!(list.holds(335) && list[1..].holds(336) && !list[1..].holds(335));
+    }
+
+    #[test]
+    fn a_check_is_its_hash() {
+        let check = Check::KFLinksHouseCow;
+        assert_eq!(check.hash(), 11142894434822030727);
+        assert!(check == check.hash() && check.hash() == check && check != 335);
+        assert!([check].holds(check.hash()) && ![check].holds(335));
+        assert_eq!(format!("{check:?}"), "KFLinksHouseCow");
+    }
+
+    #[test]
+    fn a_check_with_no_placement_has_its_name_too() {
+        assert_eq!(Check::GCMedigoron.hash(), 16722769607033707959);
     }
 }

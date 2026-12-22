@@ -101,7 +101,7 @@ pub fn keep_step(romfs: &Romfs, rewrites: &mut Rewrites) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::placement;
+    use oot_api::Check;
     use ounce_formats::{BymlDoc, EventKind, murmur3};
 
     use crate::known::item;
@@ -255,12 +255,12 @@ mod tests {
             book.rupees_of(slug).iter().for_each(|w| tools.set(w));
         }
         for hash in [
-            placement!(13727300571360846696),
-            placement!(10177407372807102311),
-            placement!(4656702765770784238),
-            placement!(9619715366192254862),
+            Check::GanonsCastleBarrierPot1,
+            Check::GanonsCastleBarrierPot2,
+            Check::GanonsCastleBarrierPot3,
+            Check::GanonsCastleBarrierPot4,
         ]
-        .map(|p| p.hash)
+        .map(|p| p.hash())
         {
             let rule = book
                 .check(hash)

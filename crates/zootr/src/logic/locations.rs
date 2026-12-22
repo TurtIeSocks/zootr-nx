@@ -219,7 +219,7 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::placement;
+    use oot_api::Check;
 
     use super::switches;
     use crate::known::{actor, item, map};
@@ -244,14 +244,14 @@ mod tests {
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         for (hash, era) in [
-            (placement!(14639467075158265290).hash, Era::Child),
-            (placement!(17137051788597509779).hash, Era::Adult),
-            (placement!(103563951645462556).hash, Era::Child),
-            (placement!(3892291898975768871).hash, Era::Adult),
-            (placement!(16244368682301461195).hash, Era::Child),
-            (placement!(9856880919248647941).hash, Era::Adult),
-            (placement!(5871571106450718234).hash, Era::Adult),
-            (placement!(3030155917724115111).hash, Era::Child),
+            (Check::SpiritTemple1FLobbyPot1.hash(), Era::Child),
+            (Check::SpiritTemple1FLobbyPot2.hash(), Era::Adult),
+            (Check::SpiritTemple1FLobbyPot3.hash(), Era::Child),
+            (Check::SpiritTemple1FLobbyPot4.hash(), Era::Adult),
+            (Check::SpiritTemple1FLobbyPot5.hash(), Era::Child),
+            (Check::SpiritTemple1FLobbyPot6.hash(), Era::Adult),
+            (Check::SpiritTemple1FLobbyPot7.hash(), Era::Adult),
+            (Check::SpiritTemple1FLobbyPot8.hash(), Era::Child),
         ] {
             let spots: Vec<_> = world.locations.iter().filter(|l| l.hash == hash).collect();
             assert_eq!(spots.len(), 1, "{hash}");
