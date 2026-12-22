@@ -99,8 +99,9 @@ pub use build::{
 };
 pub use cursors::{CURSOR_KEY, CURSOR_REACH, Cursor, moved};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, MENU_ARMOR,
-    child_armor, every_kokiri_worn, gear_through, hud_child, kokiri_worn, menu_category,
+    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, CHILD_GEAR, GORON_WORN, Gauntlets,
+    HANDS_SLOT, MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through,
+    hud_child, kokiri_worn, menu_category,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
@@ -116,8 +117,8 @@ pub use switches::SWITCHES;
 #[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    AMMO_COPY, BOMBCHU_BAG, CHILD_GOLD_LIFT, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found,
-    GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
+    AMMO_COPY, BOMBCHU_BAG, CHILD_GOLDEN, CHILD_SILVER, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS,
+    Found, GORON_POT, HEADER, Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO,
     ONE_TAP_SONGS, RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG,
     SHUFFLED_STICK_BAG, SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
@@ -165,7 +166,7 @@ pub const fn list(b: &Build) -> u32 {
 /// frequency. Then the Randomizer tab's five: back into the preset map,
 /// its sound pick and the − header build.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::POT_UPDATED + 4;
+pub const SLOTS: u32 = entry::GEAR_HANDS + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

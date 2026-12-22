@@ -20,6 +20,9 @@ pub enum Kind {
     Import,
     /// A GOT slot or a bss global, by the code that loads it.
     Global,
+    /// A string in rodata no code loads by itself (a list holds it), by its
+    /// text.
+    Text,
     /// A vtable, slot by slot.
     Vtable,
     /// From the NSO header and MOD0.
@@ -90,7 +93,7 @@ macro_rules! rows {
     };
 }
 
-use Kind::{Beside, Code, End, Global, Header, Import, Target, Vtable};
+use Kind::{Beside, Code, End, Global, Header, Import, Target, Text, Vtable};
 
 rows! {
     entries: Entries {
@@ -181,6 +184,8 @@ rows! {
         tab_file: Global,
         tab_pane: Global,
         page_pane: Global,
+        gauntlets_silver: Text,
+        gauntlets_golden: Text,
         pot_may_drop: Code,
         pot_lay: Code,
     }
@@ -198,6 +203,7 @@ rows! {
         gear_request: Code,
         gear_actor: Code,
         gear_hud: Code,
+        gear_hands: Code,
         gear_menu: Code,
         gear_worn: Code,
         gear_mark: Code,

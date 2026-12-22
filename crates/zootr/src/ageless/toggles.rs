@@ -175,14 +175,14 @@ pub const TOGGLES: [Toggle; 19] = [
     Toggle {
         id: "both-ages-silver-gauntlets",
         label: "Silver Gauntlets",
-        about: "Child Link can lift and push what the Silver Gauntlets let adult Link",
+        about: "Child Link can wear the Silver Gauntlets, and lift and push what adult Link does",
         rows: &[actor::ARMOR_ADULT_GAUNTLET_SILVER],
         part: Part::Lift(Grade::Middle),
     },
     Toggle {
         id: "both-ages-golden-gauntlets",
         label: "Golden Gauntlets",
-        about: "Child Link can lift and push what the Golden Gauntlets let adult Link",
+        about: "Child Link can wear the Golden Gauntlets, and lift and push what adult Link does",
         rows: &[actor::ARMOR_ADULT_GAUNTLET_GOLD],
         part: Part::Lift(Grade::High),
     },
@@ -226,21 +226,17 @@ impl Enabled {
             .collect()
     }
 
-    /// The grades of the gauntlets on, lowest first.
-    fn grades(&self) -> Vec<Grade> {
+    /// The grades of the gauntlets a child lifts with, lowest first: the
+    /// hook's `CHILD_SILVER` and `CHILD_GOLDEN`. His cap alone would let the
+    /// Silver lift with only the Golden's toggle on, and doesn't say which
+    /// he wears.
+    pub fn grades(&self) -> Vec<Grade> {
         (self.0.iter())
             .filter_map(|t| match t.part {
                 Part::Lift(grade) => Some(grade),
                 _ => None,
             })
             .collect()
-    }
-
-    /// Whether a child lifts with the Golden Gauntlets and not the Silver:
-    /// the hook's `CHILD_GOLD_LIFT`. His cap alone would let the Silver
-    /// through too.
-    pub fn gold_lift_alone(&self) -> bool {
-        self.grades() == [Grade::High]
     }
 
     /// Whether a child wears any boots or tunic: the hook's `CHILD_GEAR`.
@@ -424,17 +420,16 @@ mod tests {
         assert_eq!(iron.boots(), [item::HEAVY_BOOT]);
         assert!(on(&["both-ages-hammer"]).clips());
         let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
-        for (ids, grades, alone) in [
-            (&[silver][..], &[Grade::Middle][..], false),
-            (&[gold], &[Grade::High], true),
-            (&[silver, gold], &[Grade::Middle, Grade::High], false),
+        for (ids, grades) in [
+            (&[silver][..], &[Grade::Middle][..]),
+            (&[gold], &[Grade::High]),
+            (&[silver, gold], &[Grade::Middle, Grade::High]),
         ] {
             let lift = on(ids);
             assert_eq!(lift.grades(), grades);
-            assert_eq!(lift.gold_lift_alone(), alone, "{ids:?}");
             assert!(!lift.clips() && !lift.gear());
         }
-        assert!(!none.gold_lift_alone());
+        assert!(none.grades().is_empty());
     }
 
     #[test]

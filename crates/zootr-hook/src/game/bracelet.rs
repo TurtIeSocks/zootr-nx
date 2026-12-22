@@ -1,14 +1,14 @@
 //! The Power Bracelet: with lifting shuffled ([`crate::SHUFFLED_LIFT`]),
 //! Link lifts nothing until he owns it, a bag bomb aside, and a child
 //! wears it on his wrist as he wears the Goron Bracelet. A child who lifts
-//! with the Golden Gauntlets alone ([`crate::CHILD_GOLD_LIFT`]) gets nothing
+//! with the Golden Gauntlets alone ([`crate::CHILD_GOLDEN`]) gets nothing
 //! from the Silver.
 
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
 use super::{ACTOR_NAME, Childhood, OWNER, at, func, main, name, shared, table};
-use crate::{CHILD_GOLD_LIFT, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
+use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
 
 /// The Power Bracelet's pouch name. The strength line's higher levels
 /// raise the game's grade above `None` themselves.
@@ -20,7 +20,7 @@ const MIDDLE: i32 = 2;
 
 /// Called with Link's lift grade as the game works it out (`None` 0 to
 /// `High` 3), and the lifter, his component: the grade he lifts with. In a
-/// seed with [`CHILD_GOLD_LIFT`], a child's Silver Gauntlets lift no more
+/// seed with [`CHILD_GOLDEN`] alone, a child's Silver Gauntlets lift no more
 /// than the Goron Bracelet, as in the vanilla game. In a seed with
 /// [`SHUFFLED_LIFT`], a grade of `None` without the Power Bracelet
 /// is -1, below every liftable, so he lifts nothing: the game plays its
@@ -33,7 +33,7 @@ unsafe extern "C" fn lift_grade(grade: i32, lifter: usize) -> i32 {
     let Some((main, table)) = table() else {
         return grade;
     };
-    if grade == MIDDLE && table.flags & CHILD_GOLD_LIFT != 0 {
+    if grade == MIDDLE && table.flags & (CHILD_GOLDEN | CHILD_SILVER) == CHILD_GOLDEN {
         // SAFETY: a component keeps its actor at `OWNER`, and this one's is
         // Link.
         let child = unsafe {
@@ -130,12 +130,7 @@ unsafe extern "C" fn bracelet_worn(gd: usize, out: *mut u8, member: usize, hash:
 ///
 /// # Safety
 /// Only the creator calls this, in the game's thread.
-pub(super) unsafe fn worn(main: usize, worn: &[u8]) -> Option<*const *const u8> {
-    let shared = shared(main);
-    if fnv(worn) != GORON_WORN || shared.bracelet_forced.swap(0, Relaxed) == 0 {
-        return None;
-    }
-    let cell = &shared.bracelet;
-    cell.store(POWER_BRACELET.as_ptr() as usize, Relaxed);
-    Some(cell.as_ptr().cast())
+pub(super) unsafe fn worn(main: usize, worn: &[u8]) -> Option<*const u8> {
+    let forced = fnv(worn) == GORON_WORN && shared(main).bracelet_forced.swap(0, Relaxed) != 0;
+    forced.then_some(POWER_BRACELET.as_ptr())
 }
