@@ -1,0 +1,526 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 1023031635146699070
+guess = true
+
+[[check]]
+hash = 2745567223756473786
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 4976122978986192114
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 7026635600153347152
+guess = true
+
+[[check]]
+hash = 7765672504758317189
+guess = true
+
+[[check]]
+hash = 9431172931320301236
+guess = true
+
+[[check]]
+hash = 10317746364227995216
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 10790097866069291961
+guess = true
+
+[[check]]
+hash = 12290558272066687065
+guess = true
+
+[[check]]
+hash = 12451392883677722314
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 13625579619088899452
+guess = true
+
+[[check]]
+hash = 15208331741259317796
+needs = "always"
+why = "in reach from its room"
+guess = true
+
+[[check]]
+hash = 15903102006731147891
+guess = true
+
+[[check]]
+hash = 17535587547850276606
+guess = true
+
+[[check]]
+hash = 1775586642693927992
+part = "e"
+guess = true
+
+[[check]]
+hash = 7390716194495618474
+part = "e"
+guess = true
+
+[[check]]
+hash = 5350594583391365806
+part = "e"
+guess = true
+
+[[check]]
+hash = 12114077686306649660
+part = "e"
+guess = true
+
+[[check]]
+hash = 6478285350658826847
+part = "e"
+guess = true
+
+[[check]]
+hash = 13633455645485504369
+part = "e"
+guess = true
+
+[[check]]
+hash = 9591654059707200528
+part = "e"
+guess = true
+
+[[check]]
+hash = 12763522142548402103
+part = "e"
+guess = true
+
+[[check]]
+hash = 15659683110284072977
+part = "e"
+guess = true
+
+[[check]]
+hash = 18239509117326156183
+part = "e"
+guess = true
+
+# The red rupee chest on the prize's spot, for each round after the heart
+# piece's: the same game.
+[[check]]
+hash = 6781536951709667179
+needs = "lens and wallet"
+why = "the replay prize on the heart piece chest's spot, won the same way"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "e"
+evidence = [
+    "game data: the replay chest 6781536951709667179 stands on the prize chest's spot (-131.6,97.9,12.7) with a Red Rupee and the prize's open event",
+]
+
+# Settled by game data and both references.
+# The Treasure Chest Game's prize: five rooms of two chests each, one
+# holding the key on. Played blind it's a coin toss in each room; the Lens
+# shows the key's chest, and the game costs 10 rupees.
+[[check]]
+hash = 16881481538337649070
+needs = "lens and wallet"
+why = "the Lens picks each room's key chest; the game costs 10 rupees"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "e"
+evidence = [
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+    "both references: Archipelago's and Ship's Treasure Chest Game reward ask the Lens of Truth (can_use(Lens_of_Truth))",
+    "the hand rule before the Market's rooms: lens and wallet (gifts.toml, the minigame chests)",
+]
+
+[[check]]
+hash = 160045946964554702
+part = "y"
+guess = true
+
+[[check]]
+hash = 209505766503989880
+part = "y"
+guess = true
+
+[[check]]
+hash = 355724575355865248
+part = "y"
+guess = true
+
+[[check]]
+hash = 1546412329969349153
+part = "y"
+guess = true
+
+[[check]]
+hash = 1966095333205719145
+part = "y"
+guess = true
+
+[[check]]
+hash = 2026157113981043805
+part = "y"
+guess = true
+
+[[check]]
+hash = 2165030477346767192
+part = "y"
+guess = true
+
+[[check]]
+hash = 2503132981930328096
+part = "y"
+guess = true
+
+[[check]]
+hash = 2912260394483772772
+part = "y"
+guess = true
+
+[[check]]
+hash = 3102293137454811300
+part = "y"
+guess = true
+
+[[check]]
+hash = 3844892122736768995
+part = "y"
+guess = true
+
+[[check]]
+hash = 4016405848881617652
+part = "y"
+guess = true
+
+[[check]]
+hash = 4262167623178799478
+part = "y"
+guess = true
+
+[[check]]
+hash = 4349592517917306866
+part = "y"
+guess = true
+
+[[check]]
+hash = 4541346301504764442
+part = "y"
+guess = true
+
+[[check]]
+hash = 5653833064804058759
+part = "y"
+guess = true
+
+[[check]]
+hash = 5831980957101408041
+part = "y"
+guess = true
+
+[[check]]
+hash = 6159178651520699084
+part = "y"
+guess = true
+
+[[check]]
+hash = 6294925652555242451
+part = "y"
+guess = true
+
+[[check]]
+hash = 6305438045388642560
+part = "y"
+guess = true
+
+[[check]]
+hash = 7228035372353946866
+part = "y"
+guess = true
+
+[[check]]
+hash = 7250344944862033169
+part = "y"
+guess = true
+
+[[check]]
+hash = 8921752458646988665
+part = "y"
+guess = true
+
+[[check]]
+hash = 8942465719711548237
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "y"
+guess = true
+
+[[check]]
+hash = 9161085961847838380
+part = "y"
+guess = true
+
+[[check]]
+hash = 9299500760108964836
+part = "y"
+guess = true
+
+[[check]]
+hash = 9625992517764898163
+part = "y"
+guess = true
+
+[[check]]
+hash = 10233336340851937748
+part = "y"
+guess = true
+
+[[check]]
+hash = 12239117590972833691
+part = "y"
+guess = true
+
+[[check]]
+hash = 12533087173674017391
+part = "y"
+guess = true
+
+[[check]]
+hash = 12582583935041109669
+part = "y"
+guess = true
+
+[[check]]
+hash = 13196856183265505423
+part = "y"
+guess = true
+
+[[check]]
+hash = 13260935631141400078
+part = "y"
+guess = true
+
+[[check]]
+hash = 13550170368761162591
+part = "y"
+guess = true
+
+[[check]]
+hash = 13975641145686964401
+part = "y"
+guess = true
+
+[[check]]
+hash = 14307285627541295517
+part = "y"
+guess = true
+
+[[check]]
+hash = 14513580006326949285
+part = "y"
+guess = true
+
+[[check]]
+hash = 14951295602089760727
+part = "y"
+guess = true
+
+[[check]]
+hash = 15640208633097747924
+part = "y"
+guess = true
+
+[[check]]
+hash = 15645888800487826584
+part = "y"
+guess = true
+
+[[check]]
+hash = 15836061056953346480
+part = "y"
+guess = true
+
+[[check]]
+hash = 16216886893185262461
+part = "y"
+guess = true
+
+[[check]]
+hash = 16805024386575467769
+part = "y"
+guess = true
+
+[[check]]
+hash = 16832099878838036087
+part = "y"
+guess = true
+
+[[check]]
+hash = 17061969935310382029
+part = "y"
+guess = true
+
+[[check]]
+hash = 17261237591139782514
+part = "y"
+guess = true
+
+[[check]]
+hash = 17272623210701397911
+part = "y"
+guess = true
+
+[[check]]
+hash = 17337660928398648347
+part = "y"
+guess = true
+
+[[check]]
+hash = 13661147823472757198
+part = "z"
+guess = true
+
+[[check]]
+hash = 1403700953474659107
+part = "aa"
+guess = true
+
+[[check]]
+hash = 5615457568081558860
+part = "aa"
+guess = true
+
+[[check]]
+hash = 6011696378209808077
+part = "aa"
+guess = true
+
+[[check]]
+hash = 6796029720660653103
+part = "aa"
+guess = true
+
+[[check]]
+hash = 8862936792925648296
+part = "aa"
+guess = true
+
+[[check]]
+hash = 11528490284966062201
+part = "aa"
+guess = true
+
+[[check]]
+hash = 16342679806948549224
+part = "aa"
+guess = true
+
+[[check]]
+hash = 16594423016797951568
+part = "aa"
+guess = true
+
+[[check]]
+hash = 2470662836017610480
+part = "ab"
+guess = true
+
+[[check]]
+hash = 5101608369586255705
+part = "ab"
+guess = true
+
+[[check]]
+hash = 5784220025515362731
+part = "ab"
+guess = true
+
+[[check]]
+hash = 7804057436886816165
+part = "ab"
+guess = true
+
+[[check]]
+hash = 13037119094293428679
+part = "ab"
+guess = true
+
+[[check]]
+hash = 14164799327792384879
+part = "ab"
+guess = true
+
+[[check]]
+hash = 18084221514669050690
+part = "ab"
+guess = true
+
+[[check]]
+hash = 18157355906313333023
+part = "ab"
+guess = true
+
+[[check]]
+hash = 7981518132387036590
+part = "ad"
+guess = true
+
+[[check]]
+hash = 10043319116785133483
+part = "ad"
+guess = true
+
+[[check]]
+hash = 12426385834471778854
+part = "ad"
+guess = true
+
+[[check]]
+hash = 12535663762055135836
+part = "ad"
+guess = true
+
+[[check]]
+hash = 13242971960259401995
+part = "ad"
+guess = true
+
+[[check]]
+hash = 13904446280042756301
+part = "ad"
+guess = true
+
+[[check]]
+hash = 15351736782374583877
+part = "ad"
+guess = true
+
+[[check]]
+hash = 17558451189872819062
+part = "ad"
+guess = true
+
+[[check]]
+hash = 6553846784439837397
+part = "ae"
+guess = true
