@@ -17,8 +17,6 @@ use crate::known::{actor, item};
 use crate::settings::SilverRupees;
 use crate::text::{Copies, CopyLine, Says};
 
-pub use super::look::FILES;
-
 /// The pouch's model: the Kokiri Wallet's, one silver for every puzzle.
 /// The wallet has no metal map, so it reads as silver leather.
 pub(crate) static LOOK: Look = Look {
@@ -170,9 +168,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_extracted_files_are_the_look() {
+    fn its_model_is_named_as_long_as_the_wallets() {
         needs_names!();
-        assert_eq!(LOOK.files().collect::<Vec<_>>(), FILES);
         assert_eq!(LOOK.name(1).len(), item::WALLET_SMALL.get().len());
     }
 
@@ -193,7 +190,8 @@ mod tests {
             let saturation = |px: &[u8]| crate::colors::paint::hsv([px[0], px[1], px[2]]).1;
             t.rgba.chunks(4).map(saturation).fold(0.0, f32::max)
         };
-        let host = FILES[1];
+        // The albedo, after the model.
+        let host = &LOOK.files().nth(1).unwrap();
         let copy = host.replace(item::WALLET_SMALL.get(), &LOOK.name(1));
         let written = crate::game::read_built(&romfs, &dir, &copy);
         // The silver's own faint blue, and a dark texel's rounding.

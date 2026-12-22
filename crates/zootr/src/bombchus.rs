@@ -152,8 +152,6 @@ mod tests {
     use crate::known::{actor, field, item};
     use ounce_romfs::{Romfs, pack_file};
     use roead::sarc::Sarc;
-    use std::path::Path;
-
     fn param(romfs: &Romfs, pack: &str) -> Option<Vec<u8>> {
         let sarc = Sarc::new(romfs.read(&pack_file(pack)).ok()?).ok()?;
         sarc.get_data(&pouch_param()).map(<[u8]>::to_vec)
@@ -207,9 +205,8 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    fn rows(romfs: &Romfs, path: &Path) -> Vec<(String, Byml)> {
-        let raw = std::fs::read(path).unwrap();
-        let doc = BymlDoc::parse(&romfs.dicts().decompress(POUCH_ACTOR_INFO, &raw).unwrap());
+    fn rows(table: &[u8]) -> Vec<(String, Byml)> {
+        let doc = BymlDoc::parse(table);
         let doc = doc.unwrap();
         let rows = doc.root.as_array().unwrap();
         rows.iter()
@@ -237,8 +234,8 @@ mod tests {
         tables.write(&mut builder).unwrap();
         let written = builder.finish().unwrap();
         assert!(written.iter().any(|f| f == POUCH_ACTOR_INFO));
-        let old = rows(&romfs, &romfs.root().join(POUCH_ACTOR_INFO));
-        let new = rows(&romfs, &dir.join("romfs").join(POUCH_ACTOR_INFO));
+        let old = rows(&romfs.read(POUCH_ACTOR_INFO).unwrap());
+        let new = rows(&crate::game::read_built(&romfs, &dir, POUCH_ACTOR_INFO));
         assert_eq!(old.len(), new.len());
         let mut freed = Vec::new();
         for ((id, before), (_, after)) in old.iter().zip(&new) {

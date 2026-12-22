@@ -25,8 +25,6 @@ const LABEL: &str = "Randomizer";
 /// The header's message file.
 const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 const SCREENS: &str = "UIScreen";
-/// The single files the tab reads, besides the subtrees zootr extracts.
-pub const FILES: [&str; 1] = [page::CATEGORIES];
 
 /// Our page's graph's path.
 #[cfg(test)]

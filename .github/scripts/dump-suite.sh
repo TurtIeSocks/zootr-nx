@@ -69,7 +69,6 @@ always_zootr=(
   gifts_of_one_flow_hold_each_others_items
   the_dump_has_every_name_in_the_catalog
   names_and_dealt_checks_match_one_to_one
-  the_files_list_is_fresh
   an_unreached_check_names_the_steps_it_lacks
   a_check_without_a_rule_reads_its_compiled_need_in_words
   every_gift_has_a_giver

@@ -157,7 +157,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
     if rel.contains(STATIC) {
         front::hang(root)?;
         let other = rel.replace(STATIC, MOVING);
-        if romfs.root().join(&other).is_file() {
+        if romfs.has(&other) {
             let doc = checks::load_banc(romfs, &other)?;
             let moved: Vec<Byml> = (checks::actors(&doc.root)?.iter())
                 .filter(|a| alone_door(a).is_some())

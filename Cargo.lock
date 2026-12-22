@@ -3410,10 +3410,12 @@ name = "ounce-romfs"
 version = "0.38.0"
 dependencies = [
  "anyhow",
+ "nup-format",
  "ounce-formats",
  "roead",
  "scratch",
  "workspace-hack",
+ "zstd",
 ]
 
 [[package]]

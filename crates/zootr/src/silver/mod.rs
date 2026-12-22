@@ -30,7 +30,6 @@ use crate::settings::{Setting, SilverRupees};
 
 mod graph;
 pub mod items;
-mod look;
 
 /// Rupees a puzzle's door asks for.
 pub const PER_PUZZLE: usize = 5;

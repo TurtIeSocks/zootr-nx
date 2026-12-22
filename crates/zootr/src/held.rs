@@ -295,7 +295,7 @@ mod tests {
         };
         // A Dummy sequence names a file the game doesn't have.
         let file = format!("{}.zs", sequence.trim_start_matches('?'));
-        let Ok(data) = crate::game::read_any(romfs, &file) else {
+        let Ok(data) = romfs.read(&file) else {
             return false;
         };
         let turn = field::ROTATE_GET_DEMO.get().as_bytes();

@@ -26,7 +26,7 @@ pub const PIECE: &Name = ours::name::TRIFORCE_PIECE;
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";
 /// The model the piece's is made from.
-const SHOWS: &Name = item::MEDAL_LIGHT;
+pub(super) const SHOWS: &Name = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which
 /// plays the item spin the get's medallion doesn't.
 const POSED: &Name = item::MEDAL_LIGHT_IMPORTANT_MENU;
@@ -190,11 +190,8 @@ mod tests {
     }
 
     #[test]
-    fn the_extracted_files_are_the_look() {
+    fn its_model_is_named_as_long_as_the_medallions() {
         needs_names!();
-        let mut files: Vec<_> = LOOK.files().collect();
-        files.push(RELIEF.into());
-        assert_eq!(files, super::super::FILES);
         assert_eq!(LOOK.name(1).len(), SHOWS.get().len());
     }
 }

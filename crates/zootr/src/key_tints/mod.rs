@@ -68,28 +68,6 @@ const RING_LOOK: Look = Look {
     copy: "Obj_Rando_KeyRing_",
     ..SMALL_LOOK
 };
-/// The looks with host files of their own: the ring's are the small key's.
-#[cfg(test)]
-const LOOKS: [&Look; 2] = [&SMALL_LOOK, &BOSS_LOOK];
-
-/// The files the copies are made from, extracted before a dump is open,
-/// so spelled out: a [`Name`] needs the dump's names to read.
-pub const FILES: [&str; 14] = [
-    "Model/Obj_Dungeon_SmallKey.Obj_Dungeon_SmallKey.bfres.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Alb.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_AO.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Mtl.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Nrm.bntx.zs",
-    "Tex/Mt_Obj_Dungeon_SmallKey_Rgh.bntx.zs",
-    "Model/Item_Dungeon_BossKey.Item_Dungeon_BossKey.bfres.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Alb.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_AO.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Emc.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Inner_Nrm.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Mtl.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Nrm.bntx.zs",
-    "Tex/Mt_Item_Dungeon_BossKey_Rgh.bntx.zs",
-];
 
 /// A temple's color: its medallion song's.
 const SONGS: [(&Name, &Name); 5] = [
@@ -745,15 +723,6 @@ mod tests {
         for d in DUNGEONS {
             assert!(color(d.name).is_some(), "{}", d.name);
         }
-    }
-
-    #[test]
-    fn the_spelled_out_files_are_each_look_s() {
-        if crate::game::no_names() {
-            return;
-        }
-        let looks: Vec<String> = LOOKS.into_iter().flat_map(Look::files).collect();
-        assert_eq!(looks, FILES);
     }
 
     #[test]

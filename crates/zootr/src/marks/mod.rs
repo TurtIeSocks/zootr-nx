@@ -8,12 +8,10 @@
 //! them, so a kind the shuffle leaves out stays vanilla. A cow holding a
 //! check shows the marked cow ([`COW`]), which `cows` points its copies at.
 
-mod files;
 mod lifted;
 pub(crate) mod paint;
 mod shrubs;
 
-pub use files::FILES;
 pub use lifted::{Dealt, TABLE, dropped, lifts};
 
 use anyhow::{Context, Result};
@@ -731,28 +729,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_files_spelled_out_are_the_ones_the_marks_read() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let mut read: Vec<String> = Vec::new();
-        for model in models() {
-            read.push(model_file(model.project, model.fmdb));
-            if model.colored {
-                read.push(anim_file(model.project));
-            }
-        }
-        read.extend(
-            albedos()
-                .into_iter()
-                .map(|(albedo, _)| texture_file(albedo)),
-        );
-        read.push(texture_file(texture::TRI_FORCE_MARK_GRAVEYARD_ASSETS_A_ALB));
-        read.extend(shrubs::geometry_files(&romfs, &SHRUBS).unwrap());
-        assert_eq!(read, FILES);
-    }
-
-    #[test]
     fn a_copy_names_its_marked_albedo_and_its_hosts_other_textures() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -907,7 +883,7 @@ mod tests {
             for name in names {
                 let copy = marked(name).unwrap();
                 assert_eq!(copy.len(), name.len());
-                let exists = |rel: &str| romfs.root().join(rel).exists();
+                let exists = |rel: &str| romfs.has(rel);
                 assert!(!exists(&format!("Pack/Actor/{copy}.pack.zs")), "{copy}");
                 assert!(!exists(&texture_file(&copy)), "{copy}");
                 assert!(!exists(&model_file(&copy, &copy)), "{copy}");

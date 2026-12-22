@@ -7,9 +7,6 @@
 //! a look name one.
 
 mod cache;
-mod files;
-
-pub use files::FILES;
 
 use std::ops::Range;
 

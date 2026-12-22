@@ -19,7 +19,7 @@ pub use freeze::{event, flow, sensor, thaw};
 pub use get::one_page;
 #[cfg(test)]
 pub(crate) use look::SHELLS;
-pub use look::{FILES, look};
+pub use look::look;
 pub use names::item_names;
 pub use names::{Trick, Words};
 

@@ -104,7 +104,7 @@ fn graphs(
             .with_context(|| format!("{name} has no animation graph"))?;
         let graph = format!("{}.zs", pack_path(graph));
         if let Entry::Vacant(new) = out.entry(graph) {
-            let bytes = crate::game::read_any(romfs, new.key())?;
+            let bytes = romfs.read(new.key())?;
             new.insert(bytes);
         }
     }
@@ -119,7 +119,7 @@ fn keep_pace(builder: &mut ModBuilder, graph: &str, mut bytes: Vec<u8>, n: f32) 
     if added == 0 {
         return Ok(());
     }
-    // Its own entry sizes it: the cache leaves the graphs out.
+    // Its own entry sizes it.
     builder.write_unread_sized(graph, &bytes, graph, size)?;
     let room = (builder.entry(graph)).context("the graph has no size entry")?;
     builder.raise(graph, room + added * asb::NODE_COST)

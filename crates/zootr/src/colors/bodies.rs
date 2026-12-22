@@ -222,7 +222,7 @@ impl Copied {
 
     pub(super) fn paint(&self, builder: &mut ModBuilder) -> Result<()> {
         let path = self.path();
-        let data = super::read(builder, &path)?;
+        let data = builder.read(&path)?;
         let mut rgba = top_level(&data)?.rgba;
         paint_jobs(&mut rgba, &self.jobs, false)?;
         let drawn = redraw(&data, &rgba, |_, _| false)?;
@@ -299,18 +299,11 @@ pub(super) fn land(
     Ok(own)
 }
 
-/// `rel` from the layered `romfs` (an on mod's, else the game's), or from
-/// the dump when the cache left it out (a texture only a mod's model
-/// samples).
-pub fn read_layered(romfs: &Romfs, rel: &str) -> Result<Vec<u8>> {
-    (romfs.read(rel)).or_else(|e| crate::game::read_any(romfs, rel).map_err(|_| e))
-}
-
 /// The textures `palette` lands on by material in the models the layered
 /// `romfs` draws in place of Link's, each with its write and whether a
 /// seed can redraw it: what the Model tab paints beside the palette's own.
 pub fn landed(romfs: &Romfs, palette: &'static Palette) -> Vec<(String, &'static Write, bool)> {
-    let read = |p: &str| read_layered(romfs, p);
+    let read = |p: &str| romfs.read(p);
     let bodies = Bodies::read(&read);
     let landings = landings(&read, &bodies, [palette]).into_iter();
     let redraws = |texture: &str| {
@@ -468,7 +461,7 @@ mod tests {
     /// cap cloth is sampled in samples: a model with materials of its own,
     /// one sharing a name with Link's.
     fn kokiri(romfs: &Romfs) -> (Vec<u8>, String) {
-        let read = |p: &str| read_layered(romfs, p);
+        let read = |p: &str| romfs.read(p);
         let path = model(&read, actor::NPC_KOKIRI_005_CHILD, "");
         let data = read(&path).unwrap();
         let tile = name(CLOTH_TILE.path);
@@ -508,7 +501,7 @@ mod tests {
             "it names {copy}"
         );
         let painted = top_level(&built(&tex(&copy))).unwrap().rgba;
-        let vanilla = crate::game::read_any(&romfs, &tex(&cloth)).unwrap();
+        let vanilla = romfs.read(&tex(&cloth)).unwrap();
         let vanilla = top_level(&vanilla).unwrap().rgba;
         assert_ne!(painted, vanilla, "{copy} is painted");
         let hue = super::super::paint::hsv(PURPLE).0;

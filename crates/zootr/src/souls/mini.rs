@@ -245,20 +245,6 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn the_files_list_is_fresh() {
-        let Some(romfs) = dev_dump() else { return };
-        let mut want = BTreeSet::from([super::super::look::ICON.to_owned()]);
-        for n in 1..=BOSSES.len() {
-            let shown = shown(&romfs, n).unwrap();
-            want.insert(shown.model());
-            let read = shown.variations.iter().filter(|v| v.kind != Anim::Material);
-            want.extend(read.map(|v| v.archive()));
-        }
-        let have: BTreeSet<String> = super::super::FILES.iter().map(|f| f.to_string()).collect();
-        assert_eq!(have, want);
-    }
-
     /// Volvagia's flames turn about pivots that shrink with her.
     #[test]
     fn volvagias_pivots_shrink_with_her() {

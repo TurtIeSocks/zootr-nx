@@ -31,7 +31,6 @@ mod hooks;
 mod hurts;
 mod landmarks;
 mod logic;
-mod looks;
 mod loudness;
 mod map;
 mod n64;
@@ -237,7 +236,6 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Bones { path } => poses::bones(romfs, game, &path),
         Probe::Bounds { path, pose } => poses::bounds(romfs, game, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs, game),
-        Probe::Looks => looks::looks(romfs, game),
         Probe::Shelves { try_items, shop } => {
             heights::shelves(romfs, game, &try_items, shop.as_deref())
         }

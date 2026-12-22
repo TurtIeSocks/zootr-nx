@@ -6,7 +6,6 @@
 //! grant sets, says Link holds it, and the doors' level logic reads that.
 
 use anyhow::{Result, ensure};
-pub use files::FILES;
 pub use front::door as front_door;
 use ounce_formats::{Byml, Texture};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};

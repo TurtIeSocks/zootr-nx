@@ -177,8 +177,6 @@ impl Stack {
                 return self.over(builder, rel, name, game, &current, contents);
             }
         }
-        // The dump's cache holds only some of the game's files: the
-        // RESTBL knows the rest.
         if let Ok(current) = builder.read(rel) {
             // An archive laid whole sizes each file it changes or adds as a
             // merge does: a lend into a file only the mod has resizes its entry.
@@ -187,6 +185,7 @@ impl Stack {
             }
             builder.write(rel, contents)?;
         } else if builder.has_entry(&resolved) {
+            // The game keeps this one inside an archive.
             let (like, size) = like(romfs, rel, &mut self.seen)?;
             builder.write_unread_sized(rel, contents, &like, size)?;
         } else {
@@ -542,8 +541,10 @@ fn floor(builder: &mut ModBuilder, table: &Restbl, rel: &str, contents: &[u8]) -
 fn like(romfs: &Romfs, rel: &str, seen: &mut Seen) -> Result<(String, usize)> {
     let (folder, name) = rel.rsplit_once('/').context("no folder")?;
     if !seen.listings.contains_key(folder) {
-        let mut names = crate::game::listing(romfs, folder)?;
-        names.sort();
+        let names = (romfs.files(folder)?.iter())
+            .filter_map(|f| Some(f.strip_prefix(folder)?.strip_prefix('/')?.to_owned()))
+            .filter(|f| !f.contains('/'))
+            .collect();
         seen.listings.insert(folder.to_owned(), names);
     }
     let Some(first) = pick(&seen.listings[folder], name) else {
@@ -552,7 +553,7 @@ fn like(romfs: &Romfs, rel: &str, seen: &mut Seen) -> Result<(String, usize)> {
     let like = format!("{folder}/{first}");
     let size = match seen.sizes.get(&like) {
         Some(&size) => size,
-        None => crate::game::read_any(romfs, &like)?.len(),
+        None => romfs.read(&like)?.len(),
     };
     seen.sizes.insert(like.clone(), size);
     Ok((like, size))
@@ -593,13 +594,9 @@ mod tests {
         let model = crate::colors::files::ADULT;
         let link = romfs.read(model).unwrap();
         put(model, &link);
-        let mut textures: Vec<_> = std::fs::read_dir(romfs.root().join("Tex"))
-            .unwrap()
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .filter(|n| n.ends_with(".bntx.zs"))
-            .collect();
-        textures.sort();
-        let texture = romfs.read(&format!("Tex/{}", textures[0])).unwrap();
+        let mut textures = romfs.files("Tex").unwrap();
+        textures.retain(|n| n.ends_with(".bntx.zs"));
+        let texture = romfs.read(&textures[0]).unwrap();
         let name = ounce_formats::top_level(&texture).unwrap().name;
         let to = format!("Q{}", &name[1..]);
         let new = format!("Tex/{to}.bntx.zs");
@@ -647,7 +644,7 @@ mod tests {
         let big = "Model/Fake_Big.Skeleton.bfres.zs";
         let small = "Model/Fake_Small.Skeleton.bfres.zs";
         let (like_rel, _) = like(&romfs, big, &mut Seen::default()).unwrap();
-        let skeleton = crate::game::read_any(&romfs, &like_rel).unwrap();
+        let skeleton = romfs.read(&like_rel).unwrap();
         let table_rel = romfs.restbl_rel().unwrap();
         let mut table = Restbl::parse(&romfs.read(&table_rel).unwrap()).unwrap();
         table.add(big, 50_000_000).unwrap();
@@ -718,11 +715,10 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let mut packs = crate::game::listing(&romfs, "Pack/Actor").unwrap();
-        packs.sort();
+        let packs = romfs.files("Pack/Actor").unwrap();
         let game = (packs.iter())
             .filter(|p| p.ends_with(".pack.zs"))
-            .filter_map(|p| romfs.read(&format!("Pack/Actor/{p}")).ok())
+            .filter_map(|p| romfs.read(p).ok())
             .find(|g| Sarc::new(&g[..]).is_ok_and(|s| s.files().count() >= 2))
             .unwrap();
         let sarc = Sarc::new(&game[..]).unwrap();
@@ -827,13 +823,9 @@ mod tests {
         let (l0, l1, l2) = (labels[0].as_str(), labels[1].as_str(), labels[2].as_str());
         put("top", &rel, &edit(&[(l0, "Fake top"), (l1, "Fake top")]));
         put("low", &rel, &edit(&[(l1, "Fake low"), (l2, "Fake low")]));
-        let mut textures: Vec<_> = std::fs::read_dir(romfs.root().join("Tex"))
-            .unwrap()
-            .filter_map(|e| e.ok()?.file_name().into_string().ok())
-            .filter(|n| n.ends_with(".bntx.zs"))
-            .collect();
-        textures.sort();
-        let tex = format!("Tex/{}", textures[0]);
+        let mut textures = romfs.files("Tex").unwrap();
+        textures.retain(|n| n.ends_with(".bntx.zs"));
+        let tex = textures.swap_remove(0);
         let changed = |tag: u8| {
             let mut data = romfs.read(&tex).unwrap();
             *data.last_mut().unwrap() ^= tag;

@@ -22,7 +22,6 @@ use crate::text::{Copies, CopyLine, Says};
 pub mod gate;
 mod look;
 mod mini;
-pub use look::FILES;
 use look::ICON;
 
 /// One soul.
