@@ -57,6 +57,10 @@ mod tests {
         write(&romfs, &mut builder).unwrap();
         let mut seed = BymlDoc::parse(&builder.read(file).unwrap()).unwrap();
         assert_eq!(size(&mut seed.root).unwrap(), &Byml::I32(KB));
+        // The game reads it before its dictionaries, so it takes none.
+        builder.finish().unwrap();
+        let written = std::fs::read(dir.join("romfs").join(file)).unwrap();
+        assert_eq!(ounce_formats::frame_dict_id(&written), 0);
         // Nothing else moves.
         *size(&mut seed.root).unwrap() = Byml::I32(KB / 4);
         assert_eq!(seed.root, game.root);
