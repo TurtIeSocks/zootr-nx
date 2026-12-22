@@ -75,7 +75,8 @@ pub struct Placement {
 }
 
 impl Placement {
-    #[doc(hidden)]
+    /// A placement our own edits add. The game's are `placement!(HASH)`,
+    /// which checks them.
     pub const fn new(hash: u64, actor: u64) -> Self {
         Self { hash, actor }
     }
@@ -90,6 +91,18 @@ impl PartialEq<u64> for Placement {
 impl PartialEq<Placement> for u64 {
     fn eq(&self, placed: &Placement) -> bool {
         placed == self
+    }
+}
+
+/// A list of placements, asked by a plain hash.
+pub trait Holds {
+    /// Whether `hash` is one of them.
+    fn holds(&self, hash: u64) -> bool;
+}
+
+impl Holds for [Placement] {
+    fn holds(&self, hash: u64) -> bool {
+        self.iter().any(|placed| *placed == hash)
     }
 }
 
@@ -118,5 +131,11 @@ mod tests {
     fn a_placement_compares_with_a_plain_hash_from_either_side() {
         let placed = Placement::new(335, 0xab);
         assert!(placed == 335 && 335 == placed && placed != 336);
+    }
+
+    #[test]
+    fn a_list_of_placements_holds_the_plain_hashes_in_it() {
+        let list = [335, 336].map(|hash| Placement::new(hash, 0xab));
+        assert!(list.holds(335) && list[1..].holds(336) && !list[1..].holds(335));
     }
 }

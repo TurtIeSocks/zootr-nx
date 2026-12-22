@@ -319,7 +319,7 @@ mod tests {
     /// A building's door in the doorway at x 1, turned `yaw`, placed by its
     /// hinge.
     fn door(yaw: f32) -> Placement {
-        let hash = lockable::BUILDINGS[0].doors[0];
+        let hash = lockable::BUILDINGS[0].doors[0].hash;
         let hinge = [1.0 - MIDDLE * yaw.cos(), 0.0, 0.0];
         turned(
             actor::OBJ_DOOR_CHAIN_LOCK_A_01,
