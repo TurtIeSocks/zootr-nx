@@ -5,7 +5,7 @@
 //! middle first comes a pin's radius inside it. A Great Fairy's fountain
 //! inside its picture is one too, its badge at the fountain's door.
 //! `zootr logic derive
-//! --map-pins` walks them in `zootr-live`, which holds the navmesh, and
+//! --map-pins` walks them in `zootr-derive`, which holds the navmesh, and
 //! writes [`FILE`]; the map reads it built in.
 
 use std::sync::OnceLock;
