@@ -36,6 +36,8 @@ const OWN: [(&Name, &str); 2] = [
 pub struct Names {
     areas: HashMap<String, String>,
     items: HashMap<String, String>,
+    /// One of each ammo, by its pack ([`Self::packs`]).
+    singles: Vec<(&'static Name, String)>,
     /// The seed's lines, with progressive items on: [`Self::dealt`] names
     /// a level of a line they climb by its line.
     progressive: Option<crate::progressive::Lines>,
@@ -66,9 +68,11 @@ impl Names {
                 items.insert(actor.to_owned(), name);
             }
         }
+        let singles = crate::packs::singles(|label| pouch.get(label).cloned());
         Ok(Self {
             areas,
             items,
+            singles,
             progressive: None,
             keys: rings(),
         })
@@ -80,6 +84,19 @@ impl Names {
             progressive: lines.progressive.then_some(lines),
             ..self
         }
+    }
+
+    /// Name each ammo pack by what it gives. Before [`Self::foreign`], whose
+    /// traps pass for packs.
+    pub fn packs(mut self, packs: &crate::packs::Packs) -> Result<Self> {
+        for (ammo, n) in packs.changed() {
+            if let Some(name) = self.items.get_mut(ammo.pack.get()) {
+                let one = self.singles.iter().find(|(pack, _)| *pack == ammo.pack);
+                let one = one.map(|(_, one)| one.as_str());
+                *name = crate::packs::named(ammo, n, name, one)?;
+            }
+        }
+        Ok(self)
     }
 
     /// Name key copies as a seed with `keys` deals each dungeon's.

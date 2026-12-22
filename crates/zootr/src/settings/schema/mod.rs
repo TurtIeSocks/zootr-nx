@@ -646,7 +646,8 @@ mod tests {
                             STARTING_AGE,
                             ENEMY_ODDS,
                             HINT_DISTRIBUTION,
-                            HINT_CLARITY
+                            HINT_CLARITY,
+                            UNUSABLE_AMMO
                         ]
                         .contains(&d.id.as_str()),
                     "{} has {} options and no base pick",

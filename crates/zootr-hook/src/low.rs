@@ -1,5 +1,5 @@
 //! What a check gives in place of ammo Link can't fire yet: the supply
-//! he's lowest on, or a Red Rupee with none low. The hook works it out as
+//! he's lowest on, or the seed's rupee with him full on them all. The hook works it out as
 //! a map loads and as Link changes dungeon rooms, and sets the winner's
 //! Bool. Every holder reads those, so what it shows is what it gives.
 
@@ -7,7 +7,7 @@ use crate::switches::{HAS_BOMBCHU, HAS_BOW, HAS_SLINGSHOT};
 
 /// The start of each supply's pouch name in the hook's table and, after
 /// `IsGet.`, of its Bool's. Alone it names the line that lists them all,
-/// and what that line gives with nothing low. Short, for the table's room.
+/// and what that line gives with him full on them all. Short, for the table's room.
 pub const LOW: &str = "Lo";
 
 /// A supply that can stand in.
@@ -55,11 +55,9 @@ pub const RULE_NAME: &str = "Rando_LowRule";
 /// The dungeon room Link is in, -1 outside any.
 pub const ROOM: u32 = 0x9b52_9f63;
 
-/// When a supply counts as low, and who can use it.
+/// Who can use each supply.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rule {
-    /// The share of its cap, in percent, a supply has to be under.
-    pub under: u8,
     /// The supplies child Link can use, a bit each in [`SUPPLY`]'s order.
     pub child: u8,
     /// And adult Link.
@@ -68,16 +66,12 @@ pub struct Rule {
 
 impl Rule {
     pub fn pack(self) -> i32 {
-        i32::from_le_bytes([self.under, self.child, self.adult, 0])
+        i32::from_le_bytes([self.child, self.adult, 0, 0])
     }
 
     pub fn unpack(rule: i32) -> Self {
-        let [under, child, adult, _] = rule.to_le_bytes();
-        Self {
-            under,
-            child,
-            adult,
-        }
+        let [child, adult, ..] = rule.to_le_bytes();
+        Self { child, adult }
     }
 
     /// Whether Link can use supply `i` at his age.
@@ -95,18 +89,10 @@ pub struct Stock {
     pub cap: i32,
 }
 
-/// The supply with the lowest share of its cap, if that's under `under`
-/// percent, or under full while a rupee is no use: a full wallet, or none.
-/// The first of equals wins.
-pub fn lowest(stocks: &[Stock; SUPPLIES], rupees: Stock, under: u8) -> Option<usize> {
-    let mut least = Stock {
-        have: if rupees.have >= rupees.cap {
-            100
-        } else {
-            under.into()
-        },
-        cap: 100,
-    };
+/// The supply with the lowest share of its cap, if he isn't full on them
+/// all. The first of equals wins.
+pub fn lowest(stocks: &[Stock; SUPPLIES]) -> Option<usize> {
+    let mut least = Stock { have: 1, cap: 1 };
     let mut low = None;
     for (i, &s) in stocks.iter().enumerate() {
         // A cap of 0 is under nothing.
@@ -122,7 +108,7 @@ pub fn lowest(stocks: &[Stock; SUPPLIES], rupees: Stock, under: u8) -> Option<us
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::switches::{BULLET_BAG_SLOT, Cap, QUIVER_SLOT, REFILLS, RUPEE, WALLET as RUPEES};
+    use crate::switches::{BULLET_BAG_SLOT, Cap, QUIVER_SLOT, REFILLS};
 
     #[test]
     fn each_supply_reads_its_own_stock() {
@@ -136,13 +122,10 @@ mod tests {
             (bag(3), SUPPLY[3].found_by),
             (BULLET_BAG_SLOT, HAS_SLINGSHOT)
         );
-        assert_eq!(REFILLS[RUPEES].value, RUPEE);
         let mut used = SUPPLY.map(|s| s.refill);
         used.sort();
         assert_eq!(used, [0, 1, 2, 3, 4, 5, 6, 7]);
     }
-
-    const WALLET: Stock = Stock { have: 5, cap: 200 };
 
     fn stock(have: i32, cap: i32) -> Stock {
         Stock { have, cap }
@@ -163,44 +146,32 @@ mod tests {
             let other = (i + 1) % SUPPLIES;
             // More of it than of the other, but a lower share.
             let all = with(&[(i, stock(10, 50)), (other, stock(8, 20))]);
-            assert_eq!(lowest(&all, WALLET, 50), Some(i));
+            assert_eq!(lowest(&all), Some(i));
         }
     }
 
     #[test]
-    fn half_a_cap_is_not_low() {
-        assert_eq!(lowest(&with(&[(1, stock(9, 20))]), WALLET, 50), Some(1));
-        assert_eq!(lowest(&with(&[(1, stock(10, 20))]), WALLET, 50), None);
-        assert_eq!(lowest(&with(&[(1, stock(10, 20))]), WALLET, 51), Some(1));
-    }
-
-    #[test]
-    fn anything_under_full_is_low_while_a_rupee_is_no_use() {
-        let all = with(&[(1, stock(15, 20))]);
-        assert_eq!(lowest(&all, WALLET, 50), None);
-        assert_eq!(lowest(&all, stock(200, 200), 50), Some(1));
-        assert_eq!(lowest(&all, stock(0, 0), 50), Some(1));
-        assert_eq!(lowest(&with(&[]), stock(200, 200), 50), None);
+    fn anything_short_of_full_is_low() {
+        assert_eq!(lowest(&with(&[(1, stock(19, 20))])), Some(1));
+        assert_eq!(lowest(&with(&[])), None);
     }
 
     #[test]
     fn the_first_of_equals_wins() {
         let all = with(&[(3, stock(5, 50)), (5, stock(2, 20)), (6, stock(1, 10))]);
-        assert_eq!(lowest(&all, WALLET, 50), Some(3));
-        assert_eq!(lowest(&[stock(0, 20); SUPPLIES], WALLET, 50), Some(0));
+        assert_eq!(lowest(&all), Some(3));
+        assert_eq!(lowest(&[stock(0, 20); SUPPLIES]), Some(0));
     }
 
     #[test]
     fn a_supply_link_cant_hold_never_wins() {
         let all = with(&[(0, stock(0, 0)), (1, stock(3, 0))]);
-        assert_eq!(lowest(&all, WALLET, 50), None);
-        assert_eq!(lowest(&all, stock(0, 0), 50), None);
+        assert_eq!(lowest(&all), None);
     }
 
     #[test]
     fn a_rule_comes_back_as_packed() {
         let rule = Rule {
-            under: 50,
             child: 0b1111_1011,
             adult: 0b0111_0111,
         };

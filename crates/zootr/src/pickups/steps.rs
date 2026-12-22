@@ -400,7 +400,10 @@ mod tests {
         let drops = HashMap::from([(skulltula, Drop::from(arrows.to_string()))]);
         let moved = moved(&checks, &drops, crate::progressive::Lines::climbing());
         let shown: Vec<_> = moved.iter().map(|m| m.item).collect();
-        assert_eq!(shown, [crate::ammo::WITHOUT.get(), arrows]);
+        assert_eq!(
+            shown,
+            [crate::ammo::without(Default::default()).get(), arrows]
+        );
         // Each step hovers, as the token does.
         assert!(moved.iter().all(|m| m.actor.starts_with(stale::HOVER_STEP)));
     }

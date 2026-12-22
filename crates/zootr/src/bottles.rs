@@ -35,7 +35,7 @@ pub const CONTENTS: [&Name; 11] = [
 ];
 
 /// What a cow brings to the pool in place of its milk.
-pub const COW: &Name = crate::ammo::WITHOUT;
+pub const COW: &Name = actor::T_BOX_RUPEE_RED;
 
 /// Salt for the contents' roll, so it doesn't follow the deal's.
 const SALT: u64 = 0xb0771e5;

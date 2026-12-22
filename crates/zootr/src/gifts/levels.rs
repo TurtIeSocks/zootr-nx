@@ -91,7 +91,7 @@ pub(crate) fn steps(item: &str, lines: Lines) -> impl Iterator<Item = &'static s
 /// What `item` gives by what Link owns, lowest first, each a drop and the
 /// pouch name owning it means, with how many steps past the highest owned a
 /// grant gives. A line's level gives the next level. Ammo steps from
-/// [`ammo::WITHOUT`] through each supply Link can be low on to itself, once
+/// [`ammo::without`] through each supply Link can be low on to itself, once
 /// per level of what fires it, and gives the highest step.
 fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static str)>, usize)> {
     let Some((ammo, fires)) = ammo::need(item, lines) else {
@@ -102,7 +102,7 @@ fn ladder(item: &str, lines: Lines) -> Option<(Vec<(&'static Name, &'static str)
         .into_iter()
         .map(|pouch| (ammo, pouch.get()));
     Some((
-        std::iter::once((ammo::WITHOUT, ammo::WITHOUT.get()))
+        std::iter::once((ammo::without(lines), ammo::without(lines).get()))
             .chain(low::supplies(lines))
             .chain(steps)
             .collect(),
@@ -377,7 +377,7 @@ mod tests {
                 ..Lines::default()
             };
             let none = BTreeSet::new();
-            assert_eq!(owned_level(jar, &none, lines), ammo::WITHOUT.get());
+            assert_eq!(owned_level(jar, &none, lines), ammo::without(lines).get());
             for giver in crate::magic::givers(apart) {
                 let owned = BTreeSet::from([giver.get().to_owned()]);
                 assert_eq!(owned_level(jar, &owned, lines), jar.get(), "{giver}");
@@ -388,7 +388,11 @@ mod tests {
     #[test]
     fn a_gift_of_each_kind_dealt_arrows_gives_a_red_rupee_without_the_bow() {
         let arrows = crate::known::actor::T_BOX_ARROW_BUNDLE_SMALL;
-        asks_then_gives(arrows, crate::known::actor::WEAPON_RANGE_BOW, ammo::WITHOUT);
+        asks_then_gives(
+            arrows,
+            crate::known::actor::WEAPON_RANGE_BOW,
+            ammo::without(Lines::default()),
+        );
     }
 
     /// Each sale's calls naming a level of the Hookshot's line, by the
@@ -446,7 +450,7 @@ mod tests {
         assert_eq!(pouches[1..], bags.map(|b| b.get()));
         assert_eq!(
             (bombs[0].0, bombs[1].0, next),
-            (ammo::WITHOUT, item::BOMB_BUNDLE_SMALL, 0)
+            (ammo::without(Lines::default()), item::BOMB_BUNDLE_SMALL, 0)
         );
         assert_eq!(ladder(item::HOOKSHOT, Lines::default()).unwrap().1, 1);
     }

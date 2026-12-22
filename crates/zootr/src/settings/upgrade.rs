@@ -9,7 +9,8 @@ use super::{
     BossKeys, Bridge, DOOR_OF_TIME, DUNGEON_REWARDS, DoorOfTime, DungeonKeys, DungeonRewards,
     EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS,
     MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, NPC_GIFTS, OPEN_FOREST, OpenForest,
-    SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, StoneHints, TRIALS, Trials, choice_id,
+    PACK_SIZES, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, Sizes, StoneHints, TRIALS, Trials,
+    choice_id,
 };
 use crate::presets::OPEN_FOREST_ADULT;
 use crate::prices::{Mode, Part, Seller};
@@ -343,7 +344,9 @@ impl SettingsVersion {
     pub const FROGS: Self = Self(10);
     /// [`OPEN_FOREST`] left adult Mido to [`OPEN_FOREST_ADULT`].
     pub const FOREST_BY_AGE: Self = Self(11);
-    pub const CURRENT: Self = Self::FOREST_BY_AGE;
+    /// A randomizer's ammo comes in packs of one size ([`PACK_SIZES`]).
+    pub const PACKS: Self = Self(12);
+    pub const CURRENT: Self = Self::PACKS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -365,6 +368,15 @@ pub fn before_vanilla() -> Settings {
     let mut settings = Settings::new();
     upgrade(&mut settings, SettingsVersion::RANDOMIZER);
     settings
+}
+
+/// Keeps the game's packs in the `settings` of a seed made before
+/// [`PACK_SIZES`], saved under `from`: its deal holds them. A preset without
+/// the setting takes today's default instead.
+pub(crate) fn keep_packs(settings: &mut Settings, from: SettingsVersion) {
+    if from < SettingsVersion::PACKS && super::randomized(settings) {
+        (settings.entry(PACK_SIZES.into())).or_insert(choice_id(Sizes::Vanilla).into());
+    }
 }
 
 /// Brings saved `settings` (the config, a history entry, a share code),

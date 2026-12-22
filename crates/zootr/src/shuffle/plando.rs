@@ -15,7 +15,7 @@ impl<'a> Dealer<'a, '_> {
     /// progressive items deals.
     fn pinned(&self, item: &'a str) -> Result<&'a str> {
         let Some(line) = progressive::by_id(item) else {
-            return Ok(self.level(item));
+            return Ok(self.level(self.packed(item)));
         };
         if !self.new_game.progressive {
             let levels: Vec<_> = line.levels.iter().map(|(d, _)| d.get()).collect();

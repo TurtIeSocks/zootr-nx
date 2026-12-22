@@ -13,8 +13,10 @@ use crate::names::AREAS;
 /// build's version (`Product.110` in 1.1.1, `Product.100` in 1.0.0).
 const ARCHIVES: (&str, &str) = ("Mals", ".sarc.zs");
 
+mod count;
 mod lines;
 
+pub use count::Count;
 pub use lines::Lines;
 use lines::{language, name_labels};
 
@@ -103,6 +105,10 @@ pub enum Says {
     /// ours. Its tags (the voice, colors, pauses) stay. It replaces its
     /// label, which is its source.
     Reworded(&'static [(&'static str, &'static str)]),
+    /// Its source as it is, replacing its label.
+    Over,
+    /// Its source with another number, replacing its label.
+    Counted(Count),
 }
 
 /// A run of a [`Says::Tagged`] line.
@@ -253,7 +259,10 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
     // The language's words, read once its first trap's name needs them.
     let mut words = None;
     for line in &copies.new {
-        let replaces = matches!(line.says, Says::Tagged(_) | Says::Reworded(_));
+        let replaces = matches!(
+            line.says,
+            Says::Tagged(_) | Says::Reworded(_) | Says::Over | Says::Counted(_)
+        );
         if !replaces && msbt.get(&line.label)?.is_some() {
             continue;
         }
@@ -266,7 +275,8 @@ pub(crate) fn copied(data: &[u8], rel: &str, copies: &Copies) -> Result<Vec<u8>>
         }
         let Some(text) = text else { continue };
         let text = match &line.says {
-            Says::Source => text,
+            Says::Source | Says::Over => text,
+            Says::Counted(count) => count.apply(text, rel)?,
             Says::Trick(trick) => {
                 let words = match &mut words {
                     Some(words) => words,

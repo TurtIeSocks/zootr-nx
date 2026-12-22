@@ -473,14 +473,33 @@ Changes to what Link can do.
 | Gold Skulltulas by Day | Gold Skulltulas that only come out at night show at any hour |
 | Blue Fire Arrows | An ice arrow that hits red ice melts it, as Blue Fire does. Logic counts on it, so a seed may ask for Ice Arrows where it would ask for a bottle |
 
-#### Resources
+#### Resource Drops
 
-What Link finds as he goes, and how much of it.
+What pots, grass and the like drop, in any game.
 
 | Setting | What it does |
 |---|---|
 | Bombchu Drops | Pots, crates, rocks, grass and trees that can drop bombs can drop Bombchus too, once Link has found some. Always on in a randomizer, where he can need more |
 | Breakables Respawn | Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area |
+
+#### Resource Pool
+
+The ammo and rupees a randomizer's checks hold.
+
+| Setting | What it does |
+|---|---|
+| Pack Sizes | How much ammo one check gives, by the table below. Vanilla leaves each check what the game has there, and Custom takes a number for each kind of ammo |
+| Unusable Ammo Gives | What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee |
+| Stand-in Rupee | The rupee that stands in for ammo Link can't use yet |
+
+| Pack Sizes | Sparse | Normal | Plentiful |
+|---|---|---|---|
+| Bombs, Bombchus | 1 | 3 | 5 |
+| Arrows, Deku Seeds | 3 | 6 | 9 |
+| Deku Nuts, Deku Sticks | 1 | 2 | 3 |
+| Magic jars | small | small | large |
+
+An unshuffled shop or Business Scrub keeps selling the game's own bundles.
 
 #### Cutscenes
 

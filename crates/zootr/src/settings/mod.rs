@@ -17,6 +17,7 @@ use crate::rules::vocab::Item;
 use crate::starting;
 
 mod access;
+mod ammo;
 mod archipelago;
 mod asked;
 mod choices;
@@ -34,6 +35,7 @@ mod upgrade;
 mod words;
 pub(crate) use access::past_rauru;
 pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
+pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
@@ -48,7 +50,7 @@ pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::Requires;
-use needs::{and_unless, any_of, requires, short, unless, waits};
+use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
 pub use number::snap;
 pub(crate) use number::{number_moved, number_of};
@@ -56,7 +58,9 @@ pub use schema::schema;
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
-pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts, old_toggles, was_toggle};
+pub(crate) use upgrade::{
+    OLD_PRESETS, dropped, frogs_with_gifts, keep_packs, old_toggles, was_toggle,
+};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
 pub(crate) use words::{toggles, toggles_on, valued};

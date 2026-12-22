@@ -37,7 +37,7 @@ pub(crate) fn steps(
         let low =
             (supplies.iter()).map(|(item, pouch)| (item.get(), and(without.clone(), owned(pouch))));
         return Some(
-            [(ammo::WITHOUT.get(), bottom)]
+            [(ammo::without(progressive).get(), bottom)]
                 .into_iter()
                 .chain(low)
                 .chain([(bundle.get(), owns)])
@@ -333,7 +333,7 @@ mod tests {
             assert_eq!(
                 shown(arrows, progressive),
                 [
-                    (ammo::WITHOUT.get(), format!("!{owns}")),
+                    (ammo::without(Default::default()).get(), format!("!{owns}")),
                     (arrows, owns.clone())
                 ]
             );
@@ -350,7 +350,7 @@ mod tests {
         let jar = actor::OBJ_MAGIC_JAR_SMALL.get();
         let shown = shown(jar, false);
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
-        assert_eq!(steps, [ammo::WITHOUT.get(), jar]);
+        assert_eq!(steps, [ammo::without(Default::default()).get(), jar]);
         let made = |g: &&&crate::known::Name| !crate::known::is_ours(g.get());
         for giver in crate::magic::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);

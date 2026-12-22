@@ -883,6 +883,7 @@ unsafe extern "C" fn link_update(actor: usize) {
             taken::mark_due(main, &table);
             if shared(main).with(List::idle) {
                 weapon_bags::repair_missing(main, &table);
+                low::granted(main, &table);
                 chests::refresh(main, &table);
             }
         }

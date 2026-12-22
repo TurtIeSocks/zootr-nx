@@ -379,7 +379,11 @@ fn a_cow_dealt_a_line_item_passes_the_level_link_needs() {
 #[test]
 fn a_cow_dealt_arrows_passes_a_red_rupee_until_link_has_the_bow() {
     let arrows = actor::T_BOX_ARROW_BUNDLE_SMALL;
-    every_cow_dealt_passes(arrows, false, &[crate::ammo::WITHOUT, arrows]);
+    every_cow_dealt_passes(
+        arrows,
+        false,
+        &[crate::ammo::without(Default::default()), arrows],
+    );
 }
 
 #[test]

@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { Fragment } from "react";
 import type { Requires, SettingDef } from "@/bindings";
-import { isSwitch } from "@/lib/settings";
+import { isSwitch, RANDOMIZER } from "@/lib/settings";
 import { Hint } from "@/routes/settings/hint";
 import { SettingLink } from "@/routes/settings/setting-link";
 import { useConfig } from "@/stores/config";
@@ -42,9 +42,14 @@ const pickLabel = (def: SettingDef, id: string) =>
 
 /** One requirement as words. Alone: "Needs Other on first" or "Off with
  * Other: Pick". Among several: "Other on", "Other not Pick". Either way a
- * starting inventory's: "Other holding word". */
+ * starting inventory's: "Other holding word". A randomizer is no setting, so
+ * it has no link. */
 function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
   const needed = useConfig((s) => s.schema.find((d) => d.id === needs.id));
+
+  if (needs.id === RANDOMIZER) {
+    return alone ? "Needs a randomizer" : "a randomizer";
+  }
 
   if (!needed) return null;
 

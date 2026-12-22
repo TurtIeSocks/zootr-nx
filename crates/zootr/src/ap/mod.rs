@@ -355,6 +355,15 @@ pub const LEFT_OUT: &[(&str, Archipelago)] = &[
         crate::settings::BOMBCHU_DROPS,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
+    (crate::settings::PACK_SIZES, Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[0], Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[1], Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[2], Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[3], Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[4], Later(RESOURCE_POOL)),
+    (crate::settings::PACKS[5], Later(RESOURCE_POOL)),
+    (crate::settings::UNUSABLE_AMMO, Later(RESOURCE_POOL)),
+    (crate::settings::STAND_IN_RUPEE, Later(RESOURCE_POOL)),
     (crate::settings::HINT_DISTRIBUTION, Later(STONE_PICK)),
     (crate::settings::HINT_CLARITY, Later(STONE_PICK)),
     (crate::settings::BARREN_HINTS, Later(BARREN_HINTS)),
@@ -390,6 +399,9 @@ const WARPS: &str = "warp songs and owls";
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: logic doesn't follow a grotto's hole yet either.
 const GROTTOS: &str = "grotto entrances";
+/// The Resource Pool: the world's item names carry their counts, and its
+/// pool the game's own amounts.
+const RESOURCE_POOL: &str = "the resource pool";
 /// Difficulty: no rule reads it, so it waits only to be played.
 const DIFFICULTY: &str = "difficulty";
 

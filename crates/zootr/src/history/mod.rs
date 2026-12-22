@@ -209,6 +209,7 @@ impl History {
         for e in &mut history.entries {
             e.extras.release.get_or_insert(e.brief.release);
             e.extras.vanilla |= settings::upgrade(&mut e.settings, from);
+            settings::keep_packs(&mut e.settings, from);
         }
         Ok(history)
     }
@@ -833,7 +834,10 @@ pub mod tests {
         assert_eq!(current.entries[0].settings, Settings::new());
         json.as_object_mut().unwrap().remove("settings_version");
         let old = History::parse(json.to_string().as_bytes()).unwrap();
-        let want = crate::settings::before_vanilla();
+        let mut want = crate::settings::before_vanilla();
+        // A preset takes the packs of today, and a made seed keeps its own.
+        assert!(!want.contains_key(crate::settings::PACK_SIZES));
+        want.insert(crate::settings::PACK_SIZES.into(), "vanilla".into());
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
     }

@@ -6,9 +6,9 @@ use core::sync::atomic::Ordering;
 use super::dev::{get_bool, set_bool, single};
 use super::refill::{cap, get_int};
 use super::shared;
-use crate::low::{ROOM, RULE, Rule, SUPPLIES, SUPPLY, Stock, lowest};
+use crate::low::{ROOM, RULE, Rule, SUPPLIES, SUPPLY, Stock, Supply, lowest};
 use crate::slots::CHILDHOOD;
-use crate::switches::{REFILLS, Refill, WALLET};
+use crate::switches::{REFILLS, Refill};
 use crate::{List, Table};
 
 /// A map has started loading: work it out before the map's placements ask.
@@ -32,12 +32,33 @@ pub(super) unsafe fn watch(main: usize, table: &Table) -> Option<()> {
     if shared(main).low.swap(room, Ordering::Relaxed) == room {
         return None;
     }
-    unsafe { work_out(main, table) }
+    unsafe { work_out(main, table) }?;
+    shared(main).with(List::inventory_changed);
+    Some(())
+}
+
+/// Link got something and is free again. With nothing low till now, work it
+/// out again: a new game's starting items come after his first update.
+///
+/// # Safety
+/// The table's offsets are this build's.
+pub(super) unsafe fn granted(main: usize, table: &Table) -> Option<()> {
+    let o = table.offsets;
+    let gd = unsafe { single(main, o.gamedata) }?;
+    let low = |s: &Supply| unsafe { get_bool(main, o, gd, s.low) } == Some(true);
+    if SUPPLY.iter().any(low) {
+        return None;
+    }
+    // The Bools read as before until the next frame, so the chests wait for it.
+    if unsafe { work_out(main, table) }? {
+        shared(main).with(List::inventory_changed);
+    }
+    Some(())
 }
 
 /// Set the Bool of the supply Link is lowest on and clear the others', in
-/// a seed with the rule for it, and have the closed chests follow.
-unsafe fn work_out(main: usize, table: &Table) -> Option<()> {
+/// a seed with the rule for it: `None` in any other. Whether there's one.
+unsafe fn work_out(main: usize, table: &Table) -> Option<bool> {
     let o = table.offsets;
     unsafe {
         let gd = single(main, o.gamedata)?;
@@ -59,12 +80,10 @@ unsafe fn work_out(main: usize, table: &Table) -> Option<()> {
                 *into = now;
             }
         }
-        let rupees = REFILLS.get(WALLET).and_then(stock)?;
-        let low = lowest(&stocks, rupees, rule.under);
+        let low = lowest(&stocks);
         for (i, s) in SUPPLY.iter().enumerate() {
             set_bool(main, o, gd, s.low, low == Some(i));
         }
+        Some(low.is_some())
     }
-    shared(main).with(List::inventory_changed);
-    Some(())
 }

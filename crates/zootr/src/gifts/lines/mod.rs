@@ -548,7 +548,10 @@ mod tests {
         for l in dampe {
             let named: Vec<&str> = l.new.iter().map(|(_, i)| *i).collect();
             assert!(!named.contains(&copy.as_str()), "{named:?}");
-            assert!(named.contains(&crate::ammo::WITHOUT.get()), "{named:?}");
+            assert!(
+                named.contains(&crate::ammo::without(Default::default()).get()),
+                "{named:?}"
+            );
             assert!(named.contains(&ammo.get()), "{named:?}");
         }
     }

@@ -503,6 +503,7 @@ pub const SHOP_ARMOR_GORON: &Name = &n!(0x3cc32ba2daf6847f);
 pub const SHOP_ARMOR_ZORA: &Name = &n!(0xd6c25fefb6e8e5dc);
 pub const SHOP_BOARD_BASE: &Name = &n!(0x8ce8625641c3ad4a);
 pub const SHOP_BOARD_SOLD_OUT: &Name = &n!(0x33b312b701a686fb);
+pub const SHOP_BOMB_BUNDLE_01: &Name = &n!(0x0bf9c41762eed9f0);
 pub const SHOP_BOMBCHU_BUNDLE_01: &Name = &n!(0xfda257c60c27572a);
 pub const SHOP_BOMBCHU_BUNDLE_02: &Name = &n!(0xfda256c60c275577);
 pub const SHOP_BOMBCHU_BUNDLE_03: &Name = &n!(0xfda255c60c2753c4);

@@ -10,6 +10,12 @@ impl NewGame {
         let dungeon_entrances = chosen::<DungeonEntrances>(settings, DUNGEON_ENTRANCES);
         let boss_entrances = chosen::<BossEntrances>(settings, BOSS_ENTRANCES);
         let on = |id: &str| is_on(&schema, settings, id);
+        let randomized = super::randomized_in(&schema, settings);
+        // What the Resource Pool section asks waits on a pool.
+        let pool = &match randomized {
+            true => settings.clone(),
+            false => Settings::default(),
+        };
         let picked: Vec<String> = PRESETS
             .iter()
             .filter(|p| on(p.name))
@@ -135,7 +141,16 @@ impl NewGame {
             ice_traps: chosen(settings, ICE_TRAPS),
             ice_trap_names: chosen(settings, ICE_TRAP_NAMES),
             vanilla: false,
-            randomized: super::randomized(settings),
+            randomized,
+            packs: match randomized {
+                true => Packs {
+                    sizes: chosen(settings, PACK_SIZES),
+                    custom: PACKS.map(|id| number_of(&schema, settings, id)),
+                },
+                false => Packs::default(),
+            },
+            unusable_ammo: chosen(pool, UNUSABLE_AMMO),
+            stand_in_rupee: chosen(pool, STAND_IN_RUPEE),
             keep_chests: !on(CHESTS),
             keep_gifts: !on(NPC_GIFTS),
             start,
@@ -235,7 +250,7 @@ impl NewGame {
             logic: chosen(settings, LOGIC),
             on: toggles_on(settings),
             give: (super::unshuffled(&toggles_on(settings)).iter())
-                .filter(|_| super::randomized(settings))
+                .filter(|_| randomized)
                 .map(|a| a.to_string())
                 .collect(),
             progress,
@@ -311,6 +326,9 @@ mod tests {
                 chest_looks: false,
                 vanilla: false,
                 randomized: false,
+                packs: Packs::default(),
+                unusable_ammo: UnusableAmmo::AsNeeded,
+                stand_in_rupee: StandInRupee::Red,
                 keep_chests: true,
                 maps: MapsCompasses::Vanilla,
                 boss_keys: BossKeys::Vanilla,

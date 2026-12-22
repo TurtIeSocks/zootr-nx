@@ -408,7 +408,7 @@ fn pick_level<'a>(levels: Levels<'a>, owns: impl Fn(&[u8]) -> bool) -> Option<Le
 }
 
 /// What a holder of `levels` gives: its level, or for the bottom of a line
-/// of ammo the supply Link is lowest on, a Red Rupee with none low. `None`
+/// of ammo the supply Link is lowest on, the stand-in rupee with none low. `None`
 /// for that bottom in a seed without supplies: it stays what it is.
 pub fn give<'a>(
     table: &Table<'a>,

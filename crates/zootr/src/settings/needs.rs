@@ -7,6 +7,10 @@ use super::{SettingDef, Settings, words::is_on};
 use crate::rules::vocab::Item;
 use crate::starting;
 
+/// What stands for a setting's id in [`Requires`] when what it needs is a
+/// randomizer, whatever makes the game one ([`super::randomized`]).
+pub(super) const RANDOMIZER: &str = "randomizer";
+
 /// What a setting needs of another to do anything: toggle `id` on; with
 /// `not`, choice `id` at any pick but that one; with `is`, at that one;
 /// with `holds`, the starting inventory `id` holding that item.
@@ -85,6 +89,14 @@ pub(super) fn and_unless(id: &'static str, pick: &'static str, def: SettingDef) 
     }
 }
 
+/// `def`, doing nothing outside a randomizer, whatever else it needs.
+pub(super) fn in_randomizer(def: SettingDef) -> SettingDef {
+    SettingDef {
+        also: vec![Requires::on(RANDOMIZER)],
+        ..def
+    }
+}
+
 /// `def`, doing nothing unless one of `needs` is met.
 pub(super) fn any_of(needs: &[Requires], def: SettingDef) -> SettingDef {
     SettingDef {
@@ -104,6 +116,9 @@ pub(super) fn waits(schema: &[SettingDef], settings: &Settings, def: &SettingDef
 /// Whether `needs` asks for something and none of it is so.
 pub(super) fn short(schema: &[SettingDef], settings: &Settings, needs: &[Requires]) -> bool {
     let met = |r: &Requires| {
+        if r.id == RANDOMIZER {
+            return super::randomized_in(schema, settings);
+        }
         let Some(needed) = schema.iter().find(|d| d.id == r.id) else {
             return true;
         };
@@ -187,6 +202,12 @@ mod tests {
         let enemies: Vec<_> = (std::iter::once(ENEMY_ODDS.to_owned()))
             .chain(crate::enemies::shuffle::FAMILIES.iter().map(|f| f.toggle()))
             .collect();
+        let (packs, needs): (Vec<_>, Vec<_>) =
+            (needs.into_iter()).partition(|(id, _)| PACKS.contains(id));
+        assert_eq!(
+            packs,
+            PACKS.map(|p| (p, Requires::is(PACK_SIZES, CUSTOM_PICK)))
+        );
         let (needs, tail) = needs.split_at(needs.len() - enemies.len());
         assert!(
             tail.iter()

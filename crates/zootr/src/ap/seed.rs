@@ -19,9 +19,10 @@ use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
     BOMBCHUS, BOSS_ENTRANCES, BossEntrances, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES,
-    DungeonEntrances, IceTraps, Kind, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, RUNNING_RACE,
-    SCRUBS, SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_MAGIC_METER, SHUFFLE_NUT_BAG,
-    SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS, Scrubs, Settings, choice_id, part, schema, value_word,
+    DungeonEntrances, IceTraps, Kind, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, PACK_SIZES,
+    RUNNING_RACE, SCRUBS, SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_MAGIC_METER,
+    SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS, Scrubs, Settings, Sizes, choice_id,
+    part, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 use crate::starting;
@@ -373,6 +374,7 @@ pub(super) fn pinned() -> Settings {
         (CHESTS.into(), Value::Bool(true)),
         (SCRUBS.into(), choice_id(Scrubs::All).into()),
         (RUNNING_RACE.into(), Value::Bool(true)),
+        (PACK_SIZES.into(), choice_id(Sizes::Vanilla).into()),
         (starting::SETTING.into(), Value::Object(Default::default())),
     ])
 }
