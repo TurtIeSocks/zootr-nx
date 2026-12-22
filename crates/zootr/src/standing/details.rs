@@ -240,6 +240,8 @@ fn same_flag(a: &str, b: &str) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
+    use oot_api::placement;
+
     use super::super::tests::*;
     use super::*;
     use crate::rules::rooms::BEAN;
@@ -247,16 +249,16 @@ mod tests {
     use crate::standing::CheckStatus;
 
     /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
-    const SLINGSHOT_CHEST: u64 = 821372075822700622;
+    const SLINGSHOT_CHEST: u64 = placement!(821372075822700622).hash;
 
     /// Dodongo's Cavern's 2F Upper Lizalfos Chest: its rule the flag
     /// beating both Lizalfos sets.
-    const LIZALFOS_CHEST: u64 = 850464708089653824;
+    const LIZALFOS_CHEST: u64 = placement!(850464708089653824).hash;
 
     /// Dodongo's Cavern's 1F Map Chest, in its lobby: no rule of its own.
-    const DC_MAP: u64 = 8291119063305855945;
+    const DC_MAP: u64 = placement!(8291119063305855945).hash;
     /// The chest by the west wall of Dodongo's Cavern's lobby.
-    const DC_LOBBY_SIDE: u64 = 8607798771661947511;
+    const DC_LOBBY_SIDE: u64 = placement!(8607798771661947511).hash;
 
     /// A flag set at each water level, its rule met only at the low one:
     /// the low copy's source is shown, wherever it stands in the list, and
@@ -380,10 +382,10 @@ mod tests {
 
     /// Death Mountain Trail's bean patch Gold Skulltula, behind the bomb
     /// flower's boulder by Dodongo's Cavern.
-    const DMT_BEAN_GS: u64 = 17425319789138387506;
+    const DMT_BEAN_GS: u64 = placement!(17425319789138387506).hash;
     /// The Colossus Skulltula on the sand fall's cliff, which the bean
     /// plant's leaf reaches.
-    const COLOSSUS_SANDFALL_GS: u64 = 11160993739666517210;
+    const COLOSSUS_SANDFALL_GS: u64 = placement!(11160993739666517210).hash;
 
     /// Dodongo's Cavern's way out lands by the bean patch: a door Link
     /// doesn't reach yet must not hide the boulder on the way he walks.

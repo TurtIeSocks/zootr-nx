@@ -178,7 +178,7 @@ mod tests {
     fn cows_map_to_their_own_flags() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let hash = 11142894434822030727;
+        let hash = placement!(11142894434822030727).hash;
         let t = Tracker::new(&gd, &[spot(hash)]).unwrap();
         let flag = cows::flag_at(hash).unwrap();
         assert_eq!(t.flag(hash), Some(Flag::Bool(murmur3(flag.as_bytes()))));
@@ -189,7 +189,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         // Kokiri Forest's rock, whose own key resets with its area.
-        let hash = 6429280567576879719;
+        let hash = placement!(6429280567576879719).hash;
         let rock = Spot {
             holder: actor::OBJ_LIFT_ROCK_A_01.to_string(),
             ..spot(hash)

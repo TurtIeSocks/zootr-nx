@@ -299,6 +299,7 @@ pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
     use ounce_formats::{Byml, BymlMap, pack_path};
     use roead::sarc::Sarc;
 
@@ -325,7 +326,7 @@ mod tests {
     fn skulltula_rewards_use_the_tokens_hovering_body() {
         let Some(romfs) = dev_dump() else { return };
         let checks = SKULLTULAS.checks(&romfs).unwrap();
-        let hash = 17067594426901953848;
+        let hash = placement!(17067594426901953848).hash;
         let dir = scratch::dir("zootr-hover");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
@@ -397,9 +398,9 @@ mod tests {
         // Zora's River's pot on the Deku Stick table, and Water Temple pots
         // on the range weapon table and on one picking what Link lacks.
         let (river, range, supply) = (
-            13505325356541728049,
-            12146339761792216385,
-            7331502814510362649,
+            placement!(13505325356541728049).hash,
+            placement!(12146339761792216385).hash,
+            placement!(7331502814510362649).hash,
         );
         assert_eq!(item(river), actor::OBJ_DEKU_STICK.get());
         assert_eq!(item(range), actor::OBJ_ARROW_BUNDLE_SMALL.get());
@@ -465,7 +466,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = GRASS.checks(&romfs).unwrap();
         // A Hyrule Field shrub whose placement drops bugs.
-        let shrub = 493105369468884447;
+        let shrub = placement!(493105369468884447).hash;
         let check = checks.iter().find(|c| c.hash == shrub).unwrap();
         assert_eq!(check.item, actor::OBJ_HEART.get());
         assert!(checks.iter().all(|c| !c.item.starts_with(ANIMAL)));
@@ -493,7 +494,13 @@ mod tests {
         checks.extend(RUTOS_LETTER.checks(&romfs).unwrap());
         let [arrows, letter] = [&checks[0], &checks[1]].map(|c| c.hash);
         assert_eq!(checks.len(), 2);
-        assert_eq!((arrows, letter), (4598657944866228526, 474136620438465634));
+        assert_eq!(
+            (arrows, letter),
+            (
+                placement!(4598657944866228526).hash,
+                placement!(474136620438465634).hash
+            )
+        );
         let dir = scratch::dir("zootr-lake");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();

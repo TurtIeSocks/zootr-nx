@@ -115,6 +115,8 @@ pub(super) fn need(world: &World, words: &crate::rules::Words, hash: u64) -> Tex
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::entrances::Spawns;
     use crate::generate::Extras;
@@ -133,7 +135,7 @@ mod tests {
         let extras = Extras::default();
         let spawns = Spawns::default();
         let (world, words) = known_world(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
-        let (text, items, said) = need(&world, &words, 11682974908842171598);
+        let (text, items, said) = need(&world, &words, placement!(11682974908842171598).hash);
         assert!(text.ends_with(" and (water:low or water:middle)"), "{text}");
         assert!(items.iter().any(|i| i.contains("Hookshot")), "{items:?}");
         assert!(
@@ -141,11 +143,11 @@ mod tests {
             "{said}"
         );
         // The Dragon Chest at the low water alone.
-        let (text, _, said) = need(&world, &words, 2503861086004941173);
+        let (text, _, said) = need(&world, &words, placement!(2503861086004941173).hash);
         assert!(text.ends_with(" and water:low"), "{text}");
         assert!(said.ends_with(", with the water at low"), "{said}");
         // The Compass Chest takes the Iron Boots but at the low water.
-        let (text, _, said) = need(&world, &words, 16424266294822218796);
+        let (text, _, said) = need(&world, &words, placement!(16424266294822218796).hash);
         assert!(text.contains(" and water:low) or ("), "{text}");
         assert!(
             text.ends_with(" and (water:middle or water:high))"),
@@ -153,7 +155,7 @@ mod tests {
         );
         assert_eq!(said.matches(", with the water at").count(), 2, "{said}");
         // The Deku Tree's 2F Map Chest, outside the temple, names no water.
-        let (text, _, said) = need(&world, &words, 8579518566955184384);
+        let (text, _, said) = need(&world, &words, placement!(8579518566955184384).hash);
         assert!(
             !text.contains("water") && !said.contains("water"),
             "{text} / {said}"

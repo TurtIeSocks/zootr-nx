@@ -599,6 +599,8 @@ impl Graph<'_> {
 pub(crate) mod tests {
     use std::f32::consts::FRAC_PI_4;
 
+    use oot_api::placement;
+
     use super::*;
     use crate::warp::Pose;
 
@@ -668,7 +670,11 @@ pub(crate) mod tests {
         let graph = level.graph();
         let pool = [101.9, 109.7, -36.0];
         assert!(graph.in_water(pool));
-        let spider = level.placement(8695975724114049706).unwrap().pose.at;
+        let spider = level
+            .placement(placement!(8695975724114049706).hash)
+            .unwrap()
+            .pose
+            .at;
         let route = crate::nav::route::plan(&graph, pool, spider).unwrap();
         assert!(
             matches!(route.waypoints[1].via, Via::Swim(Some(_))),
@@ -689,7 +695,7 @@ pub(crate) mod tests {
         let mut level = crate::nav::Level::of(&romfs, game, deku).unwrap();
         level.child = true;
         let graph = level.graph();
-        let ivy = Via::Climb(Some(14670770652390206064));
+        let ivy = Via::Climb(Some(placement!(14670770652390206064).hash));
         let downs: Vec<[f32; 3]> = (graph.arcs.iter().flatten())
             .filter_map(|a| match a.cross {
                 Cross::Link { via, from, to } if via == ivy && to[1] < from[1] => Some(to),

@@ -157,6 +157,8 @@ pub fn place(file: &str, root: &mut Byml, twins: &[Twin]) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::generate::shuffle;
     use crate::known::{Name, field, flag, map};
@@ -168,8 +170,8 @@ mod tests {
     use ounce_formats::BymlDoc;
 
     /// Burning Kakariko's purple rupee chests, from the research notes.
-    const CHEST_1: u64 = 11929552275106311978;
-    const CHEST_2: u64 = 13080955777249750889;
+    const CHEST_1: u64 = placement!(11929552275106311978).hash;
+    const CHEST_2: u64 = placement!(13080955777249750889).hash;
 
     /// Every placed check's hash.
     fn placed(romfs: &Romfs) -> HashSet<u64> {

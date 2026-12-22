@@ -177,6 +177,7 @@ pub fn listed(hash: u64) -> bool {
 mod tests {
     use std::collections::{BTreeSet, HashSet};
 
+    use oot_api::placement;
     use ounce_formats::Romfs;
 
     use super::*;
@@ -258,11 +259,12 @@ mod tests {
     fn the_hammer_toggle_brings_the_craters_red_boulders_back() {
         let Some(romfs) = dev_dump() else { return };
         let boulders = [
-            5416806354710087510,
-            13991526616466298561,
-            15044423826661592135,
-            17444962966713158176,
-        ];
+            placement!(5416806354710087510),
+            placement!(13991526616466298561),
+            placement!(15044423826661592135),
+            placement!(17444962966713158176),
+        ]
+        .map(|p| p.hash);
         assert!(boulders.iter().all(|&h| listed(h)));
         let (_, _, provable) = reached(&romfs, &["both-ages-hammer"]);
         let back: Vec<u64> = boulders
@@ -279,7 +281,11 @@ mod tests {
     #[test]
     fn the_hover_boots_or_hookshot_toggle_brings_the_craters_child_pots_back() {
         let Some(romfs) = dev_dump() else { return };
-        let pots = [8852244876520518028, 1392611204303480056];
+        let pots = [
+            placement!(8852244876520518028),
+            placement!(1392611204303480056),
+        ]
+        .map(|p| p.hash);
         assert!(pots.iter().all(|&h| listed(h)));
         for toggle in ["both-ages-hover-boots", "both-ages-hookshot"] {
             let (_, _, provable) = reached(&romfs, &[toggle]);

@@ -150,6 +150,8 @@ pub fn climbs(romfs: &Romfs, placed: &[Placement]) -> Result<Vec<Climb>> {
 mod tests {
     use std::f32::consts::FRAC_PI_2;
 
+    use oot_api::placement;
+
     use super::*;
     use crate::nav::graph::{Graph, Via, step_up};
 
@@ -229,7 +231,7 @@ mod tests {
         };
         let game = std::path::Path::new(crate::game::DEV_DUMP);
         let level = crate::nav::Level::of(&romfs, game, crate::known::map::FOREST_TEMPLE).unwrap();
-        let hash = 6306446343189810327;
+        let hash = placement!(6306446343189810327).hash;
         let ladder = level.climbs.iter().find(|c| c.hash == Some(hash)).unwrap();
         let graph = level.graph();
         let (foot, top) = graph.climb_ends(ladder).unwrap();

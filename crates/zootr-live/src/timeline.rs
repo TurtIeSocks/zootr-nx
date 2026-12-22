@@ -161,6 +161,8 @@ fn check(spot: &Spot, got: Got) -> What {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::generate::Extras;
     use crate::history::{History, Label, Mark};
@@ -382,9 +384,9 @@ mod tests {
         };
         // Three chests and each one's opened flag.
         let chests = [
-            (4555665598794293658, 0xc8643846),
-            (12786193094758345086, 0x467020fd),
-            (10831981390482426294, 0x316d8a20),
+            (placement!(4555665598794293658).hash, 0xc8643846),
+            (placement!(12786193094758345086).hash, 0x467020fd),
+            (placement!(10831981390482426294).hash, 0x316d8a20),
         ];
         let items = [
             item::HOOKSHOT.get(),

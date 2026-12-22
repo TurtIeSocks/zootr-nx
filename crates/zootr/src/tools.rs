@@ -614,6 +614,8 @@ fn string<'m>(map: &'m BymlMap, key: &str) -> Option<&'m str> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
 
     #[test]
@@ -819,8 +821,16 @@ mod tests {
     fn eye_switches_take_the_hookshot_where_the_placement_allows() {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
-        let no_hookshot = placed(&romfs, flag::FOREST_TEMPLE, 7569020732507755909);
-        let default = placed(&romfs, flag::FOREST_TEMPLE, 18179844149316132602);
+        let no_hookshot = placed(
+            &romfs,
+            flag::FOREST_TEMPLE,
+            placement!(7569020732507755909).hash,
+        );
+        let default = placed(
+            &romfs,
+            flag::FOREST_TEMPLE,
+            placement!(18179844149316132602).hash,
+        );
         assert_eq!(
             tools.of(&no_hookshot).unwrap().as_deref(),
             Some("shoot or boomerang")

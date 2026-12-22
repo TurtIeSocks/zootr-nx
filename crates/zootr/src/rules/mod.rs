@@ -183,6 +183,8 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Placement, placement};
+
     use super::files::ABILITIES;
     use super::*;
     use crate::gifts;
@@ -201,6 +203,11 @@ mod tests {
             on: on.iter().map(|s| s.to_string()).collect(),
             ..Ctx::for_checks()
         }
+    }
+
+    /// What the book's entry for a placement comes to under `ctx`.
+    fn need_at(book: &Book, check: Placement, ctx: &Ctx) -> Need {
+        (book.need(&book.check(check.hash).unwrap().needs, ctx)).unwrap()
     }
 
     pub(super) fn have(items: &[&str]) -> Have {
@@ -362,14 +369,14 @@ mod tests {
     fn no_lens_of_truth_opens_the_wells_hidden_chest_blind() {
         needs_names!();
         let book = Book::load().unwrap();
-        let chest = &book.check(11718708984125260282).unwrap().needs;
+        let chest = placement!(11718708984125260282);
         let lens: &[&str] = &[item::GLASS_TRUTH, crate::magic::meter::METER];
-        let strict = book.need(chest, &ctx(true, &[])).unwrap();
+        let strict = need_at(&book, chest, &ctx(true, &[]));
         assert!(!strict.met(&have(&[]), Era::Child));
         assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
         assert!(strict.met(&have(lens), Era::Child));
         let trick = crate::settings::TRICK_NO_LENS;
-        let blind = book.need(chest, &ctx(true, &[trick])).unwrap();
+        let blind = need_at(&book, chest, &ctx(true, &[trick]));
         assert!(blind.met(&have(&[]), Era::Child));
     }
 
@@ -379,10 +386,13 @@ mod tests {
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
-        for hash in [12988877782812797760, 5429815628949128345] {
-            let needs = book.need(&book.check(hash).unwrap().needs, &c).unwrap();
-            assert!(!needs.met(&have(&[]), Era::Child), "{hash}");
-            assert!(needs.met(&have(lullaby), Era::Child), "{hash}");
+        for check in [
+            placement!(12988877782812797760),
+            placement!(5429815628949128345),
+        ] {
+            let needs = need_at(&book, check, &c);
+            assert!(!needs.met(&have(&[]), Era::Child), "{check:?}");
+            assert!(needs.met(&have(lullaby), Era::Child), "{check:?}");
         }
     }
 
@@ -391,9 +401,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(false, &[]);
-        let needs = book
-            .need(&book.check(3693930347660122883).unwrap().needs, &c)
-            .unwrap();
+        let needs = need_at(&book, placement!(3693930347660122883), &c);
         let all: [&str; 4] = [
             item::RANGE_BOW,
             item::LONGSHOT,
@@ -424,15 +432,15 @@ mod tests {
         let high = ctx(false, &[]);
         let c = high.at_water(Some("low"));
         let all: [&str; 2] = [item::HEAVY_BOOT, item::HOOKSHOT];
-        let rule = &book.check(2503861086004941173).unwrap().needs;
-        let needs = book.need(rule, &c).unwrap();
+        let check = placement!(2503861086004941173);
+        let needs = need_at(&book, check, &c);
         assert!(needs.met(&have(&all), Era::Adult));
         for missing in all {
             let some: Vec<_> = all.into_iter().filter(|i| *i != missing).collect();
             assert!(!needs.met(&have(&some), Era::Adult), "without {missing}");
         }
         // Only at the low water.
-        assert!(!book.need(rule, &high).unwrap().met(&have(&all), Era::Adult));
+        assert!(!need_at(&book, check, &high).met(&have(&all), Era::Adult));
         // The way in pushes the red block, a plain one: with lifting
         // shuffled it takes the Power Bracelet, and no shot but the Hookshot.
         let lobby = water_room(&book, 0);
@@ -541,9 +549,7 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let c = ctx(true, &[]);
-        let needs = book
-            .need(&book.check(744856631664786545).unwrap().needs, &c)
-            .unwrap();
+        let needs = need_at(&book, placement!(744856631664786545), &c);
         let met = |items: &[&str]| needs.met(&have(items), Era::Adult);
         let tunic = actor::ARMOR_ADULT_GORON;
         assert!(!met(&[item::MAGIC_BEAN]), "the bean alone burns");
@@ -764,8 +770,8 @@ mod tests {
         let c = ctx(true, &[]);
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
-            ("Fire Arrows", 4598657944866228526),
-            ("Ruto's letter", 474136620438465634),
+            ("Fire Arrows", placement!(4598657944866228526).hash),
+            ("Ruto's letter", placement!(474136620438465634).hash),
         ];
         let gift = |giver: &str| {
             let hash = match pickups.iter().find(|p| p.0 == giver) {

@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use oot_api::placement;
 use ounce_formats::{ActorPack, Romfs};
 
 use crate::checks::{
@@ -49,24 +50,24 @@ pub const MELODY: &Name = item::MELODY_EPONA_SONG;
 /// Names for the cows that share an area with another, or stand somewhere
 /// worth naming, by check hash. Any other cow is plain `HOLDER`, its area
 /// enough to tell it apart.
-const NAMES: [(u64, &str); 5] = [
-    (6253945510651149508, "Grotto Cow"),
-    (4825657261695689152, "Grotto Cow"),
-    (2139721051512122393, "Lon Lon Ranch Cow 1"),
-    (5665703420335364217, "Lon Lon Ranch Cow 2"),
-    (11142894434822030727, "Link's House Cow"),
+const NAMES: [(oot_api::Placement, &str); 5] = [
+    (placement!(6253945510651149508), "Grotto Cow"),
+    (placement!(4825657261695689152), "Grotto Cow"),
+    (placement!(2139721051512122393), "Lon Lon Ranch Cow 1"),
+    (placement!(5665703420335364217), "Lon Lon Ranch Cow 2"),
+    (placement!(11142894434822030727), "Link's House Cow"),
 ];
 /// Each cow's check hash, in their order, so a cow's Bool is known from its
 /// hash alone. A test holds it to [`find`].
-const CHECKS: [u64; 8] = [
-    2139721051512122393,
-    3581309213670406493,
-    4825657261695689152,
-    5665703420335364217,
-    6253945510651149508,
-    9796879244811108931,
-    11142894434822030727,
-    11341244778524449886,
+const CHECKS: [oot_api::Placement; 8] = [
+    placement!(2139721051512122393),
+    placement!(3581309213670406493),
+    placement!(4825657261695689152),
+    placement!(5665703420335364217),
+    placement!(6253945510651149508),
+    placement!(9796879244811108931),
+    placement!(11142894434822030727),
+    placement!(11341244778524449886),
 ];
 
 /// One placement of a cow, in one file.

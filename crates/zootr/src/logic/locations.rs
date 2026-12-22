@@ -219,6 +219,8 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use oot_api::placement;
+
     use super::switches;
     use crate::known::{actor, item, map};
     use crate::logic::World;
@@ -242,14 +244,14 @@ mod tests {
         let book = Book::load().unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
         for (hash, era) in [
-            (14639467075158265290, Era::Child),
-            (17137051788597509779, Era::Adult),
-            (103563951645462556, Era::Child),
-            (3892291898975768871, Era::Adult),
-            (16244368682301461195, Era::Child),
-            (9856880919248647941, Era::Adult),
-            (5871571106450718234, Era::Adult),
-            (3030155917724115111, Era::Child),
+            (placement!(14639467075158265290).hash, Era::Child),
+            (placement!(17137051788597509779).hash, Era::Adult),
+            (placement!(103563951645462556).hash, Era::Child),
+            (placement!(3892291898975768871).hash, Era::Adult),
+            (placement!(16244368682301461195).hash, Era::Child),
+            (placement!(9856880919248647941).hash, Era::Adult),
+            (placement!(5871571106450718234).hash, Era::Adult),
+            (placement!(3030155917724115111).hash, Era::Child),
         ] {
             let spots: Vec<_> = world.locations.iter().filter(|l| l.hash == hash).collect();
             assert_eq!(spots.len(), 1, "{hash}");

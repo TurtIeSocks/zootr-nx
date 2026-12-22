@@ -215,6 +215,8 @@ impl RoomPlaces {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::rules::rooms::RoomFile;
     use crate::world::Era;
@@ -357,11 +359,11 @@ mod tests {
             .collect();
         assert_eq!(into_boss, BTreeSet::from([format!("{deku}#10").as_str()]));
         // Lower Three Deku Sticks waits in the basement, room 4.
-        let sticks = (world.locations.iter()).find(|l| l.hash == 12889104996486369065);
+        let sticks = (world.locations.iter()).find(|l| l.hash == placement!(12889104996486369065));
         assert_eq!(name(sticks.unwrap().place), format!("{deku}#04"));
         // The front door's lobby keeps the dungeon's place, not Gohma's
         // room though her stage's way back lands there too.
-        let map = (world.locations.iter()).find(|l| l.hash == 8579518566955184384);
+        let map = (world.locations.iter()).find(|l| l.hash == placement!(8579518566955184384));
         assert_eq!(name(map.unwrap().place), deku);
     }
 
@@ -397,7 +399,7 @@ mod tests {
             let have = play.have;
             let seen = world.seen(&have);
             (world.locations.iter())
-                .filter(|l| l.hash == 1764383515296652106 && seen[l.place])
+                .filter(|l| l.hash == placement!(1764383515296652106) && seen[l.place])
                 .map(|l| (l, world.places[l.place].1))
                 .filter(|(l, era)| l.need.met(&have, *era))
                 .map(|(_, era)| era)
@@ -424,7 +426,7 @@ mod tests {
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
         // The basement vine one: a slingshot hits it, which the blanket
         // word (boomerang or hookshot) would leave out.
-        let vine = (world.locations.iter()).find(|l| l.hash == 16101480770659370603);
+        let vine = (world.locations.iter()).find(|l| l.hash == placement!(16101480770659370603));
         let need = format!("{:?}", vine.unwrap().need);
         let slingshot = crate::known::item::RANGE_SLING_SHOT.get();
         assert!(need.contains(slingshot), "{need}");
@@ -467,7 +469,7 @@ mod tests {
             let seen = world.seen(&play.have);
             // The platform's purple rupee.
             (world.locations.iter())
-                .filter(|l| l.hash == 12599391464019187002)
+                .filter(|l| l.hash == placement!(12599391464019187002))
                 .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
         };
         assert!(seen(&[]));
@@ -550,8 +552,11 @@ mod tests {
     #[test]
     fn the_kokiri_sword_chest_waits_on_a_jump() {
         let feather = crate::rocs_feather::FEATHER.get();
-        let got =
-            got_with_jump_shuffled(Default::default(), 16757992849254467386, [&[], &[feather]]);
+        let got = got_with_jump_shuffled(
+            Default::default(),
+            placement!(16757992849254467386).hash,
+            [&[], &[feather]],
+        );
         assert!(got.is_none_or(|got| got == [true, false]));
     }
 
@@ -568,7 +573,7 @@ mod tests {
         let feather = crate::rocs_feather::FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
         let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
-        let got = got_with_jump_shuffled(new_game, 15712947819189423505, cases);
+        let got = got_with_jump_shuffled(new_game, placement!(15712947819189423505).hash, cases);
         assert!(got.is_none_or(|got| got == [true, true, false]), "{got:?}");
     }
 
@@ -585,7 +590,11 @@ mod tests {
         let tunics = [ARMOR_ADULT_GORON.get(), OBJ_ARMOR_GORON.get()];
         // The Statue Room's eye statue chest, and the Underwater Room's
         // chest past the Lava Room's silver rupees.
-        let chests = [11563468890171962383, 3717705376223508790];
+        let chests = [
+            placement!(11563468890171962383),
+            placement!(3717705376223508790),
+        ]
+        .map(|p| p.hash);
         let got = |trick: bool, tunic: bool| {
             let new_game = crate::settings::NewGame {
                 on: (trick.then(|| crate::settings::TRICK_NO_GORON_TUNIC.into()))
@@ -635,7 +644,7 @@ mod tests {
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
-        let hive = (world.locations.iter()).find(|l| l.hash == 630435123241072803);
+        let hive = (world.locations.iter()).find(|l| l.hash == placement!(630435123241072803));
         let hive = hive.unwrap();
         let have = |items: &[&crate::known::Name]| {
             let mut have = crate::rules::Have::default();
@@ -704,7 +713,7 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let heart = 17926402522258180222;
+        let heart = placement!(17926402522258180222).hash;
         let eras = eras_getting("kakariko-village", heart);
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
@@ -717,8 +726,12 @@ mod tests {
         if crate::game::dev_dump().is_none() {
             return;
         }
-        let red = 14962149652005504200;
-        let greens = [2137181062354999972, 9089638521355540295];
+        let red = placement!(14962149652005504200).hash;
+        let greens = [
+            placement!(2137181062354999972),
+            placement!(9089638521355540295),
+        ]
+        .map(|p| p.hash);
         for rupee in greens.into_iter().chain([red]) {
             let eras = eras_getting("death-mountain-crater", rupee);
             assert_eq!(eras, [Era::Adult].into(), "{rupee}");

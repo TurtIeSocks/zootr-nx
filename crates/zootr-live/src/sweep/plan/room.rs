@@ -76,6 +76,8 @@ pub(super) fn noted(holder: &str) -> Vec<String> {
 mod tests {
     use std::collections::BTreeSet;
 
+    use oot_api::placement;
+
     use super::super::tests::seed;
     use super::super::{Planner, Trigger};
     use super::*;
@@ -87,7 +89,9 @@ mod tests {
             return;
         };
         // The Well's Lower Blue Rupee 1, underwater until the lullaby.
-        let lower = planned.iter().find(|p| p.spot.hash == 12988877782812797760);
+        let lower = planned
+            .iter()
+            .find(|p| p.spot.hash == placement!(12988877782812797760));
         let Some(Trigger::Open { first, .. }) = lower.map(|p| &p.trigger) else {
             panic!("{lower:?}");
         };
@@ -100,7 +104,9 @@ mod tests {
         let Some((_, _, planned)) = seed() else {
             return;
         };
-        let chest = planned.iter().find(|p| p.spot.hash == 2967378296224661060);
+        let chest = planned
+            .iter()
+            .find(|p| p.spot.hash == placement!(2967378296224661060));
         let Some(Trigger::Open { ready, map, .. }) = chest.map(|p| &p.trigger) else {
             panic!("{chest:?}");
         };
@@ -130,7 +136,9 @@ mod tests {
             return;
         };
         let mut planner = Planner::new(&romfs, BTreeSet::new());
-        let (ready, ..) = planner.appear(18099019250896853049).unwrap();
+        let (ready, ..) = planner
+            .appear(placement!(18099019250896853049).hash)
+            .unwrap();
         assert_eq!(ready, [flag::WATER_TEMPLE_ROOM18_TRESURE]);
     }
 }

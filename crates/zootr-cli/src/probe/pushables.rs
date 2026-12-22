@@ -181,6 +181,8 @@ fn grabs(romfs: &Romfs, gyaml: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
 
     fn pushed(romfs: &Romfs, id: &str) -> ByRoom {
@@ -206,8 +208,16 @@ mod tests {
         assert_eq!(
             blocks,
             [
-                (Some(4), 9484888122590010371, vec![15632777241915932467]),
-                (Some(7), 8166616304252972378, vec![9143418016019454398]),
+                (
+                    Some(4),
+                    placement!(9484888122590010371).hash,
+                    vec![placement!(15632777241915932467).hash]
+                ),
+                (
+                    Some(7),
+                    placement!(8166616304252972378).hash,
+                    vec![placement!(9143418016019454398).hash]
+                ),
             ]
         );
         let ledge = &rooms[&Some(4)][0];
@@ -226,7 +236,7 @@ mod tests {
         let lifted = fire
             .values()
             .flatten()
-            .any(|p| p.hash == 18125602028486116866);
+            .any(|p| p.hash == placement!(18125602028486116866));
         assert!(lifted, "the block the fire jet lifts: {fire:?}");
         for id in ["dodongos-cavern", "forest-temple", "spirit-temple"] {
             let rooms = pushed(&romfs, id);

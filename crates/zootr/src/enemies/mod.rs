@@ -70,6 +70,8 @@ pub fn hide(root: &mut Byml, kept: &HashSet<u64>) -> Result<Vec<u64>> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Placement, placement};
+
     use super::*;
     use crate::checks::{NEVER, actors, gate, load_banc};
     use crate::known::{field, map};
@@ -195,13 +197,13 @@ mod tests {
             return;
         };
         // The room 9 Stingers, whose deaths raise its chest.
-        const STINGERS: [u64; 4] = [
-            14165743011612163902,
-            5129059413688710441,
-            4039994172559959745,
-            16597078800886776025,
+        const STINGERS: [Placement; 4] = [
+            placement!(14165743011612163902),
+            placement!(5129059413688710441),
+            placement!(4039994172559959745),
+            placement!(16597078800886776025),
         ];
-        const CHEST: u64 = 5527401621172639818;
+        const CHEST: u64 = placement!(5527401621172639818).hash;
         let gate = crate::gates::trace(&romfs).unwrap();
         let gate = gate.iter().find(|g| g.hash == CHEST).unwrap();
         let read: Vec<_> = gate
@@ -211,7 +213,7 @@ mod tests {
             .map(|a| format!("{a:?}"))
             .collect();
         let kept = kept(&romfs, &HashSet::new()).unwrap();
-        for s in STINGERS {
+        for s in STINGERS.map(|p| p.hash) {
             assert!(kept.contains(&s), "{s} not kept; the gate reads {read:?}");
         }
     }

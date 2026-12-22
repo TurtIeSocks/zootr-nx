@@ -567,6 +567,8 @@ fn clear_dynamic(root: &mut Byml, of: impl Fn(&u64) -> bool, key: &Name) -> Resu
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
     use crate::known::actor;
 
@@ -766,9 +768,13 @@ mod tests {
             return;
         };
         let checks = scan(&romfs).unwrap();
-        let gerudo = checks.iter().find(|c| c.hash == 11683433230229591151);
+        let gerudo = checks
+            .iter()
+            .find(|c| c.hash == placement!(11683433230229591151));
         assert_eq!(gerudo.unwrap().item, actor::T_BOX_ARROW_BUNDLE_SMALL);
-        let shield = checks.iter().find(|c| c.hash == 874970148260328653);
+        let shield = checks
+            .iter()
+            .find(|c| c.hash == placement!(874970148260328653));
         assert_eq!(shield.unwrap().item, actor::T_BOX_SHIELD_DEKU);
     }
 
@@ -788,12 +794,17 @@ mod tests {
         // Gerudo Training Ground's lobby left chest and the Forest Temple's
         // falling ceiling room chest.
         assert_eq!(
-            [11182647876438515984, 15117164073907033527].map(item),
+            [
+                placement!(11182647876438515984),
+                placement!(15117164073907033527)
+            ]
+            .map(|p| p.hash)
+            .map(item),
             [red.clone(), red]
         );
         // The hammer room's clear chest gives arrows once Link has a bow.
         assert_eq!(
-            item(4961588221597286817),
+            item(placement!(4961588221597286817).hash),
             Some(actor::T_BOX_ARROW_BUNDLE_MEDIUM.to_string())
         );
         // The six ice-trap chests: their break drops rupees.

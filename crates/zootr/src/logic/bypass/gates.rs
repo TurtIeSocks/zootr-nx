@@ -95,6 +95,8 @@ pub fn gates(book: &Book, rooms: &[usize]) -> BTreeMap<u64, Gate> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use super::*;
 
     fn hashes(why: &str) -> Vec<(u64, String)> {
@@ -114,8 +116,8 @@ mod tests {
         assert_eq!(
             hashes(why),
             want(&[
-                (15713307316211495812, "flag:#67b834a5"),
-                (5968807343188866308, "break-rock"),
+                (placement!(15713307316211495812).hash, "flag:#67b834a5"),
+                (placement!(5968807343188866308).hash, "break-rock"),
                 (123456789, "blue-fire"),
             ])
         );
@@ -141,7 +143,10 @@ mod tests {
                    a bomb flower in reach";
         assert_eq!(
             hashes(why),
-            want(&[(4510904998256755578, "smash or goron-bracelet")])
+            want(&[(
+                placement!(4510904998256755578).hash,
+                "smash or goron-bracelet"
+            )])
         );
     }
 }

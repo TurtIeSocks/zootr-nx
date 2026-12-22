@@ -163,6 +163,8 @@ fn middle(mesh: &NavMesh, f: usize) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Placement, placement};
+
     use super::*;
     use crate::known::map;
 
@@ -193,9 +195,12 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let (hooks, zones) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
-        let hook = |hash: &str| (hooks.iter()).find(|h| h.hash.as_deref() == Some(hash));
-        let plain = hook("13524664132418240791").expect("the meadow's plain target");
-        let pierre = hook("10439607860043865459").expect("Pierre's marker");
+        let hook = |at: Placement| {
+            let id = at.hash.to_string();
+            (hooks.iter()).find(|h| h.hash.as_deref() == Some(&*id))
+        };
+        let plain = hook(placement!(13524664132418240791)).expect("the meadow's plain target");
+        let pierre = hook(placement!(10439607860043865459)).expect("Pierre's marker");
         // A spot within a metre of the measured one, then one 3 m farther.
         for (h, near, far) in [
             (plain, [-6.7, -106.4], [-6.7, -102.4]),
@@ -236,8 +241,9 @@ mod tests {
         };
         let game = Path::new(crate::game::DEV_DUMP);
         let (hooks, _) = hooks(&romfs, game, map::SACRED_FOREST_MEADOW_ADULT.get()).unwrap();
+        let id = placement!(1764383515296652106).hash.to_string();
         let chest = (hooks.iter())
-            .find(|h| h.hash.as_deref() == Some("1764383515296652106"))
+            .find(|h| h.hash.as_deref() == Some(&*id))
             .expect("the meadow's chest");
         assert!(!chest.reach[0].zones.is_empty(), "no Hookshot to the chest");
     }

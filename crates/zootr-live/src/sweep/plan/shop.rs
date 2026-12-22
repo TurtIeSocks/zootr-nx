@@ -176,7 +176,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::map;
     use crate::{shops, steps};
-    use oot_api::GetStoneOfFire;
+    use oot_api::{GetStoneOfFire, placement};
 
     /// The first slot of each shop of `names`, as a seed's spot.
     fn shop_spots(romfs: &ounce_formats::Romfs, names: &[&str]) -> Vec<Spot> {
@@ -229,11 +229,18 @@ mod tests {
         };
         // Hyrule Field's grotto scrub selling bombs, beside the seeds and
         // nuts scrubs, which shoot Link mid-talk while they're enemies.
-        let bombs = planned.iter().find(|p| p.spot.hash == 16672855544778411393);
+        let bombs = planned
+            .iter()
+            .find(|p| p.spot.hash == placement!(16672855544778411393));
         let Some(Trigger::Talk { ready, .. }) = bombs.map(|p| &p.trigger) else {
             panic!("{bombs:?}");
         };
-        for neighbour in [12901354557574090016_u64, 17418042722045679657] {
+        for neighbour in [
+            placement!(12901354557574090016),
+            placement!(17418042722045679657),
+        ]
+        .map(|p| p.hash)
+        {
             let flag = format!("{}.{neighbour}", field::IS_NPC_SCRUB_BUSINESS);
             assert!(ready.contains(&flag), "{ready:?}");
         }

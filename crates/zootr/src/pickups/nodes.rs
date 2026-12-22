@@ -288,6 +288,7 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
     use ounce_formats::murmur3;
 
     use super::*;
@@ -376,19 +377,19 @@ mod tests {
         // Gohma's heart container, dealt 10 Arrows in the seed that hung
         // (issue #539): her room's module makes it once she's beaten.
         assert_eq!(
-            gates.get(&17948245526767051747),
+            gates.get(&placement!(17948245526767051747).hash),
             Some(&vec![Op::Bool(murmur3(
                 flag::GOHMA_DEFEAT_BOSS.get().as_bytes(),
             ))]),
         );
         // Morpha's waits on the quest being past a step, which no program says.
-        assert!(!gates.contains_key(&14426685265732353862));
+        assert!(!gates.contains_key(&placement!(14426685265732353862).hash));
         // Goron City's Deku Stick pot's module makes it outright: nothing to
         // read, so its copy keeps its node.
-        assert!(!gates.contains_key(&16954699510563627060));
+        assert!(!gates.contains_key(&placement!(16954699510563627060).hash));
         // A quiet holder's copy shares its group, so it needs no gate of its
         // own: Bottom of the Well's regrowing pot.
-        assert!(!gates.contains_key(&13073030852500161257));
+        assert!(!gates.contains_key(&placement!(13073030852500161257).hash));
         // Every holder counted here is one every graph that makes it gates on
         // something a program can name, and each gate says at least that.
         let every = crate::gates::creators(&romfs).unwrap();
@@ -423,7 +424,9 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let got = murmur3(flag::SHADOW_TEMPLE_LEVEL_ROOM_13_GET_KEY.get().as_bytes());
         assert_eq!(
-            gates(&romfs, &gd).unwrap().get(&12562389953863361839),
+            gates(&romfs, &gd)
+                .unwrap()
+                .get(&placement!(12562389953863361839).hash),
             Some(&vec![Op::Bool(got), Op::Not]),
         );
     }

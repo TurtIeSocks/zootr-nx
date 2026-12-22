@@ -444,6 +444,8 @@ pub fn point(text: &str) -> Option<[f32; 3]> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::placement;
+
     use crate::known::{actor, field, flag, flow, map};
     use std::f32::consts::FRAC_PI_2;
 
@@ -465,8 +467,14 @@ mod tests {
             return;
         };
         let popped = pops_out(&romfs, map::KAKARIKO_VILLAGE_CHILD.get()).unwrap();
-        assert!(popped.contains(&7677963516305772491), "{popped:?}");
-        assert!(!popped.contains(&15118290503807073158), "{popped:?}");
+        assert!(
+            popped.contains(&placement!(7677963516305772491).hash),
+            "{popped:?}"
+        );
+        assert!(
+            !popped.contains(&placement!(15118290503807073158).hash),
+            "{popped:?}"
+        );
     }
 
     fn near_enough(a: [f32; 3], b: [f32; 3]) -> bool {
@@ -622,7 +630,10 @@ mod tests {
         let hole = signs
             .iter()
             .find(|p| p.label.as_deref() == Some(field::GORON_CITY_000));
-        assert_eq!(hole.unwrap().hash, Some(5027760269036258092));
+        assert_eq!(
+            hole.unwrap().hash,
+            Some(placement!(5027760269036258092).hash)
+        );
         assert!(actors_in(&romfs, "Nowhere").unwrap().is_empty());
     }
 
@@ -660,9 +671,18 @@ mod tests {
         assert_eq!(ice.len(), 3);
         assert!(ice.values().all(|stands| !stands), "{ice:?}");
         let fire = song_blocks(&romfs, map::FIRE_TEMPLE).unwrap();
-        assert_eq!(fire.get(&7992322371304483848), Some(&true));
-        assert_eq!(fire.get(&4334693472860839622), Some(&false));
-        assert_eq!(fire.get(&12099350609518356317), Some(&true));
-        assert!(!fire.contains_key(&17299931325276432152), "a sign");
+        assert_eq!(fire.get(&placement!(7992322371304483848).hash), Some(&true));
+        assert_eq!(
+            fire.get(&placement!(4334693472860839622).hash),
+            Some(&false)
+        );
+        assert_eq!(
+            fire.get(&placement!(12099350609518356317).hash),
+            Some(&true)
+        );
+        assert!(
+            !fire.contains_key(&placement!(17299931325276432152).hash),
+            "a sign"
+        );
     }
 }

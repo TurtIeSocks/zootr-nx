@@ -173,10 +173,10 @@ fn rows<'a>(romfs: &Romfs, graph: &'a Graph, all: bool) -> Result<Vec<Row<'a>>> 
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use oot_api::SageOfFire;
+    use oot_api::{SageOfFire, placement};
 
     /// Goron City's trail door, the adult map's copy.
-    const TRAIL_DOOR: u64 = 17334781132301776966;
+    const TRAIL_DOOR: u64 = placement!(17334781132301776966).hash;
 
     #[test]
     fn the_trail_doors_events_move_both_fire_quests() {
