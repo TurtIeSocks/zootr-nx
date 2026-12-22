@@ -2387,6 +2387,14 @@
       {
         "id": "both-ages-goron-tunic",
         "label": "Goron Tunic"
+      },
+      {
+        "id": "both-ages-silver-gauntlets",
+        "label": "Silver Gauntlets"
+      },
+      {
+        "id": "both-ages-golden-gauntlets",
+        "label": "Golden Gauntlets"
       }
     ]
   }

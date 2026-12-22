@@ -9,6 +9,11 @@
 //! ratio, through its scale and offset. The root bones scale by the leg
 //! ratio, since their translation is where the body stands.
 //!
+//! What a Link lifts hangs from a weapon bone under his hips, so that
+//! bone's height scales with his legs too, or a rock on an adult's hands
+//! floats over a child's. How far ahead it is stays: that's where the rock
+//! lies when he takes it.
+//!
 //! The eyelids are rigged at other angles at each age, so a lent archive
 //! leaves them unbound and the Link keeps his own.
 
@@ -38,6 +43,8 @@ const TARGET: usize = 0x14;
 const SCALE: usize = 0x24;
 /// The curve targets of the translation's X, Y and Z.
 const TRANSLATIONS: [u32; 3] = [0x10, 0x14, 0x18];
+/// The translation's axis that is height.
+const HEIGHT: usize = 1;
 /// The bones whose names start so hold weapons, not the body.
 const WEAPON: &str = "Weapon";
 /// Shorter than this, a length is no length.
@@ -209,25 +216,32 @@ pub fn resize(archive: &mut [u8], target: &[u8]) -> Result<Resized> {
             let (Some(target), Some((at, now))) = (to.get(t.name), t.translation) else {
                 continue;
             };
-            if t.name.starts_with(WEAPON) || !done.insert(at) {
+            let lifted = t.name == field::WEAPON_ROOT.get();
+            if (t.name.starts_with(WEAPON) && !lifted) || !done.insert(at) {
                 continue;
             }
+            let target = target.filter(|_| !lifted);
+            let axes = if lifted { HEIGHT..HEIGHT + 1 } else { 0..3 };
             let root = roots.iter().any(|r| r.get() == t.name);
             let ratio = match target {
-                Some(v) if !root && length(now) >= TINY && length(*v) >= TINY => {
-                    length(*v) / length(now)
+                Some(v) if !root && length(now) >= TINY && length(v) >= TINY => {
+                    length(v) / length(now)
                 }
                 _ => legs,
             };
             let new: Vec<f32> = (0..3)
                 .map(|axis| match target {
+                    _ if !axes.contains(&axis) => now[axis],
                     Some(v) if t.curved >> axis & 1 == 0 => v[axis],
                     _ => (f64::from(now[axis]) * ratio) as f32,
                 })
                 .collect();
             let scaled: Vec<usize> = (0..t.curve_count)
                 .map(|j| t.curves + j * CURVE)
-                .filter(|&c| u32_at(archive, c + TARGET).is_some_and(|k| TRANSLATIONS.contains(&k)))
+                .filter(|&c| {
+                    u32_at(archive, c + TARGET)
+                        .is_some_and(|k| TRANSLATIONS[axes.clone()].contains(&k))
+                })
                 .filter(|&c| done.insert(c))
                 .collect();
             put_floats(archive, at, &new).context("a bone doesn't write")?;
@@ -505,9 +519,10 @@ mod dump_tests {
         let adult = read(field::PLAYER_ADULT_02_H_ANIMATION);
         let mut resized = adult.clone();
         let done = resize(&mut resized, &child).unwrap();
-        // The research note's counts, from the spike's script.
+        // The research note's counts, from the spike's script, and since then
+        // the bone a lifted thing hangs from, one in each clip.
         let counts = (done.clips, done.bones, done.curves);
-        assert_eq!(counts, (525, 116_025, 35_026));
+        assert_eq!(counts, (525, 116_025 + 525, 35_026 + 217));
         assert_eq!(resized.len(), adult.len());
         let leg_of = |d: &[u8]| leg(&skeleton(d).unwrap()).unwrap();
         assert!((leg_of(&resized) - leg_of(&child)).abs() < 1e-4);
@@ -515,6 +530,51 @@ mod dump_tests {
             leg_of(&adult) > leg_of(&child) * 1.5,
             "the adult's are longer"
         );
+    }
+
+    /// Unscaled, a silver rock floated a third of a metre over the child's
+    /// hands.
+    #[test]
+    fn a_rock_the_child_holds_comes_down_with_his_hips_and_no_nearer() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let read =
+            |name: &crate::known::Name| romfs.read(&format!("Model/{name}.anim.bfres.zs")).unwrap();
+        let child = read(field::PLAYER_CHILD_01_ANIMATION);
+        let adult = read(field::PLAYER_ADULT_02_ANIMATION);
+        let mut resized = adult.clone();
+        resize(&mut resized, &child).unwrap();
+        // Where the hold starts, and each height curve's scale and offset.
+        let hold = |d: &[u8], bone: &crate::known::Name| {
+            let named = |&(name, _): &(&str, usize)| name == field::LIFT_WAIT_ROCK_M.get();
+            let (_, at) = clips(d).find(named).unwrap();
+            let (first, count) = tracks(d, at).unwrap();
+            let t = (0..count)
+                .map(|i| track(d, first + i * TRACK).unwrap())
+                .find(|t| t.name == bone.get())
+                .unwrap();
+            let curve = (0..t.curve_count)
+                .map(|j| t.curves + j * CURVE)
+                .find(|&c| u32_at(d, c + TARGET) == Some(TRANSLATIONS[HEIGHT]))
+                .unwrap();
+            (
+                t.translation.unwrap().1,
+                floats_at::<2>(d, curve + SCALE).unwrap(),
+            )
+        };
+        let legs = (leg(&skeleton(&child).unwrap()).unwrap()
+            / leg(&skeleton(&adult).unwrap()).unwrap()) as f32;
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+        for bone in [field::SKL_ROOT, field::WEAPON_ROOT] {
+            let ((was, was_curve), (now, curve)) = (hold(&adult, bone), hold(&resized, bone));
+            assert!(near(now[HEIGHT], was[HEIGHT] * legs), "{bone}");
+            for (now, was) in curve.into_iter().zip(was_curve) {
+                assert!(near(now, was * legs), "{bone}'s curve");
+            }
+        }
+        let ahead = |d: &[u8]| hold(d, field::WEAPON_ROOT).0[2];
+        assert_eq!(ahead(&resized), ahead(&adult));
     }
 
     /// The eyelids bound to the other Link's angles rolled the child's

@@ -40,7 +40,7 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
     (
         "calls.zr_first2",
         0x113_c5c0,
-        "likeness 0.620; the fifth of the ZR setter's 15 calls in both \
+        "likeness 0.908; the fifth of the ZR setter's 15 calls in both \
          builds, which agree in order, and 6 of the 11 words up to it agree: \
          the rest are branch offsets",
     ),
@@ -63,8 +63,14 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
          its `b.hi` goes to the default sounds (0xb0645c) and its table's \
          first four entries are the − menu's (2)",
     ),
+    (
+        "calls.gear_hands",
+        0xa1_35b0,
+        "likeness 0.972; the child byte's load after the gauntlets' worn name is \
+         written, whose two hash words and call agree, with the same `tbz` after it",
+    ),
 ];
-/// How many words from each entry [`likeness`] compares.
+/// How many words [`likeness`] compares.
 pub const LIKENESS_WORDS: u32 = 600;
 /// The least [`likeness`] a row confirmed by hand may have.
 pub const LIKE: f64 = 0.6;
@@ -111,18 +117,23 @@ pub fn sole_calls(from: &Image, build: &Build, to: &Image, ported: &Port) -> Vec
         .collect()
 }
 
+/// Where rodata holds `text`, NUL-ended.
+fn strings(image: &Image, text: &[u8]) -> Vec<u32> {
+    let needle = [text, &[0]].concat();
+    let rodata = &image.bytes[image.rodata.start as usize..image.rodata.end as usize];
+    (rodata.windows(needle.len()).enumerate())
+        .filter(|(_, w)| *w == needle.as_slice())
+        .map(|(i, _)| image.rodata.start + i as u32)
+        .collect()
+}
+
 /// Whether the `bl` at `site` is the only call to `callee` in its
 /// function, and that function loads `text`, NUL-ended, from rodata.
 fn sole_call(image: &Image, site: u32, callee: u32, text: &str) -> bool {
     let Some(f) = image.function(site) else {
         return false;
     };
-    let needle = [text.as_bytes(), &[0]].concat();
-    let rodata = &image.bytes[image.rodata.start as usize..image.rodata.end as usize];
-    let strings: Vec<u32> = (rodata.windows(needle.len()).enumerate())
-        .filter(|(_, w)| *w == needle.as_slice())
-        .map(|(i, _)| image.rodata.start + i as u32)
-        .collect();
+    let strings = strings(image, text.as_bytes());
     let calls = |&at: &u32| {
         let w = image.word(at);
         arm::is_bl(w) && arm::target(w, at) == Some(callee)
@@ -145,14 +156,22 @@ pub fn liked(from: &Image, build: &Build, to: &Image, confirmed: &[(&str, u32, &
 
 /// How alike the code at `at` in `from` and `there` in `to` is: the
 /// share of [`LIKENESS_WORDS`] words each, by [`arm::shape`], that
-/// [`ratio`] pairs up.
+/// [`ratio`] pairs up. The words are the ones from it on or, past its
+/// function's entry, the ones up to it if those are more alike.
 pub fn likeness(from: &Image, at: u32, to: &Image, there: u32) -> f64 {
     let shapes = |img: &Image, at: u32| -> Vec<u32> {
         (0..LIKENESS_WORDS)
             .map(|i| arm::shape(img.word(at + 4 * i)))
             .collect()
     };
-    ratio(&shapes(from, at), &shapes(to, there))
+    let alike = |back: u32| ratio(&shapes(from, at - back), &shapes(to, there - back));
+    let inside = from.function(at).is_some_and(|f| f.start != at);
+    let before = if inside {
+        alike(4 * LIKENESS_WORDS)
+    } else {
+        0.0
+    };
+    before.max(alike(0))
 }
 
 /// Ratcliff and Obershelp's ratio, as Python's `difflib` gives it with no
@@ -304,6 +323,7 @@ pub fn port(from: &Image, build: &Build, to: &Image, usual: Shifts, needs: Needs
             }
             Kind::Import => found[i] = Some(m.import(src[i])),
             Kind::Header(rule) => found[i] = Some(header(from, to, rule, src[i])),
+            Kind::Text => found[i] = Some(text(from, to, src[i])),
             _ => {}
         }
     }
@@ -393,6 +413,31 @@ fn header(from: &Image, to: &Image, rule: Rule, want: u32) -> Outcome {
         confidence: Confidence::High,
         note: format!("{rule:?}"),
     })
+}
+
+/// Where `to` holds the text `from` has at `at`, which must be the whole of
+/// a string and in each only once.
+fn text(from: &Image, to: &Image, at: u32) -> Outcome {
+    let held = (from.bytes[at as usize..].split(|&b| b == 0).next()).unwrap_or_default();
+    let whole = |image: &Image| -> Vec<u32> {
+        let mut all = strings(image, held);
+        all.retain(|&s| image.bytes[s as usize - 1] == 0);
+        all
+    };
+    if held.is_empty() || whole(from) != [at] {
+        return Err(format!("{at:#x} isn't where its text alone starts"));
+    }
+    match whole(to)[..] {
+        [value] => Ok(Found {
+            value,
+            method: Method::Text,
+            words: 0,
+            candidates: 1,
+            confidence: Confidence::High,
+            note: String::from_utf8_lossy(held).into_owned(),
+        }),
+        ref all => Err(format!("its text is there {} times", all.len())),
+    }
 }
 
 /// Checks each code and import row against what the matched calls say
@@ -616,16 +661,13 @@ mod tests {
             return;
         };
         let liked = liked(update, &V131072, base, CONFIRMED);
+        let mut wrong = Vec::new();
         for (&(name, there, why), &l) in CONFIRMED.iter().zip(&liked) {
-            assert!(
-                l >= LIKE,
-                "{name} at {there:#x} is only {l:.3} like its 1.1.1 code"
-            );
-            assert!(
-                why.contains(&format!("likeness {l:.3}")),
-                "{name}: {l:.3}, {why}"
-            );
+            if l < LIKE || !why.contains(&format!("likeness {l:.3}")) {
+                wrong.push(format!("{name} at {there:#x}: {l:.3}, {why}"));
+            }
         }
+        assert!(wrong.is_empty(), "{wrong:#?}");
         // The scale: a row callers match, and an unrelated function.
         let granted = V131072.entries.granted;
         let unrelated = likeness(update, granted, base, 0x6b_5900);

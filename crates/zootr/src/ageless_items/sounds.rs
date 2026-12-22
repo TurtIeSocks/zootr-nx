@@ -171,6 +171,20 @@ const BOOTED: [&Name; 3] = [
     field::HOVER_WALK_ON_AIR,
 ];
 
+/// The yells of a silver rock's lift and throw, which the child's own
+/// animations call and his user lacks, and the yell of his own each plays:
+/// the adult's are in the adult's voice.
+const HEAVED: [(&Name, &Name); 8] = [
+    (field::SILVER_GLOVE_LIFT_UP_START_00, field::LIFTING_01),
+    (field::SILVER_GLOVE_LIFT_UP_START_01, field::LIFTING_02),
+    (field::SILVER_GLOVE_LIFT_UP_00, field::LIFTING_02),
+    (field::SILVER_GLOVE_LIFT_UP_01, field::LIFTING_03),
+    (field::SILVER_GLOVE_LIFT_UP_END_00, field::LIFTING_03),
+    (field::SILVER_GLOVE_LIFT_UP_END_01, field::LIFTING_01),
+    (field::SILVER_GLOVE_THROW_00, field::THROW_01),
+    (field::SILVER_GLOVE_THROW_01, field::THROW_02),
+];
+
 pub(super) fn write(builder: &mut ModBuilder) -> Result<()> {
     let sounds = called(&builder.read(SOUNDS)?)?;
     builder.write(SOUNDS, &sounds)?;
@@ -185,6 +199,21 @@ pub fn write_boots(builder: &mut ModBuilder) -> Result<()> {
     builder.write(SOUNDS, &sounds)?;
     let banks = banked(&builder.read(BANKS)?, &[ADULT_BANK])?;
     builder.write(BANKS, &banks)
+}
+
+/// Write the child's [`HEAVED`] yells. They're his own, so he loads no
+/// other bank.
+pub fn write_lift(builder: &mut ModBuilder) -> Result<()> {
+    let sounds = heaved(&builder.read(SOUNDS)?)?;
+    builder.write(SOUNDS, &sounds)
+}
+
+/// The sound users at `bytes` with the child's [`HEAVED`] yells.
+fn heaved(bytes: &[u8]) -> Result<Vec<u8>> {
+    let child = actor::PLAYER_CHILD.get();
+    HEAVED.iter().try_fold(bytes.to_vec(), |file, (name, own)| {
+        xlink_copy_call(&file, child, own, child, name)
+    })
 }
 
 /// The sound users at `bytes` with the child's steps picked by his boots
@@ -354,6 +383,26 @@ mod tests {
             xlink_calls(&ours, adult).unwrap(),
             xlink_calls(&shipped, adult).unwrap()
         );
+    }
+
+    #[test]
+    fn the_child_heaves_a_silver_rock_in_his_own_voice() {
+        let Some(romfs) = dev_dump() else { return };
+        let shipped = romfs.read(SOUNDS).unwrap();
+        let ours = heaved(&shipped).unwrap();
+        let calls = |f: &[u8], user: &Name| -> Vec<String> {
+            let calls = xlink_calls(f, user.get()).unwrap();
+            calls.into_iter().map(str::to_owned).collect()
+        };
+        let (child, adult) = (actor::PLAYER_CHILD, actor::PLAYER_ADULT);
+        let (was, now) = (calls(&shipped, child), calls(&ours, child));
+        let names = HEAVED.map(|(name, _)| name.get().to_owned());
+        assert_eq!(now[..was.len()], was[..], "his own calls stay");
+        assert_eq!(now[was.len()..], names[..]);
+        assert_eq!(calls(&ours, adult), calls(&shipped, adult));
+        let theirs = calls(&shipped, adult);
+        assert!(names.iter().all(|n| theirs.contains(n)), "the adult's");
+        called(&ours).expect("beside the borrowed items' sounds");
     }
 
     #[test]

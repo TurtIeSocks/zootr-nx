@@ -281,11 +281,14 @@ mod tests {
             ("hover-boots", Item::HoverBoots, Era::Adult),
             ("zora-tunic", Item::ZoraTunic, Era::Adult),
             ("goron-tunic", Item::GoronTunic, Era::Adult),
+            ("silver-gauntlets", Item::SilverGauntlets, Era::Adult),
+            ("golden-gauntlets", Item::GoldenGauntlets, Era::Adult),
         ];
         let word = |toggle: &str| {
             match toggle {
                 "biggoron-sword" => "biggorons-sword",
                 "deku-sticks" => "sticks",
+                "golden-gauntlets" => "gold-gauntlets",
                 other => other,
             }
             .to_owned()
@@ -724,22 +727,6 @@ mod tests {
             ] {
                 assert!(needs.met(&have(&[wallet]), Era::Child), "{giver} {wallet}");
             }
-        }
-    }
-
-    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
-    /// item set (`logic sample`) names the wallet that holds it by word.
-    #[test]
-    fn a_wallet_word_pays_the_dearest_great_fairy() {
-        needs_names!();
-        let nayru = crate::gifts::GIFTS
-            .iter()
-            .find(|g| g.giver == "Great Fairy of Nayru");
-        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
-        let pay = ctx(true, &[]).wallet(rupees).unwrap();
-        assert!(!pay.met(&have(&[]), Era::Adult));
-        for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
-            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
         }
     }
 

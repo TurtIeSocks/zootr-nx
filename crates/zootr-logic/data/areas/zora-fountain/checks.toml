@@ -15,17 +15,17 @@ needs = "explosives and zeldas-lullaby"
 [[check]]
 hash = 4117475603241592218
 name = "ZF Child Silver Rock 2"
-impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 7870652284690645781
 name = "ZF Child Silver Rock 1"
-impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 17232595302518493540
 name = "ZF Child Silver Rock 3"
-impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Zora's Fountain only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 # Zora's Fountain. OoTR's name wherever the remake keeps the spot:
 # matched by position, the arrival points nearby and the remake guides
@@ -158,12 +158,12 @@ name = "ZF GS Hidden Cave"
 [[check]]
 hash = 14131098108744088630
 name = "ZF Hidden Cave Child Pot 1"
-impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 18012345028628492631
 name = "ZF Hidden Cave Child Pot 2"
-impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A pot in the hidden cave in the child's Zora's Fountain, with no adult copy (the adult's map has its own pots there). The cave lies under a silver boulder, and every way in asks the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 12389449717548603491

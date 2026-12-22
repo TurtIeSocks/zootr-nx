@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use anyhow::{Result, bail, ensure};
 use ounce_formats::{BymlDoc, ModBuilder, Romfs};
 
+use super::lift::{self, Grade};
 use crate::ageless_items;
 use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
@@ -25,6 +26,8 @@ pub enum Part {
     Boots(&'static Name),
     /// A child's tunic, with the adult armor his copy is made from.
     Tunic(&'static Name),
+    /// The gauntlets, with the grade a child lifts up to in them.
+    Lift(Grade),
 }
 
 /// One item either Link can use.
@@ -38,8 +41,8 @@ pub struct Toggle {
 }
 
 /// Every Both Ages toggle, in the order the app shows them. The Hylian
-/// Shield has none: the game lets both ages carry it.
-pub const TOGGLES: [Toggle; 17] = [
+/// Shield and Blue Fire have none: the game lets both ages use them.
+pub const TOGGLES: [Toggle; 19] = [
     Toggle {
         id: "both-ages-kokiri-sword",
         label: "Kokiri Sword",
@@ -169,6 +172,20 @@ pub const TOGGLES: [Toggle; 17] = [
         rows: &[actor::ARMOR_ADULT_GORON],
         part: Part::Tunic(actor::ARMOR_ADULT_GORON),
     },
+    Toggle {
+        id: "both-ages-silver-gauntlets",
+        label: "Silver Gauntlets",
+        about: "Child Link can wear the Silver Gauntlets, and lift and push what adult Link does",
+        rows: &[actor::ARMOR_ADULT_GAUNTLET_SILVER],
+        part: Part::Lift(Grade::Middle),
+    },
+    Toggle {
+        id: "both-ages-golden-gauntlets",
+        label: "Golden Gauntlets",
+        about: "Child Link can wear the Golden Gauntlets, and lift and push what adult Link does",
+        rows: &[actor::ARMOR_ADULT_GAUNTLET_GOLD],
+        part: Part::Lift(Grade::High),
+    },
 ];
 
 /// The toggles `on` holds.
@@ -204,6 +221,19 @@ impl Enabled {
         (self.0.iter())
             .filter_map(|t| match t.part {
                 Part::Tunic(armor) => Some(armor),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The grades of the gauntlets a child lifts with, lowest first: the
+    /// hook's `CHILD_SILVER` and `CHILD_GOLDEN`. His cap alone would let the
+    /// Silver lift with only the Golden's toggle on, and doesn't say which
+    /// he wears.
+    pub fn grades(&self) -> Vec<Grade> {
+        (self.0.iter())
+            .filter_map(|t| match t.part {
+                Part::Lift(grade) => Some(grade),
                 _ => None,
             })
             .collect()
@@ -272,13 +302,18 @@ impl Enabled {
     /// on need them. After the mods: each lend edits the files Link's pack
     /// names once they're laid ([`ageless_items::write`]).
     pub fn lend(&self, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-        if !self.boots().is_empty() {
-            // The boots' clips and effects are the adult's, which the items
-            // lend too. Their sounds don't cover the boots.
-            if !self.clips() {
-                ageless_items::lend_child_clips(romfs, builder)?;
-            }
+        let (boots, lift) = (!self.boots().is_empty(), self.grades().into_iter().max());
+        // The boots' and the lift's clips and effects are the adult's, which
+        // the items lend too. Their sounds don't cover either.
+        if (boots || lift.is_some()) && !self.clips() {
+            ageless_items::lend_child_clips(romfs, builder)?;
+        }
+        if boots {
             ageless_items::lend_boot_sounds(builder)?;
+        }
+        if let Some(grade) = lift {
+            lift::write(builder, grade)?;
+            ageless_items::lend_lift_sounds(builder)?;
         }
         if self.clips() {
             ageless_items::write(romfs, builder)?;
@@ -384,6 +419,17 @@ mod tests {
         assert!(iron.gear() && !iron.clips());
         assert_eq!(iron.boots(), [item::HEAVY_BOOT]);
         assert!(on(&["both-ages-hammer"]).clips());
+        let (silver, gold) = ("both-ages-silver-gauntlets", "both-ages-golden-gauntlets");
+        for (ids, grades) in [
+            (&[silver][..], &[Grade::Middle][..]),
+            (&[gold], &[Grade::High]),
+            (&[silver, gold], &[Grade::Middle, Grade::High]),
+        ] {
+            let lift = on(ids);
+            assert_eq!(lift.grades(), grades);
+            assert!(!lift.clips() && !lift.gear());
+        }
+        assert!(none.grades().is_empty());
     }
 
     #[test]

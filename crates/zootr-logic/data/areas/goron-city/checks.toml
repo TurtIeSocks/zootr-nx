@@ -55,99 +55,99 @@ setting = "merchants"
 
 # Goron City's child map holds silver rocks in the boulder maze that the
 # adult's map doesn't: each is its own check, with no adult copy. Lifting
-# one takes the Silver Gauntlets, which only an adult wears
-# (`silver-gauntlets`), so no age can lift a child-map copy while the word
-# says adult. Letting a child wear them opens all 18 with no code change.
+# one takes the Silver Gauntlets, which a child uses only with Both Ages'
+# Silver or Golden Gauntlets on (`silver-gauntlets`). Either brings all 18
+# back.
 
 [[check]]
 hash = 38670353231231228
 name = "GC Maze Child Silver Rock 2"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 545076192133350996
 name = "GC Maze Child Silver Rock 4"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 1916559377689826651
 name = "GC Maze Child Silver Rock 13"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 2422338022893952129
 name = "GC Maze Child Silver Rock 16"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 6498511388530733920
 name = "GC Maze Child Silver Rock 11"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 6785494683290852906
 name = "GC Maze Child Silver Rock 17"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 7556337954071136043
 name = "GC Maze Child Silver Rock 12"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 10821248355098448742
 name = "GC Maze Child Silver Rock 3"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 11305720140610233108
 name = "GC Maze Child Silver Rock 9"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 11484764291747851444
 name = "GC Maze Child Silver Rock 18"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 11492358040392662459
 name = "GC Maze Child Silver Rock 6"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 11637168303145778371
 name = "GC Maze Child Silver Rock 5"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 12491554049947605427
 name = "GC Maze Child Silver Rock 14"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 12963031563960909618
 name = "GC Maze Child Silver Rock 15"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 14579027738236428127
 name = "GC Maze Child Silver Rock 1"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 15781396066988928273
 name = "GC Maze Child Silver Rock 10"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 16175312741172529423
 name = "GC Maze Child Silver Rock 8"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 [[check]]
 hash = 17416500912328700779
 name = "GC Maze Child Silver Rock 7"
-impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which only an adult wears (silver-gauntlets)."
+impossible = "A silver rock in the child's Goron City only, with no adult copy. Lifting it takes the Silver Gauntlets, which a child uses only with Both Ages' Silver or Golden Gauntlets on, which brings it back."
 
 # Goron City. OoTR's name wherever the remake keeps the spot. OoTR's
 # pots are one check for both ages; the remake has a copy in each age map.

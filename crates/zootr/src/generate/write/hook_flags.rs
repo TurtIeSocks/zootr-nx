@@ -1,11 +1,14 @@
 //! The settings the hook acts on, as the table's flag bits.
 
+use crate::ageless::lift::Grade;
 use crate::ageless::toggles::Enabled;
 use crate::ice_traps;
 use crate::settings::{Bombchus, NewGame};
 
 /// The settings the hook acts on, as the table's flag bits.
 pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
+    let both_ages = Enabled::of(&new_game.on);
+    let lifts = both_ages.grades();
     [
         (
             new_game.bombchus == Bombchus::Free,
@@ -26,7 +29,9 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             new_game.on.contains(crate::settings::RANDOMIZER_TAB),
             zootr_hook::RANDOMIZER_TAB,
         ),
-        (Enabled::of(&new_game.on).gear(), zootr_hook::CHILD_GEAR),
+        (both_ages.gear(), zootr_hook::CHILD_GEAR),
+        (lifts.contains(&Grade::Middle), zootr_hook::CHILD_SILVER),
+        (lifts.contains(&Grade::High), zootr_hook::CHILD_GOLDEN),
         (
             new_game.on.contains(crate::settings::ONE_TAP_SONGS),
             zootr_hook::ONE_TAP_SONGS,
@@ -87,14 +92,21 @@ mod tests {
                 ..Default::default()
             })
         };
-        // Any boots or tunic, and nothing else.
+        // Any boots or tunic, each pair of gauntlets, and nothing else.
         for toggle in &crate::ageless::toggles::TOGGLES {
-            let gear = Enabled::of(&[toggle.id.to_string()].into_iter().collect()).gear();
-            let want = [plain, plain | zootr_hook::CHILD_GEAR][usize::from(gear)];
+            let alone = Enabled::of(&[toggle.id.to_string()].into_iter().collect());
+            let want = match alone.grades()[..] {
+                [Grade::Middle] => plain | zootr_hook::CHILD_SILVER,
+                [Grade::High] => plain | zootr_hook::CHILD_GOLDEN,
+                _ if alone.gear() => plain | zootr_hook::CHILD_GEAR,
+                _ => plain,
+            };
             assert_eq!(with(toggle.id), want, "{}", toggle.id);
         }
         assert_eq!(with("both-ages-iron-boots"), plain | zootr_hook::CHILD_GEAR);
         assert_eq!(with("both-ages-hammer"), plain);
+        let gold = "both-ages-golden-gauntlets";
+        assert_eq!(with(gold), plain | zootr_hook::CHILD_GOLDEN);
         let songs = crate::settings::ONE_TAP_SONGS;
         assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
         assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);
