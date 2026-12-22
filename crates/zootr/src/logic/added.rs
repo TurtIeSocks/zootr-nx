@@ -5,9 +5,9 @@
 //! the code that adds it.
 
 use anyhow::{Result, ensure};
+use oot_api::Ability;
 use ounce_formats::murmur3;
 
-use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::prices::{self, Seller};
@@ -169,7 +169,7 @@ pub fn price_word(hash: u64, tier: usize) -> String {
 /// A1).
 pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
-        Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
+        Some(_) => (Some(Ability::StunScrub.to_string()), "scrubs::of"),
         None if derived_kind(check) => {
             let hash = murmur3(check.holder.as_bytes());
             let row = book.kinds.iter().find(|k| k.hash == hash);
@@ -312,12 +312,18 @@ mod tests {
         };
         let hive = crate::known::actor::OBJ_KOKIRI_BEEHIVE_A_01;
         assert_eq!(word(hive, Takes::Own), None);
-        assert_eq!(word(hive, Takes::Kind).as_deref(), Some("knock-down"));
-        assert_eq!(word(hive, Takes::Measured).as_deref(), Some("knock-down"));
+        assert_eq!(
+            word(hive, Takes::Kind).as_deref(),
+            Some(Ability::KnockDown.word())
+        );
+        assert_eq!(
+            word(hive, Takes::Measured).as_deref(),
+            Some(Ability::KnockDown.word())
+        );
         let (check, _) = held(hive.get(), Takes::Kind);
         assert_eq!(
             kind_need(&book, &check),
-            Some(("knock-down".to_owned(), "pickups::kind_of"))
+            Some((Ability::KnockDown.to_string(), "pickups::kind_of"))
         );
         let pot = crate::known::actor::OBJ_POT_A_01;
         assert_eq!(word(pot, Takes::Measured), None);

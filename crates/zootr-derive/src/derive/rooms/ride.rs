@@ -328,6 +328,8 @@ fn off(graph: &Graph, on: [f32; 3], edge: f32, land: [f32; 3]) -> Option<([f32; 
 
 #[cfg(test)]
 mod tests {
+    use oot_api::{Ability, Area};
+
     use super::*;
     use crate::beans::rides;
     use crate::nav::fixture::{mesh, quad};
@@ -566,7 +568,7 @@ mod tests {
             panic!("{:?}", off(jump + 0.2));
         };
         assert!((w - (jump + 0.2)).abs() < 0.05, "{w}");
-        assert_eq!(Off::Hover(w).tool(), Some("hover-boots"));
+        assert_eq!(Off::Hover(w).tool(), Some(Ability::HoverBoots.word()));
         assert_eq!(Off::Step.tool(), None);
         assert_eq!(off(hover + 0.2), None);
     }
@@ -609,7 +611,7 @@ mod tests {
         let Some(flagmap) = crate::flagmap::Graph::dev() else {
             return;
         };
-        let scope = super::super::Scope::of(&romfs, "desert-colossus").unwrap();
+        let scope = super::super::Scope::of(&romfs, Area::DesertColossus.word()).unwrap();
         let derived = super::super::derive(&romfs, game, &scope, &book, || Ok(flagmap)).unwrap();
         let mut landed: Vec<&str> = (derived.bean_rides.iter())
             .map(|(_, to)| to.as_str())

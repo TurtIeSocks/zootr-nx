@@ -5,6 +5,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
+use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -83,15 +84,15 @@ pub struct Range {
 }
 
 impl Range {
-    /// Each weapon with its ability word, the hookshot before the longshot.
-    fn all(&self) -> [(&'static str, &Limit); 6] {
+    /// Each weapon, the hookshot before the longshot.
+    fn all(&self) -> [(Ability, &Limit); 6] {
         [
-            ("slingshot", &self.slingshot),
-            ("bow", &self.bow),
-            ("boomerang", &self.boomerang),
-            ("hookshot", &self.hookshot),
-            ("longshot", &self.longshot),
-            ("dins-fire", &self.dins_fire),
+            (Ability::Slingshot, &self.slingshot),
+            (Ability::Bow, &self.bow),
+            (Ability::Boomerang, &self.boomerang),
+            (Ability::Hookshot, &self.hookshot),
+            (Ability::Longshot, &self.longshot),
+            (Ability::DinsFire, &self.dins_fire),
         ]
     }
 }
@@ -313,11 +314,11 @@ impl Limits {
     /// The weapons that hit a target `d` m from Link, within `margin` of
     /// their range. The longshot only where the hookshot falls short, as
     /// every longshot is a hookshot too.
-    pub fn reaching(&self, d: f32) -> Vec<&'static str> {
+    pub fn reaching(&self, d: f32) -> Vec<Ability> {
         let within = |l: &Limit| d <= l.value * self.margin;
         let hookshot = within(&self.range.hookshot);
         (self.range.all().into_iter())
-            .filter(|(w, l)| within(l) && !(*w == "longshot" && hookshot))
+            .filter(|(w, l)| within(l) && !(*w == Ability::Longshot && hookshot))
             .map(|(w, _)| w)
             .collect()
     }
@@ -436,15 +437,13 @@ mod tests {
 
     #[test]
     fn a_target_takes_the_weapons_whose_range_reaches_it() {
+        use Ability::*;
         let l = limits();
         let at = |d| l.reaching(d);
-        assert_eq!(
-            at(5.0),
-            ["slingshot", "bow", "boomerang", "hookshot", "dins-fire"]
-        );
+        assert_eq!(at(5.0), [Slingshot, Bow, Boomerang, Hookshot, DinsFire]);
         // The Deku basement vine gold skulltula, past Din's Fire.
-        assert_eq!(at(7.7), ["slingshot", "bow", "boomerang", "hookshot"]);
-        assert_eq!(at(12.0), ["slingshot", "bow", "longshot"]);
+        assert_eq!(at(7.7), [Slingshot, Bow, Boomerang, Hookshot]);
+        assert_eq!(at(12.0), [Slingshot, Bow, Longshot]);
         assert!(at(30.0).is_empty());
     }
 

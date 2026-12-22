@@ -12,9 +12,10 @@ use crate::settings::{
 use crate::world::Era;
 
 impl Book {
-    /// `text` parsed and resolved, for rules from outside the files.
-    pub fn resolve(&self, text: &str, ctx: &Ctx) -> Result<Need> {
-        self.need(&parse(text)?, ctx)
+    /// `rule` parsed and resolved, for rules from outside the files: an
+    /// [`Ability`](oot_api::Ability), or the text of a longer one.
+    pub fn resolve(&self, rule: impl AsRef<str>, ctx: &Ctx) -> Result<Need> {
+        self.need(&parse(rule.as_ref())?, ctx)
     }
 
     pub fn need(&self, expr: &Expr, ctx: &Ctx) -> Result<Need> {
@@ -98,7 +99,7 @@ impl Book {
             "adult-jabu-jabu" if ctx.open.contains(&value_word(ADULT_JABU, "always")) => {
                 // Each value behind its word, so the edge is there whichever.
                 let at = |option| Need::Setting(value_word(ADULT_JABU, option));
-                let morpha = self.resolve(&Beat::Morpha.id(), ctx)?;
+                let morpha = self.resolve(Beat::Morpha.id(), ctx)?;
                 Need::Any(vec![
                     at("always"),
                     Need::All(vec![at("after-morpha"), morpha]),
@@ -107,7 +108,7 @@ impl Book {
             "adult-jabu-jabu" => match ctx.adult_jabu {
                 AdultJabu::Off => Need::Never,
                 AdultJabu::Always => Need::Always,
-                AdultJabu::AfterMorpha => return self.resolve(&Beat::Morpha.id(), ctx),
+                AdultJabu::AfterMorpha => return self.resolve(Beat::Morpha.id(), ctx),
             },
             BRIDGE => match ctx.try_each_open(BRIDGE, |b: Bridge| {
                 let fixed = b.preset().is_none_or(|p| p.fixed());
@@ -187,6 +188,8 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     use super::super::Have;
     use super::super::lang;
     use super::super::tests::{ctx, have};
@@ -254,7 +257,7 @@ mod tests {
                 silver,
                 ..ctx(true, &[])
             };
-            book.resolve(&format!("silver:{slug}"), &ctx).unwrap()
+            book.resolve(format!("silver:{slug}"), &ctx).unwrap()
         };
         let Need::All(flags) = at(SilverRupees::Vanilla) else {
             panic!("vanilla rupees are each taken");
@@ -472,7 +475,10 @@ mod tests {
         let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
         let bag = &[chus[0], crate::bombchu_bags::SMALL.get()];
         let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
-        let chus_in = |mode: &str| book.resolve("bombchus", &ctx(true, &[mode])).unwrap();
+        let chus_in = |mode: &str| {
+            book.resolve(Ability::Bombchus, &ctx(true, &[mode]))
+                .unwrap()
+        };
         let (bomb_bag, free, bags) = (
             chus_in("bombchus=bomb-bag"),
             chus_in("bombchus=free"),
@@ -484,7 +490,7 @@ mod tests {
         assert!(!bags.met(&have(bombs), Era::Child));
         assert!(bags.met(&have(bag), Era::Child));
         let sticks = |on: &[&str], items: &[&str]| {
-            let need = book.resolve("sticks", &ctx(true, on)).unwrap();
+            let need = book.resolve(Ability::Sticks, &ctx(true, on)).unwrap();
             need.met(&have(items), Era::Child)
         };
         let bag = item::STICK_BAG_SMALL.get();
@@ -509,7 +515,7 @@ mod tests {
                 },
                 ..ctx(true, &["shuffle-kokiri-wallet=on", skip])
             };
-            let need = book.resolve("epona", &shuffled).unwrap();
+            let need = book.resolve(Ability::Epona, &shuffled).unwrap();
             need.met(&have(items), Era::Adult)
         };
         let song = [item::OCARINA_FAIRY.get(), item::MELODY_EPONA_SONG.get()];
@@ -531,7 +537,7 @@ mod tests {
         assert!(flag.met(&h, Era::Child));
         // A room file names the same flag by its hash.
         let hash = lang::flag_hash("Fake_Flag").unwrap();
-        let by_hash = book.resolve(&format!("flag:#{hash:08X}"), &c).unwrap();
+        let by_hash = book.resolve(format!("flag:#{hash:08X}"), &c).unwrap();
         assert!(by_hash.met(&h, Era::Child) && !by_hash.met(&have(&[]), Era::Child));
         // And a flag held by its hash answers to its name.
         let mut held = have(&[]);

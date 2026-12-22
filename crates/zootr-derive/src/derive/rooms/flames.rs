@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
+use oot_api::Ability;
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs};
 
 use super::floor::Floor;
@@ -25,10 +26,6 @@ const FPS: f32 = 60.0;
 /// How fast a child runs, in m/s: measured (the room science notes). Only
 /// a child holds a Deku Stick.
 const CHILD_RUN: f32 = 4.5;
-/// The word a lit stick adds.
-const STICKS: &str = "sticks";
-/// The word a web fire burns uses.
-const FIRE: &str = "fire";
 
 /// A flame a stick is lit at: where it burns, and what lighting it asks.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,9 +44,10 @@ fn bracketed(needs: &str) -> String {
 
 /// A web's `needs` with a stick lit at a flame that asks `flame`.
 fn with_stick(uses: &str, flame: &str) -> String {
+    let sticks = Ability::Sticks;
     let stick = match flame == ALWAYS {
-        true => STICKS.to_owned(),
-        false => format!("({STICKS} and {})", bracketed(flame)),
+        true => sticks.to_string(),
+        false => format!("({sticks} and {})", bracketed(flame)),
     };
     match uses.contains(" and ") {
         true => format!("({uses}) or {stick}"),
@@ -188,7 +186,7 @@ pub(super) fn flames<'k>(
 /// Whether obstacle `h` of kind `k` is a web fire burns.
 fn is_web(level: &Level, h: u64, k: &Kind) -> bool {
     let mut words = (k.needs).split(|c: char| !c.is_ascii_alphanumeric() && c != '-');
-    words.any(|w| w == FIRE)
+    words.any(|w| w == Ability::Fire.word())
         && (level.placement(h)).is_ok_and(|p| p.name.contains(field::SPIDER_WEB.get()))
 }
 
@@ -246,6 +244,8 @@ pub(super) fn light<'k>(
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
@@ -362,7 +362,7 @@ mod tests {
                 .get(&ounce_formats::murmur3(p.name.as_bytes()))
                 .copied()
         };
-        let scope = super::super::Scope::of(&romfs, "deku-tree").unwrap();
+        let scope = super::super::Scope::of(&romfs, Area::DekuTree.word()).unwrap();
         let level = Level::of(&romfs, game, &scope.maps[0].0).unwrap();
         let mut found: Vec<([i32; 3], String)> = flames(&romfs, &level, flagmap, kind)
             .unwrap()

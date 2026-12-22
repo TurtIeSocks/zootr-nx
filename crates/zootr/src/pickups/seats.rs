@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use oot_api::Placement;
+use oot_api::{Ability, Placement};
 use ounce_formats::Byml;
 
 use super::{GYAML, Kind, moved};
@@ -31,7 +31,7 @@ pub const BOULDERS: Kind = Kind {
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: GYAML,
-    needs: Some("smash"),
+    needs: Some(Ability::Smash.word()),
     named: None,
 };
 
@@ -42,7 +42,7 @@ pub const RED_BOULDERS: Kind = Kind {
     actors: &[actor::OBJ_BROKEN_ROCK_A_02],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: GYAML,
-    needs: Some("hammer"),
+    needs: Some(Ability::Hammer.word()),
     named: None,
 };
 
@@ -53,7 +53,7 @@ pub const SILVER_ROCKS: Kind = Kind {
     actors: &[actor::OBJ_LIFT_ROCK_B_01],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: GYAML,
-    needs: Some("silver-gauntlets"),
+    needs: Some(Ability::SilverGauntlets.word()),
     named: None,
 };
 

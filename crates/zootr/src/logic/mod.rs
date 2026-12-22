@@ -63,9 +63,6 @@ pub(crate) fn landings(
 
 pub type Place = (String, Era);
 
-/// What every Business Scrub wants before it sells.
-const STUN_SCRUB: &str = "stun-scrub";
-
 /// Warp songs land on a start point named after the song, which is also the
 /// melody item's suffix.
 pub const WARP_SONGS: &[&Name] = &[

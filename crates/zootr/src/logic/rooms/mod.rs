@@ -215,7 +215,7 @@ impl RoomPlaces {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Check;
+    use oot_api::{Area, Check};
 
     use super::*;
     use crate::rules::rooms::RoomFile;
@@ -345,7 +345,9 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("inside-the-deku-tree");
+            .with_live(&crate::rules::rooms::folder(
+                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
+            ));
         let new_game = crate::settings::NewGame::default();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
@@ -417,7 +419,9 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("inside-the-deku-tree");
+            .with_live(&crate::rules::rooms::folder(
+                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
+            ));
         let new_game = crate::settings::NewGame {
             skulltulas: true,
             ..Default::default()
@@ -446,7 +450,7 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("death-mountain-crater");
+            .with_live(Area::DeathMountainCrater.word());
         let new_game = crate::settings::NewGame {
             loose_items: true,
             ..Default::default()
@@ -638,7 +642,7 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("kakariko-village");
+            .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame {
             hives: true,
             ..Default::default()
@@ -667,20 +671,20 @@ mod tests {
 
     /// The eras whose copy of the check at `hash` Link gets with every pool
     /// item, `area`'s map files live and loose items and heart pieces dealt.
-    fn eras_getting(area: &str, hash: u64) -> BTreeSet<Era> {
+    fn eras_getting(area: Area, hash: u64) -> BTreeSet<Era> {
         eras_getting_without(area, hash, &[])
     }
 
     /// [`eras_getting`], with every pool item but `lacking`.
     fn eras_getting_without(
-        area: &str,
+        area: Area,
         hash: u64,
         lacking: &[&crate::known::Name],
     ) -> BTreeSet<Era> {
         let Some(romfs) = crate::game::dev_dump() else {
             return BTreeSet::new();
         };
-        let book = crate::rules::Book::load().unwrap().with_live(area);
+        let book = crate::rules::Book::load().unwrap().with_live(area.word());
         let new_game = crate::settings::NewGame {
             loose_items: true,
             freestanding: true,
@@ -717,7 +721,7 @@ mod tests {
             return;
         }
         let heart = Check::KakImpasHouseFreestandingPoH.hash();
-        let eras = eras_getting("kakariko-village", heart);
+        let eras = eras_getting(Area::KakarikoVillage, heart);
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
 
@@ -736,10 +740,10 @@ mod tests {
         ]
         .map(|p| p.hash());
         for rupee in greens.into_iter().chain([red]) {
-            let eras = eras_getting("death-mountain-crater", rupee);
+            let eras = eras_getting(Area::DeathMountainCrater, rupee);
             assert_eq!(eras, [Era::Adult].into(), "{rupee}");
             let lacking = [crate::known::item::LONGSHOT];
-            let eras = eras_getting_without("death-mountain-crater", rupee, &lacking);
+            let eras = eras_getting_without(Area::DeathMountainCrater, rupee, &lacking);
             assert!(eras.is_empty(), "{rupee}: {eras:?}");
         }
     }

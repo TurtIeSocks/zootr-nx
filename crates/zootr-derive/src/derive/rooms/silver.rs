@@ -5,6 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use oot_api::Ability;
+
 use super::confirmed::{node as node_of, split};
 use super::reach::{LOOSE_GRAB, REACH_MAX, Reach, UNDER_WATER, floor_near};
 use super::render::all_of;
@@ -78,7 +80,7 @@ pub(super) fn reach(
     let hook = hooks.iter().find(|(_, h)| over(h) && pulled(h));
     Some(match hook {
         Some((hash, h)) => Reach {
-            needs: "hookshot".into(),
+            needs: Ability::Hookshot.to_string(),
             why: format!(
                 "{d:.1} m from its room's floor, {:.1} m under hookshot target {hash}: the pull to it carries Link through it",
                 h[1] - at[1]
@@ -196,7 +198,10 @@ mod tests {
         let g = Graph::build(&m, &[], step_up());
         let hooks = [(7, [4.0, 6.5, 4.0])];
         let up = reach(&g, |_| true, [4.0, 4.0, 4.0], &hooks).unwrap();
-        assert_eq!((up.needs.as_str(), up.guess), ("hookshot", false));
+        assert_eq!(
+            (up.needs.as_str(), up.guess),
+            (Ability::Hookshot.word(), false)
+        );
         assert!(up.why.contains("hookshot target 7"), "{}", up.why);
         assert_eq!(reach(&g, |_| true, [4.0, 0.5, 4.0], &hooks), None);
         let aside = reach(&g, |_| true, [1.0, 4.0, 1.0], &hooks).unwrap();

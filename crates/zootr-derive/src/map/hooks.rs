@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
+use oot_api::Ability;
 use ounce_formats::{NavMesh, Romfs, murmur3};
 use serde::Serialize;
 
@@ -69,8 +70,8 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     let book = Book::load()?;
     let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
     let ranges = [
-        ("hookshot", limits().hook(false)),
-        ("longshot", limits().hook(true)),
+        (Ability::Hookshot, limits().hook(false)),
+        (Ability::Longshot, limits().hook(true)),
     ];
     let longest = ranges[1].1;
     // An area's targets may leave Link hanging over a drop, as derive's.
@@ -78,7 +79,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
     let placed = placements_in(romfs, map)?;
     let pierre = |p: &Placement| {
         let kind = derived.get(&murmur3(p.name.as_bytes()));
-        kind.is_some_and(|k| k.needs == hook::PIERRE)
+        kind.is_some_and(|k| k.needs == hook::PIERRE.word())
     };
     let mut out = vec![];
     for t in hook::targets(romfs, &placed, pierre)? {
@@ -125,7 +126,7 @@ pub fn hooks(romfs: &Romfs, game: &Path, map: &str) -> Result<(Vec<Hook>, Vec<Zo
                 }
                 let part = which(mesh.faces.len(), by_floor.values());
                 Reach {
-                    weapon,
+                    weapon: weapon.word(),
                     range,
                     zones: faces.iter().map(|&f| zone_of(f)).collect::<BTreeSet<_>>(),
                     parts: (by_floor.into_iter())

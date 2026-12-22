@@ -7,7 +7,7 @@
 //! that holds something else gets a pickup for it, a stand-in built on a
 //! pickup that gives a major item when no `Obj_*` form exists.
 
-use oot_api::Holds;
+use oot_api::{Ability, Holds};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -88,7 +88,7 @@ pub const SKULLTULAS: Kind = Kind {
     actors: &[actor::ENEMY_SKULLTULA_GOLD],
     item: Some(item::TOKEN_GOLD),
     field: DROP,
-    needs: Some("kill-gold-skulltula-far"),
+    needs: Some(Ability::KillGoldSkulltulaFar.word()),
     named: None,
 };
 
@@ -203,7 +203,7 @@ pub const HIVES: Kind = Kind {
     actors: &[actor::OBJ_KOKIRI_BEEHIVE_A_01],
     item: None,
     field: DROP,
-    needs: Some("knock-down"),
+    needs: Some(Ability::KnockDown.word()),
     named: None,
 };
 
@@ -218,7 +218,7 @@ pub const BUTTERFLIES: Kind = Kind {
     actors: &[actor::ANIMAL_BUTTERFLY_TO_FAIRY],
     item: Some(actor::OBJ_FAIRY),
     field: DROP,
-    needs: Some("sticks"),
+    needs: Some(Ability::Sticks.word()),
     named: None,
 };
 

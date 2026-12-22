@@ -25,6 +25,7 @@
 //! the weakest met need wins, as the mode says.
 
 use anyhow::Result;
+use oot_api::Ability;
 
 use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
@@ -32,11 +33,6 @@ use crate::keys::{FORTRESS_N, KeyMode};
 use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
 use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
-
-/// The word beating a thief takes.
-const MELEE: &str = "melee";
-/// The word reaching a cell up the walls takes.
-const HOOKSHOT: &str = "hookshot";
 
 /// What the check at placement `hash`, holding `item` in the game, needs
 /// from the quest beyond its place: a thief's, a cell pot's, or the
@@ -101,13 +97,13 @@ fn all_open(book: &Book, ctx: &Ctx, mode: GerudoFortress) -> Result<Need> {
 fn beaten(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     Ok(Need::All(vec![
         reach(book, ctx, cell)?,
-        book.resolve(MELEE, ctx)?,
+        book.resolve(Ability::Melee, ctx)?,
     ]))
 }
 
 fn reach(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     match cell.hookshot {
-        true => book.resolve(HOOKSHOT, ctx),
+        true => book.resolve(Ability::Hookshot, ctx),
         false => Ok(Need::Always),
     }
 }

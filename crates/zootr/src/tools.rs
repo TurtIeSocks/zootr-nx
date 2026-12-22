@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use anyhow::Result;
+use oot_api::Ability;
 use ounce_formats::{ActorPack, Byml, BymlMap, Romfs, murmur3};
 
 use crate::checks::{GYAML, str_field};
@@ -64,7 +65,9 @@ pub fn is_block(gyaml: &str) -> bool {
 
 /// The sensor a fake wall's pack holds where Link passes through it.
 const PASS_THROUGH: &str = "PassThroughArea";
-const LENS: &str = "lens";
+
+/// What breaks a cracked wall, floor or rock.
+const CRACKED: &str = "explosives or hammer";
 
 /// Obstacle actors by name fragment, first match wins, with the tool each
 /// needs when its pack says nothing. Those tools are guesses. `None` marks
@@ -76,45 +79,48 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
         // These collide only with bombs or the hookshot.
         ("HitOnlyBomb", None),
         ("Hookshot", None),
-        ("HitBomb", Some("explosives")),
+        ("HitBomb", Some(Ability::Explosives.word())),
         ("CrawlHole", Some("child")),
-        ("HookShotTarget", Some("hookshot")),
-        (flag::BOMB_FLOWER, Some("goron-bracelet")),
-        ("BrokenRock", Some("explosives or hammer")),
-        ("BrokenRubble", Some("explosives or hammer")),
-        ("CrackWall", Some("explosives or hammer")),
-        ("CrackFloor", Some("explosives or hammer")),
-        ("WallCrack", Some("explosives or hammer")),
-        ("LiftRock", Some("gold-gauntlets")),
+        ("HookShotTarget", Some(Ability::Hookshot.word())),
+        (flag::BOMB_FLOWER, Some(Ability::GoronBracelet.word())),
+        ("BrokenRock", Some(CRACKED)),
+        ("BrokenRubble", Some(CRACKED)),
+        ("CrackWall", Some(CRACKED)),
+        ("CrackFloor", Some(CRACKED)),
+        ("WallCrack", Some(CRACKED)),
+        ("LiftRock", Some(Ability::GoldGauntlets.word())),
         // The silver block: its grab type is its own, and both references
         // gate where it stands (Gerudo Training Ground's heavy block room,
         // the Spirit Temple's adult side) on the silver gauntlets.
-        (actor::OBJ_MOVABLE_BOX_A_04.get(), Some("silver-gauntlets")),
+        (
+            actor::OBJ_MOVABLE_BOX_A_04.get(),
+            Some(Ability::SilverGauntlets.word()),
+        ),
         // Every other block or crate Link pushes or pulls aside, which
         // stands in the way until he does: the grip. The anchor a block
         // puzzle measures from is none.
         (actor::OBJ_MOVABLE_BOX_BASE_POS_ANCHOR.get(), None),
-        (BLOCK, Some("push")),
+        (BLOCK, Some(Ability::Push.word())),
         // A gravestone Link pulls back to open the hole under it: the
         // Power Bracelet's grip, like a block (`push`). A 02 is Dampe's,
         // A 03 Lake Hylia's over its grotto (its pack is A 01's grave).
-        (actor::OBJ_TOMBSTONE_A_01.get(), Some("push")),
-        (actor::OBJ_TOMBSTONE_A_02.get(), Some("push")),
-        (actor::OBJ_TOMBSTONE_A_03.get(), Some("push")),
+        (actor::OBJ_TOMBSTONE_A_01.get(), Some(Ability::Push.word())),
+        (actor::OBJ_TOMBSTONE_A_02.get(), Some(Ability::Push.word())),
+        (actor::OBJ_TOMBSTONE_A_03.get(), Some(Ability::Push.word())),
         ("EyeSwitch", Some("slingshot or bow or boomerang")),
-        (flag::GLASS_TRUTH, Some(LENS)),
-        (flag::SONG_OF_TIME_BLOCK, Some("song-of-time")),
-        ("ScarecrowMarker", Some("scarecrows-song")),
-        (flag::RED_ICE, Some("blue-fire")),
-        ("Hammer", Some("hammer")),
-        (flag::SOLAR_SWITCH, Some("light")),
-        ("RupeeToken", Some("silver-rupees")),
+        (flag::GLASS_TRUTH, Some(Ability::Lens.word())),
+        (flag::SONG_OF_TIME_BLOCK, Some(Ability::SongOfTime.word())),
+        ("ScarecrowMarker", Some(Ability::ScarecrowsSong.word())),
+        (flag::RED_ICE, Some(Ability::BlueFire.word())),
+        ("Hammer", Some(Ability::Hammer.word())),
+        (flag::SOLAR_SWITCH, Some(Ability::Light.word())),
+        ("RupeeToken", Some(Ability::SilverRupees.word())),
         (field::SPIDER_WEB, Some("explosives or fire")),
-        ("DiggingHoleSoil", Some("digging")),
+        ("DiggingHoleSoil", Some(Ability::Digging.word())),
         // A grotto's air wall stands for neither cover; the cover's pack
         // says which it is.
         (actor::FLD_OBJ_AIR_WALL_HIDING_HOLE_COVER.get(), None),
-        (COVER, Some("explosives")),
+        (COVER, Some(Ability::Explosives.word())),
         // Leaves floating on water, not bean rides: they sit below and far
         // from every bean patch, and in maps that have none. The ride grows
         // from the patch's soil, so a check above a patch asks
@@ -126,7 +132,7 @@ static OBSTACLES: LazyLock<Vec<(&str, Option<&str>)>> = LazyLock::new(|| {
 /// The ability word a small-key door's lock stands for, where its door
 /// has no name of its own (`lock:` and its id, derive's): the Gerudo
 /// Fortress's cells.
-pub const SMALL_KEY: &str = "small-key";
+pub const SMALL_KEY: Ability = Ability::SmallKey;
 
 /// What a door's chain lock opens on, by the AI its pack holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -167,14 +173,14 @@ pub fn lock(gyaml: &str) -> Option<Lock> {
 
 /// Damage types an obstacle may need, in the order rules list them, and
 /// the ability that deals each.
-const DAMAGE: &[(&str, &str)] = &[
-    ("Bomb", "explosives"),
-    ("Hammer", "hammer"),
-    ("SlingshotBullet", "slingshot"),
-    ("Arrow", "bow"),
-    ("Boomerang", "boomerang"),
-    ("Hookshot", "hookshot"),
-    ("Fire", "fire"),
+const DAMAGE: &[(&str, Ability)] = &[
+    ("Bomb", Ability::Explosives),
+    ("Hammer", Ability::Hammer),
+    ("SlingshotBullet", Ability::Slingshot),
+    ("Arrow", Ability::Bow),
+    ("Boomerang", Ability::Boomerang),
+    ("Hookshot", Ability::Hookshot),
+    ("Fire", Ability::Fire),
 ];
 /// Damage types anyone deals, by rolling or swinging.
 const FREE: &[&str] = &["Body", "SmallWeapon", "LargeWeapon", "ThrustWeapon"];
@@ -306,7 +312,7 @@ impl<'a> Tools<'a> {
             && pack.files().iter().any(|f| f.contains(PASS_THROUGH))
         {
             let why = "a pass-through area: unseen without the Lens";
-            return Ok(Said::Rule(LENS.into(), why.into()));
+            return Ok(Said::Rule(Ability::Lens.to_string(), why.into()));
         }
         if pack
             .files()
@@ -314,7 +320,7 @@ impl<'a> Tools<'a> {
             .any(|f| f.contains(COVER) && f.contains(STORM))
         {
             let why = "a grotto cover on the storm cover's base";
-            return Ok(Said::Rule("song-of-storms".into(), why.into()));
+            return Ok(Said::Rule(Ability::SongOfStorms.to_string(), why.into()));
         }
         // A Song of Time block plays its sign's event: the sign that links
         // it says whether it stands or appears, and the song flips it.
@@ -324,7 +330,7 @@ impl<'a> Tools<'a> {
             && (pack.files().iter()).any(|f| f.contains(replace) && f.contains(block))
         {
             let why = "a Song of Time block, its pack the blocks' song event";
-            return Ok(Said::Rule("song-of-time".into(), why.into()));
+            return Ok(Said::Rule(Ability::SongOfTime.to_string(), why.into()));
         }
         let Some(param) = pack.actor_param()? else {
             return Ok(Said::Nothing);
@@ -348,7 +354,7 @@ fn guess(gyaml: &str) -> Option<&'static str> {
         return None;
     }
     if let Some(lock) = lock(gyaml) {
-        return (lock == Lock::Small).then_some(SMALL_KEY);
+        return (lock == Lock::Small).then_some(SMALL_KEY.word());
     }
     OBSTACLES.iter().find(|(frag, _)| gyaml.contains(frag))?.1
 }
@@ -394,7 +400,7 @@ fn any_of(types: &[&str]) -> Option<String> {
     let tools: Vec<_> = DAMAGE
         .iter()
         .filter(|(t, _)| types.contains(t))
-        .map(|d| d.1)
+        .map(|d| d.1.word())
         .collect();
     (!tools.is_empty()).then(|| crate::damage::breaks::rule(tools))
 }
@@ -436,22 +442,22 @@ fn rates(pack: &ActorPack, param: &BymlMap) -> Result<HashMap<u32, f32>> {
 
 /// Every attack Link has, the way an enemy's damage table lists them:
 /// the `damage` word's rule (`player/abilities.toml`).
-const ATTACKS: [&str; 8] = [
-    "melee",
-    "explosives",
-    "hammer",
-    "slingshot",
-    "bow",
-    "boomerang",
-    "hookshot",
-    "fire",
+const ATTACKS: [Ability; 8] = [
+    Ability::Melee,
+    Ability::Explosives,
+    Ability::Hammer,
+    Ability::Slingshot,
+    Ability::Bow,
+    Ability::Boomerang,
+    Ability::Hookshot,
+    Ability::Fire,
 ];
 
 /// `words` joined with `or`, or [`HIT`] when they're every attack.
-pub fn any_attack(words: &[&str]) -> String {
+pub fn any_attack(words: &[Ability]) -> String {
     match ATTACKS.iter().all(|a| words.contains(a)) && words.len() == ATTACKS.len() {
-        true => HIT.into(),
-        false => crate::damage::breaks::rule(words.iter().copied()),
+        true => HIT.to_string(),
+        false => crate::damage::breaks::rule(words.iter().map(|w| w.word())),
     }
 }
 
@@ -477,11 +483,11 @@ pub fn hurts(romfs: &Romfs, gyaml: &str) -> Result<Option<(String, String)>> {
     let mut tools = vec![];
     let mut types = vec![];
     if let Some(swing) = SWINGS.iter().find(|t| hits(t)) {
-        tools.push("melee");
+        tools.push(Ability::Melee);
         types.push(*swing);
     }
     for (t, tool) in DAMAGE.iter().filter(|(t, _)| hits(t)) {
-        tools.push(tool);
+        tools.push(*tool);
         types.push(t);
     }
     if tools.is_empty() {
@@ -669,7 +675,7 @@ mod tests {
         let storm = tools
             .of_actor(actor::LAND_KOKIRI_HIDING_HOLE_COVER_A_01)
             .unwrap();
-        assert_eq!(storm.as_deref(), Some("song-of-storms"));
+        assert_eq!(storm.as_deref(), Some(Ability::SongOfStorms.word()));
         let bomb = tools
             .of_actor(actor::LAND_HRL_FIELD_HIDING_HOLE_COVER_A_01)
             .unwrap();
@@ -687,7 +693,7 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let block = actor::OBJ_SONG_OF_TIME_BLOCK_A_01.get();
         let (rule, _, guessed) = tools.explain(block).unwrap().unwrap();
-        assert_eq!(rule.as_deref(), Some("song-of-time"));
+        assert_eq!(rule.as_deref(), Some(Ability::SongOfTime.word()));
         assert!(!guessed);
     }
 
@@ -701,7 +707,7 @@ mod tests {
             actor::OBJ_GANON_CASTLE_BROKEN_RUBBLE_A_01,
         ] {
             let rule = tools.of(&named(wall)).unwrap();
-            assert_eq!(rule.as_deref(), Some("smash"), "{wall}");
+            assert_eq!(rule.as_deref(), Some(Ability::Smash.word()), "{wall}");
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
         }
     }
@@ -712,7 +718,10 @@ mod tests {
         let mut tools = Tools::new(&romfs);
         let wall: &str = flag::WALL_CRACK;
         assert!(is_object(wall));
-        assert_eq!(tools.of(&named(wall)).unwrap().as_deref(), Some("smash"));
+        assert_eq!(
+            tools.of(&named(wall)).unwrap().as_deref(),
+            Some(Ability::Smash.word())
+        );
     }
 
     #[test]
@@ -725,7 +734,7 @@ mod tests {
             "{why}"
         );
         let (gold, _) = hurts(&romfs, actor::ENEMY_SKULLTULA_GOLD).unwrap().unwrap();
-        assert_eq!(gold, HIT, "every attack reads as the word");
+        assert_eq!(gold, HIT.word(), "every attack reads as the word");
     }
 
     #[test]
@@ -733,10 +742,19 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         for (rock, rule) in [
-            (actor::OBJ_LIFT_ROCK_A_01, Some("lift")),
-            (actor::OBJ_LIFT_ROCK_B_01, Some("silver-gauntlets")),
-            (actor::OBJ_LIFT_ROCK_C_01, Some("gold-gauntlets")),
-            (actor::OBJ_BOMB_FLOWER_A_03, Some("goron-bracelet")),
+            (actor::OBJ_LIFT_ROCK_A_01, Some(Ability::Lift.word())),
+            (
+                actor::OBJ_LIFT_ROCK_B_01,
+                Some(Ability::SilverGauntlets.word()),
+            ),
+            (
+                actor::OBJ_LIFT_ROCK_C_01,
+                Some(Ability::GoldGauntlets.word()),
+            ),
+            (
+                actor::OBJ_BOMB_FLOWER_A_03,
+                Some(Ability::GoronBracelet.word()),
+            ),
         ] {
             assert_eq!(tools.of(&named(rock)).unwrap().as_deref(), rule, "{rock}");
             assert!(!tools.guessed(rock).unwrap(), "{rock}");
@@ -755,7 +773,7 @@ mod tests {
         ] {
             assert_eq!(
                 tools.of(&named(wall)).unwrap().as_deref(),
-                Some(LENS),
+                Some(Ability::Lens.word()),
                 "{wall}"
             );
             assert!(!tools.guessed(wall).unwrap(), "{wall}");
@@ -769,11 +787,11 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         let block = tools.of(&named(actor::OBJ_MOVABLE_BOX_A_04)).unwrap();
-        assert_eq!(block.as_deref(), Some("silver-gauntlets"));
+        assert_eq!(block.as_deref(), Some(Ability::SilverGauntlets.word()));
         let forest = tools
             .of(&named(actor::OBJ_FOREST_TEMPLE_MOVABLE_BOX_A_04))
             .unwrap();
-        assert_eq!(forest.as_deref(), Some("push"));
+        assert_eq!(forest.as_deref(), Some(Ability::Push.word()));
     }
 
     /// A block or crate Link pushes or pulls aside stands in the way until
@@ -790,7 +808,7 @@ mod tests {
             actor::OBJ_FIRE_TEMPLE_MOVABLE_BOX_A_02,
         ] {
             let rule = tools.of(&named(block)).unwrap();
-            assert_eq!(rule.as_deref(), Some("push"), "{block}");
+            assert_eq!(rule.as_deref(), Some(Ability::Push.word()), "{block}");
         }
         let anchor = actor::OBJ_MOVABLE_BOX_BASE_POS_ANCHOR;
         assert_eq!(tools.of(&named(anchor)).unwrap(), None);
@@ -813,7 +831,7 @@ mod tests {
         ];
         for stone in stones {
             let grave = tools.of(&named(stone)).unwrap();
-            assert_eq!(grave.as_deref(), Some("push"), "{stone}");
+            assert_eq!(grave.as_deref(), Some(Ability::Push.word()), "{stone}");
         }
     }
 
@@ -835,7 +853,10 @@ mod tests {
             tools.of(&no_hookshot).unwrap().as_deref(),
             Some("shoot or boomerang")
         );
-        assert_eq!(tools.of(&default).unwrap().as_deref(), Some("projectile"));
+        assert_eq!(
+            tools.of(&default).unwrap().as_deref(),
+            Some(Ability::Projectile.word())
+        );
     }
 
     #[test]
@@ -868,18 +889,24 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut tools = Tools::new(&romfs);
         let ice = actor::OBJ_RED_ICE_A_01;
-        assert_eq!(tools.of(&named(ice)).unwrap().as_deref(), Some("blue-fire"));
+        assert_eq!(
+            tools.of(&named(ice)).unwrap().as_deref(),
+            Some(Ability::BlueFire.word())
+        );
         assert!(tools.guessed(ice).unwrap());
     }
 
     #[test]
     fn every_attack_folds_into_the_damage_word() {
-        assert_eq!(any_attack(&ATTACKS), HIT);
+        assert_eq!(any_attack(&ATTACKS), HIT.word());
         let mut shuffled = ATTACKS;
         shuffled.reverse();
-        assert_eq!(any_attack(&shuffled), HIT);
+        assert_eq!(any_attack(&shuffled), HIT.word());
         assert_eq!(any_attack(&ATTACKS[..7]), "melee or smash or projectile");
-        assert_eq!(any_attack(&["explosives", "hammer"]), "smash");
+        assert_eq!(
+            any_attack(&[Ability::Explosives, Ability::Hammer]),
+            Ability::Smash.word()
+        );
         // The book names dungeons, which only the dump resolves.
         if crate::game::dev_dump().is_none() {
             return;
@@ -889,7 +916,7 @@ mod tests {
         for era in [crate::world::Era::Child, crate::world::Era::Adult] {
             assert_eq!(
                 book.resolve(HIT, &ctx).unwrap().in_era(era),
-                book.resolve(&ATTACKS.join(" or "), &ctx)
+                book.resolve(ATTACKS.map(Ability::word).join(" or "), &ctx)
                     .unwrap()
                     .in_era(era),
                 "abilities.toml's damage is every attack"
@@ -932,7 +959,7 @@ mod tests {
         }
         assert_eq!(
             guess(actor::OBJ_DOOR_CHAIN_LOCK_A_04.get()),
-            Some(SMALL_KEY)
+            Some(SMALL_KEY.word())
         );
         assert_eq!(guess(actor::OBJ_DOOR_CHAIN_LOCK_A_02.get()), None);
     }

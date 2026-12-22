@@ -374,7 +374,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::rules::vocab::{self, Beat};
     use crate::settings::Settings;
-    use oot_api::{Check, GetStoneOfFire, Step};
+    use oot_api::{Ability, Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
     /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
@@ -766,7 +766,11 @@ mod tests {
     }
 
     /// The item actors ability `word` comes down to under `settings`.
-    pub(super) fn word_items(s: &Standing, settings: &Settings, word: &str) -> BTreeSet<String> {
+    pub(super) fn word_items(
+        s: &Standing,
+        settings: &Settings,
+        word: impl AsRef<str>,
+    ) -> BTreeSet<String> {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let need = (s.words.book())
@@ -786,7 +790,7 @@ mod tests {
         let Some(mut s) = standing(&on, &[]) else {
             return;
         };
-        let push = word_items(&s, &on, "push");
+        let push = word_items(&s, &on, Ability::Push);
         assert!(!push.is_empty());
         s.update(&[sword()], &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_GOHMA_GS).expect("Needs");
@@ -816,7 +820,7 @@ mod tests {
         let Some(mut s) = standing(&swim, &[]) else {
             return;
         };
-        let held = word_items(&s, &swim, "swim");
+        let held = word_items(&s, &swim, Ability::Swim);
         let third = word_items(&s, &swim, "deku-tree-3f");
         s.update(&kit(), &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
@@ -847,7 +851,7 @@ mod tests {
         let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
             (room.link.iter())
                 .filter(|l| l.to == to && l.via.word() == via)
-                .all(|l| l.needs.contains("swim"))
+                .all(|l| l.needs.contains(Ability::Swim.word()))
         };
         assert!(
             swims(room(0), 4, "drop"),

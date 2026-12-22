@@ -116,7 +116,7 @@ fn names(
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Placement;
+    use oot_api::{Ability, Placement};
 
     use super::super::{Graph, Link};
     use crate::known::{actor, flag};
@@ -137,11 +137,11 @@ mod tests {
             "the mark plays its pack's event"
         );
         let chest = g.played_with(flag::SPIRIT_TEMPLE_ROOM15_TBOX_ON);
-        assert_eq!(chest.get(&mark), Some(&Some("zeldas-lullaby")));
+        assert_eq!(chest.get(&mark), Some(&Some(Ability::ZeldasLullaby.word())));
         let door = g.played_with(flag::SPIRIT_TEMPLE_ROOM29_UNLOCKED);
         assert_eq!(
             door.get(&Placement::SpiritTempleBossKeyRoomMark.hash()),
-            Some(&Some("zeldas-lullaby"))
+            Some(&Some(Ability::ZeldasLullaby.word()))
         );
     }
 }

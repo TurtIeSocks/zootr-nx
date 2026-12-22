@@ -7,6 +7,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
+use oot_api::Ability;
 use ounce_formats::{Romfs, murmur3};
 use serde::Serialize;
 
@@ -74,7 +75,7 @@ const SOIL: f32 = 2.0;
 
 /// Switches that are a foe or a chore, not a landmark of the map.
 fn kept(needs: &str) -> bool {
-    !(needs == "always" || needs.starts_with("kill-") || needs == "break-grass")
+    !(needs == "always" || needs.starts_with("kill-") || needs == Ability::BreakGrass.word())
 }
 
 /// The kind tables by actor name hash.
@@ -108,10 +109,11 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
         if p.hash.is_some_and(|h| hidden.contains(&h)) {
             let [x, _, z] = p.pose.at;
             let soil = (soils.iter()).any(|t| (t[0] - x).hypot(t[2] - z) < SOIL);
-            let needs = if soil { "bugs" } else { "roll" };
+            let needs = if soil { "bugs" } else { Ability::Roll.word() };
             mark(Sort::Hidden, &p.name, needs, p.pose.at, p.hash);
         } else if p.name.contains("HookShotTarget") {
-            mark(Sort::Hookshot, &p.name, "hookshot", p.pose.at, p.hash);
+            let needs = Ability::Hookshot.word();
+            mark(Sort::Hookshot, &p.name, needs, p.pose.at, p.hash);
         } else if let Some(k) = kinds.get(&murmur3(p.name.as_bytes()))
             && kept(&k.needs)
             && !p.name.contains("CrawlHole")
@@ -152,7 +154,7 @@ pub fn landmarks(romfs: &Romfs, game: &Path, map: &str, book: &Book) -> Result<V
         mark(
             Sort::Water,
             &w.name,
-            "swim",
+            Ability::Swim.word(),
             [sum(0), w.surface, sum(1)],
             w.hash,
         );
@@ -187,8 +189,8 @@ mod tests {
     fn a_foe_or_a_free_switch_is_no_landmark() {
         assert!(!kept("always"));
         assert!(!kept("kill-keese"));
-        assert!(!kept("break-grass"));
-        assert!(kept("smash"));
+        assert!(!kept(Ability::BreakGrass.word()));
+        assert!(kept(Ability::Smash.word()));
         assert!(kept("sticks or fire"));
     }
 
@@ -212,16 +214,34 @@ mod tests {
         let gates = [
             ("climb by the entrance", Sort::Climb, "climb", 29.9, -21.9),
             ("climb on the west wall", Sort::Climb, "climb", -18.9, -88.5),
-            ("the tree to roll into", Sort::Hidden, "roll", -12.4, -94.9),
+            (
+                "the tree to roll into",
+                Sort::Hidden,
+                Ability::Roll.word(),
+                -12.4,
+                -94.9,
+            ),
             (
                 "Song of Storms",
                 Sort::Obstacle,
-                "song-of-storms",
+                Ability::SongOfStorms.word(),
                 35.9,
                 -106.2,
             ),
-            ("the boxes to push", Sort::Obstacle, "push", 31.6, -145.1),
-            ("the wall to smash", Sort::Obstacle, "smash", 67.5, -63.2),
+            (
+                "the boxes to push",
+                Sort::Obstacle,
+                Ability::Push.word(),
+                31.6,
+                -145.1,
+            ),
+            (
+                "the wall to smash",
+                Sort::Obstacle,
+                Ability::Smash.word(),
+                67.5,
+                -63.2,
+            ),
         ];
         for (what, sort, needs, x, z) in gates {
             assert!(near(sort, needs, x, z), "{what}");

@@ -4,6 +4,8 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use oot_api::Ability;
+
 use super::{Atom, Expr};
 use crate::known::field;
 
@@ -115,9 +117,9 @@ pub(super) fn atom(a: &Atom) -> Rule {
             _ if output == field::ON_STATE || output == field::FIRST_ON => {
                 Rule::Word(format!("switch:{name}"))
             }
-            "Burning" => word("fire"),
-            _ if output == field::IS_HIT_BLUE_FIRE => word("blue-fire"),
-            _ if output == field::IS_LIGHT_MAX => word("light"),
+            "Burning" => word(Ability::Fire.word()),
+            _ if output == field::IS_HIT_BLUE_FIRE => word(Ability::BlueFire.word()),
+            _ if output == field::IS_LIGHT_MAX => word(Ability::Light.word()),
             _ => Rule::Word(format!("todo:{name}.{output}")),
         },
     }

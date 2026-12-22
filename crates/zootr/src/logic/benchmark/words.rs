@@ -4,6 +4,8 @@
 
 use std::collections::BTreeSet;
 
+use oot_api::Ability;
+
 use crate::rules::Expr;
 
 /// How strong a hand entry is as a label, from its evidence.
@@ -157,23 +159,33 @@ fn words<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
 /// The cause a word stands for, if any.
 fn word(word: &str) -> Option<Cause> {
     let head = word.split_once(':').map_or(word, |(h, _)| h);
-    Some(match head {
-        // The water's level, set by the Lullaby at a marker.
-        w if crate::known::melody::WORDS.contains(&w) || w == "water" => Cause::Songs,
-        "boomerang" | "slingshot" | "bow" | "shoot" | "projectile" | "defeat" | "melee"
-        | "flare-dancer" | "stun-scrub" | "beat-deku-scrub" | "knock-down" => Cause::Enemies,
-        w if w.starts_with("kill-") => Cause::Enemies,
-        "flag" | "far-switch" => Cause::Flags,
-        "hookshot" | "longshot" | "hover-boots" => Cause::Reach,
-        "zora-tunic" | "iron-boots" | "blue-fire" | "lens" | "goron-tunic" | "mask-of-truth" => {
-            Cause::Hazards
-        }
-        "push" | "smash" | "explosives" | "hammer" | "bombs" | "bombchus" | "lift"
-        | "silver-gauntlets" | "gold-gauntlets" | "goron-bracelet" => Cause::Blocks,
-        "pass-gerudo-guards" | "event" | "beat" | "kakariko-gate-open" | "trials-cleared"
-        | "courtyard" | "fortress-side" | "mask-shop" => Cause::Events,
-        "jump" | "swim" | "dive" | "silver-scale" | "crater-gap" | "valley-crossing" | "child"
-        | "adult" => Cause::Geometry,
+    let Some(ability) = Ability::from_word(head) else {
+        return Some(match head {
+            // An enemy with no kill word of its own yet, too.
+            w if w.starts_with("kill-") => Cause::Enemies,
+            // The water's level, set by the Lullaby at a marker.
+            "water" => Cause::Songs,
+            "defeat" => Cause::Enemies,
+            "flag" => Cause::Flags,
+            "event" | "beat" => Cause::Events,
+            "child" | "adult" => Cause::Geometry,
+            _ => return None,
+        });
+    };
+    use Ability::*;
+    Some(match ability {
+        song if crate::known::melody::WORDS.contains(&song) => Cause::Songs,
+        Boomerang | Slingshot | Bow | Shoot | Projectile | Melee | FlareDancer | StunScrub
+        | BeatDekuScrub | KnockDown => Cause::Enemies,
+        kill if kill.word().starts_with("kill-") => Cause::Enemies,
+        FarSwitch => Cause::Flags,
+        Hookshot | Longshot | HoverBoots => Cause::Reach,
+        ZoraTunic | IronBoots | BlueFire | Lens | GoronTunic | MaskOfTruth => Cause::Hazards,
+        Push | Smash | Explosives | Hammer | Bombs | Bombchus | Lift | SilverGauntlets
+        | GoldGauntlets | GoronBracelet => Cause::Blocks,
+        PassGerudoGuards | KakarikoGateOpen | TrialsCleared | Courtyard | FortressSide
+        | MaskShop => Cause::Events,
+        Jump | Swim | Dive | SilverScale | CraterGap | ValleyCrossing => Cause::Geometry,
         _ => return None,
     })
 }

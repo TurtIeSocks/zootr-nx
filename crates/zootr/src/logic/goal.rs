@@ -3,10 +3,11 @@
 //! Link gets there.
 
 use anyhow::{Result, ensure};
+use oot_api::Ability;
 
 use super::{Scan, World, eras_of};
 use crate::known::{Name, map};
-use crate::rules::{Book, Ctx, Have, Need, parse};
+use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
 
 /// Where the seed is beaten: Ganondorf's stage.
@@ -30,7 +31,7 @@ pub(super) fn exits(
     let mut goal = Vec::new();
     for rule in book.exits.iter().filter(|r| r.to == GOAL) {
         // He waits past it once his soul is found.
-        let soul = book.need(&parse("soul-ganon")?, ctx)?;
+        let soul = book.resolve(Ability::SoulGanon, ctx)?;
         let need = Need::All(vec![book.need(&rule.expr, ctx)?, soul]);
         for era in eras_of(&scan.places, &rule.from) {
             // The tower's boss key door, as on the exit's own edge.

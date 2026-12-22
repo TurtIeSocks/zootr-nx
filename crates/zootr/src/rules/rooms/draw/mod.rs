@@ -582,13 +582,15 @@ pub fn review(dir: &Path, entry: &Entry) -> Result<Vec<PathBuf>> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::super::write::{derived_scratch, scratch};
     use super::*;
 
     /// The leaf of the moved Deku Tree's room `n`.
     pub(super) fn deku(book: &Book, n: u32) -> String {
         (book.rooms.iter())
-            .find(|r| r.drawn && r.leaf.contains("deku-tree") && r.file.room == n)
+            .find(|r| r.drawn && r.leaf.contains(Area::DekuTree.word()) && r.file.room == n)
             .expect("the Deku Tree moved")
             .leaf
             .clone()

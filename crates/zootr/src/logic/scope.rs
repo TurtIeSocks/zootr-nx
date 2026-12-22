@@ -182,7 +182,7 @@ impl<'w> Scope<'w> {
 mod tests {
     use std::collections::HashMap;
 
-    use oot_api::Check;
+    use oot_api::{Area, Check};
 
     use super::*;
     use crate::known::{Name, map};
@@ -202,7 +202,7 @@ mod tests {
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
         let scope = |id| Scope::new(&world, &book, &ctx, None, id);
-        let forest = scope("kokiri-forest").unwrap();
+        let forest = scope(Area::KokiriForest.word()).unwrap();
         // The Kokiri Sword chest, behind the child's crawlspace.
         let sword = Check::KFKokiriSwordChest.hash();
         assert!(forest.checks.contains_key(&sword));
@@ -222,17 +222,20 @@ mod tests {
             "not through the child's map"
         );
         // The cow grotto's adult grass and child grass: each in one map.
-        let trail = scope("death-mountain-trail").unwrap();
+        let trail = scope(Area::DeathMountainTrail.word()).unwrap();
         assert_eq!(trail.eras(Check::DMTCowGrottoAdultGrass.hash()), ["adult"]);
         assert_eq!(trail.eras(Check::DMTCowGrottoChildGrass.hash()), ["child"]);
-        let fortress = scope("gerudo-fortress").unwrap();
+        let fortress = scope(Area::GerudoFortress.word()).unwrap();
         assert!(
             fortress.from[Era::Child as usize].is_empty(),
             "the adult's map alone"
         );
         assert!(!fortress.from[Era::Adult as usize].is_empty());
         assert!(
-            scope("inside-the-deku-tree").is_err(),
+            scope(&crate::rules::rooms::folder(
+                crate::known::map::INSIDE_THE_DEKU_TREE.get()
+            ))
+            .is_err(),
             "a dungeon goes by its id"
         );
     }
@@ -338,7 +341,7 @@ mod tests {
         let mut every = checks::all(&romfs).unwrap();
         every.extend(crate::pickups::every(&romfs).unwrap());
         let world = World::build(&romfs, &book, &ctx, &every).unwrap();
-        let colossus = Scope::new(&world, &book, &ctx, None, "desert-colossus").unwrap();
+        let colossus = Scope::new(&world, &book, &ctx, None, Area::DesertColossus.word()).unwrap();
         let from: Vec<&str> = (colossus.from.iter().flatten())
             .map(|&i| world.places[i].0.as_str())
             .collect();
@@ -436,7 +439,8 @@ mod tests {
         let doors = Entrances::swapped(&table, "spirit-temple", "ice-cavern");
         let lands = |doors| {
             let world = super::super::exits::tests::shuffled(&romfs, doors, &[]);
-            let fountain = Scope::new(&world, &book, &ctx, None, "zora-fountain").unwrap();
+            let fountain =
+                Scope::new(&world, &book, &ctx, None, Area::ZoraFountain.word()).unwrap();
             (fountain.from[Era::Adult as usize].iter())
                 .any(|&i| part(&world.places[i].0, map::ZORA_FOUNTAIN_ADULT) == Some("h"))
         };

@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use anyhow::Result;
+use oot_api::Ability;
 
 use super::rooms::{BEAN, WATER};
 use super::vocab::Item;
@@ -21,13 +22,13 @@ pub use places::water_word;
 /// at an age, reads as its name wherever all its items stand together.
 /// Picked by hand: a group reads as one only where no item in it is worth
 /// telling apart. A group down to one item at an age reads as that item.
-const GROUPS: [(&str, &str); 6] = [
-    ("bottle", "Bottle"),
-    ("explosives", "Explosives"),
-    ("bombchus", "Bombchus"),
-    ("adult-sword", "Sword"),
-    ("shield", "Shield"),
-    ("fire", "Fire"),
+const GROUPS: [(Ability, &str); 6] = [
+    (Ability::Bottle, "Bottle"),
+    (Ability::Explosives, "Explosives"),
+    (Ability::Bombchus, "Bombchus"),
+    (Ability::AdultSword, "Sword"),
+    (Ability::Shield, "Shield"),
+    (Ability::Fire, "Fire"),
 ];
 
 /// How a word reads: by its label for the player, or as its rule file
@@ -342,7 +343,7 @@ impl Words {
     pub fn items_at(&self, need: &Need, era: Era) -> Option<String> {
         let need = absorbed(self.open_need(need, era, &mut vec![]).in_era(era));
         let mut groups: Vec<(Need, &str)> = (GROUPS.iter())
-            .map(|(w, name)| (absorbed(self.need(&Expr::Word((*w).into()), era)), *name))
+            .map(|(w, name)| (absorbed(self.need(&Expr::Word(w.to_string()), era)), *name))
             // A group of one item at this age reads as that item.
             .filter(|(n, _)| width(n) > 1)
             .collect();

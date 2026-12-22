@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
+use oot_api::Area;
 use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
@@ -88,24 +89,24 @@ impl Puzzle {
 /// puzzles: each with the name its rule atoms take (its pretty name as a
 /// slug) and its place's folder under `areas/`, spelled out so the
 /// puzzles load without the game's names.
-pub const MAPS: [(&Name, &str, &str); 6] = [
+pub const MAPS: [(&Name, &str, Area); 6] = [
     (
         map::BOTTOM_OF_THE_WELL,
         "bottom-of-the-well",
-        "bottom-of-the-well",
+        Area::BottomOfTheWell,
     ),
-    (map::ICE_CAVERN, "ice-cavern", "ice-cavern"),
-    (map::SHADOW_TEMPLE, "shadow-temple", "shadow-temple"),
-    (map::SPIRIT_TEMPLE, "spirit-temple", "spirit-temple"),
+    (map::ICE_CAVERN, "ice-cavern", Area::IceCavern),
+    (map::SHADOW_TEMPLE, "shadow-temple", Area::ShadowTemple),
+    (map::SPIRIT_TEMPLE, "spirit-temple", Area::SpiritTemple),
     (
         map::GERUDO_TRAINING_GROUND,
         "gerudo-training-ground",
-        "gerudo-training-ground",
+        Area::GerudoTrainingGround,
     ),
     (
         map::INSIDE_GANON_CASTLE,
         "inside-ganon-castle",
-        "inside-ganons-castle",
+        Area::InsideGanonsCastle,
     ),
 ];
 
@@ -141,7 +142,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
         let place: Place = toml::from_str(text).with_context(|| path.to_string())?;
         if !place.puzzle.is_empty() {
             ensure!(
-                MAPS.iter().any(|(.., f)| *f == folder),
+                MAPS.iter().any(|(.., f)| f.word() == folder),
                 "{path}: no map with silver rupees is {folder}"
             );
             places.insert(folder, place.puzzle);
@@ -150,7 +151,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
     let mut out: Vec<Puzzle> = Vec::new();
     for (m, name, folder) in MAPS {
         let map = m.get();
-        for e in places.remove(folder).unwrap_or_default() {
+        for e in places.remove(folder.word()).unwrap_or_default() {
             let puzzle = Puzzle {
                 map,
                 slug: format!("{name}-{}", slug(&e.name)),
@@ -546,13 +547,13 @@ mod tests {
         };
         let at = |folder: &str, text: &str| load(&[(&format!("areas/{folder}/place.toml"), text)]);
         assert!(at("fake-temple", &entry(1)).is_err());
-        assert!(at("ice-cavern", &entry(1).repeat(2)).is_err());
+        assert!(at(Area::IceCavern.word(), &entry(1).repeat(2)).is_err());
         assert_eq!(
-            at("ice-cavern", &entry(1)).unwrap()[0].slug,
+            at(Area::IceCavern.word(), &entry(1)).unwrap()[0].slug,
             "ice-cavern-fake-room"
         );
         // The castle's folder isn't its puzzles' slug.
-        let castle = at("inside-ganons-castle", &entry(1)).unwrap();
+        let castle = at(Area::InsideGanonsCastle.word(), &entry(1)).unwrap();
         assert_eq!(castle[0].slug, "inside-ganon-castle-fake-room");
     }
 

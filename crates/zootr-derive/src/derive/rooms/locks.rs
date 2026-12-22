@@ -389,6 +389,8 @@ impl<'k> Setters<'_, 'k> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     use super::*;
     use crate::known::Name;
 
@@ -562,19 +564,22 @@ mod tests {
         )
         .unwrap();
         let lock = Lock {
-            song: Some("zeldas-lullaby"),
+            song: Some(Ability::ZeldasLullaby.word()),
             clears: true,
             ..fake_lock(15, true)
         };
         let (needs, why, guess) = flag_rule(&lock, &[&mark], &BTreeMap::new());
-        assert_eq!(needs, "zeldas-lullaby");
+        assert_eq!(needs, Ability::ZeldasLullaby.word());
         assert!(why.contains("waits on zeldas-lullaby"), "{why}");
         assert!(!guess);
         let named = Lock {
             named: vec!["Fake Mark 1".into()],
             ..lock
         };
-        assert_eq!(flag_rule(&named, &[], &BTreeMap::new()).0, "zeldas-lullaby");
+        assert_eq!(
+            flag_rule(&named, &[], &BTreeMap::new()).0,
+            Ability::ZeldasLullaby.word()
+        );
     }
 
     #[test]

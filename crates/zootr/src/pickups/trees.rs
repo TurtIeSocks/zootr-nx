@@ -13,7 +13,7 @@
 //! behind would lose the check (maintainer, 2026-12-19).
 
 use anyhow::Result;
-use oot_api::{Check, Placement};
+use oot_api::{Ability, Check, Placement};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{ModBuilder, Romfs};
 
@@ -32,7 +32,7 @@ pub const TREES: Kind = Kind {
     ],
     item: Some(actor::OBJ_RUPEE_GREEN),
     field: DROP,
-    needs: Some("roll"),
+    needs: Some(Ability::Roll.word()),
     named: None,
 };
 
