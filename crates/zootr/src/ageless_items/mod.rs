@@ -45,7 +45,7 @@ mod files;
 mod fska;
 mod sounds;
 
-pub use files::{BANKS, FILES, SOUNDS};
+pub use files::FILES;
 
 /// RESTBL room past a holder, shooter or animation file's new size (research
 /// note, "The multi-copy limit was the RESTBL").
@@ -590,7 +590,7 @@ mod tests {
                 ]);
             }
         }
-        read.extend([SOUNDS, BANKS].map(String::from));
+        read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
         read.extend(files::GRAPHS.map(String::from));
         let files: HashSet<&str> = FILES.into_iter().collect();
         let read: HashSet<&str> = read.iter().map(String::as_str).collect();

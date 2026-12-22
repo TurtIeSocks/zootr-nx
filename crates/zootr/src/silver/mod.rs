@@ -418,7 +418,7 @@ pub fn write(
     if !mode.moved() {
         return Ok(());
     }
-    let global = romfs.read(crate::pickups::GLOBAL_AI)?;
+    let global = romfs.read(crate::known::GLOBAL_AI)?;
     let global = Sarc::new(&global)?;
     let rupee = actor::OBJ_RUPEE_TOKEN_SILVER.get();
     let token = ActorPack::load(romfs, rupee)?;

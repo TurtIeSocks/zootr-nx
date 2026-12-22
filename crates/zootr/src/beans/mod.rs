@@ -10,7 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata::{self, GameData};
 use crate::inventory::got_key;
-use crate::known::{Name, field, flag, item};
+use crate::known::{Name, field, flag, item, ours};
 use crate::rsdb;
 use crate::rules::vocab::Item;
 use crate::settings::Beans;
@@ -33,7 +33,7 @@ const GOT: &str = "You got ten magic beans!";
 /// on the bean's own row is ignored, and pointing it at itself crashed the
 /// game. The pool keeps the bean: a placed bean drops the pack, and a bean
 /// from Archipelago gives it.
-pub const PACK_ACTOR: &str = "Item_Rando_MagicBeans";
+pub const PACK_ACTOR: &str = ours::MAGIC_BEANS;
 
 /// The vanilla bundle whose pouch row the pack's copies.
 const BUNDLE: &Name = item::DEKU_STICK_BUNDLE_SMALL;

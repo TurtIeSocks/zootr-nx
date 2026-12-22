@@ -117,8 +117,8 @@ fn reads_query(f: &File, n: usize) -> bool {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::GLOBAL_AI;
     use crate::known::actor;
-    use crate::pickups::GLOBAL_AI;
     use ounce_formats::ainb::{Graph, check};
     use ounce_romfs::{ActorPack, pack_file};
 

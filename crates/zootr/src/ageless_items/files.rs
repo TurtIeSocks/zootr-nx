@@ -1,9 +1,6 @@
 //! The files items for both ages reads, as text.
 
-/// Every actor's sounds, by sound user.
-pub const SOUNDS: &str = "SLink2/slink2.Product.111.bslnk.zs";
-/// The sound banks each actor loads.
-pub const BANKS: &str = "Sound/ResourceListPack/BarslistPack.Product.111.byml.zs";
+use crate::known::{BANKS, SOUNDS};
 
 /// Each Link's animation graph, whose aim picks by item ([`super::aim`]).
 pub const GRAPHS: [&str; 2] = ["AS/Player_Child.root.asb.zs", "AS/Player_Adult.root.asb.zs"];

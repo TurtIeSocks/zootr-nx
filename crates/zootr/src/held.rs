@@ -228,7 +228,7 @@ mod tests {
         if let Some(own) = pack.raw(&file) {
             return own.to_vec();
         }
-        let shared = romfs.read(crate::pickups::GLOBAL_AI).unwrap();
+        let shared = romfs.read(crate::known::GLOBAL_AI).unwrap();
         Sarc::new(&shared)
             .unwrap()
             .get_data(&file)

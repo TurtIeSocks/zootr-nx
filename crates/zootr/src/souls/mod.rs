@@ -14,7 +14,7 @@ use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
-use crate::known::{Name, hash};
+use crate::known::{Name, hash, ours};
 use crate::settings::{NewGame, Setting};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
@@ -56,17 +56,17 @@ const fn boss(
 /// Ganondorf's.
 #[rustfmt::skip]
 pub const SOULS: [Soul; 9] = [
-    boss("Item_Rando_SoulGohma", "Gohma's Soul", "Now Gohma waits in the Great Deku Tree.", [150, 200, 60]),
-    boss("Item_Rando_SoulKingDodongo", "King Dodongo's Soul", "Now King Dodongo waits in Dodongo's Cavern.", [200, 100, 40]),
-    boss("Item_Rando_SoulBarinade", "Barinade's Soul", "Now Barinade waits inside Jabu-Jabu's Belly.", [110, 220, 220]),
-    boss("Item_Rando_SoulPhantomGanon", "Phantom Ganon's Soul", "Now Phantom Ganon waits in the Forest Temple.", [60, 160, 90]),
-    boss("Item_Rando_SoulVolvagia", "Volvagia's Soul", "Now Volvagia waits in the Fire Temple.", [240, 60, 30]),
-    boss("Item_Rando_SoulMorpha", "Morpha's Soul", "Now Morpha waits in the Water Temple.", [60, 120, 240]),
-    boss("Item_Rando_SoulBongoBongo", "Bongo Bongo's Soul", "Now Bongo Bongo waits in the Shadow Temple.", [150, 80, 200]),
-    boss("Item_Rando_SoulTwinrova", "Twinrova's Soul", "Now Koume and Kotake wait in the Spirit Temple.", [240, 150, 200]),
+    boss(ours::SOUL_GOHMA, "Gohma's Soul", "Now Gohma waits in the Great Deku Tree.", [150, 200, 60]),
+    boss(ours::SOUL_KING_DODONGO, "King Dodongo's Soul", "Now King Dodongo waits in Dodongo's Cavern.", [200, 100, 40]),
+    boss(ours::SOUL_BARINADE, "Barinade's Soul", "Now Barinade waits inside Jabu-Jabu's Belly.", [110, 220, 220]),
+    boss(ours::SOUL_PHANTOM_GANON, "Phantom Ganon's Soul", "Now Phantom Ganon waits in the Forest Temple.", [60, 160, 90]),
+    boss(ours::SOUL_VOLVAGIA, "Volvagia's Soul", "Now Volvagia waits in the Fire Temple.", [240, 60, 30]),
+    boss(ours::SOUL_MORPHA, "Morpha's Soul", "Now Morpha waits in the Water Temple.", [60, 120, 240]),
+    boss(ours::SOUL_BONGO_BONGO, "Bongo Bongo's Soul", "Now Bongo Bongo waits in the Shadow Temple.", [150, 80, 200]),
+    boss(ours::SOUL_TWINROVA, "Twinrova's Soul", "Now Koume and Kotake wait in the Spirit Temple.", [240, 150, 200]),
     Soul {
         setting: Setting::ShuffleGanonsSoul,
-        ..boss("Item_Rando_SoulGanon", "Ganon's Soul", "Now Ganondorf waits in Ganon's Castle.", [150, 20, 30])
+        ..boss(ours::SOUL_GANON, "Ganon's Soul", "Now Ganondorf waits in Ganon's Castle.", [150, 20, 30])
     },
 ];
 

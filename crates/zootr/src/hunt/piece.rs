@@ -16,12 +16,12 @@ use super::model;
 use crate::copies::{self, POUCH_TEXT, Sets, Shows, TEXT_PARTS};
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::SMALL;
-use crate::known::{Name, hash, item};
+use crate::known::{Name, hash, item, ours};
 use crate::settings::NewGame;
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
-pub const NAME: &str = "Item_Rando_TriforcePiece";
+pub const NAME: &str = ours::TRIFORCE_PIECE;
 pub const PIECE: &Name = &Name(hash(NAME));
 /// The piece's goal word.
 pub const WORD: &str = "item:triforce-piece";

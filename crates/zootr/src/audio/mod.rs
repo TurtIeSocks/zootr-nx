@@ -242,7 +242,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .find(|t| matches!(t.via, Via::Sfx(_)) && t.song == Some(name))
         .map(|t| t.via)
     {
-        let list = BymlDoc::parse(&romfs.read(crate::ageless_items::BANKS)?)?;
+        let list = BymlDoc::parse(&romfs.read(crate::known::BANKS)?)?;
         for bank in cue::banks_of(&list, pairs[0].0)? {
             let path = format!("Sound/Resource/{bank}.zs");
             let Some((_, data)) =
@@ -333,7 +333,7 @@ mod tests {
     use ounce_formats::{Byml, BymlDoc, xlink_calls};
 
     use super::*;
-    use crate::ageless_items::SOUNDS;
+    use crate::known::SOUNDS;
 
     #[test]
     fn the_spoiler_names_a_custom_song_by_its_title() {

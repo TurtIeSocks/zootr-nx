@@ -12,7 +12,7 @@ use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, actor, field, hash, item};
+use crate::known::{Name, actor, field, hash, item, ours};
 use crate::standins::{COMPONENTS, TABLE, Tables, clone_pack, components, doc, write_clone};
 use crate::text::{CopyLine, Says};
 
@@ -20,7 +20,7 @@ mod look;
 pub use look::FILES;
 use look::ICON;
 
-pub const NAME: &str = "Item_Rando_BronzeScale";
+pub const NAME: &str = ours::BRONZE_SCALE;
 pub const SCALE: &Name = &Name(hash(NAME));
 /// Its pause menu model, the Silver Scale's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_BronzeScale";

@@ -12,7 +12,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 
 use crate::copies;
 use crate::gamedata;
-use crate::known::{Name, field, hash, item};
+use crate::known::{Name, field, hash, item, ours};
 use crate::rsdb;
 use crate::standins::{
     TABLE, Tables, clone_pack, component, doc, path_of, pouch_actor, raw, renamed, resolved,
@@ -22,9 +22,9 @@ use crate::standins::{
 /// Each bag, smallest first. The hook's refill reads a bag's size from
 /// the end of its name, as it does the game's bags.
 pub const BAGS: [&str; 3] = [
-    "Item_Rando_BombchuBag_Small",
-    "Item_Rando_BombchuBag_Medium",
-    "Item_Rando_BombchuBag_Large",
+    ours::BOMBCHU_BAG_SMALL,
+    ours::BOMBCHU_BAG_MEDIUM,
+    ours::BOMBCHU_BAG_LARGE,
 ];
 pub const SMALL: &Name = &Name(hash(BAGS[0]));
 pub const MEDIUM: &Name = &Name(hash(BAGS[1]));
