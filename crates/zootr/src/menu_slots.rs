@@ -297,7 +297,7 @@ mod tests {
 
     use super::*;
     use crate::known::flag;
-    use crate::rules::vocab::Item;
+    use crate::vocab::Item;
 
     fn get(m: &Byml, key: &Name) -> Option<Byml> {
         m.as_map().unwrap().get(&**key).cloned()

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
 use crate::gamedata::GameData;
-use crate::rules::vocab::Item;
+use crate::vocab::Item;
 use crate::{inventory, keys, starting};
 
 /// One thing giving an item does.

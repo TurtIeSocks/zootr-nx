@@ -59,7 +59,7 @@ pub fn room_id(map: &str, n: u32) -> String {
 mod place {
     use serde::{Deserialize, Deserializer, Serializer, de::Error, ser};
 
-    use crate::rules::vocab::{self, Place};
+    use crate::vocab::{self, Place};
 
     pub fn serialize<S: Serializer>(map: &str, s: S) -> Result<S::Ok, S::Error> {
         let place = Place::from_name(map);

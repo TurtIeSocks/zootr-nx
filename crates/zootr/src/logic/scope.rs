@@ -188,7 +188,7 @@ mod tests {
     use crate::fill;
     use crate::known::{Name, map};
     use crate::rules::Need;
-    use crate::rules::vocab::Item;
+    use crate::vocab::Item;
 
     #[test]
     fn an_area_samples_its_maps_checks_from_every_way_in() {

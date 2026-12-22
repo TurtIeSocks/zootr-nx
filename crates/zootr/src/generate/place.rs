@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use serde::Serialize;
 
+use super::About;
 use super::{Extras, Report, Written, generate, install_stamped, running, seed_key, throwaway};
 use crate::config::{Config, Target};
 use crate::game::Release;
 use crate::history::{History, Label};
-use crate::progress::{About, Run};
+use crate::progress::Run;
 use crate::settings::Settings;
 
 /// Where a seed's mod goes.
@@ -173,7 +174,7 @@ pub fn place(
         game,
         folders: out.folders(&config.targets),
     };
-    let run = run.logged(&about);
+    let run = about.log(run);
     let built = (|| {
         let (romfs, release) = config.seed_romfs(game, extras.release, &run)?;
         let write = |d: &Path| generate(&romfs, d, seed, &settings, &extras, &run);

@@ -23,7 +23,7 @@ use crate::keys;
 use crate::names::pretty;
 use crate::names::slug;
 use crate::rules::rooms::tree::{AREAS, PLACE};
-use crate::rules::vocab;
+use crate::vocab;
 
 /// What this module reads of a `place.toml`.
 #[derive(Deserialize)]

@@ -470,8 +470,8 @@ pub(super) mod tests {
 
     use crate::entrances::{Entrances, Spawns};
     use crate::known::{actor, map};
-    use crate::rules::vocab::{Beat, Item};
     use crate::settings::{At, GerudoFortress, OpenForest, Setting, StartingAge, Words};
+    use crate::vocab::{Beat, Item};
     use crate::{gifts, scrubs};
 
     #[test]

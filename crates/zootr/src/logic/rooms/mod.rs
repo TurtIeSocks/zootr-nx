@@ -227,8 +227,8 @@ mod tests {
 
     use super::*;
     use crate::rules::rooms::RoomFile;
-    use crate::rules::vocab::Item;
     use crate::settings::{At, Beans, Frogs, Setting, Words};
+    use crate::vocab::Item;
     use crate::world::Era;
 
     pub(super) fn room(node: &str, text: &str) -> Room {

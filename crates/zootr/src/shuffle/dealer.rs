@@ -197,8 +197,8 @@ mod tests {
     use super::super::{Deal, deal};
     use super::*;
     use crate::narrowing::tests::chest;
-    use crate::rules::vocab::Item;
     use crate::settings::Words;
+    use crate::vocab::Item;
 
     /// A full shuffle's slot items (three bottles, the letter, Talon's
     /// milk), eight cows and some others.

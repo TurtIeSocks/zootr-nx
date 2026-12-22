@@ -16,8 +16,8 @@ use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
 use crate::flows::{self, param};
 use crate::known::{Name, actor, field, flow, item};
-use crate::rules::vocab::Item;
 use crate::settings::{NewGame, Setting};
+use crate::vocab::Item;
 
 /// The eight masks, as the pool holds them.
 pub const ALL: [&Name; 8] = [

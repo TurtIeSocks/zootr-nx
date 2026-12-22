@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use anyhow::{Context, Result, bail, ensure};
 
 use super::{Entry, Expr, RoomFile};
-use crate::rules::{defeat, parse, vocab};
+use crate::rules::{defeat, friendly, parse};
 
 pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
     let mut seen = BTreeMap::new();
@@ -20,7 +20,7 @@ pub(in crate::rules) fn unique<T: Entry>(list: &[T]) -> Result<()> {
 
 pub(in crate::rules) fn rule(needs: &str) -> Result<Expr> {
     let mut expr = parse(needs)?;
-    vocab::words(&mut expr)?;
+    friendly::words(&mut expr)?;
     super::locks::shaped(&expr)?;
     Ok(expr)
 }

@@ -79,8 +79,8 @@ mod tests {
     use super::super::{Fixed, shuffle};
     use crate::known::item;
     use crate::narrowing::tests::chest;
-    use crate::rules::vocab::Item;
     use crate::settings::NewGame;
+    use crate::vocab::Item;
     use crate::{progressive, starter_bags};
 
     #[test]

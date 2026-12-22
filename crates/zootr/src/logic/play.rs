@@ -267,8 +267,8 @@ mod tests {
     use super::*;
 
     use crate::known::map;
-    use crate::rules::vocab::{Beat, Deed, Event, Item};
     use crate::settings::{At, Setting};
+    use crate::vocab::{Beat, Deed, Event, Item};
 
     #[test]
     fn a_room_flag_is_held_once_its_room_is_reached() {

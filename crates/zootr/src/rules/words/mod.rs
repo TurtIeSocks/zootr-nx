@@ -9,8 +9,8 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::rooms::{BEAN, WATER};
-use super::vocab::Item;
 use super::{Book, Ctx, Expr, Need, flag_hash, item};
+use crate::vocab::Item;
 use crate::world::Era;
 use ounce_romfs::Romfs;
 

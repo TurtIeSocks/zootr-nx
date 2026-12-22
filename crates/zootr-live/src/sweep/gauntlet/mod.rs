@@ -33,8 +33,8 @@ use crate::dev::{self, Place};
 use crate::generate::Extras;
 use crate::names::slug;
 use crate::play::Input;
-use crate::rules::vocab::Item;
 use crate::settings::{DungeonKeys, IceTraps, NewGame, Setting, Settings};
+use crate::vocab::Item;
 use crate::{narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.

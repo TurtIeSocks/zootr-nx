@@ -13,10 +13,10 @@ use crate::gamedata::{self, GameData};
 use crate::inventory::got_key;
 use crate::known::{Name, field, flag, item, ours};
 use crate::rsdb;
-use crate::rules::vocab::Item;
 use crate::settings::Beans;
 use crate::starting::Start;
 use crate::text::{Copies, CopyLine, Piece, Says};
+use crate::vocab::Item;
 
 pub mod rides;
 

@@ -14,7 +14,6 @@ use crate::generate::Spot;
 use crate::known::{Name, actor};
 use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
-use crate::rules::vocab::place_word;
 use crate::rules::{Book, Need};
 use crate::settings::{
     self, BossKeys, DungeonKeys, FortressKeys, Kind, MapsCompasses, NewGame, Setting, Settings,
@@ -22,6 +21,7 @@ use crate::settings::{
 };
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
+use crate::vocab::place_word;
 use crate::world::Era;
 use crate::{cows, gifts, pickups, scrubs, shops};
 

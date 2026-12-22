@@ -14,8 +14,9 @@ use crate::keys::worst::{self, Form, Graph, Pair, Words};
 use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
-use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need, vocab};
+use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
 use crate::settings::Setting;
+use crate::vocab;
 use crate::world::Era;
 
 /// One node's rule: a part of the dungeon at one age.

@@ -4,9 +4,9 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::rooms::BEAN;
-use super::vocab::Beat;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, value_word};
+use crate::vocab::Beat;
 use crate::world::Era;
 
 impl Book {
@@ -195,11 +195,11 @@ mod tests {
     use super::super::Have;
     use super::super::lang;
     use super::super::tests::{ctx, have};
-    use super::super::vocab::Place;
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
     use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
+    use crate::vocab::Place;
     use clap::ValueEnum;
 
     #[test]

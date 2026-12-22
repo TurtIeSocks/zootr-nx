@@ -177,7 +177,7 @@ pub fn wieldable(name: &str, items: &[String], aimed: bool) -> Result<Vec<String
 mod tests {
     use super::*;
     use crate::known::{actor, item};
-    use crate::rules::vocab::Item;
+    use crate::vocab::Item;
 
     /// What `word` names, `find` listing it.
     fn names(word: &str) -> Vec<String> {

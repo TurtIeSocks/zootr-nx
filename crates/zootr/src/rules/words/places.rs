@@ -2,8 +2,8 @@
 //! its area's and its own, an event by where this seed has it happen.
 
 use super::super::rooms::place_of;
-use super::super::vocab::Deed;
 use super::{Words, title};
+use crate::vocab::Deed;
 
 impl Words {
     /// The water level the part's copy `node` stands at, and its place's

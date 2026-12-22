@@ -12,10 +12,10 @@ use crate::generate::Extras;
 use crate::generate::{Held, Spot};
 use crate::inventory::{got_key, has_flag, held_key, kept_as};
 use crate::logic::{Fewest, Gives, Source, World};
-use crate::rules::vocab::Deed;
 use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
+use crate::vocab::Deed;
 use crate::world::Era;
 use ounce_romfs::Romfs;
 
@@ -372,8 +372,8 @@ impl Standing {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::rules::vocab::{self, Beat};
     use crate::settings::{DungeonEntrances, Setting, Settings};
+    use crate::vocab::{self, Beat};
     use oot_api::{Ability, Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 

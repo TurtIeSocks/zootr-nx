@@ -5,7 +5,7 @@ use crate::known::ours;
 use oot_api::{Holds, Placement};
 
 use super::front::ADDED;
-use crate::rules::vocab::Item;
+use crate::vocab::Item;
 
 /// What a door the game keeps shut asks.
 pub const NEVER: &str = "never";
@@ -359,5 +359,13 @@ mod tests {
             .collect();
         assert_eq!(names.len(), 3 * COUNT);
         assert!(BUILDINGS.iter().all(|b| b.item.word().ends_with("-key")));
+    }
+
+    #[test]
+    fn the_rules_ask_for_the_key_each_building_makes() {
+        for b in &BUILDINGS {
+            let asked = b.item.held().map(|n| n.0);
+            assert_eq!(asked, Some(crate::known::hash(b.actor)), "{}", b.item);
+        }
     }
 }

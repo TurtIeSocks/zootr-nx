@@ -11,10 +11,10 @@ use super::{BARRED, CONTAINERS, HEARTS, RUPEE_WORD, Start, item_of};
 use crate::gamedata::GameData;
 use crate::inventory::{self, Cell, Glyph, Intent, Inventory, Pouch, Section};
 use crate::known::{Name, actor, field, item};
-use crate::rules::vocab::Item;
 use crate::save_editor::{self, ItemsView, LIFE, MAX_LIFE, Opened, RUPEES};
 use crate::savefile::{self, Edit};
 use crate::value;
+use crate::vocab::Item;
 
 /// A new game's save, as far as the grid and the kept Status fields go:
 /// every value they read, at its default in the grid's GameData (ours

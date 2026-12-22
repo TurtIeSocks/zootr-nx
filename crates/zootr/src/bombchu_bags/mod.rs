@@ -16,7 +16,7 @@ use crate::actors::{
 };
 use crate::copies;
 use crate::gamedata;
-use crate::known::{Name, field, hash, item, ours};
+use crate::known::{Name, field, item, ours};
 use crate::rsdb;
 
 /// Each bag, smallest first. The hook's refill reads a bag's size from
@@ -26,9 +26,9 @@ pub const BAGS: [&str; 3] = [
     ours::BOMBCHU_BAG_MEDIUM,
     ours::BOMBCHU_BAG_LARGE,
 ];
-pub const SMALL: &Name = &Name(hash(BAGS[0]));
-pub const MEDIUM: &Name = &Name(hash(BAGS[1]));
-pub const LARGE: &Name = &Name(hash(BAGS[2]));
+pub const SMALL: &Name = ours::name::BOMBCHU_BAG_SMALL;
+pub const MEDIUM: &Name = ours::name::BOMBCHU_BAG_MEDIUM;
+pub const LARGE: &Name = ours::name::BOMBCHU_BAG_LARGE;
 
 /// The bomb bag each bag copies, by size.
 const BOMB_BAGS: [&Name; 3] = [

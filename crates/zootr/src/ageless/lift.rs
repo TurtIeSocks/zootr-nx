@@ -54,9 +54,9 @@ mod tests {
     use crate::actors::resolved;
     use crate::game::dev_dump;
     use crate::known::Name;
-    use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx, Have};
     use crate::settings::Setting;
+    use crate::vocab::Item;
     use crate::world::Era;
 
     /// `link`'s cap as `pack` has it, and the rest of the file.

@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail};
 use super::{ARSENAL, HEARTS, NONE, RUPEE_WORD, Start};
 use crate::inventory::{self, Section};
 use crate::known::Name;
-use crate::rules::vocab::Item;
+use crate::vocab::Item;
 
 /// Grid sections a new game can't start holding: too much of the game
 /// reads the stones and medallions as quest progress.

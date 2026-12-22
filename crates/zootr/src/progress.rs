@@ -10,10 +10,6 @@ use std::time::Instant;
 use anyhow::{Result, anyhow};
 use serde::Serialize;
 
-mod log;
-
-pub use log::About;
-
 /// The steps of generating and installing a seed, in order, and the one
 /// of rebuilding a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -220,6 +216,22 @@ impl Run {
     pub fn with(mut self, sink: impl Fn(&StepEvent) + Send + Sync + 'static) -> Run {
         self.sinks.push(Box::new(sink));
         self
+    }
+
+    /// The folder its log goes in, when [`Run::logging_in`] named one.
+    pub fn logs(&self) -> Option<&Path> {
+        self.logs.as_deref()
+    }
+
+    /// This run, its log kept at `path`.
+    pub fn logged_to(mut self, path: PathBuf) -> Run {
+        self.log = Some(path);
+        self
+    }
+
+    /// The run's log file, if it has one.
+    pub fn log(&self) -> Option<&Path> {
+        self.log.as_deref()
     }
 
     pub fn stopper(&self) -> Stopper {

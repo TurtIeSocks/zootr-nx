@@ -11,8 +11,9 @@ use toml::Spanned;
 
 use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
-use super::{Book, CheckEntry, Ctx, Expr, halves, kinds, parse, rooms, vocab};
+use super::{Book, CheckEntry, Ctx, Expr, friendly, halves, kinds, parse, rooms};
 use crate::settings;
+use crate::vocab;
 use crate::world::Era;
 
 pub use zootr_logic::files::{
@@ -237,7 +238,7 @@ impl Book {
         let lines = Lines::new(name, text);
         let need = |needs: &str, origin: &Origin| -> Result<Expr> {
             let mut expr = parse(needs).with_context(|| origin.to_string())?;
-            vocab::words(&mut expr).with_context(|| origin.to_string())?;
+            friendly::words(&mut expr).with_context(|| origin.to_string())?;
             Ok(expr)
         };
         if name == ABILITIES || name == crate::damage::breaks::FILE {

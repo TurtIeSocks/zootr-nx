@@ -10,7 +10,8 @@ use anyhow::{Context, Result, ensure};
 
 use super::{Edge, Place};
 use crate::entrances::{folder, kebab};
-use crate::rules::{Book, Ctx, RegionRule, vocab};
+use crate::rules::{Book, Ctx, RegionRule};
+use crate::vocab;
 use crate::world::Era;
 
 /// A start position as rule files spell it, game ids kept out of them:

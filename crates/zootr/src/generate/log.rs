@@ -6,9 +6,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use super::{End, Run, StepEvent, Stopped, line};
+use super::Extras;
 use crate::config::Target;
-use crate::generate::Extras;
+use crate::progress::{End, Run, StepEvent, Stopped, line};
 use crate::settings::Settings;
 use crate::{config, game, logging, share};
 
@@ -54,22 +54,20 @@ impl About<'_> {
         lines.push(String::new());
         lines
     }
-}
 
-impl Run {
-    /// This run, also logged to a new `generate-<time>.log` beside the live
+    /// `run`, also logged to a new `generate-<time>.log` beside the live
     /// logs, or where [`Run::logging_in`] says. A log that can't be opened
     /// is left out.
-    pub fn logged(self, about: &About) -> Run {
-        match self.logs.clone().map_or_else(logging::logs, Ok) {
-            Ok(dir) => self.logged_in(&dir, about, config::home().as_deref()),
-            Err(_) => self,
+    pub fn log(&self, run: Run) -> Run {
+        match run.logs().map_or_else(logging::logs, |d| Ok(d.to_owned())) {
+            Ok(dir) => self.log_in(run, &dir, config::home().as_deref()),
+            Err(_) => run,
         }
     }
 
-    fn logged_in(mut self, dir: &Path, about: &About, home: Option<&Path>) -> Run {
+    fn log_in(&self, run: Run, dir: &Path, home: Option<&Path>) -> Run {
         let Ok((path, file)) = logging::open(dir, "generate") else {
-            return self;
+            return run;
         };
         let home = home.map(|h| h.to_string_lossy().into_owned());
         let home = home.filter(|h| !h.is_empty());
@@ -81,9 +79,8 @@ impl Run {
             };
             let _ = writeln!(file.lock().unwrap(), "{text}");
         };
-        about.lines().iter().for_each(|l| write(l));
-        self.log = Some(path);
-        self.with(move |e| {
+        self.lines().iter().for_each(|l| write(l));
+        run.logged_to(path).with(move |e| {
             if let Some(l) = line(e) {
                 write(&l);
             }
@@ -99,11 +96,6 @@ impl Run {
                 _ => {}
             }
         })
-    }
-
-    /// The run's log file, if it has one.
-    pub fn log(&self) -> Option<&Path> {
-        self.log.as_deref()
     }
 }
 
@@ -123,7 +115,7 @@ mod tests {
             game: Path::new("fake.nup"),
             folders: vec![],
         };
-        let run = Run::silent().logging_in(&dir).logged(&about);
+        let run = about.log(Run::silent().logging_in(&dir));
         assert_eq!(run.log().and_then(Path::parent), Some(&*dir));
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -145,7 +137,7 @@ mod tests {
             game: &home.join("oot.nup"),
             folders: vec![("t".into(), home.join("mod"))],
         };
-        let run = Run::silent().logged_in(&dir, &about, Some(&home));
+        let run = about.log_in(Run::silent(), &dir, Some(&home));
         run.step(Step::Checks).unwrap();
         let err = anyhow::anyhow!("broke at {}", home.join("x").display());
         run.end(&Err::<(), _>(err));
