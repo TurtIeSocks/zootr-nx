@@ -168,6 +168,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
+        exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         exps.push(crate::goal_key::exp(ours, self.new_game)?);
         exps.push(crate::fairies::give::exp(
             ours,

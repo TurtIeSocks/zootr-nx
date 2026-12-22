@@ -12,7 +12,7 @@ use crate::events::Flows;
 use crate::settings::AdultJabu;
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
-    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
+    goron_pot, jabu_body, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
     water_temple,
 };
 
@@ -309,6 +309,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;
+        jabu_body::write(builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;
         for f in self.fields {
             let hash = checks::parse_field(f)?.hash;
