@@ -132,6 +132,7 @@ everything=
 changed_zootr=()
 changed_zootr_live=()
 changed_cli=
+changed_n64=
 sources=(crates/zootr/src crates/zootr-live/src crates/zootr-devtools/src crates/zootr-cli/src)
 
 # place FILE: counts a source file's library and top module as changed.
@@ -145,6 +146,11 @@ place() {
       top=${top#crates/zootr/src/}
       top=${top%%/*}
       changed_zootr+=("${top%.rs}")
+      ;;
+    # The library's audio plays it, and its own tests read the dev's ROM.
+    crates/n64-audio/src/*)
+      changed_zootr+=(audio)
+      changed_n64=1
       ;;
     crates/zootr-live/src/*)
       top=${top#crates/zootr-live/src/}
@@ -463,6 +469,9 @@ small() {
 }
 if [ -n "$run_cli" ]; then
   small -p zootr-devtools -p zootr-cli --lib --bins
+fi
+if [ -n "$run_zootr" ] && [ -n "$changed_n64$everything" ]; then
+  small -p n64-audio --lib
 fi
 if [ -n "$run_zootr" ] && [ ${#integration[@]} -gt 0 ]; then
   small -p zootr "${integration[@]}"

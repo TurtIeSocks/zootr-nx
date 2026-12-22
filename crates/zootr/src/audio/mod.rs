@@ -12,7 +12,6 @@ mod cue;
 pub mod custom;
 mod files;
 pub mod listen;
-pub mod n64;
 mod pick;
 mod voice;
 mod write;
@@ -25,6 +24,7 @@ use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
 pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use n64_audio as n64;
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_n64_pool, parse_pool, parse_track,
     resolve,

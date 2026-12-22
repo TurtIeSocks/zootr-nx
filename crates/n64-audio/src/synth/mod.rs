@@ -363,8 +363,7 @@ impl<'r> Synth<'r> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::driver::tests::{ONE_NOTE, rom_with};
-    use super::super::tests::dump_rom;
+    use super::super::fixture::{ONE_NOTE, dump_rom, rom_with};
     use super::*;
 
     #[test]

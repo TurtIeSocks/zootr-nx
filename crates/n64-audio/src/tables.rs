@@ -199,8 +199,8 @@ fn fixed<const N: usize, const W: usize, T: Copy + Default>(
     Ok(out)
 }
 
-#[cfg(test)]
-pub(super) mod tests {
+#[cfg(any(test, feature = "fixture"))]
+pub(super) mod fixture {
     use super::*;
 
     /// Where `fake` puts each table in a fake code file.

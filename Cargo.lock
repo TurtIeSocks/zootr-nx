@@ -2874,6 +2874,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "n64-audio"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "sha1",
+ "workspace-hack",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7201,6 +7210,7 @@ dependencies = [
  "libc",
  "log",
  "memchr",
+ "n64-audio",
  "nup-format",
  "oot-api",
  "oot-dump",
@@ -7214,7 +7224,6 @@ dependencies = [
  "scratch",
  "serde",
  "serde_json",
- "sha1",
  "sha2 0.10.9",
  "specta",
  "symphonia",

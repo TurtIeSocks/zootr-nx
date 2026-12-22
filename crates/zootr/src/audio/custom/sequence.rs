@@ -164,7 +164,7 @@ fn updates(secs: f32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::n64::driver::tests::{ONE_NOTE, rom_with};
+    use crate::audio::n64::fixture::{ONE_NOTE, rom_with};
 
     #[test]
     fn a_sequence_plays_with_the_roms_fonts_and_renders_at_32_khz() {

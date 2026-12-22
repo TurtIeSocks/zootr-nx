@@ -10,7 +10,7 @@ use super::rsp::{CONTINUE, INIT, LOOP};
 use super::{
     COMB_TEMP, COMPRESSED, LEFT, RIGHT, Synth, TEMP, UNCOMPRESSED_NOTE, WET_LEFT, WET_RIGHT,
 };
-use crate::audio::n64::driver::{SampleState, Source};
+use crate::driver::{SampleState, Source};
 
 /// A frame's samples, and a wave's.
 const FRAME: i32 = 16;
