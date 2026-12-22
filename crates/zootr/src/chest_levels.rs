@@ -211,8 +211,8 @@ pub(crate) fn default(
 
 /// The flow events a copy is built from.
 struct Models {
-    /// A pouch question.
-    level: Model,
+    /// The questions a level is picked by.
+    level: levels::Asks,
     /// A GameData Bool setter.
     set_bool: Model,
 }

@@ -133,6 +133,7 @@ impl<'a> Parts<'a> {
             bools.extend(shops::sold::flags(slots, shops::Counts::of(new_game)));
             bools.extend(shelves.bools.iter().cloned());
         }
+        bools.extend(crate::low::flags(Lines::of(new_game)));
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
         bools.extend(crate::dream::flags(self.drops));
@@ -159,6 +160,7 @@ impl<'a> Parts<'a> {
         let mut exps: Vec<_> = aliases
             .map(|(name, of)| (name, vec![Op::Bool(of)]))
             .collect();
+        exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
         exps.extend(shelves.exps.iter().cloned());

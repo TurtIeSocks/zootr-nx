@@ -109,7 +109,11 @@ mod tests {
             holder: "Obj_Pot_FakeDream".into(),
             ..chest(1, arrows)
         };
-        let lines = Lines::widest(false);
+        let stand_ins = Lines::widest(false);
+        let lines = Lines {
+            stand_ins: false,
+            ..stand_ins
+        };
         let placed = |check| {
             [Placement {
                 check,
@@ -122,6 +126,11 @@ mod tests {
         let d = drops(std::slice::from_ref(&box_), &placed(&box_), lines);
         assert_eq!(d[&box_.hash].item, ammo::WITHOUT);
         assert!(d[&box_.hash].swap.is_some());
+        // The swap knows only the Red Rupee: a seed whose ammo gives what
+        // Link is low on drops the copy, which the hook gives by.
+        let d = drops(std::slice::from_ref(&box_), &placed(&box_), stand_ins);
+        let copy = ammo::copy(arrows, stand_ins).unwrap();
+        assert_eq!(d[&box_.hash], Drop::from(copy));
     }
 
     /// The game's swap checks one item, and many turn magic on: a chest

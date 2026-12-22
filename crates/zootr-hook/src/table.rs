@@ -10,9 +10,13 @@ use crate::dream::DreamSpec;
 use crate::look::Look;
 #[cfg(not(target_os = "none"))]
 use crate::look::LookSpec;
+use crate::low::LOW;
+use crate::slots::Slot;
+#[cfg(not(target_os = "none"))]
+use crate::slots::SlotSpec;
 #[cfg(not(target_os = "none"))]
 use crate::spots::Spot;
-use crate::ui::{MAX_SLOTS, MultiSlot, Page};
+use crate::ui::MAX_SLOTS;
 
 pub const MAGIC: &[u8; 4] = b"ZLTA";
 
@@ -210,7 +214,7 @@ impl<'a> Table<'a> {
         self.lines().find_map(|(i, keyed, line)| {
             let mut levels = line.clone();
             let level = match keyed {
-                true => levels.next().filter(|l| l.drop == name),
+                true => levels.next().filter(|l| l.drop == key(name)),
                 false => levels.find(|l| l.drop == name || l.pouch == name),
             }?;
             Some((i, line, level))
@@ -228,14 +232,31 @@ const SAME: u8 = 0;
 /// then the ammo once Link owns what fires it.
 pub const KEYED: u8 = 0x80;
 
-/// The pouch name a magic jar's keyed line waits on, which no item has:
-/// the hook owns it once Link has a magic meter, whatever item gave it.
-pub const ANY_MAGIC: &str = "Rando_AnyMagic";
+/// The start of a pouch name that's a BoolExp of the seed's, by that name:
+/// whether Link owns anything that fires some ammo. Short, for the table's
+/// room.
+pub const IF: &str = "If";
+
+/// The start of the Red Rupee copy a holder of ammo drops until Link can
+/// fire it. Its number follows, after as many zeros as make the copy as
+/// long as the ammo. The table names a copy by the number alone.
+pub const AMMO_COPY: &str = "Item_Rando_Ammo";
+
+/// What the table calls the bottom of a keyed line that drops `name`.
+fn key(name: &[u8]) -> &[u8] {
+    let Some(mut number) = name.strip_prefix(AMMO_COPY.as_bytes()) else {
+        return name;
+    };
+    while let [b'0', rest @ ..] = number {
+        number = rest;
+    }
+    number
+}
 
 /// What the Goron City spinning pot holds in a seed that deals it another
 /// item: its stand-in, or the first of one per step, whose names all start
 /// with this. The bottom drop of the pot's keyed line.
-pub const GORON_POT: &str = "Obj_Rando_GoronPot";
+pub const GORON_POT: &str = "Obj_Rando_Pot";
 
 /// What finding an item sets in GameData, by name hash. In the table: a
 /// kind byte, the hash, then the value, little endian. A value is two
@@ -319,6 +340,14 @@ pub struct Level<'a> {
     pub pouch: &'a [u8],
 }
 
+impl Level<'_> {
+    /// Whether it's the bottom of a line of ammo, which the table names by
+    /// its number alone ([`AMMO_COPY`]).
+    fn is_copy(&self) -> bool {
+        self.drop.first().is_some_and(u8::is_ascii_digit)
+    }
+}
+
 impl<'a> Levels<'a> {
     /// The next name, or `same` where the table says [`SAME`].
     fn name(&mut self, same: &'a [u8]) -> Option<&'a [u8]> {
@@ -341,91 +370,6 @@ pub(crate) fn take_name<'a>(rest: &mut &'a [u8]) -> Option<&'a [u8]> {
     Some(name)
 }
 
-/// The GameData Bool true while Link is a child, by its hash: what a
-/// slot's ages are read against.
-pub const CHILDHOOD: u32 = 0xcea2_20d3;
-
-/// A menu slot several actors share, as the seed writes it: the page, the
-/// slot's first and last cells on its page, the actor count, each actor's
-/// age bits, then each one's kind, then each one's name with a NUL after
-/// it. Actors are in the game's table order. The table's room is tight, so
-/// a slot spends no byte the count doesn't need.
-#[derive(Clone, Copy, Debug)]
-pub struct Slot<'a> {
-    pub page: Page,
-    /// Where the slot's cell is in its page's list.
-    pub cell: u8,
-    /// Its last cell: a slot split into one row per actor has a cell for
-    /// each on the same pane, `cell` to `last`. The same as `cell` when not.
-    pub last: u8,
-    pub actors: MultiSlot<'a>,
-    /// What the page draws each actor by. On the Items page, what the cell
-    /// setter takes: its kind in the game's item kind list, less one. On
-    /// the Equipment page, its icon's frame.
-    kinds: &'a [u8],
-    names: &'a [u8],
-}
-
-impl<'a> Slot<'a> {
-    /// Each slot in `bytes`, up to [`MAX_SLOTS`].
-    fn parse_all(mut bytes: &'a [u8]) -> [Option<Self>; MAX_SLOTS] {
-        let mut slots = [None; MAX_SLOTS];
-        for slot in &mut slots {
-            let Some((read, rest)) = Self::parse(bytes) else {
-                break;
-            };
-            *slot = Some(read);
-            bytes = rest;
-        }
-        slots
-    }
-
-    /// The slot `bytes` starts with, and what follows it.
-    fn parse(bytes: &'a [u8]) -> Option<(Self, &'a [u8])> {
-        let (&[page, cell, last, n], rest) = bytes.split_first_chunk()?;
-        let (ages, rest) = rest.split_at_checked(n as usize)?;
-        let (kinds, rest) = rest.split_at_checked(n as usize)?;
-        let mut size = 0;
-        for _ in 0..n {
-            size += rest.get(size..)?.iter().position(|&b| b == 0)? + 1;
-        }
-        let (names, rest) = rest.split_at_checked(size)?;
-        let slot = Self {
-            page: Page::from_u8(page)?,
-            cell,
-            last,
-            actors: MultiSlot { ages },
-            kinds,
-            names,
-        };
-        Some((slot, rest))
-    }
-
-    /// Each actor's name, a NUL after each in the table.
-    fn names(&self) -> impl Iterator<Item = &'a [u8]> {
-        self.names.split(|&b| b == 0).take(self.kinds.len())
-    }
-
-    /// Actor `i`'s name, a NUL after it in the table, and its kind.
-    pub fn actor(&self, i: usize) -> Option<(&'a [u8], u8)> {
-        Some((self.names().nth(i)?, *self.kinds.get(i)?))
-    }
-
-    /// The actor named `name`.
-    pub fn index(&self, name: &[u8]) -> Option<usize> {
-        self.names().position(|n| n == name)
-    }
-}
-
-/// A [`Slot`] for [`encode`]: each actor as its name, age bits and kind.
-#[cfg(not(target_os = "none"))]
-pub struct SlotSpec<'a> {
-    pub page: Page,
-    pub cell: u8,
-    pub last: u8,
-    pub actors: &'a [(&'a str, u8, u8)],
-}
-
 impl<'a> Iterator for Levels<'a> {
     type Item = Level<'a>;
 
@@ -444,24 +388,39 @@ impl<'a> Iterator for Levels<'a> {
 /// What to drop: the level after the highest one Link owns, or the top once
 /// he owns it. `owns` gets a pouch name.
 pub fn pick<'a>(levels: Levels<'a>, owns: impl Fn(&[u8]) -> bool) -> Option<&'a [u8]> {
+    let level = pick_level(levels, owns)?;
+    (!level.is_copy()).then_some(level.drop)
+}
+
+/// [`pick`]'s level. A supply Link is low on ([`crate::low`]) is given
+/// itself, never the level after it.
+fn pick_level<'a>(levels: Levels<'a>, owns: impl Fn(&[u8]) -> bool) -> Option<Level<'a>> {
     let (mut give, mut after) = (None, true);
     for l in levels {
         let has = owns(l.pouch);
+        let supply = l.pouch.starts_with(LOW.as_bytes());
         if after || has {
-            give = Some(l.drop);
+            give = Some(l);
         }
-        after = has;
+        after = has && !supply;
     }
     give
 }
 
-/// `pick`, with the pouch name `also` owned too.
-pub fn pick_with<'a>(
+/// What a holder of `levels` gives: its level, or for the bottom of a line
+/// of ammo the supply Link is lowest on, a Red Rupee with none low. `None`
+/// for that bottom in a seed without supplies: it stays what it is.
+pub fn give<'a>(
+    table: &Table<'a>,
     levels: Levels<'a>,
-    also: &[u8],
     owns: &impl Fn(&[u8]) -> bool,
 ) -> Option<&'a [u8]> {
-    pick(levels, |p| p == also || owns(p))
+    let level = pick_level(levels, owns)?;
+    if !level.is_copy() {
+        return Some(level.drop);
+    }
+    let (_, supplies, _) = table.find(LOW.as_bytes())?;
+    pick(supplies, |p| p == LOW.as_bytes() || owns(p))
 }
 
 /// Each line `added` is a level of and what its chests give once it's
@@ -478,7 +437,8 @@ pub fn after_grant<'a>(
             true => l.pouch == added,
             false => l.drop == added || l.pouch == added,
         })?;
-        Some((i, pick_with(line, level.pouch, owns)?))
+        let owns = |p: &[u8]| p == level.pouch || owns(p);
+        Some((i, give(table, line, &owns)?))
     })
 }
 
@@ -540,13 +500,7 @@ pub fn encode(
         "the hook cycles {MAX_SLOTS} slots"
     );
     for slot in slots {
-        let n = u8::try_from(slot.actors.len()).expect("a slot has under 256 actors");
-        body.extend([slot.page as u8, slot.cell, slot.last, n]);
-        body.extend(slot.actors.iter().map(|a| a.1));
-        body.extend(slot.actors.iter().map(|a| a.2));
-        for (name, ..) in slot.actors {
-            body.extend(name.bytes().chain([0]));
-        }
+        body.extend(slot.bytes());
     }
     let slot = body.len() - size - credits;
     body.extend(look.map(LookSpec::bytes).unwrap_or_default());
@@ -569,6 +523,7 @@ pub fn encode(
 mod tests {
     use super::*;
 
+    use crate::slots::tests::{HOOKS, MASKS, SLOT};
     use crate::spots::tests::SPOTS;
 
     const BAGS: &[(&str, &str)] = &[("Bag_S", "Bag_S"), ("Bag_M", "Bag_M"), ("Bag_L", "Bag_L")];
@@ -587,6 +542,16 @@ mod tests {
         ("Seed", "Bag_M"),
         ("Seed", "Bag_L"),
     ];
+    /// Keyed: a rupee, or the supply Link is low on, until he owns the bow.
+    const ARROWS: &[(&str, &str)] = &[("10", "10"), ("Arrow", "If0")];
+    /// The supplies.
+    const SUPPLIES: &[(&str, &str)] = &[
+        (LOW, LOW),
+        ("Rupee", LOW),
+        ("Chu", "Lo0"),
+        ("Bomb", "Lo1"),
+        ("Heart", "Lo2"),
+    ];
     const CREDITS: &[(&str, Credit)] = &[
         ("Key_01", Credit::Bool(0x1234_5678)),
         ("Key_02", Credit::Int(0xdead_beef, -3)),
@@ -599,7 +564,7 @@ mod tests {
         let bytes = encode(
             0,
             &[HOOK, BAGS, GLOVES],
-            &[SEEDS],
+            &[SEEDS, ARROWS, SUPPLIES],
             CREDITS,
             &[SLOT, MASKS, HOOKS],
             SPOTS,
@@ -659,8 +624,41 @@ mod tests {
         with_table(|t| {
             let (_, line, _) = t.find(name.as_bytes())?;
             let owns = |l: &[u8]| owned.iter().any(|o| o.as_bytes() == l);
-            pick(line, owns).map(|l| String::from_utf8(l.to_vec()).unwrap())
+            super::give(&t, line, &owns).map(|l| String::from_utf8(l.to_vec()).unwrap())
         })
+    }
+
+    #[test]
+    fn ammo_link_cant_fire_gives_the_supply_hes_low_on() {
+        let copy = format!("{AMMO_COPY}00010");
+        let arrows = |owned: &[&str]| give(owned, &copy).unwrap();
+        assert_eq!(arrows(&[]), "Rupee");
+        assert_eq!(arrows(&["Lo0"]), "Chu");
+        assert_eq!(arrows(&["Lo1"]), "Bomb");
+        assert_eq!(arrows(&["Lo2"]), "Heart");
+        assert_eq!(arrows(&["Lo1", "If0"]), "Arrow");
+        // Another number is another line, and no supply reaches a line that
+        // isn't ammo's.
+        assert_eq!(give(&[], &format!("{AMMO_COPY}001")), None);
+        let seeds = give(&["Lo1"], "Rupee_FakeCopy");
+        assert_eq!(seeds.as_deref(), Some("Rupee_FakeCopy"));
+    }
+
+    #[test]
+    fn ammos_copy_stays_as_it_is_without_supplies() {
+        let bytes = encode(0, &[], &[ARROWS], &[], &[], &[], None, &[], &[], 0, 0);
+        let header = Header::read(&bytes);
+        let t = Table::parse(&header, &bytes[HEADER..]).unwrap();
+        let copy = format!("{AMMO_COPY}10");
+        let (_, line, _) = t.find(copy.as_bytes()).unwrap();
+        assert_eq!(super::give(&t, line.clone(), &|_| false), None);
+        assert_eq!(pick(line.clone(), |_| false), None);
+        assert_eq!(super::give(&t, line, &|p| p == b"If0"), Some(&b"Arrow"[..]));
+    }
+
+    #[test]
+    fn a_supplys_own_holder_is_no_level_of_the_supplies() {
+        assert_eq!(give(&["Lo0"], "Bomb"), None);
     }
 
     #[test]
@@ -901,53 +899,8 @@ mod tests {
             let read = t.look.unwrap();
             assert_eq!(read.sizes, look().sizes);
             assert_eq!(read.records().collect::<Vec<_>>(), [0x10, 0x30]);
-        });
-    }
-
-    const SLOT: SlotSpec = SlotSpec {
-        page: Page::Items,
-        cell: 22,
-        last: 24,
-        actors: &[("FakeCheck", 2, 44), ("FakeSaw", 2, 39), ("FakeEgg", 1, 31)],
-    };
-
-    const MASKS: SlotSpec = SlotSpec {
-        page: Page::Equipment,
-        cell: 12,
-        last: 12,
-        actors: &[("FakeTruth", 3, 16), ("FakeKeaton", 3, 12)],
-    };
-
-    const HOOKS: SlotSpec = SlotSpec {
-        page: Page::Items,
-        cell: 7,
-        last: 8,
-        actors: &[("FakeLongshot", 2, 6), ("FakeHookshot", 3, 5)],
-    };
-
-    #[test]
-    fn the_slots_read_back_by_index_and_name() {
-        with_table(|t| {
-            let [Some(slot), Some(masks), Some(hooks)] = t.slots else {
-                panic!("three slots");
-            };
-            assert_eq!((hooks.cell, hooks.last), (7, 8));
-            assert_eq!(hooks.actors.ages, [2, 3]);
-            assert_eq!(hooks.actor(1), Some((&b"FakeHookshot"[..], 5)));
-            assert_eq!(
-                (masks.page, masks.cell, masks.last),
-                (Page::Equipment, 12, 12)
-            );
-            assert_eq!(masks.actor(1), Some((&b"FakeKeaton"[..], 12)));
-            assert_eq!(masks.index(b"FakeTruth"), Some(0));
-            assert_eq!(slot.page, Page::Items);
-            assert_eq!((slot.cell, slot.last), (22, 24));
-            assert_eq!(slot.actors.ages, [2, 2, 1]);
-            assert_eq!(slot.actor(1), Some((&b"FakeSaw"[..], 39)));
-            assert_eq!(slot.actor(2), Some((&b"FakeEgg"[..], 31)));
-            assert_eq!(slot.actor(3), None);
-            assert_eq!(slot.index(b"FakeEgg"), Some(2));
-            assert_eq!(slot.index(b"FakeSa"), None);
+            let cells = t.slots.iter().flatten().map(|s| s.cell);
+            assert_eq!(cells.collect::<Vec<_>>(), [22, 12, 7]);
         });
     }
 

@@ -1,7 +1,7 @@
 //! The first Bow and Slingshot come with the bag that holds their ammo.
 
 use super::{at, dev, full_wallets, hooked, name, refill, shared};
-use crate::switches::{BULLET_BAG_SLOT, QUIVER_SLOT, STRING64};
+use crate::switches::{BULLET_BAG_SLOT, HAS_BOW, HAS_SLINGSHOT, QUIVER_SLOT, STRING64};
 use crate::table::fnv;
 use crate::{List, Table};
 
@@ -21,13 +21,13 @@ struct StarterBag {
 const BAGS: [StarterBag; 2] = [
     StarterBag {
         slot: BULLET_BAG_SLOT,
-        owned: 0x0ec2_2ee1,
+        owned: HAS_SLINGSHOT,
         weapon_names: [0x160d_d386, 0xb568_f841],
         bag_name: BAG_NAMES[0],
     },
     StarterBag {
         slot: QUIVER_SLOT,
-        owned: 0x69ec_28be,
+        owned: HAS_BOW,
         weapon_names: [0xde01_58c3, 0x30b6_cafc],
         bag_name: BAG_NAMES[1],
     },

@@ -50,10 +50,12 @@ pub mod hunt;
 pub mod keys;
 pub mod landing;
 pub mod look;
+pub mod low;
 mod mailbox;
 pub mod overlay;
 pub mod rescue;
 mod shared;
+mod slots;
 mod spots;
 pub mod start_card;
 pub mod starts;
@@ -106,17 +108,18 @@ pub use mailbox::{
     Outcome, RETURN_EVENT, play_event, rotation,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
+#[cfg(not(target_os = "none"))]
+pub use slots::SlotSpec;
+pub use slots::{CHILDHOOD, Slot};
 pub use spots::{ANYWHERE, KNOWN_NEXT, REACH, SPOT_KEY, Spot, break_together, look, nearest};
 pub use switches::SWITCHES;
 #[cfg(not(target_os = "none"))]
-pub use table::SlotSpec;
-#[cfg(not(target_os = "none"))]
 pub use table::encode;
 pub use table::{
-    ANY_MAGIC, BOMBCHU_BAG, CHILDHOOD, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, GORON_POT,
-    HEADER, Header, ICE_TRAPS, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS,
+    AMMO_COPY, BOMBCHU_BAG, Credit, DEV, FREE_BOMBCHUS, FULL_WALLETS, Found, GORON_POT, HEADER,
+    Header, ICE_TRAPS, IF, Level, Levels, MAGIC, MENU_CYCLE, ONE_HIT_KO, ONE_TAP_SONGS,
     RANDOMIZER_TAB, SHUFFLED_JUMP, SHUFFLED_LIFT, SHUFFLED_NUT_BAG, SHUFFLED_STICK_BAG,
-    SHUFFLED_SWIM, Slot, Table, WARP, after_grant, fnv, pick, pick_with,
+    SHUFFLED_SWIM, Table, WARP, after_grant, fnv, give, pick,
 };
 
 /// The build everything here is made for: the hook is compiled against it,

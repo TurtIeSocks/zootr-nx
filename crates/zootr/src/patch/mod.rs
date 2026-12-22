@@ -343,34 +343,26 @@ mod tests {
     fn the_fullest_table_fits() {
         use crate::copies::as_credits;
         use crate::settings::{DungeonKeys, SilverRupees};
-        // The longest ammo lines, one for each prize chest, and every
-        // magic jar's, which any chest drops. Their names come from the
-        // dump.
+        // Every ammo's line, which any chest can ask for, and the
+        // supplies'. Their names come from the dump.
         let widest = crate::progressive::Lines::widest(false);
-        let line = |a: &crate::known::Name| crate::ammo::line(a, widest).unwrap();
-        let (mut keyed, jars): (Vec<_>, Vec<_>) = match crate::game::dev_dump() {
-            Some(_) => (crate::ammo::NEEDS.iter())
-                .map(|(a, _)| (crate::ammo::chest_copy(a, widest).is_some(), line(a)))
-                .partition(|(jar, _)| !jar),
-            None => Default::default(),
-        };
-        let size = |l: &(bool, Vec<(String, String)>)| -> usize {
-            l.1.iter().map(|(a, b)| a.len() + b.len()).sum()
-        };
-        keyed.sort_by_key(|l| std::cmp::Reverse(size(l)));
-        keyed.truncate(crate::gifts::PRIZE_CHESTS.len());
+        let named = crate::game::dev_dump().is_some();
+        let ammo = (crate::ammo::NEEDS.iter()).filter(|_| named);
+        let ammo = ammo.map(|(a, _)| crate::ammo::line(a, widest).unwrap());
+        let supplies = named.then(|| crate::low::line(widest).unwrap());
+        let size =
+            |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
         // The spinning pot's longest, dealt any item shown a step at a time.
         let deals = (crate::progressive::LINES.iter().map(|l| l[0].0))
             .chain(crate::ammo::NEEDS.iter().map(|(a, _)| *a))
-            .filter(|_| crate::game::dev_dump().is_some());
+            .filter(|_| named);
         let pot = deals.filter_map(|i| {
             let dealt = crate::checks::Drop::from(i.get().to_owned());
             let drops = [(crate::goron_pot::HASH, dealt)].into();
-            Some((false, crate::goron_pot::line(&drops, widest)?))
+            crate::goron_pot::line(&drops, widest)
         });
         let pot = pot.max_by_key(size);
-        let keyed = keyed.into_iter().chain(jars).chain(pot);
-        let keyed: Vec<_> = keyed.map(|(_, l)| l).collect();
+        let keyed: Vec<_> = ammo.chain(supplies).chain(pot).collect();
         // An Archipelago seed's ice traps: a look sized by its shells.
         let ice_trap_look = LookSpec {
             sizes: zootr_hook::look::Sizes {

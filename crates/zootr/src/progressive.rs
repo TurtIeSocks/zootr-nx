@@ -240,6 +240,9 @@ pub struct Lines {
     /// first magic item ([`crate::magic::givers`]).
     pub magic_apart: bool,
     pub progressive: bool,
+    /// Ammo Link can't fire yet gives the supply he's lowest on, not
+    /// always a Red Rupee ([`crate::low`]): any randomized seed's.
+    pub stand_ins: bool,
 }
 
 impl Default for Lines {
@@ -265,6 +268,7 @@ impl Lines {
             magic_meter: new_game.shuffle_magic_meter || new_game.progressive,
             magic_apart: new_game.shuffle_magic_meter,
             progressive: new_game.progressive,
+            stand_ins: new_game.randomized,
         }
     }
 
@@ -282,6 +286,7 @@ impl Lines {
             // More items turn magic on with the first magic item.
             magic_apart: false,
             progressive,
+            stand_ins: true,
         }
     }
 
