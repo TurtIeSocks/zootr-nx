@@ -379,63 +379,37 @@ name = "ZR Near Storms Grotto Butterfly"
 hash = 13286252685910662099
 name = "ZR Near Waterfall Butterfly"
 
-# The fairies (fairies setting).
-
 [[check]]
 hash = 12720837946073056677
 name = "ZR Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 15443829341503656063
 name = "ZR Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 126054872102348487
 name = "ZR Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 7620589137730501549
 name = "ZR Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 7770031701508067451
 name = "ZR Gossip Stone 3 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 4792457904399418157
 name = "ZR Gossip Stone 3 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 12721291379326128124
 name = "ZR Gossip Stone 4 Adult Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 6182793931018742435
 name = "ZR Gossip Stone 4 Child Fairy"
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-evidence = ["game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)"]
 
 [[check]]
 hash = 3531416153303755051
@@ -504,13 +478,7 @@ name = "ZR Fairy Fountain Child Fairy 8"
 [[check]]
 hash = 10668932235745218610
 name = "ZR Bean Sprout Adult Fairy"
-needs = "bean:17092212646454540992 and song-of-storms"
-why = "Song of Storms at the grown bean sprout calls its fairy"
-evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
 
 [[check]]
 hash = 13757706339852240878
 name = "ZR Bean Sprout Child Fairy"
-needs = "bean:17092212646454540992 and song-of-storms"
-why = "Song of Storms at the grown bean sprout calls its fairy"
-evidence = ["game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)"]
