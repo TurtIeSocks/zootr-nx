@@ -1,0 +1,170 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+# Settled by playtest.
+# Only the adult's bean ride reaches the ledge chest by the bridge.
+[[check]]
+hash = 17479747339356189279
+needs = "never"
+why = "the ledge has no floor and no way on but the bean leaf's ride, which carries only the adult"
+evidence = [
+    "logic explain: the ledge under the chest has no navmesh face in either age's map, so no walk, jump or drop reaches it",
+    "playtest 2026-12-01, Lost Woods round 2: the only way onto the ledge found was the leaf of the bean planted under the bridge, which the child plants and the adult rides; the bridge above is walled off from it",
+]
+
+[[check]]
+hash = 936815762843461724
+needs = "bean:176409868210268833 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "b"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 1522525432494363728
+needs = "break-plant"
+why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
+part = "b"
+guess = true
+
+[[check]]
+hash = 2569517939889411425
+part = "b"
+guess = true
+
+[[check]]
+hash = 5207698098030997501
+part = "b"
+guess = true
+
+[[check]]
+hash = 5406759280757349546
+part = "b"
+guess = true
+
+[[check]]
+hash = 5466923490406803604
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "b"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 9333354743976439033
+needs = "kill-gold-skulltula"
+why = "0.2 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 9751605155924795623
+part = "b"
+guess = true
+
+[[check]]
+hash = 12302030190286938663
+part = "b"
+guess = true
+
+[[check]]
+hash = 12960902182455217518
+part = "b"
+guess = true
+
+[[check]]
+hash = 15048088372638595204
+part = "b"
+guess = true
+
+[[check]]
+hash = 17561907250024722164
+needs = "bean:5234955674857122897 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "b"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 17684550240786197397
+needs = "break-plant"
+why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "b"
+guess = true
+
+[[check]]
+hash = 17796658857969527112
+needs = "kill-gold-skulltula"
+why = "1.7 m from its room's floor, within a blade's reach (2 m)"
+part = "b"
+guess = true
+
+[[check]]
+hash = 11144330341581953867
+part = "f"
+guess = true
+
+[[check]]
+hash = 2822270749178751883
+part = "h"
+guess = true
+
+[[check]]
+hash = 4453932386573032729
+part = "h"
+guess = true
+
+[[check]]
+hash = 4816761342260235661
+part = "h"
+guess = true
+
+[[check]]
+hash = 5007394544348392451
+part = "h"
+guess = true
+
+[[check]]
+hash = 5488835131617393219
+part = "h"
+guess = true
+
+[[check]]
+hash = 5597448927131828918
+part = "h"
+guess = true
+
+[[check]]
+hash = 7412275398037840462
+part = "h"
+guess = true
+
+[[check]]
+hash = 8957227260103329265
+part = "h"
+guess = true
+
+[[check]]
+hash = 12665247659442490400
+part = "h"
+guess = true
+
+[[check]]
+hash = 2214083465643671502
+part = "i"
+guess = true
+
+[[check]]
+hash = 4328741615941752705
+part = "i"
+guess = true
+
+[[check]]
+hash = 4335656213162247230
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "m"
+guess = true

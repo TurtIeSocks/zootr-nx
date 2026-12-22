@@ -1,0 +1,142 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 5970533362585379007
+needs = "break-plant"
+why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+part = "b"
+guess = true
+
+[[check]]
+hash = 6499487144714479198
+needs = "bean:5234955674857122897 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "b"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 12960902182455217518
+part = "b"
+guess = true
+
+[[check]]
+hash = 14467088215184572686
+needs = "break-plant"
+why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
+part = "b"
+guess = true
+
+[[check]]
+hash = 15741166174361400910
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "b"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+# Settled by playtest.
+# The ledge chest by the bridge stands on a ledge with no floor; only the
+# bean leaf from the soil under the bridge carries the adult there.
+[[check]]
+hash = 17479747339356189279
+needs = "bean:5234955674857122897"
+why = "the adult rides the leaf of the bean planted in Small Farm A 01 5234955674857122897 to the ledge and opens the chest from it"
+part = "b"
+evidence = [
+    "playtest 2026-12-01, Lost Woods round 2, adult map: with the soil planted the leaf stands at the soil (-33.2, 100.1, 31.4); stepping on starts the ride, which rises past the bridge's west edge and stops at the ledge (-46.5, 105.1, 72.9) for about 7 s before going back; from the leaf Link stepped onto the ledge at (-48.8, 104.5, 71.8), 0.6 m from the chest, and opened it",
+    "playtest 2026-12-01, Lost Woods round 2: the bridge deck (y 95.2 to 95.4) is 18 m from the soil and 4.6 m under it, with an air wall at its west edge; the leaf can't be boarded from the bridge",
+    "logic explain: the soil's floor (y 100.0) is in walk 663, part b, where Link enters the woods; the ledge has no navmesh face, so derive takes the chest from the bean plant's stop 2.9 m from it",
+]
+
+[[check]]
+hash = 1963976802001360381
+part = "c"
+guess = true
+
+[[check]]
+hash = 4335656213162247230
+needs = "bean:176409868210268833 and kill-gold-skulltula-far"
+why = "4.4 m from bean plant 13782027303849793342's leaf where it slows, which grows from soil 176409868210268833: its token stays there, in each one's range"
+part = "c"
+guess = true
+
+[[check]]
+hash = 5207698098030997501
+part = "c"
+guess = true
+
+[[check]]
+hash = 9751605155924795623
+part = "c"
+guess = true
+
+# The fairies (fairies setting).
+[[check]]
+hash = 16206524054809825970
+needs = "bean:176409868210268833 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "c"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 105365569697370932
+part = "f"
+guess = true
+
+[[check]]
+hash = 700813349264257115
+part = "f"
+guess = true
+
+[[check]]
+hash = 2198102825223763053
+part = "f"
+guess = true
+
+[[check]]
+hash = 6371576460968048747
+part = "f"
+guess = true
+
+[[check]]
+hash = 14353012063098347569
+part = "f"
+guess = true
+
+[[check]]
+hash = 14799938113178843638
+part = "f"
+guess = true
+
+[[check]]
+hash = 16178671185680094683
+part = "f"
+guess = true
+
+[[check]]
+hash = 16206638005430417269
+part = "f"
+guess = true
+
+[[check]]
+hash = 17993712008759335925
+part = "f"
+guess = true
+
+[[check]]
+hash = 3728673768612622977
+part = "j"
+guess = true
+
+[[check]]
+hash = 4335656213162247230
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "n"
+guess = true
