@@ -3,11 +3,12 @@
 //! stock counts the beans Link starts with. Plant Beans plants every soft
 //! soil once Link has a bean.
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3};
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
-use crate::gamedata;
+use crate::gamedata::{self, GameData};
+use crate::inventory::got_key;
 use crate::known::{Name, field, flag, item};
 use crate::rsdb;
 use crate::settings::{Beans, MAGIC_BEANS};
@@ -162,9 +163,24 @@ pub fn plant(root: &mut Byml) -> Result<()> {
     Ok(())
 }
 
+/// The save value that says `soil` is planted: its member of the planted
+/// Struct, named by the soil's placement hash written out. With `plant`
+/// it's the bean's `IsGet`, where [`plant`] points every member, which
+/// `gd`, the game as it ships, doesn't show.
+pub fn planted(gd: &GameData, soil: u64, plant: bool) -> Result<u32> {
+    if plant {
+        return Ok(got_a_bean());
+    }
+    let all = murmur3(flag::IS_PLANTED_MAGIC_BEAN_SMALL_FARM.get().as_bytes());
+    let member = murmur3(soil.to_string().as_bytes());
+    (gd.members(all)?.into_iter())
+        .find_map(|(m, v)| (m == member).then_some(v))
+        .with_context(|| format!("soil {soil} has no planted Bool"))
+}
+
 /// The bean's `IsGet` entry.
-pub(crate) fn got_a_bean() -> u32 {
-    murmur3(format!("{}.{}", gamedata::IS_GET, item::MAGIC_BEAN).as_bytes())
+fn got_a_bean() -> u32 {
+    got_key(item::MAGIC_BEAN.get())
 }
 
 #[cfg(test)]

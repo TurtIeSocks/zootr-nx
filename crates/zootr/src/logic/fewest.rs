@@ -89,6 +89,8 @@ fn smaller(new: &Set, old: &Option<Set>) -> bool {
 
 /// The world's rules, read once for counting.
 pub struct Fewest {
+    /// Each item actor, then each flag a source sets, which only a source
+    /// held back puts in a set.
     pub(super) names: Vec<String>,
     pub(super) edges: Vec<Rule>,
     pub(super) sources: Vec<Rule>,
@@ -104,7 +106,15 @@ pub struct Fewest {
 
 impl Fewest {
     pub fn new(world: &World) -> Self {
-        let names: Vec<String> = world.items().into_iter().map(str::to_owned).collect();
+        let mut flags: Vec<&str> = (world.sources.iter())
+            .filter(|s| s.gives == Gives::Flag)
+            .map(|s| s.item.as_str())
+            .collect();
+        flags.sort_unstable();
+        flags.dedup();
+        let names: Vec<String> = (world.items().into_iter().chain(flags))
+            .map(str::to_owned)
+            .collect();
         let index: HashMap<&str, u16> = (names.iter().enumerate())
             .map(|(i, n)| (n.as_str(), i as u16))
             .collect();
@@ -211,9 +221,9 @@ impl Fewest {
     }
 
     /// [`Fewest::count`], each source `withheld` picks counted as one
-    /// thing more to do: the item it gives, as if Link had to find it.
-    /// The tracker holds back an event Link can reach but hasn't done, so
-    /// a check behind it needs that event.
+    /// thing more to do: the item it gives, as if Link had to find it, or
+    /// the flag it sets. The tracker holds back an event Link can reach but
+    /// hasn't done, so a check behind it needs that event.
     pub fn count_in(
         &self,
         world: &World,
@@ -221,13 +231,13 @@ impl Fewest {
         pool: &HashMap<&str, u32>,
         withheld: &dyn Fn(&Source) -> bool,
     ) -> HashMap<u64, Vec<String>> {
-        let actor = |s: &Source| self.names.iter().position(|n| *n == s.item);
+        let number = |s: &Source| self.names.iter().position(|n| *n == s.item);
         let mut run = Run {
             fewest: self,
             held: self.held(have),
             pool: self.pool(pool),
             withheld: (world.sources.iter())
-                .map(|s| actor(s).filter(|_| withheld(s)).map(|a| a as u16))
+                .map(|s| withheld(s).then(|| number(s)).flatten().map(|a| a as u16))
                 .collect(),
             flags: have.flags().iter().filter_map(|f| flag_hash(f)).collect(),
             places: vec![None; world.places.len()],
@@ -312,8 +322,8 @@ struct Run<'a> {
     held: Vec<u32>,
     /// Copies there are to find, by actor.
     pool: Vec<u32>,
-    /// By source, the actor it gives when it's held back: reaching it
-    /// still leaves that actor to find.
+    /// By source, what it gives when it's held back, by its number in
+    /// [`Fewest::names`]: reaching it still leaves that to get or do.
     withheld: Vec<Option<u16>>,
     flags: HashSet<u32>,
     places: Vec<Option<Set>>,
@@ -585,6 +595,28 @@ mod tests {
         assert_eq!(n[&1], [A, E]);
         let done = fewest.count_in(&world, &held, &pool, &|_| false);
         assert_eq!(done.get(&1), None, "reached: nothing to count");
+    }
+
+    /// A soil Link can plant but hasn't: the flag is the thing to do, on
+    /// top of the bean its source needs.
+    #[test]
+    fn a_withheld_flag_counts_as_a_thing_to_do() {
+        let world = hill(
+            Need::Always,
+            vec![at(1, 0, Need::Flag(FLAG.into()))],
+            vec![source(1, FLAG, Gives::Flag, item(A))],
+        );
+        let fewest = Fewest::new(&world);
+        let count = |have: &Have| {
+            let mut n = fewest.count_in(&world, have, &HashMap::new(), &|s| s.item == FLAG);
+            n.remove(&1).map(|v| v.into_iter().collect::<HashSet<_>>())
+        };
+        let mut have = Have::default();
+        assert_eq!(count(&have), Some([A.to_owned(), FLAG.to_owned()].into()));
+        have.add(A);
+        assert_eq!(count(&have), Some([FLAG.to_owned()].into()));
+        have.set(FLAG);
+        assert_eq!(count(&have), Some([].into()), "done: nothing left");
     }
 
     #[test]

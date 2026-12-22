@@ -9,7 +9,7 @@ use ounce_formats::{Romfs, Save, murmur3};
 use serde::Serialize;
 
 use crate::checks::{self, ItemCheck};
-use crate::gamedata::GameData;
+use crate::gamedata::{GameData, IS_GET};
 use crate::keys;
 use crate::known::{Name, flag, flow, item};
 use crate::savefile::Change;
@@ -398,7 +398,7 @@ pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
     Ok(
         move |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
             Some(&k) => k,
-            None => murmur3(format!("IsGet.{actor}").as_bytes()),
+            None => got_key(actor),
         },
     )
 }
@@ -426,10 +426,14 @@ pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
     Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
 }
 
+/// The hash of `actor`'s `IsGet`, which says Link has had one.
+pub fn got_key(actor: &str) -> u32 {
+    murmur3(format!("{IS_GET}.{actor}").as_bytes())
+}
+
 /// Whether the game has an `IsGet` flag for `actor`.
 pub fn has_flag(gd: &GameData, actor: &str) -> bool {
-    gd.kind(murmur3(format!("IsGet.{actor}").as_bytes()))
-        .is_some()
+    gd.kind(got_key(actor)).is_some()
 }
 
 /// `gd` with a pouch of no stocks and an `IsGet` flag for each of

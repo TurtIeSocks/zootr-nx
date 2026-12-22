@@ -221,7 +221,7 @@ evidence = [
 # it too, and the Boomerang fetches it from the ground (#1336).
 [[check]]
 hash = 2157466067026784951
-needs = "magic-beans or longshot or boomerang"
+needs = "bean:17500344509500247365 or longshot or boomerang"
 why = "a bean ride up to its ledge, the Longshot, or the Boomerang thrown up to it from the ground"
 part = "af"
 evidence = [
