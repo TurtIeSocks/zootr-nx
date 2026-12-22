@@ -1,5 +1,6 @@
 name = "Zora's Fountain"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "zora-fountain-adult"
