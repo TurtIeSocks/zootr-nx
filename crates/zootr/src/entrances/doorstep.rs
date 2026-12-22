@@ -7,7 +7,7 @@
 
 use anyhow::Result;
 use ounce_formats::ainb::File;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{latch, stands_in, takes_if};
 use crate::graphs::logic;

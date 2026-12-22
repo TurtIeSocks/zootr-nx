@@ -14,8 +14,9 @@
 
 use anyhow::{Context, Result, bail};
 use oot_api::{Check, Placement};
+use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{actors, hash_of, load_banc};
 use crate::graphs::logic;
