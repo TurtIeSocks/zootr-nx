@@ -10,7 +10,7 @@ use crate::entrances::Spawns;
 use crate::gamedata::GameData;
 use crate::generate::Extras;
 use crate::generate::{Held, Spot};
-use crate::inventory::{got_key, has_flag, held_key};
+use crate::inventory::{got_key, has_flag, held_key, kept_as};
 use crate::logic::{Fewest, Gives, Source, World};
 use crate::rules::vocab::Deed;
 use crate::rules::{Have, Words};
@@ -145,11 +145,12 @@ impl Standing {
         // item's.
         let keys: Vec<(String, u32)> = (world.items().into_iter())
             .filter(|a| Deed::from_id(a).is_none())
-            .map(|a| (a.to_owned(), key(a)))
+            .map(|a| (a.to_owned(), key(kept_as(gd, a))))
             .collect();
         let got = (keys.iter())
-            .filter(|(a, k)| *k == got_key(a) || has_flag(gd, a))
-            .map(|(a, _)| (a.clone(), got_key(a)))
+            .map(|(a, k)| (a, k, kept_as(gd, a)))
+            .filter(|(_, k, kept)| **k == got_key(kept) || has_flag(gd, kept))
+            .map(|(a, _, kept)| (a.clone(), got_key(kept)))
             .collect();
         let mut events = Event::all()?;
         events.extend(Event::soils(&world, words.book(), gd, plant)?);
@@ -899,5 +900,49 @@ mod tests {
         assert!(!s.have.items.contains_key(sword), "within reach, not drawn");
         holding_all_but(&mut s, "");
         assert!(s.have.items.contains_key(sword));
+    }
+
+    /// Darunia hands over the Goron Bracelet under one name and the save
+    /// keeps it under another: it's Link's once the save has that one.
+    #[test]
+    fn the_goron_bracelet_counts_once_the_save_has_it() {
+        let Some(mut s) = standing(&Settings::new(), &[]) else {
+            return;
+        };
+        let bracelet = crate::known::item::GAUNTLET_GORON.get();
+        let worn = got_key(crate::known::actor::ARMOR_CHILD_GAUNTLET_GORON.get());
+        // No gauntlets either: those lift what it does.
+        let strength = crate::progressive::levels(bracelet);
+        let kept: HashSet<u32> = (s.keys.iter())
+            .filter(|(a, _)| !strength.contains(&a.as_str()))
+            .map(|(_, k)| *k)
+            .collect();
+        let mut held = |saved: &[u32]| {
+            s.load(|k| (kept.contains(&k) || saved.contains(&k)).then_some(9));
+            s.update(&[], &[], &BTreeSet::new());
+            (s.have.items.contains_key(bracelet), s.reached.len())
+        };
+        let (without, before) = held(&[]);
+        assert!(!without, "within reach, not given");
+        let (with, after) = held(&[worn]);
+        assert!(with && after > before, "{before} checks, then {after}");
+    }
+
+    /// Gear, and whatever the game gives with no check shuffling it, is
+    /// read from a value its save has.
+    #[test]
+    fn what_the_game_gives_is_read_from_a_value_it_saves() {
+        let Some(s) = standing(&crate::impossible::every_kind(), &[]) else {
+            return;
+        };
+        let gd = GameData::load(&dev_dump().unwrap()).unwrap();
+        let given = |a: &str| s.world.sources.iter().any(|x| x.item == a);
+        let gear = |a: &str| crate::inventory::pickups::grid_actor(a).is_some();
+        let lost: Vec<&str> = (s.keys.iter())
+            .filter(|(a, _)| !crate::known::is_ours(a) && (given(a) || gear(a)))
+            .filter(|(_, k)| gd.kind(*k).is_none())
+            .map(|(a, _)| a.as_str())
+            .collect();
+        assert!(lost.is_empty(), "{lost:?}");
     }
 }
