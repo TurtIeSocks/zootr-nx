@@ -246,14 +246,14 @@ mod tests {
     #[test]
     fn options_read_as_their_flags_do() {
         let asked = read(&[
-            ("preset", presets::OPEN_FOREST),
+            ("preset", settings::OPEN_FOREST),
             ("start", "bombs=20"),
             ("keep-intro", "true"),
             ("skip", "owl"),
             ("default", "FakeFlag=1"),
         ])
         .unwrap();
-        assert_eq!(asked.presets, [presets::OPEN_FOREST]);
+        assert_eq!(asked.presets, [settings::OPEN_FOREST]);
         assert_eq!(asked.start, [("bombs".to_string(), 20)]);
         assert!(asked.keep_intro);
         assert_eq!(asked.skips, ["owl"]);
@@ -273,11 +273,11 @@ mod tests {
             ("preset", "open-forrest"),
             ("start", "hookshoot"),
             ("keep-intro", "maybe"),
-            ("presets", presets::OPEN_FOREST),
+            ("presets", settings::OPEN_FOREST),
         ])
         .unwrap_err();
         assert_eq!(bad.len(), 4, "{bad:#?}");
-        assert!(bad[0].contains(presets::OPEN_FOREST), "{}", bad[0]);
+        assert!(bad[0].contains(settings::OPEN_FOREST), "{}", bad[0]);
         assert!(bad[1].contains("Nearest: hookshot"), "{}", bad[1]);
         assert!(bad[2].contains("true or false"), "{}", bad[2]);
         assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);

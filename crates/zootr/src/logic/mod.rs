@@ -628,7 +628,7 @@ pub(super) mod tests {
         assert_eq!(start, start_of(&Spawns::default(), Era::Adult));
         assert_eq!(start.0, map::MARKET_ADULT.get());
         // Adult forces open forest, so the child start gets it too.
-        let (start, child) = reached((crate::presets::OPEN_FOREST, true.into()));
+        let (start, child) = reached((crate::settings::OPEN_FOREST, "open".into()));
         assert_eq!(start, start_of(&Spawns::default(), Era::Child));
         assert!(!adult.is_empty());
         assert_eq!(adult, child);
@@ -660,7 +660,7 @@ pub(super) mod tests {
             }
             world.play(&crate::fill::start(&new_game), &placed).reached
         };
-        let (door, forest) = (crate::settings::DOOR_OPEN, crate::presets::OPEN_FOREST);
+        let (door, forest) = (crate::settings::DOOR_OPEN, crate::settings::FOREST_OPEN);
         let shuffle = crate::settings::MASTER_SWORD;
         let off = reached(&[door, forest], None);
         // Dealt its own sword, the pedestal adds itself and nothing more.

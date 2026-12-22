@@ -3574,7 +3574,10 @@ export type StandingEvent = {
 export type Start = {
 	/**  Starting items and what presets hand over, by name. */
 	items: Held[],
-	/**  The settings logic's rules read that are on, by label. */
+	/**
+	 *  The settings logic's rules read that are on, by label, a choice with
+	 *  its pick.
+	 */
 	settings: string[],
 };
 

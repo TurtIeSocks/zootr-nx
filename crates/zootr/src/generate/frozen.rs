@@ -368,7 +368,7 @@ mod tests {
         };
         let dir = scratch::dir("frozen");
         let settings = settings::favorites::randomizer_and(Settings::from([
-            ("open-forest".into(), true.into()),
+            ("open-forest".into(), "open".into()),
             ("kakariko-gate".into(), true.into()),
             ("shuffle-dungeon-entrances".into(), "on".into()),
             (settings::SPAWNS.into(), true.into()),

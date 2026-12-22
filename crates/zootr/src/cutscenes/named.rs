@@ -940,7 +940,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        use crate::presets::{ADULT_DEKU_TREE, MIDO_LET_BY, OPEN_FOREST};
+        use crate::presets::{ADULT_DEKU_TREE, MIDO_LET_BY, forest, forest_progress};
+        use crate::settings::OpenForest::{Closed, ExitOnly, Open};
         let all = Flows::shared(&romfs).unwrap();
         let past = [MIDO_LET_BY, MeetDekuTree::Complete].map(crate::steps::saving);
         let let_by = format!(
@@ -953,19 +954,20 @@ mod tests {
                 ..Default::default()
             };
             let (_, flags) = skip(&romfs, &all, &skips).unwrap();
-            for presets in [
-                vec![],
-                vec![OPEN_FOREST],
-                vec![ADULT_DEKU_TREE],
-                vec![OPEN_FOREST, ADULT_DEKU_TREE],
-            ] {
-                let presets: Vec<String> = presets.into_iter().map(String::from).collect();
-                let mut edits = flags.clone();
-                edits.extend(crate::presets::expand(&presets, &[]).unwrap());
-                let progress = crate::presets::progress(&presets).unwrap();
-                edits.extend(progress.iter().map(|(c, s)| crate::steps::at(c, s)));
-                let moved = edits.iter().any(|e| past.contains(e));
-                assert!(!moved || edits.contains(&let_by), "{skips:?} {presets:?}");
+            for pick in [Closed, ExitOnly, Open] {
+                for presets in [vec![], vec![ADULT_DEKU_TREE.to_owned()]] {
+                    let mut edits = flags.clone();
+                    edits.extend(forest(pick));
+                    edits.extend(crate::presets::expand(&presets, &[]).unwrap());
+                    let progress = crate::presets::progress(&presets).unwrap();
+                    let progress = [progress, forest_progress(pick)].concat();
+                    edits.extend(progress.iter().map(|(c, s)| crate::steps::at(c, s)));
+                    let moved = edits.iter().any(|e| past.contains(e));
+                    assert!(
+                        !moved || edits.contains(&let_by),
+                        "{skips:?} {pick:?} {presets:?}"
+                    );
+                }
             }
         }
     }

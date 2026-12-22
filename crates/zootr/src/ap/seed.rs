@@ -658,7 +658,7 @@ pub(super) fn paired() -> Result<Vec<Settings>> {
 
 /// The setting words of the exposed options, which rules can read: each
 /// toggle's id and its `on` and `off`, each choice's offered options, and
-/// the words of each preset that follows one.
+/// the on words of each preset that follows one.
 pub(super) fn open() -> BTreeSet<String> {
     let defs = schema();
     let mut out = BTreeSet::new();
@@ -683,9 +683,9 @@ pub(super) fn open() -> BTreeSet<String> {
     out.extend(
         parts().flat_map(|(id, n, among)| among.iter().map(move |v| value_word(&part(id, n), v))),
     );
-    for (preset, _) in super::FOLLOWS {
+    for (preset, ..) in super::FOLLOWS {
         out.insert((*preset).to_owned());
-        out.extend(["on", "off"].map(|v| value_word(preset, v)));
+        out.insert(value_word(preset, "on"));
     }
     out
 }

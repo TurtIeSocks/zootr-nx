@@ -368,12 +368,24 @@ fn start(have: &Have, new_game: &NewGame, names: &Names, started: &[(&str, u64)]
     items.sort_by(|a, b| a.name.cmp(&b.name));
     let read = rules::settings_read();
     let on = (settings::schema().into_iter())
-        .filter(|d| read.contains(&d.id) && new_game.on.contains(&d.id))
-        .map(|d| d.label.to_owned());
+        .filter(|d| read.contains(&d.id))
+        .filter_map(|d| changed(&d, &new_game.on));
     Start {
         items,
         settings: age(new_game).into_iter().chain(on).collect(),
     }
+}
+
+/// How the start lists setting `def` with `on` set: a toggle that's on by
+/// its label, a choice away from the game's own pick with that pick.
+fn changed(def: &settings::SettingDef, on: &BTreeSet<String>) -> Option<String> {
+    let settings::Kind::Choice { options, off, .. } = &def.kind else {
+        return on.contains(&def.id).then(|| def.label.to_owned());
+    };
+    let base = off.as_ref()?;
+    let picked = |o: &&settings::Choice| on.contains(&settings::value_word(&def.id, &o.id));
+    let pick = options.iter().find(picked).filter(|o| o.id != *base)?;
+    Some(format!("{}: {}", def.label, pick.label))
 }
 
 /// Where a starting item that left no pool slot came from: the preset
@@ -775,7 +787,7 @@ mod tests {
         assert!(!runs(&Settings::new(), 0));
         assert!(!runs(&favorite("vanilla-plus"), 0));
         assert!(runs(&favorite("randomizer"), 0));
-        assert!(runs(&of("open-forest", true.into()), 0));
+        assert!(runs(&of("open-forest", "open".into()), 0));
         assert!(runs(&of(settings::CHESTS, true.into()), 0));
         assert!(!runs(&of(settings::CHESTS, false.into()), 0));
         assert!(!runs(&of("both-ages-bow", true.into()), 0));
@@ -807,7 +819,7 @@ mod tests {
         let dir = scratch::dir("doors");
         let settings = crate::settings::Settings::from([
             ("shuffle-dungeon-entrances".into(), "on".into()),
-            ("open-forest".into(), true.into()),
+            ("open-forest".into(), "open".into()),
             ("kakariko-gate".into(), true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
@@ -835,7 +847,7 @@ mod tests {
         let dir = scratch::dir("spawns");
         let settings = crate::settings::Settings::from([
             (settings::SPAWNS.into(), true.into()),
-            ("open-forest".into(), true.into()),
+            ("open-forest".into(), "open".into()),
             ("kakariko-gate".into(), true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
@@ -897,7 +909,7 @@ mod tests {
         let dir = scratch::dir("overworld");
         let settings = crate::settings::Settings::from([
             (settings::OVERWORLD_ENTRANCES.into(), true.into()),
-            ("open-forest".into(), true.into()),
+            ("open-forest".into(), "open".into()),
             ("kakariko-gate".into(), true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();

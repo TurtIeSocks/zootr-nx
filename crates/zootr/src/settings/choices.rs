@@ -4,7 +4,6 @@ use clap::ValueEnum;
 use serde_json::Value;
 
 use super::Settings;
-use crate::known::{Name, actor};
 
 /// How big each chest is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
@@ -326,70 +325,6 @@ impl ShopSlots {
     }
 }
 
-/// How much one of a supply gives, by its kind ([`crate::packs`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum Sizes {
-    /// As the game has it.
-    Vanilla,
-    Sparse,
-    #[default]
-    Normal,
-    Plentiful,
-    /// A number for each kind.
-    Custom,
-}
-
-impl Sizes {
-    pub(super) fn label(self) -> &'static str {
-        ["Vanilla", "Sparse", "Normal", "Plentiful", "Custom"][self as usize]
-    }
-}
-
-/// What a check holding ammo Link can't use yet gives.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum UnusableAmmo {
-    /// The supply he's lowest on ([`crate::low`]).
-    #[default]
-    AsNeeded,
-    /// Always the [`StandInRupee`].
-    Rupees,
-}
-
-impl UnusableAmmo {
-    pub(super) fn label(self) -> &'static str {
-        ["As Needed", "Rupees"][self as usize]
-    }
-}
-
-/// The rupee a check gives in place of ammo Link can't use yet, when no
-/// supply stands in ([`crate::ammo::without`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum StandInRupee {
-    Green,
-    Blue,
-    #[default]
-    Red,
-    Purple,
-    Gold,
-}
-
-impl StandInRupee {
-    pub(super) fn label(self) -> &'static str {
-        ["Green", "Blue", "Red", "Purple", "Gold"][self as usize]
-    }
-
-    /// The chest's rupee of this color.
-    pub fn actor(self) -> &'static Name {
-        match self {
-            Self::Green => actor::T_BOX_RUPEE_GREEN,
-            Self::Blue => actor::T_BOX_RUPEE_BLUE,
-            Self::Red => actor::T_BOX_RUPEE_RED,
-            Self::Purple => actor::T_BOX_RUPEE_PURPLE,
-            Self::Gold => actor::T_BOX_RUPEE_GOLD,
-        }
-    }
-}
-
 /// Which Business Scrubs sell a check, once.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum Scrubs {
@@ -510,28 +445,6 @@ impl IceTrapNames {
     }
 }
 
-/// When Jabu-Jabu waits in the adult fountain.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum AdultJabu {
-    /// Never: the adult fountain has no Jabu
-    #[default]
-    Off,
-    /// From the start
-    Always,
-    /// Once the Water sage is done, after Morpha
-    AfterMorpha,
-}
-
-impl AdultJabu {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::Always => "Always",
-            Self::AfterMorpha => "After Morpha",
-        }
-    }
-}
-
 /// Which dungeon doors lead to another dungeon.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
 pub enum DungeonEntrances {
@@ -624,7 +537,7 @@ impl StartingAge {
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult => (&[super::DOOR_OPEN, crate::presets::OPEN_FOREST], &[]),
+            Self::Adult => (&[super::DOOR_OPEN, super::FOREST_OPEN], &[]),
             Self::Child | Self::Random => NOTHING,
         }
     }
@@ -871,47 +784,6 @@ impl Trials {
         match self {
             Self::AllSix => "All Six",
             Self::Done => "Done",
-        }
-    }
-}
-
-/// Whether the Door of Time stands open from the start.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum DoorOfTime {
-    /// Opened as in the game, with the stones, the Ocarina of Time and its song
-    #[default]
-    Closed,
-    /// Open from the start
-    Open,
-}
-
-impl DoorOfTime {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Closed => "Closed",
-            Self::Open => "Open",
-        }
-    }
-}
-
-/// How the Gerudo Fortress carpenters start.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum GerudoFortress {
-    /// Link frees all four, as in the game
-    #[default]
-    Normal,
-    /// Freeing any one frees all four
-    Fast,
-    /// All four free from the start
-    Freed,
-}
-
-impl GerudoFortress {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Normal => "Normal",
-            Self::Fast => "Fast",
-            Self::Freed => "Freed",
         }
     }
 }

@@ -91,6 +91,10 @@ pub(crate) const RETURN_TO_START: &str = "return-to-start";
 pub(crate) const BIGGORON_NO_CLOCK: &str = "biggoron-no-clock";
 /// Time Savers' Kaepora Always Flies, which the summit owl's ride reads.
 pub(crate) const OWL_ALWAYS_FLIES: &str = "owl-always-flies";
+pub const OPEN_FOREST: &str = "open-forest";
+/// The rule word for [`OPEN_FOREST`] open ([`value_word`]), which Starting
+/// Age's Adult also forces.
+pub(crate) const FOREST_OPEN: &str = "open-forest=open";
 pub const DOOR_OF_TIME: &str = "door-of-time";
 /// The rule word for [`DOOR_OF_TIME`] open ([`value_word`]), which Starting
 /// Age's Adult also forces.

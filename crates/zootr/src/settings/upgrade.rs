@@ -8,10 +8,10 @@ use super::{
     ANJU_CUCCOS, BEANS, BIG_POES, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus,
     BossKeys, Bridge, DOOR_OF_TIME, DoorOfTime, DungeonKeys, EARLY_GRANNY, ENEMIES, Enemies, FROGS,
     Frogs, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS, MAPS_COMPASSES, MERCHANTS, MET_ZELDA,
-    MapsCompasses, NPC_GIFTS, PACK_SIZES, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, Sizes,
-    StoneHints, TRIALS, Trials, choice_id,
+    MapsCompasses, NPC_GIFTS, OPEN_FOREST, OpenForest, PACK_SIZES, SCRUBS, SHUFFLE_MAGIC_METER,
+    Scrubs, Settings, Sizes, StoneHints, TRIALS, Trials, choice_id,
 };
-use crate::presets::{OPEN_FOREST, OPEN_FOREST_ADULT};
+use crate::presets::OPEN_FOREST_ADULT;
 use crate::prices::{Mode, Part, Seller};
 use crate::starting::{self, Start};
 use crate::time_savers;
@@ -131,7 +131,8 @@ const SPLIT: [(&str, &[&str]); 3] = [
 
 /// Presets the CLI still takes by their old names, and toggles by their
 /// old ids: see [`renamed`] and [`dropped`].
-pub(crate) const OLD_PRESETS: [&str; 8] = [
+pub(crate) const OLD_PRESETS: [&str; 9] = [
+    OPEN_FOREST,
     BRIDGE_UP,
     ZELDA_DONE,
     TRIALS_DONE,
@@ -156,7 +157,8 @@ pub const OLD_TOGGLES: [&str; 10] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 18] = [
+const OLD: [&str; 19] = [
+    OPEN_FOREST,
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -186,6 +188,16 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
     };
     let chose = |id, option: String| Some((id, Value::from(option)));
     match (old, on) {
+        // The preset cleared Mido and the exit. Off is Closed, so it still
+        // wins over a favorite's pick.
+        (OPEN_FOREST, on) => chose(
+            OPEN_FOREST,
+            choice_id(if on {
+                OpenForest::Open
+            } else {
+                OpenForest::Closed
+            }),
+        ),
         (ZELDA_DONE, true) => Some((MET_ZELDA, true.into())),
         (BRIDGE_UP, true) => chose(BRIDGE, choice_id(Bridge::Open)),
         (BRIDGE_MEDALLIONS, true) => chose(BRIDGE, choice_id(Bridge::SixMedallions)),
@@ -228,6 +240,13 @@ fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
         }
         _ => None,
     }
+}
+
+/// The option choice `id` reads an old `on` or off as, when it took over a
+/// toggle's id.
+pub(crate) fn was_toggle(id: &str, on: bool) -> Option<String> {
+    let (_, value) = became(id, on).filter(|(new, _)| *new == id)?;
+    value.as_str().map(str::to_owned)
 }
 
 /// Why old preset `old` became nothing, for the one line the CLI prints.
@@ -370,17 +389,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::MAGIC_METER && !settings.contains_key(MAGIC_WITH_FIRST_ITEM) {
         (settings.entry(SHUFFLE_MAGIC_METER.into())).or_insert(true.into());
     }
-    // A preset first: it won over the toggle.
-    for old in OLD {
-        // A choice's value is a string, so only a `true` or `false` is old.
-        if !settings.get(old).is_some_and(Value::is_boolean) {
-            continue;
-        }
-        let on = settings.remove(old) == Some(true.into());
-        if let Some((id, value)) = became(old, on) {
-            settings.entry(id.into()).or_insert(value);
-        }
-    }
+    old_toggles(settings);
     for (old, new) in SPLIT {
         if settings.remove(old) == Some(true.into()) {
             for id in new {
@@ -439,8 +448,9 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::FROGS {
         frogs_with_gifts(settings);
     }
-    // Open Forest moved adult Mido aside too.
-    if from < SettingsVersion::FOREST_BY_AGE && settings.get(OPEN_FOREST) == Some(&true.into()) {
+    // Open Forest moved adult Mido aside too. Its `true` reads as Open by now.
+    let forest = super::chosen::<OpenForest>(settings, OPEN_FOREST);
+    if from < SettingsVersion::FOREST_BY_AGE && forest == OpenForest::Open {
         (settings.entry(OPEN_FOREST_ADULT.into())).or_insert(true.into());
     }
     if from < SettingsVersion::RETURN {
@@ -460,6 +470,21 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         }
     }
     kept
+}
+
+/// Each old preset and toggle in `settings` as the setting it became.
+pub(crate) fn old_toggles(settings: &mut Settings) {
+    // A preset first: it won over the toggle.
+    for old in OLD {
+        // A choice's value is a string, so only a `true` or `false` is old.
+        if !settings.get(old).is_some_and(Value::is_boolean) {
+            continue;
+        }
+        let on = settings.remove(old) == Some(true.into());
+        if let Some((id, value)) = became(old, on) {
+            settings.entry(id.into()).or_insert(value);
+        }
+    }
 }
 
 /// NPC Gifts dealt the frogs' heart pieces too, before [`FROGS`].
@@ -764,7 +789,22 @@ mod tests {
             renamed(TRIALS_DONE).unwrap(),
             "--setting ganons-trials=done"
         );
-        assert_eq!(renamed("open-forest"), None);
+    }
+
+    /// Open Forest was a toggle that cleared Mido and the exit.
+    #[test]
+    fn the_forest_toggle_becomes_open_or_closed() {
+        let forest = |v: &str| Settings::from([(OPEN_FOREST.into(), v.into())]);
+        assert_eq!(up(&[(OPEN_FOREST, true)]), forest("open"));
+        assert_eq!(up(&[(OPEN_FOREST, false)]), forest("closed"));
+        for pick in ["closed", "exit-only", "open"] {
+            let mut current = forest(pick);
+            upgrade(&mut current, SettingsVersion::CURRENT);
+            assert_eq!(current, forest(pick));
+        }
+        assert_eq!(renamed(OPEN_FOREST).unwrap(), "--setting open-forest=open");
+        assert_eq!(was_toggle(OPEN_FOREST, false).as_deref(), Some("closed"));
+        assert_eq!(was_toggle(OPEN_DOOR, true), None, "its id moved");
     }
 
     #[test]
