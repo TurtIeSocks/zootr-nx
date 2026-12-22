@@ -299,7 +299,7 @@ pub fn build(
         .iter()
         .map(|(c, _)| c.item.as_str())
         .filter(|i| !i.is_empty());
-    let names = crate::names::Names::load(romfs, held)?;
+    let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let mut spots: Vec<Spot> = (rows.iter())
         .map(|(check, _)| {
             Spot::new(
@@ -570,7 +570,7 @@ pub fn flag(romfs: &Romfs, gd: &GameData, hash: u64) -> Result<Option<Flag>> {
             .ok_or(NoCheck(hash))?,
     };
     let held = [check.item.as_str()].into_iter().filter(|i| !i.is_empty());
-    let names = crate::names::Names::load(romfs, held)?;
+    let names = crate::seed_names::SeedNames::load(romfs, held)?;
     let placement = Placement {
         check: &check,
         item: &check.item,
@@ -595,7 +595,7 @@ pub(crate) fn holding(romfs: &Romfs, items: &[&Name]) -> Result<Vec<Spot>> {
             found.push(c);
         }
     }
-    let names = crate::names::Names::load(romfs, items.iter().map(|i| i.get()))?;
+    let names = crate::seed_names::SeedNames::load(romfs, items.iter().map(|i| i.get()))?;
     let spot = |check: &ItemCheck| {
         let placement = Placement {
             check,
@@ -761,7 +761,7 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let skulltula = &pickups::SKULLTULAS.checks(&romfs).unwrap()[0];
         let rupee = actor::T_BOX_RUPEE_RED.get();
-        let names = crate::names::Names::load(&romfs, [rupee]).unwrap();
+        let names = crate::seed_names::SeedNames::load(&romfs, [rupee]).unwrap();
         let placement = Placement {
             check: skulltula,
             item: rupee,
@@ -796,7 +796,7 @@ mod tests {
             let held = placements
                 .iter()
                 .flat_map(|p| [p.check.item.as_str(), p.item]);
-            let names = crate::names::Names::load(&romfs, held).unwrap();
+            let names = crate::seed_names::SeedNames::load(&romfs, held).unwrap();
             let spots: Vec<Spot> = placements.iter().map(|p| Spot::new(p, &names)).collect();
             let tracker = Tracker::new(&gd, &spots).unwrap();
             let untracked: Vec<_> = (spots.iter())

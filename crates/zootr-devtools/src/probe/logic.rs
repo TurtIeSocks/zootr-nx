@@ -508,7 +508,8 @@ pub(super) fn checks(
         .iter()
         .filter(|c| area.is_none_or(|a| c.area.contains(a)))
         .filter(|c| !never || world.never(c.hash));
-    let names = crate::names::Names::load(romfs, deal.free.iter().map(|c| c.item.as_str()))?;
+    let names =
+        crate::seed_names::SeedNames::load(romfs, deal.free.iter().map(|c| c.item.as_str()))?;
     let mut spots: Vec<Spot> = free
         .map(|&check| {
             Spot::new(

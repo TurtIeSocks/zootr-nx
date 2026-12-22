@@ -314,7 +314,7 @@ mod tests {
     use super::*;
     use crate::settings::{NewGame, PACKS, Setting};
     use crate::shuffle::{Fixed, deal};
-    use crate::{ammo, names};
+    use crate::ammo;
     use ounce_formats::{Msbt, Part};
     use roead::sarc::Sarc;
 
@@ -495,7 +495,9 @@ mod tests {
             return;
         };
         let name = |packs: &Packs, of: &Name| {
-            let names = names::Names::load(&romfs, AMMO.iter().map(|a| a.pack.get())).unwrap();
+            let names =
+                crate::seed_names::SeedNames::load(&romfs, AMMO.iter().map(|a| a.pack.get()))
+                    .unwrap();
             names.packs(packs).unwrap().item(of)
         };
         let bombs = item::BOMB_BUNDLE_SMALL;

@@ -22,7 +22,7 @@ pub(super) fn barren(
     base.lay(Settings::spelled(settings.iter().cloned()));
     let new_game = NewGame::from_settings(&base, &[])?;
     let checks = crate::roster::dealt(romfs, &new_game)?;
-    let names = Names::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
+    let names = crate::seed_names::SeedNames::load(romfs, checks.iter().map(|c| c.item.as_str()))?;
     for seed in 1..=seeds {
         let dir = std::env::temp_dir().join(format!("zootr-probe-barren-{}", std::process::id()));
         let report = crate::generate::shuffle(

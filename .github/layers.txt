@@ -11,7 +11,7 @@ zootr-ids: ammo bottles low prices progressive settings shows spawn starting ste
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
-zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather songbook souls sprites starter_bags twins znx_menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather seed_names songbook souls sprites starter_bags twins znx_menu
 # sounds, colors, models
 zootr-cosmetics: audio colors key_tints model
 # the shuffles and the time savers
