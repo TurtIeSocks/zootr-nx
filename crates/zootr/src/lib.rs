@@ -1,18 +1,21 @@
 //! Randomizer generator for Ocarina of Time on Switch 2.
 
-/// Returns from a test early without the dev dump, which is where tests
-/// read the game's names. See `game::no_names`.
-#[cfg(any(test, feature = "fixture"))]
-#[macro_export]
-macro_rules! needs_names {
-    () => {
-        if $crate::game::no_names() {
-            return;
-        }
-    };
-}
+// Its test macro, by its bare name.
+#[cfg(test)]
+#[macro_use]
+extern crate zootr_game;
 
-pub mod actors;
+// What moved down to `zootr-game`, at the names it had here.
+
+#[cfg(any(test, feature = "fixture"))]
+pub use zootr_game::needs_names;
+pub use zootr_game::{
+    actors, checks, events, flags, flows, game, gamedata, graphs, items, known, labels, logging, n,
+    names, nearest, per_dump, plain, platform, progress, rails, rng, rsdb, savefile, value, vision,
+    warp, world,
+};
+use zootr_game::{copies, durable, foliage, joined, per_seed, prune, start_pos, zip};
+
 pub mod adult_jabu;
 mod ageless;
 pub mod ageless_items;
@@ -40,14 +43,12 @@ pub mod build;
 mod bushes;
 pub mod carpenters;
 pub mod check_names;
-pub mod checks;
 mod chest_levels;
 pub mod chest_looks;
 mod chest_size;
 mod chest_twins;
 pub mod colors;
 pub mod config;
-mod copies;
 pub mod course;
 pub mod cows;
 pub mod cut;
@@ -60,23 +61,16 @@ mod dig;
 mod door;
 pub mod door_keys;
 mod dream;
-mod durable;
 pub mod enemies;
 pub mod entrances;
-pub mod events;
 pub mod fairies;
 pub mod fill;
 pub mod fish;
 mod fishing;
 pub mod flagmap;
-pub mod flags;
-pub mod flows;
-mod foliage;
 pub mod foreign;
 mod fountain;
 mod full_wallets;
-pub mod game;
-pub mod gamedata;
 mod ganon_refill;
 pub mod gates;
 pub mod generate;
@@ -86,7 +80,6 @@ pub mod goals;
 mod goron_door;
 mod goron_pot;
 mod grant;
-pub mod graphs;
 pub mod hearts;
 pub mod heights;
 mod held;
@@ -97,27 +90,16 @@ pub mod ice_traps;
 mod icons;
 pub mod impossible;
 pub mod inventory;
-pub mod items;
 mod jabu_body;
 mod jabu_mood;
 mod jabu_mouth;
 mod jabu_wall;
-mod joined;
 pub mod kept;
 pub mod key_rooms;
 pub mod key_tints;
 pub mod keys;
-pub mod report_bundle;
-pub mod rocs_feather;
-mod song_events;
-mod songbook;
-mod znx_menu;
-#[macro_use]
-pub mod known;
-pub mod labels;
 pub mod ledger;
 mod lizalfos;
-pub mod logging;
 pub mod logic;
 mod low;
 pub mod made;
@@ -128,41 +110,31 @@ pub mod marks;
 mod masks;
 mod menu_slots;
 pub mod model;
-pub mod names;
 pub mod narrowing;
 mod navi;
-pub mod nearest;
 pub mod notes;
 pub mod notice;
 pub mod overlay;
 pub mod packs;
 pub mod patch;
-pub mod per_dump;
-mod per_seed;
 mod picked;
 pub mod pickups;
 pub mod places;
-pub mod plain;
-pub mod platform;
 pub mod playthroughs;
 pub mod port;
 pub mod power_bracelet;
 pub mod presets;
 pub mod prices;
-pub mod progress;
 pub mod progressive;
-mod prune;
-pub mod rails;
+pub mod report_bundle;
 pub mod rescue;
 mod retry;
 mod return_start;
-pub mod rng;
+pub mod rocs_feather;
 pub mod roster;
-pub mod rsdb;
 pub mod rules;
 mod running_man;
 pub mod save_editor;
-pub mod savefile;
 mod scrub_drops;
 pub mod scrubs;
 pub mod seed_names;
@@ -175,13 +147,14 @@ mod shows;
 pub mod shuffle;
 pub mod signs;
 pub mod silver;
+mod song_events;
+mod songbook;
 pub mod souls;
 pub mod spawn;
 pub mod sprites;
 pub mod standing;
 pub mod standins;
 mod start_card;
-mod start_pos;
 pub mod starter_bags;
 pub mod starting;
 pub mod steps;
@@ -194,12 +167,8 @@ mod trap_chests;
 pub mod turn;
 mod twins;
 mod typed;
-pub mod value;
-pub mod vision;
 pub mod vocab;
-pub mod warp;
 mod water_temple;
 mod woods_tunnel;
-pub mod world;
 mod wrapper;
-pub(crate) mod zip;
+mod znx_menu;

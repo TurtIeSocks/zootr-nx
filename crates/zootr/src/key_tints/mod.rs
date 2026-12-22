@@ -477,6 +477,23 @@ mod tests {
     use crate::settings::DungeonKeys;
 
     #[test]
+    fn a_key_copy_is_labelled_by_its_own_lines() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let label = |a: &str| crate::names::name_label(&romfs, a).unwrap();
+        assert!(label(crate::keys::SMALL).is_some());
+        let ring = super::ring(1);
+        assert_eq!(label(&ring), Some(format!("{ring}_Name")));
+        let boss = (1..=crate::keys::DUNGEONS.len()).find(|n| crate::keys::has_boss(*n));
+        let boss = super::boss(boss.unwrap());
+        assert_eq!(label(&boss), Some(format!("{boss}_Name")));
+        for item in crate::known::ours::ours().filter(|i| *i != crate::known::ours::MAGIC_BEANS) {
+            assert_eq!(label(item), Some(format!("{item}_Name")));
+        }
+    }
+
+    #[test]
     fn a_copy_s_text_names_its_dungeon_in_english_and_in_brackets_elsewhere() {
         use ounce_formats::{Msbt, Part};
         let Some(romfs) = dev_dump() else { return };
