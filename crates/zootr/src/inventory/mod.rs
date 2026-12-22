@@ -436,6 +436,16 @@ pub fn has_flag(gd: &GameData, actor: &str) -> bool {
     gd.kind(got_key(actor)).is_some()
 }
 
+/// The name the save keeps `actor` under: its own, or for gear a chest or
+/// a shop gives as an actor of its own, the one Link wears (the Goron
+/// Bracelet's gauntlets).
+pub fn kept_as<'a>(gd: &GameData, actor: &'a str) -> &'a str {
+    match has_flag(gd, actor) {
+        true => actor,
+        false => pickups::grid_actor(actor).map_or(actor, |n| n.get()),
+    }
+}
+
 /// `gd` with a pouch of no stocks and an `IsGet` flag for each of
 /// `items`, so a give takes each, for a fake game.
 #[cfg(any(test, feature = "fixture"))]
