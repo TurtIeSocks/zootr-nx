@@ -20,6 +20,7 @@ use zootr_live::dev::{self, Dev, Goal, State};
 use zootr_live::gear;
 use zootr_live::live::{Bridge, Deadline, Game};
 use zootr_live::nav::bounds::{self, Where};
+use zootr_live::nav::here;
 use zootr_live::play::boot::{self, Unbooted};
 use zootr_live::play::{self, Input, Launch};
 
@@ -288,7 +289,7 @@ impl Play for Live {
     }
 
     fn settled(&mut self) -> Result<[f32; 3]> {
-        part("settle", || bounds::settled(&self.dev))
+        part("settle", || here::settled(&self.dev))
     }
 
     fn judged(&mut self, at: [f32; 3], state: Option<&State>) -> Result<Where> {
@@ -301,7 +302,7 @@ impl Play for Live {
                 &read
             }
         };
-        let have = part("held", || reader.have(dev))?;
+        let have = part("held", || here::held(dev, reader))?;
         part("verdict", || {
             reader.judged(&state.map, state.child, &have, at)
         })

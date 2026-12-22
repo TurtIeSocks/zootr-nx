@@ -17,11 +17,11 @@ use zootr_live::dev::{self, Dev, hold};
 use zootr_live::nav::breach::{self, Breach};
 use zootr_live::nav::drive::{self, Drive};
 use zootr_live::nav::graph::Graph;
-use zootr_live::nav::route::{self, NoRoute};
+use zootr_live::nav::route::NoRoute;
 use zootr_live::nav::scene::Entry;
 use zootr_live::nav::touched::{self, Touched, Way};
 use zootr_live::nav::went::{Done, Reason, Went};
-use zootr_live::nav::{Level, shove};
+use zootr_live::nav::{here, plan, shove};
 use zootr_live::play::Input;
 use zootr_live::target::Target;
 
@@ -194,7 +194,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     let files = reader.files();
     let picked = target.picked(dev, files.0)?;
     if going.plan {
-        return planned(route::read(dev, files.0, files.1, &picked));
+        return planned(plan::read(dev, files.0, files.1, &picked));
     }
     let how = drive::How {
         then_use: going.then_use,
@@ -241,7 +241,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
     // A stalled walk says what stands ahead, not the route it planned.
     let in_way = match walk.went.reason {
         Some(Reason::Blocked) => {
-            let level = Level::read(dev, files.0, files.1)?;
+            let level = here::level(dev, files.0, files.1)?;
             shove::ahead(&level, dev.link()?, dev.yaw()?)
         }
         _ => None,
@@ -262,7 +262,7 @@ fn gone(game: Reached, runner: &Runner, (target, going): (Target, Going)) -> any
 
 /// `go` with `plan`'s answer: the route, else no route, given up. Any
 /// other failure fails.
-fn planned(plan: anyhow::Result<route::Plan>) -> anyhow::Result<Said> {
+fn planned(plan: anyhow::Result<plan::Plan>) -> anyhow::Result<Said> {
     match plan {
         Ok(plan) => Ok(told(true, "planned", first(&plan), &plan)),
         Err(e) if e.is::<NoRoute>() => Ok(Said::gave_up("no route", format!("{e:#}"))),

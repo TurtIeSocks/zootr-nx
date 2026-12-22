@@ -12,10 +12,11 @@ use serde::Serialize;
 
 use super::graph::{DROP_MIN, FLOOR, LOOK, STEP_MIN, step_up};
 use super::kinds;
-use crate::around::{self, clockwise, hour};
+use crate::around;
 use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
+use crate::nav::{clockwise, hour};
 use crate::warp::Placement;
 
 /// How far from a border a placement may be and still name it.
@@ -200,7 +201,7 @@ fn unknown(e: &Entry) -> bool {
 
 /// What's around Link in the running game.
 pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path, radius: f32) -> Result<Scene> {
-    let level = super::Level::read(dev, romfs, game)?;
+    let level = super::here::level(dev, romfs, game)?;
     let (link, yaw) = (dev.link()?, dev.yaw()?);
     Ok(scene(
         &level.map,

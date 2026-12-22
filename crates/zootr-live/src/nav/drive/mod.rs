@@ -9,13 +9,14 @@ use anyhow::Result;
 use super::graph::{Graph, Via};
 use super::route::{Route, Waypoint, plan};
 use super::shove::{LEVEL, Shove, rise};
+pub use super::water::WALK_SPEED as SPEED;
 use super::water::{DASH, DASH_SPEED};
 use super::went::{Done, Reason, Went};
 use super::{CLOCKWISE, eighths, flat_dir, heading};
-use crate::around::clockwise;
 use crate::checks::flat;
 use crate::dev::{Dev, State};
 use crate::live::Memory;
+use crate::nav::clockwise;
 use crate::play::Input;
 use crate::warp::Side;
 
@@ -26,9 +27,6 @@ pub use go::{How, Walk, go, go_using};
 pub use ride::Ride;
 use ride::{Hold, Leg};
 
-/// How fast Link walks with the stick all the way, in m/s. To tune live:
-/// every push is sized by it.
-pub const SPEED: f32 = 5.0;
 /// The longest a leg pushes, in s: the route is read again after it.
 const MAX_LEG: f32 = 1.5;
 /// The shortest push through water, in seconds: a stroke of 0.15 s toward

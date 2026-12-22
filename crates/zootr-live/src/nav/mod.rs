@@ -2,18 +2,17 @@
 //! what lies around Link by clock hour, and the words that name a
 //! placement.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
+use std::f32::consts::{PI, TAU};
 use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 use ounce_formats::{NavMesh, Romfs};
 
-use crate::dev::Dev;
 // One file of the dump by a piece of its path, which lives with the dump.
 pub use crate::game::dump_file;
 use crate::known::field;
-use crate::live::Memory;
 use crate::warp::{self, Placement, Side};
 
 /// `Display` and `Serialize` for an enum whose variants are said in plain
@@ -50,6 +49,7 @@ pub mod filter;
 pub mod fish;
 pub mod floors;
 pub mod graph;
+pub mod here;
 pub mod hook;
 pub mod kept;
 pub mod kinds;
@@ -60,6 +60,7 @@ pub mod limits;
 pub mod mesh;
 pub(crate) mod near;
 pub mod picture;
+pub mod plan;
 pub mod reach;
 pub mod refine;
 pub mod route;
@@ -88,6 +89,21 @@ pub(crate) const CLOCKWISE: [&str; 8] = [
     "up-left",
 ];
 
+/// `to`'s angle clockwise of where Link at `from` faces by `yaw`, in
+/// radians from -π to π.
+pub fn clockwise(yaw: f32, from: [f32; 3], to: [f32; 3]) -> f32 {
+    let want = (to[0] - from[0]).atan2(to[2] - from[2]);
+    (yaw - want + PI).rem_euclid(TAU) - PI
+}
+
+/// The clock hour of an angle clockwise of ahead.
+pub fn hour(clockwise: f32) -> u8 {
+    match ((clockwise / (TAU / 12.0)).round() as i32).rem_euclid(12) {
+        0 => 12,
+        h => h as u8,
+    }
+}
+
 /// The stick direction, with the camera behind Link, that points him from
 /// `yaw` at `from` toward `to`, to the nearest eighth of a turn.
 pub fn heading(yaw: f32, from: [f32; 3], to: [f32; 3]) -> &'static str {
@@ -98,40 +114,7 @@ pub fn heading(yaw: f32, from: [f32; 3], to: [f32; 3]) -> &'static str {
 /// face `to`: a tap that far clockwise of up turns him that far down from
 /// `yaw`.
 pub fn eighths(yaw: f32, from: [f32; 3], to: [f32; 3]) -> i32 {
-    (crate::around::clockwise(yaw, from, to) / std::f32::consts::FRAC_PI_4).round() as i32
-}
-
-/// Each flag a water of `placed` shows by, and whether the running game
-/// has it set: all of them in one read of the game. Read one by one, each
-/// flag not met before cost its own look through every table the game
-/// keeps its values in.
-fn water_flags<M: Memory>(dev: &Dev<M>, placed: &[Placement]) -> BTreeMap<String, bool> {
-    let flags: BTreeSet<&str> = (placed.iter())
-        .filter(|p| kinds::water(&p.name))
-        .filter_map(|p| Some(p.presence.as_ref()?.flag.as_str()))
-        .collect();
-    if flags.is_empty() {
-        return BTreeMap::new();
-    }
-    let flags: Vec<&str> = flags.into_iter().collect();
-    let hashes: Result<Vec<u32>> = flags.iter().map(|f| crate::live::hash(f)).collect();
-    live_set(
-        &flags,
-        hashes.and_then(|h| crate::live::bools(dev.game(), dev.global(), &h)),
-    )
-}
-
-/// Whether each of `flags` is set, by a live `read` of them in their
-/// order. A failed read counts them all as not set, with a warning, so
-/// the waters still build.
-fn live_set(flags: &[&str], read: Result<Vec<bool>>) -> BTreeMap<String, bool> {
-    let read = read
-        .inspect_err(|e| log::warn!("reading the waters' flags, taken as not set: {e:#}"))
-        .unwrap_or_default();
-    let set = |i: usize| read.get(i) == Some(&true);
-    (flags.iter().enumerate())
-        .map(|(i, flag)| ((*flag).to_owned(), set(i)))
-        .collect()
+    (clockwise(yaw, from, to) / std::f32::consts::FRAC_PI_4).round() as i32
 }
 
 /// The shortest flat length a direction is divided by, so one of no
@@ -209,17 +192,8 @@ pub struct Level {
 }
 
 impl Level {
-    /// The map the running game is in, its waters by the game's flags: the
-    /// Water Temple's levels.
-    pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Self> {
-        let state = dev.state()?;
-        let placed = warp::placements_in(romfs, &state.map)?;
-        let flags = water_flags(dev, &placed);
-        Self::built(romfs, game, &state.map, state.child, &flags)
-    }
-
     /// The map `map` for Link a child or not, its waters shown by `flags`.
-    fn built(
+    pub fn built(
         romfs: &Romfs,
         game: &Path,
         map: &str,
@@ -415,7 +389,7 @@ impl Level {
     /// and the Spirit Temple's boss key chest with the fire wall round it.
     pub fn standing_at(&self, at: [f32; 3]) -> Result<&Placement> {
         let here = || (self.placed.iter()).filter(|p| graph::dist(p.pose.at, at) < SAME);
-        let seen = |p: &&Placement| crate::around::seen(&p.name);
+        let seen = |p: &&Placement| kinds::seen(&p.name);
         let used = |p: &&Placement| kinds::kind_of(&p.name).is_some_and(|k| k.act.is_some());
         (here().find(|p| seen(p) && used(p)))
             .or_else(|| here().find(seen))
@@ -553,15 +527,6 @@ pub(crate) mod fixture {
 mod tests {
     use super::*;
     use crate::known::actor;
-
-    #[test]
-    fn a_failed_live_read_counts_as_not_set() {
-        let flags = ["FakeFlag", "FakeOtherFlag"];
-        let set = |read| live_set(&flags, read).into_values().collect::<Vec<bool>>();
-        assert_eq!(set(Ok(vec![true, false])), [true, false]);
-        assert_eq!(set(Ok(vec![false, true])), [false, true]);
-        assert_eq!(set(Err(anyhow::anyhow!("no game"))), [false, false]);
-    }
 
     #[test]
     fn a_flat_direction_has_length_one_however_short_its_way() {

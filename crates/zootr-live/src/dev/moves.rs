@@ -17,9 +17,9 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use super::Dev;
-use crate::around::{clockwise, hour};
 use crate::live::Memory;
 use crate::nav::trace::{self, Step, Traced};
+use crate::nav::{clockwise, hour};
 use crate::play::Input;
 
 /// How long to keep reading after the last step, in s: long enough to land.

@@ -12,10 +12,10 @@ use crate::checks::flat;
 use crate::dev::Dev;
 use crate::gamedata::GameData;
 use crate::live::Memory;
-use crate::nav::Level;
 use crate::nav::act;
 use crate::nav::breach::{self, Breach};
 use crate::nav::graph::Graph;
+use crate::nav::here;
 use crate::nav::kinds;
 use crate::nav::went::{Done, Gone, Reason, Went};
 use crate::play::Input;
@@ -98,7 +98,7 @@ pub fn go_using<M: Memory, I: Input, W, U>(
     warp: impl FnOnce() -> Result<W>,
     using: impl FnOnce(&mut Drive<'_, Dev<M>, I>, &Graph, &Placement, bool) -> Result<U>,
 ) -> Result<Walk<W, U>> {
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let placement = &picked.placement(&level)?;
     let graph = level.graph();
     // To use it, the walk ends at the spot its kind needs, which for a door

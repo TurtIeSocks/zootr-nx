@@ -25,6 +25,10 @@ const DEEP: f32 = 10.0;
 /// The meshes of a water model that hold its volume.
 const VOLUME: &str = "WaterVolume";
 
+/// How fast Link walks with the stick all the way, in m/s. To tune live:
+/// every push is sized by it.
+pub const WALK_SPEED: f32 = 5.0;
+
 /// The lowest and highest corner of a box.
 pub type Bounds = ([f32; 3], [f32; 3]);
 /// A model's triangles, each its three corners.
@@ -363,7 +367,7 @@ impl Graph<'_> {
         self.waters = waters.to_vec();
         for c in self.crossings().into_iter().filter(|c| c.not.is_none()) {
             let via = Via::Swim(waters[c.from.water].hash);
-            let weight = super::drive::SPEED / SWIM_SPEED;
+            let weight = WALK_SPEED / SWIM_SPEED;
             for (a, b) in [(c.from, c.to), (c.to, c.from)] {
                 if waters[b.water].surface - waters[a.water].surface <= UPSTREAM {
                     self.link_weighted(a.face, b.face, via, [a.at, b.at], weight);

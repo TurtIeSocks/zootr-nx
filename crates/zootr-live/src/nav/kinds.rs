@@ -1,8 +1,44 @@
 //! The words that name a placement (tree, chest, door) and how `use` acts
 //! on each. Data only, nothing here presses a button.
 
-use crate::around::seen;
-use crate::play::PRESS;
+use std::sync::LazyLock;
+
+use crate::known::{field, flag};
+
+/// Name prefixes of what Link can see or touch. The rest (terrain, areas,
+/// anchors, sound and effect locators) shows with `all`.
+static SEEN: LazyLock<[&str; 17]> = LazyLock::new(|| {
+    [
+        "Animal",
+        field::BELT_CONVEYOR,
+        "Enemy",
+        "FairySpirit",
+        "FldObj",
+        "Gimmick",
+        "Item",
+        "MiniGame",
+        "MinusObj",
+        "Npc",
+        "Obj",
+        "OcarinaPoint",
+        "Scrub",
+        "Shop",
+        "Tree",
+        flag::WALL_CRACK,
+        "Weapon",
+    ]
+});
+
+/// Whether Link can see or touch what `name` names.
+pub fn seen(name: &str) -> bool {
+    SEEN.iter().any(|p| {
+        name.strip_prefix(p)
+            .is_some_and(|rest| rest.starts_with('_'))
+    })
+}
+
+/// How long a press holds its button, in milliseconds.
+pub const PRESS: u64 = 150;
 
 /// How `use` gets a thing to answer.
 #[derive(Clone, Copy, Debug, PartialEq)]

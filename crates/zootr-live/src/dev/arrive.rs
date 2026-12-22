@@ -13,15 +13,14 @@ use super::land::LAND;
 use super::stand::{self, Spot, Warped};
 use super::{Dev, Place, SWAP_WAIT, hold};
 use crate::live::Memory;
-use crate::nav::bounds::{self, Reader, Verdict, Where, unread};
+use crate::nav::bounds::{Reader, Verdict, Where};
+use crate::nav::here::{self, unread};
 use crate::target::Target;
 use crate::world::Era;
 
 /// How long a warp may take: an age swap, the teleport's landing, then
 /// Link's fall or float before where he landed is read.
-pub const BUDGET: Duration = SWAP_WAIT
-    .saturating_add(LAND)
-    .saturating_add(bounds::SETTLE);
+pub const BUDGET: Duration = SWAP_WAIT.saturating_add(LAND).saturating_add(here::SETTLE);
 
 /// Where a warp goes: a map spot, or a target of Link's map.
 #[derive(Clone, Debug, PartialEq)]
@@ -181,7 +180,7 @@ pub fn arrive<M: Memory>(
             (None, Some(resolved.land(dev)?))
         }
     };
-    let landed = match reader.read(dev) {
+    let landed = match here::judged(dev, reader) {
         Ok(at) => Landing::Read(at),
         Err(e) => Landing::Unread(unread(&e)),
     };

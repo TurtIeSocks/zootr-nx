@@ -14,7 +14,7 @@ use crate::config::{Config, Target, TestSetup};
 use crate::dev::death::Died;
 use crate::dev::{self, Dev};
 use crate::nav::touched::touched;
-use crate::nav::{act, bounds, drive, shove};
+use crate::nav::{act, bounds, drive, here, shove};
 use crate::notice::Shown;
 use crate::play::{self, Input};
 use crate::{gamedata, live, recorder};
@@ -216,7 +216,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         DevCommand::State => said(&game.stated()?, false)?,
         DevCommand::Shot { out } => shot(out)?.display().to_string(),
         DevCommand::Here { json } => said(&game.here()?, json)?,
-        DevCommand::Where { json } => said(&bounds::read(game, romfs, game_path)?, json)?,
+        DevCommand::Where { json } => said(&here::read(game, romfs, game_path)?, json)?,
         DevCommand::Teleport {
             place,
             near,
@@ -242,7 +242,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         }
         DevCommand::Warp { actor, side } => {
             let warped = dev::stand::warp(game, romfs, game_path, &actor, side)?;
-            said(&bounds::after(game, romfs, game_path, warped, false), false)?
+            said(&here::after(game, romfs, game_path, warped, false), false)?
         }
         DevCommand::Around {
             radius,
@@ -268,7 +268,7 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
         } => {
             let picked = target.picked(game, romfs)?;
             said(
-                &crate::nav::route::read(game, romfs, game_path, &picked)?,
+                &crate::nav::plan::read(game, romfs, game_path, &picked)?,
                 json,
             )?
         }
@@ -290,11 +290,11 @@ fn done(game: &Dev, romfs: &Romfs, game_path: &Path, cmd: DevCommand) -> Result<
             // No route from where he stands: say where that is, in bounds
             // or not.
             let stuck = gone.went.reason == Some(crate::nav::went::Reason::NoRoute);
-            said(&bounds::after(game, romfs, game_path, gone, stuck), json)?
+            said(&here::after(game, romfs, game_path, gone, stuck), json)?
         }
         DevCommand::Move { hour, secs, json } => {
             let moved = shove::moved(game, &mut input()?, romfs, game_path, hour, secs)?;
-            said(&bounds::after(game, romfs, game_path, moved, false), json)?
+            said(&here::after(game, romfs, game_path, moved, false), json)?
         }
         DevCommand::Trace {
             steps,

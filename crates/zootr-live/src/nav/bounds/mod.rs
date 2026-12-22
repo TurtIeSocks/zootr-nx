@@ -7,7 +7,6 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use anyhow::Result;
 use ounce_formats::Romfs;
@@ -17,11 +16,9 @@ use super::Level;
 use super::floors::Round;
 use super::graph::Graph;
 use super::shape::{Part as ShapePart, Solid, hull, inside, place, solid, solids_by, tight};
-use crate::dev::Dev;
 use crate::entrances::DUNGEONS;
 use crate::gamedata::GameData;
 use crate::known::{Name, actor, flag};
-use crate::live::Memory;
 use crate::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
 use crate::rules::{Book, Ctx, Have};
 use crate::warp::Placement;
@@ -36,12 +33,6 @@ const BELOW: f32 = 3.0;
 /// How far above his feet a floor still counts as his, in m: a read lags
 /// a step up, and a warp sinks him a little.
 const ABOVE: f32 = 0.5;
-/// How far Link moves between two reads [`TICK`] apart once he's still,
-/// in m.
-const STILL: f32 = 0.05;
-const TICK: Duration = Duration::from_millis(100);
-/// How long a warp's fall or float may take before he's read anyway.
-pub(crate) const SETTLE: Duration = Duration::from_secs(3);
 /// How far over his floor Link's feet may read once he's settled, in m:
 /// higher, he stands on something the map's floors don't hold (a wall's
 /// rim) or is still in the air.
@@ -479,7 +470,7 @@ impl<'l> Sight<'l> {
         } else if let Some(s) = within {
             // The navmesh runs under it, as it can go (lifted, broken),
             // but while it stands he's inside it.
-            out(format!("inside {}", crate::derive::words(&s.name)))
+            out(format!("inside {}", crate::tools::words(&s.name)))
         } else if self.logic.is_none() {
             Verdict::Unknown(format!("no room files for {}", self.level.map))
         } else if reach == Some(Reach::More) {
@@ -501,31 +492,6 @@ impl<'l> Sight<'l> {
             verdict,
         }
     }
-}
-
-/// What Link holds in the running game, as logic counts items: each actor
-/// of the inventory grid whose held value is set, and the tiers below it.
-/// What Link holds, every item read in one request.
-fn held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Have> {
-    let key = crate::inventory::held_key(gd)?;
-    let items = crate::inventory::held();
-    let keys: Vec<_> = items.iter().map(|h| key(h.actor.get())).collect();
-    let held = crate::live::nonzero(dev.game(), dev.global(), &keys)?;
-    let mut have = Have::default();
-    for (h, on) in items.into_iter().zip(held) {
-        if on && !h.ammo {
-            have.add(h.actor.get());
-            crate::inventory::below(h.actor)
-                .iter()
-                .for_each(|a| have.add(a.get()));
-        }
-    }
-    Ok(have)
-}
-
-/// `dev where`: the verdict on where Link stands in the running game.
-pub fn read<M: Memory>(dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<Where> {
-    Reader::new(romfs.clone(), game)?.read(dev)
 }
 
 /// The verdict's game files read once, and the level of the map Link
@@ -567,17 +533,9 @@ impl Reader {
         (&self.romfs, &self.game)
     }
 
-    /// [`read`], with what it read before.
-    pub fn read<M: Memory>(&self, dev: &Dev<M>) -> Result<Where> {
-        let at = settled(dev)?;
-        let state = dev.state()?;
-        let have = self.have(dev)?;
-        self.judged(&state.map, state.child, &have, at)
-    }
-
-    /// What Link holds.
-    pub fn have<M: Memory>(&self, dev: &Dev<M>) -> Result<Have> {
-        held(dev, &self.gd)
+    /// The seed data its items are named by.
+    pub fn gamedata(&self) -> &GameData {
+        &self.gd
     }
 
     /// The verdict on Link at `at`, on `map` as a child or not, holding
@@ -594,66 +552,6 @@ impl Reader {
         let (.., level) = last.as_ref().expect("kept above");
         Ok(Sight::of(&self.romfs, level, &self.book, have)?.at(at))
     }
-}
-
-/// Where Link stands once he's still: a warp sets him down over the
-/// floor or the water and he falls or floats from there, so the spot
-/// asked for isn't where he ends. Two reads [`TICK`] apart within
-/// [`STILL`] of each other, or the last read after [`SETTLE`].
-pub fn settled<M: Memory>(dev: &Dev<M>) -> Result<[f32; 3]> {
-    let start = Instant::now();
-    let mut at = dev.link()?;
-    loop {
-        std::thread::sleep(TICK);
-        let now = dev.link()?;
-        if super::graph::dist(at, now) <= STILL || start.elapsed() >= SETTLE {
-            return Ok(now);
-        }
-        at = now;
-    }
-}
-
-/// A command's answer, with the verdict on where Link stands after it
-/// when that isn't in bounds, or the command asked for it.
-#[derive(Serialize)]
-pub struct Followed<T> {
-    #[serde(flatten)]
-    pub report: T,
-    #[serde(rename = "where", skip_serializing_if = "Option::is_none")]
-    pub verdict: Option<Verdict>,
-}
-
-impl<T: fmt::Display> fmt::Display for Followed<T> {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", self.report)?;
-        match &self.verdict {
-            Some(verdict) => write!(f, "\n{verdict}"),
-            None => Ok(()),
-        }
-    }
-}
-
-/// `report` with the verdict after it when that isn't in bounds, or
-/// `always`. A failed read is said, not an error: the command already ran.
-pub fn after<M: Memory, T>(
-    dev: &Dev<M>,
-    romfs: &Romfs,
-    game: &Path,
-    report: T,
-    always: bool,
-) -> Followed<T> {
-    let verdict = crate::dev::timing::timed("where", || match read(dev, romfs, game) {
-        Ok(w) if w.verdict.is_in() && !always => None,
-        Ok(w) => Some(w.verdict),
-        Err(e) => Some(unread(&e)),
-    });
-    Followed { report, verdict }
-}
-
-/// The verdict when where Link stands couldn't be read: said, not an
-/// error, after a command that already ran.
-pub fn unread(e: &anyhow::Error) -> Verdict {
-    Verdict::Unknown(format!("where: {e:#}"))
 }
 
 #[cfg(test)]
@@ -683,114 +581,6 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&out).unwrap(),
             r#"{"verdict":"out_of_bounds","why":"in the abyss"}"#
-        );
-    }
-
-    fn gone() -> super::super::went::Gone {
-        use super::super::went::{Done, Gone, Reason, Went};
-        Gone {
-            went: Went {
-                result: Done::GaveUp,
-                reason: Some(Reason::NoRoute),
-                secs: 3.1,
-                legs: 2,
-                left: Some(4.5),
-            },
-            breach: None,
-            used: None,
-            climb: false,
-        }
-    }
-
-    fn moved() -> super::super::shove::Moved {
-        use super::super::shove::{Contact, Moved};
-        Moved {
-            hour: 3,
-            secs: 1.5,
-            expected: 4.0,
-            moved: 0.1,
-            contact: Contact::Free,
-            link: [1.0, 2.0, 3.0],
-            on_mesh: true,
-            there: None,
-        }
-    }
-
-    const GONE_TEXT: &str = "gave up (no route), 3.1 s, 2 legs, 4.5 m left";
-    const MOVED_TEXT: &str =
-        "3:00 for 1.5 s: free, moved 0.1 of 4.0 m, now at 1.0,2.0,3.0, on the mesh";
-    /// Each answer's JSON as the old route printed it with a verdict:
-    /// parsed back, so with sorted keys.
-    const GONE_OLD: &str =
-        r#"{"left":4.5,"legs":2,"reason":"no route","result":"gave up","secs":3.1,"where":WHERE}"#;
-    const MOVED_OLD: &str = r#"{"expected":4.0,"hour":3,"link":[1.0,2.0,3.0],"moved":0.1,"on_mesh":true,"secs":1.5,"there":null,"verdict":"free","where":WHERE}"#;
-
-    fn followed<T>(report: T, verdict: Option<Verdict>) -> Followed<T> {
-        Followed { report, verdict }
-    }
-
-    /// `report` after each verdict, as text and as JSON, and the JSON the
-    /// old route printed, with its `WHERE` filled in.
-    fn check<T: Serialize + fmt::Display>(
-        make: impl Fn() -> T,
-        text: &str,
-        old: &str,
-        json: [&str; 3],
-    ) {
-        let verdicts = [
-            (Verdict::InBounds, "in bounds", r#"{"verdict":"in_bounds"}"#),
-            (
-                Verdict::OutOfBounds("in the abyss".into()),
-                "out of bounds (in the abyss)",
-                r#"{"verdict":"out_of_bounds","why":"in the abyss"}"#,
-            ),
-            (
-                Verdict::Unknown("where: no game".into()),
-                "unknown (where: no game)",
-                r#"{"verdict":"unknown","why":"where: no game"}"#,
-            ),
-        ];
-        for ((verdict, line, tag), json) in verdicts.into_iter().zip(json) {
-            let answer = followed(make(), Some(verdict));
-            assert_eq!(answer.to_string(), format!("{text}\n{line}"));
-            let printed = serde_json::to_string(&answer).unwrap();
-            assert_eq!(printed, json);
-            let old: serde_json::Value = serde_json::from_str(&old.replace("WHERE", tag)).unwrap();
-            assert_eq!(
-                serde_json::from_str::<serde_json::Value>(&printed).unwrap(),
-                old
-            );
-        }
-        // With no verdict to show, the answer alone, byte for byte.
-        let alone = followed(make(), None);
-        assert_eq!(alone.to_string(), text);
-        assert_eq!(
-            serde_json::to_string(&alone).unwrap(),
-            serde_json::to_string(&make()).unwrap()
-        );
-    }
-
-    #[test]
-    fn a_walk_and_a_push_take_the_verdict_after_them_in_text_and_json() {
-        check(
-            gone,
-            GONE_TEXT,
-            GONE_OLD,
-            [
-                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"in_bounds"}}"#,
-                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#,
-                r#"{"result":"gave up","reason":"no route","secs":3.1,"legs":2,"left":4.5,"where":{"verdict":"unknown","why":"where: no game"}}"#,
-            ],
-        );
-        check(
-            moved,
-            MOVED_TEXT,
-            MOVED_OLD,
-            [
-                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"in_bounds"}}"#,
-                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"out_of_bounds","why":"in the abyss"}}"#,
-                r#"{"hour":3,"secs":1.5,"expected":4.0,"moved":0.1,"verdict":"free","link":[1.0,2.0,3.0],"on_mesh":true,"there":null,"where":{"verdict":"unknown","why":"where: no game"}}"#,
-            ],
         );
     }
 
