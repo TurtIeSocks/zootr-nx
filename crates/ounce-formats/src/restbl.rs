@@ -138,11 +138,9 @@ impl Restbl {
     /// file: added byml nodes cost the game more than their bytes, and the
     /// Mac build refuses a file whose parse outgrows its entry.
     pub fn scale(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
-        let scaled = self
-            .get(path)
-            .map_or(0, |e| e as usize * new_size / old_size.max(1));
-        self.resize(path, old_size, new_size)?;
-        self.raise(path, u32::try_from(scaled)?)
+        let entry = (self.get(path))
+            .with_context(|| format!("{path} has no RESTBL entry; add it instead"))?;
+        self.raise(path, scaled(entry, old_size, new_size)?)
     }
 
     /// Raise `path`'s entry to at least `size`.
@@ -161,6 +159,15 @@ impl Restbl {
             .get(like)
             .with_context(|| format!("{like} has no RESTBL entry to size a new file by"))?;
         grown(entry, like_size, new_size)
+    }
+
+    /// [`Self::like`] for a byml with more nodes than `like`: grown as
+    /// [`Self::scale`] grows one.
+    pub fn scaled_like(&self, like: &str, like_size: usize, new_size: usize) -> Result<u32> {
+        let entry = self
+            .get(like)
+            .with_context(|| format!("{like} has no RESTBL entry to size a new file by"))?;
+        scaled(entry, like_size, new_size)
     }
 
     /// Add an entry for a file the game doesn't ship. One whose CRC another
@@ -192,6 +199,13 @@ impl Restbl {
 fn grown(entry: u32, old_size: usize, new_size: usize) -> Result<u32> {
     let growth = round_up_32(new_size).saturating_sub(round_up_32(old_size));
     Ok(u32::try_from(entry as usize + growth)?)
+}
+
+/// `entry` grown in proportion from `old_size` to `new_size`, and at least
+/// as [`grown`] grows it.
+fn scaled(entry: u32, old_size: usize, new_size: usize) -> Result<u32> {
+    let in_proportion = u32::try_from(entry as usize * new_size / old_size.max(1))?;
+    Ok(in_proportion.max(grown(entry, old_size, new_size)?))
 }
 
 #[cfg(test)]
@@ -262,6 +276,15 @@ mod tests {
         assert_eq!(t.get("E/f.byml"), Some(1032));
         assert!(t.add("C/d.bgyml", 1).is_err());
         assert!(t.like("G/h.byml", 1, 2).is_err());
+    }
+
+    #[test]
+    fn a_new_file_with_more_nodes_is_sized_in_proportion() {
+        let t = sample();
+        assert_eq!(t.scaled_like("A/b.byml", 100, 2000).unwrap(), 20_000);
+        // No smaller than the file it's sized like.
+        assert_eq!(t.scaled_like("A/b.byml", 100, 10).unwrap(), 1000);
+        assert!(t.scaled_like("G/h.byml", 1, 2).is_err());
     }
 
     #[test]

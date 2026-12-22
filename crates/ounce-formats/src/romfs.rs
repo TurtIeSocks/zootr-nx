@@ -476,6 +476,19 @@ impl<'a> ModBuilder<'a> {
         self.restbl.add(path, size)
     }
 
+    /// [`Self::add_entry`] for a byml that may hold more nodes than `like`:
+    /// see [`Restbl::scaled_like`].
+    pub fn add_scaled_entry(
+        &mut self,
+        path: &str,
+        like: &str,
+        like_size: usize,
+        new_size: usize,
+    ) -> Result<()> {
+        let size = (self.restbl).scaled_like(&self.romfs.resolve(like), like_size, new_size)?;
+        self.restbl.add(path, size)
+    }
+
     fn put(&mut self, rel: &str, contents: &[u8]) -> Result<()> {
         self.pending.push((rel.to_owned(), contents.to_vec()));
         self.pending_bytes += contents.len();
