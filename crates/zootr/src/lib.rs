@@ -65,6 +65,7 @@ pub mod enemies;
 pub mod entrances;
 pub mod fairies;
 pub mod fill;
+mod fire_arrows;
 pub mod fish;
 mod fishing;
 pub mod flagmap;

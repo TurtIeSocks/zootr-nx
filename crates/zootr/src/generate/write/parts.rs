@@ -361,6 +361,9 @@ impl<'a> Parts<'a> {
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
         }
+        if new_game.on.has(Setting::EarlyFireArrows) {
+            crate::fire_arrows::write(builder)?;
+        }
         jabu_mouth::write(romfs, builder, new_game)?;
         if entrances::Shuffle::of(new_game).bosses {
             entrances::blows::write(romfs, builder)?;

@@ -519,7 +519,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [Setting; 21] = [
+const ORDER: [Setting; 22] = [
     Setting::OpenForest,
     Setting::OpenForestAdult,
     Setting::KakarikoGate,
@@ -530,6 +530,7 @@ const ORDER: [Setting; 21] = [
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
     Setting::LakeRefilled,
+    Setting::EarlyFireArrows,
     Setting::DoorOfTime,
     Setting::DungeonRewards,
     Setting::MapsCompasses,
@@ -680,8 +681,8 @@ mod tests {
         .copied()
         .collect();
         assert_eq!(rows(place::ECONOMY), economy);
-        assert_eq!(rows(place::AREA_ACCESS), ORDER[..11]);
-        assert_eq!(rows(place::DUNGEONS), ORDER[11..]);
+        assert_eq!(rows(place::AREA_ACCESS), ORDER[..12]);
+        assert_eq!(rows(place::DUNGEONS), ORDER[12..]);
         assert_eq!(
             rows(place::ENTRANCES),
             [

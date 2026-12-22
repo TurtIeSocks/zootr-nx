@@ -170,6 +170,11 @@ forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or
 # Lake Hylia is full for adult Link: Morpha fell, or the setting fills it.
 lake-full = "setting:lake-refilled or beat:morpha"
 
+# Lake Hylia's sun shot down, and what fell from it picked up. Rain hides the
+# sun until Morpha falls or the setting stops it, and the shot lands on a
+# small island: a swim over the full lake, or a hover off the bean's leaf.
+lake-sun = "bow and (setting:early-fire-arrows or beat:morpha) and ((lake-full and swim) or (setting:trick-lake-bean-hover and bean:lh and hover-boots))"
+
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
 # gate. The game reads it as one flag: it opens the Death Mountain trail,
 # starts the lost dog's search in the Market and opens the Happy Mask Shop.

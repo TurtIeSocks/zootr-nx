@@ -79,6 +79,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
     Setting::LakeRefilled,
+    Setting::EarlyFireArrows,
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
     Setting::ShuffleBossEntrances,
@@ -237,6 +238,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::TrickNoZoraTunic,
     Setting::TrickDeku3fNoRange,
     Setting::TrickReverseMirageDesert,
+    Setting::TrickLakeBeanHover,
 ];
 
 /// Settings the world offers together as one AP option, a list.

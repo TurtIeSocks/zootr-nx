@@ -101,6 +101,13 @@
     "label": "Lake Hylia Refilled"
   },
   {
+    "default": false,
+    "description": "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
+    "id": "early-fire-arrows",
+    "kind": "toggle",
+    "label": "Early Fire Arrows"
+  },
+  {
     "default": "off",
     "description": "Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age",
     "id": "shuffle-dungeon-entrances",
@@ -2181,6 +2188,13 @@
     "id": "trick-reverse-mirage-desert",
     "kind": "toggle",
     "label": "Reverse Mirage Desert"
+  },
+  {
+    "default": false,
+    "description": "Logic expects an adult Link off Lake Hylia's bean leaf in the Hover Boots, onto the small island where the Fire Arrows land. Off, it asks for a full lake and the swim",
+    "id": "trick-lake-bean-hover",
+    "kind": "toggle",
+    "label": "Lake Hylia Bean Hover"
   },
   {
     "default": [],

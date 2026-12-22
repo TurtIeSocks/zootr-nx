@@ -189,11 +189,10 @@ needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and
 why = "in reach from its room; lies 12.1 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 
-# Lake Hylia's Fire Arrows: shot down from the sun once the Water
-# Temple's boss is beaten and the lake refills.
+# Lake Hylia's Fire Arrows: shot down from the sun onto a small island.
 [[check]]
 hash = 4598657944866228526
-needs = "bow and beat:morpha"
+needs = "lake-sun"
 why = "an arrow at the sun over the lake, from the lab's island, once the lake has refilled after Morpha"
 guess = true
 evidence = [

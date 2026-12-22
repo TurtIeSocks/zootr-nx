@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail};
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use oot_api::{
     DoorOfTime, GetStoneOfFire, GetStoneOfWater, GotoHyruleCastle, MeetDekuTree, Placement, Step,
-    SubEventMaskSalesman,
+    SubEventGetFireArrow, SubEventMaskSalesman,
 };
 use ounce_formats::Byml;
 
@@ -314,7 +314,7 @@ pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
     }
 }
 
-pub const PRESETS: [Preset; 12] = [
+pub const PRESETS: [Preset; 13] = [
     Preset {
         name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
@@ -442,6 +442,17 @@ pub const PRESETS: [Preset; 12] = [
         give: &[],
         progress: &[],
         fields: crate::lake::refilled,
+    },
+    Preset {
+        name: Setting::EarlyFireArrows,
+        label: "Early Fire Arrows",
+        what: "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
+        place: place::AREA_ACCESS,
+        edits: Vec::new,
+        give: &[],
+        // The shot plays only while its quest stands here.
+        progress: &[SubEventGetFireArrow::Step01],
+        fields: Vec::new,
     },
     Preset {
         name: Setting::Menus,
