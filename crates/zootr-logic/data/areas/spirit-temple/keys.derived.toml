@@ -17,11 +17,6 @@ needs = "(keys:spirit-temple:4 and explosives) or (keys:spirit-temple:4 and mirr
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
 
 [[part]]
-part = "desert-colossus-adult#01s"
-needs = "(keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and explosives and defeat:#006ff06a and defeat:#42773288) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and mirror-shield and defeat:#006ff06a and defeat:#42773288) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288) or (keys:spirit-temple:4 and explosives and defeat:#006ff06a and defeat:#42773288) or (keys:spirit-temple:4 and mirror-shield and defeat:#006ff06a and defeat:#42773288) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288) or keys:spirit-temple:5"
-why = "the door from 5 to 5b, the door from 10 to 11 first, then out of reach"
-
-[[part]]
 part = "desert-colossus-child#02d"
 needs = "(keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and explosives and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and mirror-shield and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and explosives and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and mirror-shield and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 13 to 17 first, then out of reach"
@@ -30,11 +25,6 @@ why = "the door from 5 to 5b, the door from 13 to 17 first, then out of reach"
 part = "desert-colossus-child#02h"
 needs = "(keys:spirit-temple:4 and silver-gauntlets) or keys:spirit-temple:5"
 why = "the door from 5 to 5b, the door from 10 to 11, the door from 13 to 17 first, then out of reach"
-
-[[part]]
-part = "desert-colossus-child#02t"
-needs = "(keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and explosives and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and mirror-shield and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:3 and silver:spirit-temple-sun-block-room and defeat:#2525a637 and defeat:#920429ac and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and explosives and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and mirror-shield and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or (keys:spirit-temple:4 and defeat:#1bd2eb53 and defeat:#e0103d5e and defeat:#006ff06a and defeat:#42773288 and silver-gauntlets) or keys:spirit-temple:5"
-why = "the door from 5 to 5b, the door from 13 to 17 first, then out of reach"
 
 [[part]]
 part = "5"
