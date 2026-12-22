@@ -141,12 +141,20 @@ via = "longshot"
 why = "longshot to target 12482330405012147028 from 11.8 to 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 12482330405012147028: scarecrows-song"
 guess = true
 
+# The west islet, by the same swim child Link makes.
+[[link]]
+to = "ci"
+needs = "swim and lake-full"
+via = "swim"
+why = "with the lake filled again, Link swims to the west islet, as the child does"
+guess = true
+
 # The islet south-west of the main island, by a gossip stone. The adult's
 # lake stays drained, its islets cliffs over the dry bed, until the Water
 # Temple's boss falls and the lake fills again. Then Link swims over.
 [[link]]
 to = "cj"
-needs = "swim and beat:morpha"
+needs = "swim and lake-full"
 via = "swim"
 why = "with the lake filled again, Link swims from the south-west shore to the islet"
 guess = true

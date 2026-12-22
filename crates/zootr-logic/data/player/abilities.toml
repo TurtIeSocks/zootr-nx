@@ -167,6 +167,9 @@ jump = "item:rocs-feather or setting:shuffle-jump=off"
 # moves him, or the Great Deku Tree is done.
 forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or beat:gohma"
 
+# Lake Hylia is full for adult Link: Morpha fell, or the setting fills it.
+lake-full = "setting:lake-refilled or beat:morpha"
+
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
 # gate. The game reads it as one flag: it opens the Death Mountain trail,
 # starts the lost dog's search in the Market and opens the Happy Mask Shop.

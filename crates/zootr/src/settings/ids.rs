@@ -190,6 +190,8 @@ words! {
         OpenWaterfall = "open-waterfall";
         /// The preset whose Deku Tree takes adult Link in.
         AdultDekuTree = "adult-deku-tree";
+        /// The preset that fills Lake Hylia for adult Link ([`crate::lake`]).
+        LakeRefilled = "lake-refilled";
         Menus = "menus";
         NoTutorials = "no-tutorials";
         NoPickupTexts = "no-pickup-texts";

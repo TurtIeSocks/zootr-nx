@@ -314,7 +314,7 @@ pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
     }
 }
 
-pub const PRESETS: [Preset; 11] = [
+pub const PRESETS: [Preset; 12] = [
     Preset {
         name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
@@ -432,6 +432,16 @@ pub const PRESETS: [Preset; 11] = [
         give: &[],
         progress: &[],
         fields: deku_tree_clear,
+    },
+    Preset {
+        name: Setting::LakeRefilled,
+        label: "Lake Hylia Refilled",
+        what: "Adult Link finds Lake Hylia full, without beating Morpha. Zora's Domain and the tunnel to it stay frozen until he does",
+        place: place::AREA_ACCESS,
+        edits: Vec::new,
+        give: &[],
+        progress: &[],
+        fields: crate::lake::refilled,
     },
     Preset {
         name: Setting::Menus,
