@@ -166,7 +166,7 @@ evidence = [
 [[link]]
 from = "b"
 to = "k"
-needs = "bean:18350441421271687772"
+needs = "bean:dmt"
 via = "ride"
 why = "the bean planted as a child carries the adult past the heart piece's ledge"
 evidence = [

@@ -547,7 +547,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         let on_floor = |p: [f32; 3]| graph.nearest_floor(p, NEAR, |f| room[f].is_some());
         for (soil, at) in beans::planted(&soils, map) {
             if let Some(n) = on_floor(at).and_then(|s| room[s.face]) {
-                traced.beans.entry(n).or_default().insert(soil);
+                let name = book.bean_at(soil).and_then(|b| b.name.clone());
+                traced.beans.entry(n).or_default().insert(soil, name);
             }
         }
         for (flag, at) in beans::bugged(&soils, map) {
@@ -559,7 +560,8 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
         // leaf onto.
         let mut stops = vec![];
         for ride in beans::rides(&soils, map) {
-            traced.plants.insert(ride.plant, ride.soil);
+            let bean = book.bean_in(ride.soil);
+            traced.plants.insert(ride.plant, (ride.soil, bean.clone()));
             let Some((a, ra)) = on_floor(ride.from).and_then(|a| Some((a, room[a.face]?))) else {
                 continue;
             };
@@ -568,6 +570,7 @@ pub fn derive<G: Borrow<crate::flagmap::Graph> + Send>(
                 from: ra,
                 plant: ride.plant,
                 soil: ride.soil,
+                bean: bean.clone(),
                 at,
             }));
             for (b, path, landing) in offs {

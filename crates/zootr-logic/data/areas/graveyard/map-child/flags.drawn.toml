@@ -35,6 +35,7 @@ guess = true
 
 [[bean]]
 soil = 17500344509500247365
+name = "graveyard"
 needs = "magic-beans"
 why = "the child plants a bean in soil 17500344509500247365: its plant carries the adult"
 part = "c"

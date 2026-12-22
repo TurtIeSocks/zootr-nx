@@ -18,6 +18,11 @@ impl Values {
         self.0.push((value.into(), doc.into()));
     }
 
+    /// These values, then `more`'s.
+    pub(super) fn extend(&mut self, more: Self) {
+        self.0.extend(more.0);
+    }
+
     /// Each value as a word, with its hover.
     pub(in crate::rules) fn words(self) -> Vec<(String, String)> {
         (self.0.into_iter())
@@ -101,6 +106,15 @@ pub(in crate::rules) fn needs() -> Values {
     for &event in Event::ALL {
         let doc = format!("Story event: {}", words(event.word()));
         out.push(Deed::Event(event).to_string(), doc);
+    }
+    out
+}
+
+/// Each soil's bean a rule may ask for, planted.
+pub(super) fn beans(book: &Book) -> Values {
+    let mut out = Values::default();
+    for bean in book.beans() {
+        out.push(bean.word(), format!("Bean planted: {}", bean.place()));
     }
     out
 }

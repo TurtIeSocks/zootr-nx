@@ -217,6 +217,7 @@ pub(super) fn rest(
             ("needs", quote(&b.needs)),
             ("why", quote(&b.why)),
         ];
+        fields.extend(b.name.as_deref().map(|n| ("name", quote(n))));
         fields.extend(part(moved(b.part)));
         fields.extend(proof(b.guess || derived(b), &b.evidence));
         files.add("bean", note(&b.origin), fields);

@@ -14,7 +14,7 @@ evidence = [
 
 [[check]]
 hash = 936815762843461724
-needs = "bean:176409868210268833 and song-of-storms"
+needs = "bean:lw-theater and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "b"
 evidence = [
@@ -81,7 +81,7 @@ guess = true
 
 [[check]]
 hash = 17561907250024722164
-needs = "bean:5234955674857122897 and song-of-storms"
+needs = "bean:lw-bridge and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "b"
 evidence = [

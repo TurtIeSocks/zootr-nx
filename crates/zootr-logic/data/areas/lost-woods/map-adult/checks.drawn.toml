@@ -10,7 +10,7 @@ guess = true
 
 [[check]]
 hash = 6499487144714479198
-needs = "bean:5234955674857122897 and song-of-storms"
+needs = "bean:lw-bridge and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "b"
 evidence = [
@@ -43,7 +43,7 @@ evidence = [
 # bean leaf from the soil under the bridge carries the adult there.
 [[check]]
 hash = 17479747339356189279
-needs = "bean:5234955674857122897"
+needs = "bean:lw-bridge"
 why = "the adult rides the leaf of the bean planted in Small Farm A 01 5234955674857122897 to the ledge and opens the chest from it"
 part = "b"
 evidence = [
@@ -59,7 +59,7 @@ guess = true
 
 [[check]]
 hash = 4335656213162247230
-needs = "bean:176409868210268833 and kill-gold-skulltula-far"
+needs = "bean:lw-theater and kill-gold-skulltula-far"
 why = "4.4 m from bean plant 13782027303849793342's leaf where it slows, which grows from soil 176409868210268833: its token stays there, in each one's range"
 part = "c"
 guess = true
@@ -77,7 +77,7 @@ guess = true
 # The fairies (fairies setting).
 [[check]]
 hash = 16206524054809825970
-needs = "bean:176409868210268833 and song-of-storms"
+needs = "bean:lw-theater and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
 part = "c"
 evidence = [

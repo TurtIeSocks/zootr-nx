@@ -20,7 +20,6 @@ use crate::nav::Level;
 use crate::nav::graph::{Graph, dist};
 use crate::nav::limits::{Holder, limits};
 use crate::rails::Rider;
-use crate::rules::rooms;
 
 /// How far out from a stop Link steps off onto a floor, flat, in m.
 const STEP_OFF: f32 = 3.0;
@@ -126,11 +125,13 @@ pub(super) fn offs(
 
 /// Where a plant's leaf slows, as checks read it: the part of its map
 /// its soil stands in, the plant and soil, and a spot of its deck there.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Stop {
     pub from: u32,
     pub plant: u64,
     pub soil: u64,
+    /// The word for the soil's bean (`Book::bean_in`).
+    pub bean: String,
     pub at: [f32; 3],
 }
 
@@ -138,7 +139,7 @@ pub(super) struct Stop {
 /// is.
 pub(super) fn stop_near(stops: &[Stop], at: [f32; 3], reach: f32) -> Option<(Stop, f32)> {
     (stops.iter())
-        .map(|s| (*s, dist(s.at, at)))
+        .map(|s| (s.clone(), dist(s.at, at)))
         .filter(|(_, d)| *d <= reach)
         .min_by(|a, b| a.1.total_cmp(&b.1))
 }
@@ -157,20 +158,21 @@ pub(super) fn taken<'k>(
     let word = kind.word();
     let reach = limits().hand(true, kind);
     let within = reach.and_then(|r| stop_near(stops, at, r));
+    let guess = within.is_none();
     let (s, d) = within.or_else(|| stop_near(stops, at, NEAR))?;
     let leaf = format!(
         "{d:.1} m from bean plant {}'s leaf where it slows, which grows from soil {}",
         s.plant, s.soil
     );
-    let why = match within {
-        Some(_) => format!("{why}; {leaf}, within a {word}'s reach"),
-        None => format!("{why}; {leaf}, past a {word}'s reach"),
+    let why = match guess {
+        false => format!("{why}; {leaf}, within a {word}'s reach"),
+        true => format!("{why}; {leaf}, past a {word}'s reach"),
     };
     let taken = Taken {
         on: vec![],
-        needs: vec![format!("{}{}", rooms::BEAN, s.soil)],
+        needs: vec![s.bean],
         why,
-        guess: within.is_none(),
+        guess,
     };
     Some((s.from, taken))
 }
@@ -188,9 +190,9 @@ pub(super) fn from_deck(
     words: &Words,
     sees: impl Fn([f32; 3]) -> bool,
 ) -> Option<(u32, String, String)> {
-    let seen: Vec<Stop> = stops.iter().filter(|s| sees(s.at)).copied().collect();
+    let seen: Vec<Stop> = stops.iter().filter(|s| sees(s.at)).cloned().collect();
     let (s, d) = stop_near(&seen, at, REACH_MAX)?;
-    let bean = format!("{}{}", rooms::BEAN, s.soil);
+    let bean = &s.bean;
     let leaf = format!(
         "bean plant {}'s leaf where it slows, which grows from soil {}",
         s.plant, s.soil
@@ -201,7 +203,7 @@ pub(super) fn from_deck(
     }
     (d <= LOOSE_GRAB).then(|| {
         let why = format!("{d:.1} m from {leaf}, within a walk's grab ({LOOSE_GRAB} m)");
-        (s.from, bean, why)
+        (s.from, bean.clone(), why)
     })
 }
 
@@ -281,6 +283,7 @@ mod tests {
             from,
             plant: 7,
             soil: 8,
+            bean: "bean:8".into(),
             at,
         }
     }

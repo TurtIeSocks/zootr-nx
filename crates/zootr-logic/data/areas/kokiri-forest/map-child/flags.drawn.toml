@@ -27,6 +27,7 @@ evidence = [
 
 [[bean]]
 soil = 6092667454768667954
+name = "kf"
 needs = "magic-beans"
 why = "the child plants a bean in soil 6092667454768667954: its plant carries the adult"
 part = "c"

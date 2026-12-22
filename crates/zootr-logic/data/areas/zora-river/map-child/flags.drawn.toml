@@ -11,6 +11,7 @@ guess = true
 
 [[bean]]
 soil = 17092212646454540992
+name = "zr"
 needs = "magic-beans"
 why = "the child plants a bean in soil 17092212646454540992: its plant carries the adult"
 part = "d"

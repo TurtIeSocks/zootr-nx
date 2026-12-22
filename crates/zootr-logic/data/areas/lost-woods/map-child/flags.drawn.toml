@@ -19,6 +19,7 @@ guess = true
 
 [[bean]]
 soil = 176409868210268833
+name = "lw-theater"
 needs = "magic-beans"
 why = "the child plants a bean in soil 176409868210268833: its plant carries the adult"
 part = "b"
@@ -26,6 +27,7 @@ guess = true
 
 [[bean]]
 soil = 5234955674857122897
+name = "lw-bridge"
 needs = "magic-beans"
 why = "the child plants a bean in soil 5234955674857122897: its plant carries the adult"
 part = "b"

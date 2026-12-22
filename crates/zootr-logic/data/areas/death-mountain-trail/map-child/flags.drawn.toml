@@ -10,6 +10,7 @@ part = "c"
 
 [[bean]]
 soil = 18350441421271687772
+name = "dmt"
 needs = "magic-beans"
 why = "the child plants a bean in soil 18350441421271687772: its plant carries the adult"
 part = "c"

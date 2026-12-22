@@ -351,9 +351,9 @@ pub(super) fn link(
     }
     // A bean plant grows once the child plants its soil.
     if via == rooms::Via::Ride {
-        for (h, soil) in s.by.iter().filter_map(|h| Some((h, traced.plants.get(h)?))) {
+        for (h, (soil, bean)) in s.by.iter().filter_map(|h| Some((h, traced.plants.get(h)?))) {
             write!(why, "; bean plant {h} grows from soil {soil}").unwrap();
-            needs.push(format!("{}{soil}", rooms::BEAN));
+            needs.push(bean.clone());
         }
     }
     // A moving floor waits on what starts it, as a shutter on what opens it.
@@ -707,12 +707,12 @@ mod tests {
         leaf.land(Some(landing(Off::Jump(1.9))));
         leaf.land(Some(landing(Off::Hover(3.0))));
         let traced = Traced {
-            plants: HashMap::from([(7, 8)]),
+            plants: HashMap::from([(7, (8, "bean:fake".into()))]),
             ..Traced::default()
         };
         let (needs, why, guess) = link(rooms::Via::Ride, (1, 2), &leaf, &traced);
         assert!(!guess, "{why}");
-        assert_eq!(needs, "(jump) and (bean:8)");
+        assert_eq!(needs, "(jump) and (bean:fake)");
         assert!(
             why.starts_with(
                 "the leaf (moving floor 7) slows to 0.1 m/s at its stop near -91.8, 105.4, 44.8; a level jump of 1.9 m"

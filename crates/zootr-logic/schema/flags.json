@@ -4,7 +4,7 @@
   "definitions": {
     "Bean": {
       "additionalProperties": false,
-      "description": "A soft soil the child plants a bean in, once he reaches it and meets\n`needs`: what `bean:<soil>` names, the adult's ride from that soil\n(overworld reach spec, decision 5).",
+      "description": "A soft soil the child plants a bean in, once he reaches it and meets\n`needs`: what `bean:<name>` names, the adult's ride from that soil\n(overworld reach spec, decision 5).",
       "properties": {
         "evidence": {
           "default": [],
@@ -16,6 +16,13 @@
         "guess": {
           "default": false,
           "type": "boolean"
+        },
+        "name": {
+          "description": "What rules call it, `bean:<name>`: its area as check names shorten\nit, and where in the area when it has two (`dmc`, `lw-bridge`). A\nsoil with no name yet goes by its placement.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "needs": {
           "$ref": "#/definitions/needs"
@@ -1019,7 +1026,17 @@
             "event:met-zelda",
             "event:moat-scene",
             "event:prelude-scene",
-            "event:recorded-scarecrows-song"
+            "event:recorded-scarecrows-song",
+            "bean:dmc",
+            "bean:dmt",
+            "bean:colossus",
+            "bean:gv",
+            "bean:graveyard",
+            "bean:lh",
+            "bean:kf",
+            "bean:lw-theater",
+            "bean:lw-bridge",
+            "bean:zr"
           ],
           "x-taplo": {
             "docs": {
@@ -1428,7 +1445,17 @@
                 "Story event: Met Zelda",
                 "Story event: Moat Scene",
                 "Story event: Prelude Scene",
-                "Story event: Recorded Scarecrows Song"
+                "Story event: Recorded Scarecrows Song",
+                "Bean planted: DMC",
+                "Bean planted: DMT",
+                "Bean planted: Colossus",
+                "Bean planted: GV",
+                "Bean planted: Graveyard",
+                "Bean planted: LH",
+                "Bean planted: KF",
+                "Bean planted: LW Theater",
+                "Bean planted: LW Bridge",
+                "Bean planted: ZR"
               ]
             }
           }

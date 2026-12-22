@@ -152,7 +152,7 @@ impl Standing {
             .map(|(a, _)| (a.clone(), got_key(a)))
             .collect();
         let mut events = Event::all()?;
-        events.extend(Event::soils(&world, gd, plant)?);
+        events.extend(Event::soils(&world, words.book(), gd, plant)?);
         let mut all = Have::default();
         for actor in world.items() {
             all.items.insert(actor.to_owned(), 9);
