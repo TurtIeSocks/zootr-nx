@@ -13,9 +13,10 @@ use super::{Boot, Input, Launch};
 use crate::build::{self, Status};
 use crate::config::{Config, Target};
 use crate::dev::Dev;
+use crate::history::History;
 use crate::kept;
 use crate::live::{self, Game};
-use crate::{gifts, recorder};
+use crate::{boots, gifts, recorder};
 
 /// How long a start gets: the first one prepares shaders.
 pub const LIMIT: Duration = Duration::from_secs(600);
@@ -25,8 +26,23 @@ pub const LOOK: Duration = Duration::from_secs(2);
 /// Mac's title takes buttons after about 34 s, and one sent sooner lands
 /// in the menus.
 const TITLE: Duration = Duration::from_secs(42);
-/// Run folders kept under `boot/`.
-const KEEP: usize = 10;
+
+/// Where runs' folders go, beside the app's live logs, and how many stay.
+pub struct Shelf {
+    folder: &'static str,
+    keep: usize,
+}
+
+/// The games started to be played, which the app lists ([`boots`]).
+const BOOTS: Shelf = Shelf {
+    folder: boots::FOLDER,
+    keep: 30,
+};
+/// The sweep's, apart: one night starts more than [`BOOTS`] keeps.
+pub const SWEEPS: Shelf = Shelf {
+    folder: "sweep-boot",
+    keep: 10,
+};
 
 /// What a start plays.
 pub enum Start {
@@ -36,18 +52,17 @@ pub enum Start {
     New,
 }
 
-/// The run's own save folder, `boot/<time>-<name>/save` beside the app's
-/// live logs: a copy of a `Save`, or empty for `New`. Keeps the newest
-/// [`KEEP`] runs.
-pub fn prepare(start: &Start, name: &str) -> Result<PathBuf> {
-    let run = super::folder("boot", name)?;
+/// The run's own save folder, `<time>-<name>/save` on `shelf`: a copy of
+/// a `Save`, or empty for `New`. Keeps the shelf's newest runs.
+pub fn prepare(start: &Start, shelf: &Shelf, name: &str) -> Result<PathBuf> {
+    let run = super::folder(shelf.folder, name)?;
     let save = run.join("save");
     std::fs::create_dir_all(&save)?;
     if let Start::Save(from) = start {
         kept::restore(from, &save).with_context(|| format!("copying {}", from.display()))?;
     }
     let runs = std::fs::read_dir(run.parent().context("a run has a folder")?)?;
-    recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), KEEP)?;
+    recorder::keep_newest(runs.filter_map(|e| Some(e.ok()?.path())), shelf.keep)?;
     Ok(save)
 }
 
@@ -122,7 +137,11 @@ pub fn held(
             Launch::Kept(name) => (Start::Save(kept::path(name)?), name.as_str()),
             Launch::New => (Start::New, "new"),
         };
-        let save = prepare(&from, name)?;
+        let save = prepare(&from, &BOOTS, name)?;
+        // An entry in the app's list isn't worth a run.
+        if let Err(e) = recorded(target, launch, &save) {
+            eprintln!("the app won't say what this boot played: {e:#}");
+        }
         launched(input, target, Some(&save))?;
         Ok(save)
     };
@@ -143,6 +162,21 @@ pub fn held(
     };
     let (save, process) = sorted(input, launch, play)?;
     Ok(Booted { save, process })
+}
+
+/// Writes what the run on `save` starts beside it, for the app. A target
+/// with no `{save}` line plays in a folder of its own, so `save` would
+/// say nothing of the run.
+fn recorded(target: &Target, launch: &Launch, save: &Path) -> Result<()> {
+    if !target.names_save() {
+        return Ok(());
+    }
+    let from = match launch {
+        Launch::Kept(name) => Some(name.as_str()),
+        Launch::New => None,
+    };
+    let run = save.parent().context("a save is in its run's folder")?;
+    boots::Record::now(target, &History::load()?, from).write(run)
 }
 
 /// Start the game on `save` (its own saves when `None`) and press A
@@ -430,6 +464,15 @@ mod tests {
             "{unbooted:?}"
         );
         assert_eq!(game.launches, 0);
+    }
+
+    #[test]
+    fn a_boot_that_plays_outside_its_own_folder_records_nothing() {
+        let run = scratch::dir("zootr-boot-unrecorded");
+        std::fs::create_dir_all(&run).unwrap();
+        let target = fake_target("FakeFixed", PathBuf::from("nowhere"));
+        recorded(&target, &Launch::New, &run.join("save")).unwrap();
+        assert_eq!(std::fs::read_dir(&*run).unwrap().count(), 0);
     }
 
     #[test]

@@ -29,6 +29,7 @@ pub mod bombchu_bags;
 mod bombchu_drops;
 mod bombchus;
 mod bombs;
+pub mod boots;
 mod bottles;
 mod bow_ring;
 mod bridge;
