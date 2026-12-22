@@ -19,11 +19,13 @@ mod fixture;
 mod lock;
 pub mod names;
 mod source;
+mod typed;
 pub mod uses;
 
 pub use dump::{Dump, TITLE, UPDATE};
 pub use lock::Lock;
 pub use source::{LOCK, Source, root};
+pub use typed::typed;
 
 /// What GameData calls a quest's saved step: this, then the quest.
 pub const SAVED: &str = "Step_";

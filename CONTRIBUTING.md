@@ -26,7 +26,8 @@ Read the rules first. A pull request that breaks one can't be merged.
   follow before it compiles.
 - Any other placement goes by its name too (`Placement::GohmaBox`), from
   `crates/oot-api/placements.toml`. A new one is a line there: its name,
-  then its hash.
+  then its hash. A test fails on a hash typed as a number where it has a
+  name.
 - A quest step (`DoorOfTime::Step02`) comes from `oot-api` too, checked
   against the dump as the code compiles. After using a new one, run `zootr
   api lock` on a machine with the dump and commit the lock: a machine

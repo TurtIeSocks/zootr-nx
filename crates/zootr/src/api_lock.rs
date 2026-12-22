@@ -1,9 +1,11 @@
-//! Holds `oot-api` to the game and to our source.
+//! Holds `oot-api` to the game and to our source: its committed lock, and
+//! that a hash with a name is written by it.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use oot_dump::names::{checks, placements};
-use oot_dump::{Dump, LOCK, Lock, uses};
+use oot_dump::{Dump, LOCK, Lock, typed, uses};
 
 use crate::carpenters::CLEARED;
 use crate::game::DEV_DUMP;
@@ -56,4 +58,27 @@ fn every_listed_placement_is_in_the_game() {
     let mut listed = placements(root, &checks(root).unwrap()).unwrap();
     listed.retain(|_, hash| !placed.contains(hash));
     assert!(listed.is_empty(), "the game doesn't place {listed:?}");
+}
+
+/// A check or a listed placement is written by its name, never as a number.
+/// With the dump, so is every other placement in the game, which needs a
+/// name in the list first.
+#[test]
+fn no_placement_is_typed_as_a_number() {
+    let root = Path::new(ROOT);
+    let checks = checks(root).unwrap();
+    let listed = placements(root, &checks).unwrap();
+    let placed = dump().map(|d| d.placements().unwrap()).unwrap_or_default();
+    let checks = (checks.named.iter()).map(|(ours, c)| (c.hash, format!("`Check::{ours}`")));
+    let listed = (listed.iter()).map(|(ours, hash)| (*hash, format!("`Placement::{ours}`")));
+    let names: BTreeMap<u64, String> = checks.chain(listed).collect();
+    let named = |hash| {
+        let other = || {
+            let ask = "a placement: name it in crates/oot-api/placements.toml";
+            placed.contains(&hash).then(|| ask.to_owned())
+        };
+        names.get(&hash).cloned().or_else(other)
+    };
+    let typed = typed(root, named).unwrap();
+    assert!(typed.is_empty(), "\n{}", typed.join("\n"));
 }
