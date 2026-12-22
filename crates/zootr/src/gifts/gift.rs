@@ -9,7 +9,7 @@ use ounce_formats::Flowchart;
 use super::{Call, GIFTS, frogs, granny, pedestal, said, scene_marks};
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow, scene};
-use crate::settings::{DOOR_OPEN, FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS};
+use crate::settings::{FORTRESS_FREED, FROGS_ALL, FROGS_HEARTS, HUNDRED_TOKENS, past_rauru};
 
 pub struct Gift {
     pub flow: &'static Name,
@@ -163,11 +163,11 @@ impl Gift {
         }
     }
 
-    /// Whether its own grant can't run: the pedestal's with the door open,
+    /// Whether its own grant can't run: the pedestal's in a game past Rauru,
     /// or a scene a cutscene skip cut.
     pub(super) fn lost(&self, on: &BTreeSet<String>, rewrites: &Rewrites) -> Result<bool> {
         match self.how {
-            How::Pedestal => Ok(on.contains(DOOR_OPEN)),
+            How::Pedestal => Ok(past_rauru(on)),
             _ => self.skipped(rewrites),
         }
     }

@@ -47,7 +47,7 @@
   },
   {
     "default": "closed",
-    "description": "On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time",
+    "description": "How the Door of Time opens, so Link can grow up. Closed: as in the game, once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
     "id": "door-of-time",
     "kind": "choice",
     "label": "Open the Door of Time",
@@ -57,6 +57,12 @@
         "id": "closed",
         "label": "Closed",
         "name": "closed"
+      },
+      {
+        "forces": [],
+        "id": "song",
+        "label": "Song",
+        "name": "song"
       },
       {
         "forces": [],
@@ -2015,7 +2021,7 @@
   },
   {
     "default": false,
-    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
+    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
     "id": "altar-hint",
     "kind": "toggle",
     "label": "Altar Legend Hint"

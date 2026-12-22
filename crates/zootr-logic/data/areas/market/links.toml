@@ -1,10 +1,11 @@
 # The Door of Time, then the Master Sword. Closed, it opens only once the
-# quest is past the moat scene: the flow the song runs checks it.
+# quest is past the moat scene: the flow the song runs checks it. At Song
+# that check is gone, and either ocarina plays it.
 [[exit]]
 from = "market-child"
 to = "market-adult"
 added = true
-needs = "setting:door-of-time=open or (event:moat-scene and item:ocarina-of-time and song-of-time)"
+needs = "setting:door-of-time=open or (song-of-time and (setting:door-of-time=song or (event:moat-scene and item:ocarina-of-time)))"
 
 [[exit]]
 from = "market-adult"

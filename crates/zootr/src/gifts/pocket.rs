@@ -1,5 +1,5 @@
 //! Checks the opening gives, for scenes a new game's settings never let
-//! play. Link's Pocket: with the Door of Time open, Rauru's scene never
+//! play. Link's Pocket: with the Door of Time not Closed, Rauru's scene never
 //! plays, so the opening gives his check, as Ship does. Met Zelda gives
 //! Zelda's letter, Impa's and Malon's checks the same way, and Gerudo
 //! Fortress Freed the membership card's while it isn't shuffled.
@@ -43,7 +43,7 @@ impl Gift {
     pub(super) fn pocket(&self, on: &BTreeSet<String>) -> bool {
         let met = on.contains(MET_ZELDA);
         match self.flow {
-            f if f == RAURU => on.contains(DOOR_OPEN),
+            f if f == RAURU => past_rauru(on),
             f if f == ZELDA || f == IMPA => met,
             f if f == MALON => met && self.dealt(on),
             f if f == CARD => carpenters::card_in_hand(on),
@@ -96,6 +96,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::written;
     use crate::known::item;
+    use crate::settings::DOOR_OPEN;
     use crate::settings::FORTRESS_FREED;
 
     fn on(ids: &[&str]) -> BTreeSet<String> {
@@ -112,7 +113,9 @@ mod tests {
         assert!(rauru.dealt(&on(&[DUNGEON_REWARDS])));
         assert!(rauru.dealt(&on(&[DUNGEON_REWARDS, DOOR_OPEN])));
         assert!(!rauru.dealt(&on(&[])));
-        assert_eq!(pocket(&on(&[DOOR_OPEN])), [rauru.hash()].into());
+        for door in [DOOR_OPEN, crate::settings::DOOR_SONG] {
+            assert_eq!(pocket(&on(&[door])), [rauru.hash()].into());
+        }
         assert_eq!(pocket(&on(&[DUNGEON_REWARDS])), BTreeSet::new());
     }
 

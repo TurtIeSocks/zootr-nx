@@ -32,8 +32,8 @@ pub struct NewGame {
     pub start: starting::Start,
     /// Upgrade chests give their line's levels in order.
     pub progressive: bool,
-    /// The Door of Time starts open.
-    pub open_door: bool,
+    /// How the Door of Time opens.
+    pub door: super::DoorOfTime,
     /// Which Business Scrubs are checks.
     pub scrubs: super::Scrubs,
     /// Whether the bean seller's first sale is a check.

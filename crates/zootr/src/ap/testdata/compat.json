@@ -902,6 +902,7 @@
     "decoupled-entrances": "toggle",
     "door-of-time": [
       "closed",
+      "song",
       "open"
     ],
     "dungeon-rewards": "toggle",
