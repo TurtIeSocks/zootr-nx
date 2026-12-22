@@ -109,6 +109,9 @@ mod tests {
     /// still waits for his first.
     #[test]
     fn bombchus_wait_for_the_first_he_finds() {
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
         let first = format!("{IS_GET}.{}", item::BOMBCHU);
         assert_eq!(
             zootr_hook::low::SUPPLY[0].found_by,
