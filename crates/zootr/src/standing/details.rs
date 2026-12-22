@@ -240,12 +240,12 @@ fn same_flag(a: &str, b: &str) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::Check;
+    use oot_api::{Ability, Check};
 
     use super::super::tests::*;
     use super::*;
     use crate::rules::rooms::BEAN;
-    use crate::settings::Settings;
+    use crate::settings::{DoorOfTime, OpenForest, Setting, Settings};
     use crate::standing::CheckStatus;
 
     /// The Deku Tree's Slingshot Chest, behind the first scrub's door.
@@ -322,11 +322,11 @@ mod tests {
         };
         let mut on = crate::impossible::every_kind();
         for shuffle in [
-            crate::settings::SHUFFLE_SWIM,
-            crate::settings::SHUFFLE_JUMP,
-            crate::settings::SHUFFLE_LIFT,
+            Setting::ShuffleSwim,
+            Setting::ShuffleJump,
+            Setting::ShuffleLift,
         ] {
-            on.insert(shuffle.into(), true.into());
+            on.set(shuffle, true);
         }
         standing_at(&on, &[], &spawns)
     }
@@ -392,9 +392,9 @@ mod tests {
     #[test]
     fn a_way_past_a_boulder_beats_a_door_link_cant_reach() {
         let gate = Settings::from([
-            (crate::settings::OPEN_FOREST.into(), "open".into()),
-            (crate::presets::KAKARIKO_GATE.into(), true.into()),
-            (crate::settings::SKULLTULAS.into(), true.into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
+            (Setting::GoldSkulltulas, true.into()),
         ]);
         let Some(mut s) = standing(&gate, &[]) else {
             return;
@@ -415,9 +415,9 @@ mod tests {
     #[test]
     fn only_the_bomb_flower_breaks_the_cavern_s_boulder() {
         let gate = Settings::from([
-            (crate::settings::OPEN_FOREST.into(), "open".into()),
-            (crate::presets::KAKARIKO_GATE.into(), true.into()),
-            (crate::settings::SKULLTULAS.into(), true.into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
+            (Setting::GoldSkulltulas, true.into()),
         ]);
         let Some(mut s) = standing(&gate, &[]) else {
             return;
@@ -492,7 +492,8 @@ mod tests {
             panic!("{chest:?}");
         };
         assert_eq!(
-            step.words, "beat-deku-scrub",
+            step.words,
+            Ability::BeatDekuScrub.word(),
             "the scrub's door, and nothing of its own: {chest:?}"
         );
         assert!(
@@ -537,8 +538,8 @@ mod tests {
     #[test]
     fn a_check_both_ages_reach_lists_each_ages_items() {
         let on = Settings::from([
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::presets::ADULT_DEKU_TREE.into(), true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::AdultDekuTree, true.into()),
         ]);
         let Some(mut s) = standing(&on, &[]) else {
             return;
@@ -627,7 +628,7 @@ mod tests {
     fn no_check_reads_a_raw_hash_id_or_item_group_or_leaves_out_an_age() {
         assert!(has_hash("Flag #0123abcd or Bow") && !has_hash("Slingshot or Bow"));
         let mut on = crate::impossible::every_kind();
-        on.insert(crate::presets::ADULT_DEKU_TREE.into(), true.into());
+        on.set(Setting::AdultDekuTree, true);
         let Some(mut s) = standing(&on, &[]) else {
             return;
         };
@@ -679,11 +680,11 @@ mod tests {
     #[test]
     fn a_soil_s_bugs_are_dropped_at_the_soil() {
         let closed = Settings::from([
-            (crate::settings::OPEN_FOREST.into(), "open".into()),
-            (crate::presets::KAKARIKO_GATE.into(), true.into()),
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::settings::SHUFFLE_JUMP.into(), true.into()),
-            (crate::settings::DOOR_OF_TIME.into(), "closed".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::ShuffleJump, true.into()),
+            (Setting::DoorOfTime, DoorOfTime::Closed.into()),
         ]);
         let Some(mut s) = standing(&closed, &[]) else {
             return;
@@ -706,7 +707,7 @@ mod tests {
     /// word: the Colossus sand fall Skulltula's way up says `Magic Beans`.
     #[test]
     fn a_bean_reads_as_planting_it() {
-        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let skulltulas = Settings::from([(Setting::GoldSkulltulas, true.into())]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };

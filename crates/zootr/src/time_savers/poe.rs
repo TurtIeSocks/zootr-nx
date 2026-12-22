@@ -16,11 +16,12 @@
 //! His English lines naming 500 points and 1,000 name the points the
 //! bottle and the gold now come at.
 
-use std::collections::BTreeSet;
+use crate::settings::Words;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::{LESS, Runs, case, revalue, reworded, valued};
 use crate::flows::{self, IS_INT, Rewrites};
@@ -184,7 +185,7 @@ fn gold_flag() -> Result<String> {
 
 /// The once-flag a new game with `on` adds to its save data, if the gift
 /// itself doesn't: the gold isn't dealt, yet [`once`] asks and sets it.
-pub(super) fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
+pub(super) fn flags(on: &Words) -> Result<Vec<String>> {
     match gold_gift()?.dealt(on) {
         true => Ok(Vec::new()),
         false => Ok(vec![gold_flag()?]),
@@ -255,13 +256,13 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::flow;
-    use crate::settings::{BIG_POES, NewGame, Settings};
+    use crate::settings::{NewGame, Setting, Settings};
     use oot_api::SubEventGhostShop;
 
     /// A new game whose collector's last check takes `n`, as the setting
     /// reads.
     fn takes(n: i32) -> NewGame {
-        let settings = Settings::from([(BIG_POES.into(), n.into())]);
+        let settings = Settings::from([(Setting::BigPoeCount, n.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 

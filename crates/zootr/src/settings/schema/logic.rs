@@ -7,7 +7,7 @@ use super::*;
 pub(super) fn logic_defs() -> Vec<SettingDef> {
     vec![
         choice(
-            LOGIC,
+            Setting::Logic,
             place::LOGIC,
             "Logic",
             "Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere, so a seed may not be",
@@ -15,7 +15,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         forcing(
             choice(
-                STARTING_AGE,
+                Setting::StartingAge,
                 place::LOGIC,
                 "Starting Age",
                 "How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest only when it rolls adult",
@@ -25,7 +25,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                GERUDO_FORTRESS,
+                Setting::GerudoFortress,
                 place::LOGIC,
                 "Gerudo Fortress",
                 "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
@@ -34,14 +34,14 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             GerudoFortress::Normal,
         ),
         toggle(
-            MET_ZELDA,
+            Setting::MetZelda,
             place::LOGIC,
             "Met Zelda",
             "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
         base(
             choice(
-                WIN_CONDITION,
+                Setting::WinCondition,
                 place::WIN_CONDITION,
                 "Win Condition",
                 "How Link wins. With Defeat Ganon, he wins by beating Ganon, as in the game. With Triforce Hunt, Triforce pieces join the pool in place of junk, and the ending plays the moment he holds enough of them, wherever he is. His file saves as won first, and loads again past the ending. Beating Ganon still plays the ending too",
@@ -50,9 +50,9 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             WinCondition::DefeatGanon,
         ),
         any_of(
-            &[Requires::is(WIN_CONDITION, HUNT_PICK)],
+            &[Requires::is(WinCondition::TriforceHunt)],
             number(
-                TRIFORCE_PIECES,
+                Setting::TriforcePieces,
                 place::WIN_CONDITION,
                 "Triforce Pieces",
                 "How many Triforce pieces the pool holds with Triforce Hunt. Each takes a junk item's place",
@@ -61,9 +61,9 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             ),
         ),
         any_of(
-            &[Requires::is(WIN_CONDITION, HUNT_PICK)],
+            &[Requires::is(WinCondition::TriforceHunt)],
             number(
-                TRIFORCE_PIECES_NEEDED,
+                Setting::TriforcePiecesNeeded,
                 place::WIN_CONDITION,
                 "Triforce Pieces Needed",
                 "How many Triforce pieces Link needs to win with Triforce Hunt. No more than the pool holds",
@@ -73,7 +73,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                BRIDGE,
+                Setting::RainbowBridge,
                 place::WIN_CONDITION,
                 "Rainbow Bridge",
                 "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Open, the bridge stands from the start. Every other option is a goal, and the bridge rises once Link walks onto the ledge with it met, without the Light Arrows first: Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens). Random rolls one of those four from the seed. With Custom, the bridge waits on a goal of your own",
@@ -82,9 +82,9 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Bridge::Vanilla,
         ),
         any_of(
-            &[Requires::is(BRIDGE, CUSTOM_PICK)],
+            &[Requires::is(Bridge::Custom)],
             goal(
-                BRIDGE_GOAL,
+                Setting::BridgeGoal,
                 place::WIN_CONDITION,
                 "Bridge Goal",
                 "The bridge's goal with Custom, in the logic's words: `item:` and `beat:` words, `and`, `or`, brackets, `item:NAME*N` for a count, and `N of` a group (medallions, stones, rewards, bosses, dungeons, songs) or a bracketed list. For example `2 of medallions and beat:gohma`",
@@ -93,7 +93,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                TRIALS,
+                Setting::GanonsTrials,
                 place::WIN_CONDITION,
                 "Skip Ganon's Trials",
                 "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
@@ -102,20 +102,20 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Trials::AllSix,
         ),
         toggle(
-            SHUFFLE_BOSS_SOULS,
+            Setting::ShuffleBossSouls,
             place::WIN_CONDITION,
             "Shuffle Boss Souls",
             "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
         ),
         toggle(
-            SHUFFLE_GANONS_SOUL,
+            Setting::ShuffleGanonsSoul,
             place::WIN_CONDITION,
             "Shuffle Ganon's Soul",
             "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
         ),
         base(
             choice(
-                ADULT_JABU,
+                Setting::AdultJabuJabu,
                 place::AREA_ACCESS,
                 "Adult Jabu-Jabu",
                 "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
@@ -125,7 +125,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                OPEN_FOREST,
+                Setting::OpenForest,
                 place::AREA_ACCESS,
                 "Open Forest",
                 "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks",
@@ -135,7 +135,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                DOOR_OF_TIME,
+                Setting::DoorOfTime,
                 place::AREA_ACCESS,
                 "Open the Door of Time",
                 "How the Door of Time opens, so Link can grow up. Closed: as in the game, once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",

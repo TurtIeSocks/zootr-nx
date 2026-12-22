@@ -12,7 +12,6 @@ mod cue;
 pub mod custom;
 mod files;
 pub mod listen;
-pub mod n64;
 mod pick;
 mod voice;
 mod write;
@@ -20,11 +19,13 @@ mod write;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 pub use cue::banked_users;
 pub use files::{BANKS, HELD, LOUDNESS, MUSIC_BANK, OCARINA, STREAMS, TABLE, TRACKS, VOICE_PACKS};
+pub use n64_audio as n64;
 pub use pick::{
     Audio, CHAOS, Draft, PoolMode, VANILLA, args, draft, parse_n64_pool, parse_pool, parse_track,
     resolve,
@@ -241,7 +242,7 @@ pub fn stream<'a>(game: &Path, name: &'a str) -> Result<(&'a str, Vec<u8>)> {
         .find(|t| matches!(t.via, Via::Sfx(_)) && t.song == Some(name))
         .map(|t| t.via)
     {
-        let list = BymlDoc::parse(&romfs.read(crate::ageless_items::BANKS)?)?;
+        let list = BymlDoc::parse(&romfs.read(crate::known::BANKS)?)?;
         for bank in cue::banks_of(&list, pairs[0].0)? {
             let path = format!("Sound/Resource/{bank}.zs");
             let Some((_, data)) =
@@ -332,7 +333,7 @@ mod tests {
     use ounce_formats::{Byml, BymlDoc, xlink_calls};
 
     use super::*;
-    use crate::ageless_items::SOUNDS;
+    use crate::known::SOUNDS;
 
     #[test]
     fn the_spoiler_names_a_custom_song_by_its_title() {
@@ -543,7 +544,7 @@ mod tests {
         assert_eq!(untracked.len(), 2, "{untracked:?}");
         assert!(tracked.iter().all(|t| kinds.contains(t)));
         for (kind, pack, param) in &VOICE_PACKS {
-            let data = romfs.read(&ounce_formats::pack_file(pack)).unwrap();
+            let data = romfs.read(&ounce_romfs::pack_file(pack)).unwrap();
             let sarc = roead::sarc::Sarc::new(&data[..]).unwrap();
             let member = format!("Component/VoiceParam/{param}.game__component__VoiceParam.bgyml");
             let doc = BymlDoc::parse(sarc.get_data(&member).unwrap()).unwrap();

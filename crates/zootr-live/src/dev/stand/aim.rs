@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{DOWN, Placed, Spot, Thrown, Warped, asked, choose, yaw};
 use crate::checks::flat;
@@ -12,7 +12,7 @@ use crate::dev::timing::timed;
 use crate::dev::{Dev, evidence};
 use crate::live::Memory;
 use crate::nav::bounds::Sight;
-use crate::nav::{Level, kept};
+use crate::nav::here;
 use crate::target::Target;
 use crate::warp::{self, Placement, Pose};
 
@@ -80,14 +80,14 @@ impl Aim {
         };
         let (at, auto) = match spot {
             Spot::Auto => {
-                let level = timed("level", || kept::floored(dev, romfs, game))?;
+                let level = timed("level", || here::floored(dev, romfs, game))?;
                 let sight = timed("sight", || Sight::physical(romfs, &level))?;
                 let chosen = choose(&sight, &placed, pose.at, body)?;
                 (chosen.at, Some(chosen))
             }
             asked_for => {
                 let floor = |under| {
-                    let level = Level::read(dev, romfs, game)?;
+                    let level = here::level(dev, romfs, game)?;
                     Ok((level.graph().floor_under(under, DOWN, |_| true)).map(|s| s.at[1]))
                 };
                 let at = asked(&placed.name, &pose, asked_for, body, floor)

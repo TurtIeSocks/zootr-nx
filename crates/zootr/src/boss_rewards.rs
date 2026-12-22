@@ -8,14 +8,38 @@ use crate::checks::ItemCheck;
 use crate::gifts::{self, GIFTS, Gift};
 use crate::known::item;
 use crate::rng::Rng;
-use crate::settings::{
-    NewGame, POCKET_MEDALLION, POCKET_REWARD, POCKET_STONE, REWARDS_ANYWHERE, REWARDS_ON_BOSSES,
-};
+use crate::settings::{DungeonRewards, LinksPocket, NewGame};
 use crate::shuffle::Placement;
+
+/// The one of the nine checks that takes any item once Link's Pocket holds a
+/// reward.
+pub(crate) const NINTH: Check = Check::MarketGiftFromRauru;
+
+/// Whether a pick takes an item.
+type Takes = fn(&str) -> bool;
+
+/// Link's Pocket's picks of a reward, each with the items it takes.
+pub(crate) const POCKET_PICKS: [(LinksPocket, Takes); 3] = [
+    (LinksPocket::StoneOrMedallion, is_reward),
+    (LinksPocket::Stone, is_stone),
+    (LinksPocket::Medallion, |item| {
+        is_reward(item) && !is_stone(item)
+    }),
+];
+
+/// The gifts of the nine: the eight bosses' and Rauru's.
+pub(crate) fn givers() -> impl Iterator<Item = &'static Gift> {
+    GIFTS.iter().filter(|g| is_one(g))
+}
+
+/// The nine rewards.
+pub(crate) fn items() -> impl Iterator<Item = &'static str> {
+    givers().map(|g| g.item.get())
+}
 
 /// Whether `gift` is one of the nine: a boss's, or Rauru's.
 fn is_one(gift: &Gift) -> bool {
-    gift.setting == Some(REWARDS_ANYWHERE)
+    gift.setting == Some(DungeonRewards::Anywhere.at())
 }
 
 /// Whether `check` is a boss's or Rauru's.
@@ -25,7 +49,7 @@ fn gives(check: &ItemCheck) -> bool {
 
 /// Whether `item` is a Spiritual Stone or a medallion.
 pub(crate) fn is_reward(item: &str) -> bool {
-    GIFTS.iter().any(|g| is_one(g) && *g.item == *item)
+    items().any(|i| i == item)
 }
 
 fn is_stone(item: &str) -> bool {
@@ -38,9 +62,7 @@ fn is_stone(item: &str) -> bool {
 /// `new_game` deals them among their own givers. Rauru's is the ninth, so it
 /// takes any item once one is `pocketed`.
 pub(crate) fn seats(check: &ItemCheck, new_game: &NewGame, pocketed: bool) -> bool {
-    new_game.on.contains(REWARDS_ON_BOSSES)
-        && gives(check)
-        && !(pocketed && Check::MarketGiftFromRauru == check.hash)
+    new_game.on.has(DungeonRewards::Bosses) && gives(check) && !(pocketed && NINTH == check.hash)
 }
 
 /// Link's Pocket out of `free`, with a reward out of `items` of the kind
@@ -52,13 +74,8 @@ pub(crate) fn pocket<'a>(
     new_game: &NewGame,
     rng: &mut Rng,
 ) -> Option<Placement<'a>> {
-    let on = |pick: &str| new_game.on.contains(pick);
-    let picked = |item: &str| {
-        is_reward(item)
-            && (on(POCKET_REWARD)
-                || (on(POCKET_STONE) && is_stone(item))
-                || (on(POCKET_MEDALLION) && !is_stone(item)))
-    };
+    let picks = || (POCKET_PICKS.iter()).filter(|(pick, _)| new_game.on.has(*pick));
+    let picked = |item: &str| picks().any(|(_, takes)| takes(item));
     let at = (free.iter())
         .position(|c| Check::LinksPocket == c.hash && !new_game.excluded.contains(&c.hash))?;
     let fits: Vec<usize> = (0..items.len()).filter(|&i| picked(items[i])).collect();
@@ -80,7 +97,7 @@ mod tests {
     use crate::logic::World;
     use crate::progress::Run;
     use crate::rules::{Book, Ctx};
-    use crate::settings::{self, DOOR_OF_TIME, DUNGEON_REWARDS, NPC_GIFTS, SONGS, Settings};
+    use crate::settings::{self, DoorOfTime, MapsCompasses, Setting, Settings};
     use crate::shuffle::{Fixed, deal, scatter};
 
     /// Each check of `placements` that holds a stone or medallion, or is a
@@ -92,8 +109,8 @@ mod tests {
             .collect()
     }
 
-    fn bosses() -> (String, serde_json::Value) {
-        (DUNGEON_REWARDS.into(), "bosses".into())
+    fn bosses() -> (Setting, serde_json::Value) {
+        (Setting::DungeonRewards, DungeonRewards::Bosses.into())
     }
 
     #[test]
@@ -105,19 +122,19 @@ mod tests {
         seeds_fill_and(
             &Settings::from([
                 bosses(),
-                (DOOR_OF_TIME.into(), "closed".into()),
-                (NPC_GIFTS.into(), true.into()),
-                (SONGS.into(), true.into()),
-                (settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+                (Setting::DoorOfTime, DoorOfTime::Closed.into()),
+                (Setting::NpcGifts, true.into()),
+                (Setting::Songs, true.into()),
+                (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
             ]),
             nine,
         );
     }
 
-    fn pocket_and(rewards: &str, pocket: &str) -> Settings {
+    fn pocket_and(rewards: DungeonRewards, pocket: LinksPocket) -> Settings {
         Settings::from([
-            (DUNGEON_REWARDS.into(), rewards.into()),
-            (settings::LINKS_POCKET.into(), pocket.into()),
+            (Setting::DungeonRewards, rewards.into()),
+            (Setting::LinksPocket, pocket.into()),
         ])
     }
 
@@ -134,30 +151,30 @@ mod tests {
     #[test]
     fn a_reward_picked_for_the_pocket_is_there_and_the_bosses_get_the_rest() {
         for (pick, stone, medallion) in [
-            ("stone-or-medallion", true, true),
-            ("stone", true, false),
-            ("medallion", false, true),
+            (LinksPocket::StoneOrMedallion, true, true),
+            (LinksPocket::Stone, true, false),
+            (LinksPocket::Medallion, false, true),
         ] {
             let fits = |item: &str| {
                 let is_stone = is_stone(item);
                 is_reward(item) && if is_stone { stone } else { medallion }
             };
-            seeds_fill_and(&pocket_and("bosses", pick), |filled| {
+            seeds_fill_and(&pocket_and(DungeonRewards::Bosses, pick), |filled| {
                 let held = pocketed(&filled.placements).unwrap();
-                assert!(fits(held), "{pick}: {held}");
+                assert!(fits(held), "{pick:?}: {held}");
                 let mut spots = rewards_at(filled.placements.iter());
                 spots.sort();
                 // The pocket's own, Rauru's empty check, the eight bosses'.
                 let want = [vec![(false, true), (true, false)], vec![(true, true); 8]].concat();
-                assert_eq!(spots, want, "{pick}");
+                assert_eq!(spots, want, "{pick:?}");
                 let rauru = (filled.placements.iter())
                     .find(|p| Check::MarketGiftFromRauru == p.check.hash)
                     .unwrap();
-                assert!(!is_reward(rauru.item), "{pick}");
+                assert!(!is_reward(rauru.item), "{pick:?}");
             });
-            seeds_fill_and(&pocket_and("anywhere", pick), |filled| {
+            seeds_fill_and(&pocket_and(DungeonRewards::Anywhere, pick), |filled| {
                 let held = pocketed(&filled.placements).unwrap();
-                assert!(fits(held), "{pick}: {held}");
+                assert!(fits(held), "{pick:?}: {held}");
             });
         }
     }
@@ -166,16 +183,25 @@ mod tests {
     /// waits on the rewards makes no check.
     #[test]
     fn a_pocket_of_anything_leaves_the_bosses_theirs() {
-        seeds_fill_and(&pocket_and("bosses", "anything"), |filled| {
-            assert!(!is_reward(pocketed(&filled.placements).unwrap()));
-            assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
-        });
-        seeds_fill_and(&pocket_and("vanilla", "anything"), |filled| {
-            assert!(pocketed(&filled.placements).is_some());
-        });
-        seeds_fill_and(&pocket_and("vanilla", "stone"), |filled| {
-            assert_eq!(pocketed(&filled.placements), None);
-        });
+        seeds_fill_and(
+            &pocket_and(DungeonRewards::Bosses, LinksPocket::Anything),
+            |filled| {
+                assert!(!is_reward(pocketed(&filled.placements).unwrap()));
+                assert_eq!(rewards_at(filled.placements.iter()), [(true, true); 9]);
+            },
+        );
+        seeds_fill_and(
+            &pocket_and(DungeonRewards::Vanilla, LinksPocket::Anything),
+            |filled| {
+                assert!(pocketed(&filled.placements).is_some());
+            },
+        );
+        seeds_fill_and(
+            &pocket_and(DungeonRewards::Vanilla, LinksPocket::Stone),
+            |filled| {
+                assert_eq!(pocketed(&filled.placements), None);
+            },
+        );
     }
 
     /// The pocket keeps what the player put there, or filler while it's
@@ -183,8 +209,10 @@ mod tests {
     #[test]
     fn a_pocket_taken_or_excluded_leaves_the_rewards_to_their_givers() {
         let Some(romfs) = dev_dump() else { return };
-        let settings =
-            settings::favorites::randomizer_and(pocket_and("bosses", "stone-or-medallion"));
+        let settings = settings::favorites::randomizer_and(pocket_and(
+            DungeonRewards::Bosses,
+            LinksPocket::StoneOrMedallion,
+        ));
         let open = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = checks::dealt(&romfs, &open).unwrap();
         let pocket = checks
@@ -217,7 +245,10 @@ mod tests {
     #[test]
     fn a_pocket_without_logic_holds_its_pick_too() {
         let Some(romfs) = dev_dump() else { return };
-        for (rewards, pick) in [("bosses", "stone"), ("anywhere", "medallion")] {
+        for (rewards, pick) in [
+            (DungeonRewards::Bosses, LinksPocket::Stone),
+            (DungeonRewards::Anywhere, LinksPocket::Medallion),
+        ] {
             let settings = settings::favorites::randomizer_and(pocket_and(rewards, pick));
             let fixed = Fixed::new();
             for seed in 0..SEEDS {
@@ -227,7 +258,10 @@ mod tests {
                 let dealt = scatter(deal, seed, &new_game).unwrap();
                 let held = pocketed(&dealt).unwrap();
                 let stone = is_stone(held);
-                assert!(is_reward(held) && stone == (pick == "stone"), "{held}");
+                assert!(
+                    is_reward(held) && stone == (pick == LinksPocket::Stone),
+                    "{held}"
+                );
             }
         }
     }
@@ -296,7 +330,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let settings = settings::favorites::randomizer_and(Settings::from([
             bosses(),
-            (settings::MAPS_COMPASSES.into(), "own-dungeon".into()),
+            (Setting::MapsCompasses, MapsCompasses::OwnDungeon.into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = checks::dealt(&romfs, &new_game).unwrap();

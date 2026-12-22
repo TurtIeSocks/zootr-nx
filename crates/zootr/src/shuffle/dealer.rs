@@ -6,13 +6,13 @@ use std::collections::HashSet;
 use anyhow::Result;
 
 use super::{Fixed, Placement, Pool, Started, pooled, unique_chests};
-use crate::checks::ItemCheck;
-use crate::filler::{self, Filler, Fillers};
+use crate::checks::{Filler, ItemCheck};
+use crate::filler;
 use crate::known::item;
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
 use crate::progressive::Lines;
-use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
-use crate::{bottles, cows, gifts, keys, map_copies, packs, presets, starter_bags, starting};
+use crate::settings::{Fillers, MapsCompasses, NewGame, Setting};
+use crate::{bottles, cows, gifts, keys, map_copies, packs, starter_bags, starting};
 
 /// Some checks, by reference.
 type Checks<'a> = Vec<&'a ItemCheck>;
@@ -112,7 +112,7 @@ impl<'a> Dealer<'a, '_> {
     /// What Link owns from the start.
     pub(super) fn owned(&self) -> Vec<&'static str> {
         let mut owned = self.new_game.start.owned();
-        if self.new_game.on.contains(MET_ZELDA) {
+        if self.new_game.on.has(Setting::MetZelda) {
             // Met Zelda leaves nothing for the cucco to wake.
             owned.push(item::ALARM_CUCCO.get());
         }
@@ -157,7 +157,7 @@ impl<'a> Dealer<'a, '_> {
         let started = (owned.into_iter().zip(slots))
             .filter_map(|(item, at)| Some((item, all.from[at?])))
             .collect();
-        if new_game.on.contains(presets::KING_ZORA_MOVED) {
+        if new_game.on.has(Setting::KingZoraMoved) {
             // Nothing reads the letter once King Zora has moved, so it's dealt
             // as the bottle it comes in, as Ship does.
             for i in all
@@ -178,7 +178,7 @@ impl<'a> Dealer<'a, '_> {
             .collect();
         let bottles = bottles::Deal {
             started: new_game.start.bottles(),
-            letter: !new_game.on.contains(presets::KING_ZORA_MOVED),
+            letter: !new_game.on.has(Setting::KingZoraMoved),
             roll: (!new_game.vanilla).then_some(new_game.seed),
         };
         let cow = |i: usize| cows.contains(&from[i]);
@@ -192,7 +192,7 @@ impl<'a> Dealer<'a, '_> {
         }
         if self.fills() {
             let sources = filler::sources(self.checks, &from, &before, &items);
-            new_game.fillers.settle(&mut items, &sources, new_game.seed);
+            filler::settle(&new_game.fillers, &mut items, &sources, new_game.seed);
         }
         Ok((started, items))
     }
@@ -217,7 +217,7 @@ impl<'a> Dealer<'a, '_> {
             traded: 0,
             ..self.new_game.fillers.clone()
         };
-        picks.settle(items, &sources, self.new_game.seed);
+        filler::settle(&picks, items, &sources, self.new_game.seed);
     }
 }
 
@@ -228,6 +228,7 @@ mod tests {
     use super::*;
     use crate::narrowing::tests::chest;
     use crate::rules::vocab::Item;
+    use crate::settings::Words;
 
     /// A full shuffle's slot items (three bottles, the letter, Talon's
     /// milk), eight cows and some others.
@@ -257,7 +258,7 @@ mod tests {
         let checks = bottle_checks();
         let none = Fixed::new();
         let moved = |start: &[Item]| NewGame {
-            on: [presets::KING_ZORA_MOVED.to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..game(false, start)
         };
         let slots = |d: &Deal| d.items.iter().filter(|i| bottles::is_bottle(i)).count();
@@ -311,7 +312,7 @@ mod tests {
         let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
         assert_eq!(count(&dealt, item::BOTTLE_LETTER), 1);
         let moved = NewGame {
-            on: [presets::KING_ZORA_MOVED.to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..game(false, &[])
         };
         let dealt = deal(&checks, &none, &moved).unwrap();

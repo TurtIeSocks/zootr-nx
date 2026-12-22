@@ -7,7 +7,8 @@ use std::f32::consts::{FRAC_PI_4, TAU};
 use std::sync::Arc;
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::check_names;
 use crate::checks::{GYAML, actors, area_of, bancs, flat, hash_of, str_field, vec3};

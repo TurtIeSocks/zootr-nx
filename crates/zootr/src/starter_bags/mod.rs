@@ -3,7 +3,8 @@
 //! in the pool.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::bombchu_bags;
 use crate::checks::swap_strings;
@@ -16,8 +17,8 @@ use crate::text::{Copies, CopyLine, Says};
 mod wallet;
 pub use wallet::{
     CAP as WALLET_CAP, NAME as WALLET_NAME, WALLET, copy_pack as wallet_pack,
-    game_data as wallet_game_data, name_label as wallet_label, rows as wallet_rows,
-    take_in_opening as take_wallet, write as wallet_write,
+    game_data as wallet_game_data, rows as wallet_rows, take_in_opening as take_wallet,
+    write as wallet_write,
 };
 
 /// A starter bag's ammo: the pouch slot its rows cap it by, then each
@@ -605,10 +606,10 @@ mod tests {
         write(&romfs, &new_game, &mut builder, &mut tables).unwrap();
         tables.write(&mut builder).unwrap();
         let written = builder.finish().unwrap();
-        let sticks = ounce_formats::pack_file(item::DEKU_STICK);
+        let sticks = ounce_romfs::pack_file(item::DEKU_STICK);
         assert!(!written.contains(&sticks));
         for pack in NUTS.packs {
-            let file = ounce_formats::pack_file(pack);
+            let file = ounce_romfs::pack_file(pack);
             assert!(written.contains(&file), "{file}");
             let data = crate::game::read_built(&romfs, &dir, &file);
             let sarc = roead::sarc::Sarc::new(data).unwrap();
@@ -633,7 +634,7 @@ mod tests {
         let unshuffled = STICKS.bags[0].get();
         assert!(!fills(unshuffled), "{unshuffled}");
         let small = NUTS.bags[0];
-        let file = ounce_formats::pack_file(small);
+        let file = ounce_romfs::pack_file(small);
         let data = crate::game::read_built(&romfs, &dir, &file);
         let pack = ActorPack::from_bytes(small, data).unwrap();
         let param = pack.actor_param().unwrap().unwrap();
@@ -649,7 +650,7 @@ mod tests {
         // loads it first: every bag above the Small carries the same one.
         let own = actor_path(small);
         for heir in &NUTS.bags[1..] {
-            let file = ounce_formats::pack_file(heir);
+            let file = ounce_romfs::pack_file(heir);
             let data = crate::game::read_built(&romfs, &dir, &file);
             let heir = ActorPack::from_bytes(heir, data).unwrap();
             assert_eq!(heir.raw(&own), pack.raw(&own), "{}", heir.name);

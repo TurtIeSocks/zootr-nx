@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::{Extras, Report, StoneHint};
 use crate::checks::ItemCheck;
@@ -207,7 +207,9 @@ mod tests {
     use crate::hints::Kind;
     use crate::narrowing::tests::chest;
     use crate::progress::Run;
-    use crate::settings::{self, Settings};
+    use crate::settings::{
+        self, DungeonEntrances, IceTraps, OpenForest, Setting, Settings, StoneHints,
+    };
 
     /// A report of `spots`, each `(hash, item)` in area `FakeArea`.
     fn report(spots: &[(u64, &str)]) -> Report {
@@ -368,12 +370,15 @@ mod tests {
         };
         let dir = scratch::dir("frozen");
         let settings = settings::favorites::randomizer_and(Settings::from([
-            ("open-forest".into(), "open".into()),
-            ("kakariko-gate".into(), true.into()),
-            ("shuffle-dungeon-entrances".into(), "on".into()),
-            (settings::SPAWNS.into(), true.into()),
-            ("hints".into(), "always".into()),
-            (settings::ICE_TRAPS.into(), "lots".into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
+            (
+                Setting::ShuffleDungeonEntrances,
+                DungeonEntrances::On.into(),
+            ),
+            (Setting::ShuffleSpawns, true.into()),
+            (Setting::Hints, StoneHints::Always.into()),
+            (Setting::IceTraps, IceTraps::Lots.into()),
         ]));
         let extras = Extras::default();
         let run = Run::silent();

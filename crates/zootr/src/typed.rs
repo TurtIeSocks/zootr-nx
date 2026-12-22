@@ -7,6 +7,9 @@
 /// An item has up to two names, each said by its part: `held` is what Link
 /// holds and the rules ask for, `slot` its place on the inventory screen,
 /// and `both` one name that is the two.
+///
+/// Rows with only a word are fine too, and `and { Skip(Skip); }` after them
+/// adds the words of another such type.
 macro_rules! words {
     (@held both $name:expr) => { Some($name) };
     (@held held $name:expr $(, slot $slot:expr)?) => { Some($name) };
@@ -15,29 +18,37 @@ macro_rules! words {
     (@slot held $name:expr) => { None };
     (@slot $(held $held:expr,)? slot $name:expr) => { Some($name) };
 
+    (@all $Kind:ident { $($Variant:ident)+ }) => {
+        impl $Kind {
+            pub const ALL: &[Self] = &[$(Self::$Variant,)+];
+        }
+    };
+
     (@kind $(#[$doc:meta])* $Kind:ident {
         $($(#[$row:meta])* $Variant:ident = $word:literal;)+
-    }) => {
+    } $(and {
+        $($(#[$more:meta])* $More:ident($Inner:ty);)+
+    })?) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub enum $Kind {
             $($(#[$row])* $Variant,)+
+            $($($(#[$more])* $More($Inner),)+)?
         }
 
         impl $Kind {
-            pub const ALL: &[Self] = &[$(Self::$Variant,)+];
-
             /// Its word, as a file spells it.
             pub const fn word(self) -> &'static str {
                 match self {
                     $(Self::$Variant => $word,)+
+                    $($(Self::$More(inner) => inner.word(),)+)?
                 }
             }
 
             pub fn from_word(word: &str) -> Option<Self> {
                 match word {
                     $($word => Some(Self::$Variant),)+
-                    _ => None,
+                    _ => None$($(.or_else(|| <$Inner>::from_word(word).map(Self::$More)))+)?,
                 }
             }
         }
@@ -57,11 +68,41 @@ macro_rules! words {
     };
 
     ($(#[$doc:meta])* $Kind:ident {
+        $($(#[$row:meta])* $Variant:ident = $word:literal;)+
+    }) => {
+        $crate::typed::words! { @kind $(#[$doc])* $Kind {
+            $($(#[$row])* $Variant = $word;)+
+        } }
+        $crate::typed::words! { @all $Kind { $($Variant)+ } }
+    };
+
+    ($(#[$doc:meta])* $Kind:ident {
+        $($(#[$row:meta])* $Variant:ident = $word:literal;)+
+    } and {
+        $($(#[$more:meta])* $More:ident($Inner:ty);)+
+    }) => {
+        $crate::typed::words! { @kind $(#[$doc])* $Kind {
+            $($(#[$row])* $Variant = $word;)+
+        } and {
+            $($(#[$more])* $More($Inner);)+
+        } }
+
+        impl $Kind {
+            /// Each one, those of the types it takes in last.
+            pub fn all() -> impl Iterator<Item = Self> {
+                [$(Self::$Variant,)+].into_iter()
+                    $(.chain(<$Inner>::ALL.iter().copied().map(Self::$More)))+
+            }
+        }
+    };
+
+    ($(#[$doc:meta])* $Kind:ident {
         $($(#[$row:meta])* $Variant:ident = $word:literal: $name:expr;)+
     }) => {
         $crate::typed::words! { @kind $(#[$doc])* $Kind {
             $($(#[$row])* $Variant = $word;)+
         } }
+        $crate::typed::words! { @all $Kind { $($Variant)+ } }
 
         impl $Kind {
             /// The game's name behind it.
@@ -83,6 +124,7 @@ macro_rules! words {
         $crate::typed::words! { @kind $(#[$doc])* $Kind {
             $($(#[$row])* $Variant = $word;)+
         } }
+        $crate::typed::words! { @all $Kind { $($Variant)+ } }
 
         impl $Kind {
             /// What Link holds, as the rules ask for it.
@@ -158,6 +200,35 @@ mod tests {
         assert_eq!(Fake::Hill.name(), field::GOHMA);
         assert_eq!(Fake::from_name(field::GOHMA.get()), Some(Fake::Hill));
         assert_eq!(Fake::from_name("no such name"), None);
+    }
+
+    words! {
+        /// Words with nothing behind them.
+        FakeWay {
+            Up = "fake-up";
+            Down = "fake-down";
+        }
+    }
+
+    words! {
+        /// Words of its own, and another type's.
+        FakeMove {
+            Stay = "fake-stay";
+        } and {
+            Go(FakeWay);
+        }
+    }
+
+    #[test]
+    fn a_kind_takes_in_the_words_of_another() {
+        assert_eq!(FakeWay::ALL, [FakeWay::Up, FakeWay::Down]);
+        assert_eq!(FakeMove::Go(FakeWay::Up).word(), "fake-up");
+        let read = FakeMove::from_word;
+        assert_eq!(read("fake-stay"), Some(FakeMove::Stay));
+        assert_eq!(read("fake-down"), Some(FakeMove::Go(FakeWay::Down)));
+        assert_eq!(read("fake-left"), None);
+        let ways = [FakeMove::Go(FakeWay::Up), FakeMove::Go(FakeWay::Down)];
+        assert!(FakeMove::all().eq([FakeMove::Stay].into_iter().chain(ways)));
     }
 
     words! {

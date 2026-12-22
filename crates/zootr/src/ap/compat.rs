@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -132,7 +132,7 @@ fn settings() -> BTreeMap<String, Value> {
     };
     (OPTIONS.iter())
         .filter_map(|id| defs.iter().find(|d| d.id == *id))
-        .map(|d| (d.id.clone(), values(&d.kind)))
+        .map(|d| (d.id.to_string(), values(&d.kind)))
         .collect()
 }
 

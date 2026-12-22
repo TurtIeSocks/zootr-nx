@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use gltf::buffer::Source;
-use ounce_formats::{Romfs, SkinnedLod, SkinnedVertex};
+use ounce_formats::{SkinnedLod, SkinnedVertex};
+use ounce_romfs::Romfs;
 use serde::Deserialize;
 
 use super::{path, plain, read_all};

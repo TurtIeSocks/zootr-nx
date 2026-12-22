@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
 
 use crate::checks::{self, GYAML, ItemCheck, actors, banc_files, hash_of, load_bancs, str_field};
@@ -16,7 +16,10 @@ use crate::logic::World;
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::vocab::place_word;
 use crate::rules::{Book, Need};
-use crate::settings::{self, Kind, MapsCompasses, NewGame, Settings, group};
+use crate::settings::{
+    self, BossKeys, DungeonKeys, FortressKeys, Kind, MapsCompasses, NewGame, Setting, Settings,
+    SilverRupees, group,
+};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::{Flag, Tracker};
 use crate::world::Era;
@@ -238,20 +241,15 @@ pub fn every_shuffle() -> Settings {
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
-    out.insert(settings::KEYS.into(), "singles".into());
-    out.insert(settings::BOSS_KEYS.into(), "shuffled".into());
-    out.insert(settings::FORTRESS_KEYS.into(), "singles".into());
-    out.insert(settings::SILVER_RUPEES.into(), "shuffled".into());
-    let scrubs = settings::choice_id(settings::Scrubs::All);
-    out.insert(settings::SCRUBS.into(), scrubs.into());
-    let frogs = settings::choice_id(settings::Frogs::All);
-    out.insert(settings::FROGS.into(), frogs.into());
-    let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
-    out.insert(settings::DUNGEON_REWARDS.into(), rewards.into());
-    let pocket = settings::choice_id(settings::LinksPocket::Anything);
-    out.insert(settings::LINKS_POCKET.into(), pocket.into());
-    let slots = settings::choice_id(settings::ShopSlots::Eight);
-    out.insert(settings::SHOP_SLOTS.into(), slots.into());
+    out.set(Setting::Keys, DungeonKeys::Singles);
+    out.set(Setting::BossKeys, BossKeys::Shuffled);
+    out.set(Setting::FortressKeys, FortressKeys::Singles);
+    out.set(Setting::SilverRupees, SilverRupees::Shuffled);
+    out.set(Setting::Scrubs, settings::Scrubs::All);
+    out.set(Setting::Frogs, settings::Frogs::All);
+    out.set(Setting::DungeonRewards, settings::DungeonRewards::Anywhere);
+    out.set(Setting::LinksPocket, settings::LinksPocket::Anything);
+    out.set(Setting::ShopSlots, settings::ShopSlots::Eight);
     out
 }
 
@@ -810,9 +808,9 @@ mod tests {
     #[test]
     fn every_shuffle_moves_the_keys_and_deals_the_trade_chain() {
         let on = every_shuffle();
-        assert_eq!(on.get(settings::KEYS), Some(&"singles".into()));
-        assert_eq!(on.get(settings::FORTRESS_KEYS), Some(&"singles".into()));
-        assert_eq!(on.get(settings::TRADE_CHAIN), Some(&true.into()));
+        assert_eq!(on.get(Setting::Keys), Some(&"singles".into()));
+        assert_eq!(on.get(Setting::FortressKeys), Some(&"singles".into()));
+        assert_eq!(on.get(Setting::TradeChain), Some(&true.into()));
     }
 
     /// Every shelf slot, not the default count: the dev map and the ledger

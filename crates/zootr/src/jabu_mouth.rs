@@ -17,20 +17,19 @@
 //! been inside once.
 //!
 //! The adult copy (Adult Jabu-Jabu) runs a group of its own, [`ADULT`],
-//! that keeps the door waiting on the mouth. The copies' collision is baked
-//! into the child map's physics, so the mouth's air wall stops nothing in
-//! the adult map, and a door made always took adult Link through a shut
-//! mouth (2026-12-12). Leaving his belly as adult before the mouth opens
-//! hangs, as the child's did: logic takes adult in only once it's open.
+//! that keeps the door waiting on the mouth. A door made always took adult
+//! Link through a shut mouth (2026-12-12), when nothing stood in it. The
+//! copy has a wall there now ([`crate::jabu_wall`]). Leaving his belly as
+//! adult before the mouth opens hangs, as the child's did: logic takes
+//! adult in only once it's open.
 
 use anyhow::{Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::graphs::{entrance_sets_made, logic};
 use crate::known::{field, map};
-use crate::presets;
-use crate::settings::{AdultJabu, NewGame};
+use crate::settings::{AdultJabu, NewGame, Setting};
 
 /// The adult copy's group, named as a module path names it.
 pub const ADULT: &str = "ZootrAdultJabuMouth";
@@ -40,7 +39,7 @@ pub const ADULT: &str = "ZootrAdultJabuMouth";
 /// Jabu-Jabu on, writes [`ADULT`] as well: the vanilla group, its mouth
 /// areas made too under the preset.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
-    let open = new_game.on.contains(presets::JABU_OPEN);
+    let open = new_game.on.has(Setting::JabuOpen);
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
     let vanilla = romfs.read(&module)?;
     if new_game.randomized {

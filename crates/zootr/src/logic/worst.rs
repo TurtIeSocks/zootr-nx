@@ -15,6 +15,7 @@ use crate::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use crate::rules::rooms::tree::{self, DERIVED};
 use crate::rules::rooms::{LOCK, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need, vocab};
+use crate::settings::Setting;
 use crate::world::Era;
 
 /// One node's rule: a part of the dungeon at one age.
@@ -448,7 +449,7 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
 
 /// Each dungeon's `keys.derived.toml` but the Water Temple's ([`every`]),
 /// by its path under the logic folder.
-pub fn files(romfs: &ounce_formats::Romfs, book: &Book) -> Result<Vec<(String, String)>> {
+pub fn files(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<Vec<(String, String)>> {
     let mut out = Vec::new();
     for (n, rules) in every(romfs, book, None)? {
         let node = crate::keys::dungeon(n).name.get();
@@ -532,7 +533,7 @@ pub(super) fn door_need(
     };
     // Ganon's Castle's key may come from a goal: its word says which.
     let key = match n == crate::keys::castle() {
-        true => book.resolve(crate::settings::GANONS_BOSS_KEY, ctx)?,
+        true => book.resolve(Setting::GanonsBossKey.word(), ctx)?,
         false => crate::keys::boss_key(n),
     };
     Ok(Some(crate::keys::boss_door(key, small)))
@@ -541,7 +542,7 @@ pub(super) fn door_need(
 /// Each [`counted`] dungeon's rules; only `only`'s when it names one by
 /// its id (`fire-temple`).
 pub fn every(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     book: &Book,
     only: Option<&str>,
 ) -> Result<Vec<(usize, Vec<Rule>)>> {
@@ -614,7 +615,7 @@ mod tests {
         // The Door of Time open, so adult Link goes without the Song of Time.
         let new_game = crate::settings::NewGame {
             keys: crate::settings::DungeonKeys::Singles,
-            on: [crate::settings::DOOR_OPEN.into()].into(),
+            on: crate::settings::Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fmt;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::Dev;

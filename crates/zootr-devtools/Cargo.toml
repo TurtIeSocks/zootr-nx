@@ -1,0 +1,26 @@
+[package]
+name = "zootr-devtools"
+version.workspace = true
+description = "The commands that answer a developer's questions about the game's data"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+nup-format.workspace = true
+oot-api.workspace = true
+ounce-formats.workspace = true
+ounce-romfs.workspace = true
+roead.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zootr.workspace = true
+zootr-hook.workspace = true
+zootr-live.workspace = true
+workspace-hack = { version = "0.1", path = "../workspace-hack" }
+
+[dev-dependencies]
+scratch.workspace = true
+zootr = { workspace = true, features = ["fixture"] }

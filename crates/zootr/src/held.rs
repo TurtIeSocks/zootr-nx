@@ -55,7 +55,8 @@
 //! pose it takes on the ground and gives the item itself, as the sword's.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::checks::swap_strings;
 use crate::known::{Name, actor, item};
@@ -227,7 +228,7 @@ mod tests {
         if let Some(own) = pack.raw(&file) {
             return own.to_vec();
         }
-        let shared = romfs.read(crate::pickups::GLOBAL_AI).unwrap();
+        let shared = romfs.read(crate::known::GLOBAL_AI).unwrap();
         Sarc::new(&shared)
             .unwrap()
             .get_data(&file)

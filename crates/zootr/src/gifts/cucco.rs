@@ -16,7 +16,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use oot_api::Placement;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::display::Prop;
 use super::{Call, GIFTS, HAND_OVER, item_at};
@@ -107,7 +107,7 @@ mod tests {
 
     /// The flow as a seed writes it with the check holding `item`, if it
     /// writes it at all.
-    fn dealt(romfs: &ounce_formats::Romfs, item: &str) -> Option<Flowchart> {
+    fn dealt(romfs: &ounce_romfs::Romfs, item: &str) -> Option<Flowchart> {
         let gift = GIFTS.iter().find(|g| g.flow == FLOW).unwrap();
         let flows = crate::events::Flows::shared(romfs).unwrap();
         let drops = HashMap::from([(gift.hash(), crate::checks::Drop::from(item.to_owned()))]);
@@ -160,7 +160,7 @@ mod tests {
     }
 
     /// The map the milk stands in.
-    fn the_field(romfs: &ounce_formats::Romfs) -> ounce_formats::Byml {
+    fn the_field(romfs: &ounce_romfs::Romfs) -> ounce_formats::Byml {
         let file = format!(
             "Banc/{}/{}_Static.bcett.byml.zs",
             crate::known::flag::HYRULE_FIELD,

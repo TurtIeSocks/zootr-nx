@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, Texture};
+use ounce_formats::Texture;
+use ounce_romfs::Romfs;
 
 use super::art::{self, Area, Floor};
 use super::pins::Floors;

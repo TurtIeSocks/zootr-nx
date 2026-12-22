@@ -205,10 +205,10 @@ kokiri-forest	KF End of Bridge Adult Bush 5	adult	1c
 kokiri-forest	KF End of Bridge Adult Bush 6	adult	1c
 kokiri-forest	KF End of Bridge Adult Bush 7	adult	1c
 kokiri-forest	KF End of Bridge Blue Rupee	child	2c
-kokiri-forest	KF Midos Bottom Left Chest	child,adult	1c,2c
-kokiri-forest	KF Midos Bottom Right Chest	child,adult	1c,2c
-kokiri-forest	KF Midos Top Left Chest	child,adult	1c,2c
-kokiri-forest	KF Midos Top Right Chest	child,adult	1c,2c
+kokiri-forest	KF Midos Bottom Left Chest	child,adult	1al,2ak
+kokiri-forest	KF Midos Bottom Right Chest	child,adult	1al,2ak
+kokiri-forest	KF Midos Top Left Chest	child,adult	1al,2ak
+kokiri-forest	KF Midos Top Right Chest	child,adult	1al,2ak
 kokiri-forest	KF Near House of Twins Adult Bush 1	adult	1c
 kokiri-forest	KF Near House of Twins Adult Bush 2	adult	1c
 kokiri-forest	KF Near House of Twins Adult Bush 3	adult	1c
@@ -268,16 +268,16 @@ kokiri-forest	KF Sarias House Adult Bush 3	adult	1c
 kokiri-forest	KF Sarias House Adult Bush 4	adult	1c
 kokiri-forest	KF Sarias House Adult Bush 5	adult	1c
 kokiri-forest	KF Sarias House Adult Bush 6	adult	1c
-kokiri-forest	KF Sarias House Adult Recovery Heart 1	adult	1c
-kokiri-forest	KF Sarias House Adult Recovery Heart 2	adult	1c
-kokiri-forest	KF Sarias House Adult Recovery Heart 3	adult	1c
-kokiri-forest	KF Sarias House Adult Recovery Heart 4	adult	1c
-kokiri-forest	KF Sarias House Child Recovery Heart 1	child	2c
-kokiri-forest	KF Sarias House Child Recovery Heart 2	child	2c
-kokiri-forest	KF Sarias House Child Recovery Heart 3	child	2c
-kokiri-forest	KF Sarias House Child Recovery Heart 4	child	2c
-kokiri-forest	KF Shop Blue Rupee	child	2c
-kokiri-forest	KF Shopkeeper Gift	child	-
+kokiri-forest	KF Sarias House Adult Recovery Heart 1	adult	1an
+kokiri-forest	KF Sarias House Adult Recovery Heart 2	adult	1an
+kokiri-forest	KF Sarias House Adult Recovery Heart 3	adult	1an
+kokiri-forest	KF Sarias House Adult Recovery Heart 4	adult	1an
+kokiri-forest	KF Sarias House Child Recovery Heart 1	child	2am
+kokiri-forest	KF Sarias House Child Recovery Heart 2	child	2am
+kokiri-forest	KF Sarias House Child Recovery Heart 3	child	2am
+kokiri-forest	KF Sarias House Child Recovery Heart 4	child	2am
+kokiri-forest	KF Shop Blue Rupee	child	2al
+kokiri-forest	KF Shopkeeper Gift	child	02al
 kokiri-forest	KF Stream Adult Bush 1	adult	1c
 kokiri-forest	KF Stream Adult Bush 10	adult	1c
 kokiri-forest	KF Stream Adult Bush 2	adult	1c

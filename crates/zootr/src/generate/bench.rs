@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::deal::{Dealt, deal};
 use super::seed::{Spotted, prepare, spotted, walked};
@@ -109,7 +109,7 @@ fn played<'a>(
 mod tests {
     use std::time::Instant;
 
-    use oot_api::Check;
+    use oot_api::{Ability, Check};
 
     use super::*;
 
@@ -137,7 +137,10 @@ mod tests {
             crate::standing::Standing::dealt(&romfs, &book, &bench.new_game, &bench.spots, &gd);
         let steps = standing.unwrap().details(WALLED_CHEST).steps;
         let words: Vec<&str> = steps.iter().map(|s| s.words.as_str()).collect();
-        assert!(words.iter().any(|w| w.contains("explosives")), "{words:?}");
+        assert!(
+            words.iter().any(|w| w.contains(Ability::Explosives.word())),
+            "{words:?}"
+        );
     }
 
     #[test]

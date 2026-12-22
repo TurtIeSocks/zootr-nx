@@ -5,7 +5,8 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DefeatGanon, Step};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::cutscenes::played_set;
 use crate::flows::{self, Rewrites};
@@ -112,7 +113,7 @@ mod tests {
     use crate::gamedata::{self, GameData};
     use crate::known::{field, flag, flow};
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{NewGame, Settings};
+    use crate::settings::{Bombchus, NewGame, Setting, Settings};
     use crate::world::Era;
 
     /// The program Six Medallions wrote before goals: each medallion's
@@ -212,8 +213,8 @@ mod tests {
         let book = Book::load().unwrap();
         let context = |trials: &str| {
             let settings = Settings::from([
-                (crate::settings::TRIALS.into(), trials.into()),
-                (crate::settings::BOMBCHUS.into(), "free".into()),
+                (Setting::GanonsTrials, trials.into()),
+                (Setting::Bombchus, Bombchus::Free.into()),
             ]);
             Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
         };

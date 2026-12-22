@@ -6,15 +6,14 @@ use anyhow::{Context, Result, bail, ensure};
 use super::rooms::BEAN;
 use super::vocab::Beat;
 use super::{Book, Ctx, Expr, Need, item, parse};
-use crate::settings::{
-    ADULT_JABU, AdultJabu, BRIDGE, Bridge, GANONS_BOSS_KEY, GanonsBossKey, value_word,
-};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, value_word};
 use crate::world::Era;
 
 impl Book {
-    /// `text` parsed and resolved, for rules from outside the files.
-    pub fn resolve(&self, text: &str, ctx: &Ctx) -> Result<Need> {
-        self.need(&parse(text)?, ctx)
+    /// `rule` parsed and resolved, for rules from outside the files: an
+    /// [`Ability`](oot_api::Ability), or the text of a longer one.
+    pub fn resolve(&self, rule: impl AsRef<str>, ctx: &Ctx) -> Result<Need> {
+        self.need(&parse(rule.as_ref())?, ctx)
     }
 
     pub fn need(&self, expr: &Expr, ctx: &Ctx) -> Result<Need> {
@@ -95,10 +94,10 @@ impl Book {
             "never" => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
-            "adult-jabu-jabu" if ctx.open.contains(&value_word(ADULT_JABU, "always")) => {
+            "adult-jabu-jabu" if ctx.open.has(AdultJabu::Always) => {
                 // Each value behind its word, so the edge is there whichever.
-                let at = |option| Need::Setting(value_word(ADULT_JABU, option));
-                let morpha = self.resolve(&Beat::Morpha.id(), ctx)?;
+                let at = |option| Need::Setting(value_word(Setting::AdultJabuJabu, option));
+                let morpha = self.resolve(Beat::Morpha.id(), ctx)?;
                 Need::Any(vec![
                     at("always"),
                     Need::All(vec![at("after-morpha"), morpha]),
@@ -107,30 +106,34 @@ impl Book {
             "adult-jabu-jabu" => match ctx.adult_jabu {
                 AdultJabu::Off => Need::Never,
                 AdultJabu::Always => Need::Always,
-                AdultJabu::AfterMorpha => return self.resolve(&Beat::Morpha.id(), ctx),
+                AdultJabu::AfterMorpha => return self.resolve(Beat::Morpha.id(), ctx),
             },
-            BRIDGE => match ctx.try_each_open(BRIDGE, |b: Bridge| {
-                let fixed = b.preset().is_none_or(|p| p.fixed());
-                fixed
-                    .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
-                    .transpose()
-            })? {
-                Some(open) => open,
-                None => self.gate(ctx.bridge.as_deref(), ctx)?,
-            },
-            GANONS_BOSS_KEY => match ctx.try_each_open(GANONS_BOSS_KEY, |k: GanonsBossKey| {
-                let fixed = k.preset().is_none_or(|p| p.fixed());
-                fixed
-                    .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
-                    .transpose()
-            })? {
-                Some(open) => open,
-                None => self.ganon_key(ctx.ganon_goal.as_deref(), ctx)?,
-            },
+            _ if word == Setting::RainbowBridge.word() => {
+                match ctx.try_each_open(Setting::RainbowBridge, |b: Bridge| {
+                    let fixed = b.preset().is_none_or(|p| p.fixed());
+                    fixed
+                        .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
+                        .transpose()
+                })? {
+                    Some(open) => open,
+                    None => self.gate(ctx.bridge.as_deref(), ctx)?,
+                }
+            }
+            _ if word == Setting::GanonsBossKey.word() => {
+                match ctx.try_each_open(Setting::GanonsBossKey, |k: GanonsBossKey| {
+                    let fixed = k.preset().is_none_or(|p| p.fixed());
+                    fixed
+                        .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
+                        .transpose()
+                })? {
+                    Some(open) => open,
+                    None => self.ganon_key(ctx.ganon_goal.as_deref(), ctx)?,
+                }
+            }
             _ => match word.split_once(':') {
                 Some(("setting", id)) => {
                     ensure!(self.toggles.contains(id), "no toggle `{id}`");
-                    ctx.setting(id)
+                    ctx.word(id)
                 }
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
                 Some(("silver", slug)) => {
@@ -187,6 +190,8 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
+
     use super::super::Have;
     use super::super::lang;
     use super::super::tests::{ctx, have};
@@ -194,7 +199,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
-    use crate::settings::SilverRupees;
+    use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
     use clap::ValueEnum;
 
     #[test]
@@ -254,7 +259,7 @@ mod tests {
                 silver,
                 ..ctx(true, &[])
             };
-            book.resolve(&format!("silver:{slug}"), &ctx).unwrap()
+            book.resolve(format!("silver:{slug}"), &ctx).unwrap()
         };
         let Need::All(flags) = at(SilverRupees::Vanilla) else {
             panic!("vanilla rupees are each taken");
@@ -359,16 +364,16 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
-        let words = ["off", "always", "after-morpha"].map(|o| value_word(ADULT_JABU, o));
-        c.open.extend(words.iter().cloned());
+        let picks = [AdultJabu::Off, AdultJabu::Always, AdultJabu::AfterMorpha];
+        c.open = Words::of(picks);
         let Need::Any(forms) = book.resolve("adult-jabu-jabu", &c).unwrap() else {
             panic!("adult Jabu-Jabu left open is an any of its values");
         };
-        assert_eq!(forms[0], Need::Setting(words[1].clone()));
+        assert_eq!(forms[0], Need::Setting(picks[1].at().to_string()));
         let Need::All(after) = &forms[1] else {
             panic!("after Morpha is an all")
         };
-        assert_eq!(after[0], Need::Setting(words[2].clone()));
+        assert_eq!(after[0], Need::Setting(picks[2].at().to_string()));
     }
 
     /// The six medallions, `drop` of them left out.
@@ -386,7 +391,7 @@ mod tests {
                 bridge: bridge.need_text(custom, 7),
                 ..ctx(true, &[])
             };
-            book.resolve(BRIDGE, &ctx).unwrap()
+            book.resolve(Setting::RainbowBridge.word(), &ctx).unwrap()
         };
         assert!(matches!(word(Bridge::Open, ""), Need::Always));
         let (bongo, twinrova) = (Beat::BongoBongo.id(), Beat::Twinrova.id());
@@ -410,7 +415,7 @@ mod tests {
                 ganon_goal: key.goal_text("", 7),
                 ..ctx(true, &[])
             };
-            book.resolve(GANONS_BOSS_KEY, &ctx).unwrap()
+            book.resolve(Setting::GanonsBossKey.word(), &ctx).unwrap()
         };
         let copy = crate::key_tints::boss(crate::keys::castle());
         assert!(word(GanonsBossKey::Keys).met(&have(&[&copy]), Era::Adult));
@@ -426,23 +431,24 @@ mod tests {
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
         for &b in Bridge::value_variants() {
-            c.open
-                .insert(value_word(BRIDGE, &crate::settings::choice_id(b)));
+            c.open.insert(b);
         }
         for &k in GanonsBossKey::value_variants() {
-            c.open
-                .insert(value_word(GANONS_BOSS_KEY, &crate::settings::choice_id(k)));
+            c.open.insert(k);
         }
-        let forms = |word| match book.resolve(word, &c).unwrap() {
+        let forms = |word: Setting| match book.resolve(word.word(), &c).unwrap() {
             Need::Any(forms) => forms,
             other => panic!("{word} left open is {other:?}"),
         };
         // Custom and Random never reach logic: the world rolls Random.
-        let open = Need::Setting(value_word(BRIDGE, "open"));
-        assert!(forms(BRIDGE).contains(&open));
-        assert_eq!(forms(BRIDGE).len(), Bridge::value_variants().len() - 2);
+        let open = Need::Setting(Bridge::Open.at().to_string());
+        assert!(forms(Setting::RainbowBridge).contains(&open));
         assert_eq!(
-            forms(GANONS_BOSS_KEY).len(),
+            forms(Setting::RainbowBridge).len(),
+            Bridge::value_variants().len() - 2
+        );
+        assert_eq!(
+            forms(Setting::GanonsBossKey).len(),
             GanonsBossKey::value_variants().len() - 2
         );
     }
@@ -472,25 +478,32 @@ mod tests {
         let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
         let bag = &[chus[0], crate::bombchu_bags::SMALL.get()];
         let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
-        let chus_in = |mode: &str| book.resolve("bombchus", &ctx(true, &[mode])).unwrap();
+        let chus_in = |mode: Bombchus| {
+            book.resolve(Ability::Bombchus, &ctx(true, &[mode.at()]))
+                .unwrap()
+        };
         let (bomb_bag, free, bags) = (
-            chus_in("bombchus=bomb-bag"),
-            chus_in("bombchus=free"),
-            chus_in("bombchus=bag"),
+            chus_in(Bombchus::BombBag),
+            chus_in(Bombchus::Free),
+            chus_in(Bombchus::Bag),
         );
         assert!(!bomb_bag.met(&have(chus), Era::Child));
         assert!(bomb_bag.met(&have(bombs), Era::Child));
         assert!(free.met(&have(chus), Era::Child));
         assert!(!bags.met(&have(bombs), Era::Child));
         assert!(bags.met(&have(bag), Era::Child));
-        let sticks = |on: &[&str], items: &[&str]| {
-            let need = book.resolve("sticks", &ctx(true, on)).unwrap();
+        let sticks = |bag: At, items: &[&str]| {
+            let need = book.resolve(Ability::Sticks, &ctx(true, &[bag])).unwrap();
             need.met(&have(items), Era::Child)
         };
         let bag = item::STICK_BAG_SMALL.get();
-        assert!(sticks(&["shuffle-stick-bag=off"], &[]));
-        assert!(!sticks(&["shuffle-stick-bag=on"], &[]));
-        assert!(sticks(&["shuffle-stick-bag=on"], &[bag]));
+        let (off, on) = (
+            At::Off(Setting::ShuffleStickBag),
+            At::On(Setting::ShuffleStickBag),
+        );
+        assert!(sticks(off, &[]));
+        assert!(!sticks(on, &[]));
+        assert!(sticks(on, &[bag]));
         assert!(
             book.resolve("setting:no-such-toggle", &ctx(true, &[]))
                 .is_err()
@@ -501,22 +514,22 @@ mod tests {
     fn epona_takes_the_race_until_it_is_skipped() {
         needs_names!();
         let book = Book::load().unwrap();
-        let rides = |skip: &str, items: &[&str]| {
+        let rides = |skip: At, items: &[&str]| {
             let shuffled = Ctx {
                 lines: Lines {
                     kokiri_wallet: true,
                     ..Default::default()
                 },
-                ..ctx(true, &["shuffle-kokiri-wallet=on", skip])
+                ..ctx(true, &[At::On(Setting::ShuffleKokiriWallet), skip])
             };
-            let need = book.resolve("epona", &shuffled).unwrap();
+            let need = book.resolve(Ability::Epona, &shuffled).unwrap();
             need.met(&have(items), Era::Adult)
         };
         let song = [item::OCARINA_FAIRY.get(), item::MELODY_EPONA_SONG.get()];
-        assert!(!rides("skip-epona-race=off", &song));
-        assert!(rides("skip-epona-race", &song));
+        assert!(!rides(At::Off(Setting::SkipEponaRace), &song));
+        assert!(rides(At::On(Setting::SkipEponaRace), &song));
         // The skip gives no song.
-        assert!(!rides("skip-epona-race", &song[..1]));
+        assert!(!rides(At::On(Setting::SkipEponaRace), &song[..1]));
     }
 
     #[test]
@@ -531,7 +544,7 @@ mod tests {
         assert!(flag.met(&h, Era::Child));
         // A room file names the same flag by its hash.
         let hash = lang::flag_hash("Fake_Flag").unwrap();
-        let by_hash = book.resolve(&format!("flag:#{hash:08X}"), &c).unwrap();
+        let by_hash = book.resolve(format!("flag:#{hash:08X}"), &c).unwrap();
         assert!(by_hash.met(&h, Era::Child) && !by_hash.met(&have(&[]), Era::Child));
         // And a flag held by its hash answers to its name.
         let mut held = have(&[]);

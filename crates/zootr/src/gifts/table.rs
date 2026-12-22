@@ -5,6 +5,7 @@ use super::sales::{
     set_medigorons_bool,
 };
 use super::*;
+use crate::settings::{At, Beans, DungeonRewards, Frogs, LinksPocket};
 
 const fn npc(
     flow: &'static Name,
@@ -23,7 +24,7 @@ const fn npc(
             call,
             found: Some(found),
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(At::On(Setting::NpcGifts)),
     }
 }
 
@@ -41,14 +42,14 @@ const fn unmarked(
         giver,
         item,
         how: How::Calls { call, found: None },
-        setting: Some(NPC_GIFTS),
+        setting: Some(At::On(Setting::NpcGifts)),
     }
 }
 
 /// A heart piece the frogs give.
 const fn frogs_heart(giver: &'static str, call: &'static [Call], found: &'static Name) -> Gift {
     Gift {
-        setting: Some(FROGS_HEARTS),
+        setting: Some(Frogs::HeartPieces.at()),
         ..npc(
             flow::MINI_GAME_FROG_TENORS,
             flag::ZORA_RIVER,
@@ -70,7 +71,7 @@ const fn frogs(giver: &'static str, song: frogs::Song) -> Gift {
         giver,
         item: actor::OBJ_RUPEE_PURPLE,
         how: How::Frogs { song },
-        setting: Some(FROGS_ALL),
+        setting: Some(Frogs::All.at()),
     }
 }
 
@@ -88,7 +89,7 @@ const fn trade(
         giver,
         item,
         how: How::Calls { call, found: None },
-        setting: Some(TRADE_CHAIN),
+        setting: Some(At::On(Setting::TradeChain)),
     }
 }
 
@@ -106,7 +107,7 @@ const fn song(
         giver,
         item,
         how: How::Cut { then: None },
-        setting: Some(SONGS),
+        setting: Some(At::On(Setting::Songs)),
     }
 }
 
@@ -128,7 +129,7 @@ const fn reward(
             call: &[POUCH_GRANT],
             found: Some(found),
         },
-        setting: Some(REWARDS_ANYWHERE),
+        setting: Some(DungeonRewards::Anywhere.at()),
     }
 }
 
@@ -263,7 +264,7 @@ pub const GIFTS: [Gift; 98] = [
                 flag::HAVE_TALKED_SPECIAL_NPC_HYLIA_RUNNING_MAN_ADULT_RUNNING_RACE_CLEAR_EVENT32,
             ),
         },
-        setting: Some(RUNNING_RACE),
+        setting: Some(At::On(Setting::RunningRace)),
     },
     npc(
         potion::FLOW,
@@ -370,7 +371,7 @@ pub const GIFTS: [Gift; 98] = [
             caller: flow::GET_STONE_OF_FIRE,
             found: flag::HAVE_PLAYED_EVENT_DM_GORON_0030,
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(At::On(Setting::NpcGifts)),
     },
     // Link the Goron, stopped as an adult. His first talk after that is
     // the only way to the grant, and it sets his quest step's Bool.
@@ -478,7 +479,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Master Sword pedestal",
         item: actor::WEAPON_SWORD_MASTER,
         how: How::Pedestal,
-        setting: Some(MASTER_SWORD),
+        setting: Some(At::On(Setting::MasterSwordShuffle)),
     },
     npc(
         flow::GATHERING_TOKEN_GOLD,
@@ -541,7 +542,7 @@ pub const GIFTS: [Gift; 98] = [
             caller: flow::GOTO_HYRULE_CASTLE,
             found: SCENE_PLAYED,
         },
-        setting: Some(NPC_GIFTS),
+        setting: Some(At::On(Setting::NpcGifts)),
     },
     unmarked(
         flow::GOTO_HYRULE_CASTLE,
@@ -648,7 +649,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Added {
             also: &[actor::NPC_HYLIA_TALON_ADULT],
         },
-        setting: Some(TRADE_CHAIN),
+        setting: Some(At::On(Setting::TradeChain)),
     },
     trade(
         actor::NPC_HYLIA_017_ADULT,
@@ -726,7 +727,7 @@ pub const GIFTS: [Gift; 98] = [
             gate: Some(ask_medigorons_bool),
             shop: set_medigorons_bool,
         },
-        setting: Some(MERCHANTS),
+        setting: Some(At::On(Setting::Merchants)),
     },
     Gift {
         flow: BEAN_SELLER,
@@ -741,7 +742,7 @@ pub const GIFTS: [Gift; 98] = [
             gate: None,
             shop: hand_over_the_sold,
         },
-        setting: Some(BEANS_SHUFFLED),
+        setting: Some(Beans::Shuffled.at()),
     },
     Gift {
         flow: CARPET_MERCHANT,
@@ -756,7 +757,7 @@ pub const GIFTS: [Gift; 98] = [
             gate: Some(sell_bombchus_after),
             shop: set_carpet_bool,
         },
-        setting: Some(MERCHANTS),
+        setting: Some(At::On(Setting::Merchants)),
     },
     Gift {
         flow: granny::GRANNY,
@@ -764,7 +765,7 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Granny",
         item: item::BOTTLE_BLUE_POTION,
         how: How::Shop,
-        setting: Some(MERCHANTS),
+        setting: Some(At::On(Setting::Merchants)),
     },
     npc(
         flow::MINI_GAME_BOMBCHU_BOWLING,
@@ -861,7 +862,7 @@ pub const GIFTS: [Gift; 98] = [
             call: &[POUCH_GRANT],
             found: Some(flag::ROYAL_FAMILY_TOMB_MELODY_GET_CLEAR),
         },
-        setting: Some(SONGS),
+        setting: Some(At::On(Setting::Songs)),
     },
     // Zelda's cut copies this grant after her gift, so renaming it there
     // makes the song its own check.
@@ -874,7 +875,7 @@ pub const GIFTS: [Gift; 98] = [
             call: &[POUCH_GRANT],
             found: Some(SCENE_PLAYED),
         },
-        setting: Some(SONGS),
+        setting: Some(At::On(Setting::Songs)),
     },
     // Bonooru's grant, the game's only one of the song: the child records it
     // for Pierre, and only the adult gets the item. No setting deals this
@@ -904,7 +905,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Reward {
             at: rewards::after_pay,
         },
-        setting: Some(BEGGAR),
+        setting: Some(At::On(Setting::Beggar)),
     },
     Gift {
         flow: flow::MINI_GAME_FISHING_SUB,
@@ -914,7 +915,7 @@ pub const GIFTS: [Gift; 98] = [
         how: How::Reward {
             at: rewards::hat_back,
         },
-        setting: Some(FISHERMANS_HAT),
+        setting: Some(At::On(Setting::FishermansHat)),
     },
     frogs("Frogs: Zelda's Lullaby", frogs::Song::Lullaby),
     frogs("Frogs: Saria's Song", frogs::Song::Saria),
@@ -928,6 +929,6 @@ pub const GIFTS: [Gift; 98] = [
         giver: "Link's Pocket",
         item: actor::OBJ_RUPEE_BLUE,
         how: How::Opening,
-        setting: Some(POCKET_ANYTHING),
+        setting: Some(LinksPocket::Anything.at()),
     },
 ];

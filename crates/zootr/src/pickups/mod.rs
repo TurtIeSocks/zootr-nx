@@ -7,22 +7,23 @@
 //! that holds something else gets a pickup for it, a stand-in built on a
 //! pickup that gives a major item when no `Obj_*` form exists.
 
-use oot_api::Holds;
+use oot_api::{Ability, Holds};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
+use crate::checks::Filler;
 use crate::checks::{
     DROP_ACTOR, GYAML, ItemCheck, Watched, actors, banc_files, each_banc, hash_of, room_of,
     str_field,
 };
-use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, field as fields, item};
 use crate::per_dump::PerDump;
-use crate::settings::{NPC_GIFTS, NewGame};
+use crate::settings::{NewGame, Setting};
 use crate::world::presence_of;
 
 mod drops;
@@ -93,7 +94,7 @@ pub const SKULLTULAS: Kind = Kind {
     item: Some(item::TOKEN_GOLD),
     filler: None,
     field: DROP,
-    needs: Some("kill-gold-skulltula-far"),
+    needs: Some(Ability::KillGoldSkulltulaFar.word()),
     named: None,
 };
 
@@ -216,7 +217,7 @@ pub const HIVES: Kind = Kind {
     item: None,
     filler: None,
     field: DROP,
-    needs: Some("knock-down"),
+    needs: Some(Ability::KnockDown.word()),
     named: None,
 };
 
@@ -232,7 +233,7 @@ pub const BUTTERFLIES: Kind = Kind {
     item: Some(actor::OBJ_FAIRY),
     filler: None,
     field: DROP,
-    needs: Some("sticks"),
+    needs: Some(Ability::Sticks.word()),
     named: None,
 };
 
@@ -378,8 +379,6 @@ const KINDS: [&Kind; 21] = [
 /// What a thief's key check is held by, in the spoiler.
 pub const THIEF: &str = "Gerudo Thief";
 
-/// The pack of AI graphs no actor carries itself, like the drop graph.
-pub const GLOBAL_AI: &str = "Pack/AI.Global.Product.111.pack.zs";
 const DROP: &str = "Dynamic.Drop__DropActor";
 const NAME: &str = "Name";
 /// A drop that's a creature (bugs from some shrubs and a rock), not an
@@ -521,7 +520,7 @@ pub fn every(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 
 /// The checks of every kind `new_game` turns on.
 pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
-    let npc_gifts = new_game.on.contains(NPC_GIFTS);
+    let npc_gifts = new_game.on.has(Setting::NpcGifts);
     let on = [
         (new_game.freestanding, &FREESTANDING),
         (new_game.loose_items, &LOOSE),
@@ -548,7 +547,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         // With King Zora moved, the letter is dealt as a bottle, so its
         // spot always deals, or it would hand over a letter nobody reads.
         (
-            npc_gifts || new_game.on.contains(crate::presets::KING_ZORA_MOVED),
+            npc_gifts || new_game.on.has(Setting::KingZoraMoved),
             &RUTOS_LETTER,
         ),
     ];
@@ -634,10 +633,11 @@ pub fn is_pickup(check: &ItemCheck) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::Words;
     use std::collections::BTreeSet;
 
     use oot_api::{Check, Placement};
-    use ounce_formats::ActorPack;
+    use ounce_romfs::ActorPack;
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
     use super::*;
@@ -669,7 +669,7 @@ mod tests {
         };
         assert_eq!(letters(&NewGame::default()), 0);
         let moved = NewGame {
-            on: [crate::presets::KING_ZORA_MOVED.to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..NewGame::default()
         };
         assert_eq!(letters(&moved), 1);
@@ -814,7 +814,7 @@ mod tests {
         assert!(loose.iter().all(|c| c.item == c.holder));
         let deals = |on: bool| {
             let mut settings = crate::ledger::every_shuffle();
-            settings.insert(crate::settings::LOOSE_ITEMS.into(), on.into());
+            settings.set(Setting::LooseItems, on);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             let dealt = dealt(&romfs, &new_game).unwrap();
             dealt.iter().filter(|c| LOOSE.holds(c)).count()
@@ -836,7 +836,7 @@ mod tests {
         let every = every(&romfs).unwrap();
         assert!(every.iter().all(|c| !drops.contains(&c.hash)));
         let mut settings = crate::ledger::every_shuffle();
-        settings.insert(crate::settings::LOOSE_ITEMS.into(), true.into());
+        settings.set(Setting::LooseItems, true);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let dealt = dealt(&romfs, &new_game).unwrap();
         assert!(dealt.iter().all(|c| !drops.contains(&c.hash)));

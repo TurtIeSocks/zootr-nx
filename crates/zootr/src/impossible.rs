@@ -25,6 +25,8 @@ use serde::Deserialize;
 
 use crate::rules::data::{Lines, Origin};
 use crate::rules::rooms::tree::AREAS;
+#[cfg(test)]
+use crate::settings::{Beans, Frogs, Setting};
 
 /// What this module reads of a checks file.
 #[derive(Deserialize)]
@@ -131,40 +133,39 @@ fn load(tree: &[(&str, &str)]) -> Result<Lists> {
 /// against.
 #[cfg(test)]
 pub(crate) fn every_kind() -> crate::settings::Settings {
-    const KINDS: &[&str] = &[
-        "boss-hearts",
-        "butterfly-fairies",
-        "fairies",
-        "chests",
-        "cows",
-        "crates",
-        "day-skulltulas",
-        "fishsanity",
-        "freestanding",
-        "gold-skulltulas",
-        "grass",
-        "bushes",
-        "trees",
-        "hives",
-        "hundred-token-reward",
-        "loose-items",
-        "master-sword-shuffle",
-        "merchants",
-        "npc-gifts",
-        "pots",
-        "rocks",
-        "running-race",
-        "scrubs",
-        "shopsanity",
-        "signs",
-        "songs",
-        "trade-chain",
+    const KINDS: &[Setting] = &[
+        Setting::BossHearts,
+        Setting::ButterflyFairies,
+        Setting::Fairies,
+        Setting::Chests,
+        Setting::Cows,
+        Setting::Crates,
+        Setting::DaySkulltulas,
+        Setting::Fishsanity,
+        Setting::Freestanding,
+        Setting::GoldSkulltulas,
+        Setting::Grass,
+        Setting::Bushes,
+        Setting::Trees,
+        Setting::Hives,
+        Setting::HundredTokenReward,
+        Setting::LooseItems,
+        Setting::MasterSwordShuffle,
+        Setting::Merchants,
+        Setting::NpcGifts,
+        Setting::Pots,
+        Setting::Rocks,
+        Setting::RunningRace,
+        Setting::Scrubs,
+        Setting::Shopsanity,
+        Setting::Signs,
+        Setting::Songs,
+        Setting::TradeChain,
     ];
-    let mut settings: crate::settings::Settings = (KINDS.iter())
-        .map(|k| (k.to_string(), true.into()))
-        .collect();
-    settings.insert("beans".into(), "shuffled".into());
-    settings.insert("frogs".into(), "all".into());
+    let mut settings: crate::settings::Settings =
+        (KINDS.iter()).map(|&id| (id, true.into())).collect();
+    settings.set(Setting::Beans, Beans::Shuffled);
+    settings.set(Setting::Frogs, Frogs::All);
     settings
 }
 
@@ -178,7 +179,7 @@ mod tests {
     use std::collections::{BTreeSet, HashSet};
 
     use oot_api::Check;
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::checks::ItemCheck;
@@ -237,9 +238,9 @@ mod tests {
     /// The checks a seed with every kind on deals, the free ones among
     /// them, and those logic holding every item reaches, with the toggles
     /// `on` too.
-    fn reached(romfs: &Romfs, on: &[&str]) -> (Vec<ItemCheck>, Vec<u64>, HashSet<u64>) {
+    fn reached(romfs: &Romfs, on: &[Setting]) -> (Vec<ItemCheck>, Vec<u64>, HashSet<u64>) {
         let mut settings = every_kind();
-        settings.extend(on.iter().map(|t| (t.to_string(), true.into())));
+        settings.extend(on.iter().map(|&t| (t, true.into())));
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(romfs, &new_game).unwrap();
@@ -266,7 +267,7 @@ mod tests {
         ]
         .map(|p| p.hash());
         assert!(boulders.iter().all(|&h| listed(h)));
-        let (_, _, provable) = reached(&romfs, &["both-ages-hammer"]);
+        let (_, _, provable) = reached(&romfs, &[Setting::BothAgesHammer]);
         let back: Vec<u64> = boulders
             .into_iter()
             .filter(|h| provable.contains(h))
@@ -283,10 +284,33 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let pots = [Check::DMCNearGCChildPot1, Check::DMCNearGCChildPot2].map(|p| p.hash());
         assert!(pots.iter().all(|&h| listed(h)));
-        for toggle in ["both-ages-hover-boots", "both-ages-hookshot"] {
+        for toggle in [Setting::BothAgesHoverBoots, Setting::BothAgesHookshot] {
             let (_, _, provable) = reached(&romfs, &[toggle]);
             let back: Vec<u64> = pots.into_iter().filter(|h| provable.contains(h)).collect();
             assert_eq!(back, pots, "{toggle}");
+        }
+    }
+
+    /// The silver rocks only the child's Goron City and Zora's Fountain
+    /// have, and the pots under one, are listed: the Silver Gauntlets'
+    /// toggle or the Golden's brings each back.
+    #[test]
+    fn either_gauntlets_toggle_brings_the_childs_silver_rocks_back() {
+        let Some(romfs) = dev_dump() else { return };
+        let rocks: Vec<u64> = (LISTS.impossible.iter())
+            .filter(|e| e.why.contains("Silver or Golden Gauntlets on"))
+            .map(|e| e.hash)
+            .collect();
+        assert_eq!(rocks.len(), 23);
+        for toggle in [
+            Setting::BothAgesSilverGauntlets,
+            Setting::BothAgesGoldenGauntlets,
+        ] {
+            let (_, _, provable) = reached(&romfs, &[toggle]);
+            let back: Vec<u64> = (rocks.iter().copied())
+                .filter(|h| provable.contains(h))
+                .collect();
+            assert_eq!(back, rocks, "{toggle}");
         }
     }
 

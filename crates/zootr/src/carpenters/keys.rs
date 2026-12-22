@@ -99,7 +99,7 @@ fn thief_of(key: &str) -> Result<(String, String)> {
 /// per step when it shows a line a step at a time, and set the key's Bool
 /// after it, for the Fortress keys of `pieces` that `drops` changes.
 pub fn give(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     rewrites: &mut Rewrites,
     pieces: &[ItemCheck],
     drops: &HashMap<u64, Drop>,
@@ -167,7 +167,7 @@ pub fn give(
 /// at the spot her call names, for the Fortress keys of `pieces` that
 /// `drops` changes (Mac, 2026-11-19).
 pub fn fields(
-    romfs: &ounce_formats::Romfs,
+    romfs: &ounce_romfs::Romfs,
     pieces: &[ItemCheck],
     drops: &HashMap<u64, Drop>,
     progressive: crate::progressive::Lines,

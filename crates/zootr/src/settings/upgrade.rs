@@ -5,16 +5,13 @@ use serde_json::Value;
 
 use super::difficulty::Percent;
 use super::{
-    ANJU_CUCCOS, BEANS, BIG_POES, BOMBCHUS, BOSS_KEYS, BRIDGE, BUNNY_HOOD_SPEED, Beans, Bombchus,
-    BossKeys, Bridge, DOOR_OF_TIME, DUNGEON_REWARDS, DoorOfTime, DungeonKeys, DungeonRewards,
-    EARLY_GRANNY, ENEMIES, Enemies, FROGS, Frogs, GERUDO_FORTRESS, GerudoFortress, HINTS, KEYS,
-    MAPS_COMPASSES, MERCHANTS, MET_ZELDA, MapsCompasses, NPC_GIFTS, OPEN_FOREST, OpenForest,
-    PACK_SIZES, SCRUBS, SHUFFLE_MAGIC_METER, Scrubs, Settings, Sizes, StoneHints, TRIALS, Trials,
-    choice_id,
+    Beans, Bombchus, BossKeys, Bridge, DoorOfTime, DungeonKeys, DungeonRewards, Enemies, Frogs,
+    GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes, StoneHints, Trials,
 };
-use crate::presets::OPEN_FOREST_ADULT;
+
 use crate::prices::{Mode, Part, Seller};
 use crate::rules::vocab::Item;
+use crate::settings::Setting;
 use crate::starting::{self, Start};
 use crate::time_savers;
 
@@ -32,32 +29,32 @@ const VANILLA_CHESTS: &str = "vanilla-chests";
 /// a seed with Chests on kept every chest's item (#531).
 const SHUFFLE_ITEMS: &str = "shuffle-items";
 
-/// The toggle that gave bombchus their own cap, before [`BOMBCHUS`] chose
+/// The toggle that gave bombchus their own cap, before [`Setting::Bombchus`] chose
 /// between that, the bomb bag's and Bombchu Bags.
 const FREE_BOMBCHUS: &str = "free-bombchus";
 
-/// The toggle that raised the bridge at six medallions, before [`BRIDGE`]
+/// The toggle that raised the bridge at six medallions, before [`Setting::RainbowBridge`]
 /// chose how the bridge rises.
 const BRIDGE_MEDALLIONS: &str = "bridge-medallions";
 
 /// The preset that put the bridge up, saved as `true` under the id
-/// [`BRIDGE`] took over.
-const BRIDGE_UP: &str = BRIDGE;
+/// [`Setting::RainbowBridge`] took over.
+const BRIDGE_UP: &str = Setting::RainbowBridge.word();
 
-/// The preset that brought every barrier down, before [`TRIALS`].
+/// The preset that brought every barrier down, before [`Setting::GanonsTrials`].
 const TRIALS_DONE: &str = "trials-done";
 
 /// The preset that opened the Door of Time and gave the stones, the
 /// Ocarina of Time and the Song of Time, saved as `true` under the id
-/// [`DOOR_OF_TIME`] took over. Its gifts are dropped.
-const DOOR_UP: &str = DOOR_OF_TIME;
+/// [`Setting::DoorOfTime`] took over. Its gifts are dropped.
+const DOOR_UP: &str = Setting::DoorOfTime.word();
 
 /// The toggle that opened the Door of Time, on by default, before
-/// [`DOOR_OF_TIME`] chose Open or Closed.
+/// [`Setting::DoorOfTime`] chose Open or Closed.
 const OPEN_DOOR: &str = "open-door-of-time";
 
 /// The presets that freed the four carpenters, and that counted the first
-/// as all four, before [`GERUDO_FORTRESS`].
+/// as all four, before [`Setting::GerudoFortress`].
 const CARPENTERS_FREED: &str = "carpenters-freed";
 const CARPENTERS_FAST: &str = "carpenters-fast";
 
@@ -70,63 +67,63 @@ const CLAIM_CHECK: &str = "claim-check";
 /// runs ([`super::randomized`]).
 const CLOCK: &str = "clock";
 
-/// The preset that started with Zelda met, before [`MET_ZELDA`].
+/// The preset that started with Zelda met, before [`Setting::MetZelda`].
 const ZELDA_DONE: &str = "zelda-done";
 
 /// The toggle that hid enemies for the harness's seeds, before
-/// [`ENEMIES`] chose None.
+/// [`Setting::Enemies`] chose None.
 const QUIET_ENEMIES: &str = "quiet-enemies";
 
 /// The toggle that let the first magic item turn the meter on, before
-/// [`SHUFFLE_MAGIC_METER`] with the opposite sense. Its off pooled the
+/// [`Setting::ShuffleMagicMeter`] with the opposite sense. Its off pooled the
 /// Magic Meter, and was the default.
 const MAGIC_WITH_FIRST_ITEM: &str = "magic-with-first-item";
 
 /// The toggle that had Link run half again as fast in the Bunny Hood,
-/// before [`BUNNY_HOOD_SPEED`] said how fast.
+/// before [`Setting::BunnyHoodSpeed`] said how fast.
 const BUNNY_HOOD: &str = "bunny-hood";
 
-/// The toggle that had Anju want one cucco, before [`ANJU_CUCCOS`] counted
+/// The toggle that had Anju want one cucco, before [`Setting::AnjuCuccoCount`] counted
 /// them.
 const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
 
 /// The toggle that had the first Big Poe sold pay both rewards, before
-/// [`BIG_POES`] counted them.
+/// [`Setting::BigPoeCount`] counted them.
 const ONE_BIG_POE: &str = "one-big-poe";
 
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
-const SPLIT: [(&str, &[&str]); 3] = [
+const SPLIT: [(&str, &[Setting]); 3] = [
     (
         "ageless-weapons",
         &[
-            "both-ages-kokiri-sword",
-            "both-ages-master-sword",
-            "both-ages-deku-shield",
-            "both-ages-mirror-shield",
+            Setting::BothAgesKokiriSword,
+            Setting::BothAgesMasterSword,
+            Setting::BothAgesDekuShield,
+            Setting::BothAgesMirrorShield,
         ],
     ),
     (
         "ageless-items",
         &[
-            "both-ages-bow",
-            "both-ages-slingshot",
-            "both-ages-hammer",
-            "both-ages-hookshot",
-            "both-ages-longshot",
-            "both-ages-boomerang",
-            "both-ages-deku-sticks",
-            "both-ages-giants-knife",
-            "both-ages-biggoron-sword",
+            Setting::BothAgesBow,
+            Setting::BothAgesSlingshot,
+            Setting::BothAgesHammer,
+            Setting::BothAgesHookshot,
+            Setting::BothAgesLongshot,
+            Setting::BothAgesBoomerang,
+            Setting::BothAgesDekuSticks,
+            Setting::BothAgesGiantsKnife,
+            Setting::BothAgesBiggoronSword,
         ],
     ),
     (
         "ageless-gear",
         &[
-            "both-ages-iron-boots",
-            "both-ages-hover-boots",
-            "both-ages-zora-tunic",
-            "both-ages-goron-tunic",
+            Setting::BothAgesIronBoots,
+            Setting::BothAgesHoverBoots,
+            Setting::BothAgesZoraTunic,
+            Setting::BothAgesGoronTunic,
         ],
     ),
 ];
@@ -134,7 +131,7 @@ const SPLIT: [(&str, &[&str]); 3] = [
 /// Presets the CLI still takes by their old names, and toggles by their
 /// old ids: see [`renamed`] and [`dropped`].
 pub(crate) const OLD_PRESETS: [&str; 9] = [
-    OPEN_FOREST,
+    Setting::OpenForest.word(),
     BRIDGE_UP,
     ZELDA_DONE,
     TRIALS_DONE,
@@ -160,7 +157,7 @@ pub const OLD_TOGGLES: [&str; 10] = [
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
 const OLD: [&str; 20] = [
-    OPEN_FOREST,
+    Setting::OpenForest.word(),
     BRIDGE_UP,
     ZELDA_DONE,
     BRIDGE_MEDALLIONS,
@@ -171,10 +168,10 @@ const OLD: [&str; 20] = [
     CARPENTERS_FAST,
     CLAIM_CHECK,
     CLOCK,
-    SCRUBS,
-    HINTS,
-    MAPS_COMPASSES,
-    DUNGEON_REWARDS,
+    Setting::Scrubs.word(),
+    Setting::Hints.word(),
+    Setting::MapsCompasses.word(),
+    Setting::DungeonRewards.word(),
     QUIET_ENEMIES,
     MAGIC_WITH_FIRST_ITEM,
     BUNNY_HOOD,
@@ -182,83 +179,65 @@ const OLD: [&str; 20] = [
     ONE_BIG_POE,
 ];
 
-/// The setting old preset or toggle `old` became, as setting id and value,
-/// when it was `on`. Most leave nothing when off.
-fn became(old: &str, on: bool) -> Option<(&'static str, Value)> {
+/// The setting old preset or toggle `old` became, with its value, when it
+/// was `on`. Most leave nothing when off.
+fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
+    if let Some(id) = Setting::from_word(old) {
+        return Some((id, was_toggle(id, on)?.into()));
+    }
     let door = |open| match open {
         true => DoorOfTime::Open,
         false => DoorOfTime::Closed,
     };
-    let chose = |id, option: String| Some((id, Value::from(option)));
+    let chose = |Pick(id, option)| Some((id, Value::from(option)));
     match (old, on) {
-        // The preset cleared Mido and the exit. Off is Closed, so it still
-        // wins over a favorite's pick.
-        (OPEN_FOREST, on) => chose(
-            OPEN_FOREST,
-            choice_id(if on {
-                OpenForest::Open
-            } else {
-                OpenForest::Closed
-            }),
-        ),
-        (ZELDA_DONE, true) => Some((MET_ZELDA, true.into())),
-        (BRIDGE_UP, true) => chose(BRIDGE, choice_id(Bridge::Open)),
-        (BRIDGE_MEDALLIONS, true) => chose(BRIDGE, choice_id(Bridge::SixMedallions)),
-        (TRIALS_DONE, true) => chose(TRIALS, choice_id(Trials::Done)),
-        (DOOR_UP, true) => chose(DOOR_OF_TIME, choice_id(DoorOfTime::Open)),
-        (OPEN_DOOR, on) => chose(DOOR_OF_TIME, choice_id(door(on))),
-        (CARPENTERS_FREED, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Freed)),
-        (CARPENTERS_FAST, true) => chose(GERUDO_FORTRESS, choice_id(GerudoFortress::Fast)),
-        // Business Scrubs picks which scrubs now: on was all of them.
-        (SCRUBS, on) => chose(
-            SCRUBS,
-            choice_id(if on { Scrubs::All } else { Scrubs::Off }),
-        ),
-        // Gossip stones pick how they speak now: on was always.
-        (HINTS, on) => chose(
-            HINTS,
-            choice_id(if on {
-                StoneHints::Always
-            } else {
-                StoneHints::Off
-            }),
-        ),
-        // Maps and compasses pick where each copy lands now: on moved them to
-        // any check.
-        (MAPS_COMPASSES, on) => chose(
-            MAPS_COMPASSES,
-            choice_id(if on {
-                MapsCompasses::Anywhere
-            } else {
-                MapsCompasses::Vanilla
-            }),
-        ),
-        // Dungeon rewards pick where they land now: on dealt them to any check.
-        (DUNGEON_REWARDS, on) => chose(
-            DUNGEON_REWARDS,
-            choice_id(if on {
-                DungeonRewards::Anywhere
-            } else {
-                DungeonRewards::Vanilla
-            }),
-        ),
-        (QUIET_ENEMIES, true) => chose(ENEMIES, choice_id(Enemies::None)),
-        (QUIET_ENEMIES, false) => chose(ENEMIES, choice_id(Enemies::Vanilla)),
-        (MAGIC_WITH_FIRST_ITEM, on) => Some((SHUFFLE_MAGIC_METER, (!on).into())),
-        (BUNNY_HOOD, on) => Some((BUNNY_HOOD_SPEED, if on { 150 } else { 100 }.into())),
-        (ONE_BIG_POE, on) => Some((BIG_POES, if on { 1 } else { time_savers::BIG_POES }.into())),
-        (ANJU_ONE_CUCCO, on) => {
-            Some((ANJU_CUCCOS, if on { 1 } else { time_savers::CUCCOS }.into()))
-        }
+        (ZELDA_DONE, true) => Some((Setting::MetZelda, true.into())),
+        (BRIDGE_MEDALLIONS, true) => chose(Bridge::SixMedallions.pick()),
+        (TRIALS_DONE, true) => chose(Trials::Done.pick()),
+        (OPEN_DOOR, on) => chose(door(on).pick()),
+        (CARPENTERS_FREED, true) => chose(GerudoFortress::Freed.pick()),
+        (CARPENTERS_FAST, true) => chose(GerudoFortress::Fast.pick()),
+        (QUIET_ENEMIES, true) => chose(Enemies::None.pick()),
+        (QUIET_ENEMIES, false) => chose(Enemies::Vanilla.pick()),
+        (MAGIC_WITH_FIRST_ITEM, on) => Some((Setting::ShuffleMagicMeter, (!on).into())),
+        (BUNNY_HOOD, on) => Some((Setting::BunnyHoodSpeed, if on { 150 } else { 100 }.into())),
+        (ONE_BIG_POE, on) => Some((
+            Setting::BigPoeCount,
+            if on { 1 } else { time_savers::BIG_POES }.into(),
+        )),
+        (ANJU_ONE_CUCCO, on) => Some((
+            Setting::AnjuCuccoCount,
+            if on { 1 } else { time_savers::CUCCOS }.into(),
+        )),
         _ => None,
     }
 }
 
 /// The option choice `id` reads an old `on` or off as, when it took over a
-/// toggle's id.
-pub(crate) fn was_toggle(id: &str, on: bool) -> Option<String> {
-    let (_, value) = became(id, on).filter(|(new, _)| *new == id)?;
-    value.as_str().map(str::to_owned)
+/// toggle's or a preset's id.
+pub(crate) fn was_toggle(id: Setting, on: bool) -> Option<&'static str> {
+    Some(match (id, on) {
+        // The preset cleared Mido and the exit. Off is Closed, so it still
+        // wins over a favorite's pick.
+        (Setting::OpenForest, true) => OpenForest::Open.word(),
+        (Setting::OpenForest, false) => OpenForest::Closed.word(),
+        (Setting::RainbowBridge, true) => Bridge::Open.word(),
+        (Setting::DoorOfTime, true) => DoorOfTime::Open.word(),
+        // Business Scrubs picks which scrubs now: on was all of them.
+        (Setting::Scrubs, true) => Scrubs::All.word(),
+        (Setting::Scrubs, false) => Scrubs::Off.word(),
+        // Gossip stones pick how they speak now: on was always.
+        (Setting::Hints, true) => StoneHints::Always.word(),
+        (Setting::Hints, false) => StoneHints::Off.word(),
+        // Maps and compasses pick where each copy lands now: on moved them to
+        // any check.
+        (Setting::MapsCompasses, true) => MapsCompasses::Anywhere.word(),
+        (Setting::MapsCompasses, false) => MapsCompasses::Vanilla.word(),
+        // Dungeon rewards pick where they land now: on dealt them to any check.
+        (Setting::DungeonRewards, true) => DungeonRewards::Anywhere.word(),
+        (Setting::DungeonRewards, false) => DungeonRewards::Vanilla.word(),
+        _ => return None,
+    })
 }
 
 /// Why old preset `old` became nothing, for the one line the CLI prints.
@@ -326,13 +305,13 @@ impl SettingsVersion {
     pub const VANILLA: Self = Self(2);
     /// Items always shuffle: [`SHUFFLE_ITEMS`] is gone.
     pub const SHUFFLED: Self = Self(3);
-    /// The bean seller left [`MERCHANTS`] for [`BEANS`].
+    /// The bean seller left [`Setting::Merchants`] for [`Setting::Beans`].
     pub const BEANS: Self = Self(4);
-    /// The temples' boss keys left [`KEYS`] for [`BOSS_KEYS`].
+    /// The temples' boss keys left [`Setting::Keys`] for [`Setting::BossKeys`].
     pub const BOSS_KEYS: Self = Self(5);
-    /// Granny's shop opens early only with [`EARLY_GRANNY`] on.
+    /// Granny's shop opens early only with [`Setting::EarlyGranny`] on.
     pub const EARLY_GRANNY: Self = Self(6);
-    /// [`MAGIC_WITH_FIRST_ITEM`] became [`SHUFFLE_MAGIC_METER`], off by
+    /// [`MAGIC_WITH_FIRST_ITEM`] became [`Setting::ShuffleMagicMeter`], off by
     /// default as the game plays.
     pub const MAGIC_METER: Self = Self(7);
     /// What every seed did became settings, off by default:
@@ -340,11 +319,11 @@ impl SettingsVersion {
     pub const COMFORTS: Self = Self(8);
     /// So did Return to Start, the last of them.
     pub const RETURN: Self = Self(9);
-    /// The frogs' two heart pieces left [`NPC_GIFTS`] for [`FROGS`].
+    /// The frogs' two heart pieces left [`Setting::NpcGifts`] for [`Setting::Frogs`].
     pub const FROGS: Self = Self(10);
-    /// [`OPEN_FOREST`] left adult Mido to [`OPEN_FOREST_ADULT`].
+    /// [`Setting::OpenForest`] left adult Mido to [`Setting::OpenForestAdult`].
     pub const FOREST_BY_AGE: Self = Self(11);
-    /// A randomizer's ammo comes in packs of one size ([`PACK_SIZES`]).
+    /// A randomizer's ammo comes in packs of one size ([`Setting::PackSizes`]).
     pub const PACKS: Self = Self(12);
     pub const CURRENT: Self = Self::PACKS;
 
@@ -371,11 +350,11 @@ pub fn before_vanilla() -> Settings {
 }
 
 /// Keeps the game's packs in the `settings` of a seed made before
-/// [`PACK_SIZES`], saved under `from`: its deal holds them. A preset without
+/// [`Setting::PackSizes`], saved under `from`: its deal holds them. A preset without
 /// the setting takes today's default instead.
 pub(crate) fn keep_packs(settings: &mut Settings, from: SettingsVersion) {
     if from < SettingsVersion::PACKS && super::randomized(settings) {
-        (settings.entry(PACK_SIZES.into())).or_insert(choice_id(Sizes::Vanilla).into());
+        settings.or_set(Setting::PackSizes, Sizes::Vanilla);
     }
 }
 
@@ -384,36 +363,36 @@ pub(crate) fn keep_packs(settings: &mut Settings, from: SettingsVersion) {
 /// did. True when they shuffled nothing ([`SHUFFLE_ITEMS`] off), which a
 /// seed now keeps as its `vanilla` extra.
 pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
-    let vanilla = settings.remove(VANILLA_CHESTS).map(|v| v == true);
-    let shuffled = settings.remove(SHUFFLE_ITEMS).map(|v| v == true);
+    let vanilla = settings.take(VANILLA_CHESTS).map(|v| v == true);
+    let shuffled = settings.take(SHUFFLE_ITEMS).map(|v| v == true);
     let kept = from < SettingsVersion::SHUFFLED
         && !shuffled
             .or(vanilla.map(|v| !v))
             .unwrap_or(from < SettingsVersion::VANILLA);
-    if let Some(free) = settings.remove(FREE_BOMBCHUS) {
+    if let Some(free) = settings.take(FREE_BOMBCHUS) {
         let chosen = match free == true {
             true => Bombchus::Free,
             false => Bombchus::BombBag,
         };
-        (settings.entry(BOMBCHUS.into())).or_insert(choice_id(chosen).into());
+        settings.or_set(Setting::Bombchus, chosen);
     }
     // Left out, the first magic item didn't turn the meter on.
-    if from < SettingsVersion::MAGIC_METER && !settings.contains_key(MAGIC_WITH_FIRST_ITEM) {
-        (settings.entry(SHUFFLE_MAGIC_METER.into())).or_insert(true.into());
+    if from < SettingsVersion::MAGIC_METER && settings.old(MAGIC_WITH_FIRST_ITEM).is_none() {
+        settings.or_set(Setting::ShuffleMagicMeter, true);
     }
     old_toggles(settings);
     for (old, new) in SPLIT {
-        if settings.remove(old) == Some(true.into()) {
+        if settings.take(old) == Some(true.into()) {
             for id in new {
-                settings.entry((*id).into()).or_insert(true.into());
+                settings.or_set(*id, true);
             }
         }
     }
-    if let Some(start) = settings.get_mut(starting::SETTING) {
+    if let Some(start) = settings.get_mut(Setting::StartInventory) {
         starting::upgrade(start);
     }
     let on: Vec<&[Item]> = (STARTING.iter())
-        .filter_map(|(id, items)| (settings.remove(*id)? == true).then_some(*items))
+        .filter_map(|(id, items)| (settings.take(id)? == true).then_some(*items))
         .collect();
     if !on.is_empty() {
         let mut start = Start::from_settings(settings).unwrap_or_default();
@@ -421,7 +400,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             start.at_least(item, 1);
         }
         let value = serde_json::to_value(start).expect("a map");
-        settings.insert(starting::SETTING.into(), value);
+        settings.set(Setting::StartInventory, value);
     }
     // One price for all became the block's Fixed. A merchant's own price
     // is the block's default, Vanilla, so `vanilla` leaves nothing.
@@ -429,55 +408,52 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         (SCRUB_PRICE, Seller::Scrub),
         (MERCHANT_PRICE, Seller::Merchant),
     ] {
-        let price = settings.remove(old);
+        let price = settings.take(old);
         if let Some(n) = price
             .as_ref()
             .and_then(Value::as_str)
             .and_then(|p| p.parse::<i32>().ok())
         {
-            let mode = settings.entry(seller.id(Part::Mode).into());
-            mode.or_insert(choice_id(Mode::Fixed).into());
-            settings
-                .entry(seller.id(Part::Fixed).into())
-                .or_insert(n.into());
+            settings.or_set(seller.id(Part::Mode), Mode::Fixed);
+            settings.or_set(seller.id(Part::Fixed), n);
         }
     }
     // Merchants dealt the bean seller's check too.
-    if from < SettingsVersion::BEANS && settings.get(MERCHANTS) == Some(&true.into()) {
-        (settings.entry(BEANS.into())).or_insert(choice_id(Beans::Shuffled).into());
+    if from < SettingsVersion::BEANS && settings.get(Setting::Merchants) == Some(&true.into()) {
+        settings.or_set(Setting::Beans, Beans::Shuffled);
     }
     // Keys dealt the boss keys too.
-    let bosses = BossKeys::following(super::chosen::<DungeonKeys>(settings, KEYS));
+    let bosses = BossKeys::following(super::chosen::<DungeonKeys>(settings, Setting::Keys));
     if from < SettingsVersion::BOSS_KEYS && bosses != BossKeys::default() {
-        (settings.entry(BOSS_KEYS.into())).or_insert(choice_id(bosses).into());
+        settings.or_set(Setting::BossKeys, bosses);
     }
     // Merchants opened Granny's shop from the start.
-    if from < SettingsVersion::EARLY_GRANNY && settings.get(MERCHANTS) == Some(&true.into()) {
-        settings.entry(EARLY_GRANNY.into()).or_insert(true.into());
+    if from < SettingsVersion::EARLY_GRANNY
+        && settings.get(Setting::Merchants) == Some(&true.into())
+    {
+        settings.or_set(Setting::EarlyGranny, true);
     }
     if from < SettingsVersion::FROGS {
         frogs_with_gifts(settings);
     }
     // Open Forest moved adult Mido aside too. Its `true` reads as Open by now.
-    let forest = super::chosen::<OpenForest>(settings, OPEN_FOREST);
+    let forest = super::chosen::<OpenForest>(settings, Setting::OpenForest);
     if from < SettingsVersion::FOREST_BY_AGE && forest == OpenForest::Open {
-        (settings.entry(OPEN_FOREST_ADULT.into())).or_insert(true.into());
+        settings.or_set(Setting::OpenForestAdult, true);
     }
     if from < SettingsVersion::RETURN {
-        (settings.entry(super::RETURN_TO_START.into())).or_insert(true.into());
+        settings.or_set(Setting::ReturnToStart, true);
     }
     if from < SettingsVersion::COMFORTS {
         for id in super::favorites::COMFORTS {
-            settings.entry(id.into()).or_insert(true.into());
+            settings.or_set(id, true);
         }
     }
     // A setting left at the randomizer's default keeps it. The hood ran at
     // Link's own speed then, before the favorite sped it up.
     if from < SettingsVersion::VANILLA {
-        (settings.entry(BUNNY_HOOD_SPEED.into())).or_insert(Percent::VANILLA.0.into());
-        for (id, value) in super::favorites::randomizer() {
-            settings.entry(id).or_insert(value);
-        }
+        settings.or_set(Setting::BunnyHoodSpeed, Percent::VANILLA.0);
+        settings.fill(super::favorites::randomizer());
     }
     kept
 }
@@ -487,21 +463,21 @@ pub(crate) fn old_toggles(settings: &mut Settings) {
     // A preset first: it won over the toggle.
     for old in OLD {
         // A choice's value is a string, so only a `true` or `false` is old.
-        if !settings.get(old).is_some_and(Value::is_boolean) {
+        if !settings.old(old).is_some_and(Value::is_boolean) {
             continue;
         }
-        let on = settings.remove(old) == Some(true.into());
+        let on = settings.take(old) == Some(true.into());
         if let Some((id, value)) = became(old, on) {
-            settings.entry(id.into()).or_insert(value);
+            settings.or_set(id, value);
         }
     }
 }
 
-/// NPC Gifts dealt the frogs' heart pieces too, before [`FROGS`].
+/// NPC Gifts dealt the frogs' heart pieces too, before [`Setting::Frogs`].
 pub(crate) fn frogs_with_gifts(settings: &mut Settings) {
-    if settings.get(NPC_GIFTS) == Some(&true.into()) {
-        let hearts = choice_id(Frogs::HeartPieces);
-        settings.entry(FROGS.into()).or_insert(hearts.into());
+    if settings.get(Setting::NpcGifts) == Some(&true.into()) {
+        let hearts = Frogs::HeartPieces.word();
+        settings.or_set(Setting::Frogs, hearts);
     }
 }
 
@@ -512,9 +488,9 @@ mod tests {
     #[test]
     fn business_scrubs_on_or_off_becomes_all_or_off() {
         for (on, pick) in [(true, Scrubs::All), (false, Scrubs::Off)] {
-            let mut s = Settings::from([(SCRUBS.into(), on.into())]);
+            let mut s = Settings::from([(Setting::Scrubs, on.into())]);
             upgrade(&mut s, SettingsVersion::CURRENT);
-            assert_eq!(s, Settings::from([(SCRUBS.into(), choice_id(pick).into())]));
+            assert_eq!(s, Settings::from([(Setting::Scrubs, pick.into())]));
         }
     }
 
@@ -523,16 +499,16 @@ mod tests {
     #[test]
     fn one_cucco_and_one_big_poe_become_counts() {
         let was = [
-            (ANJU_ONE_CUCCO, ANJU_CUCCOS, 7),
-            (ONE_BIG_POE, BIG_POES, 10),
+            (ANJU_ONE_CUCCO, Setting::AnjuCuccoCount, 7),
+            (ONE_BIG_POE, Setting::BigPoeCount, 10),
         ];
         for (old, new, all) in was {
             for (on, count) in [(true, 1), (false, all)] {
                 for from in [SettingsVersion::RANDOMIZER, SettingsVersion::CURRENT] {
-                    let mut s = Settings::from([(old.into(), on.into())]);
+                    let mut s = Settings::spelled([(old, on.into())]);
                     upgrade(&mut s, from);
-                    assert_eq!(s[new], count, "{old} {on} {from:?}");
-                    assert!(!s.contains_key(old));
+                    assert_eq!(s.get(new), Some(&count.into()), "{old} {on} {from:?}");
+                    assert_eq!(s.old(old), None);
                 }
             }
         }
@@ -546,16 +522,14 @@ mod tests {
     #[test]
     fn one_price_for_all_becomes_the_block_s_fixed_price() {
         let upgraded = |pairs: &[(&str, &str)]| {
-            let mut s: Settings = (pairs.iter())
-                .map(|&(id, v)| (id.to_owned(), v.into()))
-                .collect();
+            let mut s = Settings::spelled(pairs.iter().map(|&(id, v)| (id, v.into())));
             upgrade(&mut s, SettingsVersion::CURRENT);
             s
         };
         let fixed = |seller: Seller, n: i32| {
             Settings::from([
-                (seller.id(Part::Mode).into(), "fixed".into()),
-                (seller.id(Part::Fixed).into(), n.into()),
+                (seller.id(Part::Mode), "fixed".into()),
+                (seller.id(Part::Fixed), n.into()),
             ])
         };
         assert_eq!(upgraded(&[(SCRUB_PRICE, "90")]), fixed(Seller::Scrub, 90));
@@ -566,44 +540,48 @@ mod tests {
         assert_eq!(upgraded(&[(MERCHANT_PRICE, "vanilla")]), Settings::new());
         // A block already set wins.
         let mut both = fixed(Seller::Scrub, 60);
-        both.insert(SCRUB_PRICE.into(), "10".into());
+        both.lay(Settings::spelled([(SCRUB_PRICE, "10".into())]));
         upgrade(&mut both, SettingsVersion::CURRENT);
         assert_eq!(both, fixed(Seller::Scrub, 60));
     }
 
     /// `old`'s toggles, upgraded.
     fn up(old: &[(&str, bool)]) -> Settings {
-        let mut s: Settings = (old.iter())
-            .map(|&(id, on)| (id.to_owned(), on.into()))
-            .collect();
+        let mut s = Settings::spelled(old.iter().map(|&(id, on)| (id, on.into())));
         upgrade(&mut s, SettingsVersion::CURRENT);
         s
     }
 
     /// Each old kind toggle turns on its items, and between them every
-    /// Both Ages toggle once.
+    /// Both Ages toggle there was once.
     #[test]
     fn the_kind_toggles_become_one_toggle_per_item() {
-        let mut every: Vec<&str> = SPLIT
+        let mut every: Vec<Setting> = SPLIT
             .iter()
             .flat_map(|(_, new)| new.iter().copied())
             .collect();
         every.sort_unstable();
-        let mut toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id);
+        // The gauntlets came after the split.
+        let since = [
+            Setting::BothAgesSilverGauntlets,
+            Setting::BothAgesGoldenGauntlets,
+        ];
+        let mut toggles = crate::ageless::toggles::TOGGLES.map(|t| t.id).to_vec();
+        toggles.retain(|id| !since.contains(id));
         toggles.sort_unstable();
         assert_eq!(every, toggles);
         for (old, new) in SPLIT {
-            let on: Settings = new
-                .iter()
-                .map(|id| ((*id).to_owned(), true.into()))
-                .collect();
+            let on: Settings = new.iter().map(|&id| (id, true.into())).collect();
             assert_eq!(up(&[(old, true)]), on, "{old}");
             assert_eq!(up(&[(old, false)]), Settings::new(), "{old} off");
         }
         // A toggle saved off since stays off.
-        let kept = up(&[(SPLIT[2].0, true), ("both-ages-goron-tunic", false)]);
-        assert_eq!(kept["both-ages-goron-tunic"], false);
-        assert_eq!(kept["both-ages-zora-tunic"], true);
+        let kept = up(&[
+            (SPLIT[2].0, true),
+            (Setting::BothAgesGoronTunic.word(), false),
+        ]);
+        assert_eq!(kept.get(Setting::BothAgesGoronTunic), Some(&false.into()));
+        assert_eq!(kept.get(Setting::BothAgesZoraTunic), Some(&true.into()));
     }
 
     /// Magic with the First Item becomes Shuffle the Magic Meter with the
@@ -612,13 +590,11 @@ mod tests {
     #[test]
     fn magic_with_the_first_item_becomes_the_magic_meter_left_out() {
         let saved = |first: Option<bool>, from| {
-            let mut s = Settings::new();
-            if let Some(on) = first {
-                s.insert(MAGIC_WITH_FIRST_ITEM.into(), on.into());
-            }
+            let first = first.map(|on| (MAGIC_WITH_FIRST_ITEM, on.into()));
+            let mut s = Settings::spelled(first);
             upgrade(&mut s, from);
-            assert_eq!(s.get(MAGIC_WITH_FIRST_ITEM), None);
-            s.get(SHUFFLE_MAGIC_METER).cloned()
+            assert_eq!(s.old(MAGIC_WITH_FIRST_ITEM), None);
+            s.get(Setting::ShuffleMagicMeter).cloned()
         };
         let old = SettingsVersion::EARLY_GRANNY;
         assert_eq!(saved(None, old), Some(true.into()));
@@ -641,10 +617,14 @@ mod tests {
     fn the_bunny_hood_toggle_becomes_its_speed() {
         for (on, speed) in [(true, 150), (false, 100)] {
             for from in [SettingsVersion::RANDOMIZER, SettingsVersion::CURRENT] {
-                let mut s = Settings::from([(BUNNY_HOOD.into(), on.into())]);
+                let mut s = Settings::spelled([(BUNNY_HOOD, on.into())]);
                 upgrade(&mut s, from);
-                assert_eq!(s[BUNNY_HOOD_SPEED], speed, "{on} {from:?}");
-                assert!(!s.contains_key(BUNNY_HOOD));
+                assert_eq!(
+                    s.get(Setting::BunnyHoodSpeed),
+                    Some(&speed.into()),
+                    "{on} {from:?}"
+                );
+                assert_eq!(s.old(BUNNY_HOOD), None);
             }
         }
         assert_eq!(
@@ -654,7 +634,7 @@ mod tests {
         // Silent, it ran at Link's own speed, whatever the favorite says now.
         let mut s = Settings::new();
         upgrade(&mut s, SettingsVersion::RANDOMIZER);
-        assert_eq!(s[BUNNY_HOOD_SPEED], 100);
+        assert_eq!(s.get(Setting::BunnyHoodSpeed), Some(&100.into()));
     }
 
     /// Merchants on from before Beans deals the bean seller's check still,
@@ -662,16 +642,16 @@ mod tests {
     #[test]
     fn old_merchants_shuffle_the_beans_too() {
         let saved = |from| {
-            let mut s = Settings::from([(MERCHANTS.to_owned(), true.into())]);
+            let mut s = Settings::from([(Setting::Merchants, true.into())]);
             upgrade(&mut s, from);
-            s.get(BEANS).cloned()
+            s.get(Setting::Beans).cloned()
         };
-        let shuffled = Some(choice_id(Beans::Shuffled).into());
+        let shuffled = Some(Beans::Shuffled.into());
         assert_eq!(saved(SettingsVersion::SHUFFLED), shuffled);
         assert_eq!(saved(SettingsVersion::BEANS), None);
-        let mut off = Settings::from([(MERCHANTS.to_owned(), false.into())]);
+        let mut off = Settings::from([(Setting::Merchants, false.into())]);
         upgrade(&mut off, SettingsVersion::SHUFFLED);
-        assert_eq!(off.get(BEANS), None);
+        assert_eq!(off.get(Setting::Beans), None);
     }
 
     /// NPC Gifts on from before Frogs still deals their heart pieces, and a
@@ -679,11 +659,11 @@ mod tests {
     #[test]
     fn old_gifts_shuffle_the_frogs_heart_pieces_too() {
         let saved = |on: bool, from| {
-            let mut s = Settings::from([(NPC_GIFTS.to_owned(), on.into())]);
+            let mut s = Settings::from([(Setting::NpcGifts, on.into())]);
             upgrade(&mut s, from);
-            s.get(FROGS).cloned()
+            s.get(Setting::Frogs).cloned()
         };
-        let hearts = Some(choice_id(Frogs::HeartPieces).into());
+        let hearts = Some(Frogs::HeartPieces.into());
         assert_eq!(saved(true, SettingsVersion::RETURN), hearts);
         assert_eq!(saved(false, SettingsVersion::RETURN), None);
         assert_eq!(saved(true, SettingsVersion::FROGS), None);
@@ -694,9 +674,9 @@ mod tests {
     #[test]
     fn old_merchants_open_grannys_shop_early() {
         let saved = |from| {
-            let mut s = Settings::from([(MERCHANTS.to_owned(), true.into())]);
+            let mut s = Settings::from([(Setting::Merchants, true.into())]);
             upgrade(&mut s, from);
-            s.get(EARLY_GRANNY).cloned()
+            s.get(Setting::EarlyGranny).cloned()
         };
         assert_eq!(saved(SettingsVersion::BEANS), Some(true.into()));
         assert_eq!(saved(SettingsVersion::BOSS_KEYS), Some(true.into()));
@@ -708,9 +688,9 @@ mod tests {
     #[test]
     fn old_open_forest_opens_it_for_both_ages() {
         let saved = |on: bool, from| {
-            let mut s = Settings::from([(OPEN_FOREST.to_owned(), on.into())]);
+            let mut s = Settings::from([(Setting::OpenForest, on.into())]);
             upgrade(&mut s, from);
-            s.get(OPEN_FOREST_ADULT).cloned()
+            s.get(Setting::OpenForestAdult).cloned()
         };
         assert_eq!(saved(true, SettingsVersion::FROGS), Some(true.into()));
         assert_eq!(saved(true, SettingsVersion::RANDOMIZER), Some(true.into()));
@@ -723,12 +703,12 @@ mod tests {
     #[test]
     fn old_keys_take_the_boss_keys_along() {
         let saved = |keys: DungeonKeys, from| {
-            let mut s = Settings::from([(KEYS.to_owned(), choice_id(keys).into())]);
+            let mut s = Settings::from([(Setting::Keys, keys.into())]);
             upgrade(&mut s, from);
-            s.get(BOSS_KEYS).cloned()
+            s.get(Setting::BossKeys).cloned()
         };
         let old = SettingsVersion::BEANS;
-        let is = |b: BossKeys| Some(choice_id(b).into());
+        let is = |b: BossKeys| Some(b.into());
         assert_eq!(saved(DungeonKeys::Rings, old), is(BossKeys::Shuffled));
         assert_eq!(saved(DungeonKeys::Singles, old), is(BossKeys::Shuffled));
         assert_eq!(saved(DungeonKeys::Mixed, old), is(BossKeys::Shuffled));
@@ -737,17 +717,18 @@ mod tests {
         assert_eq!(saved(DungeonKeys::Rings, SettingsVersion::BOSS_KEYS), None);
         // A Boss Keys already saved stays.
         let mut kept = Settings::from([
-            (KEYS.to_owned(), choice_id(DungeonKeys::Rings).into()),
-            (BOSS_KEYS.to_owned(), choice_id(BossKeys::Vanilla).into()),
+            (Setting::Keys, DungeonKeys::Rings.into()),
+            (Setting::BossKeys, BossKeys::Vanilla.into()),
         ]);
         upgrade(&mut kept, old);
-        assert_eq!(kept[BOSS_KEYS], choice_id(BossKeys::Vanilla));
+        let vanilla = is(BossKeys::Vanilla);
+        assert_eq!(kept.get(Setting::BossKeys).cloned(), vanilla);
     }
 
     /// Every word an old starting toggle became is one `--start` takes.
     #[test]
     fn quiet_enemies_becomes_the_enemies_choice() {
-        let is = |e: Enemies| Settings::from([(ENEMIES.to_owned(), choice_id(e).into())]);
+        let is = |e: Enemies| Settings::from([(Setting::Enemies, e.into())]);
         assert_eq!(up(&[(QUIET_ENEMIES, true)]), is(Enemies::None));
         assert_eq!(up(&[(QUIET_ENEMIES, false)]), is(Enemies::Vanilla));
         assert_eq!(renamed(QUIET_ENEMIES).unwrap(), "--setting enemies=none");
@@ -762,19 +743,20 @@ mod tests {
 
     #[test]
     fn the_bridge_toggle_and_the_quest_presets_become_the_win_condition() {
-        let is = |new: &[(&str, &str)]| -> Settings {
-            (new.iter())
-                .map(|&(id, v)| (id.to_owned(), v.into()))
-                .collect()
+        let is = |new: &[(Setting, &str)]| -> Settings {
+            new.iter().map(|&(id, v)| (id, v.into())).collect()
         };
-        let six = (BRIDGE, "six-medallions");
-        let open = (BRIDGE, "open");
-        let done = (TRIALS, "done");
+        let six = (Setting::RainbowBridge, "six-medallions");
+        let open = (Setting::RainbowBridge, "open");
+        let done = (Setting::GanonsTrials, "done");
         assert_eq!(up(&[(BRIDGE_MEDALLIONS, true)]), is(&[six]));
-        assert_eq!(up(&[(BRIDGE, true)]), is(&[open]));
+        assert_eq!(up(&[(Setting::RainbowBridge.word(), true)]), is(&[open]));
         // The preset went after the toggle's edits, so it won.
         assert_eq!(
-            up(&[(BRIDGE, true), (BRIDGE_MEDALLIONS, true)]),
+            up(&[
+                (Setting::RainbowBridge.word(), true),
+                (BRIDGE_MEDALLIONS, true)
+            ]),
             is(&[open])
         );
         // The trials leave the bridge as it was: the game's own if unset.
@@ -783,7 +765,7 @@ mod tests {
         assert_eq!(both, is(&[six, done]));
         let off = [
             (BRIDGE_MEDALLIONS, false),
-            (BRIDGE, false),
+            (Setting::RainbowBridge.word(), false),
             (TRIALS_DONE, false),
         ];
         assert_eq!(up(&off), Settings::new());
@@ -794,7 +776,10 @@ mod tests {
             renamed(BRIDGE_MEDALLIONS).unwrap(),
             "--setting rainbow-bridge=six-medallions"
         );
-        assert_eq!(renamed(BRIDGE).unwrap(), "--setting rainbow-bridge=open");
+        assert_eq!(
+            renamed(Setting::RainbowBridge.word()).unwrap(),
+            "--setting rainbow-bridge=open"
+        );
         assert_eq!(
             renamed(TRIALS_DONE).unwrap(),
             "--setting ganons-trials=done"
@@ -804,22 +789,26 @@ mod tests {
     /// Open Forest was a toggle that cleared Mido and the exit.
     #[test]
     fn the_forest_toggle_becomes_open_or_closed() {
-        let forest = |v: &str| Settings::from([(OPEN_FOREST.into(), v.into())]);
-        assert_eq!(up(&[(OPEN_FOREST, true)]), forest("open"));
-        assert_eq!(up(&[(OPEN_FOREST, false)]), forest("closed"));
+        let forest = |v: &str| Settings::from([(Setting::OpenForest, v.into())]);
+        assert_eq!(up(&[(Setting::OpenForest.word(), true)]), forest("open"));
+        assert_eq!(up(&[(Setting::OpenForest.word(), false)]), forest("closed"));
         for pick in ["closed", "exit-only", "open"] {
             let mut current = forest(pick);
             upgrade(&mut current, SettingsVersion::CURRENT);
             assert_eq!(current, forest(pick));
         }
-        assert_eq!(renamed(OPEN_FOREST).unwrap(), "--setting open-forest=open");
-        assert_eq!(was_toggle(OPEN_FOREST, false).as_deref(), Some("closed"));
-        assert_eq!(was_toggle(OPEN_DOOR, true), None, "its id moved");
+        assert_eq!(
+            renamed(Setting::OpenForest.word()).unwrap(),
+            "--setting open-forest=open"
+        );
+        assert_eq!(was_toggle(Setting::OpenForest, false), Some("closed"));
+        let moved = Setting::from_word(OPEN_DOOR);
+        assert_eq!(moved, None, "its id moved");
     }
 
     #[test]
     fn the_door_toggle_and_preset_become_the_door_of_time() {
-        let door = |v: &str| Settings::from([(DOOR_OF_TIME.into(), v.into())]);
+        let door = |v: &str| Settings::from([(Setting::DoorOfTime, v.into())]);
         assert_eq!(up(&[(OPEN_DOOR, true)]), door("open"));
         assert_eq!(up(&[(OPEN_DOOR, false)]), door("closed"));
         assert_eq!(up(&[(DOOR_UP, true)]), door("open"));
@@ -841,14 +830,20 @@ mod tests {
     /// its giver.
     #[test]
     fn the_rewards_toggle_becomes_where_each_reward_lands() {
-        let rewards = |v: &str| Settings::from([(DUNGEON_REWARDS.into(), v.into())]);
-        assert_eq!(up(&[(DUNGEON_REWARDS, true)]), rewards("anywhere"));
-        assert_eq!(up(&[(DUNGEON_REWARDS, false)]), rewards("vanilla"));
+        let rewards = |v: &str| Settings::from([(Setting::DungeonRewards, v.into())]);
+        assert_eq!(
+            up(&[(Setting::DungeonRewards.word(), true)]),
+            rewards("anywhere")
+        );
+        assert_eq!(
+            up(&[(Setting::DungeonRewards.word(), false)]),
+            rewards("vanilla")
+        );
         let mut current = rewards("bosses");
         upgrade(&mut current, SettingsVersion::CURRENT);
         assert_eq!(current, rewards("bosses"));
         assert_eq!(
-            renamed_as(DUNGEON_REWARDS, true).unwrap(),
+            renamed_as(Setting::DungeonRewards.word(), true).unwrap(),
             "--setting dungeon-rewards=anywhere"
         );
     }
@@ -857,9 +852,15 @@ mod tests {
     /// chest.
     #[test]
     fn the_maps_toggle_becomes_where_each_copy_lands() {
-        let maps = |v: &str| Settings::from([(MAPS_COMPASSES.into(), v.into())]);
-        assert_eq!(up(&[(MAPS_COMPASSES, true)]), maps("anywhere"));
-        assert_eq!(up(&[(MAPS_COMPASSES, false)]), maps("vanilla"));
+        let maps = |v: &str| Settings::from([(Setting::MapsCompasses, v.into())]);
+        assert_eq!(
+            up(&[(Setting::MapsCompasses.word(), true)]),
+            maps("anywhere")
+        );
+        assert_eq!(
+            up(&[(Setting::MapsCompasses.word(), false)]),
+            maps("vanilla")
+        );
         let kept = maps("own-dungeon");
         let mut current = kept.clone();
         upgrade(&mut current, SettingsVersion::CURRENT);
@@ -868,7 +869,7 @@ mod tests {
 
     #[test]
     fn the_carpenter_presets_become_the_gerudo_fortress() {
-        let fortress = |v: &str| Settings::from([(GERUDO_FORTRESS.into(), v.into())]);
+        let fortress = |v: &str| Settings::from([(Setting::GerudoFortress, v.into())]);
         assert_eq!(up(&[(CARPENTERS_FREED, true)]), fortress("freed"));
         assert_eq!(up(&[(CARPENTERS_FAST, true)]), fortress("fast"));
         // Freed wins over Fast.
@@ -884,10 +885,10 @@ mod tests {
 
     #[test]
     fn the_zelda_preset_becomes_met_zelda() {
-        let mut s = Settings::from([(ZELDA_DONE.into(), true.into())]);
+        let mut s = Settings::spelled([(ZELDA_DONE, true.into())]);
         upgrade(&mut s, SettingsVersion::CURRENT);
-        assert_eq!(s, Settings::from([(MET_ZELDA.into(), true.into())]));
-        let mut off = Settings::from([(ZELDA_DONE.into(), false.into())]);
+        assert_eq!(s, Settings::from([(Setting::MetZelda, true.into())]));
+        let mut off = Settings::spelled([(ZELDA_DONE, false.into())]);
         upgrade(&mut off, SettingsVersion::CURRENT);
         assert_eq!(off, Settings::new());
         assert_eq!(renamed(ZELDA_DONE).unwrap(), "--setting met-zelda=true");
@@ -896,7 +897,7 @@ mod tests {
     #[test]
     fn the_claim_check_preset_goes_with_a_note() {
         for on in [true, false] {
-            let mut s = Settings::from([(CLAIM_CHECK.into(), on.into())]);
+            let mut s = Settings::spelled([(CLAIM_CHECK, on.into())]);
             upgrade(&mut s, SettingsVersion::CURRENT);
             assert_eq!(s, Settings::new());
         }
@@ -908,7 +909,7 @@ mod tests {
     #[test]
     fn the_clock_preset_goes_with_a_note() {
         for on in [true, false] {
-            let mut s = Settings::from([(CLOCK.into(), on.into())]);
+            let mut s = Settings::spelled([(CLOCK, on.into())]);
             upgrade(&mut s, SettingsVersion::CURRENT);
             assert_eq!(s, Settings::new());
         }
@@ -919,11 +920,11 @@ mod tests {
     #[test]
     fn free_bombchus_becomes_the_bombchus_choice() {
         let up = |free: bool| {
-            let mut s = Settings::from([(FREE_BOMBCHUS.into(), free.into())]);
+            let mut s = Settings::spelled([(FREE_BOMBCHUS, free.into())]);
             upgrade(&mut s, SettingsVersion::CURRENT);
             s
         };
-        let chosen = |v: &str| Settings::from([(BOMBCHUS.into(), v.into())]);
+        let chosen = |v: &str| Settings::from([(Setting::Bombchus, v.into())]);
         assert_eq!(up(true), chosen("free"));
         assert_eq!(up(false), chosen("bomb-bag"));
     }
@@ -931,9 +932,9 @@ mod tests {
     #[test]
     fn shuffle_items_off_before_it_went_reads_as_kept_items() {
         let up = |id: &str, on: bool, from: SettingsVersion| {
-            let mut s = Settings::from([(id.into(), on.into())]);
+            let mut s = Settings::spelled([(id, on.into())]);
             let kept = upgrade(&mut s, from);
-            assert!(!s.contains_key(id), "{s:?}");
+            assert_eq!(s.old(id), None, "{s:?}");
             kept
         };
         let v = SettingsVersion::VANILLA;
@@ -949,13 +950,16 @@ mod tests {
 
     #[test]
     fn starting_toggles_become_the_starting_inventory() {
-        let mut s = Settings::from([
-            ("start-kokiri-sword".into(), true.into()),
-            ("start-slingshot".into(), false.into()),
-            ("start-bomb-bag".into(), true.into()),
-            ("warp-kit".into(), true.into()),
-            ("magic".into(), true.into()),
-            (starting::SETTING.into(), serde_json::json!({ "bombs": 20 })),
+        let mut s = Settings::spelled([
+            ("start-kokiri-sword", true.into()),
+            ("start-slingshot", false.into()),
+            ("start-bomb-bag", true.into()),
+            ("warp-kit", true.into()),
+            ("magic", true.into()),
+            (
+                Setting::StartInventory.word(),
+                serde_json::json!({ "bombs": 20 }),
+            ),
         ]);
         upgrade(&mut s, SettingsVersion::CURRENT);
         let start = Start::from_settings(&s).unwrap();

@@ -4,7 +4,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
 use crate::arrivals;
@@ -517,9 +518,10 @@ pub(super) fn silent_yes(romfs: &Romfs, out: &mut Rewrites) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cutscenes::{PLAYED, Skips, skip};
+    use crate::cutscenes::{PLAYED, skip};
     use crate::events::Flows;
     use crate::known::map;
+    use crate::settings::{Setting, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;
     use std::collections::BTreeSet;
@@ -940,7 +942,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        use crate::presets::{ADULT_DEKU_TREE, MIDO_LET_BY, forest, forest_progress};
+        use crate::presets::{MIDO_LET_BY, forest, forest_progress};
         use crate::settings::OpenForest::{Closed, ExitOnly, Open};
         let all = Flows::shared(&romfs).unwrap();
         let past = [MIDO_LET_BY, MeetDekuTree::Complete].map(crate::steps::saving);
@@ -955,11 +957,11 @@ mod tests {
             };
             let (_, flags) = skip(&romfs, &all, &skips).unwrap();
             for pick in [Closed, ExitOnly, Open] {
-                for presets in [vec![], vec![ADULT_DEKU_TREE.to_owned()]] {
+                for presets in [vec![], vec![Setting::AdultDekuTree]] {
                     let mut edits = flags.clone();
                     edits.extend(forest(pick));
-                    edits.extend(crate::presets::expand(&presets, &[]).unwrap());
-                    let progress = crate::presets::progress(&presets).unwrap();
+                    edits.extend(crate::presets::expand(&presets, &[]));
+                    let progress = crate::presets::progress(&presets);
                     let progress = [progress, forest_progress(pick)].concat();
                     edits.extend(progress.iter().map(|(c, s)| crate::steps::at(c, s)));
                     let moved = edits.iter().any(|e| past.contains(e));

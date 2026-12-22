@@ -9,7 +9,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{Check, Placement};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{

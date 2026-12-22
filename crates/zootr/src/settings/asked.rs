@@ -4,7 +4,8 @@
 use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser};
 
-use super::Settings;
+use super::{Setting, Settings};
+use crate::settings::Skip;
 use crate::{presets, savefile, settings, starting};
 
 /// How a new save starts: GameData defaults, and the cutscenes skipped.
@@ -27,8 +28,8 @@ pub struct Asked {
     #[arg(long)]
     pub keep_intro: bool,
     /// Cutscenes to skip: `all`, or a name or area. Repeatable.
-    #[arg(long = "skip", value_name = "NAME", value_parser = settings::skip_parser())]
-    pub skips: Vec<String>,
+    #[arg(long = "skip", value_name = "NAME", value_parser = super::skip::parser())]
+    pub skips: Vec<Skip>,
     /// How big each chest is.
     #[arg(long, value_enum)]
     pub chest_size: Option<settings::ChestSize>,
@@ -67,9 +68,9 @@ pub fn setting(arg: &str) -> Result<(String, serde_json::Value)> {
         return Ok((id.to_owned(), on.into()));
     }
     let schema = settings::schema();
-    let def = schema.iter().find(|def| def.id == id);
+    let def = schema.iter().find(|def| def.id.word() == id);
     let def = def.with_context(|| {
-        let near = crate::nearest::offer(id, schema.iter().map(|def| def.id.as_str()));
+        let near = crate::nearest::offer(id, schema.iter().map(|def| def.id.word()));
         format!("no setting is called {id}{near}")
     })?;
     match &def.kind {
@@ -114,32 +115,25 @@ impl Asked {
     /// have no setting, so they stay apart.
     pub fn settings(&self) -> Settings {
         let mut out = self.favorite.clone().unwrap_or_default();
-        out.extend(self.presets.iter().map(|p| (p.clone(), true.into())));
+        // By name, as an old one is still taken.
+        let presets = self.presets.iter().map(|p| (p.clone(), true.into()));
+        out.lay(Settings::spelled(presets));
         if self.keep_intro {
-            out.insert(settings::SKIP_INTRO.into(), false.into());
+            out.set(Setting::Skip(Skip::Intro), false);
         }
         if let Some(size) = self.chest_size {
-            out.insert(
-                settings::CHEST_SIZE.into(),
-                settings::choice_id(size).into(),
-            );
+            out.set(Setting::ChestSize, size);
         }
-        out.extend(
-            self.skips
-                .iter()
-                .map(|s| (settings::skip_id(s), true.into())),
-        );
+        out.extend((self.skips.iter()).map(|&s| (Setting::Skip(s), true.into())));
         let mut start = starting::Start::default();
         for (word, n) in self.start.iter().filter(|(w, _)| w != starting::NONE) {
             start.add_word(word, *n).expect("--start checks its words");
         }
         if !self.start.is_empty() {
-            out.insert(
-                starting::SETTING.into(),
-                serde_json::to_value(start).expect("a map"),
-            );
+            let start = serde_json::to_value(start).expect("a map");
+            out.set(Setting::StartInventory, start);
         }
-        out.extend(self.raw.iter().cloned());
+        out.lay(Settings::spelled(self.raw.iter().cloned()));
         // Old preset names and toggle ids, as the settings they became.
         settings::upgrade(&mut out, settings::SettingsVersion::CURRENT);
         out
@@ -246,17 +240,17 @@ mod tests {
     #[test]
     fn options_read_as_their_flags_do() {
         let asked = read(&[
-            ("preset", settings::OPEN_FOREST),
+            ("preset", Setting::OpenForest.word()),
             ("start", "bombs=20"),
             ("keep-intro", "true"),
             ("skip", "owl"),
             ("default", "FakeFlag=1"),
         ])
         .unwrap();
-        assert_eq!(asked.presets, [settings::OPEN_FOREST]);
+        assert_eq!(asked.presets, [Setting::OpenForest.word()]);
         assert_eq!(asked.start, [("bombs".to_string(), 20)]);
         assert!(asked.keep_intro);
-        assert_eq!(asked.skips, ["owl"]);
+        assert_eq!(asked.skips, [Skip::Owl]);
         assert_eq!(asked.edits, ["FakeFlag=1"]);
         assert!(!read(&[("keep-intro", "false")]).unwrap().keep_intro);
     }
@@ -273,11 +267,11 @@ mod tests {
             ("preset", "open-forrest"),
             ("start", "hookshoot"),
             ("keep-intro", "maybe"),
-            ("presets", settings::OPEN_FOREST),
+            ("presets", Setting::OpenForest.word()),
         ])
         .unwrap_err();
         assert_eq!(bad.len(), 4, "{bad:#?}");
-        assert!(bad[0].contains(settings::OPEN_FOREST), "{}", bad[0]);
+        assert!(bad[0].contains(Setting::OpenForest.word()), "{}", bad[0]);
         assert!(bad[1].contains("Nearest: hookshot"), "{}", bad[1]);
         assert!(bad[2].contains("true or false"), "{}", bad[2]);
         assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);

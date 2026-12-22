@@ -102,7 +102,7 @@ test-logic: ## The logic tests alone: a change to logic data or rules (about 3 s
 	cargo test -p zootr --lib -- $(LOGIC_TESTS)
 
 test-live: ## The live crate's tests: around, derive, nav, play, sweep and the rest
-	cargo test -p zootr-live --lib
+	cargo test -p zootr-derive -p zootr-live --lib
 
 app-install: ## Install the app's packages from the lockfile
 	cd app && pnpm install --frozen-lockfile
@@ -131,10 +131,10 @@ test-dump: ## Every Rust test against the dump, optimised as main's suite builds
 	ZOOTR_AFTER_MERGE=1 $(TEST)
 
 test-derive: ## The room freshness tests of each derived place (about 2 min)
-	cargo test -p zootr-live --lib -- --ignored derive::rooms
+	cargo test -p zootr-derive --lib -- --ignored derive::rooms
 
 test-after-merge: ## The Deku Tree's rooms and the object kinds' freshness tests (about 3 min)
-	ZOOTR_AFTER_MERGE=1 cargo test -p zootr-live --lib -- derive::
+	ZOOTR_AFTER_MERGE=1 cargo test -p zootr-derive --lib -- derive::
 
 guard: ## Scan the checkout for game names written as text
 	$(RUN) probe guard .

@@ -6,14 +6,14 @@ use std::path::Path;
 use std::str::FromStr;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::dev::evidence::{self, Which};
 use crate::dev::{Dev, distance};
 use crate::live::Memory;
 use crate::live::actors::{Actor, Hidden};
-use crate::nav::{Level, kinds};
+use crate::nav::{Level, here, kinds};
 use crate::nearest::MOST;
 use crate::warp::{self, Placement, Pose};
 
@@ -89,7 +89,7 @@ impl Picked {
     pub fn spot<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs, game: &Path) -> Result<[f32; 3]> {
         match self {
             Self::Point(at) => Ok(*at),
-            Self::Hash(hash) => Ok(Level::read(dev, romfs, game)?.placement(*hash)?.pose.at),
+            Self::Hash(hash) => Ok(here::level(dev, romfs, game)?.placement(*hash)?.pose.at),
             Self::Loose(drop) => Ok(drop.pos),
         }
     }

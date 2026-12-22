@@ -13,12 +13,12 @@
 //! behind would lose the check (maintainer, 2026-12-19).
 
 use anyhow::Result;
-use oot_api::{Check, Placement};
+use oot_api::{Ability, Check, Placement};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{DROP, Kind};
-use crate::filler::Filler;
+use crate::checks::Filler;
 use crate::graphs::{logic, node};
 use crate::known::{actor, field, flag, map};
 
@@ -34,7 +34,7 @@ pub const TREES: Kind = Kind {
     item: Some(actor::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Plants),
     field: DROP,
-    needs: Some("roll"),
+    needs: Some(Ability::Roll.word()),
     named: None,
 };
 
@@ -91,7 +91,7 @@ mod tests {
 
     /// Every placement a swaying tree module names: the logic module that
     /// makes a Gold Skulltula fall from its tree.
-    fn swaying(romfs: &ounce_formats::Romfs) -> BTreeSet<u64> {
+    fn swaying(romfs: &ounce_romfs::Romfs) -> BTreeSet<u64> {
         let mut named = BTreeSet::new();
         for rel in banc_files(romfs).unwrap() {
             let doc = load_banc(romfs, &rel).unwrap();

@@ -6,7 +6,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 
 use crate::checks;
 use crate::cutscenes::{lasting, played_flag, played_name, played_set, transition};

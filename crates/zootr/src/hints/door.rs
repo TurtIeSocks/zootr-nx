@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::area::Arrivals;
 use super::{Hint, Kind, Place, article};

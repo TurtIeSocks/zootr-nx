@@ -4,7 +4,7 @@
 //! asked about before, and stays its own prize.
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::revalue;
 use crate::flows::{self, IS_INT, Rewrites};
@@ -30,7 +30,7 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{actor, item};
-    use crate::settings::FISHING_ANY_SIZE;
+    use crate::settings::Setting;
 
     /// What the owner gives for a kept fish weighing 1, of `items`, to a
     /// child or not.
@@ -52,14 +52,18 @@ mod tests {
         };
         let (heart, scale) = (actor::OBJ_HEART_PIECE.get(), item::SCALE_GOLD.get());
         let items = [heart, scale];
-        let flow = written(&romfs, &on(&[FISHING_ANY_SIZE]), flow::MINI_GAME_FISHING);
+        let flow = written(
+            &romfs,
+            &on(&[Setting::FishingAnySize]),
+            flow::MINI_GAME_FISHING,
+        );
         assert_eq!(reward(&flow, true, &items), [heart]);
         assert_eq!(reward(&flow, false, &items), [scale]);
         let vanilla = flows::timeline(&romfs, flow::MINI_GAME_FISHING).unwrap();
         assert!(reward(&vanilla, true, &items).is_empty());
         assert!(reward(&vanilla, false, &items).is_empty());
         for (giver, child) in [("Fishing as a child", true), ("Fishing as an adult", false)] {
-            let flow = dealt(&romfs, &on(&[FISHING_ANY_SIZE]), giver);
+            let flow = dealt(&romfs, &on(&[Setting::FishingAnySize]), giver);
             assert_eq!(reward(&flow, child, &[FAKE]), [FAKE], "{giver}");
         }
     }

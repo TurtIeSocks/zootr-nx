@@ -1,0 +1,55 @@
+"""The nine dungeon rewards placed ahead of the main fill, as the app's
+`boss_rewards` deals them: one in Link's Pocket at its picks of a reward,
+then under Bosses one at each boss and Rauru."""
+
+from BaseClasses import Location, LocationProgressType
+from Fill import fill_restrictive
+
+from .exported import WORLD
+
+REWARDS = WORLD["rewards"]
+SETTING = "dungeon-rewards"
+POCKET = "links-pocket"
+
+
+def seats(world) -> tuple[list[Location], list[Location]]:
+    """The checks a reward goes in first: Link's Pocket, then the bosses'
+    and Rauru's, each empty where its setting asks for none. One the player
+    filled or excluded, or that logic can't reach, is no seat."""
+    values = world.setting_values
+    pocket = [REWARDS["pocket"]] if values[POCKET] in REWARDS["picks"] else []
+    givers = REWARDS["givers"] if values[SETTING] == "bosses" else []
+    free = {
+        location.name: location
+        for location in world.multiworld.get_unfilled_locations(world.player)
+        if location.progress_type != LocationProgressType.EXCLUDED
+    }
+    return [free[n] for n in pocket if n in free], [free[n] for n in givers if n in free]
+
+
+def place(world) -> None:
+    """Each reward a seat takes, out of the item pool and locked there. A
+    reward past the last seat stays in the pool, and so does one the player
+    keeps out of this world. A seat past the last reward takes any item."""
+    pool = world.multiworld.itempool
+    rewards = [i for i in pool if i.player == world.player and i.name in REWARDS["items"]]
+    world.random.shuffle(rewards)
+    pocket, givers = seats(world)
+    for location in pocket:
+        picked = REWARDS["picks"][world.setting_values[POCKET]]
+        item = next((i for i in rewards if i.name in picked and location.item_rule(i)), None)
+        if item:
+            rewards.remove(item)
+            pool.remove(item)
+            location.place_locked_item(item)
+            # Rauru's is the ninth, and eight are left.
+            givers = [g for g in givers if g.name != REWARDS["ninth"]]
+    dealt = [i for i in rewards if any(g.item_rule(i) for g in givers)][: len(givers)]
+    if not dealt:
+        return
+    for item in dealt:
+        pool.remove(item)
+    world.random.shuffle(givers)
+    # Every world's items: an item link holds some of Link's.
+    state = world.multiworld.get_all_state()
+    fill_restrictive(world.multiworld, state, givers, dealt, single_player_placement=True, lock=True)

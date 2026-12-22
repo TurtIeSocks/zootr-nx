@@ -39,7 +39,7 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
                 toml::Value::Array(ids) => {
                     let label = |v: &toml::Value| -> Result<String> {
                         let id = v.as_str().with_context(|| format!("{name}.{id}: ids"))?;
-                        let def = schema().into_iter().find(|d| d.id == id);
+                        let def = schema().into_iter().find(|d| d.id.word() == id);
                         Ok(format!(
                             "{:?}",
                             def.with_context(|| format!("no setting {id}"))?.label
@@ -168,7 +168,7 @@ mod tests {
         let err = options("everything").unwrap_err().to_string();
         assert_eq!(
             err,
-            "no preset everything: adult, age-random, all-on, defaults, hints, progressive-off, shop-prices"
+            "no preset everything: adult, age-random, all-on, boss-rewards, defaults, hints, progressive-off, shop-prices"
         );
     }
 }

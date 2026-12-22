@@ -3,11 +3,15 @@
 use oot_api::Check;
 
 use super::*;
-use crate::filler::Filler;
-use crate::settings::{BEGGAR, FISHERMANS_HAT, FROGS_ALL};
+use crate::checks::Filler;
+use crate::settings::{At, Frogs, Setting};
 
 /// The settings of the gifts whose pay is a [`Filler`].
-const THANKS: [&str; 3] = [BEGGAR, FISHERMANS_HAT, FROGS_ALL];
+const THANKS: [At; 3] = [
+    At::On(Setting::Beggar),
+    At::On(Setting::FishermansHat),
+    Frogs::All.at(),
+];
 
 /// The gifts a scene hands over.
 pub(crate) fn of_scene(scene: &str) -> Vec<&'static Gift> {

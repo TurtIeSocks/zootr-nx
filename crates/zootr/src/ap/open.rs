@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::ids::Ids;
@@ -270,7 +270,7 @@ impl ApSeed {
         crate::settings::old_toggles(&mut options);
         crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
-        settings.extend(options);
+        settings.lay(options);
         super::follow(&mut settings);
         settings
     }
@@ -392,6 +392,9 @@ mod tests {
     use crate::game::dev_dump;
     use crate::generate::{Extras, generate};
     use crate::progress::Run;
+    use crate::settings::{
+        At, BossEntrances, DungeonEntrances, FortressKeys, Frogs, OpenForest, Setting,
+    };
 
     /// Slot 1 of a two-slot znx multiworld from AP's `Generate.py`.
     const TWO_SLOTS: &[u8] = include_bytes!("testdata/two_slots.apznx");
@@ -421,7 +424,7 @@ mod tests {
     fn a_seed_from_ap_reads_its_settings_placements_and_players() {
         let seed = two_slots();
         assert_eq!((seed.slot.as_str(), seed.player), ("Link", 1));
-        assert_eq!(seed.settings.get("open-forest"), Some(&true.into()));
+        assert_eq!(seed.settings.get(Setting::OpenForest), Some(&true.into()));
         // Written before the DeathLink option: it reads as off.
         assert!(!seed.death_link);
         let foreign: Vec<_> = (seed.placements.values())
@@ -449,11 +452,10 @@ mod tests {
     #[test]
     fn an_archipelago_open_forest_opens_it_for_both_ages() {
         needs_names!();
-        use crate::presets::OPEN_FOREST_ADULT;
-        use crate::settings::{FOREST_OPEN, OPEN_FOREST};
+
         let game = |pick: serde_json::Value| {
             let seed = ApSeed {
-                settings: Settings::from([(OPEN_FOREST.into(), pick)]),
+                settings: Settings::from([(Setting::OpenForest, pick)]),
                 ..two_slots()
             };
             let settings = seed.full_settings();
@@ -463,14 +465,18 @@ mod tests {
             "{}=false",
             crate::known::flag::KOKIRI_FOREST_NPC_KOKIRI_MIDO_ADULT_BLOCKER
         );
-        for pick in [true.into(), "open".into()] {
+        for pick in [true.into(), OpenForest::Open.into()] {
             let open = game(pick);
-            assert!(open.on.contains(FOREST_OPEN) && open.on.contains(OPEN_FOREST_ADULT));
+            assert!(open.on.has(OpenForest::Open) && open.on.has(Setting::OpenForestAdult));
             assert!(open.defaults.contains(&adult));
         }
-        for pick in [false.into(), "closed".into(), "exit-only".into()] {
+        for pick in [
+            false.into(),
+            OpenForest::Closed.into(),
+            OpenForest::ExitOnly.into(),
+        ] {
             let shut = game(pick);
-            assert!(!shut.on.contains(FOREST_OPEN) && !shut.on.contains(OPEN_FOREST_ADULT));
+            assert!(!shut.on.has(OpenForest::Open) && !shut.on.has(Setting::OpenForestAdult));
             assert!(!shut.defaults.contains(&adult));
         }
     }
@@ -479,21 +485,22 @@ mod tests {
     /// that names Frogs keeps what it says.
     #[test]
     fn a_seed_from_before_frogs_keeps_their_heart_pieces_with_npc_gifts() {
-        use crate::settings::{FROGS, NPC_GIFTS};
-        let frogs = |options: &[(&str, serde_json::Value)]| {
-            let options = options.iter().map(|(id, v)| (id.to_string(), v.clone()));
+        let frogs = |options: &[(Setting, serde_json::Value)]| {
             let seed = ApSeed {
-                settings: options.collect(),
+                settings: options.iter().cloned().collect(),
                 ..two_slots()
             };
-            seed.full_settings().get(FROGS).cloned()
+            seed.full_settings().get(Setting::Frogs).cloned()
         };
-        let gifts = (NPC_GIFTS, true.into());
+        let gifts = (Setting::NpcGifts, true.into());
         assert_eq!(
             frogs(std::slice::from_ref(&gifts)),
-            Some("heart-pieces".into())
+            Some(Frogs::HeartPieces.into())
         );
-        assert_eq!(frogs(&[gifts, (FROGS, "off".into())]), Some("off".into()));
+        assert_eq!(
+            frogs(&[gifts, (Setting::Frogs, Frogs::Off.into())]),
+            Some(Frogs::Off.into())
+        );
     }
 
     #[test]
@@ -712,8 +719,7 @@ mod tests {
             class: TRAP.into(),
             id: Some(id),
         });
-        seed.settings
-            .insert(crate::settings::ICE_TRAPS.into(), "some".into());
+        seed.settings.set(Setting::IceTraps, IceTraps::Some);
         let resolved = seed.resolve(&romfs).unwrap();
         assert!(resolved.fixed.values().any(|i| i == trap));
         let received = resolved.foreign.iter().find(|f| f.actor == trap).unwrap();
@@ -786,11 +792,11 @@ mod tests {
         assert_eq!(items(&from_ap), items(&shuffled));
     }
 
-    /// Why a seed from AP with `id` set to `value` won't install.
-    fn refusal(romfs: &Romfs, id: &str, value: impl Into<serde_json::Value>) -> String {
+    /// Why a seed from AP won't install once a setting is put at `at`.
+    fn refusal(romfs: &Romfs, at: At) -> String {
         let ap = two_slots();
         let mut settings = ap.full_settings();
-        settings.insert(id.into(), value.into());
+        settings.choose(at);
         refused(romfs, ap, &settings)
     }
 
@@ -814,29 +820,14 @@ mod tests {
     #[test]
     fn a_seed_from_ap_refuses_doors_its_world_didnt_roll() {
         let Some(romfs) = dev_dump() else { return };
-        for (setting, value, why) in [
-            (
-                crate::settings::DUNGEON_ENTRANCES,
-                serde_json::Value::from("on"),
-                "doors its world rolled",
-            ),
-            (
-                crate::settings::OVERWORLD_ENTRANCES,
-                serde_json::Value::from(true),
-                "doors its world rolled",
-            ),
-            (
-                crate::settings::BOSS_ENTRANCES,
-                serde_json::Value::from("on"),
-                "doors its world rolled",
-            ),
-            (
-                crate::settings::SPAWNS,
-                serde_json::Value::from(true),
-                "starts its world rolled",
-            ),
+        let (doors, starts) = ("doors its world rolled", "starts its world rolled");
+        for (at, why) in [
+            (DungeonEntrances::On.at(), doors),
+            (At::On(Setting::ShuffleOverworldEntrances), doors),
+            (BossEntrances::On.at(), doors),
+            (At::On(Setting::ShuffleSpawns), starts),
         ] {
-            let refused = refusal(&romfs, setting, value);
+            let refused = refusal(&romfs, at);
             assert!(refused.contains(why), "{refused}");
         }
     }
@@ -855,7 +846,7 @@ mod tests {
     #[test]
     fn a_seed_from_ap_refuses_an_option_its_world_rolls() {
         let Some(romfs) = dev_dump() else { return };
-        let refused = refusal(&romfs, crate::settings::FORTRESS_KEYS, "mixed");
+        let refused = refusal(&romfs, FortressKeys::Mixed.at());
         assert!(refused.contains("never fortress-keys=mixed"), "{refused}");
     }
 

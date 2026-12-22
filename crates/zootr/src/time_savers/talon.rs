@@ -5,7 +5,8 @@
 //! the same count: its none takes the two's shout, so he cheers the finish.
 
 use anyhow::{Result, bail};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use super::{case, reroute, valued};
 use crate::flows::{self, GAME_DATA, Rewrites};
@@ -74,7 +75,7 @@ mod tests {
     use super::*;
     use crate::flows;
     use crate::known::{flow, item};
-    use crate::settings::TALON_ONE_CUCCO;
+    use crate::settings::Setting;
 
     /// The first super cucco found: the milk and the dealt item handed
     /// over, and the events run.
@@ -91,13 +92,17 @@ mod tests {
             return;
         };
         let name = flow::MINIGAME_FIND_OUT_CUCCO;
-        let (milk, _, _) = first_find(&written(&romfs, &on(&[TALON_ONE_CUCCO]), name));
+        let (milk, _, _) = first_find(&written(&romfs, &on(&[Setting::TalonOneCucco]), name));
         assert_eq!(milk.len(), 1);
         let vanilla = flows::timeline(&romfs, name).unwrap();
         let (milk, _, _) = first_find(&vanilla);
         assert!(milk.is_empty(), "the game's first find counts one");
         // The gift still finds its grant.
-        let (milk, fake, _) = first_find(&dealt(&romfs, &on(&[TALON_ONE_CUCCO]), "Talon's cuccos"));
+        let (milk, fake, _) = first_find(&dealt(
+            &romfs,
+            &on(&[Setting::TalonOneCucco]),
+            "Talon's cuccos",
+        ));
         assert!(milk.is_empty());
         assert_eq!(fake.len(), 1);
     }
@@ -116,7 +121,7 @@ mod tests {
         );
         let (_, _, ran) = first_find(&vanilla);
         assert!(ran.contains(&first) && !ran.contains(&last));
-        let (_, _, ran) = first_find(&written(&romfs, &on(&[TALON_ONE_CUCCO]), name));
+        let (_, _, ran) = first_find(&written(&romfs, &on(&[Setting::TalonOneCucco]), name));
         assert!(ran.contains(&last) && !ran.contains(&first));
     }
 }

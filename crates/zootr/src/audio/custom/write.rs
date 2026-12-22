@@ -7,7 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ModBuilder, bars, bwav, crc32};
+use ounce_formats::{bars, bwav, crc32};
+use ounce_romfs::ModBuilder;
 
 use super::{NAME, Song, stream};
 use crate::audio::{MUSIC_BANK, STREAMS, track};
@@ -113,7 +114,7 @@ mod tests {
 
     /// The game's music streams: each one the bank lists, by name. Streams
     /// stay out of the extract cache, so they come from the dump itself.
-    fn game_streams(romfs: &ounce_formats::Romfs) -> BTreeMap<String, Vec<u8>> {
+    fn game_streams(romfs: &ounce_romfs::Romfs) -> BTreeMap<String, Vec<u8>> {
         let bank = romfs.read(MUSIC_BANK).unwrap();
         let names: BTreeSet<String> = (bars::names(&bank).unwrap().into_iter())
             .map(|n| format!("{STREAMS}{n}.bwav"))

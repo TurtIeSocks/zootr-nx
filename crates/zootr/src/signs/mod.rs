@@ -10,12 +10,13 @@
 //! from the load after (`place`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::{ActorPack, Romfs};
 
+use crate::checks::Filler;
 use crate::checks::{
     DYNAMIC, GYAML, ItemCheck, actors, area_of, bancs, hash_of, is_child, room_of, str_field,
 };
-use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, field, flow};
 use crate::per_dump::PerDump;

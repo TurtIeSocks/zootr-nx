@@ -290,10 +290,11 @@ use each one turned on.
 
 - Child Link: Master Sword, Giant's Knife, Biggoron's Sword, Mirror
   Shield, Bow, Megaton Hammer, Hookshot, Longshot, Iron Boots, Hover Boots,
-  Zora Tunic, Goron Tunic
+  Zora Tunic, Goron Tunic, Silver Gauntlets, Golden Gauntlets
 - Adult Link: Kokiri Sword, Deku Shield, Slingshot, Boomerang, Deku Sticks
 
-The Mirror Shield reflects light only for adult Link.
+The Mirror Shield reflects light only for adult Link. Blue Fire has no toggle:
+either Link can use it in the game.
 
 ### Shuffles
 

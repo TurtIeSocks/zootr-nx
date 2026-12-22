@@ -2874,6 +2874,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "n64-audio"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "sha1",
+ "workspace-hack",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3394,6 +3403,17 @@ dependencies = [
  "texture2ddecoder",
  "workspace-hack",
  "zstd",
+]
+
+[[package]]
+name = "ounce-romfs"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "ounce-formats",
+ "roead",
+ "scratch",
+ "workspace-hack",
 ]
 
 [[package]]
@@ -7201,11 +7221,13 @@ dependencies = [
  "libc",
  "log",
  "memchr",
+ "n64-audio",
  "nup-format",
  "oot-api",
  "oot-dump",
  "opus-pure",
  "ounce-formats",
+ "ounce-romfs",
  "png",
  "roead",
  "roxmltree",
@@ -7214,7 +7236,6 @@ dependencies = [
  "scratch",
  "serde",
  "serde_json",
- "sha1",
  "sha2 0.10.9",
  "specta",
  "symphonia",
@@ -7239,6 +7260,7 @@ dependencies = [
  "objc2-app-kit",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "scratch",
  "serde",
  "serde_json",
@@ -7268,10 +7290,54 @@ dependencies = [
  "clap",
  "jiff 0.2.42",
  "memchr",
- "nup-format",
  "oot-api",
  "oot-dump",
  "ounce-formats",
+ "ounce-romfs",
+ "scratch",
+ "serde",
+ "serde_json",
+ "workspace-hack",
+ "zootr",
+ "zootr-devtools",
+ "zootr-live",
+]
+
+[[package]]
+name = "zootr-derive"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "jiff 0.2.42",
+ "log",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
+ "png",
+ "roead",
+ "schemars 1.2.3",
+ "scratch",
+ "serde",
+ "serde_json",
+ "specta",
+ "toml 1.2.1+spec-1.1.0",
+ "workspace-hack",
+ "zootr",
+ "zootr-hook",
+ "zstd",
+]
+
+[[package]]
+name = "zootr-devtools"
+version = "0.38.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "nup-format",
+ "oot-api",
+ "ounce-formats",
+ "ounce-romfs",
  "roead",
  "scratch",
  "serde",
@@ -7302,6 +7368,7 @@ dependencies = [
  "objc2-core-graphics",
  "oot-api",
  "ounce-formats",
+ "ounce-romfs",
  "png",
  "roead",
  "schemars 1.2.3",
@@ -7312,6 +7379,7 @@ dependencies = [
  "toml 1.2.1+spec-1.1.0",
  "workspace-hack",
  "zootr",
+ "zootr-derive",
  "zootr-hook",
  "zstd",
 ]

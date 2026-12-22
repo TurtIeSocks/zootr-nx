@@ -14,12 +14,12 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use oot_api::Placement;
+use oot_api::{Ability, Placement};
 use ounce_formats::Byml;
 
 use super::{GYAML, Kind, moved};
+use crate::checks::Filler;
 use crate::checks::{self, DYNAMIC, Drop, ItemCheck, hash_of};
-use crate::filler::Filler;
 use crate::known::{actor, field};
 use crate::shows::{copy_hash, rehash};
 
@@ -33,7 +33,7 @@ pub const BOULDERS: Kind = Kind {
     item: Some(actor::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
-    needs: Some("smash"),
+    needs: Some(Ability::Smash.word()),
     named: None,
 };
 
@@ -45,7 +45,7 @@ pub const RED_BOULDERS: Kind = Kind {
     item: Some(actor::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
-    needs: Some("hammer"),
+    needs: Some(Ability::Hammer.word()),
     named: None,
 };
 
@@ -57,7 +57,7 @@ pub const SILVER_ROCKS: Kind = Kind {
     item: Some(actor::OBJ_RUPEE_GREEN),
     filler: Some(Filler::Rocks),
     field: GYAML,
-    needs: Some("silver-gauntlets"),
+    needs: Some(Ability::SilverGauntlets.word()),
     named: None,
 };
 

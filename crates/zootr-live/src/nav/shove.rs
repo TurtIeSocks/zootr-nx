@@ -6,12 +6,12 @@ use std::path::Path;
 use std::time::Duration;
 
 use anyhow::{Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::Level;
 use super::drive::{Drive, SPEED};
 use super::scene::{BorderKind, Entry, scene};
+use super::{Level, here};
 use crate::checks::flat;
 use crate::dev::Dev;
 use crate::live::Memory;
@@ -246,7 +246,7 @@ pub fn moved<M: Memory, I: Input>(
     secs: f32,
 ) -> Result<Moved> {
     let (hour, secs) = (self::hour(hour)?, held(secs)?);
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let push = Drive::new(dev, input).shove(hour, secs)?;
     Ok(judge(&level, &push))
 }

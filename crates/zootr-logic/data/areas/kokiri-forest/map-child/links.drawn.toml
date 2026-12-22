@@ -666,3 +666,99 @@ needs = "break-rock"
 via = "jump"
 why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 7313645087345190627; Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
 guess = true
+
+[[link]]
+from = "c"
+to = "aj"
+needs = "always"
+via = "door"
+why = "door 5691960718026108504, 7087424149745737902"
+guess = true
+
+[[link]]
+from = "c"
+to = "ak"
+needs = "always"
+via = "door"
+why = "door 5297260056723171008"
+guess = true
+
+[[link]]
+from = "c"
+to = "al"
+needs = "always"
+via = "door"
+why = "door 14053229709434555159"
+guess = true
+
+[[link]]
+from = "c"
+to = "am"
+needs = "always"
+via = "door"
+why = "door 6548351885308204914"
+guess = true
+
+[[link]]
+from = "c"
+to = "an"
+needs = "always"
+via = "door"
+why = "door 10071344228448375507"
+guess = true
+
+[[link]]
+from = "c"
+to = "ao"
+needs = "always"
+via = "door"
+why = "door 1919956585512979390"
+guess = true
+
+[[link]]
+from = "aj"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 5691960718026108504, 7087424149745737902"
+guess = true
+
+[[link]]
+from = "ak"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 5297260056723171008"
+guess = true
+
+[[link]]
+from = "al"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 14053229709434555159"
+guess = true
+
+[[link]]
+from = "am"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 6548351885308204914"
+guess = true
+
+[[link]]
+from = "an"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 10071344228448375507"
+guess = true
+
+[[link]]
+from = "ao"
+to = "c"
+needs = "always"
+via = "door"
+why = "door 1919956585512979390"
+guess = true

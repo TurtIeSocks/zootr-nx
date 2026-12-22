@@ -3,6 +3,7 @@
 use ounce_formats::Byml;
 
 use super::*;
+use crate::settings::Setting;
 
 #[test]
 fn only_a_randomizer_carries_the_fortress_edits() {
@@ -35,7 +36,7 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
         return;
     };
     let dir = scratch::dir("comforts");
-    let wrote = |name: &str, on: &[&str]| {
+    let wrote = |name: &str, on: &[Setting]| {
         let dir = dir.join(name);
         let new_game = NewGame {
             vanilla: true,
@@ -60,7 +61,7 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
         // In the order of `COMFORTS`.
         [
             has(&crate::retry::path()),
-            has(&ounce_formats::pack_file(&crate::key_tints::chest_key(1))),
+            has(&ounce_romfs::pack_file(&crate::key_tints::chest_key(1))),
             split,
             has(&crate::znx_menu::path()),
             returns,
@@ -70,7 +71,7 @@ fn each_comfort_toggle_writes_its_own_part_and_none_is_vanilla() {
     assert_eq!(wrote("all", &COMFORTS), [true; 5]);
     for (i, id) in COMFORTS.into_iter().enumerate() {
         let want = std::array::from_fn(|n| n == i);
-        assert_eq!(wrote(id, &[id]), want, "{id}");
+        assert_eq!(wrote(id.word(), &[id]), want, "{id}");
     }
 }
 
@@ -83,7 +84,7 @@ fn a_vanilla_game_drops_bombchus_only_with_the_setting() {
     let dir = scratch::dir("vanilla-bombchu-drops");
     let stocked = |on: bool| {
         let dir = dir.join(on.to_string());
-        let settings = Settings::from([(crate::settings::BOMBCHU_DROPS.into(), on.into())]);
+        let settings = Settings::from([(Setting::BombchuDrops, on.into())]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         assert!(!new_game.randomized);
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();

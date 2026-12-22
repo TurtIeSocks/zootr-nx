@@ -17,7 +17,10 @@ use crate::world;
 
 mod entrance;
 mod grottos;
+mod houses;
+mod made;
 mod water;
+pub(super) use made::is_made;
 pub(crate) use water::LEVEL;
 
 /// A room and one of its parts.
@@ -35,8 +38,8 @@ pub(super) struct RoomPlaces {
     /// The level of each part's copy in a dungeon with water levels, and
     /// the start level's copy of its part, by its place node.
     levels: HashMap<String, (String, String)>,
-    /// Each live area map's grottos, by its node.
-    holes: HashMap<String, Vec<grottos::Hole>>,
+    /// Each live area map's grottos and houses, by its node.
+    made: HashMap<String, Vec<made::Made>>,
 }
 
 struct Rooms {
@@ -89,7 +92,8 @@ impl RoomPlaces {
                     }
                 }
             }
-            let entrance = entrance::of(node, &arrivals, exits)?;
+            let houses = houses::find(node, &rooms);
+            let entrance = entrance::of(node, &arrivals, exits, &houses)?;
             let every: BTreeSet<Part> = (rooms.iter())
                 .flat_map(|r| r.file.parts().into_iter().map(|p| (r.file.room, p)))
                 .collect();
@@ -98,8 +102,12 @@ impl RoomPlaces {
                     .filter(|(_, part)| every.contains(part))
                     .map(|(name, part)| (spot(node, name), part)),
             );
-            let holes = grottos::holes(node, &rooms, &mut arrivals, &mut exits_at);
-            out.holes.insert(node.to_owned(), holes);
+            arrivals.extend(houses::outside(node).map(|key| (key, entrance)));
+            let made = [houses, grottos::find(node, &rooms)].concat();
+            for door in &made {
+                door.add_spots(node, &mut arrivals, &mut exits_at);
+            }
+            out.made.insert(node.to_owned(), made);
             let dungeon = Rooms {
                 entrance,
                 area: DUNGEONS.iter().all(|d| d.node.get() != node),
@@ -215,11 +223,12 @@ impl RoomPlaces {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Check;
+    use oot_api::{Area, Check};
 
     use super::*;
     use crate::rules::rooms::RoomFile;
     use crate::rules::vocab::Item;
+    use crate::settings::{At, Beans, Frogs, Setting, Words};
     use crate::world::Era;
 
     pub(super) fn room(node: &str, text: &str) -> Room {
@@ -345,7 +354,9 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("inside-the-deku-tree");
+            .with_live(&crate::rules::rooms::folder(
+                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
+            ));
         let new_game = crate::settings::NewGame::default();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
@@ -376,7 +387,7 @@ mod tests {
         let book = crate::rules::Book::load().unwrap();
         // The Door of Time open, so the adult reaches the meadow.
         let new_game = crate::settings::NewGame {
-            on: [crate::settings::DOOR_OPEN.into()].into(),
+            on: Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
@@ -417,7 +428,9 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("inside-the-deku-tree");
+            .with_live(&crate::rules::rooms::folder(
+                crate::known::map::INSIDE_THE_DEKU_TREE.get(),
+            ));
         let new_game = crate::settings::NewGame {
             skulltulas: true,
             ..Default::default()
@@ -446,7 +459,7 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("death-mountain-crater");
+            .with_live(Area::DeathMountainCrater.word());
         let new_game = crate::settings::NewGame {
             loose_items: true,
             ..Default::default()
@@ -523,9 +536,12 @@ mod tests {
             shuffle_jump: true,
             ..new_game
         };
-        let jump = crate::settings::SHUFFLE_JUMP;
-        (new_game.on).retain(|id| !id.starts_with(jump));
-        (new_game.on).insert(format!("{jump}=on"));
+        let jump = Setting::ShuffleJump;
+        new_game.on = (new_game.on.iter())
+            .filter(|id| !id.starts_with(jump.word()))
+            .cloned()
+            .chain([format!("{jump}=on")])
+            .collect();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -567,9 +583,9 @@ mod tests {
     /// is met from the start: the child's way to her waits on a jump too.
     #[test]
     fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
-        use crate::settings::{MET_ZELDA, NewGame, POTS, Settings};
-        let on = [POTS, MET_ZELDA];
-        let settings = Settings::from(on.map(|id| (id.into(), true.into())));
+        use crate::settings::{NewGame, Settings};
+        let on = [Setting::Pots, Setting::MetZelda];
+        let settings = Settings::from(on.map(|id| (id, true.into())));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let feather = crate::rocs_feather::FEATHER.get();
         let hover = crate::known::item::HOVER_BOOT.get();
@@ -599,9 +615,7 @@ mod tests {
         .map(|p| p.hash());
         let got = |trick: bool, tunic: bool| {
             let new_game = crate::settings::NewGame {
-                on: (trick.then(|| crate::settings::TRICK_NO_GORON_TUNIC.into()))
-                    .into_iter()
-                    .collect(),
+                on: Words::of(trick.then_some(Setting::TrickNoGoronTunic)),
                 ..Default::default()
             };
             let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
@@ -638,7 +652,7 @@ mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("kakariko-village");
+            .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame {
             hives: true,
             ..Default::default()
@@ -667,20 +681,20 @@ mod tests {
 
     /// The eras whose copy of the check at `hash` Link gets with every pool
     /// item, `area`'s map files live and loose items and heart pieces dealt.
-    fn eras_getting(area: &str, hash: u64) -> BTreeSet<Era> {
+    fn eras_getting(area: Area, hash: u64) -> BTreeSet<Era> {
         eras_getting_without(area, hash, &[])
     }
 
     /// [`eras_getting`], with every pool item but `lacking`.
     fn eras_getting_without(
-        area: &str,
+        area: Area,
         hash: u64,
         lacking: &[&crate::known::Name],
     ) -> BTreeSet<Era> {
         let Some(romfs) = crate::game::dev_dump() else {
             return BTreeSet::new();
         };
-        let book = crate::rules::Book::load().unwrap().with_live(area);
+        let book = crate::rules::Book::load().unwrap().with_live(area.word());
         let new_game = crate::settings::NewGame {
             loose_items: true,
             freestanding: true,
@@ -717,7 +731,7 @@ mod tests {
             return;
         }
         let heart = Check::KakImpasHouseFreestandingPoH.hash();
-        let eras = eras_getting("kakariko-village", heart);
+        let eras = eras_getting(Area::KakarikoVillage, heart);
         assert!(eras.contains(&Era::Child), "{eras:?}");
     }
 
@@ -736,10 +750,10 @@ mod tests {
         ]
         .map(|p| p.hash());
         for rupee in greens.into_iter().chain([red]) {
-            let eras = eras_getting("death-mountain-crater", rupee);
+            let eras = eras_getting(Area::DeathMountainCrater, rupee);
             assert_eq!(eras, [Era::Adult].into(), "{rupee}");
             let lacking = [crate::known::item::LONGSHOT];
-            let eras = eras_getting_without("death-mountain-crater", rupee, &lacking);
+            let eras = eras_getting_without(Area::DeathMountainCrater, rupee, &lacking);
             assert!(eras.is_empty(), "{rupee}: {eras:?}");
         }
     }
@@ -756,10 +770,15 @@ mod tests {
             return;
         };
         use crate::known::{flag, item, map};
-        use crate::settings::{SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM, SONGS};
+
         let book = crate::rules::Book::load().unwrap();
-        let picks =
-            [SONGS, SHUFFLE_JUMP, SHUFFLE_LIFT, SHUFFLE_SWIM].map(|s| (s.into(), true.into()));
+        let picks = [
+            Setting::Songs,
+            Setting::ShuffleJump,
+            Setting::ShuffleLift,
+            Setting::ShuffleSwim,
+        ]
+        .map(|s| (s, true.into()));
         let settings = crate::settings::favorites::randomizer_and(picks.into());
         let pad = |era: Era| crate::entrances::Start {
             map: match era {
@@ -803,8 +822,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
-        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
+        let world =
+            super::super::tests::world(&romfs, &[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
         let river = map::ZORA_RIVER_CHILD.get();
         let in_river = |i: usize| {
             let (node, era) = &world.places[i];
@@ -857,8 +876,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
-        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
+        let world =
+            super::super::tests::world(&romfs, &[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
         let river = map::ZORA_RIVER_CHILD.get();
         let woods = map::LOST_WOOD_CHILD.get();
         let dive = (world.edges.iter())
@@ -911,7 +930,7 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        let world = super::super::tests::world(&romfs, &[crate::settings::NPC_GIFTS]);
+        let world = super::super::tests::world(&romfs, &[At::On(Setting::NpcGifts)]);
         let city = map::GORON_CITY_CHILD.get();
         let in_city = |i: usize| {
             let (node, era) = &world.places[i];

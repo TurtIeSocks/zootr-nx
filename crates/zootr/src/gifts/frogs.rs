@@ -73,7 +73,7 @@ fn cases(flow: &Flowchart, at: u16) -> Option<&[(u32, u16)]> {
 mod tests {
     use super::*;
     use crate::gifts::tests::{grants, written};
-    use crate::settings::FROGS_ALL;
+    use crate::settings::{Frogs, Words};
 
     const SONGS: [(Song, &Name, &Name); 5] = [
         (
@@ -156,7 +156,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            Rules::usual(&BTreeSet::from([FROGS_ALL.to_string()])),
+            Rules::usual(&Words::of([Frogs::All])),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -220,7 +220,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            Rules::usual(&BTreeSet::from([FROGS_ALL.to_string()])),
+            Rules::usual(&Words::of([Frogs::All])),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();

@@ -4,12 +4,13 @@
 //! name, worn by Kaepora Gaebora's feather in Ship's colors (`model`).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, redraw, top_level};
+use ounce_formats::{Byml, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::copies::{self, copied};
+use crate::copies::copied;
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, hash, item};
+use crate::known::{Name, hash, item, ours};
 use crate::standins::{Tables, clone_pack, write_clone};
 use crate::text::{CopyLine, Says};
 
@@ -20,7 +21,7 @@ mod outline;
 pub use look::FILES;
 use look::{FEATHER_TEXTURE, ICON};
 
-pub const NAME: &str = "Item_Rando_RocsFeather";
+pub const NAME: &str = ours::ROCS_FEATHER;
 pub const FEATHER: &Name = &Name(hash(NAME));
 
 /// The item whose pack, rows and model the copy takes: one that does
@@ -55,12 +56,6 @@ pub fn icon(romfs: &Romfs) -> Result<ounce_formats::Texture> {
     let mut t = top_level(&romfs.read(ICON)?)?;
     model::icon(&feather, &mut t);
     Ok(t)
-}
-
-/// The label naming Roc's Feather: its pack lives only in the seed, and
-/// it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(NAME))
 }
 
 /// Roc's Feather's pack, if `item` is it, built as [`write`] writes it.

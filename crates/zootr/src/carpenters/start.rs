@@ -14,15 +14,13 @@
 //! Freed also starts with the clear event's results, and with the head
 //! carpenter's intro played: it asks Link to free the four.
 
-use std::collections::BTreeSet;
-
 use anyhow::{Context, Result};
 
 use super::{CELLS, CLEARED, Cell, card_in_hand, jailed};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag};
 use crate::presets::all;
-use crate::settings::GerudoFortress;
+use crate::settings::{GerudoFortress, Words};
 use crate::steps;
 
 /// The carpenters counted freed, and those still to free.
@@ -56,7 +54,7 @@ pub fn edits(gd: &GameData, mode: GerudoFortress) -> Result<Vec<String>> {
 /// the card in hand, the step the clear event moves it to. A step moved by
 /// the opening, not a save edit, stands the guards down with it. With the
 /// card in the pool they watch until Link finds it ([`super::guards`]).
-pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
+pub fn progress(on: &Words) -> Vec<(String, String)> {
     match card_in_hand(on) {
         true => vec![steps::named(CLEARED)],
         false => Vec::new(),
@@ -115,7 +113,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::flow;
-    use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, NPC_GIFTS};
+    use crate::settings::{At, Setting};
 
     fn load() -> Option<GameData> {
         dev_dump().map(|romfs| GameData::load(&romfs).unwrap())
@@ -160,11 +158,11 @@ mod tests {
     #[test]
     fn the_guards_stand_down_from_the_start_only_with_the_card_in_hand() {
         needs_names!();
-        let moved = |on: &[&str]| progress(&on.iter().map(|&i| i.to_owned()).collect());
-        assert!(moved(&[]).is_empty() && moved(&[FORTRESS_FAST]).is_empty());
+        let moved = |on: &[At]| progress(&Words::of(on.iter().copied()));
+        assert!(moved(&[]).is_empty() && moved(&[GerudoFortress::Fast.at()]).is_empty());
         let cleared = [steps::named(CLEARED)];
-        assert_eq!(moved(&[FORTRESS_FREED]), cleared);
-        assert!(moved(&[FORTRESS_FREED, NPC_GIFTS]).is_empty());
+        assert_eq!(moved(&[GerudoFortress::Freed.at()]), cleared);
+        assert!(moved(&[GerudoFortress::Freed.at(), At::On(Setting::NpcGifts)]).is_empty());
     }
 
     /// Each door Bool is its own, found by its shutter, and they're the

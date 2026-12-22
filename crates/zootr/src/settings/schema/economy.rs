@@ -9,15 +9,15 @@ use crate::prices::{MOST, Mode, Part, Seller};
 pub(super) fn economy_defs() -> Vec<SettingDef> {
     let mut all = vec![
         toggle(
-            SHOPS,
+            Setting::Shopsanity,
             place::ECONOMY,
             "Shopsanity",
             "Shelf slots in the eight shops sell checks, each once, at a random price. Prices over 99 rupees need a bigger wallet in logic",
         ),
         requires(
-            SHOPS,
+            Setting::Shopsanity,
             choice(
-                SHOP_SLOTS,
+                Setting::ShopSlots,
                 place::ECONOMY,
                 "Shop Slots",
                 "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
@@ -25,14 +25,14 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
             ),
         ),
         toggle(
-            GATE_SHOP_SHIELDS,
+            Setting::GateShopShields,
             place::ECONOMY,
             "Gate Shop Shields & Tunics",
             "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
         ),
         base(
             choice(
-                SCRUBS,
+                Setting::Scrubs,
                 place::ECONOMY,
                 "Business Scrubs",
                 "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
@@ -41,15 +41,15 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
             Scrubs::Off,
         ),
         toggle(
-            MERCHANTS,
+            Setting::Merchants,
             place::ECONOMY,
             "Merchants",
             "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
         ),
         requires(
-            MERCHANTS,
+            Setting::Merchants,
             toggle(
-                EARLY_GRANNY,
+                Setting::EarlyGranny,
                 place::ECONOMY,
                 "Early Granny's Shop",
                 "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
@@ -57,7 +57,7 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                BEANS,
+                Setting::Beans,
                 place::ECONOMY,
                 "Shuffle Beans",
                 "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
@@ -67,36 +67,36 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
         ),
         any_of(
             &[
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::not(Beans::Vanilla),
                 Requires::holds(Item::MagicBeans),
             ],
             toggle(
-                PLANT_BEANS,
+                Setting::PlantBeans,
                 place::ECONOMY,
                 "Plant Beans",
                 "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
             ),
         ),
         toggle(
-            BEGGAR,
+            Setting::Beggar,
             place::ECONOMY,
             "Shuffle the Beggar",
             "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
         ),
         toggle(
-            FISHERMANS_HAT,
+            Setting::FishermansHat,
             place::ECONOMY,
             "Shuffle the Fisherman's Hat",
             "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
         ),
         toggle(
-            SHUFFLE_KOKIRI_WALLET,
+            Setting::ShuffleKokiriWallet,
             place::ECONOMY,
             "Shuffle the Kokiri Wallet",
             "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
         toggle(
-            FULL_WALLETS,
+            Setting::FullWallets,
             place::ECONOMY,
             "Full Wallets",
             "A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full",
@@ -106,9 +106,9 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
     // and Plant Beans. The Great Fairies have no row of their own: theirs
     // follow the merchants'.
     for (after, seller) in [
-        (SHOP_SLOTS, Seller::Shop),
-        (SCRUBS, Seller::Scrub),
-        (PLANT_BEANS, Seller::Merchant),
+        (Setting::ShopSlots, Seller::Shop),
+        (Setting::Scrubs, Seller::Scrub),
+        (Setting::PlantBeans, Seller::Merchant),
         (Seller::Merchant.id(Part::Affordable), Seller::Fairy),
     ] {
         let at = all
@@ -130,21 +130,21 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
             "Shop Prices",
             "What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for",
             Mode::Balanced,
-            &[Requires::on(SHOPS)],
+            &[Requires::on(Setting::Shopsanity)],
         ),
         Seller::Scrub => (
             "Scrub Prices",
             "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
             Mode::Fixed,
-            &[Requires::not(SCRUBS, SCRUBS_OFF_PICK)],
+            &[Requires::not(Scrubs::Off)],
         ),
         Seller::Merchant => (
             "Merchant Prices",
             "What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price",
             Mode::Vanilla,
             &[
-                Requires::on(MERCHANTS),
-                Requires::not(BEANS, BEANS_VANILLA_PICK),
+                Requires::on(Setting::Merchants),
+                Requires::not(Beans::Vanilla),
             ],
         ),
         Seller::Fairy => (
@@ -155,7 +155,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
         ),
     };
     let id = |part| seller.id(part);
-    let at = |mode: Mode| Requires::is(id(Part::Mode), mode.pick());
+    let at = |mode: Mode| Requires::is(Pick(id(Part::Mode), mode.word()));
     let price = |part, label, description, default| {
         number(
             id(part),

@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::Level;
 use super::act::{self, Touch, Used};
+use super::here;
 use super::kinds::{self, Act};
 use super::{drive, sink};
 use crate::dev::Dev;
@@ -183,7 +183,7 @@ pub fn touched_in<M: Memory, I: Input>(
     if !under && live.as_ref().is_some_and(|a| kinds::is_pickup(&a.name)) {
         return collected(dev, gd, input, &which, shot, opened);
     }
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let placement = &picked.placement(&level)?;
     let name = placement.name.clone();
     // Gone or not loaded: collect says which.

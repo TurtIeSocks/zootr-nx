@@ -12,7 +12,8 @@
 mod table;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, BymlDoc};
+use ounce_formats::BymlDoc;
+use ounce_romfs::ActorPack;
 
 use crate::known::{Name, field, hash};
 use crate::notes;

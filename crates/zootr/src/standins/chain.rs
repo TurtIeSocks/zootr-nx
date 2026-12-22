@@ -5,7 +5,8 @@
 //! the stand-in and pointed at the next step's actor.
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, pack_path};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, pack_path};
 use roead::sarc::SarcWriter;
 
 use super::{BymlMap, actor_path, raw, reference, work};

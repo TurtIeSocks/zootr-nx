@@ -131,7 +131,8 @@ fn nodes_made(
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{files_with_suffix, par_map};
+    use ounce_formats::par_map;
+    use ounce_romfs::files_with_suffix;
 
     use crate::game::dev_dump;
 

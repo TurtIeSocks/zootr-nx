@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 
 use anyhow::{Result, bail};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{Runs, SET_INT, revalue, reworded};
 use crate::flows::{self, Rewrites};
@@ -165,11 +165,11 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::item;
-    use crate::settings::{ANJU_CUCCOS, NewGame, Settings};
+    use crate::settings::{NewGame, Setting, Settings};
 
     /// A new game whose Anju wants `n`, as the setting reads.
     fn wants(n: i32) -> NewGame {
-        let settings = Settings::from([(ANJU_CUCCOS.into(), n.into())]);
+        let settings = Settings::from([(Setting::AnjuCuccoCount, n.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 

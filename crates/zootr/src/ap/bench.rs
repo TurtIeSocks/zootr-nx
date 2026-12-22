@@ -6,7 +6,7 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::ApSeed;
 use super::room::Archipelago;

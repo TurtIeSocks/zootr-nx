@@ -1,7 +1,12 @@
 //! The equipment code's child tests and creation calls, rewritten so a
-//! child wears the boots and tunics in a seed with [`crate::CHILD_GEAR`].
+//! child wears the boots and tunics in a seed with [`crate::CHILD_GEAR`], and
+//! the gauntlets he lifts with.
 
+use core::sync::atomic::Ordering::Relaxed;
+
+use super::chests::owned;
 use super::{Childhood, OFFSETS, bracelet, func, main, name, shared, table};
+use crate::{CHILD_GOLDEN, CHILD_SILVER, Gauntlets, HANDS_SLOT, Table};
 
 /// The equipment menu's test of whether the cell named by its second
 /// argument is worn.
@@ -10,19 +15,53 @@ type WornTest = unsafe extern "C" fn(usize, *const *const u8) -> bool;
 /// The equipment slots' child test, at both of its gates (the equip
 /// request and the actor it makes), each with the slot in `w20`: whether
 /// Link counts as a child for `slot`. Not for the boots in a seed with
-/// [`crate::CHILD_GEAR`], so they're made on him. Otherwise the game's own
-/// answer, as it gave it.
+/// [`crate::CHILD_GEAR`], nor for the hands of a child who lifts with
+/// gauntlets, so they're made on him. Otherwise the game's own answer, as
+/// it gave it.
 ///
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gear_child(link: usize, slot: u32) -> bool {
-    if table().is_some_and(|(_, table)| crate::gear_through(slot, table.flags)) {
+    let through = table().is_some_and(|(main, table)| {
+        crate::gear_through(slot, table.flags)
+            || slot == HANDS_SLOT && unsafe { gauntlets(main, &table, None) }.is_some()
+    });
+    if through {
         return false;
     }
     unsafe {
         let child: Childhood = func(main(), OFFSETS.funcs.childhood);
         child(link)
+    }
+}
+
+/// The worn name of `gauntlets`, in the game's own code.
+fn gauntlets_name(main: usize, gauntlets: Gauntlets) -> *const u8 {
+    let at = match gauntlets {
+        Gauntlets::Silver => OFFSETS.funcs.gauntlets_silver,
+        Gauntlets::Golden => OFFSETS.funcs.gauntlets_golden,
+    };
+    (main + at as usize) as *const u8
+}
+
+/// The worn name of the gauntlets a child wears, `None` for bare hands:
+/// [`crate::child_gauntlets`] of the ones in Link's pouch, and of the pair
+/// `asked` for, which the game puts on him before his pouch counts it.
+///
+/// # Safety
+/// The table's offsets are this build's.
+unsafe fn gauntlets(main: usize, table: &Table, asked: Option<&[u8]>) -> Option<*const u8> {
+    if table.flags & (CHILD_SILVER | CHILD_GOLDEN) == 0 {
+        return None;
+    }
+    unsafe {
+        let owns = owned(main, table.offsets)?;
+        let worn = crate::child_gauntlets(table.flags, |g| {
+            let pair = name(gauntlets_name(main, g));
+            pair.is_some_and(|pair| asked == Some(pair) || owns(pair))
+        })?;
+        Some(gauntlets_name(main, worn))
     }
 }
 
@@ -41,9 +80,9 @@ const PARAMS_OWNER: usize = 0x70;
 /// The equipment code hands an actor's name (`name`, read through) and its
 /// creation params to the game's creator. For a child's tunic in a seed
 /// with [`crate::CHILD_GEAR`], the name read is the seed's armor for him
-/// ([`crate::child_armor`]) instead: every way the game puts armor on him
-/// (the menu, the equip refresh, a map load, the menu's Link) goes through
-/// one of these calls.
+/// ([`crate::child_armor`]) instead, and for his gauntlets the pair he lifts
+/// as: every way the game puts armor on him (the menu, the equip refresh, a
+/// map load, the menu's Link) goes through one of these calls.
 ///
 /// # Safety
 /// Only the game calls this, from a rewritten creation call, with `name`
@@ -54,23 +93,30 @@ pub unsafe extern "C" fn gear_create(name: *const *const u8, params: usize) -> C
         let main = main();
         let create = main + OFFSETS.funcs.make_actor as usize;
         let worn = core::ffi::CStr::from_ptr((*name).cast()).to_bytes();
-        if let Some(name) = bracelet::worn(main, worn) {
-            return Created { name, create };
-        }
-        let renamed = table().and_then(|(_, table)| {
-            let at = crate::child_armor(worn, table.flags)?;
+        let renamed = bracelet::worn(main, worn).or_else(|| {
+            let (_, table) = table()?;
+            let armor = crate::child_armor(worn, table.flags);
+            let hands = [Gauntlets::Silver, Gauntlets::Golden]
+                .iter()
+                .any(|&g| self::name(gauntlets_name(main, g)) == Some(worn));
+            if armor.is_none() && !hands {
+                return None;
+            }
             let link = *((params + PARAMS_OWNER) as *const usize);
             let child: Childhood = func(main, OFFSETS.funcs.childhood);
-            (link != 0 && child(link)).then_some(at)
+            if link == 0 || !child(link) {
+                return None;
+            }
+            match armor {
+                Some(at) => Some(crate::CHILD_ARMOR[at].name().as_ptr().cast()),
+                None => gauntlets(main, &table, Some(worn)),
+            }
         });
-        let Some(at) = renamed else {
+        let Some(renamed) = renamed else {
             return Created { name, create };
         };
-        let cell = &shared(main).child_armor[at];
-        cell.store(
-            crate::CHILD_ARMOR[at].name().as_ptr() as usize,
-            core::sync::atomic::Ordering::Relaxed,
-        );
+        let cell = &shared(main).gear_name;
+        cell.store(renamed as usize, Relaxed);
         Created {
             name: cell.as_ptr().cast(),
             create,
@@ -88,6 +134,16 @@ extern "C" fn gear_hud(child: bool) -> bool {
         Some((_, table)) => crate::hud_child(child, table.flags),
         None => child,
     }
+}
+
+/// The equip of a pair of gauntlets, which notes them as worn at either
+/// age, then stops for a child (`child`, the HUD status's byte) before it
+/// asks for them to be made. Not where he lifts with either pair:
+/// [`gear_child`] picks what he wears. Without a table, the game's own
+/// answer.
+#[unsafe(no_mangle)]
+extern "C" fn gear_hands(child: bool) -> bool {
+    child && flags() & (CHILD_SILVER | CHILD_GOLDEN) == 0
 }
 
 /// The pause menu tests a cell's pouch category (`category`) for the

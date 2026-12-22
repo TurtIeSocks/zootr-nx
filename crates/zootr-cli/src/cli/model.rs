@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use clap::Subcommand;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 /// `zootr model`: what it does with a model.
 #[derive(Subcommand)]

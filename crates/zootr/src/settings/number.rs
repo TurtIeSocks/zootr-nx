@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::{Kind, SettingDef, Settings};
+use super::{Kind, Setting, SettingDef, Settings};
 
 /// `value` on its number setting's steps: the nearest one from `min`, or
 /// `None` outside `min..=max`.
@@ -17,7 +17,7 @@ pub fn snap(value: i64, min: i32, max: i32, step: i32) -> Option<i32> {
 
 /// Number setting `id`'s value in `settings`, on its steps, or its default
 /// when unset or out of range. Zero for an id that isn't a number setting.
-pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: &str) -> i32 {
+pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: Setting) -> i32 {
     let Some(Kind::Number {
         default,
         min,
@@ -34,7 +34,7 @@ pub(crate) fn number_of(schema: &[SettingDef], settings: &Settings, id: &str) ->
 
 /// Number setting `id`'s value in `settings`, or `None` at its default,
 /// which leaves the game as it is.
-pub(crate) fn number_moved(schema: &[SettingDef], settings: &Settings, id: &str) -> Option<i32> {
+pub(crate) fn number_moved(schema: &[SettingDef], settings: &Settings, id: Setting) -> Option<i32> {
     let usual = schema.iter().find(|d| d.id == id)?.kind.default_value();
     let n = number_of(schema, settings, id);
     (usual != n).then_some(n)

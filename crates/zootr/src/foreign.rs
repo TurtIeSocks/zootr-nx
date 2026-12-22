@@ -11,17 +11,19 @@
 //! "FOOL!", and the hook freezes Link (`crate::ice_traps`).
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, BymlDoc, ModBuilder, Romfs, pack_file, set_param};
+use ounce_formats::{BymlDoc, set_param};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::colors::paint::Color;
-use crate::copies::{self, MADE, POUCH_TEXT, TEXT_PARTS, pointed};
+use crate::copies::{MADE, POUCH_TEXT, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::key_tints::paint::{Host, Look};
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{Name, actor, field, item};
+use crate::made::made_pack;
 use crate::standins::{
-    POUCH, POUCH_ACTOR, Tables, actor_path, doc, made_pack, path_of, pouch_actor, raw, renamed,
-    resolved, with_ref,
+    POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed, resolved,
+    with_ref,
 };
 use crate::text::{Copies, CopyLine, Says};
 
@@ -151,12 +153,6 @@ pub fn is_foreign(item: &str) -> bool {
 /// ice trap.
 pub fn is_copy(item: &str) -> bool {
     is_foreign(item) || crate::ice_traps::is_trap(item)
-}
-
-/// The label naming `item`, if it's a copy: like a key ring, it answers
-/// to its own name, whose lines [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    is_copy(item).then(|| copies::label(item))
 }
 
 /// The longest a player's or item's name reads in a get, past which it's
@@ -562,10 +558,8 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_is_named_by_its_own_line() {
+    fn a_copy_is_told_by_its_name() {
         assert!(is_foreign(&actor(12)) && !is_foreign(item::HOOKSHOT));
-        assert_eq!(name_label(&actor(3)), Some(format!("{}_Name", actor(3))));
-        assert_eq!(name_label(item::HOOKSHOT), None);
     }
 
     #[test]

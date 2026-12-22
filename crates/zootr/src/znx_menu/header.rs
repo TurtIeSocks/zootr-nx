@@ -4,7 +4,8 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Slot, Tree, key_pane};
-use ounce_formats::{ModBuilder, replace_every};
+use ounce_formats::replace_every;
+use ounce_romfs::ModBuilder;
 
 use crate::colors::files::COMMON_UI;
 use crate::known::{field, menu};

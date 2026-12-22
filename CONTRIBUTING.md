@@ -79,6 +79,7 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/zootr` | The randomizer library and the `zootr` CLI |
 | `crates/zootr-hook` | Code that runs inside the game, for progressive items |
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
+| `crates/ounce-romfs` | Opens the game's extracted files and builds a mod over them |
 | `crates/nup-format` | Reader for `.nup` game dumps |
 | `crates/oot-api` | The game's quest steps, checks and placements as types |
 | `crates/oot-api-macros` | The macro that makes them, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml` |

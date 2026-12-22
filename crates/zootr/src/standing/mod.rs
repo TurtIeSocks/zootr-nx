@@ -17,7 +17,7 @@ use crate::rules::{Have, Words};
 use crate::savefile::Change;
 use crate::settings::Settings;
 use crate::world::Era;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 mod details;
 mod events;
@@ -373,8 +373,8 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::rules::vocab::{self, Beat};
-    use crate::settings::Settings;
-    use oot_api::{Check, GetStoneOfFire, Step};
+    use crate::settings::{DungeonEntrances, Setting, Settings};
+    use oot_api::{Ability, Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
     /// Kokiri Forest's Mido's house chest, open to child Link with nothing.
@@ -489,7 +489,7 @@ mod tests {
 
     #[test]
     fn a_check_generation_left_as_impossible_reads_unknown() {
-        let rocks = Settings::from([(crate::settings::ROCKS.into(), true.into())]);
+        let rocks = Settings::from([(Setting::Rocks, true.into())]);
         let Some(mut s) = standing(&rocks, &[]) else {
             return;
         };
@@ -507,7 +507,7 @@ mod tests {
 
     /// Settings dealing the NPC gifts, the bowling prizes among them.
     fn gifts() -> Settings {
-        Settings::from([(crate::settings::NPC_GIFTS.into(), true.into())])
+        Settings::from([(Setting::NpcGifts, true.into())])
     }
 
     /// The Goron's Ruby quest's saved step.
@@ -604,7 +604,7 @@ mod tests {
 
     #[test]
     fn a_check_behind_one_item_needs_that_item() {
-        let skulltulas = Settings::from([(crate::settings::SKULLTULAS.into(), true.into())]);
+        let skulltulas = Settings::from([(Setting::GoldSkulltulas, true.into())]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
         };
@@ -623,8 +623,8 @@ mod tests {
         // stick bag besides: the torch room's door on to it waits for its
         // torches, which a stick lit at another one lights.
         let skulltulas = Settings::from([
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::settings::SHUFFLE_STICK_BAG.into(), true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::ShuffleStickBag, true.into()),
         ]);
         let Some(mut s) = standing(&skulltulas, &[]) else {
             return;
@@ -766,7 +766,11 @@ mod tests {
     }
 
     /// The item actors ability `word` comes down to under `settings`.
-    pub(super) fn word_items(s: &Standing, settings: &Settings, word: &str) -> BTreeSet<String> {
+    pub(super) fn word_items(
+        s: &Standing,
+        settings: &Settings,
+        word: impl AsRef<str>,
+    ) -> BTreeSet<String> {
         let settings = crate::settings::favorites::randomizer_and(settings.clone());
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let need = (s.words.book())
@@ -780,13 +784,13 @@ mod tests {
     #[test]
     fn both_deku_tree_basement_blocks_ask_a_push() {
         let on = Settings::from([
-            (crate::settings::SKULLTULAS.into(), true.into()),
-            (crate::settings::SHUFFLE_LIFT.into(), true.into()),
+            (Setting::GoldSkulltulas, true.into()),
+            (Setting::ShuffleLift, true.into()),
         ]);
         let Some(mut s) = standing(&on, &[]) else {
             return;
         };
-        let push = word_items(&s, &on, "push");
+        let push = word_items(&s, &on, Ability::Push);
         assert!(!push.is_empty());
         s.update(&[sword()], &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_GOHMA_GS).expect("Needs");
@@ -812,11 +816,11 @@ mod tests {
 
     #[test]
     fn the_deku_tree_basement_asks_a_swim_and_a_way_through_the_lobby_web() {
-        let swim = Settings::from([(crate::settings::SHUFFLE_SWIM.into(), true.into())]);
+        let swim = Settings::from([(Setting::ShuffleSwim, true.into())]);
         let Some(mut s) = standing(&swim, &[]) else {
             return;
         };
-        let held = word_items(&s, &swim, "swim");
+        let held = word_items(&s, &swim, Ability::Swim);
         let third = word_items(&s, &swim, "deku-tree-3f");
         s.update(&kit(), &[], &BTreeSet::new());
         let lacks = needs(&s, DEKU_STICKS_CHEST).expect("Needs");
@@ -847,7 +851,7 @@ mod tests {
         let swims = |room: &crate::rules::rooms::RoomFile, to: u32, via: &str| {
             (room.link.iter())
                 .filter(|l| l.to == to && l.via.word() == via)
-                .all(|l| l.needs.contains("swim"))
+                .all(|l| l.needs.contains(Ability::Swim.word()))
         };
         assert!(
             swims(room(0), 4, "drop"),
@@ -868,7 +872,10 @@ mod tests {
 
     #[test]
     fn a_hidden_door_closes_its_dungeon_and_a_known_one_opens_it() {
-        let shuffled = Settings::from([(crate::settings::DUNGEON_ENTRANCES.into(), "on".into())]);
+        let shuffled = Settings::from([(
+            Setting::ShuffleDungeonEntrances,
+            DungeonEntrances::On.into(),
+        )]);
         let deku = crate::entrances::DUNGEONS[0].id;
         let map_chest = |known: &[(&str, &str)]| {
             let mut s = standing(&shuffled, known)?;

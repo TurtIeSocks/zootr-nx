@@ -5,7 +5,7 @@
 //! the Kokiri Wallet painted silver.
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::{PER_PUZZLE, Puzzle, copy_of, count, numbered, pouch, rupee};
 use crate::colors::paint::Color;
@@ -104,12 +104,6 @@ pub fn copy_pack(romfs: &Romfs, item: &str) -> Result<Option<ActorPack>> {
     let token = ActorPack::load(romfs, actor::OBJ_RUPEE_TOKEN_SILVER)?;
     let shows = shows(&token, item::WALLET_SMALL.get(), is_pouch)?;
     copies::own_pack_showing(&chest, item, &shows).map(Some)
-}
-
-/// The label naming `item`, if it's a silver copy, whose lines
-/// [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    copy_of(item).map(|_| copies::label(item))
 }
 
 /// A copy's English lines, by [`TEXT_PARTS`].

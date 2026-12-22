@@ -96,7 +96,7 @@ mod tests {
     const POT: u64 = Check::ShadowTempleB4AfterBoatUpperPot2.hash();
 
     /// The map of `kind`'s check `hash`.
-    fn doc(romfs: &ounce_formats::Romfs, kind: &crate::pickups::Kind, hash: u64) -> Byml {
+    fn doc(romfs: &ounce_romfs::Romfs, kind: &crate::pickups::Kind, hash: u64) -> Byml {
         let checks = kind.checks(romfs).unwrap();
         let check = checks.iter().find(|c| c.hash == hash).unwrap();
         checks::load_banc(romfs, &check.file).unwrap().root

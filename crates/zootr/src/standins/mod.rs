@@ -4,14 +4,13 @@
 //! nothing.
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, pack_path};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use roead::sarc::SarcWriter;
 
 use crate::heights::{self, Role, UPRIGHT};
-use crate::keys::KeyModes;
 use crate::known::{Name, actor, field, flag, item};
 use crate::notes;
-use crate::settings::NewGame;
 
 pub mod chain;
 mod clone;
@@ -360,62 +359,6 @@ pub(crate) fn with_ref(param: &BymlMap, key: &str, path: &str) -> Result<BymlMap
     refs.insert(key.into(), reference(path));
     param.insert(COMPONENTS.into(), Byml::Map(refs));
     Ok(param)
-}
-
-/// `item`'s pack, for a holder that shows or stands in for it: a key copy
-/// or another player's item the seed builds, or the dump's.
-pub(crate) fn item_pack(romfs: &Romfs, item: &str, new_game: &NewGame) -> Result<ActorPack> {
-    let modes = new_game.key_modes();
-    if let Some(pack) = made_pack(romfs, item, &modes)? {
-        return Ok(pack);
-    }
-    match crate::foreign::pack(romfs, item, &new_game.foreign, &modes)? {
-        Some(pack) => Ok(pack),
-        None => ActorPack::load(romfs, item),
-    }
-}
-
-/// `item`'s pack as the seed writes it, if the seed builds it (a key or map
-/// copy, a Bombchu Bag, a silver rupee copy, the Kokiri Wallet, a
-/// boss's soul, a building's key, the Magic Meter): the dump doesn't have it.
-pub fn made_pack(romfs: &Romfs, item: &str, modes: &KeyModes) -> Result<Option<ActorPack>> {
-    if let Some(pack) = crate::key_tints::copy_pack(romfs, item, modes)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::map_copies::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::bombchu_bags::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::silver::items::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::hunt::piece::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::starter_bags::wallet_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::beans::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::power_bracelet::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::bronze_scale::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::rocs_feather::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::souls::copy_pack(romfs, item, modes)? {
-        return Ok(Some(pack));
-    }
-    if let Some(pack) = crate::door_keys::copy_pack(romfs, item)? {
-        return Ok(Some(pack));
-    }
-    crate::magic::meter::copy_pack(romfs, item)
 }
 
 /// A new file, sized in the RESTBL like a file of a pack it copies.

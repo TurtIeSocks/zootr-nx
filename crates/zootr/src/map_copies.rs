@@ -8,7 +8,7 @@
 use std::sync::LazyLock;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks::ItemCheck;
 use crate::copies::{self, MADE, Sets, TEXT_PARTS};
@@ -143,11 +143,6 @@ pub fn defaults(maps: MapsCompasses) -> Vec<String> {
 pub fn copy_name(item: &str, area: impl Fn(&str) -> String) -> Option<String> {
     let (_, k, n) = ALL.iter().find(|(c, ..)| c == item)?;
     Some(format!("{} {}", area(DUNGEONS[n - 1]), k.part))
-}
-
-/// The label naming `item`, if it's a copy.
-pub fn name_label(item: &str) -> Option<String> {
-    is_copy(item).then(|| copies::label(item))
 }
 
 /// The lines each copy's get shows, the game's map or compass lines

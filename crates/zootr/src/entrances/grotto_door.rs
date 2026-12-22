@@ -7,11 +7,11 @@
 //! toward the entrance actor cap, and a bare event actor starts nothing.
 //! With no starter the boot event runs by itself, as a warp song's does.
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use ounce_formats::Flowchart;
 
-use crate::flows::{self, BANC_CHANGE, Rewrites, params_mut, set, string};
-use crate::known::{field, flag};
+use crate::flows::{self, BANC_CHANGE, Rewrites};
+use crate::known::flag;
 use crate::rsdb;
 use crate::steps::BANC;
 
@@ -19,7 +19,7 @@ use crate::steps::BANC;
 pub const EVENT: &str = "Rando_GrottoDoor";
 
 /// Adds [`EVENT`] to the map change flow.
-pub fn flows(romfs: &ounce_formats::Romfs, rewrites: &mut Rewrites) -> Result<()> {
+pub fn flows(romfs: &ounce_romfs::Romfs, rewrites: &mut Rewrites) -> Result<()> {
     flows::edit(romfs, rewrites, BANC, entry)
 }
 
@@ -29,16 +29,7 @@ fn entry(flow: &mut Flowchart) -> Result<()> {
     let mine: Vec<u16> = (copies.values().copied())
         .filter(|e| reserves.contains(e))
         .collect();
-    ensure!(
-        !mine.is_empty(),
-        "{BANC}'s {} reserves no map change",
-        flag::ENTRY_POINT0
-    );
-    for e in mine {
-        let params = params_mut(&mut flow.events[e as usize].kind);
-        set(params, field::EVENT_STARTER_NAME.get(), string(""))?;
-    }
-    Ok(())
+    super::starter::empty(flow, &mine)
 }
 
 /// [`EVENT`]'s event row: the map change's own.
@@ -50,6 +41,7 @@ pub fn event(events: &mut rsdb::Events) -> Result<()> {
 mod tests {
     use super::*;
     use crate::flows::param;
+    use crate::known::field;
 
     #[test]
     fn a_grotto_door_changes_the_map_with_no_starter() {

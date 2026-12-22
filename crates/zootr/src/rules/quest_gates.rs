@@ -8,7 +8,7 @@ use std::fmt;
 
 use anyhow::Result;
 use oot_api::{DoorOfTime, Step};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::vocab::{IMPLIES, Place};
 use super::{Book, Expr};

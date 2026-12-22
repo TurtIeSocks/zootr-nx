@@ -5,9 +5,9 @@
 //! the code that adds it.
 
 use anyhow::{Result, ensure};
+use oot_api::Ability;
 use ounce_formats::murmur3;
 
-use super::STUN_SCRUB;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::prices::{self, Seller};
@@ -169,7 +169,7 @@ pub fn price_word(hash: u64, tier: usize) -> String {
 /// A1).
 pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
-        Some(_) => (Some(STUN_SCRUB.to_owned()), "scrubs::of"),
+        Some(_) => (Some(Ability::StunScrub.to_string()), "scrubs::of"),
         None if derived_kind(check) => {
             let hash = murmur3(check.holder.as_bytes());
             let row = book.kinds.iter().find(|k| k.hash == hash);
@@ -264,8 +264,8 @@ mod tests {
 
     use super::*;
     use crate::logic::World;
-    use crate::prices::{Part, Pricing};
-    use crate::settings::{self, NPC_GIFTS, NewGame, Settings};
+    use crate::prices::{Mode, Part, Pricing};
+    use crate::settings::{self, NewGame, Setting, Settings};
 
     /// A check of `holder`'s, and a room rule for it that takes its kind
     /// as `takes` does.
@@ -313,12 +313,18 @@ mod tests {
         };
         let hive = crate::known::actor::OBJ_KOKIRI_BEEHIVE_A_01;
         assert_eq!(word(hive, Takes::Own), None);
-        assert_eq!(word(hive, Takes::Kind).as_deref(), Some("knock-down"));
-        assert_eq!(word(hive, Takes::Measured).as_deref(), Some("knock-down"));
+        assert_eq!(
+            word(hive, Takes::Kind).as_deref(),
+            Some(Ability::KnockDown.word())
+        );
+        assert_eq!(
+            word(hive, Takes::Measured).as_deref(),
+            Some(Ability::KnockDown.word())
+        );
         let (check, _) = held(hive.get(), Takes::Kind);
         assert_eq!(
             kind_need(&book, &check),
-            Some(("knock-down".to_owned(), "pickups::kind_of"))
+            Some((Ability::KnockDown.to_string(), "pickups::kind_of"))
         );
         let pot = crate::known::actor::OBJ_POT_A_01;
         assert_eq!(word(pot, Takes::Measured), None);
@@ -334,14 +340,17 @@ mod tests {
     /// Wallet, with NPC Gifts `gifts`.
     fn dear(gifts: bool) -> NewGame {
         let settings: Settings = [
-            (Seller::Fairy.id(Part::Mode).to_owned(), json!("fixed")),
+            (Seller::Fairy.id(Part::Mode).to_owned(), Mode::Fixed.into()),
             (Seller::Fairy.id(Part::Fixed).to_owned(), json!(600)),
         ]
         .into_iter()
         .collect();
         NewGame {
             prices: Pricing::read(&settings::schema(), &settings),
-            on: gifts.then(|| NPC_GIFTS.to_owned()).into_iter().collect(),
+            on: gifts
+                .then(|| Setting::NpcGifts.word().to_owned())
+                .into_iter()
+                .collect(),
             ..Default::default()
         }
     }

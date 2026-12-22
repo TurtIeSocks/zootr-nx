@@ -17,7 +17,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, BymlMap, Romfs};
+use ounce_formats::BymlMap;
+use ounce_romfs::{ActorPack, Romfs};
 use serde::Serialize;
 
 use super::Dev;

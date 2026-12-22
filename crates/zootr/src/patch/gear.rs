@@ -1,8 +1,10 @@
-//! The game's own age checks that keep boots and tunics off a child,
-//! opened so they reach him in a seed with a boots or tunic toggle on.
+//! The game's own age checks that keep boots, tunics and gauntlets off a
+//! child, opened so they reach him in a seed with one of their toggles on.
 
 use zootr_hook::Build;
-use zootr_hook::entry::{GEAR_CHILD, GEAR_CREATE, GEAR_HUD, GEAR_MARK, GEAR_MENU, GEAR_WORN};
+use zootr_hook::entry::{
+    GEAR_CHILD, GEAR_CREATE, GEAR_HANDS, GEAR_HUD, GEAR_MARK, GEAR_MENU, GEAR_WORN,
+};
 
 /// The boot state's `tbz` past its child test's early return, and where it
 /// skips to: reading which boots Link wears. Made a `b`, a child in the
@@ -20,11 +22,16 @@ pub(super) const fn boots(b: &Build) -> (u32, u32) {
 ///   slots there, so nothing of theirs is made on him. It lets the boots
 ///   through in a seed with `CHILD_GEAR`. Without it, an adult in boots
 ///   who turns child keeps them on, and the child has no clips to walk in
-///   them.
+///   them. It lets the hands through where he lifts with gauntlets he has
+///   (`CHILD_SILVER`, `CHILD_GOLDEN`).
 /// - The D-pad boots icon's read of whether Link is a child goes to
 ///   `gear_hud`. A child's icon hides there, so with `CHILD_GEAR` it
 ///   answers that he isn't one. Only the boots icon reads it here: the
 ///   masks share the cross with their own test.
+/// - The gauntlets' equip reads the same byte once it has noted the pair as
+///   worn, and stops there for a child. That goes to `gear_hands`, which
+///   lets him on where he lifts with either pair, so they show the moment
+///   he gets them.
 /// - The pause menu's `cbz` on the same byte, past its test that greys
 ///   his tunics out, goes to `gear_menu`, which answers as `gear_hud`
 ///   does in the category that test reads (w1): a build that lifts the
@@ -37,14 +44,15 @@ pub(super) const fn boots(b: &Build) -> (u32, u32) {
 ///   the Kokiri Tunic.
 /// - The equipment code's calls to the actor creator go to `gear_create`,
 ///   which makes a child's tunic the seed's armor for him with
-///   `CHILD_GEAR`. The pause menu puts a tunic on through these, not the
+///   `CHILD_GEAR`, and his gauntlets the pair he lifts as. The pause menu puts a tunic on through these, not the
 ///   equip refresh.
-pub(super) const fn sites(b: &Build) -> [(u32, u32); 11] {
+pub(super) const fn sites(b: &Build) -> [(u32, u32); 12] {
     let c = &b.calls;
     [
         (c.gear_request, GEAR_CHILD),
         (c.gear_actor, GEAR_CHILD),
         (c.gear_hud, GEAR_HUD),
+        (c.gear_hands, GEAR_HANDS),
         (c.gear_menu, GEAR_MENU),
         (c.gear_worn, GEAR_WORN),
         (c.gear_mark, GEAR_MARK),
@@ -61,13 +69,23 @@ pub(super) const fn sites(b: &Build) -> [(u32, u32); 11] {
 /// and the `ccmp` are the words the hook entries stand in for.
 #[cfg(test)]
 pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
+    use crate::known::actor;
     let word = |at: u32| u32::from_le_bytes(main[at as usize..][..4].try_into().unwrap());
     let call = |at: u32, to: u32| u32::from_le_bytes(super::branch(at, to, true));
     let (at, to) = boots(b);
     let tbz = 0x3600_0000 | (((to - at) / 4) << 5);
     assert_eq!(word(at), tbz, "tbz w0, #0, boots_to");
     let (c, f) = (&b.calls, &b.funcs);
-    assert_eq!(word(c.gear_hud), 0x3957_0108, "ldrb w8, [x8, #0x5c0]");
+    for at in [c.gear_hud, c.gear_hands] {
+        assert_eq!(word(at), 0x3957_0108, "ldrb w8, [x8, #0x5c0]");
+    }
+    for (at, name) in [
+        (f.gauntlets_silver, actor::ARMOR_ADULT_GAUNTLET_SILVER),
+        (f.gauntlets_golden, actor::ARMOR_ADULT_GAUNTLET_GOLD),
+    ] {
+        let found = main[at as usize..].split(|&b| b == 0).next().unwrap();
+        assert_eq!(found, name.get().as_bytes(), "{at:#x}");
+    }
     assert_eq!(word(c.gear_menu), 0x3400_0179, "cbz w25, +0x2c");
     assert_eq!(word(c.gear_menu + 4), 0x7100_103f, "cmp w1, #0x4");
     assert_eq!(word(c.gear_worn), 0x7a40_1b80, "ccmp w28, #0x0, #0x0, ne");

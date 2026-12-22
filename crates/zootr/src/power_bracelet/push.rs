@@ -16,8 +16,8 @@
 //! with lifting unshuffled every block moves as before.
 
 use anyhow::{Context, Result};
-use ounce_formats::ModBuilder;
 use ounce_formats::ainb::File;
+use ounce_romfs::ModBuilder;
 
 use crate::known::{actor, field};
 
@@ -81,7 +81,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use ounce_formats::ainb::Graph;
-    use ounce_formats::pack_file;
+    use ounce_romfs::pack_file;
     use roead::sarc::Sarc;
 
     fn vanilla() -> Option<Vec<u8>> {

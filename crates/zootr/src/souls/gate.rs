@@ -7,7 +7,8 @@
 
 use anyhow::{Context, Result};
 use oot_api::Placement;
-use ounce_formats::{Flowchart, Link, Romfs};
+use ounce_formats::{Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::{SOULS, Soul, flag};
 use crate::flows::{self, Bools, Rewrites};
@@ -41,7 +42,7 @@ const GANON: usize = 8;
 fn waiting(
     new_game: &NewGame,
 ) -> impl Iterator<Item = (&'static Soul, &'static [Placement])> + use<'_> {
-    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.contains(s.setting))
+    (SOULS.iter().zip(WAITS)).filter(|(s, _)| new_game.on.has(s.setting))
 }
 
 /// The placement fields that hold each shuffled soul's boss out until
@@ -79,7 +80,7 @@ const DOORS: [(usize, &Name, &Name); 2] = [
 pub fn doors(romfs: &Romfs, rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     let on = DOORS
         .iter()
-        .filter(|(at, ..)| new_game.on.contains(SOULS[*at].setting));
+        .filter(|(at, ..)| new_game.on.has(SOULS[*at].setting));
     let mut on = on.peekable();
     if on.peek().is_none() {
         return Ok(());
@@ -118,11 +119,12 @@ mod tests {
     use super::*;
     use crate::flows::{GAME_DATA, IS_BOOL, param};
     use crate::game::dev_dump;
-    use crate::settings::{SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
+    use crate::settings::Setting;
+
     use oot_api::Placement;
     use ounce_formats::EventKind;
 
-    fn with(on: &[&str]) -> NewGame {
+    fn with(on: &[Setting]) -> NewGame {
         let mut new_game = NewGame::default();
         new_game.on.extend(on.iter().map(|s| s.to_string()));
         new_game
@@ -135,7 +137,7 @@ mod tests {
 
     #[test]
     fn each_shuffled_boss_waits_on_its_soul() {
-        let bosses = fields(&with(&[SHUFFLE_BOSS_SOULS]));
+        let bosses = fields(&with(&[Setting::ShuffleBossSouls]));
         let gohma = format!(
             "{}.Presence.{}={}",
             Placement::Gohma.hash(),
@@ -144,7 +146,7 @@ mod tests {
         );
         assert!(bosses.contains(&gohma), "{bosses:?}");
         assert!(!bosses.iter().any(|f| f.ends_with(SOULS[GANON].name)));
-        let ganon = fields(&with(&[SHUFFLE_GANONS_SOUL]));
+        let ganon = fields(&with(&[Setting::ShuffleGanonsSoul]));
         assert_eq!(ganon.len(), WAITS[GANON].len());
     }
 

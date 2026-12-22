@@ -4,7 +4,8 @@
 //! names that one wherever it named the prop.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Flowchart, ModBuilder, Romfs, Value};
+use ounce_formats::{Flowchart, Value};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::checks;
 use crate::flows;
@@ -43,7 +44,7 @@ impl Prop {
             // carrying this item's equipment tables crashed the Market as it
             // loaded (Mac, 2026-12-10).
             template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
-            item: standins::item_pack(romfs, shown, new_game)?,
+            item: crate::made::item_pack(romfs, shown, new_game)?,
             price: None,
             // Shown like a shop shelf item, standing where the prop stood.
             stand: standins::Stand::ShelfAt(ActorPack::load(romfs, self.actor)?),
@@ -86,7 +87,7 @@ impl Prop {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{ActorPack, ModBuilder};
+    use ounce_romfs::{ActorPack, ModBuilder};
 
     use super::super::{cucco, potion};
     use super::*;

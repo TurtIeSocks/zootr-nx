@@ -13,7 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
 use ounce_formats::asb;
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, files_with_suffix, pack_path};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, files_with_suffix, pack_path};
 use roead::byml::Map;
 
 use crate::enemies::ENEMY;
@@ -231,7 +232,7 @@ fn scale(param: &mut Map, n: f32) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ounce_formats::pack_file;
+    use ounce_romfs::pack_file;
 
     use crate::settings::Percent;
 

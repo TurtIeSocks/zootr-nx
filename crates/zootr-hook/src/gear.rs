@@ -1,10 +1,10 @@
-//! Boots and tunics for a child, in a seed with [`CHILD_GEAR`]: which of
-//! the equipment slots' child refusals let him through, and which armor he
-//! wears for each tunic.
+//! Boots, tunics and gauntlets for a child: which of the equipment slots'
+//! child refusals let him through, and what he wears for each tunic and
+//! pair of gauntlets.
 
 use core::ffi::CStr;
 
-use crate::table::fnv;
+use crate::table::{CHILD_GOLDEN, CHILD_SILVER, fnv};
 
 /// The header's flag for a seed where child Link wears the boots and
 /// tunics: the equipment slots' child test lets their slots through
@@ -15,6 +15,8 @@ pub const CHILD_GEAR: u32 = 64;
 pub const ARMOR_SLOT: u32 = 8;
 /// The equipment slot the boots go in.
 pub const BOOTS_SLOT: u32 = 9;
+/// The equipment slot the gauntlets go in.
+pub const HANDS_SLOT: u32 = 10;
 
 /// The Goron Bracelet a child wears, as the [`fnv`] of its name (the cave
 /// has no room for it). The hook makes the Power Bracelet in its place
@@ -73,6 +75,27 @@ impl Armor {
 /// [`CHILD_GEAR`] lets the tunics and boots through.
 pub fn gear_through(slot: u32, flags: u32) -> bool {
     matches!(slot, ARMOR_SLOT | BOOTS_SLOT) && child_gear(flags)
+}
+
+/// The gauntlets an adult wears.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Gauntlets {
+    Silver,
+    Golden,
+}
+
+/// The gauntlets a child wears in a seed with `flags`, of the ones he
+/// `owns`: the pair he lifts as. With the Silver's flag alone, the Golden
+/// lift as the Silver do, so he wears the Silver for them.
+pub fn child_gauntlets(flags: u32, owns: impl Fn(Gauntlets) -> bool) -> Option<Gauntlets> {
+    let golden = owns(Gauntlets::Golden);
+    if golden && flags & CHILD_GOLDEN != 0 {
+        Some(Gauntlets::Golden)
+    } else if flags & CHILD_SILVER != 0 && (golden || owns(Gauntlets::Silver)) {
+        Some(Gauntlets::Silver)
+    } else {
+        None
+    }
 }
 
 /// The armor a child wears in place of `worn`, the name his tunic's slot
@@ -150,13 +173,39 @@ mod tests {
 
     #[test]
     fn the_child_gear_flag_lets_only_the_tunics_and_boots_through() {
-        for slot in [ARMOR_SLOT, BOOTS_SLOT, 10] {
+        for slot in [ARMOR_SLOT, BOOTS_SLOT, HANDS_SLOT] {
             assert!(!gear_through(slot, 0), "{slot}");
             assert!(!gear_through(slot, !CHILD_GEAR), "{slot}");
         }
         assert!(gear_through(ARMOR_SLOT, CHILD_GEAR));
         assert!(gear_through(BOOTS_SLOT, CHILD_GEAR));
-        assert!(!gear_through(10, !0));
+        assert!(!gear_through(HANDS_SLOT, !0));
+    }
+
+    #[test]
+    fn a_child_wears_the_gauntlets_he_lifts_as() {
+        use Gauntlets::{Golden, Silver};
+        let both = CHILD_SILVER | CHILD_GOLDEN;
+        for (flags, silver, golden, all) in [
+            (0, None, None, None),
+            (!both, None, None, None),
+            (CHILD_SILVER, Some(Silver), Some(Silver), Some(Silver)),
+            (CHILD_GOLDEN, None, Some(Golden), Some(Golden)),
+            (both, Some(Silver), Some(Golden), Some(Golden)),
+        ] {
+            assert_eq!(child_gauntlets(flags, |_| false), None, "{flags:#x}");
+            assert_eq!(
+                child_gauntlets(flags, |g| g == Silver),
+                silver,
+                "{flags:#x}"
+            );
+            assert_eq!(
+                child_gauntlets(flags, |g| g == Golden),
+                golden,
+                "{flags:#x}"
+            );
+            assert_eq!(child_gauntlets(flags, |_| true), all, "{flags:#x}");
+        }
     }
 
     #[test]

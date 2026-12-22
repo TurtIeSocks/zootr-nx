@@ -2,6 +2,7 @@
 //! passes that write the mod's game data and assets from it.
 
 use super::*;
+use crate::settings::Setting;
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
 /// out for it once.
@@ -168,6 +169,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
+        exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         exps.push(crate::goal_key::exp(ours, self.new_game)?);
         exps.push(crate::fairies::give::exp(
             ours,
@@ -181,7 +183,7 @@ impl<'a> Parts<'a> {
         if self.new_game.freestanding {
             exps.extend(goron_pot::exps(self.drops, Lines::of(self.new_game)));
         }
-        if self.new_game.on.contains(GATE_SHOP_SHIELDS) {
+        if self.new_game.on.has(Setting::GateShopShields) {
             exps.extend(shops::gate::exps());
         }
         Ok(exps)
@@ -201,7 +203,7 @@ impl<'a> Parts<'a> {
         if trade_chain::untimed(&new_game.on) {
             trade_chain::never_counting(root)?;
         }
-        if new_game.on.contains(TRADE_CHAIN) {
+        if new_game.on.has(Setting::TradeChain) {
             trade_chain::by_pouch(root)?;
         }
         // Each Great Fairy's lines show her price by an Int's default.
@@ -343,13 +345,13 @@ impl<'a> Parts<'a> {
             fields.extend(shelved);
             cursors = entries;
         }
-        if new_game.on.contains(GATE_SHOP_SHIELDS) {
+        if new_game.on.has(Setting::GateShopShields) {
             shops::gate::write(romfs, builder, &shelves.sold)?;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
-        if new_game.on.contains(crate::settings::BLUE_FIRE_ARROWS) {
+        if new_game.on.has(Setting::BlueFireArrows) {
             crate::blue_fire_arrows::write(romfs, builder)?;
         }
         if new_game.randomized {
@@ -365,11 +367,15 @@ impl<'a> Parts<'a> {
             entrances::locks::write(romfs, builder)?;
             entrances::quests::write(builder)?;
         }
+        if entrances::Shuffle::of(new_game).interiors {
+            entrances::doorstep::write(romfs, builder)?;
+            entrances::let_out::write(builder)?;
+        }
         crate::door_keys::write_logic(romfs, builder, new_game)?;
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }
-        if new_game.on.contains(crate::settings::KEEP_PROGRESS) {
+        if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;
         }
         let pieces = &self.reads.pieces;

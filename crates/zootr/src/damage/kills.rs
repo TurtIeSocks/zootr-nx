@@ -7,7 +7,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use anyhow::{Result, ensure};
-use ounce_formats::Romfs;
+use oot_api::Ability;
+use ounce_romfs::Romfs;
 
 use super::attacks::{Landed, attacks, land};
 use super::breaks::{BLADE, Breaker, NEVER, Outcome, Words, family};
@@ -18,7 +19,12 @@ use crate::rules::ALWAYS;
 /// The attacks that bring a gold skulltula's token back: past a blade's
 /// reach its token stays where it hung, so only they take it there (the
 /// enemies spec's second decision).
-pub const FETCH: [&str; 3] = ["boomerang", "hookshot", "longshot"];
+const FETCH: [Ability; 3] = [Ability::Boomerang, Ability::Hookshot, Ability::Longshot];
+
+/// Whether `word` is one of [`FETCH`].
+pub fn fetches(word: &str) -> bool {
+    FETCH.iter().any(|f| f.word() == word)
+}
 
 /// Whether `gyaml` is of the gold skulltula's family.
 fn gold(gyaml: &str) -> bool {
@@ -35,13 +41,13 @@ fn gold(gyaml: &str) -> bool {
 /// The model sees neither: the shockwave's attack has power 0, its shape
 /// is a 4 m cylinder 1 m each way, and their table turns its own
 /// shockwave damage off (`HammerShockwaveDamageParameters`).
-const PLAYED_REACH: &[(&str, &str, f32)] = &[("Skullwalltula", "hammer", 10.0)];
+const PLAYED_REACH: &[(&str, Ability, f32)] = &[("Skullwalltula", Ability::Hammer, 10.0)];
 
 /// How far `word`'s attacks kill `gyaml` by play, where play found
 /// further than the model (one of [`PLAYED_REACH`]).
 fn played_reach(gyaml: &str, word: &str) -> Option<f32> {
     (PLAYED_REACH.iter())
-        .find(|(kind, w, _)| *w == word && of(gyaml, &[kind]))
+        .find(|(kind, w, _)| w.word() == word && of(gyaml, &[kind]))
         .map(|(.., reach)| *reach)
 }
 
@@ -52,7 +58,7 @@ fn played_reach(gyaml: &str, word: &str) -> Option<f32> {
 /// reach play found further holds over the model's ([`PLAYED_REACH`]).
 fn killers(t: &Table, landed: &[Landed], gyaml: &str) -> Outcome {
     let counted = landed.iter().filter(|l| l.attack.word != NEVER);
-    let modeled = |l: &Landed| match gold(gyaml) && !FETCH.contains(&l.attack.word.as_str()) {
+    let modeled = |l: &Landed| match gold(gyaml) && !fetches(&l.attack.word) {
         true => l.attack.reach.min(BLADE),
         false => l.attack.reach,
     };
@@ -250,11 +256,11 @@ fn named(outcomes: Vec<(String, Outcome)>) -> Result<Words> {
 mod tests {
     use super::*;
 
-    fn killer(word: &str, reach: f32) -> Breaker {
+    fn killer(word: Ability, reach: f32) -> Breaker {
         Breaker {
-            word: word.into(),
+            word: word.to_string(),
             reach,
-            what: word.into(),
+            what: word.to_string(),
             burns: false,
         }
     }
@@ -271,7 +277,7 @@ mod tests {
         ounce_formats::murmur3(name.as_bytes())
     }
 
-    fn attack(word: &str, ty: &str) -> crate::damage::attacks::Attack {
+    fn attack(word: Ability, ty: &str) -> crate::damage::attacks::Attack {
         let row = format!(
             "item = \"{word}\"\nmove = \"m\"\npack = \"link\"\nattack = \"{ty}\"\n\
              word = \"{word}\"\nreach = 2.0\n"
@@ -296,7 +302,10 @@ mod tests {
         rates: &[(&str, f32)],
         exceptions: Vec<crate::damage::Exception>,
     ) -> String {
-        let (sword, arrow) = (attack("melee", "SmallWeapon"), attack("bow", "Arrow"));
+        let (sword, arrow) = (
+            attack(Ability::Melee, "SmallWeapon"),
+            attack(Ability::Bow, "Arrow"),
+        );
         let landed = [
             Landed {
                 attack: &sword,
@@ -321,7 +330,10 @@ mod tests {
     #[test]
     fn a_played_reach_holds_over_the_models() {
         needs_names!();
-        let (hammer, bow) = (attack("hammer", "Hammer"), attack("bow", "Arrow"));
+        let (hammer, bow) = (
+            attack(Ability::Hammer, "Hammer"),
+            attack(Ability::Bow, "Arrow"),
+        );
         let landed = [
             Landed {
                 attack: &hammer,
@@ -338,14 +350,17 @@ mod tests {
             ..Default::default()
         };
         let far = |gyaml: &str| killers(&t, &landed, gyaml).far();
-        assert_eq!(far(actor::ENEMY_SKULLWALLTULA.get()), "hammer");
+        assert_eq!(
+            far(actor::ENEMY_SKULLWALLTULA.get()),
+            Ability::Hammer.word()
+        );
         assert_eq!(far("Enemy_Fake"), "never");
     }
 
     #[test]
     fn a_type_the_table_is_immune_to_drops_out() {
         let rates = [("SmallWeapon", 1.0), ("Arrow", 0.0)];
-        assert_eq!(kills(4, &rates, vec![]), "melee");
+        assert_eq!(kills(4, &rates, vec![]), Ability::Melee.word());
     }
 
     #[test]
@@ -361,7 +376,7 @@ mod tests {
             }],
         };
         let rates = [("SmallWeapon", 1.0), ("Arrow", 1.0)];
-        assert_eq!(kills(4, &rates, vec![fire]), "melee");
+        assert_eq!(kills(4, &rates, vec![fire]), Ability::Melee.word());
     }
 
     #[test]
@@ -406,7 +421,7 @@ mod tests {
 
     #[test]
     fn kinds_sharing_a_table_share_the_first_ones_word() {
-        let kit = || vec![killer("melee", 2.0), killer("bow", 17.0)];
+        let kit = || vec![killer(Ability::Melee, 2.0), killer(Ability::Bow, 17.0)];
         let words = named(vec![
             ("b.bgyml".into(), enemy("Enemy_FakeKeese_B", kit())),
             ("b.bgyml".into(), enemy("Enemy_FakeKeese_A", kit())),

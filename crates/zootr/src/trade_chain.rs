@@ -5,11 +5,12 @@
 //! and [`by_pouch`] make the chain work in any order. See
 //! `docs/superpowers/specs/2026-11-17-trade-checks-design.md`.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use anyhow::{Context, Result};
 use ounce_formats::ainb::Patch;
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3};
+use ounce_romfs::Romfs;
 
 use crate::checks::Drop;
 use crate::flows::{self, IS_BOOL, Rewrites, SET_BOOL};
@@ -18,7 +19,7 @@ use crate::gifts::{GIFTS, How, item_at};
 use crate::grant::Models;
 use crate::graphs::{logic, node};
 use crate::known::{Name, actor, field, flag, flow, item, map};
-use crate::settings::{BIGGORON_NO_CLOCK, TRADE_CHAIN};
+use crate::settings::{Setting, Words};
 
 /// The flow holding the chain's shared entries, the countdowns among them.
 const CHAIN: &Name = flow::SUB_EVENT_GET_SWORD_BIG_GORON;
@@ -34,10 +35,10 @@ const TIMERS: [&Name; 3] = [
 const COUNTING: &Name = flag::SUB_EVENT_GET_SWORD_BIG_GORON_TIMER_COUNTING_STEP;
 
 /// Whether a new game with `on` runs no countdown.
-pub fn untimed(on: &BTreeSet<String>) -> bool {
-    [BIGGORON_NO_CLOCK, TRADE_CHAIN]
+pub fn untimed(on: &Words) -> bool {
+    [Setting::BiggoronNoClock, Setting::TradeChain]
         .iter()
-        .any(|s| on.contains(*s))
+        .any(|s| on.contains(s.word()))
 }
 
 /// Each countdown entry runs only the short wait after its timer setting,

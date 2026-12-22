@@ -15,71 +15,16 @@ use named::*;
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, EventKind, Flowchart, Link, Romfs, Value, murmur3, relink};
+use ounce_formats::{Byml, EventKind, Flowchart, Link, Value, murmur3, relink};
+use ounce_romfs::Romfs;
 
 use crate::events::{self, Flows};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
 use crate::known::{Name, field, flag, flow, map, scene};
+use crate::settings::skip::{AREAS, WHOLE};
+use crate::settings::{Skip, Skips};
 use crate::{arrivals, checks, cut, fountain, gifts};
-
-/// Ganon's Castle's area in [`AREAS`].
-const GANON_AREA: &str = "ganon";
-/// Setting id, label, and the name prefixes after `Dm_`. `SY` (system
-/// events) and `Title` (title screen demos) aren't areas.
-// Text: the command line reads these before a dump is open.
-pub const AREAS: [(&str, &str, &[&str]); 27] = [
-    ("kokiri", "Kokiri Forest", &["Kokiri"]),
-    ("deku-tree", "Inside the Deku Tree", &["Deku"]),
-    ("lost-woods", "Lost Woods", &["LostWood", "SacredForest"]),
-    ("hyrule-field", "Hyrule Field", &["HrlField"]),
-    ("castle", "Hyrule Castle and Market", &["HrlCastle"]),
-    ("lon-lon", "Lon Lon Ranch", &["LonLon"]),
-    ("kakariko", "Kakariko Village", &["Kakariko"]),
-    ("graveyard", "Graveyard", &["Graveyard"]),
-    (
-        "death-mountain",
-        "Death Mountain",
-        &["DeathMtTrail", "DeathMtCrater"],
-    ),
-    ("goron", "Goron City", &["Goron"]),
-    ("dodongo", "Dodongo's Cavern", &["DodongoCave"]),
-    (
-        "zora",
-        "Zora's River, Domain and Fountain",
-        &["ZoraRiver", "Zora", "ZoraFountain"],
-    ),
-    ("jabu", "Jabu-Jabu's Belly", &["InsideJabu"]),
-    ("lake", "Lake Hylia", &["LakeHrl"]),
-    (
-        "gerudo",
-        "Gerudo Valley and Fortress",
-        &["GerudoValley", "Gerudo"],
-    ),
-    ("colossus", "Desert Colossus", &["DesertColossus"]),
-    ("time", "Temple of Time", &["TimeTemple"]),
-    ("forest-temple", "Forest Temple", &["ForestTemple"]),
-    ("fire-temple", "Fire Temple", &["FireTemple"]),
-    ("water-temple", "Water Temple", &["WaterTemple"]),
-    ("shadow-temple", "Shadow Temple", &["ShadowTemple"]),
-    ("spirit-temple", "Spirit Temple", &["SpiritTemple"]),
-    (
-        GANON_AREA,
-        "Ganon's Castle",
-        &["GanonCastle", "InsideGanonCastle", "FinalBattle"],
-    ),
-    ("songs", "Learning Songs", &["MelodyGet"]),
-    ("fairies", "Great Fairies", &["FairyFountain"]),
-    ("sages", "Sages", &["Awake", "SageRoom"]),
-    ("ending", "Ending", &["Ending", "StaffCredit"]),
-];
-
-/// The name prefixes after `Dm_`, as in [`AREAS`], whose scenes play
-/// whole whatever the setting: the final battle with Ganon, and the ending
-/// and the credits past his defeat. Cut, one froze the game past his
-/// defeat (maintainer, 2026-12-10), and nothing is left to skip toward.
-// Text: read the way AREAS is.
-pub const WHOLE: [&str; 3] = ["FinalBattle", "Ending", "StaffCredit"];
 
 /// Area intros whose one change is a warp that walks Link in from the door,
 /// where he stands anyway. Skipped with their area.
@@ -121,8 +66,6 @@ pub(crate) const ZELDA: [&Name; 5] = [
     scene::HRL_CASTLE_0050,
     scene::HRL_CASTLE_0060,
 ];
-/// The area setting that skips `ZELDA`.
-const ZELDA_AREA: &str = "castle";
 /// The Great Deku Tree's death, which the dungeon exit's flow chains on
 /// Link's way back to the forest after Queen Gohma. A pre-rendered movie is
 /// among them, so like `ZELDA` the chain is swapped whole with the forest's
@@ -136,8 +79,6 @@ pub(crate) const DEKU_DEATH: [&Name; 5] = [
     scene::KOKIRI_0130,
     scene::KOKIRI_0140,
 ];
-/// The area setting that skips `DEKU_DEATH`.
-const DEKU_DEATH_AREA: &str = "kokiri";
 /// Impa's lullaby, which `DoorOfTime` starts when Link talks to her: the
 /// scene, then her talk, then the banc change out to the field, whose boot
 /// event plays her escort. Crossing her gives the check and the banc change
@@ -145,8 +86,6 @@ const DEKU_DEATH_AREA: &str = "kokiri";
 /// grant goes right after it, see `gifts`, then comes `BANC_CHANGE`. The
 /// escort's transition becomes its flag too, so the quest steps after it run.
 pub(crate) const IMPA: [&Name; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
-/// The area setting that skips `IMPA`: the one `scene::MELODY_GET_ZELDA` is in.
-const IMPA_AREA: &str = "songs";
 const IMPA_SCENE: &Name = IMPA[0];
 const IMPA_BOOT: &Name = field::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// The field's arrival, started by the flow that goes to the castle. It sets the
@@ -238,8 +177,8 @@ pub(crate) fn lasting(actor: &str, action: &str) -> bool {
     changes(actor, action) && !action.starts_with(PLAYER_WARP)
 }
 
-/// The area setting id for a cutscene name.
-pub fn area(name: &str) -> Option<&'static str> {
+/// The skip of the area a cutscene is in, by its name.
+pub fn area(name: &str) -> Option<Skip> {
     let rest = name.strip_prefix("Dm_")?;
     AREAS
         .iter()
@@ -257,49 +196,6 @@ fn starts(rest: &str, prefixes: &[&str]) -> bool {
 pub fn whole(name: &str) -> bool {
     name.strip_prefix("Dm_")
         .is_some_and(|rest| starts(rest, &WHOLE))
-}
-
-/// Which skips are on.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Skips {
-    pub intro: bool,
-    pub saria: bool,
-    pub owl: bool,
-    pub great_deku: bool,
-    /// Every area's first-arrival intro, see `arrivals`.
-    pub arrivals: bool,
-    /// Area setting ids.
-    pub areas: BTreeSet<&'static str>,
-}
-
-impl Skips {
-    pub fn is_empty(&self) -> bool {
-        *self == Self::default()
-    }
-
-    /// Whether Learning Songs is skipped.
-    pub(crate) fn songs(&self) -> bool {
-        self.areas.contains(IMPA_AREA)
-    }
-
-    /// Whether Ganon's Castle's scenes are skipped, Ganondorf's entrance
-    /// among them.
-    pub(crate) fn ganon(&self) -> bool {
-        self.areas.contains(GANON_AREA)
-    }
-
-    /// Every skip on.
-    #[cfg(test)]
-    pub(crate) fn every() -> Skips {
-        Skips {
-            intro: true,
-            saria: true,
-            owl: true,
-            great_deku: true,
-            arrivals: true,
-            areas: AREAS.iter().map(|a| a.0).collect(),
-        }
-    }
 }
 
 /// Every string in a Banc actor, nested ones included.
@@ -471,7 +367,7 @@ pub fn skip(romfs: &Romfs, all: &Flows, skips: &Skips) -> Result<(Rewrites, Vec<
     if picked.iter().any(|c| c.name == SWORD) {
         flags.extend(sword_flags());
     }
-    if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(a)) {
+    if area(fountain::FOUNTAINS[0]).is_some_and(|a| skips.areas.contains(&a)) {
         fountain::trim(romfs, &mut out)?;
     }
     let skipped = picked.iter().copied().chain(cuts.iter().map(|(c, _)| *c));
@@ -587,11 +483,11 @@ mod tests {
     #[test]
     fn areas_come_from_the_name() {
         needs_names!();
-        assert_eq!(area(scene::KOKIRI_0060), Some("kokiri"));
-        assert_eq!(area(scene::INSIDE_JABU_JABU_0010), Some("jabu"));
-        assert_eq!(area(scene::ZORA_0000), Some("zora"));
-        assert_eq!(area(scene::ZORA_FOUNTAIN_0010), Some("zora"));
-        assert_eq!(area(scene::GERUDO_VALLEY_0000), Some("gerudo"));
+        assert_eq!(area(scene::KOKIRI_0060), Some(Skip::Kokiri));
+        assert_eq!(area(scene::INSIDE_JABU_JABU_0010), Some(Skip::Jabu));
+        assert_eq!(area(scene::ZORA_0000), Some(Skip::Zora));
+        assert_eq!(area(scene::ZORA_FOUNTAIN_0010), Some(Skip::Zora));
+        assert_eq!(area(scene::GERUDO_VALLEY_0000), Some(Skip::Gerudo));
         assert_eq!(area(scene::SY_OCARINA), None);
         assert_eq!(area("Dm_X_0000"), None);
         let mut ids: Vec<_> = AREAS.iter().map(|a| a.0).collect();
@@ -829,7 +725,7 @@ mod tests {
         let catalogue = Catalogue::load(&romfs).unwrap();
         let all = Flows::shared(&romfs).unwrap();
         let skips = Skips {
-            areas: BTreeSet::from(["goron"]),
+            areas: BTreeSet::from([Skip::Goron]),
             ..Default::default()
         };
         let (out, flags) = skip(&romfs, &all, &skips).unwrap();
@@ -885,7 +781,7 @@ mod tests {
         let catalogue = Catalogue::load(&romfs).unwrap();
         assert!(catalogue.get(scene::GORON_0010).unwrap().graph);
         let skips = Skips {
-            areas: BTreeSet::from(["goron"]),
+            areas: BTreeSet::from([Skip::Goron]),
             ..Default::default()
         };
         let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
@@ -911,7 +807,7 @@ mod tests {
         };
         let catalogue = Catalogue::load(&romfs).unwrap();
         let skips = Skips {
-            areas: BTreeSet::from(["gerudo", "dodongo"]),
+            areas: BTreeSet::from([Skip::Gerudo, Skip::Dodongo]),
             ..Default::default()
         };
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
@@ -931,7 +827,7 @@ mod tests {
             return;
         };
         let skips = Skips {
-            areas: BTreeSet::from(["kokiri"]),
+            areas: BTreeSet::from([Skip::Kokiri]),
             ..Default::default()
         };
         let (out, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();

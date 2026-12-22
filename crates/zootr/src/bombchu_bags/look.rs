@@ -7,9 +7,10 @@ use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 
 use ounce_formats::{
-    Lod, ModBuilder, Romfs, Texture, Vertex, bones, format, lods, pack, positions, redraw, rename,
-    replace_mesh_like, top_level, unpack,
+    Lod, Texture, Vertex, bones, format, lods, pack, positions, redraw, rename, replace_mesh_like,
+    top_level, unpack,
 };
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::BOMB_BAGS;
 use crate::colors::paint::{self, Band, Hues};

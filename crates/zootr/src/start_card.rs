@@ -6,9 +6,8 @@
 //! this guide shown" check, so No Tutorials leaves it on.
 
 use anyhow::{Context, Result};
-use ounce_formats::{
-    Byml, BymlDoc, EntryPoint, EventKind, Flowchart, ModBuilder, Romfs, Value, murmur3,
-};
+use ounce_formats::{Byml, BymlDoc, EntryPoint, EventKind, Flowchart, Value, murmur3};
+use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::{EVENT, SHOWN};
 

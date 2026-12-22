@@ -1,0 +1,28 @@
+# The crates the library is coming apart into, the lowest first, each with
+# its modules under crates/zootr/src. A module may use its own crate and the
+# ones before it here, never a later one: `.github/scripts/layers.py` checks.
+# `name (closed): modules` marks a crate with no use of a later one left. It
+# takes no new one.
+
+# what the vanilla game has, and our made-up names, which name lookup needs
+zootr-game: checks copies durable events flags flows foliage game gamedata graphs heights held items joined known labels logging names nearest per_dump per_seed plain platform prune rails rng rsdb savefile standins start_pos text value vision warp world zip
+# our words and plain types
+zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed
+# rules, places and the engine
+zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
+# what we invented: items, events, notices, our menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys filler foreign goal_key grant hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather songbook souls sprites starter_bags twins znx_menu
+# sounds, colors, models
+zootr-cosmetics: audio colors key_tints model
+# the shuffles and the time savers
+zootr-edits: adult_jabu arrivals autosave blue_fire_arrows blue_warps bombchu_drops bombchus bombs bow_ring bridge bushes carpenters chest_levels chest_looks chest_size chest_twins course cows cut cutscenes dampe day_skulltulas difficulty dig door dream enemies fairies fish fishing fountain full_wallets ganon_refill gifts goron_door goron_pot inventory jabu_body jabu_mood jabu_mouth jabu_wall lizalfos masks narrowing navi pickups presets rescue retry running_man scrub_drops scrubs sheik_crater shops signs silver song_events standing start_card time_savers trade_chain trap_chests water_temple woods_tunnel wrapper
+# the hook patch and the files a mod is made of
+zootr-patch: build patch port
+# settings to a finished seed, and what reads one
+zootr-seed: api_lock boss_rewards flagmap generate hearts hints ledger map progress share shuffle tracker
+# Archipelago
+zootr-ap: ap
+# what outlives one seed: history, config, turns
+zootr-services: boots config history kept playthroughs report_bundle save_editor turn
+# the front that re-exports the rest
+zootr: lib

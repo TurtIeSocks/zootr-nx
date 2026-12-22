@@ -1,13 +1,13 @@
 //! What marks a gift given: the Bool the tracker reads for it, and the one
 //! the seed adds and sets for a gift the game marks with nothing.
 
-use std::collections::BTreeSet;
-
 use anyhow::Result;
-use ounce_formats::{Romfs, Value};
+use ounce_formats::Value;
+use ounce_romfs::Romfs;
 
 use super::*;
 use crate::flows::Model;
+use crate::settings::{At, Beans, Setting, Words};
 
 impl Gift {
     /// The GameData Bool set once it's given: a cutscene's played flag, an
@@ -53,24 +53,28 @@ impl Gift {
 
 /// The Bools the gifts' edits add, each set once its gift is given: the
 /// gift's flow, the setting that adds it, the Bool.
-const OWN: [(&Name, &str, &str); 7] = [
-    (MEDIGORON, MERCHANTS, MEDIGORON_SOLD),
-    (CARPET_MERCHANT, MERCHANTS, CARPET_SOLD),
-    (BEAN_SELLER, BEANS_SHUFFLED, BEAN_SELLER_SOLD),
-    (granny::GRANNY, MERCHANTS, granny::SOLD),
-    (flow::SAGE_OF_WATER, NPC_GIFTS, zora::GIVEN),
+const OWN: [(&Name, At, &str); 7] = [
+    (MEDIGORON, At::On(Setting::Merchants), MEDIGORON_SOLD),
+    (CARPET_MERCHANT, At::On(Setting::Merchants), CARPET_SOLD),
+    (BEAN_SELLER, Beans::Shuffled.at(), BEAN_SELLER_SOLD),
+    (granny::GRANNY, At::On(Setting::Merchants), granny::SOLD),
+    (flow::SAGE_OF_WATER, At::On(Setting::NpcGifts), zora::GIVEN),
     (
         actor::NPC_HYLIA_TALON_ADULT_KAKARIKO,
-        TRADE_CHAIN,
+        At::On(Setting::TradeChain),
         crate::trade_chain::TALON_GAVE,
     ),
-    (kokiri_shop::FLOW, NPC_GIFTS, kokiri_shop::GIVEN),
+    (
+        kokiri_shop::FLOW,
+        At::On(Setting::NpcGifts),
+        kokiri_shop::GIVEN,
+    ),
 ];
 
 /// The Bools the gifts' edits set, which a new game adds to its save data.
-pub fn flags(on: &BTreeSet<String>) -> Vec<String> {
+pub fn flags(on: &Words) -> Vec<String> {
     let own = (OWN.iter())
-        .filter(|(_, setting, _)| on.contains(*setting))
+        .filter(|(_, setting, _)| on.has(*setting))
         .map(|(.., flag)| (*flag).into());
     let added = GIFTS.iter().filter(|g| g.dealt(on)).filter_map(Gift::added);
     own.chain(added).chain(pedestal::flag(on)).collect()
@@ -90,7 +94,7 @@ impl Marks {
         rewrites: &mut Rewrites,
         gift: &Gift,
         took: &[u16],
-        on: &BTreeSet<String>,
+        on: &Words,
     ) -> Result<()> {
         // A reward's own grant sets its Bool (`rewards::once`).
         let Some(flag) = (gift.added()).filter(|_| gift.dealt(on) && !gift.is_reward()) else {
@@ -121,7 +125,7 @@ mod tests {
             return;
         };
         let all = Flows::shared(&romfs).unwrap();
-        let on: BTreeSet<String> = [NPC_GIFTS, MERCHANTS, TRADE_CHAIN].map(String::from).into();
+        let on = Words::of([Setting::NpcGifts, Setting::Merchants, Setting::TradeChain]);
         let added: Vec<&Gift> = (GIFTS.iter())
             .filter(|g| g.dealt(&on) && g.added().is_some())
             .collect();

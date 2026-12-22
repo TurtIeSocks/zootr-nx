@@ -17,8 +17,9 @@
 //! door shut from the hallway.
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::blows::{INSIDE, find, latched};
 use super::{DUNGEONS, boss};

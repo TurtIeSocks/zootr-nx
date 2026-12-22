@@ -15,18 +15,21 @@ use crate::world::node_of;
 pub mod blows;
 pub mod boss;
 pub mod bridge;
+pub mod doorstep;
 pub mod grotto_door;
 pub mod grottos;
 pub mod interiors;
 pub mod intros;
 pub mod landing;
 pub mod leave;
+pub mod let_out;
 pub mod locks;
 mod made;
 pub mod quests;
 pub mod reveal;
 mod roll;
 mod spawns;
+pub mod starter;
 mod table;
 pub(crate) mod warps;
 
@@ -198,7 +201,7 @@ pub fn pool(mode: DungeonEntrances) -> std::ops::Range<usize> {
 }
 
 /// What a door is to the dungeon shuffle.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Role {
     /// The world side of a dungeon's front door.
     Into(usize),
@@ -288,12 +291,13 @@ pub fn rewrite(file: &str, root: &mut Byml, entrances: &Entrances, table: &Table
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::roll::tests::{beside, overworld};
     use super::*;
     use crate::checks::{actors, load_banc};
     use crate::rng::Rng;
+    use crate::settings::Setting;
 
     /// Each Banc file of `node`'s maps.
     fn files(romfs: &Romfs, node: &str) -> Vec<String> {
@@ -367,7 +371,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let skips = crate::cutscenes::Skips {
+        let skips = crate::settings::Skips {
             saria: true,
             ..Default::default()
         };
@@ -400,7 +404,7 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let on = [crate::presets::JABU_OPEN.to_string()].into();
+        let on = [Setting::JabuOpen.word().to_string()].into();
         crate::presets::doors(&on, &mut table).unwrap();
         let mouth = (table.exits().iter())
             .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
@@ -417,8 +421,8 @@ mod tests {
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
         }
         // Without the preset no door boots it, nor with Ruto met already.
-        let met = [crate::presets::JABU_OPEN, crate::presets::RUTO_IN_JABU];
-        for on in [vec![], met.map(String::from).to_vec()] {
+        let met = [Setting::JabuOpen, Setting::RutoInJabu];
+        for on in [vec![], met.map(|s| s.to_string()).to_vec()] {
             let mut plain = Table::read(&romfs).unwrap();
             crate::presets::doors(&on.iter().cloned().collect(), &mut plain).unwrap();
             let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);

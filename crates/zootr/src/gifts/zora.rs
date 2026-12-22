@@ -39,6 +39,7 @@ pub(super) fn deal(romfs: &Romfs, rewrites: &mut Rewrites, item: &str) -> Result
 mod tests {
     use super::*;
     use crate::events::Flows;
+    use crate::settings::Words;
 
     /// `name` as vanilla has it and as `rewrites` writes it, rendered.
     fn rewritten(romfs: &Romfs, rewrites: &Rewrites, name: &str) -> (String, String) {
@@ -136,8 +137,8 @@ mod tests {
 
     #[test]
     fn the_kings_bool_is_in_every_npc_gift_save() {
-        let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-        assert!(flags(&on(&[NPC_GIFTS])).contains(&GIVEN.to_string()));
-        assert!(!flags(&on(&[MERCHANTS])).contains(&GIVEN.to_string()));
+        let on = |s: &[Setting]| Words::of(s.iter().copied());
+        assert!(flags(&on(&[Setting::NpcGifts])).contains(&GIVEN.to_string()));
+        assert!(!flags(&on(&[Setting::Merchants])).contains(&GIVEN.to_string()));
     }
 }

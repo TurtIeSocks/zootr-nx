@@ -10,7 +10,8 @@
 use std::collections::{BTreeSet, HashMap};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs, Value};
+use ounce_formats::{EventKind, Flowchart, Value};
+use ounce_romfs::Romfs;
 
 use super::steps::{Step, stepped};
 use super::{Counts, Slot};

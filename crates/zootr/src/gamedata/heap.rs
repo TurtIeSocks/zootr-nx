@@ -4,7 +4,8 @@
 //! stand-ins, and the game crashes on the way to the title.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ModBuilder, Romfs};
 
 /// The folder of the game's table of heap sizes.
 pub const DIR: &str = "System/HeapSize";

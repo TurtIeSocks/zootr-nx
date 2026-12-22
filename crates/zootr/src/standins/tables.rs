@@ -2,7 +2,8 @@
 //! actor's and its pouch's, each keyed by actor name.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,

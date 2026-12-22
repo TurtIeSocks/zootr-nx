@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use anyhow::{Context, Result, bail, ensure};
 
 use super::doorways::{self, Doorways};
+use super::rooms::is_made;
 use super::{Edge, Scan, eras_of};
 use crate::entrances::{DUNGEONS, Kind, Role, Table};
 use crate::rules::{Book, Ctx, Expr, Need};
@@ -34,7 +35,7 @@ pub(super) fn arrival<'a>(
 }
 
 /// Whether the seed's roll moves exit `x`, or hides or hasn't placed it
-/// yet: a grotto's leads where its room's fall does until then.
+/// yet: a made door leads where its room file's links do until then.
 pub(super) fn moves(ctx: &Ctx, table: &Table, x: usize) -> bool {
     let id = &table.exit(x).id;
     (ctx.entrances.as_ref()).is_some_and(|m| m.targets(id) != [id.as_str()] || m.hidden(id))
@@ -106,12 +107,13 @@ pub(super) fn edges(
         let exit = table.find(&e.from, e.era, &e.to, &e.to_start, e.name.as_deref());
         // The copy the writer writes in this map, whose landing Link takes.
         let copy = exit.map_or(e.era, |x| table.exit(x).copy_in(&e.from));
-        // A grotto's hole and leaf stay its room's fall, and no way out,
-        // until a roll moves them. A grotto no map file places leads
-        // nowhere.
+        // A door the writer makes stays its room file's links (a grotto's
+        // fall, and no way out) until a roll moves it. One no map file
+        // places leads nowhere.
         if let Some(x) = exit
-            && let Kind::Grotto(way) = table.exit(x).kind
-            && (!moves(ctx, table, x) || !rooms.has_hole(&e.from, way.dungeon()))
+            && let kind = table.exit(x).kind
+            && is_made(kind)
+            && (!moves(ctx, table, x) || !rooms.has_made(&e.from, kind))
         {
             continue;
         }
@@ -152,7 +154,8 @@ pub(super) fn edges(
             need = Need::All(vec![need, book.need(&rule.expr, ctx)?]);
         }
         let mut words = rule.filter(|_| !gated).map(|r| r.expr.clone());
-        // A grotto's hole asks for its cover: a rock, the storm grass.
+        // A made door asks for its cover: a hole's rock or storm grass, a
+        // house's lock and hours.
         if let Some(cover) = rooms.cover(&e.from, &e.to, &e.to_start) {
             let covered = book.need(cover, ctx)?;
             (need, words) = match need {
@@ -344,22 +347,26 @@ pub(super) fn edges(
 
 #[cfg(test)]
 pub(super) mod tests {
+    use oot_api::Area;
+
     use std::collections::HashMap;
 
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::super::World;
     use crate::checks;
     use crate::entrances::{Entrances, Table};
     use crate::known::{Name, actor, map};
-    use crate::presets::JABU_OPEN;
+
     use crate::rules::vocab::Item;
     use crate::rules::{Ctx, Have};
-    use crate::settings::{AdultJabu, DOOR_OPEN, DungeonEntrances, NewGame};
+    use crate::settings::{
+        AdultJabu, At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
+    };
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
-    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[&str]) -> World {
+    pub(in crate::logic) fn shuffled(romfs: &Romfs, doors: Entrances, on: &[Setting]) -> World {
         let new_game = crate::settings::NewGame {
             dungeon_entrances: DungeonEntrances::On,
             entrances: doors,
@@ -482,13 +489,16 @@ pub(super) mod tests {
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
     fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
-        let bridge = crate::settings::value_word(crate::settings::BRIDGE, "vanilla");
-        let chus = crate::settings::value_word(crate::settings::BOMBCHUS, "free");
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
             entrances: doors,
             adult_jabu,
-            on: [JABU_OPEN.into(), DOOR_OPEN.into(), bridge, chus].into(),
+            on: Words::of([
+                At::On(Setting::JabuOpen),
+                DoorOfTime::Open.at(),
+                Bridge::Vanilla.at(),
+                Bombchus::Free.at(),
+            ]),
             ..Default::default()
         }
     }
@@ -549,7 +559,7 @@ pub(super) mod tests {
             return;
         };
         let doors = Entrances::swapped(&Table::read(&romfs).unwrap(), "deku-tree", "water-temple");
-        let world = shuffled(&romfs, doors, &[crate::presets::ADULT_DEKU_TREE]);
+        let world = shuffled(&romfs, doors, &[Setting::AdultDekuTree]);
         let place =
             |node: &Name, era| (world.places.iter()).position(|p| *p == (node.to_string(), era));
         let into = |era| {
@@ -804,7 +814,7 @@ pub(super) mod tests {
         };
         let book = crate::rules::Book::load()
             .unwrap()
-            .with_live("kakariko-village");
+            .with_live(Area::KakarikoVillage.word());
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();
@@ -830,7 +840,9 @@ pub(super) mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let book = crate::rules::Book::load().unwrap().with_live("market");
+        let book = crate::rules::Book::load()
+            .unwrap()
+            .with_live(Area::Market.word());
         let new_game = crate::settings::NewGame::default();
         let checks = checks::dealt(&romfs, &new_game).unwrap();
         let world = World::build(&romfs, &book, &Ctx::new(&new_game), &checks).unwrap();

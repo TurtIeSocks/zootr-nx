@@ -2,7 +2,8 @@
 //! message [`Watch`] reads, and the names an item lands as.
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 
 use crate::dev::Dev;
 use crate::gamedata::GameData;

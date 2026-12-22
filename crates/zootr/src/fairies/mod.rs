@@ -19,7 +19,8 @@ pub(crate) mod give;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
 use crate::checks::{

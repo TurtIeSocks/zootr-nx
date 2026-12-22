@@ -6,7 +6,8 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 
 use crate::gamedata::GameData;
 use crate::generate::{Held, Spot};

@@ -392,7 +392,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::audio::custom::LONGEST_LOOP;
     use crate::audio::custom::decode::tests::wav;
-    use crate::audio::n64::driver::tests::{ONE_NOTE, rom_with};
+    use crate::audio::n64::fixture::{ONE_NOTE, rom_with};
 
     /// A tone of `secs` at `rate`, `pitch` cycles a second.
     fn tone(rate: u32, secs: f32, pitch: f32) -> Vec<f32> {

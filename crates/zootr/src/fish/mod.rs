@@ -8,11 +8,12 @@
 //! flow's gate then gives each fish landed and not yet got (`flow`).
 
 use anyhow::{Context, Result};
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use zootr_hook::Spot;
 
+use crate::checks::Filler;
 use crate::checks::{GYAML, ItemCheck, actors, area_of, hash_of, load_bancs, str_field, vec3};
-use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, flag, map};
 use crate::per_dump::PerDump;

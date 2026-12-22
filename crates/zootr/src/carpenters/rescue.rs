@@ -14,7 +14,8 @@
 //! actors: the vanilla rescue runs as it did.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::ModBuilder;
 
 use super::CELLS;
 use crate::known::{field, flow};

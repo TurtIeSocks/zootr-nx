@@ -8,10 +8,10 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
-use super::Level;
+use super::here;
 use crate::checks::flat;
 use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, EventPlaying, Near};
@@ -317,7 +317,7 @@ fn rent<M: Memory, I: Input>(
         actor::NPC_HYLIA_FISHMAN_001_CHILD,
         actor::NPC_HYLIA_FISHMAN_001_ADULT,
     ];
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let man = (level.placed.iter())
         .find(|p| men.iter().any(|m| p.name == m.get()))
         .and_then(|p| p.hash);
@@ -448,7 +448,7 @@ mod tests {
     fn a_cast_faces_the_fish() {
         let (from, fish) = ([-56.0, 137.0, 505.0], [-56.0, 137.0, 517.0]);
         let yaw = facing(from, fish);
-        assert!(crate::around::clockwise(yaw, from, fish).abs() < 1e-6);
+        assert!(crate::nav::clockwise(yaw, from, fish).abs() < 1e-6);
     }
 
     #[test]

@@ -6,11 +6,11 @@ use std::collections::HashMap;
 
 use ounce_formats::{EventKind, Flowchart};
 
-use crate::cutscenes::{Skips, transition};
+use crate::cutscenes::transition;
 use crate::events::Flows;
 use crate::generate::write::flows_alone;
 use crate::known::{flow, scene};
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Skips};
 use crate::{flows, fountain, wrapper};
 
 #[test]
@@ -98,7 +98,7 @@ fn the_fountains_are_trimmed_only_with_their_area() {
     let all = Flows::shared(&romfs).unwrap();
     let area = crate::cutscenes::area(fountain::FOUNTAINS[0]).unwrap();
     let mut without = Skips::every();
-    without.areas.remove(area);
+    without.areas.remove(&area);
     for (skips, trimmed) in [(Skips::every(), true), (without, false)] {
         let new_game = NewGame {
             skips,

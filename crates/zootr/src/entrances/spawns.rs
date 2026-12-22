@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::{Kind, Table, folder};
@@ -339,6 +339,7 @@ mod tests {
     use super::*;
     use crate::entrances::DUNGEONS;
     use crate::known::Name;
+    use crate::settings::{Setting, StartingAge};
 
     fn pool(romfs: &Romfs) -> Pool {
         Pool::read(romfs, &Table::read(romfs).unwrap(), &Book::load().unwrap()).unwrap()
@@ -428,13 +429,13 @@ mod tests {
     #[test]
     fn the_crater_and_the_colossus_start_link_only_once_he_can_warp_out() {
         use crate::known::item::{MELODY_LIGHT_PRELUDE, OCARINA_FAIRY};
-        use crate::settings::{NewGame, SPAWNS, favorites};
+        use crate::settings::{NewGame, favorites};
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let pool = pool(&romfs);
         let book = Book::load().unwrap();
-        let settings = favorites::randomizer_and([(SPAWNS.into(), true.into())].into());
+        let settings = favorites::randomizer_and([(Setting::ShuffleSpawns, true.into())].into());
         let kept = |give: &[&Name]| {
             let new_game = NewGame {
                 give: give.iter().map(|n| n.get().to_owned()).collect(),
@@ -474,8 +475,8 @@ mod tests {
     #[test]
     fn a_start_past_adult_mido_waits_for_him_to_stand_aside() {
         use crate::known::item::{MELODY_SARIA_SONG, OCARINA_FAIRY};
-        use crate::presets::OPEN_FOREST_ADULT;
-        use crate::settings::{NewGame, SPAWNS, STARTING_AGE, favorites};
+
+        use crate::settings::{NewGame, favorites};
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -493,9 +494,9 @@ mod tests {
         let kept = |open: bool, give: &[&Name]| {
             let settings = favorites::randomizer_and(
                 [
-                    (SPAWNS.into(), true.into()),
-                    (STARTING_AGE.into(), "adult".into()),
-                    (OPEN_FOREST_ADULT.into(), open.into()),
+                    (Setting::ShuffleSpawns, true.into()),
+                    (Setting::StartingAge, StartingAge::Adult.into()),
+                    (Setting::OpenForestAdult, open.into()),
                 ]
                 .into(),
             );

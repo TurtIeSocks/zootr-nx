@@ -13,7 +13,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Romfs, par_map};
+use oot_api::Check;
+use ounce_formats::par_map;
+use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
 use super::rule::{self, Rules, Spot, all, any};
@@ -23,13 +25,14 @@ use super::seed::{
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
+use crate::boss_rewards;
 use crate::checks::ItemCheck;
 use crate::entrances::{Shuffle, Table};
 use crate::fill;
 use crate::logic::{Edge, World};
 use crate::narrowing::{allowed, is_dungeon};
 use crate::rules::{Have, Need};
-use crate::settings::{NewGame, PROGRESSIVE, Settings};
+use crate::settings::{Id, NewGame, Setting, Settings};
 use crate::world::Era;
 pub(super) use namer::Namer;
 
@@ -122,7 +125,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         if Shuffle::of(&seed.dealt.new_game).any() {
             let picks = v
                 .key
-                .iter()
+                .known()
                 .map(|(id, value)| json!({ "setting": word(id, value) }));
             let when = all(picks.collect());
             let edges = added_edges(w, &seed.world, &moved).context("checked as built")?;
@@ -163,7 +166,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         if seed.dealt.new_game.age != age {
             let picks = v
                 .key
-                .iter()
+                .known()
                 .map(|(id, value)| json!({ "setting": word(id, value) }));
             let start =
                 json!({ "age": seed.dealt.new_game.age.to_string(), "when": all(picks.collect()) });
@@ -184,6 +187,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "events": events,
         "goal": VICTORY,
         "copies": copies(&names)?,
+        "rewards": rewards(&names)?,
         // Each priced check's sale, which each player's world rolls.
         "priced": super::priced::table(&slots, &seeds),
         // What each dedicated hint asks the multiworld where it waits.
@@ -203,8 +207,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // The golden takes each option alone and each joint group's pairs
     // (`paired`), not every combination the world was read from.
     let paired = paired()?;
+    let in_group = |g: &[Setting], id| matches!(id, Id::Setting(id) if g.contains(&id));
     let joint =
-        |v: &Variant| (JOINT.iter()).any(|g| v.overlay.keys().all(|k| g.contains(&k.as_str())));
+        |v: &Variant| (JOINT.iter()).any(|g| v.overlay.known().all(|(id, _)| in_group(g, id)));
     let checked: Vec<Settings> = std::iter::once(base.clone())
         .chain(
             (variants.iter())
@@ -217,11 +222,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // It pairs Progressive Items on with each other case's options too:
     // the base holds it off, and so would every case but the joint
     // group's.
-    let on = |s: &Settings| {
-        let mut on = s.clone();
-        on.insert(PROGRESSIVE.into(), true.into());
-        on
-    };
+    let on = |s: &Settings| s.clone().with(Setting::ProgressiveItems, true);
     let twins: Vec<Settings> = checked
         .iter()
         .map(&on)
@@ -315,10 +316,10 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
     let mut taken: BTreeMap<String, (u32, Vec<Value>)> = BTreeMap::new();
     for overlay in values()? {
         let mut s = base.clone();
-        s.extend(overlay.clone());
+        s.lay(overlay.clone());
         let start = fill::start(&NewGame::from_settings(&s, &[])?);
         let words = overlay
-            .iter()
+            .known()
             .map(|(id, v)| json!({ "setting": word(id, v) }));
         let rule = all(words.collect());
         for f in (start.flags()).difference(base_seed.start.flags()) {
@@ -331,8 +332,8 @@ fn option_starts(base: &Settings, base_seed: &Seed) -> Result<(FlagSettings, Ite
             let now = start.items.get(actor).copied().unwrap_or(0);
             if now < *n {
                 ensure!(now == 0, "{overlay:?} takes some of {actor} from the start");
-                let unless = (overlay.keys())
-                    .map(|id| {
+                let unless = (overlay.known())
+                    .map(|(id, _)| {
                         let was = base
                             .get(id)
                             .with_context(|| format!("{id} has no base value"))?;
@@ -502,13 +503,41 @@ fn copies(names: &Namer) -> Result<BTreeMap<&'static str, &'static str>> {
         .collect()
 }
 
+/// The nine dungeon rewards by name, the nine checks that give them with
+/// the ninth of them (Rauru's), and Link's Pocket with the rewards each of
+/// its picks takes: what the world places ahead of AP's fill.
+fn rewards(names: &Namer) -> Result<Value> {
+    let named = |items: Vec<&str>| -> Result<Vec<&'static str>> {
+        items.into_iter().map(|i| names.item(i)).collect()
+    };
+    let givers: Vec<&str> = (boss_rewards::givers())
+        .map(|g| names.location(g.hash()))
+        .collect::<Result<_>>()?;
+    let picks: BTreeMap<&str, Vec<&str>> = boss_rewards::POCKET_PICKS
+        .iter()
+        .map(|(pick, takes)| {
+            Ok((
+                pick.word(),
+                named(boss_rewards::items().filter(|i| takes(i)).collect())?,
+            ))
+        })
+        .collect::<Result<_>>()?;
+    Ok(json!({
+        "items": named(boss_rewards::items().collect())?,
+        "givers": givers,
+        "ninth": names.location(boss_rewards::NINTH.hash())?,
+        "pocket": names.location(Check::LinksPocket.hash())?,
+        "picks": picks,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::settings::At;
     use std::sync::OnceLock;
 
     use super::*;
     use crate::ap::when::{count, holds};
-    use crate::settings::{ICE_TRAPS, PROGRESSIVE};
 
     /// The export of the committed ids, made once for every test.
     fn exported(romfs: &Romfs) -> &'static BTreeMap<&'static str, String> {
@@ -537,8 +566,8 @@ mod tests {
         // Every offered option's value, as the world reads them.
         let mut options = Settings::new();
         for d in domains().unwrap() {
-            let value = settings.get(&d.id).unwrap_or(&d.values[0]).clone();
-            options.insert(d.id, value);
+            let value = settings.get(d.id).unwrap_or(&d.values[0]).clone();
+            options.set(d.id, value);
         }
         let kept = |r: &&Value| r.get("when").is_none_or(|w| holds(w, &options));
         let rows = |key: &str| -> Vec<&Value> {
@@ -604,7 +633,7 @@ mod tests {
         // The world's traps, from the share the export writes for the
         // seed's Ice Traps.
         let value = options
-            .get(ICE_TRAPS)
+            .get(Setting::IceTraps)
             .and_then(Value::as_str)
             .unwrap_or("off");
         let share = &pool["shares"][value];
@@ -700,13 +729,16 @@ mod tests {
     /// Each case's seed fills on its own, so the cases run in parallel.
     fn assert_rows_match(romfs: &Romfs, cases: impl IntoIterator<Item = Settings>) {
         let cases: Vec<Settings> = cases.into_iter().collect();
+        // Made before the cases take the threads: `par_map` asks for its
+        // helpers once, and gets none while the export holds them.
+        read(romfs);
         // One read of the game for every case: each case's seed is large
         // enough, and a core's worth build at once.
         let dump = Dump::new(romfs).unwrap();
         let wrong: Vec<String> = par_map(&cases, |settings| {
             rows_match(&dump, settings).err().map(|e| {
-                let mine: Vec<_> = (settings.iter())
-                    .filter(|(k, v)| base().get(*k) != Some(v))
+                let mine: Vec<_> = (settings.known())
+                    .filter(|(id, v)| base().get(*id) != Some(v))
                     .collect();
                 format!("{mine:?}: {e}")
             })
@@ -736,13 +768,16 @@ mod tests {
         };
         let mut settings = base();
         for d in domains().unwrap() {
-            settings.insert(d.id, d.values.last().unwrap().clone());
+            settings.set(d.id, d.values.last().unwrap().clone());
         }
         // And with progressive items the other way, whose names each
         // option's rows hold in one form.
         let mut flipped = settings.clone();
-        let on = settings.get(PROGRESSIVE).and_then(Value::as_bool) == Some(true);
-        flipped.insert(PROGRESSIVE.into(), Value::Bool(!on));
+        let on = settings
+            .get(Setting::ProgressiveItems)
+            .and_then(Value::as_bool)
+            == Some(true);
+        flipped.set(Setting::ProgressiveItems, Value::Bool(!on));
         assert_rows_match(&romfs, [settings, flipped]);
     }
 
@@ -765,8 +800,8 @@ mod tests {
                 for va in &a.values[1..] {
                     for vb in &b.values[1..] {
                         let mut s = base();
-                        s.insert(a.id.clone(), va.clone());
-                        s.insert(b.id.clone(), vb.clone());
+                        s.set(a.id, va.clone());
+                        s.set(b.id, vb.clone());
                         cases.push(s);
                     }
                 }
@@ -794,7 +829,7 @@ mod tests {
         // (`Rules::collapse`): correct, but a sign `rule::lined` and
         // `rules::item` have drifted apart, and the world grows with it.
         let world = &exported(&romfs)["world.json"];
-        let off = crate::settings::value_word(PROGRESSIVE, "off");
+        let off = At::Off(Setting::ProgressiveItems).word();
         assert!(
             !world.contains(&format!("\"{off}\"")),
             "a rule kept both progressive forms"

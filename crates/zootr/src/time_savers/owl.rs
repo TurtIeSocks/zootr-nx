@@ -5,7 +5,8 @@
 //! the flight (#1541).
 
 use anyhow::{Result, bail};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use super::{case, reroute};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
@@ -47,7 +48,7 @@ mod tests {
     use super::super::tests::{on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::settings::OWL_ALWAYS_FLIES;
+    use crate::settings::Setting;
 
     /// Whether talking to the owl, holding Din's Fire or not, ends on his
     /// flight's change of map.
@@ -69,7 +70,7 @@ mod tests {
         let vanilla = flows::timeline(&romfs, OWL).unwrap();
         assert!(flies(&vanilla, true));
         assert!(!flies(&vanilla, false));
-        let game = on(&[OWL_ALWAYS_FLIES]);
+        let game = on(&[Setting::OwlAlwaysFlies]);
         let flow = written(&romfs, &game, OWL);
         assert!(flies(&flow, true));
         assert!(flies(&flow, false));

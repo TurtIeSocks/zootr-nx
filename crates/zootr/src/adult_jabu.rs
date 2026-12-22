@@ -6,12 +6,13 @@ use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Holds, Placement};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
 use crate::settings::AdultJabu;
 use crate::world::{self, Era};
-use crate::{checks, foliage, start_pos, warp};
+use crate::{checks, foliage, jabu_wall, start_pos, warp};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
 /// any of them come too, with everything those name: without the group the
@@ -99,6 +100,9 @@ const LANDING: ([f32; 3], f32) = (
     SPOT.turn - std::f32::consts::FRAC_PI_2,
 );
 
+/// His mouth's air wall, among [`PIECES`].
+const WALL: Placement = Placement::ZFJabuMouthWall;
+
 /// Link's arrival from the belly, among [`PIECES`].
 const ARRIVAL: Placement = PIECES[4];
 
@@ -155,10 +159,19 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
             true => land(actor, "Translate", "Rotate")?,
             false => place(actor, "Translate", "Rotate", centre, &SPOT)?,
         }
+        if checks::hash_of(actor) == Some(WALL.hash()) {
+            jabu_wall::stand_in(actor)?;
+        }
     }
     if mode == AdultJabu::AfterMorpha {
-        for actor in copies.iter_mut().filter(|a| !gated(a)) {
-            checks::gate(actor, flag::SAGE_OF_WATER_IS_COMPLETED_EXP.get(), false)?;
+        for actor in &mut copies {
+            if checks::hash_of(actor) == Some(WALL.hash()) {
+                // Its own gate is his mouth alone, which this one asks too.
+                actor.as_mut_map()?.remove("Presence");
+                checks::gate(actor, jabu_wall::SHUT, false)?;
+            } else if !gated(actor) {
+                checks::gate(actor, flag::SAGE_OF_WATER_IS_COMPLETED_EXP.get(), false)?;
+            }
         }
     }
     let map = root.as_mut_map()?;
@@ -472,7 +485,8 @@ mod tests {
                 }
             }
         }
-        for p in &placed {
+        // The mouth's wall is another actor, fitted over his mouth.
+        for p in placed.iter().filter(|p| p.hash != Some(WALL.hash())) {
             let copy = copies[&p.hash.unwrap()];
             let off = (0..3)
                 .map(|i| (p.pose.at[i] - copy[i]).abs())
@@ -484,6 +498,28 @@ mod tests {
                 p.pose.at
             );
         }
+    }
+
+    /// The wall over the copy's shut mouth is one that stops Link in any
+    /// map, there until his mouth opens.
+    #[test]
+    fn the_mouths_wall_stands_until_it_opens() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (_, root) = copied(&romfs, &adult_file(&romfs, "Dynamic"), AdultJabu::Always);
+        let wall = (checks::actors(&root).unwrap().iter())
+            .find(|a| checks::hash_of(a) == Some(WALL.hash()))
+            .unwrap();
+        assert_eq!(
+            checks::str_field(wall, checks::GYAML),
+            Some(jabu_wall::LIVE.get())
+        );
+        let presence = wall.as_map().unwrap().get("Presence").unwrap();
+        assert_eq!(
+            checks::str_field(presence, field::FLAG_NAME),
+            Some(flag::JAB_JAB_OPENED_MOUTH.get())
+        );
     }
 
     #[test]
@@ -502,9 +538,10 @@ mod tests {
                 }
                 let presence = actor.as_map().unwrap().get("Presence").unwrap();
                 let flag = checks::str_field(presence, field::FLAG_NAME).unwrap();
-                // The mouth's air wall keeps its own gate.
-                let mouth = checks::hash_of(actor) == Some(PIECES[6].hash());
-                assert_eq!(flag == sage, !mouth, "{rel}: {actor:?}");
+                // The mouth's wall waits on his mouth as well.
+                let mouth = checks::hash_of(actor) == Some(WALL.hash());
+                let want = if mouth { jabu_wall::SHUT } else { sage };
+                assert_eq!(flag, want, "{rel}: {actor:?}");
             }
         }
     }

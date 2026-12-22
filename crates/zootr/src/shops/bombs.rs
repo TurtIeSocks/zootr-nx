@@ -5,7 +5,8 @@
 //! (maintainer, 2026-11-28).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Romfs};
+use ounce_formats::{EventKind, Flowchart};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, GAME_DATA, Rewrites, events, param};
 use crate::known::{Name, field, flag, flow};

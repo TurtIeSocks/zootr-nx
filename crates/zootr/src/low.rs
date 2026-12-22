@@ -3,8 +3,6 @@
 //! rule the hook picks one by. Only a randomized seed has them, unless its
 //! player asks for rupees ([`Lines::stand_ins`]).
 
-use std::collections::BTreeSet;
-
 use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
 
 use crate::ammo;
@@ -12,6 +10,7 @@ use crate::gamedata::IS_GET;
 use crate::known::{Name, actor, item};
 use crate::packs;
 use crate::progressive::Lines;
+use crate::settings::{Setting, Words};
 
 /// Each supply's pickup and pouch name, in [`zootr_hook::low::SUPPLY`]'s
 /// order. Its Bool goes by [`IS_GET`] and the pouch name, so whatever asks
@@ -31,10 +30,10 @@ const SUPPLY: [(&Name, &str); SUPPLIES] = [
 
 /// The supplies one age fires alone, by place in [`SUPPLY`], each with
 /// whether that's the child and the setting that lends it to the other.
-const ONE_AGE: [(usize, bool, &str); 3] = [
-    (2, false, "both-ages-bow"),
-    (3, true, "both-ages-slingshot"),
-    (7, true, "both-ages-deku-sticks"),
+const ONE_AGE: [(usize, bool, Setting); 3] = [
+    (2, false, Setting::BothAgesBow),
+    (3, true, Setting::BothAgesSlingshot),
+    (7, true, Setting::BothAgesDekuSticks),
 ];
 
 /// Each supply a seed with `lines` can give in place of ammo, and its
@@ -57,11 +56,11 @@ pub(crate) fn flags(lines: Lines) -> impl Iterator<Item = String> {
 }
 
 /// The rule the hook picks a supply by in a seed with the settings `on`.
-pub(crate) fn rule(lines: Lines, on: &BTreeSet<String>) -> Vec<(String, i64)> {
+pub(crate) fn rule(lines: Lines, on: &Words) -> Vec<(String, i64)> {
     let ages = |child: bool| {
         let closed = ONE_AGE
             .iter()
-            .filter(|(_, childs, lent)| *childs != child && !on.contains(*lent));
+            .filter(|(_, childs, lent)| *childs != child && !on.contains(lent.word()));
         closed.fold(u8::MAX, |all, (i, ..)| all & !(1 << i))
     };
     let rule = Rule {
@@ -85,6 +84,8 @@ pub(crate) fn line(lines: Lines) -> Option<Vec<(String, String)>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::gamedata::Op;
     use ounce_formats::murmur3;
@@ -122,7 +123,7 @@ mod tests {
 
     #[test]
     fn an_ages_own_ammo_is_low_for_that_age_alone() {
-        let usable = |on: &[&str]| {
+        let usable = |on: &[Setting]| {
             let on = on.iter().map(|s| s.to_string()).collect();
             let [(_, rule)] = &rule(randomizer(), &on)[..] else {
                 panic!("one rule")
@@ -136,8 +137,8 @@ mod tests {
         };
         // The child has no arrows, the adult no seeds or sticks.
         assert_eq!(usable(&[]), [vec![2], vec![3, 7]]);
-        assert_eq!(usable(&["both-ages-bow"]), [vec![], vec![3, 7]]);
-        assert_eq!(usable(&["both-ages-slingshot"]), [vec![2], vec![7]]);
+        assert_eq!(usable(&[Setting::BothAgesBow]), [vec![], vec![3, 7]]);
+        assert_eq!(usable(&[Setting::BothAgesSlingshot]), [vec![2], vec![7]]);
         for (_, _, setting) in ONE_AGE {
             assert!(
                 crate::ageless::toggles::TOGGLES
@@ -223,7 +224,7 @@ mod tests {
     fn a_game_that_isnt_randomized_has_no_stand_ins() {
         let plain = Lines::default();
         assert_eq!(supplies(plain).count(), 0);
-        assert_eq!(rule(plain, &BTreeSet::new()), []);
+        assert_eq!(rule(plain, &Words::default()), []);
         assert_eq!(line(plain), None);
     }
 }

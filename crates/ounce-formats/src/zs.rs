@@ -3,9 +3,6 @@
 //! `Pack/ZsDic.pack.zs` is a plain zstd frame holding a SARC of four
 //! dictionaries. Which one a file uses follows from its name.
 
-use std::io::Read;
-use std::path::Path;
-
 use anyhow::{Context, Result, anyhow};
 use roead::sarc::Sarc;
 use zstd::dict::DecoderDictionary;
@@ -48,15 +45,9 @@ struct Dict {
 
 /// The most bytes a zstd frame's header takes: enough of a file to learn
 /// its decompressed size.
-const HEADER_MAX: u64 = 18;
+pub const FRAME_START: u64 = 18;
 
 impl Dicts {
-    pub fn load(romfs_root: &Path) -> Result<Self> {
-        let path = romfs_root.join(PACK);
-        let raw = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
-        Self::parse(&raw)
-    }
-
     /// The dictionaries in `raw`, the file at [`PACK`].
     pub fn parse(raw: &[u8]) -> Result<Self> {
         let sarc = Sarc::new(zstd::decode_all(raw)?)?;
@@ -112,17 +103,13 @@ impl Dicts {
             .with_context(|| format!("decompressing {name}"))
     }
 
-    /// How many bytes the file at `path`, stored as `name` says, would
-    /// [`Self::decompress`] to, read from its first bytes alone.
-    pub fn size_at(&self, name: &str, path: &Path) -> Result<usize> {
-        let reading = || format!("reading {}", path.display());
-        let file = std::fs::File::open(path).with_context(reading)?;
-        if let Codec::Plain = self.for_name(name) {
-            return Ok(file.metadata().with_context(reading)?.len() as usize);
+    /// How many bytes a file of `len`, stored as `name` says, would
+    /// [`Self::decompress`] to, from its first [`FRAME_START`] bytes alone.
+    pub fn size(&self, name: &str, len: usize, start: &[u8]) -> Result<usize> {
+        match self.for_name(name) {
+            Codec::Plain => Ok(len),
+            Codec::Zstd(_) => content_size(name, start),
         }
-        let mut head = Vec::new();
-        (file.take(HEADER_MAX).read_to_end(&mut head)).with_context(reading)?;
-        content_size(name, &head)
     }
 
     /// Compress `data` the way the game expects for `name`. Bulk compression

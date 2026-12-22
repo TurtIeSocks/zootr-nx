@@ -116,7 +116,7 @@ pub(crate) struct SavePreset {
 pub(crate) fn save_presets() -> Vec<SavePreset> {
     zootr::presets::for_saves()
         .map(|p| SavePreset {
-            name: p.name.into(),
+            name: p.name.to_string(),
             label: p.label.into(),
             what: p.what.into(),
         })

@@ -13,7 +13,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_path};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use zootr_hook::Spot;
 
 use super::look::{self, Host, Shown};

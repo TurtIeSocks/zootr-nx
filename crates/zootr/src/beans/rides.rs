@@ -8,7 +8,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, GYAML, actors, bancs, hash_of, is_child, str_field, vec3};
 use crate::known::{actor, field};

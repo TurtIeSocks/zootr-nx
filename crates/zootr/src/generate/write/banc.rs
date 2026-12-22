@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Result, bail, ensure};
-use ounce_formats::{BymlDoc, ModBuilder, par_map, threads};
+use ounce_formats::{BymlDoc, par_map, threads};
+use ounce_romfs::ModBuilder;
 use zootr_hook::Spot;
 
 use super::{Parts, key_copies};
@@ -12,7 +13,7 @@ use crate::events::Flows;
 use crate::settings::AdultJabu;
 use crate::{
     adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
-    goron_pot, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
+    goron_pot, jabu_body, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
     water_temple,
 };
 
@@ -151,6 +152,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         let cowed = crate::cows::place(root, &parts.reads.cows)?;
+        // Before the signs, one of which it moves to the map's other file.
+        let rehung = entrances::Shuffle::of(new_game).interiors
+            && entrances::let_out::place(romfs, &rel, root)?;
         // Before the fields too, so each sign's twin keeps its vanilla read.
         let signed = crate::signs::place(root, &parts.reads.signs)? > 0;
         // Before the step gates and the fields, which give each seat its
@@ -258,6 +262,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || looked
             || bossed
             || roomed
+            || rehung
             || grottoed
             || coursed
             || doors
@@ -309,6 +314,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         }
         adult_jabu::strip_foliage(romfs, builder, adult_jabu)?;
         jabu_mood::write(romfs, builder, adult_jabu)?;
+        jabu_body::write(builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;
         for f in self.fields {
             let hash = checks::parse_field(f)?.hash;

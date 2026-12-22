@@ -1,4 +1,5 @@
-//! The game's quest steps, checks and placements, as types.
+//! The game's quest steps, checks and placements, and our rules' abilities and
+//! areas, as types.
 //!
 //! [`dump!`](oot_api_macros::dump) makes them as this crate compiles. The
 //! steps come from the dump, or on a machine with none from `oot-api.lock`:
@@ -9,6 +10,9 @@
 //! - A check is a [`Check`], by its name for players: `Check::KFLinksHouseCow`.
 //! - Any other placement is a [`Placement`], by its name in this crate's
 //!   `placements.toml`: `Placement::GohmaBox`.
+//! - What the rules say Link can do is an [`Ability`], by its word in the
+//!   logic data: `Ability::Hookshot` for `hookshot`.
+//! - A folder of the logic data is an [`Area`]: `Area::DekuTree`.
 //!
 //! After using a new step, run `zootr api lock` on a machine with the dump. A
 //! new placement needs only its line in `placements.toml`.
@@ -101,6 +105,38 @@ worth_its_hash! {
     Placement: "Its own hash in the map files."
 }
 
+/// What an enum of our own words answers.
+macro_rules! says_its_word {
+    ($($name:ident),+) => {$(
+        impl $name {
+            /// Its word, as a file spells it.
+            pub const fn word(self) -> &'static str {
+                Self::WORDS[self as usize]
+            }
+
+            pub fn from_word(word: &str) -> Option<Self> {
+                let at = Self::WORDS.iter().position(|w| *w == word)?;
+                Some(Self::ALL[at])
+            }
+        }
+
+        impl std::fmt::Display for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str(self.word())
+            }
+        }
+
+        /// Its word: a rule of one word is a rule.
+        impl AsRef<str> for $name {
+            fn as_ref(&self) -> &str {
+                self.word()
+            }
+        }
+    )+};
+}
+
+says_its_word!(Ability, Area);
+
 /// A list of checks or placements, asked by a plain hash.
 pub trait Holds {
     /// Whether `hash` is one of them.
@@ -161,5 +197,23 @@ mod tests {
     #[test]
     fn a_check_with_no_placement_has_its_name_too() {
         assert_eq!(Check::GCMedigoron.hash(), 16722769607033707959);
+    }
+
+    #[test]
+    fn a_word_goes_to_its_variant_and_back() {
+        assert_eq!(Ability::Hookshot.word(), "hookshot");
+        assert_eq!(
+            Ability::KillGoldSkulltulaFar.to_string(),
+            "kill-gold-skulltula-far"
+        );
+        assert_eq!(Ability::from_word("hookshot"), Some(Ability::Hookshot));
+        assert_eq!(Ability::from_word("fake-hop"), None);
+        assert_eq!(Area::DekuTree.word(), "deku-tree");
+        for ability in Ability::ALL {
+            assert_eq!(Ability::from_word(ability.word()), Some(*ability));
+        }
+        for area in Area::ALL {
+            assert_eq!(Area::from_word(area.word()), Some(*area));
+        }
     }
 }

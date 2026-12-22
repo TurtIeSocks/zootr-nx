@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use oot_api::{Check, Placement};
 
 use super::{FLOW, HOLDER};
+use crate::checks::Filler;
 use crate::checks::{Drop, ItemCheck};
-use crate::filler::Filler;
 use crate::flows;
 use crate::gifts;
 use crate::known::{Name, actor, flag, flow, item};

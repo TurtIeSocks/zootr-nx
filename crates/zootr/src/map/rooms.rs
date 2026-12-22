@@ -9,7 +9,8 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, Texture};
+use ounce_formats::Texture;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use super::art::{Area, DungeonFloors, Floor};

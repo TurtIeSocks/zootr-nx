@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
 use ounce_formats::ainb::Graph;
+use ounce_romfs::Romfs;
 
 use super::World;
 use crate::known::field;

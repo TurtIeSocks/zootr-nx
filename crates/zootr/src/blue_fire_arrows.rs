@@ -17,7 +17,8 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3, pack_file};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 
 use crate::known::{Name, actor, field};
@@ -142,11 +143,14 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
+
+    use oot_api::Ability;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{BLUE_FIRE_ARROWS, NewGame};
+    use crate::settings::{NewGame, Setting, Words};
     use crate::world::Era;
     use ounce_formats::ainb::{Node, check};
 
@@ -249,22 +253,22 @@ mod tests {
     fn an_ice_arrow_is_a_blue_fire_source_only_with_the_setting_on() {
         needs_names!();
         let book = Book::load().unwrap();
-        let at = |on: &[&str]| {
+        let at = |on: &[Setting]| {
             // With the meter shuffled, the arrows alone bring no magic.
-            let on = on.iter().chain(&["shuffle-magic-meter=on"]);
-            let on = on.map(|s| s.to_string()).collect();
+            let mut on = Words::of(on.iter().copied());
+            on.insert(Setting::ShuffleMagicMeter);
             let ctx = Ctx::new(&NewGame {
                 on,
                 ..Default::default()
             });
-            book.resolve("blue-fire", &ctx).unwrap()
+            book.resolve(Ability::BlueFire, &ctx).unwrap()
         };
         let have = |items: &[&Name]| {
             let mut have = Have::default();
             items.iter().for_each(|i| have.add(i));
             have
         };
-        let (with, vanilla) = (at(&[BLUE_FIRE_ARROWS]), at(&[]));
+        let (with, vanilla) = (at(&[Setting::BlueFireArrows]), at(&[]));
         let (ice, bow, magic) = (item::ARROW_ICE, item::RANGE_BOW, crate::magic::meter::METER);
         let (arrows, bottle) = (
             have(&[ice, bow, magic]),
@@ -272,13 +276,15 @@ mod tests {
         );
         assert!(with.met(&arrows, Era::Adult));
         assert!(!vanilla.met(&arrows, Era::Adult), "off is vanilla");
-        assert!(with.met(&bottle, Era::Adult) && vanilla.met(&bottle, Era::Adult));
+        for era in [Era::Child, Era::Adult] {
+            assert!(with.met(&bottle, era) && vanilla.met(&bottle, era));
+        }
         // An arrow needs the bow that shoots it and the magic that enchants it.
         for short in [&[ice][..], &[ice, bow], &[ice, magic]] {
             assert!(!with.met(&have(short), Era::Adult), "{short:?}");
         }
         // The bow is adult's until Both Ages opens it, and then so is the arrow.
         assert!(!with.met(&arrows, Era::Child));
-        assert!(at(&[BLUE_FIRE_ARROWS, "both-ages-bow"]).met(&arrows, Era::Child));
+        assert!(at(&[Setting::BlueFireArrows, Setting::BothAgesBow]).met(&arrows, Era::Child));
     }
 }

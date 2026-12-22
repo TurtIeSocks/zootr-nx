@@ -9,7 +9,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde_json::json;
 
 use super::judge::Judge;
@@ -29,7 +29,10 @@ use crate::play::{Input, Start, boot};
 use crate::progress::Run;
 use crate::rules::vocab::Item;
 use crate::savefile;
-use crate::settings::{self, Settings};
+use crate::settings::{
+    At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
+    OpenForest, Scrubs, Setting, Settings, Skip,
+};
 use crate::starting;
 
 mod known;
@@ -64,12 +67,12 @@ pub(super) const RESULTS: &str = "results.jsonl";
 
 /// What every round's seed has: the test seed rules, and no enemies in
 /// the harness's way.
-pub const BASE: [&str; 5] = [
-    settings::SKIP_ALL,
-    "enemies=none",
-    "open-forest=open",
-    "open-forest-adult",
-    "kakariko-gate",
+pub const BASE: [At; 5] = [
+    At::On(Setting::Skip(Skip::All)),
+    Enemies::None.at(),
+    OpenForest::Open.at(),
+    At::On(Setting::OpenForestAdult),
+    At::On(Setting::KakarikoGate),
 ];
 
 /// What every round's seed starts with, by the test seed rules.
@@ -82,66 +85,62 @@ pub(super) const START: [Item; 5] = [
 ];
 
 /// The settings mixes, one a round in turn, so a failure names its mix.
-pub const MIXES: [(&str, &[&str]); 5] = [
+pub const MIXES: [(&str, &[At]); 5] = [
     ("chests", &[]),
     (
         "songs and gifts",
         &[
-            settings::SONGS,
-            settings::NPC_GIFTS,
-            settings::REWARDS_ANYWHERE,
+            At::On(Setting::Songs),
+            At::On(Setting::NpcGifts),
+            DungeonRewards::Anywhere.at(),
         ],
     ),
-    ("scrubs and shops", &[SCRUBS_ALL, settings::SHOPS]),
+    (
+        "scrubs and shops",
+        &[Scrubs::All.at(), At::On(Setting::Shopsanity)],
+    ),
     (
         "everything",
         &[
-            settings::SONGS,
-            settings::FROGS_ALL,
-            settings::NPC_GIFTS,
-            settings::REWARDS_ANYWHERE,
-            SCRUBS_ALL,
-            settings::SHOPS,
-            "maps-compasses=anywhere",
-            settings::FREESTANDING,
-            settings::SKULLTULAS,
-            settings::BOSS_HEARTS,
-            settings::POTS,
-            settings::CRATES,
-            settings::ROCKS,
-            settings::GRASS,
-            settings::BUSHES,
-            settings::TREES,
-            settings::HIVES,
-            settings::COWS,
-            settings::SIGNS,
-            settings::MERCHANTS,
-            settings::BEANS_SHUFFLED,
-            settings::PLANT_BEANS,
-            "keys=start",
-            "fortress-keys=start",
+            At::On(Setting::Songs),
+            Frogs::All.at(),
+            At::On(Setting::NpcGifts),
+            DungeonRewards::Anywhere.at(),
+            Scrubs::All.at(),
+            At::On(Setting::Shopsanity),
+            MapsCompasses::Anywhere.at(),
+            At::On(Setting::Freestanding),
+            At::On(Setting::GoldSkulltulas),
+            At::On(Setting::BossHearts),
+            At::On(Setting::Pots),
+            At::On(Setting::Crates),
+            At::On(Setting::Rocks),
+            At::On(Setting::Grass),
+            At::On(Setting::Bushes),
+            At::On(Setting::Trees),
+            At::On(Setting::Hives),
+            At::On(Setting::Cows),
+            At::On(Setting::Signs),
+            At::On(Setting::Merchants),
+            Beans::Shuffled.at(),
+            At::On(Setting::PlantBeans),
+            DungeonKeys::Start.at(),
+            FortressKeys::Start.at(),
         ],
     ),
     // Every chest that comes in sizes as a big one, so a spot too tight
     // for one shows before chest size matching contents grows it.
-    ("big chests", &["chest-size=big"]),
+    ("big chests", &[ChestSize::Big.at()]),
 ];
 
-/// Every Business Scrub dealt, as a mix entry.
-const SCRUBS_ALL: &str = "scrubs=all";
-
-/// The settings of mix `i`. An entry is a toggle's id, or `ID=VALUE` for a
-/// choice, as `--setting` takes it.
+/// The settings of mix `i`.
 pub fn mix(i: usize) -> (&'static str, Settings) {
     let (name, extra) = MIXES[i % MIXES.len()];
-    let set = |entry: &&str| match entry.split_once('=') {
-        Some((id, value)) => (id.into(), value.into()),
-        None => (entry.to_string(), true.into()),
-    };
-    let mut settings: Settings = BASE.iter().chain(extra).map(set).collect();
+    let mut settings = Settings::new();
+    (BASE.iter().chain(extra)).for_each(|&at| settings.choose(at));
     let start = starting::Start::of(&START);
     let start = serde_json::to_value(start).expect("a map");
-    settings.insert(starting::SETTING.into(), start);
+    settings.set(Setting::StartInventory, start);
     (name, settings)
 }
 
@@ -750,8 +749,8 @@ mod tests {
             harness: false,
         };
         let (_, mut wide) = mix(pinned("everything").unwrap());
-        wide.insert("chests".into(), true.into());
-        wide.insert("keys".into(), "singles".into());
+        wide.set(Setting::Chests, true);
+        wide.set(Setting::Keys, DungeonKeys::Singles);
         let places = dev::places(&romfs).unwrap();
         let h = crate::patch::Hook::of(Release::of(romfs.root()));
         let code = h.pchtxt(&h.code_patches().unwrap());
@@ -792,11 +791,12 @@ mod tests {
     fn every_mix_keeps_the_test_seed_rules() {
         for i in 0..MIXES.len() {
             let (_, s) = mix(i);
-            let ids = BASE.iter().map(|e| e.split('=').next().unwrap());
-            assert!(ids.into_iter().all(|id| s.contains_key(id)), "mix {i}");
+            let mut ruled = s.clone();
+            BASE.iter().for_each(|&at| ruled.choose(at));
+            assert_eq!(ruled, s, "mix {i}");
         }
         assert_eq!(mix(0).0, mix(MIXES.len()).0, "the mixes go round");
-        assert_eq!(mix(3).1[settings::SCRUBS], "all");
+        assert_eq!(mix(3).1.get(Setting::Scrubs), Some(&Scrubs::All.into()));
         assert_eq!(pinned("everything").unwrap(), 3);
         assert!(pinned("nothing").is_err());
     }

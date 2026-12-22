@@ -10,7 +10,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::{Dev, PLAY_WAIT, Request, TICK};

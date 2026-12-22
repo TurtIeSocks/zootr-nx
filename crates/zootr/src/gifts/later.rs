@@ -153,6 +153,7 @@ mod tests {
     use crate::gifts::gift::SKIPPED_IN;
     use crate::gifts::tests::*;
     use crate::known::{actor, field, flag, flow, item, scene};
+    use crate::settings::Skip;
     use oot_api::{DoorOfTime, GotoHyruleCastle};
 
     #[test]
@@ -417,7 +418,7 @@ mod tests {
             return;
         };
         let mut skips = skip_all();
-        skips.areas.remove("castle");
+        skips.areas.remove(&Skip::Castle);
         let dealt = Some((scene::HRL_CASTLE_0050, item::MEDAL_FIRE));
         let (rewrites, _) = seed(&romfs, &skips, dealt);
         let flow = written(&rewrites, flow::GOTO_HYRULE_CASTLE);
@@ -532,7 +533,7 @@ mod tests {
             return;
         };
         let mut skips = skip_all();
-        skips.areas.remove("songs");
+        skips.areas.remove(&Skip::Songs);
         let (rewrites, _) = seed(&romfs, &skips, None);
         let flow = written(&rewrites, flow::DOOR_OF_TIME);
         let ran = run(&flow, IMPA);

@@ -9,7 +9,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::RwLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, BymlDoc, KEYED, Romfs, murmur3};
+use ounce_formats::{Byml, BymlDoc, KEYED, murmur3};
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use crate::known::{Name, field, flag};

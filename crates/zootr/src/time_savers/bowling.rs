@@ -10,7 +10,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use super::case;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites};
@@ -91,7 +92,7 @@ mod tests {
     use super::super::walk::Walk;
     use super::*;
     use crate::known::{actor, item};
-    use crate::settings::BOWLING_ALL_PRIZES;
+    use crate::settings::Setting;
 
     /// The prizes, in the order the game gives them.
     const PRIZES: [&Name; 3] = [
@@ -145,7 +146,7 @@ mod tests {
         let red = names(&[actor::OBJ_RUPEE_RED]);
         let flow = written(
             &romfs,
-            &on(&[BOWLING_ALL_PRIZES]),
+            &on(&[Setting::BowlingAllPrizes]),
             flow::MINI_GAME_BOMBCHU_BOWLING,
         );
         assert_eq!(
@@ -167,7 +168,7 @@ mod tests {
         items.push(large.get());
         let flow = written(
             &romfs,
-            &on(&[BOWLING_ALL_PRIZES]),
+            &on(&[Setting::BowlingAllPrizes]),
             flow::MINI_GAME_BOMBCHU_BOWLING,
         );
         let [chus, _, heart] = PRIZES;
@@ -187,7 +188,7 @@ mod tests {
             "Bombchu bowling: second prize",
             "Bombchu bowling: third prize",
         ] {
-            let flow = dealt(&romfs, &on(&[BOWLING_ALL_PRIZES]), giver);
+            let flow = dealt(&romfs, &on(&[Setting::BowlingAllPrizes]), giver);
             assert_eq!(prizes(&flow, 1, &[FAKE]), [[FAKE]], "{giver}");
         }
     }

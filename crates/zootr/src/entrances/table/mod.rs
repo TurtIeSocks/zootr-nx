@@ -5,7 +5,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use super::{BLOCK, DUNGEONS, Role, door_of_actor, role};
 use crate::checks::{actors, bancs, str_field};
@@ -43,7 +44,7 @@ pub(super) fn map_of(block: &Block, era: Era) -> Option<&str> {
 }
 
 /// What an exit is to the shuffle.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
     /// A dungeon's front door or front exit.
     Dungeon(Role),

@@ -326,6 +326,8 @@ fn add(base: &mut Vec<Knowledge>, yours: Vec<Knowledge>) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Area;
+
     use super::super::load::load;
     use super::super::load::tests::{BASE, area_place};
     use super::super::tree::tests::split;
@@ -336,7 +338,7 @@ mod tests {
     /// each, check 2 in the child's alone, and `yours` as `(folder, text)`.
     fn forest(yours: &[(&str, &str)]) -> Vec<(String, String)> {
         let place = area_place(
-            "kokiri-forest",
+            Area::KokiriForest,
             true,
             &[
                 ("map-child", "kokiri-forest-child"),
@@ -462,7 +464,7 @@ mod tests {
             "[[grotto]]\nmouth = \"1,12,3\"\nparts = [\"b\"]\nchecks = [1]\nstones = [7]\n";
         let leaf = "areas/kokiri-forest/map-child";
         let place = area_place(
-            "kokiri-forest",
+            Area::KokiriForest,
             true,
             &[("map-child", "kokiri-forest-child")],
         );

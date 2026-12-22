@@ -36,6 +36,8 @@ pub enum Method {
     Slots,
     /// By its import's name.
     Import,
+    /// By the text it holds.
+    Text,
     /// From the NSO header.
     Header,
     /// Its window matched more than once, and its distance from a found
@@ -54,6 +56,7 @@ impl Method {
             Self::Votes => "votes",
             Self::Slots => "slots",
             Self::Import => "import",
+            Self::Text => "text",
             Self::Header => "header",
             Self::Beside => "beside",
         }

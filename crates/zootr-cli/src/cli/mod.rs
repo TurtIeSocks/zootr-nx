@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 use clap::Parser;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::config::Config;
 use crate::progress::Run;
@@ -237,7 +237,7 @@ pub fn run() -> Result<()> {
         },
         Command::Probe(probe) => {
             let (romfs, path) = dump()?;
-            crate::probe::run(&romfs, &path, probe)
+            zootr_devtools::probe::run(&romfs, &path, probe)
         }
         Command::Selftest => selftest(&romfs()?),
         Command::SetDrop {

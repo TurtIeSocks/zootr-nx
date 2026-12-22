@@ -4,12 +4,12 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde_json::Value;
 
 use super::ids::Ids;
 use super::when::{Domain, Variant};
-use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_of, world_reads};
+use super::{JOINT, SPLIT, exposed, names, offered, rolls, split_at, world_reads};
 use crate::checks::{self, ItemCheck};
 use crate::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use crate::fill;
@@ -18,14 +18,10 @@ use crate::logic::{Data, Got, Play, World};
 use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
-    BOMBCHUS, BOSS_ENTRANCES, BossEntrances, CHESTS, DECOUPLED_ENTRANCES, DUNGEON_ENTRANCES,
-    DungeonEntrances, IceTraps, Kind, MIXED_ENTRANCES, NewGame, OVERWORLD_ENTRANCES, PACK_SIZES,
-    RUNNING_RACE, SCRUBS, SHUFFLE_KOKIRI_WALLET, SHUFFLE_LIFT, SHUFFLE_MAGIC_METER,
-    SHUFFLE_NUT_BAG, SHUFFLE_STICK_BAG, SHUFFLE_SWIM, SPAWNS, Scrubs, Settings, Sizes, choice_id,
-    part, schema, value_word,
+    At, Bombchus, BossEntrances, DungeonEntrances, IceTraps, Id, Kind, NewGame, Pick, Scrubs,
+    Setting, Settings, Sizes, Words, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
-use crate::starting;
 
 /// Every item the world names, by its AP ids.
 pub(super) fn named_by_id(ids: &Ids) -> HashMap<u64, &'static str> {
@@ -174,18 +170,18 @@ impl Dealt {
 /// `new_game`'s upgrade lines, each a setting in `open` can lengthen at
 /// its longest, so every value reads the rules the same way. A longer line
 /// only lets a higher level stand in for a lower one.
-fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
+fn lines(new_game: &NewGame, open: &Words) -> Lines {
     let mut lines = Lines::of(new_game);
-    lines.nut_bag |= open.contains(SHUFFLE_NUT_BAG);
-    lines.stick_bag |= open.contains(SHUFFLE_STICK_BAG);
-    lines.kokiri_wallet |= open.contains(SHUFFLE_KOKIRI_WALLET);
-    lines.power_bracelet |= open.contains(SHUFFLE_LIFT);
-    lines.bronze_scale |= open.contains(SHUFFLE_SWIM);
-    if open.contains(&value_word(BOMBCHUS, "bag")) {
+    lines.nut_bag |= open.has(Setting::ShuffleNutBag);
+    lines.stick_bag |= open.has(Setting::ShuffleStickBag);
+    lines.kokiri_wallet |= open.has(Setting::ShuffleKokiriWallet);
+    lines.power_bracelet |= open.has(Setting::ShuffleLift);
+    lines.bronze_scale |= open.has(Setting::ShuffleSwim);
+    if open.has(Bombchus::Bag) {
         lines.bombchus = crate::settings::Bombchus::Bag;
     }
-    lines.magic_meter |= open.contains(SHUFFLE_MAGIC_METER);
-    lines.magic_apart &= !open.contains(SHUFFLE_MAGIC_METER);
+    lines.magic_meter |= open.has(Setting::ShuffleMagicMeter);
+    lines.magic_apart &= !open.has(Setting::ShuffleMagicMeter);
     lines
 }
 
@@ -239,12 +235,12 @@ impl<'a> Dump<'a> {
 impl Seed {
     /// `settings` resolved as a normal seed would, with `open` left open.
     #[cfg(test)]
-    pub fn build(romfs: &Romfs, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
+    pub fn build(romfs: &Romfs, settings: &Settings, open: &Words) -> Result<Self> {
         Self::build_in(&Dump::new(romfs)?, settings, open)
     }
 
     /// [`Seed::build`] from game data read once.
-    pub fn build_in(dump: &Dump, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
+    pub fn build_in(dump: &Dump, settings: &Settings, open: &Words) -> Result<Self> {
         // Archipelago rolls the doors, so each shuffled one might lead to
         // any target its pool has.
         Self::build_with(dump, settings, open, Entrances::opened)
@@ -254,7 +250,7 @@ impl Seed {
     /// `seed`, and where each door leads as `EXIT=TARGET`, and each start.
     pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
         let mut rolled = Rolled::default();
-        let built = Self::build_with(dump, settings, &BTreeSet::new(), |table, shuffle| {
+        let built = Self::build_with(dump, settings, &Words::default(), |table, shuffle| {
             let rng = &mut crate::rng::Rng::new(seed);
             let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
             rolled.doors = doors.pins(table, shuffle)?;
@@ -271,7 +267,7 @@ impl Seed {
     fn build_with(
         dump: &Dump,
         settings: &Settings,
-        open: &BTreeSet<String>,
+        open: &Words,
         doors: impl FnOnce(&Table, Shuffle) -> Result<Entrances>,
     ) -> Result<Self> {
         let romfs = dump.romfs;
@@ -371,21 +367,21 @@ impl Seed {
 /// nothing.
 pub(super) fn pinned() -> Settings {
     Settings::from([
-        (CHESTS.into(), Value::Bool(true)),
-        (SCRUBS.into(), choice_id(Scrubs::All).into()),
-        (RUNNING_RACE.into(), Value::Bool(true)),
-        (PACK_SIZES.into(), choice_id(Sizes::Vanilla).into()),
-        (starting::SETTING.into(), Value::Object(Default::default())),
+        (Setting::Chests, Value::Bool(true)),
+        (Setting::Scrubs, Scrubs::All.into()),
+        (Setting::RunningRace, Value::Bool(true)),
+        (Setting::PackSizes, Sizes::Vanilla.into()),
+        (Setting::StartInventory, Value::Object(Default::default())),
     ])
 }
 
 /// The base with `dungeons` picked for the dungeon doors, `bosses` for the
 /// boss doors, and each of `pools`' entrance toggles on.
-fn doors_at(dungeons: DungeonEntrances, bosses: BossEntrances, pools: &[&str]) -> Settings {
+fn doors_at(dungeons: DungeonEntrances, bosses: BossEntrances, pools: &[Setting]) -> Settings {
     let mut s = base();
-    s.insert(DUNGEON_ENTRANCES.into(), choice_id(dungeons).into());
-    s.insert(BOSS_ENTRANCES.into(), choice_id(bosses).into());
-    s.extend(pools.iter().map(|id| ((*id).to_owned(), Value::Bool(true))));
+    s.set(Setting::ShuffleDungeonEntrances, dungeons);
+    s.set(Setting::ShuffleBossEntrances, bosses);
+    s.extend(pools.iter().map(|&id| (id, Value::Bool(true))));
     s
 }
 
@@ -395,7 +391,10 @@ pub(super) fn every_door() -> Settings {
     doors_at(
         DungeonEntrances::OnGanon,
         BossEntrances::On,
-        &[OVERWORLD_ENTRANCES, MIXED_ENTRANCES],
+        &[
+            Setting::ShuffleOverworldEntrances,
+            Setting::MixedEntrancePools,
+        ],
     )
 }
 
@@ -405,7 +404,11 @@ pub(super) fn every_door() -> Settings {
 pub(super) fn door_cases() -> Vec<Settings> {
     use DungeonEntrances::{Off, On, OnGanon};
     let (home, bosses) = (BossEntrances::Off, BossEntrances::On);
-    let (over, mixed, decoupled) = (OVERWORLD_ENTRANCES, MIXED_ENTRANCES, DECOUPLED_ENTRANCES);
+    let (over, mixed, decoupled) = (
+        Setting::ShuffleOverworldEntrances,
+        Setting::MixedEntrancePools,
+        Setting::DecoupledEntrances,
+    );
     vec![
         doors_at(Off, home, &[over]),
         doors_at(Off, home, &[over, decoupled]),
@@ -414,8 +417,12 @@ pub(super) fn door_cases() -> Vec<Settings> {
         doors_at(Off, bosses, &[]),
         doors_at(Off, bosses, &[decoupled]),
         doors_at(OnGanon, bosses, &[over, mixed, decoupled]),
-        doors_at(Off, home, &[SPAWNS]),
-        doors_at(OnGanon, bosses, &[over, mixed, decoupled, SPAWNS]),
+        doors_at(Off, home, &[Setting::ShuffleSpawns]),
+        doors_at(
+            OnGanon,
+            bosses,
+            &[over, mixed, decoupled, Setting::ShuffleSpawns],
+        ),
     ]
 }
 
@@ -429,25 +436,26 @@ pub(super) fn base() -> Settings {
         if let Some(d) = defs.iter().find(|d| d.id == id)
             && let Kind::Toggle { .. } = d.kind
         {
-            s.entry(id).or_insert(Value::Bool(false));
+            s.or_set(id, false);
         }
     }
-    for (id, n, among) in parts() {
-        s.insert(part(id, n), among[0].into());
+    for (id, among) in parts() {
+        s.set(id, among[0]);
     }
     s
 }
 
-/// Each [`SPLIT`]'s parts, by choice and number, with what each takes.
-pub(super) fn parts() -> impl Iterator<Item = (&'static str, usize, &'static [&'static str])> {
-    (SPLIT.iter()).flat_map(|&(id, _, parts, among)| (1..=parts).map(move |n| (id, n, among)))
+/// Each [`SPLIT`]'s parts, with what each takes.
+pub(super) fn parts() -> impl Iterator<Item = (Id, &'static [&'static str])> {
+    (SPLIT.iter())
+        .flat_map(|&(Pick(id, _), parts, among)| (1..=parts).map(move |n| (Id::Part(id, n), among)))
 }
 
-/// The value setting `id` needs of another: a split's part its option.
-fn needed(id: &str) -> Option<(&'static str, Value)> {
-    match split_of(id) {
-        Some((p, option)) => Some((p, option.into())),
-        None => schema().iter().find(|x| x.id == id)?.needed(),
+/// The value `id` needs of a setting: a split's part its option.
+fn needed(id: Id) -> Option<(Setting, Value)> {
+    match id {
+        Id::Part(p, n) => Some((p, split_at(p, n)?.into())),
+        Id::Setting(id) => schema().iter().find(|x| x.id == id)?.needed(),
     }
 }
 
@@ -455,7 +463,7 @@ impl Variant {
     /// The base with this variant's settings over it.
     pub fn settings(&self) -> Settings {
         let mut s = base();
-        s.extend(self.overlay.clone());
+        s.lay(self.overlay.clone());
         s
     }
 }
@@ -468,10 +476,10 @@ pub(super) fn values() -> Result<Vec<Settings>> {
     let mut out = Vec::new();
     for d in &domains {
         for value in d.values.iter().skip(1) {
-            let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
-            let mut at = d.id.clone();
-            while let Some((p, v)) = parent(&at, &domains) {
-                overlay.insert(p.into(), v);
+            let mut overlay = Settings::from([(d.id, value.clone())]);
+            let mut at = d.id;
+            while let Some((p, v)) = parent(at, &domains) {
+                overlay.set(p, v);
                 at = p.into();
             }
             out.push(overlay);
@@ -480,11 +488,14 @@ pub(super) fn values() -> Result<Vec<Settings>> {
     Ok(out)
 }
 
-/// The value setting `id` needs of another, when the base doesn't hold it
+/// The value `id` needs of a setting, when the base doesn't hold it
 /// already (Scrubs, pinned on; a price mode at its default).
-fn parent(id: &str, domains: &[Domain]) -> Option<(&'static str, Value)> {
+fn parent(id: Id, domains: &[Domain]) -> Option<(Setting, Value)> {
     let (p, v) = needed(id)?;
-    let first = domains.iter().find(|d| d.id == p).map(|d| &d.values[0]);
+    let first = domains
+        .iter()
+        .find(|d| d.id == p.into())
+        .map(|d| &d.values[0]);
     (first.or(base().get(p)) != Some(&v)).then_some((p, v))
 }
 
@@ -493,8 +504,8 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
     let defs = schema();
     let base = base();
     let mut out = Vec::new();
-    for id in exposed().iter().filter(|id| !world_reads(id)) {
-        let def = defs.iter().find(|d| d.id == *id);
+    for id in exposed().into_iter().filter(|id| !world_reads(*id)) {
+        let def = defs.iter().find(|d| d.id == id);
         let kind = def
             .map(|d| &d.kind)
             .with_context(|| format!("no setting {id}"))?;
@@ -523,13 +534,13 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
             Kind::Inventory { .. } | Kind::Goal { .. } => continue,
         };
         out.push(Domain {
-            id: id.clone(),
+            id: id.into(),
             values,
         });
     }
     // Each part after its choice, which its seeds are varied from.
-    out.extend(parts().map(|(id, n, among)| Domain {
-        id: part(id, n),
+    out.extend(parts().map(|(id, among)| Domain {
+        id,
         values: among.iter().map(|v| Value::from(*v)).collect(),
     }));
     Ok(out)
@@ -541,7 +552,7 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// seed with it on.
 pub(super) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
-    let domain = |id: &str| domains.iter().find(|d| d.id == id);
+    let domain = |id: Setting| domains.iter().find(|d| d.id == id.into());
     let mut out: Vec<Variant> = Vec::new();
     for group in JOINT {
         // The combination of every base value is the base.
@@ -553,33 +564,34 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
             });
         }
     }
-    let joint = |id: &str| JOINT.iter().any(|g| g.contains(&id));
-    for d in domains.iter().filter(|d| !joint(&d.id)) {
-        let needed = needed(&d.id);
+    let joint = |id: Setting| JOINT.iter().any(|g| g.contains(&id));
+    let alone = |d: &&Domain| !matches!(d.id, Id::Setting(id) if joint(id));
+    for d in domains.iter().filter(alone) {
+        let needed = needed(d.id);
         for value in d.values.iter().skip(1) {
-            let mut overlay = Settings::from([(d.id.clone(), value.clone())]);
+            let mut overlay = Settings::from([(d.id, value.clone())]);
             let mut key = overlay.clone();
-            let from = match (needed.clone(), parent(&d.id, &domains)) {
+            let from = match (needed.clone(), parent(d.id, &domains)) {
                 (None, _) => None,
                 // The base holds it already. A pick of an option that varies
                 // still picks this one out: a fixed price only under Fixed.
                 (Some((p, v)), None) => {
                     if domain(p).is_some() {
-                        key.insert(p.into(), v);
+                        key.set(p, v);
                     }
                     None
                 }
                 (_, Some((p, v))) if joint(p) => {
-                    key.insert(p.into(), v.clone());
-                    let mut with_parent = Settings::from([(p.to_owned(), v)]);
+                    key.set(p, v.clone());
+                    let mut with_parent = Settings::from([(p, v)]);
                     // A parent in a group comes with its group's base values.
                     if let Some(g) = JOINT.iter().find(|g| g.contains(&p)) {
-                        for id in g.iter().filter(|id| **id != p) {
+                        for &id in g.iter().filter(|id| **id != p) {
                             let first = domain(id).map(|x| x.values[0].clone());
-                            with_parent.insert((*id).into(), first.unwrap_or_default());
+                            with_parent.set(id, first.unwrap_or_default());
                         }
                     }
-                    overlay.extend(with_parent.clone());
+                    overlay.lay(with_parent.clone());
                     let at = out.iter().position(|v| v.overlay == with_parent);
                     Some(at.with_context(|| format!("no seed with {p} on for {}", d.id))?)
                 }
@@ -589,8 +601,8 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
                 (_, Some((p, v))) => {
                     let at = (out.iter().position(|o| o.key.get(p) == Some(&v)))
                         .with_context(|| format!("no seed with {p} at {v} for {}", d.id))?;
-                    overlay.extend(out[at].overlay.clone());
-                    key.extend(out[at].key.clone());
+                    overlay.lay(out[at].overlay.clone());
+                    key.lay(out[at].key.clone());
                     Some(at)
                 }
             };
@@ -601,18 +613,16 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
 }
 
 /// Every combination of `group`'s values, the base's first.
-fn combos(group: &[&str], domains: &[Domain]) -> Result<Vec<Settings>> {
+fn combos(group: &[Setting], domains: &[Domain]) -> Result<Vec<Settings>> {
     let mut combos: Vec<Settings> = vec![Settings::new()];
-    for id in group {
-        let d = (domains.iter().find(|d| d.id == *id))
+    for &id in group {
+        let d = (domains.iter().find(|d| d.id == id.into()))
             .with_context(|| format!("{id} in JOINT isn't offered"))?;
         combos = (combos.into_iter())
             .flat_map(|c| {
-                d.values.iter().map(move |v| {
-                    let mut c = c.clone();
-                    c.insert(d.id.clone(), v.clone());
-                    c
-                })
+                d.values
+                    .iter()
+                    .map(move |v| c.clone().with(d.id, v.clone()))
             })
             .collect();
     }
@@ -659,19 +669,19 @@ pub(super) fn paired() -> Result<Vec<Settings>> {
 /// The setting words of the exposed options, which rules can read: each
 /// toggle's id and its `on` and `off`, each choice's offered options, and
 /// the on words of each preset that follows one.
-pub(super) fn open() -> BTreeSet<String> {
+pub(super) fn open() -> Words {
     let defs = schema();
-    let mut out = BTreeSet::new();
+    let mut out = Words::default();
     for def in exposed()
-        .iter()
-        .filter(|id| !world_reads(id))
-        .filter_map(|id| defs.iter().find(|d| d.id == *id))
+        .into_iter()
+        .filter(|id| !world_reads(*id))
+        .filter_map(|id| defs.iter().find(|d| d.id == id))
     {
-        let id = def.id.as_str();
+        let id = def.id;
         match &def.kind {
             Kind::Toggle { .. } => {
-                out.insert(id.to_owned());
-                out.extend(["on", "off"].map(|v| value_word(id, v)));
+                out.insert(id);
+                out.insert(At::Off(id));
             }
             Kind::Choice { .. } => {
                 let dealt = offered(id, &def.kind).filter(|o| rolls(id, &o.id).is_none());
@@ -680,12 +690,9 @@ pub(super) fn open() -> BTreeSet<String> {
             Kind::Inventory { .. } | Kind::Number { .. } | Kind::Goal { .. } => {}
         }
     }
-    out.extend(
-        parts().flat_map(|(id, n, among)| among.iter().map(move |v| value_word(&part(id, n), v))),
-    );
-    for (preset, ..) in super::FOLLOWS {
-        out.insert((*preset).to_owned());
-        out.insert(value_word(preset, "on"));
+    out.extend(parts().flat_map(|(id, among)| among.iter().map(move |v| value_word(id, v))));
+    for &(preset, ..) in super::FOLLOWS {
+        out.insert(preset);
     }
     out
 }
@@ -712,18 +719,22 @@ mod tests {
         for group in JOINT {
             let combos = combos(group, &domains).unwrap();
             let cases: Vec<&Settings> = std::iter::once(&combos[0])
-                .chain(
-                    paired
-                        .iter()
-                        .filter(|c| c.keys().all(|k| group.contains(&k.as_str()))),
-                )
+                .chain(paired.iter().filter(|c| {
+                    c.known()
+                        .all(|(id, _)| group.iter().any(|&g| id == g.into()))
+                }))
                 .collect();
             for (i, a) in group.iter().enumerate() {
                 for b in &group[i + 1..] {
-                    let values = |id: &str| &domains.iter().find(|d| d.id == id).unwrap().values;
-                    for va in values(a) {
-                        for vb in values(b) {
-                            let met = cases.iter().any(|c| c[*a] == *va && c[*b] == *vb);
+                    let values = |id: Setting| {
+                        let id = Id::from(id);
+                        &domains.iter().find(|d| d.id == id).unwrap().values
+                    };
+                    for va in values(*a) {
+                        for vb in values(*b) {
+                            let met = cases
+                                .iter()
+                                .any(|c| c.get(*a) == Some(va) && c.get(*b) == Some(vb));
                             assert!(met, "{a}={va} never meets {b}={vb}");
                         }
                     }
@@ -743,7 +754,10 @@ mod tests {
     #[test]
     fn an_exposed_rule_setting_has_no_exposed_parent() {
         let defs = schema();
-        for id in OPTIONS.iter().filter(|id| settings_read().contains(**id)) {
+        for id in OPTIONS
+            .iter()
+            .filter(|id| settings_read().contains(id.word()))
+        {
             let def = defs.iter().find(|d| d.id == *id).unwrap();
             assert!(!def.parent.is_some_and(|p| OPTIONS.contains(&p)), "{id}");
         }
@@ -753,10 +767,11 @@ mod tests {
     /// a row: the export builds no seed for one.
     #[test]
     fn a_price_setting_builds_no_seed() {
-        let price = |id: &String| super::world_reads(id);
-        assert!(OPTIONS.iter().any(|id| price(&(*id).to_owned())));
+        assert!(OPTIONS.iter().any(|&id| super::world_reads(id)));
+        let price = |(id, _): (Id, &serde_json::Value)| matches!(id, Id::Setting(id) if super::world_reads(id));
         for v in variants().unwrap() {
-            assert!(!v.overlay.keys().any(price), "{:?}", v.overlay);
+            let priced = v.overlay.known().any(price);
+            assert!(!priced, "{:?}", v.overlay);
         }
     }
 
@@ -765,15 +780,18 @@ mod tests {
     #[test]
     fn a_line_s_id_gives_the_seed_s_first_level() {
         use crate::known::{Name, item};
-        use crate::settings::{NPC_GIFTS, PROGRESSIVE};
+
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let ids = Ids::load().unwrap();
-        let gives = |on: &[&str], key: &Name| {
+        let gives = |on: &[Setting], key: &Name| {
             let mut settings = base();
-            for id in [PROGRESSIVE, NPC_GIFTS].iter().chain(on) {
-                settings.insert((*id).into(), true.into());
+            for &id in [Setting::ProgressiveItems, Setting::NpcGifts]
+                .iter()
+                .chain(on)
+            {
+                settings.set(id, true);
             }
             let dealt = Dealt::new(&romfs, &settings).unwrap();
             let id = ids.item_id(key.get()).unwrap();
@@ -781,11 +799,14 @@ mod tests {
         };
         let (nuts, meter) = (item::NUT_BAG_MEDIUM, crate::magic::meter::METER);
         assert_eq!(gives(&[], nuts), nuts.get());
-        assert_eq!(gives(&[SHUFFLE_NUT_BAG], nuts), item::NUT_BAG_SMALL.get());
+        assert_eq!(
+            gives(&[Setting::ShuffleNutBag], nuts),
+            item::NUT_BAG_SMALL.get()
+        );
         assert_eq!(gives(&[], meter), meter.get());
         // Progressive items keep the meter in the line even with the
         // setting on, so the line's first level is the meter.
-        assert_eq!(gives(&[SHUFFLE_MAGIC_METER], meter), meter.get());
+        assert_eq!(gives(&[Setting::ShuffleMagicMeter], meter), meter.get());
     }
 
     /// A file from a world before these options opens with what that
@@ -793,12 +814,15 @@ mod tests {
     #[test]
     fn an_older_file_keeps_chests_scrubs_and_the_race() {
         let base = base();
-        for id in [CHESTS, RUNNING_RACE] {
+        for id in [Setting::Chests, Setting::RunningRace] {
             assert_eq!(base.get(id), Some(&Value::Bool(true)), "{id}");
         }
-        let all = Value::from(choice_id(Scrubs::All));
-        assert_eq!(base.get(SCRUBS), Some(&all));
-        let scrubs = domains().unwrap().into_iter().find(|d| d.id == SCRUBS);
+        let all = Value::from(Scrubs::All);
+        assert_eq!(base.get(Setting::Scrubs), Some(&all));
+        let scrubs = domains()
+            .unwrap()
+            .into_iter()
+            .find(|d| d.id == Setting::Scrubs.into());
         assert_eq!(scrubs.unwrap().values[0], all);
     }
 
@@ -807,7 +831,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let seed = Seed::build(&romfs, &base(), &BTreeSet::new()).unwrap();
+        let seed = Seed::build(&romfs, &base(), &Words::default()).unwrap();
         assert!(!seed.needs().contains("setting:"));
     }
 }

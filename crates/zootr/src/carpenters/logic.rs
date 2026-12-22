@@ -25,18 +25,14 @@
 //! the weakest met need wins, as the mode says.
 
 use anyhow::Result;
+use oot_api::Ability;
 
 use super::{CARD, CELLS, Cell, jailed, jailed_count};
 use crate::key_tints;
 use crate::keys::{FORTRESS_N, KeyMode};
 use crate::rules::vocab::Event;
 use crate::rules::{Book, Ctx, Need};
-use crate::settings::{FORTRESS_FAST, FORTRESS_FREED, FORTRESS_KEYS, FortressKeys, GerudoFortress};
-
-/// The word beating a thief takes.
-const MELEE: &str = "melee";
-/// The word reaching a cell up the walls takes.
-const HOOKSHOT: &str = "hookshot";
+use crate::settings::{FortressKeys, GerudoFortress, Setting};
 
 /// What the check at placement `hash`, holding `item` in the game, needs
 /// from the quest beyond its place: a thief's, a cell pot's, or the
@@ -69,11 +65,11 @@ fn by_mode(ctx: &Ctx, need: impl Fn(GerudoFortress) -> Result<Need>) -> Result<N
     Ok(Need::Any(vec![
         need(GerudoFortress::Normal)?,
         Need::All(vec![
-            ctx.setting(FORTRESS_FAST),
+            ctx.at(GerudoFortress::Fast),
             need(GerudoFortress::Fast)?,
         ]),
         Need::All(vec![
-            ctx.setting(FORTRESS_FREED),
+            ctx.at(GerudoFortress::Freed),
             need(GerudoFortress::Freed)?,
         ]),
     ]))
@@ -101,13 +97,13 @@ fn all_open(book: &Book, ctx: &Ctx, mode: GerudoFortress) -> Result<Need> {
 fn beaten(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     Ok(Need::All(vec![
         reach(book, ctx, cell)?,
-        book.resolve(MELEE, ctx)?,
+        book.resolve(Ability::Melee, ctx)?,
     ]))
 }
 
 fn reach(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     match cell.hookshot {
-        true => book.resolve(HOOKSHOT, ctx),
+        true => book.resolve(Ability::Hookshot, ctx),
         false => Ok(Need::Always),
     }
 }
@@ -130,7 +126,7 @@ fn key(ctx: &Ctx, mode: GerudoFortress) -> Need {
             KeyMode::Singles => copies(jailed_count(mode) as u32),
         },
     };
-    (ctx.each_open(FORTRESS_KEYS, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
+    (ctx.each_open(Setting::FortressKeys, ask)).unwrap_or_else(|| ask(ctx.keys.fortress()))
 }
 
 #[cfg(test)]
@@ -138,7 +134,7 @@ mod tests {
     use super::*;
     use crate::rules::Have;
     use crate::rules::vocab::Item;
-    use crate::settings::{FORTRESS_KEYS, GERUDO_FORTRESS, NewGame, Settings};
+    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, NewGame, Settings, Words};
     use crate::world::Era;
 
     const SWORD: Item = Item::MasterSword;
@@ -146,11 +142,10 @@ mod tests {
 
     /// A seed's logic under Gerudo Fortress `mode` and Fortress Keys `keys`,
     /// as the settings make it.
-    fn ctx(mode: &str, keys: &str) -> Ctx {
-        let settings = Settings::from([
-            (GERUDO_FORTRESS.into(), mode.into()),
-            (FORTRESS_KEYS.into(), keys.into()),
-        ]);
+    fn ctx(mode: Mode, keys: Keys) -> Ctx {
+        let settings = Settings::new()
+            .with(Setting::GerudoFortress, mode)
+            .with(Setting::FortressKeys, keys);
         Ctx::new(&NewGame::from_settings(&settings, &[]).unwrap())
     }
 
@@ -180,7 +175,7 @@ mod tests {
     #[test]
     fn normal_opens_each_cell_by_beating_its_thief() {
         needs_names!();
-        let ctx = ctx("normal", "vanilla");
+        let ctx = ctx(Mode::Normal, Keys::Vanilla);
         assert!(!card(&ctx, &have(&[SWORD], 0)));
         assert!(card(&ctx, &have(&[SWORD, HOOK], 0)));
         assert_eq!(pots(&ctx, &have(&[], 0)), [false, false]);
@@ -194,7 +189,7 @@ mod tests {
     #[test]
     fn fast_leaves_the_one_torch_jail_to_open() {
         needs_names!();
-        let ctx = ctx("fast", "vanilla");
+        let ctx = ctx(Mode::Fast, Keys::Vanilla);
         assert!(!card(&ctx, &have(&[], 0)));
         assert!(card(&ctx, &have(&[SWORD], 0)));
         // A freed cell up the walls takes only its reach.
@@ -204,7 +199,7 @@ mod tests {
     #[test]
     fn freed_opens_every_cell_from_the_start() {
         needs_names!();
-        let ctx = ctx("freed", "singles");
+        let ctx = ctx(Mode::Freed, Keys::Singles);
         assert!(card(&ctx, &have(&[], 0)));
         assert_eq!(pots(&ctx, &have(&[], 0)), [true, false]);
         assert_eq!(pots(&ctx, &have(&[HOOK], 0)), [true, true]);
@@ -214,10 +209,10 @@ mod tests {
     fn keysanity_asks_a_key_for_every_jailed_cell() {
         needs_names!();
         let all = [SWORD, HOOK];
-        let normal = ctx("normal", "singles");
+        let normal = ctx(Mode::Normal, Keys::Singles);
         assert!(!card(&normal, &have(&all, 3)) && card(&normal, &have(&all, 4)));
         assert!(!pots(&normal, &have(&all, 3))[0]);
-        let fast = ctx("fast", "singles");
+        let fast = ctx(Mode::Fast, Keys::Singles);
         assert!(!card(&fast, &have(&[SWORD], 0)) && card(&fast, &have(&[SWORD], 1)));
     }
 
@@ -225,9 +220,9 @@ mod tests {
     fn a_ring_opens_every_cell_and_start_needs_no_key() {
         needs_names!();
         let all = [SWORD, HOOK];
-        let rings = ctx("normal", "rings");
+        let rings = ctx(Mode::Normal, Keys::Rings);
         assert!(!card(&rings, &have(&all, 0)) && card(&rings, &have(&all, 1)));
-        assert!(card(&ctx("normal", "start"), &have(&all, 0)));
+        assert!(card(&ctx(Mode::Normal, Keys::Start), &have(&all, 0)));
     }
 
     #[test]
@@ -235,25 +230,23 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let open = |keys| Ctx {
-            open: ["vanilla", "start", "rings", "singles"]
-                .map(|v| crate::settings::value_word(FORTRESS_KEYS, v))
-                .into(),
-            ..ctx("normal", keys)
+            open: Words::of([Keys::Vanilla, Keys::Start, Keys::Rings, Keys::Singles]),
+            ..ctx(Mode::Normal, keys)
         };
         let pot = |keys| check_need(&book, &open(keys), CELLS[0].pot.hash(), "").unwrap();
         // A cell pot exists only with Pots on, so the export never sees it
         // under each Fortress Keys value: its need has to hold them all.
-        let each = ["vanilla", "rings", "singles"].map(pot);
+        let each = [Keys::Vanilla, Keys::Rings, Keys::Singles].map(pot);
         assert!(each.iter().all(|n| *n == each[0]));
         let need = each[0].as_ref().unwrap().to_string();
-        assert!(need.contains("fortress-keys=rings") && need.contains(&key_tints::fortress()));
+        assert!(need.contains(&*Keys::Rings.at().word()) && need.contains(&key_tints::fortress()));
     }
 
     #[test]
     fn other_checks_ask_nothing_of_the_quest() {
         needs_names!();
         let book = Book::load().unwrap();
-        let need = check_need(&book, &ctx("normal", "singles"), 1, "").unwrap();
+        let need = check_need(&book, &ctx(Mode::Normal, Keys::Singles), 1, "").unwrap();
         assert!(need.is_none());
     }
 }

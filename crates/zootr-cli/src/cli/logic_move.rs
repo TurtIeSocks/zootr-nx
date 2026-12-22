@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use crate::logic::moving::{self, Move};
 use crate::rules::Book;

@@ -1,19 +1,17 @@
 //! What a seed's rules resolve against: its toggles, lines and rolls.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use anyhow::Result;
 use clap::ValueEnum;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::Need;
 use super::rooms::{Place, place_of};
 use crate::enemies::shuffle::{Defeats, Draw, Dump};
 use crate::entrances::{Entrances, Shuffle, Spawns, Warps};
 use crate::settings::{
-    AdultJabu, DungeonKeys, NewGame, PROGRESSIVE, SHUFFLE_KOKIRI_WALLET, SilverRupees, choice_id,
-    value_word,
+    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, choice_id, value_word,
 };
 use crate::world::Era;
 
@@ -24,7 +22,7 @@ pub struct Ctx {
     /// The levels the seed's upgrade lines hold.
     pub lines: crate::progressive::Lines,
     /// Toggles that are on.
-    pub on: BTreeSet<String>,
+    pub on: Words,
     /// The seed prices roll on.
     pub seed: u64,
     /// What each seller's checks ask, rolled from `seed`.
@@ -38,7 +36,7 @@ pub struct Ctx {
     pub keys: crate::keys::KeyModes,
     /// Toggles left open, each a [`Need::Setting`] instead of always or
     /// never. Only the Archipelago export opens any.
-    pub open: BTreeSet<String>,
+    pub open: Words,
     /// Where each dungeon door leads, while dungeon entrances shuffle.
     pub entrances: Option<Entrances>,
     /// Link's age on a new file.
@@ -97,7 +95,18 @@ impl Ctx {
 
     /// Toggle `id`: met when on, unmet when off, left to the player when
     /// open.
-    pub fn setting(&self, id: &str) -> Need {
+    pub fn setting(&self, id: Setting) -> Need {
+        self.at(id)
+    }
+
+    /// [`Self::word`] for a toggle, or a choice at one of its picks.
+    pub fn at(&self, at: impl Into<At>) -> Need {
+        self.word(&at.into().word())
+    }
+
+    /// [`Self::setting`] for a word a rule reads: a toggle's id, or a
+    /// setting's value as `id=value`.
+    pub fn word(&self, id: &str) -> Need {
         if self.open.contains(id) {
             Need::Setting(id.into())
         } else if self.on.contains(id) {
@@ -117,7 +126,7 @@ impl Ctx {
             carried: new_game.carried_prices.clone(),
             carried_prices: false,
             keys: new_game.key_modes(),
-            open: BTreeSet::new(),
+            open: Words::default(),
             entrances: Shuffle::of(new_game)
                 .any()
                 .then(|| new_game.entrances.clone()),
@@ -142,13 +151,13 @@ impl Ctx {
         Self {
             progressive: true,
             lines: Default::default(),
-            on: BTreeSet::new(),
+            on: Words::default(),
             seed: 0,
             prices: Default::default(),
             carried: Default::default(),
             carried_prices: false,
             keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
-            open: BTreeSet::new(),
+            open: Words::default(),
             entrances: None,
             age: Era::Child,
             spawns: Spawns::default(),
@@ -170,13 +179,13 @@ impl Ctx {
     /// level's items each way (`rules::item`), and the export's world
     /// has to hold both.
     pub fn progressive(&self, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        self.either(PROGRESSIVE, self.progressive, form)
+        self.either(Setting::ProgressiveItems, self.progressive, form)
     }
 
     /// What `form` needs with toggle `id` as the seed has it (`on`), or
     /// with it left open, either form behind its own word.
-    fn either(&self, id: &str, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
-        if !self.open.contains(id) {
+    fn either(&self, id: Setting, on: bool, form: impl Fn(bool) -> Result<Need>) -> Result<Need> {
+        if !self.open.contains(id.word()) {
             return form(on);
         }
         let (on, off) = (form(true)?, form(false)?);
@@ -185,7 +194,7 @@ impl Ctx {
         }
         Ok(Need::Any(vec![
             Need::All(vec![self.setting(id), on]),
-            Need::All(vec![self.setting(&value_word(id, "off")), off]),
+            Need::All(vec![self.at(At::Off(id)), off]),
         ]))
     }
 
@@ -195,7 +204,7 @@ impl Ctx {
     /// the seed's own value.
     pub fn each_open<T: ValueEnum + Copy>(
         &self,
-        id: &str,
+        id: impl Into<Id>,
         ask: impl Fn(T) -> Need,
     ) -> Option<Need> {
         let open = self.try_each_open(id, |value| Ok(Some(ask(value))));
@@ -206,9 +215,10 @@ impl Ctx {
     /// (`None`) that never reaches logic.
     pub fn try_each_open<T: ValueEnum + Copy>(
         &self,
-        id: &str,
+        id: impl Into<Id>,
         ask: impl Fn(T) -> Result<Option<Need>>,
     ) -> Result<Option<Need>> {
+        let id = id.into();
         let mut forms = Vec::new();
         for &value in T::value_variants() {
             let word = value_word(id, &choice_id(value));
@@ -243,9 +253,36 @@ impl Ctx {
 
     /// The wallet that holds `price` rupees, as the seed deals wallets.
     pub fn wallet(&self, price: i32) -> Result<Need> {
-        let shuffled = self.on.contains(SHUFFLE_KOKIRI_WALLET);
-        self.either(SHUFFLE_KOKIRI_WALLET, shuffled, |kokiri| {
+        let shuffled = self.on.has(Setting::ShuffleKokiriWallet);
+        self.either(Setting::ShuffleKokiriWallet, shuffled, |kokiri| {
             self.progressive(|p| crate::shops::wallet(price, p, kokiri, self.lines))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Have;
+    use super::super::vocab::Item;
+    use super::*;
+
+    /// Nayru's Great Fairy asks 300 rupees, past the Kokiri Wallet: an
+    /// item set (`logic sample`) names the wallet that holds it by word.
+    #[test]
+    fn a_wallet_word_pays_the_dearest_great_fairy() {
+        needs_names!();
+        let nayru = crate::gifts::GIFTS
+            .iter()
+            .find(|g| g.giver == "Great Fairy of Nayru");
+        let rupees = crate::shops::offering(nayru.unwrap().hash()).unwrap();
+        let ctx = Ctx {
+            progressive: true,
+            ..Ctx::for_checks()
+        };
+        let pay = ctx.wallet(rupees).unwrap();
+        assert!(!pay.met(&Have::default(), Era::Adult));
+        for wallet in [Item::AdultsWallet, Item::GiantsWallet] {
+            assert!(pay.met(&Have::of(&[wallet]), Era::Adult), "{wallet}");
+        }
     }
 }

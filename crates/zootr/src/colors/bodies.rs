@@ -6,7 +6,8 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{ActorPack, ModBuilder, ModelMaterial, Romfs, materials, redraw, top_level};
+use ounce_formats::{ModelMaterial, materials, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::files::{self, Tex};
 use super::{
@@ -38,7 +39,7 @@ pub type Read<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
 /// `vanilla` when that can't be read or there's no such model.
 pub fn model(read: Read, actor: &str, vanilla: &str) -> String {
     let named = || -> Result<String> {
-        let pack = ActorPack::from_bytes(actor, read(&ounce_formats::pack_file(actor))?)?;
+        let pack = ActorPack::from_bytes(actor, read(&ounce_romfs::pack_file(actor))?)?;
         let shows = Shows::actor(&pack)?;
         ensure!(
             plain(&shows.project) && plain(&shows.fmdb),
@@ -434,7 +435,7 @@ mod tests {
     /// Writes a mod pointing the child's actor at a model of its own,
     /// `data`, at [`FAKE`]: answers the pack's path.
     fn pointing(builder: &mut ModBuilder, romfs: &Romfs, data: &[u8]) -> String {
-        let pack = ounce_formats::pack_file(actor::PLAYER_CHILD);
+        let pack = ounce_romfs::pack_file(actor::PLAYER_CHILD);
         let pointed = pointed(romfs, actor::PLAYER_CHILD, "FakeHero_Child");
         builder.write(&pack, &pointed).unwrap();
         builder.add(FAKE, data, CHILD).unwrap();
@@ -607,7 +608,7 @@ mod tests {
             return;
         };
         let child = actor::PLAYER_CHILD.to_string();
-        let pack = ounce_formats::pack_file(&child);
+        let pack = ounce_romfs::pack_file(&child);
         let reads = |model: &str| {
             let files = BTreeMap::from([
                 (pack.clone(), pointed(&romfs, &child, model)),

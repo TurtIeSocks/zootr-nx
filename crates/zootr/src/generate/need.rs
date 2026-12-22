@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use ounce_formats::{Romfs, par_map};
+use ounce_formats::par_map;
+use ounce_romfs::Romfs;
 
 use super::Spot;
 use crate::logic::World;

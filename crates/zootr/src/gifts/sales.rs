@@ -352,6 +352,7 @@ fn buys_while_unsold(flow: &mut Flowchart) -> Result<()> {
 mod tests {
     use super::*;
     use crate::known::{actor, field, flag, flow, item};
+    use crate::settings::{At, Beans, Setting, Words};
 
     fn sale(flow: &str) -> (&'static Gift, &'static [Call], &'static str, i32) {
         let gift = GIFTS.iter().find(|g| g.flow == flow).unwrap();
@@ -426,15 +427,22 @@ mod tests {
     fn the_sales_are_dealt_by_merchants_and_beans_alone() {
         let sales: Vec<_> = GIFTS.iter().filter(|g| g.is_sale()).collect();
         let by = |s| sales.iter().filter(|g| g.setting == Some(s)).count();
-        assert_eq!((by(MERCHANTS), by(BEANS_SHUFFLED)), (3, 1));
+        assert_eq!(
+            (by(At::On(Setting::Merchants)), by(Beans::Shuffled.at())),
+            (3, 1)
+        );
         assert_eq!(sales.len(), 4);
-        let on = |s: &[&str]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        let on = |s: &[At]| Words::of(s.iter().copied());
         assert!(
             sales
                 .iter()
-                .all(|g| g.dealt(&on(&[MERCHANTS, BEANS_SHUFFLED])))
+                .all(|g| g.dealt(&on(&[At::On(Setting::Merchants), Beans::Shuffled.at()])))
         );
-        assert!(sales.iter().all(|g| !g.dealt(&on(&[NPC_GIFTS]))));
+        assert!(
+            sales
+                .iter()
+                .all(|g| !g.dealt(&on(&[At::On(Setting::NpcGifts)])))
+        );
         // Bonooru's grant is dealt on every seed and marks itself with a Bool
         // the game never names, so it rides along with the sales' own flags.
         let bonooru = (GIFTS.iter())
@@ -442,7 +450,7 @@ mod tests {
             .and_then(|g| g.found())
             .unwrap();
         assert_eq!(
-            flags(&on(&[MERCHANTS])),
+            flags(&on(&[At::On(Setting::Merchants)])),
             [
                 MEDIGORON_SOLD.to_string(),
                 CARPET_SOLD.to_string(),
@@ -450,7 +458,7 @@ mod tests {
                 bonooru
             ]
         );
-        assert!(!flags(&on(&[NPC_GIFTS])).contains(&MEDIGORON_SOLD.to_string()));
+        assert!(!flags(&on(&[At::On(Setting::NpcGifts)])).contains(&MEDIGORON_SOLD.to_string()));
     }
 
     /// Each line of `flow` asking `price` in a param named `key`.

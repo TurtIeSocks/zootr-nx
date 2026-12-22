@@ -7,7 +7,8 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::layout::{Tree, add_part, move_pane};
-use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder, replace_every};
+use ounce_formats::{Byml, BymlDoc, BymlMap, replace_every};
+use ounce_romfs::ModBuilder;
 
 use super::{LIKE, NAME};
 use crate::colors::files::COMMON_UI;

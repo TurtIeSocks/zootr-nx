@@ -3,9 +3,8 @@
 //! Keys take their dungeon's color, another game's item its class's.
 
 use anyhow::Result;
-use ounce_formats::{
-    ModBuilder, Romfs, Texture, materials, redraw, rename, rename_keeping, top_level,
-};
+use ounce_formats::{Texture, materials, redraw, rename, rename_keeping, top_level};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use super::rings;
 use crate::colors::paint::{self, Color};

@@ -5,6 +5,7 @@ use anyhow::Context as _;
 use oot_api::Check;
 
 use super::*;
+use crate::settings::{FortressKeys, GerudoFortress, Setting};
 
 #[test]
 fn key_chests_are_checks_and_hold_no_key_only_when_keys_start() {
@@ -216,8 +217,8 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     };
     let dir = scratch::dir("fortress-singles");
     let settings = crate::settings::favorites::randomizer_and(Settings::from([(
-        crate::settings::FORTRESS_KEYS.into(),
-        "singles".into(),
+        Setting::FortressKeys,
+        FortressKeys::Singles.into(),
     )]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
@@ -226,7 +227,7 @@ fn fortress_keysanity_writes_its_copy_and_deals_one_for_every_thief() {
     assert_eq!(dealt, 4);
     let thieves = report.spots.iter().filter(|s| s.holder == pickups::THIEF);
     assert_eq!(thieves.count(), 4);
-    let pack = ounce_formats::pack_file(&copy);
+    let pack = ounce_romfs::pack_file(&copy);
     assert!(dir.join("romfs").join(pack).is_file());
     // No key at the start: the copies fill the counter.
     let counter = "DungeonInfo.GerudoFortress.SmallKeyNum";
@@ -244,24 +245,25 @@ fn the_fortress_deals_a_thief_and_a_key_for_each_jailed_cell() {
     };
     let copy = crate::key_tints::fortress();
     for (mode, keys, thieves, copies) in [
-        ("fast", "singles", 1, 1),
-        ("freed", "singles", 0, 0),
-        ("normal", "rings", 4, 1),
+        (GerudoFortress::Fast, FortressKeys::Singles, 1, 1),
+        (GerudoFortress::Freed, FortressKeys::Singles, 0, 0),
+        (GerudoFortress::Normal, FortressKeys::Rings, 4, 1),
     ] {
-        let dir = scratch::dir(&format!("fortress-{mode}-{keys}"));
-        let settings = crate::settings::favorites::randomizer_and(Settings::from([
-            (crate::settings::FORTRESS_KEYS.into(), keys.into()),
-            (crate::settings::GERUDO_FORTRESS.into(), mode.into()),
-        ]));
+        let named = format!("{} {}", mode.word(), keys.word());
+        let dir = scratch::dir(&format!("fortress-{named}"));
+        let settings = Settings::new()
+            .with(Setting::FortressKeys, keys)
+            .with(Setting::GerudoFortress, mode);
+        let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();
         let held = report.spots.iter().filter(|s| s.holder == pickups::THIEF);
-        assert_eq!(held.count(), thieves, "{mode} {keys}");
+        assert_eq!(held.count(), thieves, "{named}");
         let dealt = report.spots.iter().filter(|s| s.item == copy).count();
-        assert_eq!(dealt, copies, "{mode} {keys}");
+        assert_eq!(dealt, copies, "{named}");
         let beaten = |d: &&String| d.contains("DestroyGerudoThief");
         let written = report.written.defaults.iter().filter(beaten).count();
-        assert_eq!(written, 4 - thieves, "{mode} {keys}");
+        assert_eq!(written, 4 - thieves, "{named}");
     }
 }
 
@@ -289,14 +291,8 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
     for (logic, pick) in runs.into_iter().flatten() {
         let dir = scratch::dir("map-copies");
         let settings = crate::settings::favorites::randomizer_and(Settings::from([
-            (
-                crate::settings::MAPS_COMPASSES.into(),
-                crate::settings::choice_id(pick).into(),
-            ),
-            (
-                crate::settings::LOGIC.into(),
-                crate::settings::choice_id(logic).into(),
-            ),
+            (Setting::MapsCompasses, pick.into()),
+            (Setting::Logic, logic.into()),
         ]));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let report = shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent())
@@ -326,7 +322,7 @@ fn maps_and_compasses_deal_their_copies_where_the_pick_says_and_name_them() {
         for s in &copies {
             assert!(
                 dir.join("romfs")
-                    .join(ounce_formats::pack_file(&s.item))
+                    .join(ounce_romfs::pack_file(&s.item))
                     .is_file(),
                 "{pick:?} {}",
                 s.item
@@ -362,10 +358,10 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     // A Kokiri Forest pot, its vanilla drop a Blue Rupee.
     const POT: u64 = Check::KFNearHouseOfTwinsChildPot1.hash();
     let dir = scratch::dir("pot-compass");
-    let anywhere = crate::settings::choice_id(crate::settings::MapsCompasses::Anywhere);
+    let anywhere = crate::settings::MapsCompasses::Anywhere;
     let settings = crate::settings::favorites::randomizer_and(Settings::from([
-        (crate::settings::MAPS_COMPASSES.into(), anywhere.into()),
-        (crate::settings::POTS.into(), true.into()),
+        (Setting::MapsCompasses, anywhere.into()),
+        (Setting::Pots, true.into()),
     ]));
     let new_game = NewGame::from_settings(&settings, &[]).unwrap();
     let copies = crate::map_copies::sets().into_iter().map(|(c, _)| c);
@@ -389,7 +385,7 @@ fn a_pot_dealt_a_compass_drops_the_compass_copy_s_stand_in() {
     let drop = checks::str_field(dynamic, checks::DROP_ACTOR).unwrap();
     assert!(
         dir.join("romfs")
-            .join(ounce_formats::pack_file(drop))
+            .join(ounce_romfs::pack_file(drop))
             .is_file(),
         "{drop}"
     );

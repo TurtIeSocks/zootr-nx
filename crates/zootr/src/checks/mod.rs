@@ -9,17 +9,20 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Romfs, files_with_suffix, par_batches, par_map};
+use ounce_formats::{Byml, BymlDoc, BymlMap, par_batches, par_map};
+use ounce_romfs::{Romfs, files_with_suffix};
 
-use crate::filler::Filler;
 use crate::known::{Name, actor, field};
 use crate::per_dump::PerDump;
+use crate::settings::Setting;
 use crate::world::{Presence, presence_of};
 
 mod fields;
+mod filler;
 mod parsed;
 mod sizes;
 pub use fields::{FieldEdit, parse_field, set_fields};
+pub use filler::Filler;
 pub use sizes::{Size, is_big, plain, resize_chests, shrunk, size_of};
 
 const BANC_SUFFIX: &str = ".bcett.byml.zs";
@@ -341,7 +344,7 @@ pub fn dealt_of(
 ) -> Result<Vec<ItemCheck>> {
     // The Boss Rush's rest room chests, the remix's only checks, wait on
     // their setting.
-    let boss_rush = new_game.on.contains(crate::settings::BOSS_RUSH_CHESTS);
+    let boss_rush = new_game.on.has(Setting::BossRushChests);
     out.retain(|c| {
         (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
             && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
@@ -621,7 +624,7 @@ mod tests {
         };
         let mut game = crate::settings::NewGame::default();
         assert_eq!(remix(&game), (0, 0));
-        game.on.insert(crate::settings::BOSS_RUSH_CHESTS.into());
+        game.on.insert(Setting::BossRushChests);
         assert_eq!(remix(&game).1, 10);
     }
 

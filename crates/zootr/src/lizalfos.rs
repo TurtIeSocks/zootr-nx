@@ -17,8 +17,9 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Placement;
+use ounce_formats::Byml;
 use ounce_formats::ainb::{File, Graph};
-use ounce_formats::{Byml, ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::{DYNAMIC, actors, actors_mut, hash_of, str_field};
 use crate::graphs::logic;

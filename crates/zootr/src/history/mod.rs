@@ -22,7 +22,7 @@ use crate::places;
 use crate::rescue::record::Rescue;
 use crate::settings::{self, Settings, SettingsVersion};
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 /// Oldest entries past this are dropped. Starred ones count toward it.
@@ -472,6 +472,8 @@ pub mod tests {
     use super::*;
     use crate::generate::{Spot, Written};
     use crate::known::actor;
+    #[cfg(test)]
+    use crate::settings::{Setting, Sizes};
 
     pub fn report(seed: u64) -> Report {
         Report {
@@ -524,7 +526,7 @@ pub mod tests {
         };
         let second = history
             .add(
-                Settings::from([("kakariko-gate".into(), true.into())]),
+                Settings::from([(Setting::KakarikoGate, true.into())]),
                 extras.clone(),
                 Label {
                     name: "Gifts".into(),
@@ -836,8 +838,8 @@ pub mod tests {
         let old = History::parse(json.to_string().as_bytes()).unwrap();
         let mut want = crate::settings::before_vanilla();
         // A preset takes the packs of today, and a made seed keeps its own.
-        assert!(!want.contains_key(crate::settings::PACK_SIZES));
-        want.insert(crate::settings::PACK_SIZES.into(), "vanilla".into());
+        assert!(!want.has(Setting::PackSizes));
+        want.set(Setting::PackSizes, Sizes::Vanilla);
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
     }
@@ -861,7 +863,7 @@ pub mod tests {
             json["entries"][0]["extras"] = serde_json::json!({});
             json["entries"][0]["settings"] = entry;
             let e = History::parse(json.to_string().as_bytes()).unwrap().entries[0].clone();
-            assert!(!e.settings.contains_key("shuffle-items"));
+            assert!(e.settings.iter().all(|(id, _)| id != "shuffle-items"));
             e.extras.vanilla
         };
         assert!(parsed(serde_json::json!({ "chests": true })));

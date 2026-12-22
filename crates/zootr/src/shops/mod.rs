@@ -19,18 +19,20 @@ mod steps;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
+use crate::checks::Filler;
 use crate::checks::{Drop, GYAML, ItemCheck, actors, bancs, dist, hash_of, str_field, vec3};
-use crate::filler::Filler;
 use crate::gifts;
 use crate::known::{Name, actor, field, flag};
 use crate::per_dump::PerDump;
 
 use crate::heights;
+use crate::made::item_pack;
 use crate::settings::NewGame;
-use crate::standins::{Stand, StandIn, Tables, item_pack, pouch_actor};
+use crate::standins::{Stand, StandIn, Tables, pouch_actor};
 use crate::world::{Presence, presence_of};
 pub use captions::captions;
 pub use counts::Counts;
@@ -575,7 +577,8 @@ mod tests {
     use crate::known::item;
     use crate::settings::DungeonKeys;
     use crate::standins::*;
-    use ounce_formats::{BymlMap, pack_path};
+    use ounce_formats::BymlMap;
+    use ounce_romfs::pack_path;
     use roead::sarc::Sarc;
 
     #[test]

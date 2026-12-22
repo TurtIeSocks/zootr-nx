@@ -7,7 +7,8 @@
 //! own never does: an inline grant there shows the get text alone.
 
 use anyhow::Result;
-use ounce_formats::{EntryPoint, Romfs};
+use ounce_formats::EntryPoint;
+use ounce_romfs::Romfs;
 use zootr_hook::goal_key::{EVENT, GOAL};
 
 use crate::flows::{self, Rewrites};

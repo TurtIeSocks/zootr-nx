@@ -117,10 +117,10 @@ fn reads_query(f: &File, n: usize) -> bool {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::GLOBAL_AI;
     use crate::known::actor;
-    use crate::pickups::GLOBAL_AI;
     use ounce_formats::ainb::{Graph, check};
-    use ounce_formats::{ActorPack, pack_file};
+    use ounce_romfs::{ActorPack, pack_file};
 
     #[test]
     fn a_marker_waits_below_its_count_and_the_rupee_runs_its_own_update() {

@@ -229,14 +229,14 @@ impl Doorways<'_> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_formats::Romfs;
+    use ounce_romfs::Romfs;
 
     use super::*;
     use crate::entrances::{Entrances, Shuffle, Table};
     use crate::known::item;
     use crate::logic::World;
     use crate::rules::vocab::{Beat, Item};
-    use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame};
+    use crate::settings::{self, BossEntrances, BossKeys, DungeonKeys, NewGame, Setting};
     use crate::{checks, fill, key_tints};
 
     /// Each boss, in [`DUNGEONS`]' order.
@@ -393,7 +393,7 @@ mod tests {
             return;
         };
         let mut new_game = swapped(&romfs, 0, DODONGO);
-        new_game.on.insert(settings::RETURN_TO_START.to_string());
+        new_game.on.insert(Setting::ReturnToStart);
         let world = built(&romfs, &new_game);
         let place = |node: &str| {
             let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
@@ -419,7 +419,7 @@ mod tests {
         // The warp is on there, and the Door of Time open, for adult Link to
         // clear the temple's way first.
         let mut settings = settings::favorite("randomizer").unwrap();
-        settings.insert(settings::BOSS_ENTRANCES.into(), "on".into());
+        settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         let new_game = NewGame {
             entrances: led(&romfs, rooms).entrances,
             ..NewGame::from_settings(&settings, &[]).unwrap()

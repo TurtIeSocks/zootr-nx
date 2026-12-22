@@ -7,7 +7,8 @@
 //! the skipped case, so he starts the fight full.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Link, Romfs};
+use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, Rewrites};
 use crate::known::{Name, actor, flow};

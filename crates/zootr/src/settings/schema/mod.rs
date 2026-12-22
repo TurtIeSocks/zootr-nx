@@ -20,9 +20,9 @@ use resources::resource_defs;
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
     let presets = PRESETS.iter().map(|p| SettingDef {
-        parent: [presets::KING_ZORA_MOVED, presets::JABU_OPEN]
+        parent: [Setting::KingZoraMoved, Setting::JabuOpen]
             .contains(&p.name)
-            .then_some(presets::RUTO_IN_JABU),
+            .then_some(Setting::RutoInJabu),
         ..toggle(p.name, p.place, p.label, p.what)
     });
     let mut all: Vec<SettingDef> = presets.collect();
@@ -48,7 +48,7 @@ pub fn schema() -> Vec<SettingDef> {
         d.archipelago = crate::ap::archipelago(d).unwrap_or(Archipelago::Offered);
         if let Kind::Choice { options, .. } = &mut d.kind {
             for o in options {
-                o.archipelago = crate::ap::archipelago_option(&d.id, &o.id);
+                o.archipelago = crate::ap::archipelago_option(d.id, &o.id);
             }
         }
     }
@@ -76,14 +76,14 @@ fn base<T: ValueEnum>(mut def: SettingDef, pick: T) -> SettingDef {
 fn pool_defs() -> Vec<SettingDef> {
     vec![
         toggle(
-            PROGRESSIVE,
+            Setting::ProgressiveItems,
             place::ITEM_POOL,
             "Progressive Items",
             "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
         ),
         base(
             choice(
-                BOMBCHUS,
+                Setting::Bombchus,
                 place::ITEM_POOL,
                 "Bombchus",
                 "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
@@ -92,43 +92,43 @@ fn pool_defs() -> Vec<SettingDef> {
             Bombchus::BombBag,
         ),
         toggle(
-            SHUFFLE_NUT_BAG,
+            Setting::ShuffleNutBag,
             place::ITEM_POOL,
             "Shuffle the Nut Bag",
             "The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game",
         ),
         toggle(
-            SHUFFLE_STICK_BAG,
+            Setting::ShuffleStickBag,
             place::ITEM_POOL,
             "Shuffle the Stick Bag",
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
         ),
         toggle(
-            SHUFFLE_LIFT,
+            Setting::ShuffleLift,
             place::ITEM_POOL,
             "Shuffle lifting (Power Bracelet)",
             "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
         ),
         toggle(
-            SHUFFLE_SWIM,
+            Setting::ShuffleSwim,
             place::ITEM_POOL,
             "Shuffle swimming (Bronze Scale)",
             "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
         ),
         toggle(
-            SHUFFLE_JUMP,
+            Setting::ShuffleJump,
             place::ITEM_POOL,
             "Shuffle jumping (Roc's Feather)",
             "Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
         ),
         toggle(
-            SHUFFLE_MASKS,
+            Setting::ShuffleMasks,
             place::ITEM_POOL,
             "Shuffle Masks",
             "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
         ),
         toggle(
-            SHUFFLE_MAGIC_METER,
+            Setting::ShuffleMagicMeter,
             place::ITEM_POOL,
             "Shuffle the Magic Meter",
             "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
@@ -141,7 +141,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
     vec![
         base(
             choice(
-                DUNGEON_REWARDS,
+                Setting::DungeonRewards,
                 place::DUNGEONS,
                 "Dungeon Rewards",
                 "Where the three Spiritual Stones and six medallions are. With Vanilla each boss gives its own, in the scene after the fight, and Rauru gives Light. With Bosses the nine are shuffled among the eight bosses and Rauru. With Anywhere each turns up at any check, and the bosses and Rauru can give any item",
@@ -150,28 +150,28 @@ fn dungeon_defs() -> Vec<SettingDef> {
             DungeonRewards::Vanilla,
         ),
         choice(
-            MAPS_COMPASSES,
+            Setting::MapsCompasses,
             place::DUNGEONS,
             "Maps and Compasses",
             "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each bringing a Red Rupee to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
             MapsCompasses::label,
         ),
         choice(
-            KEYS,
+            Setting::Keys,
             place::DUNGEONS,
             "Small Keys",
             "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each brings a Red Rupee to the pool. With Key rings, one of a dungeon's rupees becomes its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
             DungeonKeys::label,
         ),
         toggle(
-            LOCK_DOORS,
+            Setting::LockOverworldDoors,
             place::DUNGEONS,
             "Lock Overworld Doors",
             "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
         ),
         base(
             choice(
-                BOSS_KEYS,
+                Setting::BossKeys,
                 place::DUNGEONS,
                 "Boss Keys",
                 "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each bringing a Red Rupee to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
@@ -181,7 +181,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                GANONS_BOSS_KEY,
+                Setting::GanonsBossKey,
                 place::DUNGEONS,
                 "Ganon's Boss Key",
                 "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check. With Custom, the key waits on a goal of your own",
@@ -190,9 +190,9 @@ fn dungeon_defs() -> Vec<SettingDef> {
             GanonsBossKey::Keys,
         ),
         any_of(
-            &[Requires::is(GANONS_BOSS_KEY, CUSTOM_PICK)],
+            &[Requires::is(GanonsBossKey::Custom)],
             goal(
-                GANONS_BOSS_KEY_GOAL,
+                Setting::GanonsBossKeyGoal,
                 place::DUNGEONS,
                 "Ganon's Boss Key Goal",
                 "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
@@ -200,10 +200,9 @@ fn dungeon_defs() -> Vec<SettingDef> {
             ),
         ),
         unless(
-            GERUDO_FORTRESS,
-            FORTRESS_FREED_PICK,
+            GerudoFortress::Freed,
             choice(
-                FORTRESS_KEYS,
+                Setting::FortressKeys,
                 place::DUNGEONS,
                 "Fortress Keys",
                 "One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks",
@@ -212,7 +211,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                SILVER_RUPEES,
+                Setting::SilverRupees,
                 place::DUNGEONS,
                 "Silver Rupees",
                 "With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch",
@@ -221,7 +220,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             SilverRupees::Vanilla,
         ),
         toggle(
-            BOSS_HEARTS,
+            Setting::BossHearts,
             place::DUNGEONS,
             "Boss Heart Containers",
             "The heart container each of the eight bosses leaves behind is a check",
@@ -233,9 +232,9 @@ fn dungeon_defs() -> Vec<SettingDef> {
 /// own toggle.
 fn dream_world_defs() -> Vec<SettingDef> {
     vec![requires(
-        CHESTS,
+        Setting::Chests,
         toggle(
-            BOSS_RUSH_CHESTS,
+            Setting::BossRushChests,
             place::DREAM_WORLD,
             "Boss Rush Chests",
             "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always",
@@ -245,12 +244,12 @@ fn dream_world_defs() -> Vec<SettingDef> {
 
 /// Which enemies stand where, and the kinds Shuffled draws.
 fn enemy_defs() -> Vec<SettingDef> {
-    let shuffled = || Requires::not(ENEMIES, ENEMIES_VANILLA_PICK);
+    let shuffled = || Requires::not(Enemies::Vanilla);
     // Not ready for players yet: the app shows them with developer tools.
     let mut defs = vec![
         experimental(base(
             choice(
-                ENEMIES,
+                Setting::Enemies,
                 place::ENEMIES,
                 "Shuffle Enemies",
                 "Which kind of enemy stands at each spot. Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
@@ -261,7 +260,7 @@ fn enemy_defs() -> Vec<SettingDef> {
         experimental(any_of(
             &[shuffled()],
             choice(
-                ENEMY_ODDS,
+                Setting::EnemyOdds,
                 place::ENEMIES,
                 "Enemy Odds",
                 "Weighted draws each kind as often as the game places it, so Iron Knuckles stay rare. Uniform draws every kind left on as often as any other",
@@ -270,12 +269,7 @@ fn enemy_defs() -> Vec<SettingDef> {
         )),
     ];
     let kinds = crate::enemies::shuffle::FAMILIES.iter().map(|f| {
-        let def = toggle(
-            f.toggle(),
-            place::ENEMY_KINDS,
-            f.label,
-            place::ENEMY_KINDS.about,
-        );
+        let def = toggle(f.id, place::ENEMY_KINDS, f.label, place::ENEMY_KINDS.about);
         experimental(any_of(
             &[shuffled()],
             SettingDef {
@@ -295,7 +289,7 @@ fn enhancement_defs() -> Vec<SettingDef> {
     let mut defs = vec![
         base(
             choice(
-                CHEST_SIZE,
+                Setting::ChestSize,
                 place::COMFORT,
                 "Chest Size",
                 "All small makes every big chest a small one, which opens without the big chest's long animation. Matches contents makes a chest big when it holds an item the seed needs, the boss key chest when it holds a boss key, and small otherwise. What a chest holds doesn't change",
@@ -304,79 +298,79 @@ fn enhancement_defs() -> Vec<SettingDef> {
             ChestSize::Vanilla,
         ),
         toggle(
-            CHEST_LOOKS,
+            Setting::ChestLooks,
             place::COMFORT,
             "Chest Looks Match Contents",
             "A chest's metal turns gold when it holds an item the seed needs, or its dungeon's color when it holds a key. A chest holding a Gold Skulltula token is stained dark with a skull, and one holding a heart is tinted rose with a heart. Anything else looks as it always does. Works with every Chest Size",
         ),
         toggle(
-            QUIET_NAVI,
+            Setting::QuietNavi,
             place::COMFORT,
             "Quiet Navi",
             "Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, and reminders. Hints you ask her for still work",
         ),
         toggle(
-            ONE_TAP_SONGS,
+            Setting::OneTapSongs,
             place::COMFORT,
             "One-Tap Songs",
             "With the ocarina out and the songbook open (hold ZL), Y on a song plays it, as if Link had entered its notes. A still plays its preview",
         ),
         toggle(
-            HOOKSHOT_SELECT,
+            Setting::HookshotSelect,
             place::COMFORT,
             "Hookshot Select",
             "Holding both the Hookshot and the Longshot, Link picks which one to fire: A on its pause menu slot, then left or right, or its own entry in Quick Swap. For testing what the Hookshot alone reaches",
         ),
         toggle(
-            KEEP_PROGRESS,
+            Setting::KeepProgress,
             place::COMFORT,
             "Continue Keeps Progress",
             "After a Game Over, Try Again puts Link back in the area with everything he has found. Off, it loads the last save, and anything since is lost",
         ),
         toggle(
-            KEY_COLORS,
+            Setting::KeyColors,
             place::COMFORT,
             "Keys in Dungeon Colors",
             "Each dungeon's keys have a color of their own. Shuffled keys always do",
         ),
         toggle(
-            MENU_CYCLING,
+            Setting::MenuCycling,
             place::COMFORT,
             "Pick Masks and Trade Items",
             "Holding several masks or trade items, Link picks which one to use: A on their pause menu slot, then left or right, or Quick Swap. Always on in a randomizer, where he can hold several at once",
         ),
         toggle(
-            RANDOMIZER_TAB,
+            Setting::RandomizerTab,
             place::COMFORT,
             "Randomizer Tab",
             "A tab in the − menu that tracks the checks of each area",
         ),
         always(toggle(
-            RETURN_TO_START,
+            Setting::ReturnToStart,
             place::COMFORT,
             "Return to Start",
             "Warp (N64), on the pause menu's System page, takes Link back to where he starts, or to the entrance of the dungeon he's in. A card tells a new game about it. Always on in a randomizer, where he can get stuck",
         )),
         toggle(
-            FAST_FISHING,
+            Setting::FastFishing,
             place::TIME_SAVERS,
             "Fast Fishing",
             "At the fishing pond, a hooked fish tires at once and never gets loose, so it reels straight in",
         ),
         toggle(
-            FISHING_ANY_SIZE,
+            Setting::FishingAnySize,
             place::TIME_SAVERS,
             "Any Fish Wins",
             "Any fish you keep wins the prize",
         ),
         toggle(
-            DAMPE_FIRST_DIG,
+            Setting::DampeFirstDig,
             place::TIME_SAVERS,
             "Dampe's First Dig",
             "The first paid dig finds the prize. No extra fee",
         ),
         number(
-            ANJU_CUCCOS,
+            Setting::AnjuCuccoCount,
             place::TIME_SAVERS,
             "Anju's Cucco Count",
             "How many of her seven cuccos Anju needs in the pen before she gives her check. At 7, she wants them all, as in the game",
@@ -384,19 +378,19 @@ fn enhancement_defs() -> Vec<SettingDef> {
             crate::time_savers::CUCCOS,
         ),
         toggle(
-            BOWLING_ALL_PRIZES,
+            Setting::BowlingAllPrizes,
             place::TIME_SAVERS,
             "All Bowling Prizes on One Win",
             "The first win gives all three prizes",
         ),
         toggle(
-            MEMORY_GAME_ONE_ROUND,
+            Setting::MemoryGameOneRound,
             place::TIME_SAVERS,
             "One Round of Skull Kid's Game",
             "Win the first session for the prize",
         ),
         number(
-            BIG_POES,
+            Setting::BigPoeCount,
             place::TIME_SAVERS,
             "Big Poe Count",
             "How many Big Poes the Poe collector buys before he gives his last check. At 10, his first comes with the fifth and his last with the tenth, as in the game. At 5 or fewer, both come at once",
@@ -404,37 +398,37 @@ fn enhancement_defs() -> Vec<SettingDef> {
             crate::time_savers::BIG_POES,
         ),
         toggle(
-            CHEST_GAME_SURE_WIN,
+            Setting::ChestGameSureWin,
             place::TIME_SAVERS,
             "Sure Win at the Treasure Chest Game",
             "Every room's chests both hold the key",
         ),
         toggle(
-            TALON_ONE_CUCCO,
+            Setting::TalonOneCucco,
             place::TIME_SAVERS,
             "One Super Cucco",
             "Talon's game ends at the first super cucco found",
         ),
         toggle(
-            SKIP_EPONA_RACE,
+            Setting::SkipEponaRace,
             place::TIME_SAVERS,
             "Skip Epona's Race",
             "Epona is already won from Ingo, so Link rides her once he has Epona's Song. Malon still teaches her song",
         ),
         toggle(
-            BIGGORON_NO_CLOCK,
+            Setting::BiggoronNoClock,
             place::TIME_SAVERS,
             "Biggoron Keeps No Clock",
             "His sword is ready as soon as Link brings the Claim Check, and the mushroom, frog and eye drops never spoil",
         ),
         toggle(
-            OWL_ALWAYS_FLIES,
+            Setting::OwlAlwaysFlies,
             place::TIME_SAVERS,
             "Kaepora Always Flies",
             "Kaepora Gaebora on Death Mountain's summit offers his flight down to Kakariko whatever Link holds. Off, he offers it only once Link has Din's Fire",
         ),
         number(
-            BUNNY_HOOD_SPEED,
+            Setting::BunnyHoodSpeed,
             place::GAMEPLAY,
             "Bunny Hood Speed %",
             "How fast Link moves while he wears the Bunny Hood: his run, a hop out of it and the slide as he stops. 100 is his own speed, 150 half again as fast. Backflips and side hops keep theirs",
@@ -442,13 +436,13 @@ fn enhancement_defs() -> Vec<SettingDef> {
             100,
         ),
         toggle(
-            DAY_SKULLTULAS,
+            Setting::DaySkulltulas,
             place::GAMEPLAY,
             "Gold Skulltulas by Day",
             "Gold Skulltulas that only come out at night show at any hour",
         ),
         toggle(
-            BLUE_FIRE_ARROWS,
+            Setting::BlueFireArrows,
             place::GAMEPLAY,
             "Blue Fire Arrows",
             "Ice Arrows act like Blue Fire, making them able to melt red ice. Item placement logic will respect this option, so it might be required to use this to progress",
@@ -463,31 +457,31 @@ fn enhancement_defs() -> Vec<SettingDef> {
 fn trick_defs() -> Vec<SettingDef> {
     vec![
         toggle(
-            TRICK_NO_LENS,
+            Setting::TrickNoLens,
             place::TRICKS,
             "No Lens of Truth",
             "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
         ),
         toggle(
-            TRICK_NO_GORON_TUNIC,
+            Setting::TrickNoGoronTunic,
             place::TRICKS,
             "No Goron Tunic",
             "Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic",
         ),
         toggle(
-            TRICK_NO_ZORA_TUNIC,
+            Setting::TrickNoZoraTunic,
             place::TRICKS,
             "No Zora Tunic",
             "Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic",
         ),
         toggle(
-            TRICK_DEKU_3F_NO_RANGE,
+            Setting::TrickDeku3fNoRange,
             place::TRICKS,
             "3F Deku Without Range",
             "Logic expects Link up the ivy by the Deku Tree's Map chest to its 3F past the Skullwalltulas on it, without killing them first. Off, it asks for something that kills them from the ivy's foot: the Slingshot, Bow, Boomerang, Hookshot, Longshot or Megaton Hammer",
         ),
         toggle(
-            TRICK_REVERSE_MIRAGE_DESERT,
+            Setting::TrickReverseMirageDesert,
             place::TRICKS,
             "Reverse Mirage Desert",
             "Logic expects an adult Link back across the Mirage Desert from the Desert Colossus, following the guide the Lens of Truth shows, so its checks open from either end. Off, logic reaches them only from the Gerudo Fortress's side",
@@ -502,7 +496,7 @@ fn start_def() -> SettingDef {
             default: starting::Start::of(&starting::DEFAULT),
         },
         ..toggle(
-            starting::SETTING,
+            Setting::StartInventory,
             place::START,
             "Starting Inventory",
             "What a new game starts with. Each item leaves the shuffle, and wherever it was found holds a Blue Rupee instead. The Scarecrow's Song comes with a melody: L R L R L R L R",
@@ -514,7 +508,7 @@ fn start_def() -> SettingDef {
 fn pocket_def() -> SettingDef {
     let mut def = base(
         choice(
-            LINKS_POCKET,
+            Setting::LinksPocket,
             place::START,
             "Link's Pocket",
             "A check Link is given as a new game starts. Stone or Medallion puts one of the nine dungeon rewards there, Stone one of the three Spiritual Stones, Medallion one of the six medallions and Anything any item. The first three wait on Dungeon Rewards at Bosses or Anywhere",
@@ -525,7 +519,7 @@ fn pocket_def() -> SettingDef {
     if let Kind::Choice { options, .. } = &mut def.kind {
         for o in options {
             if LinksPocket::from_str(&o.id, false).is_ok_and(LinksPocket::is_reward) {
-                o.requires = vec![Requires::not(DUNGEON_REWARDS, REWARDS_VANILLA_PICK)];
+                o.requires = vec![Requires::not(DungeonRewards::Vanilla)];
             }
         }
     }
@@ -537,14 +531,14 @@ fn pocket_def() -> SettingDef {
 
 /// A cutscene skip, which Skip All turns on.
 fn cutscene(
-    id: String,
+    skip: Skip,
     place: Place,
     label: &'static str,
     description: &'static str,
 ) -> SettingDef {
     SettingDef {
-        parent: Some(SKIP_ALL),
-        ..toggle(id, place, label, description)
+        parent: Some(Setting::Skip(Skip::All)),
+        ..toggle(Setting::Skip(skip), place, label, description)
     }
 }
 
@@ -552,45 +546,45 @@ fn cutscene(
 fn cutscene_defs() -> Vec<SettingDef> {
     let mut defs = vec![
         toggle(
-            SKIP_ALL,
+            Setting::Skip(Skip::All),
             place::CUTSCENES,
             "Skip All Cutscenes",
             "Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play",
         ),
         cutscene(
-            SKIP_INTRO.into(),
+            Skip::Intro,
             place::CUTSCENES,
             "Skip the Intro",
             "A new game starts with Link in control, without the opening movie and Navi's wake-up",
         ),
         cutscene(
-            SKIP_SARIA.into(),
+            Skip::Saria,
             place::CUTSCENES,
             "Skip Saria's Greeting",
             "Link leaves his house without the forest pan or Saria running up to greet him",
         ),
         cutscene(
-            SKIP_OWL.into(),
+            Skip::Owl,
             place::CUTSCENES,
             "Skip Kaepora Gaebora",
             "The owl never stops Link to talk, and his flights are cut. His rides still take Link where he offers",
         ),
         cutscene(
-            SKIP_GREAT_DEKU.into(),
+            Skip::GreatDeku,
             place::CUTSCENES,
             "Skip Meeting the Great Deku Tree",
             "His mouth is open from the start, and the forest quest is where his talk leaves it",
         ),
         cutscene(
-            SKIP_ARRIVALS.into(),
+            Skip::Arrivals,
             place::CUTSCENES,
             "Skip Area Intros",
             "Reaching an area for the first time skips its camera pan. Any quest step the arrival sets still happens",
         ),
     ];
-    let areas = AREAS.iter().map(|(id, label, _)| {
+    let areas = AREAS.iter().map(|&(area, label, _)| {
         cutscene(
-            skip_id(id),
+            area,
             place::CUTSCENE_AREAS,
             label,
             place::CUTSCENE_AREAS.about,
@@ -615,7 +609,7 @@ mod tests {
             defs.iter().all(|d| d.experimental),
             "every one experimental"
         );
-        let vanilla = choice_id(Enemies::Vanilla);
+        let vanilla = Enemies::Vanilla.word();
         assert!(matches!(&defs[0].kind, Kind::Choice { default, .. } if *default == vanilla));
     }
 
@@ -642,21 +636,21 @@ mod tests {
                 None => assert!(
                     options.len() > 3
                         || [
-                            LOGIC,
-                            STARTING_AGE,
-                            ENEMY_ODDS,
-                            HINT_DISTRIBUTION,
-                            HINT_CLARITY,
-                            UNUSABLE_AMMO
+                            Setting::Logic,
+                            Setting::StartingAge,
+                            Setting::EnemyOdds,
+                            Setting::HintDistribution,
+                            Setting::HintClarity,
+                            Setting::UnusableAmmo
                         ]
-                        .contains(&d.id.as_str()),
+                        .contains(&d.id),
                     "{} has {} options and no base pick",
                     d.id,
                     options.len()
                 ),
             }
         }
-        let switches = ["ganons-trials", "beans", "enemies"];
+        let switches = [Setting::GanonsTrials, Setting::Beans, Setting::Enemies];
         for id in switches {
             let def = schema()
                 .into_iter()

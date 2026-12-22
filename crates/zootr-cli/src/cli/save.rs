@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::args::SaveCommand;
 use super::running::{named, stamp};

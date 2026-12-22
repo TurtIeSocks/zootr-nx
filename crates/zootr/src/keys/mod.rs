@@ -12,7 +12,7 @@ use crate::known::{Name, actor, flag, flow, item, map};
 use crate::map_copies;
 use crate::rng::Rng;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KEYS};
+use crate::settings::{BossKeys, DungeonKeys, FortressKeys, Id, Setting};
 use crate::{key_rooms, key_tints};
 
 pub mod doors;
@@ -114,12 +114,14 @@ fn boss_with_smalls(n: usize) -> bool {
 }
 
 /// Where dungeon `n`'s boss key is, with small keys as `keys` says and
-/// the temples' boss keys as `bosses` does.
-fn boss_of(n: usize, keys: DungeonKeys, bosses: BossKeys, ganon_goal: bool) -> BossKeys {
+/// the temples' boss keys as `bosses` does. `None`: a goal gives it
+/// (Ganon's Castle's, `ganons-boss-key`), so it's out of the pool and its
+/// chest is a check.
+fn boss_of(n: usize, keys: DungeonKeys, bosses: BossKeys, ganon_goal: bool) -> Option<BossKeys> {
     match boss_with_smalls(n) {
-        true if ganon_goal => BossKeys::Goal,
-        true => BossKeys::following(keys),
-        false => bosses,
+        true if ganon_goal => None,
+        true => Some(BossKeys::following(keys)),
+        false => Some(bosses),
     }
 }
 
@@ -249,12 +251,10 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
     let ask = |keys| match keys {
         DungeonKeys::Vanilla => in_chests(n, count, ctx),
         DungeonKeys::Rings => rings_of(n, 1),
-        DungeonKeys::Mixed => {
-            (ctx.each_open(&crate::settings::part(KEYS, n), mode)).unwrap_or_else(own)
-        }
+        DungeonKeys::Mixed => (ctx.each_open(Id::Part(Setting::Keys, n), mode)).unwrap_or_else(own),
         _ => rings_of(n, count),
     };
-    Some(ctx.each_open(KEYS, ask).unwrap_or_else(own))
+    Some(ctx.each_open(Setting::Keys, ask).unwrap_or_else(own))
 }
 
 /// `count` of dungeon `n`'s keys left in their chests, less any a door
@@ -262,7 +262,7 @@ pub(crate) fn smalls(n: usize, count: u32, ctx: &Ctx) -> Option<Need> {
 /// ([`doors::opened`]), and a player's choice where the toggle is open.
 fn in_chests(n: usize, count: u32, ctx: &Ctx) -> Need {
     let saved = rings_of(n, count - doors::spent(n));
-    match (doors::spent(n), ctx.setting(crate::settings::CHESTS)) {
+    match (doors::spent(n), ctx.setting(Setting::Chests)) {
         (0, _) | (_, Need::Never) => rings_of(n, count),
         (_, Need::Always) => saved,
         (_, open) => Need::Any(vec![Need::All(vec![open, saved]), rings_of(n, count)]),
@@ -442,7 +442,7 @@ pub fn defaults(
         if keys == DungeonKeys::Start {
             edits.push(format!("{}={}", small_flag(d.name), d.keys));
         }
-        if has_boss(i + 1) && boss_of(i + 1, keys, bosses, ganon_goal) == BossKeys::Start {
+        if has_boss(i + 1) && boss_of(i + 1, keys, bosses, ganon_goal) == Some(BossKeys::Start) {
             edits.push(format!("{}=true", boss_flag(d.name)));
         }
     }
@@ -458,7 +458,7 @@ mod tests {
     use crate::gamedata::GameData;
     use crate::known::{actor, flag, flow, item, map};
     use crate::presets;
-    use crate::settings::value_word;
+    use crate::settings::Words;
 
     #[test]
     fn ringed_finds_the_dungeons_a_report_names() {
@@ -644,9 +644,9 @@ mod tests {
         };
         let forest = at(format!("Banc/{}/Fake.bcett.byml.zs", flag::FOREST_TEMPLE));
         let n = dungeon_of(&forest.file).unwrap();
-        let ctx = |keys, open: &[&str]| Ctx {
+        let ctx = |keys, open: &[DungeonKeys]| Ctx {
             keys: KeyModes::fixed(keys),
-            open: open.iter().map(|o| value_word(KEYS, o)).collect(),
+            open: Words::of(open.iter().copied()),
             ..Ctx::for_checks()
         };
         let rings = ctx(DungeonKeys::Rings, &[]);
@@ -667,13 +667,20 @@ mod tests {
             DungeonKeys::Rings,
             DungeonKeys::Singles,
         ];
-        let open = each.map(|keys| door(keys, &["rings", "singles"]));
+        let left = [DungeonKeys::Rings, DungeonKeys::Singles];
+        let open = each.map(|keys| door(keys, &left));
         assert!(open.iter().all(|d| *d == open[0]));
-        assert!(open[0].as_ref().unwrap().to_string().contains("keys=rings"));
-        let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &["rings", "singles"])));
+        assert!(
+            open[0]
+                .as_ref()
+                .unwrap()
+                .to_string()
+                .contains(&*DungeonKeys::Rings.at().word())
+        );
+        let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &left)));
         assert!(check.iter().all(|c| *c == check[0]));
         let ring = Need::All(vec![
-            Need::Setting(value_word(KEYS, "rings")),
+            Need::Setting(DungeonKeys::Rings.at().to_string()),
             rings_of(n, 1),
         ]);
         let Some(Need::Any(forms)) = &check[0] else {
@@ -748,9 +755,8 @@ mod tests {
                 keys: KeyModes::roll(keys, 7),
                 ..Ctx::for_checks()
             };
-            ctx.on.retain(|id| id != crate::settings::CHESTS);
             if chests {
-                ctx.on.insert(crate::settings::CHESTS.into());
+                ctx.on.insert(Setting::Chests);
             }
             for (i, d) in DUNGEONS.iter().enumerate() {
                 let all = copies_of(i + 1);

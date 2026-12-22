@@ -2,7 +2,7 @@
 //! open, the copies they deal, and where the fill may put them.
 
 use super::*;
-use crate::settings::SilverRupees;
+use crate::settings::{DungeonKeys, Setting, SilverRupees};
 use crate::silver::{PER_PUZZLE, PUZZLES, copy_of, spots};
 
 /// Each mode's seed: every spot a check, the copies it deals, five a
@@ -115,33 +115,36 @@ fn rupees_come_before_their_doors(seeds: u64) {
     use crate::fill::{TRIES, fill, sim_failure};
     use crate::logic::{Got, World};
     use crate::rules::{Book, Ctx};
-    use crate::settings::{
-        CRATES, FREESTANDING, FROGS, KEYS, NPC_GIFTS, POTS, ROCKS, SILVER_RUPEES, SKULLTULAS, SONGS,
-    };
 
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
     let book = Book::load().unwrap();
-    let hearts = crate::settings::choice_id(crate::settings::Frogs::HeartPieces);
+    let hearts = crate::settings::Frogs::HeartPieces;
     for (mode, id) in [
         (SilverRupees::Shuffled, "shuffled"),
         (SilverRupees::Pouches, "pouches"),
     ] {
         // Pots and the like put checks in rooms the chests leave bare.
-        let more = [POTS, CRATES, FREESTANDING, ROCKS, SKULLTULAS];
+        let more = [
+            Setting::Pots,
+            Setting::Crates,
+            Setting::Freestanding,
+            Setting::Rocks,
+            Setting::GoldSkulltulas,
+        ];
         for (keys, extra) in [
-            ("vanilla", &[][..]),
-            ("singles", &[][..]),
-            ("singles", &more[..]),
+            (DungeonKeys::Vanilla, &[][..]),
+            (DungeonKeys::Singles, &[][..]),
+            (DungeonKeys::Singles, &more[..]),
         ] {
             let mut settings = Settings::new();
-            for name in [NPC_GIFTS, SONGS].iter().chain(extra) {
-                settings.insert((*name).into(), true.into());
+            for name in [Setting::NpcGifts, Setting::Songs].iter().chain(extra) {
+                settings.set(*name, true);
             }
-            settings.insert(FROGS.into(), hearts.clone().into());
-            settings.insert(SILVER_RUPEES.into(), id.into());
-            settings.insert(KEYS.into(), keys.into());
+            settings.set(Setting::Frogs, hearts);
+            settings.set(Setting::SilverRupees, id);
+            settings.set(Setting::Keys, keys);
             let settings = crate::settings::favorites::randomizer_and(settings);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             assert_eq!(new_game.silver_rupees, mode);
@@ -157,7 +160,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
                 PER_PUZZLE
             };
             let one = |&seed: &u64| -> Vec<String> {
-                let at = format!("{mode:?} keys {keys} +{} seed {seed}", extra.len());
+                let at = format!("{mode:?} keys {keys:?} +{} seed {seed}", extra.len());
                 let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
                 let run = Run::silent();
                 let filled = match fill(

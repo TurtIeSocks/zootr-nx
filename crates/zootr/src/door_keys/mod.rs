@@ -8,7 +8,8 @@
 use anyhow::{Result, ensure};
 pub use files::FILES;
 pub use front::door as front_door;
-use ounce_formats::{ActorPack, Byml, ModBuilder, Romfs, Texture};
+use ounce_formats::{Byml, Texture};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, POUCH_TEXT, TEXT_PARTS};
@@ -19,7 +20,7 @@ use crate::keys::SMALL;
 use crate::known::{Name, hash};
 use crate::rsdb::Tags;
 use crate::rules::vocab::Item;
-use crate::settings::{LOCK_DOORS, NewGame};
+use crate::settings::{NewGame, Setting};
 use crate::standins::Tables;
 use crate::text::{Copies, CopyLine, Says};
 
@@ -116,7 +117,7 @@ pub fn flag(actor: &str) -> String {
 
 /// Whether `new_game` locks the doors.
 pub fn locked(new_game: &NewGame) -> bool {
-    new_game.on.contains(LOCK_DOORS)
+    new_game.on.has(Setting::LockOverworldDoors)
 }
 
 /// The keys `new_game` adds to the pool.
@@ -219,12 +220,6 @@ fn join(root: &mut Byml, names: &[String]) -> Result<()> {
     }
 }
 
-/// The label naming `item`, if it's a building's key, whose lines
-/// [`captions`] writes.
-pub fn name_label(item: &str) -> Option<String> {
-    is_key(item).then(|| copies::label(item))
-}
-
 /// Every key's icon: the small key's, `small`, in brass.
 pub(crate) fn icon(mut small: Texture) -> Texture {
     paint::tint(&mut small.rgba, BRASS);
@@ -286,13 +281,14 @@ mod tests {
     use crate::copies::MADE;
     use crate::game::dev_dump;
     use crate::known::is_ours;
+    use crate::made::made_pack;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{Settings, value_word};
-    use crate::standins::{MODEL, made_pack};
+    use crate::settings::{At, Settings};
+    use crate::standins::MODEL;
     use crate::world::Era;
 
     fn game(on: bool) -> NewGame {
-        let settings = Settings::from([(LOCK_DOORS.into(), on.into())]);
+        let settings = Settings::from([(Setting::LockOverworldDoors, on.into())]);
         NewGame::from_settings(&settings, &[]).unwrap()
     }
 
@@ -307,7 +303,7 @@ mod tests {
         assert_eq!(keys(&vanilla), 0);
         assert_eq!(keys(&game(false)), 0);
         assert_eq!(keys(&game(true)), COUNT);
-        assert!(vanilla.on.contains(&value_word(LOCK_DOORS, "off")));
+        assert!(vanilla.on.has(At::Off(Setting::LockOverworldDoors)));
     }
 
     /// A seed writes the keys it deals, and one a plando placed or another
@@ -340,7 +336,7 @@ mod tests {
         let book = Book::load().unwrap();
         for b in &BUILDINGS {
             let met = |on: bool, have: &Have, era: Era| {
-                let need = book.resolve(&b.word(), &Ctx::new(&game(on))).unwrap();
+                let need = book.resolve(b.word(), &Ctx::new(&game(on))).unwrap();
                 need.met(have, era)
             };
             let (mut own, mut others) = (Have::default(), Have::default());

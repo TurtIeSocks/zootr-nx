@@ -30,7 +30,7 @@ impl Release {
     /// The build of the romfs at `root`: 1.0.0's stamps its GameData list
     /// `Product.100`, where 1.1.1's has its own.
     pub fn of(root: &Path) -> Self {
-        let list = ounce_formats::stamped(root, crate::gamedata::PATH);
+        let list = ounce_romfs::stamped(root, crate::gamedata::PATH);
         match list.contains(".Product.100.") {
             true => Self::V100,
             false => Self::V111,

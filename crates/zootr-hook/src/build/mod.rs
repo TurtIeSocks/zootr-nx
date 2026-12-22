@@ -241,6 +241,10 @@ pub struct Funcs {
     pub tab_pane: u32,
     /// Rodata: the text pane our page's title goes in.
     pub page_pane: u32,
+    /// Rodata: the names an adult's Silver and Golden Gauntlets are worn by,
+    /// which are their pouch names too.
+    pub gauntlets_silver: u32,
+    pub gauntlets_golden: u32,
     /// Whether the spinning pot still has a prize to drop (its AI node):
     /// not taken, and not lying dropped. And the drop itself, which lays
     /// the held prize at the pot's foot once its actor is ready, as a
@@ -280,6 +284,9 @@ pub struct Calls {
     /// The D-pad boots icon's `ldrb` of whether Link is a child, from the
     /// HUD status: a load, not a call, made a `bl` all the same.
     pub gear_hud: u32,
+    /// The gauntlets' equip's `ldrb` of the same byte, which stops it for a
+    /// child once the pair is noted as worn.
+    pub gear_hands: u32,
     /// The pause menu's `cbz` past the test that greys a child's tunics
     /// out, on the child byte its prologue reads into w25.
     pub gear_menu: u32,
@@ -776,6 +783,8 @@ pub const V131072: Build = Build {
         tab_file: 0x3cd_bf28,
         tab_pane: 0x3dc_2306,
         page_pane: 0x3cf_41c6,
+        gauntlets_silver: 0x3f1_3ea7,
+        gauntlets_golden: 0x3f1_3ec4,
         pot_may_drop: 0x26e_e010,
         pot_lay: 0x26e_e0a0,
     },
@@ -793,6 +802,7 @@ pub const V131072: Build = Build {
         gear_request: 0x2df_6d84,
         gear_actor: 0x101_4010,
         gear_hud: 0x2d_4998,
+        gear_hands: 0xa7_b334,
         gear_menu: 0x33b_a69c,
         gear_worn: 0xa7_0818,
         gear_mark: 0xa7_05a8,

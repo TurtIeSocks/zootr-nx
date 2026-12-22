@@ -174,7 +174,10 @@ mod tests {
     fn the_deku_tree_audit_lists_its_guesses() {
         needs_names!();
         let book = Book::load().unwrap();
-        let audits = audit(&book, Some("inside-the-deku-tree"));
+        let audits = audit(
+            &book,
+            Some(&folder(crate::known::map::INSIDE_THE_DEKU_TREE.get())),
+        );
         let [deku] = &audits[..] else {
             panic!("one audit for the Deku Tree, got {}", audits.len());
         };

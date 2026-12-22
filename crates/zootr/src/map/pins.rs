@@ -6,7 +6,8 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
-use ounce_formats::{BymlDoc, Romfs};
+use ounce_formats::BymlDoc;
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::checks::banc_area;

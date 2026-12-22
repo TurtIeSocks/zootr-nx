@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::nothing::{self, Bare, Set, cheapest};
 use super::scope::{self, Scope};
@@ -637,7 +637,7 @@ impl std::fmt::Display for Finding {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, Placement};
+    use oot_api::{Ability, Area, Check, Placement};
 
     use super::super::{Gives, Location, Source};
     use super::*;
@@ -946,9 +946,9 @@ mod tests {
         let Some(found) = audited() else {
             return;
         };
-        let bypassed = |place: &str, gate: &dyn Fn(&Finding) -> bool| -> Vec<String> {
+        let bypassed = |place: Area, gate: &dyn Fn(&Finding) -> bool| -> Vec<String> {
             (found.iter())
-                .filter(|f| f.place == place && f.bypassed() && gate(f))
+                .filter(|f| f.place == place.word() && f.bypassed() && gate(f))
                 .map(Finding::to_string)
                 .collect()
         };
@@ -959,7 +959,7 @@ mod tests {
             Placement::DodongosCavernTorchRoomShutter2,
         ]
         .map(|p| p.hash());
-        let torch = bypassed("dodongos-cavern", &|f| shutters.contains(&f.gate));
+        let torch = bypassed(Area::DodongosCavern, &|f| shutters.contains(&f.gate));
         assert!(torch.is_empty(), "{}", torch.join("\n"));
         // The Shield Grave Chest's part, which the adult reached round its
         // tombstone through Dampe's race tunnel (#920, fixed by #1161).
@@ -972,8 +972,10 @@ mod tests {
                 Some(room_part(r.file.room, crate::rules::rooms::part_of(c.part)))
             })
             .unwrap();
-        let grave = bypassed("graveyard", &|f| match &f.verdict {
-            Verdict::Bypassed { cuts, .. } => f.need == "push" && cuts.contains(&part),
+        let grave = bypassed(Area::Graveyard, &|f| match &f.verdict {
+            Verdict::Bypassed { cuts, .. } => {
+                f.need == Ability::Push.word() && cuts.contains(&part)
+            }
             _ => false,
         });
         assert!(grave.is_empty(), "part {part}: {}", grave.join("\n"));

@@ -2,7 +2,8 @@
 //! first autosave, and swapped out of the shuffle pool.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Actor, EventKind, Flowchart, Params, Romfs, Value};
+use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, ACTOR, GRANT, Model, Rewrites, only};
 use crate::known::{Name, actor, field, flag, flow, scene};
@@ -11,9 +12,9 @@ use crate::{grant as inline, items, spawn};
 
 mod inventory;
 pub use inventory::{
-    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, SETTING, Start, chest_item, click,
-    given, granted, grid_actor, items as view, onto, parse, seed_gives, startable, ungiven,
-    upgrade, word_list,
+    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, Start, chest_item, click, given,
+    granted, grid_actor, items as view, onto, parse, seed_gives, startable, ungiven, upgrade,
+    word_list,
 };
 pub(crate) use inventory::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 

@@ -15,7 +15,7 @@ use super::ids::Ids;
 use super::seed::Seed;
 use super::{OPTIONS, SETS};
 use crate::rng::Rng;
-use crate::settings::{SettingDef, Settings, schema};
+use crate::settings::{Setting, SettingDef, Settings, schema};
 
 /// Shares of the pool each case holds, from none to all of it: the goal
 /// only shows once enough is in hand.
@@ -29,20 +29,20 @@ fn exposed(
     default: fn(&SettingDef) -> Value,
 ) -> Result<serde_json::Map<String, Value>> {
     let defs = schema();
-    let value = |id: &str| -> Result<Value> {
+    let value = |id: Setting| -> Result<Value> {
         let def = defs.iter().find(|d| d.id == id);
         let def = def.with_context(|| format!("no setting {id}"))?;
         Ok(settings.get(id).cloned().unwrap_or_else(|| default(def)))
     };
     let mut out = serde_json::Map::new();
-    for id in OPTIONS {
-        out.insert((*id).into(), value(id)?);
+    for &id in OPTIONS {
+        out.insert(id.to_string(), value(id)?);
     }
     for set in SETS {
         let mut on = Vec::new();
         for d in set.members() {
-            if value(&d.id)? == Value::Bool(true) {
-                on.push(Value::String(d.id));
+            if value(d.id)? == Value::Bool(true) {
+                on.push(json!(d.id));
             }
         }
         out.insert(set.id.into(), Value::Array(on));
@@ -114,10 +114,9 @@ pub fn case(
     // The world rolls its own prices and parts: a case takes the seed's.
     let prices = super::priced::asked(slots, &seed.dealt.checks, &seed.dealt.new_game);
     let parts: serde_json::Map<String, Value> = (super::seed::parts())
-        .map(|(id, n, among)| {
-            let word = crate::settings::part(id, n);
-            let value = settings.get(&word).cloned().unwrap_or(among[0].into());
-            (word, value)
+        .map(|(id, among)| {
+            let value = settings.get(id).cloned();
+            (id.to_string(), value.unwrap_or(among[0].into()))
         })
         .collect();
     let mut case =

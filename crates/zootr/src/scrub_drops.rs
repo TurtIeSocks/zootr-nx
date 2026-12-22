@@ -8,7 +8,8 @@
 use std::collections::{BTreeSet, HashSet};
 
 use anyhow::Result;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{DYNAMIC, actors, banc_files, each_banc, hash_of, str_field};
 use crate::known::field;
@@ -55,7 +56,7 @@ mod tests {
     use crate::generate::shuffle;
     use crate::known::flow;
     use crate::progress::Run;
-    use crate::settings::NewGame;
+    use crate::settings::{NewGame, Setting, Skip};
     use crate::shuffle::Fixed;
 
     /// What a seed wrote at `rel`, or the game's own file where it wrote
@@ -187,9 +188,9 @@ mod tests {
             .unwrap();
         let mut settings = crate::ledger::every_shuffle();
         // The cutscene skips rewrite the talk's flow too.
-        settings.insert(crate::settings::SKIP_ALL.into(), true.into());
-        assert!(settings.contains_key(crate::settings::LOOSE_ITEMS));
-        assert!(settings.contains_key(crate::settings::SHUFFLE_KOKIRI_WALLET));
+        settings.set(Setting::Skip(Skip::All), true);
+        assert!(settings.has(Setting::LooseItems));
+        assert!(settings.has(Setting::ShuffleKokiriWallet));
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let dir = scratch::dir("scrub-drops");
         shuffle(&romfs, &dir, 7, &Fixed::new(), &new_game, &Run::silent()).unwrap();

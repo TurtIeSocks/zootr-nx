@@ -7,7 +7,8 @@
 
 use anyhow::{Result, ensure};
 use ounce_formats::ainb::{Graph, Patch};
-use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart, ModBuilder, Romfs};
+use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::checks::swap_strings;
 use crate::cutscenes::played_flag;

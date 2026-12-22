@@ -7,7 +7,8 @@ use std::fmt;
 use std::sync::Arc;
 
 use anyhow::Result;
-use ounce_formats::{EventKind, Flowchart, Params, Romfs, Value, par_map};
+use ounce_formats::{EventKind, Flowchart, Params, Value, par_map};
+use ounce_romfs::Romfs;
 
 use crate::known::{Name, field, flow, scene};
 use crate::{flows, rsdb};

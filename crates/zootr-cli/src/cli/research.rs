@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Flowchart, Romfs};
+use ounce_formats::Flowchart;
+use ounce_romfs::Romfs;
 
 use super::args::NewGame;
 use super::logic_args::{LogicCommand, RoomEntry};
@@ -40,7 +41,7 @@ pub(super) fn cutscenes(romfs: &Romfs) -> Result<()> {
         println!(
             "{:<40} {:<16} {:<8} {:<5} {:<60} {}",
             c.name,
-            c.area.unwrap_or("-"),
+            c.area.map_or("-", |a| a.name()),
             tier,
             if c.flag { "flag" } else { "-" },
             from.join(","),

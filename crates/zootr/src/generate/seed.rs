@@ -4,7 +4,8 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Romfs, par_join};
+use ounce_formats::par_join;
+use ounce_romfs::Romfs;
 
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, RoundEvent, Spot, Start, write_mod};
@@ -15,7 +16,7 @@ use crate::logic::{Got, World};
 use crate::names::Names;
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Ctx, Have};
-use crate::settings::{self, NewGame, Settings};
+use crate::settings::{self, NewGame, Settings, Words};
 use crate::shuffle::{self, Fixed};
 use crate::world::Era;
 use crate::{checks, fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
@@ -368,7 +369,7 @@ fn start(have: &Have, new_game: &NewGame, names: &Names, started: &[(&str, u64)]
     items.sort_by(|a, b| a.name.cmp(&b.name));
     let read = rules::settings_read();
     let on = (settings::schema().into_iter())
-        .filter(|d| read.contains(&d.id))
+        .filter(|d| read.contains(d.id.word()))
         .filter_map(|d| changed(&d, &new_game.on));
     Start {
         items,
@@ -378,12 +379,12 @@ fn start(have: &Have, new_game: &NewGame, names: &Names, started: &[(&str, u64)]
 
 /// How the start lists setting `def` with `on` set: a toggle that's on by
 /// its label, a choice away from the game's own pick with that pick.
-fn changed(def: &settings::SettingDef, on: &BTreeSet<String>) -> Option<String> {
+fn changed(def: &settings::SettingDef, on: &Words) -> Option<String> {
     let settings::Kind::Choice { options, off, .. } = &def.kind else {
-        return on.contains(&def.id).then(|| def.label.to_owned());
+        return on.contains(def.id.word()).then(|| def.label.to_owned());
     };
     let base = off.as_ref()?;
-    let picked = |o: &&settings::Choice| on.contains(&settings::value_word(&def.id, &o.id));
+    let picked = |o: &&settings::Choice| on.contains(&settings::value_word(def.id, &o.id));
     let pick = options.iter().find(picked).filter(|o| o.id != *base)?;
     Some(format!("{}: {}", def.label, pick.label))
 }
@@ -709,17 +710,19 @@ pub fn time_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::prices::{Mode, Part, Seller};
+    use crate::settings::{BossEntrances, DungeonEntrances, OpenForest, Setting, StartingAge};
 
     #[test]
     fn extra_fields_join_the_presets_fields() {
         needs_names!();
-        let settings = Settings::from([(crate::presets::JABU_OPEN.into(), true.into())]);
+        let settings = Settings::from([(Setting::JabuOpen, true.into())]);
         let extras = Extras {
             fields: vec!["1.FakeField=1".into()],
             ..Extras::default()
         };
         let game = new_game(&settings, &extras, 0).unwrap();
-        let presets = crate::presets::fields(&[crate::presets::JABU_OPEN.into()]).unwrap();
+        let presets = crate::presets::fields(&[Setting::JabuOpen]);
         assert_eq!(game.fields, [presets, extras.fields].concat());
     }
 
@@ -753,7 +756,7 @@ mod tests {
 
     #[test]
     fn an_adult_start_takes_a_spawn() {
-        let settings = Settings::from([(settings::STARTING_AGE.into(), "adult".into())]);
+        let settings = Settings::from([(Setting::StartingAge, StartingAge::Adult.into())]);
         let extras = Extras {
             spawn: Some("FakeMap_Child/FakeSpot".into()),
             ..Extras::default()
@@ -774,31 +777,31 @@ mod tests {
             assert_eq!(held[0], held[1], "both gates or neither");
             held[0]
         };
-        let of = |id: &str, value: serde_json::Value| Settings::from([(id.into(), value)]);
+        let of = |id: Setting, value: serde_json::Value| Settings::from([(id, value)]);
         let favorite = |id: &str| settings::favorites::find(id, &[]).unwrap();
         assert!(!runs(&Settings::new(), 0));
         assert!(!runs(&favorite("vanilla-plus"), 0));
         assert!(runs(&favorite("randomizer"), 0));
-        assert!(runs(&of("open-forest", "open".into()), 0));
-        assert!(runs(&of(settings::CHESTS, true.into()), 0));
-        assert!(!runs(&of(settings::CHESTS, false.into()), 0));
-        assert!(!runs(&of("both-ages-bow", true.into()), 0));
+        assert!(runs(&of(Setting::OpenForest, OpenForest::Open.into()), 0));
+        assert!(runs(&of(Setting::Chests, true.into()), 0));
+        assert!(!runs(&of(Setting::Chests, false.into()), 0));
+        assert!(!runs(&of(Setting::BothAgesBow, true.into()), 0));
         // Greyed out, a setting changes nothing, and neither does one that
         // needs it.
-        let mut shops = of("shop-prices", "fixed".into());
-        shops.insert("shop-price-fixed".into(), 5.into());
+        let mut shops = of(Seller::Shop.id(Part::Mode), Mode::Fixed.into());
+        shops.set(Seller::Shop.id(Part::Fixed), 5);
         assert!(!runs(&shops, 0));
-        shops.insert(settings::SHOPS.into(), true.into());
+        shops.set(Setting::Shopsanity, true);
         assert!(runs(&shops, 0));
-        let mut plant = of(settings::PLANT_BEANS, true.into());
+        let mut plant = of(Setting::PlantBeans, true.into());
         assert!(!runs(&plant, 0));
-        plant.insert(
-            crate::starting::SETTING.into(),
+        plant.set(
+            Setting::StartInventory,
             serde_json::json!({ "magic-beans": 1 }),
         );
         assert!(runs(&plant, 0));
         // Whichever age it rolls.
-        let random = of(settings::STARTING_AGE, "random".into());
+        let random = of(Setting::StartingAge, StartingAge::Random.into());
         assert!((0..8).all(|seed| runs(&random, seed)));
     }
 
@@ -810,9 +813,12 @@ mod tests {
         };
         let dir = scratch::dir("doors");
         let settings = crate::settings::Settings::from([
-            ("shuffle-dungeon-entrances".into(), "on".into()),
-            ("open-forest".into(), "open".into()),
-            ("kakariko-gate".into(), true.into()),
+            (
+                Setting::ShuffleDungeonEntrances,
+                DungeonEntrances::On.into(),
+            ),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         assert_eq!(new_game.dungeon_entrances, settings::DungeonEntrances::On);
@@ -838,9 +844,9 @@ mod tests {
         };
         let dir = scratch::dir("spawns");
         let settings = crate::settings::Settings::from([
-            (settings::SPAWNS.into(), true.into()),
-            ("open-forest".into(), "open".into()),
-            ("kakariko-gate".into(), true.into()),
+            (Setting::ShuffleSpawns, true.into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         assert!(Shuffle::of(&new_game).rolls() && !Shuffle::of(&new_game).any());
@@ -877,8 +883,10 @@ mod tests {
             return;
         };
         let dir = scratch::dir("bosses");
-        let settings =
-            crate::settings::Settings::from([(settings::BOSS_ENTRANCES.into(), "on".into())]);
+        let settings = crate::settings::Settings::from([(
+            Setting::ShuffleBossEntrances,
+            BossEntrances::On.into(),
+        )]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let fixed = crate::shuffle::Fixed::new();
         let report = shuffle(&romfs, &dir, 1, &fixed, &new_game, &Run::silent()).unwrap();
@@ -900,9 +908,9 @@ mod tests {
         };
         let dir = scratch::dir("overworld");
         let settings = crate::settings::Settings::from([
-            (settings::OVERWORLD_ENTRANCES.into(), true.into()),
-            ("open-forest".into(), "open".into()),
-            ("kakariko-gate".into(), true.into()),
+            (Setting::ShuffleOverworldEntrances, true.into()),
+            (Setting::OpenForest, OpenForest::Open.into()),
+            (Setting::KakarikoGate, true.into()),
         ]);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let fixed = crate::shuffle::Fixed::new();

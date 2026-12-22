@@ -11,11 +11,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{
-    ActorPack, AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Romfs, Vertex, attribute,
-    attributes, bone_visibility, lods, material_anim, materials, model_vertices, pack, positions,
-    redraw, rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton,
-    top_level, triangles, weights,
+    AnimParam, BASE_COLOR, Byml, Lod, ModelMaterial, Vertex, attribute, attributes,
+    bone_visibility, lods, material_anim, materials, model_vertices, pack, positions, redraw,
+    rename, rename_keeping, replace_mesh_like, set_material_param, shapes_of, skeleton, top_level,
+    triangles, weights,
 };
+use ounce_romfs::{ActorPack, Romfs};
 
 use crate::colors::{from_linear, to_linear};
 use crate::known::{Name, actor, field};
@@ -23,7 +24,7 @@ use crate::model::model_file;
 use crate::notes;
 use crate::progressive;
 use crate::settings::NewGame;
-use crate::standins::{self, MODEL, path_of, resolved};
+use crate::standins::{MODEL, path_of, resolved};
 
 /// A model a look draws an item into: the actor's, its one body shape and
 /// that shape's material, the maps it samples, and where the item stands.
@@ -407,7 +408,7 @@ impl Shown {
         }
         let pack = match progressive::worn(item) {
             Some(worn) => ActorPack::load(romfs, worn)?,
-            None => standins::item_pack(romfs, item, new_game)?,
+            None => crate::made::item_pack(romfs, item, new_game)?,
         };
         Self::of(&pack).with_context(|| format!("what {item} shows"))
     }

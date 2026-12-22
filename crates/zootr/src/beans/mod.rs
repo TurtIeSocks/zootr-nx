@@ -4,12 +4,13 @@
 //! soil once Link has a bean.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, BymlMap, ModBuilder, Romfs, murmur3};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::gamedata::{self, GameData};
 use crate::inventory::got_key;
-use crate::known::{Name, field, flag, item};
+use crate::known::{Name, field, flag, item, ours};
 use crate::rsdb;
 use crate::rules::vocab::Item;
 use crate::settings::Beans;
@@ -32,7 +33,7 @@ const GOT: &str = "You got ten magic beans!";
 /// on the bean's own row is ignored, and pointing it at itself crashed the
 /// game. The pool keeps the bean: a placed bean drops the pack, and a bean
 /// from Archipelago gives it.
-pub const PACK_ACTOR: &str = "Item_Rando_MagicBeans";
+pub const PACK_ACTOR: &str = ours::MAGIC_BEANS;
 
 /// The vanilla bundle whose pouch row the pack's copies.
 const BUNDLE: &Name = item::DEKU_STICK_BUNDLE_SMALL;
@@ -43,15 +44,6 @@ pub fn given(item: &str) -> &str {
     match item == item::MAGIC_BEAN.get() {
         true => PACK_ACTOR,
         false => item,
-    }
-}
-
-/// The actor `actor` is named as: the bean for the pack, which clones
-/// the bean's pack and is only in the mod.
-pub fn named(actor: &str) -> &str {
-    match actor == PACK_ACTOR {
-        true => item::MAGIC_BEAN.get(),
-        false => actor,
     }
 }
 

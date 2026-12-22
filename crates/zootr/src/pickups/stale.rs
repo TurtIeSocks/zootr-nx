@@ -99,7 +99,7 @@ fn expire(pack: &Sarc, vanilla: &File, f: &mut File, prefix: &str) -> Result<()>
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::GLOBAL_AI;
+    use crate::known::GLOBAL_AI;
     use ounce_formats::ainb::{Graph, Link, check};
 
     #[test]

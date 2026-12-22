@@ -8,7 +8,8 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
-use ounce_formats::{Byml, Romfs};
+use ounce_formats::Byml;
+use ounce_romfs::Romfs;
 
 use crate::checks::{self, DROP_ACTOR, DYNAMIC, GYAML, hash_of, load_banc, str_field};
 use crate::known::{Name, actor, field, flag, flow, map};
@@ -94,7 +95,7 @@ mod tests {
 
     use super::super::tests::on;
     use super::*;
-    use crate::settings::CHEST_GAME_SURE_WIN;
+    use crate::settings::Setting;
 
     /// The prize chest, the game's check.
     const PRIZE: u64 = Check::MarketTreasureChestGameReward.hash();
@@ -104,7 +105,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let fields = super::super::fields(&romfs, &on(&[CHEST_GAME_SURE_WIN])).unwrap();
+        let fields = super::super::fields(&romfs, &on(&[Setting::ChestGameSureWin])).unwrap();
         let mut doc = load_banc(&romfs, &file()).unwrap();
         let mut changed = checks::set_fields(&mut doc.root, &fields).unwrap();
         changed.sort_unstable();

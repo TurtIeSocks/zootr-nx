@@ -10,7 +10,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{Graph, Patch};
-use ounce_formats::{ModBuilder, Romfs, pack_file};
+use ounce_romfs::{ModBuilder, Romfs, pack_file};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::gamedata::{GameData, Op};

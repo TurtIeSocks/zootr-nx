@@ -7,13 +7,14 @@
 //! has it.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, redraw, top_level};
+use ounce_formats::{Byml, BymlDoc, redraw, top_level};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::colors::paint::{self, Color};
 use crate::copies::{self, copied};
 use crate::gamedata;
 use crate::key_tints::paint::{Host, Look};
-use crate::known::{Name, actor, field, hash, item};
+use crate::known::{Name, actor, field, hash, item, ours};
 use crate::standins::{
     COMPONENTS, POUCH, TABLE, Tables, clone_pack, components, doc, path_of, write_clone,
 };
@@ -24,7 +25,7 @@ mod push;
 pub use look::FILES;
 use look::ICON;
 
-pub const NAME: &str = "Item_Rando_PowerBracelet";
+pub const NAME: &str = ours::POWER_BRACELET;
 pub const BRACELET: &Name = &Name(hash(NAME));
 /// Its pause menu model, the Goron Bracelet's showing the copy's.
 const PREVIEW: &str = "Pouch_Rando_PowerBracelet";
@@ -91,12 +92,6 @@ fn icon_path() -> String {
 
 fn model() -> String {
     LOOK.name(1)
-}
-
-/// The label naming the Power Bracelet: its pack lives only in the seed,
-/// and it answers to its own name.
-pub fn name_label(item: &str) -> Option<String> {
-    (item == NAME).then(|| copies::label(NAME))
 }
 
 /// The copy's files: the Goron Bracelet's, as [`copied`] makes them,

@@ -6,7 +6,8 @@
 //! hinted item's (`H<n>`).
 
 use anyhow::Result;
-use ounce_formats::{Romfs, murmur3};
+use ounce_formats::murmur3;
+use ounce_romfs::Romfs;
 use zootr_hook::ui::znx::{
     self, Flag, HINT_ITEM, Label, MAX_AREAS, REWARD_NAME, encode_dungeon, encode_stone,
 };
@@ -20,7 +21,7 @@ use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_fla
 use crate::known::flag;
 use crate::names::Names;
 use crate::packs::Packs;
-use crate::settings::REWARDS_ANYWHERE;
+use crate::settings::DungeonRewards;
 use crate::tracker::Tracker;
 
 /// The area a hint naming no area on the page is given: none.
@@ -120,7 +121,8 @@ pub fn lines(
 
 /// The reward gift of `dungeon`, a Banc folder, if a boss there gives one.
 fn reward(dungeon: &str) -> Option<&'static Gift> {
-    (GIFTS.iter()).find(|g| g.setting == Some(REWARDS_ANYWHERE) && g.area.get() == dungeon)
+    (GIFTS.iter())
+        .find(|g| g.setting == Some(DungeonRewards::Anywhere.at()) && g.area.get() == dungeon)
 }
 
 /// A dungeon's small key total and the hash of the Int counting them,

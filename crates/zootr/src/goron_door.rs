@@ -9,7 +9,8 @@
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{GetStoneOfFire, Holds, Placement, SageOfFire, Step};
-use ounce_formats::{Byml, EventKind, Romfs};
+use ounce_formats::{Byml, EventKind};
+use ounce_romfs::Romfs;
 
 use crate::arrivals;
 use crate::checks::{DYNAMIC, actors_mut, hash_of};

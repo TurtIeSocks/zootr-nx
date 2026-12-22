@@ -8,7 +8,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::Result;
-use ounce_formats::{BymlDoc, Romfs, par_map};
+use ounce_formats::{BymlDoc, par_map};
+use ounce_romfs::Romfs;
 
 use super::{banc_files, load_banc};
 

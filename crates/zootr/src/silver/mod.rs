@@ -12,7 +12,9 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{ActorPack, Byml, BymlDoc, ModBuilder, Romfs, pack_file};
+use oot_api::Area;
+use ounce_formats::{Byml, BymlDoc};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::Sarc;
 use serde::Deserialize;
 
@@ -21,7 +23,7 @@ use crate::copies::MADE;
 use crate::known::{self, Name, actor, field, map};
 use crate::names::slug;
 use crate::rules::{Ctx, Need};
-use crate::settings::{SILVER_RUPEES, SilverRupees};
+use crate::settings::{Setting, SilverRupees};
 use crate::shows::rehash;
 use crate::standins::{self, Tables, actor_path};
 
@@ -88,24 +90,24 @@ impl Puzzle {
 /// puzzles: each with the name its rule atoms take (its pretty name as a
 /// slug) and its place's folder under `areas/`, spelled out so the
 /// puzzles load without the game's names.
-pub const MAPS: [(&Name, &str, &str); 6] = [
+pub const MAPS: [(&Name, &str, Area); 6] = [
     (
         map::BOTTOM_OF_THE_WELL,
         "bottom-of-the-well",
-        "bottom-of-the-well",
+        Area::BottomOfTheWell,
     ),
-    (map::ICE_CAVERN, "ice-cavern", "ice-cavern"),
-    (map::SHADOW_TEMPLE, "shadow-temple", "shadow-temple"),
-    (map::SPIRIT_TEMPLE, "spirit-temple", "spirit-temple"),
+    (map::ICE_CAVERN, "ice-cavern", Area::IceCavern),
+    (map::SHADOW_TEMPLE, "shadow-temple", Area::ShadowTemple),
+    (map::SPIRIT_TEMPLE, "spirit-temple", Area::SpiritTemple),
     (
         map::GERUDO_TRAINING_GROUND,
         "gerudo-training-ground",
-        "gerudo-training-ground",
+        Area::GerudoTrainingGround,
     ),
     (
         map::INSIDE_GANON_CASTLE,
         "inside-ganon-castle",
-        "inside-ganons-castle",
+        Area::InsideGanonsCastle,
     ),
 ];
 
@@ -141,7 +143,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
         let place: Place = toml::from_str(text).with_context(|| path.to_string())?;
         if !place.puzzle.is_empty() {
             ensure!(
-                MAPS.iter().any(|(.., f)| *f == folder),
+                MAPS.iter().any(|(.., f)| f.word() == folder),
                 "{path}: no map with silver rupees is {folder}"
             );
             places.insert(folder, place.puzzle);
@@ -150,7 +152,7 @@ fn load(tree: &[(&str, &str)]) -> Result<Vec<Puzzle>> {
     let mut out: Vec<Puzzle> = Vec::new();
     for (m, name, folder) in MAPS {
         let map = m.get();
-        for e in places.remove(folder).unwrap_or_default() {
+        for e in places.remove(folder.word()).unwrap_or_default() {
             let puzzle = Puzzle {
                 map,
                 slug: format!("{name}-{}", slug(&e.name)),
@@ -244,7 +246,7 @@ pub fn is_copy(item: &str) -> bool {
 /// left open, each value's ask behind its word ([`Ctx::each_open`]).
 pub fn need(nn: usize, ctx: &Ctx, taken: &[String]) -> Need {
     let ask = |mode| asks(nn, mode, taken);
-    ctx.each_open(SILVER_RUPEES, ask)
+    ctx.each_open(Setting::SilverRupees, ask)
         .unwrap_or_else(|| ask(ctx.silver))
 }
 
@@ -416,7 +418,7 @@ pub fn write(
     if !mode.moved() {
         return Ok(());
     }
-    let global = romfs.read(crate::pickups::GLOBAL_AI)?;
+    let global = romfs.read(crate::known::GLOBAL_AI)?;
     let global = Sarc::new(&global)?;
     let rupee = actor::OBJ_RUPEE_TOKEN_SILVER.get();
     let token = ActorPack::load(romfs, rupee)?;
@@ -480,7 +482,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::map;
     use crate::names::pretty;
-    use crate::settings::{choice_id, value_word};
+    use crate::settings::Words;
 
     #[test]
     fn each_map_goes_by_its_pretty_name() {
@@ -493,18 +495,18 @@ mod tests {
     #[test]
     fn an_open_silver_door_asks_each_value_s_form_behind_its_word() {
         use SilverRupees::{Pouches, Shuffled, Vanilla};
-        let word = |mode| value_word(SILVER_RUPEES, &choice_id(mode));
         let ctx = |silver, open: &[SilverRupees]| Ctx {
             silver,
-            open: open.iter().map(|m| word(*m)).collect(),
+            open: Words::of(open.iter().copied()),
             ..Ctx::for_checks()
         };
+        let behind = |mode: SilverRupees| Need::Setting(mode.at().to_string());
         let all = [Vanilla, Shuffled, Pouches];
         let open = need(3, &ctx(Vanilla, &all), &[]);
         // The same whichever the seed deals, so the export's edge is too.
         assert_eq!(open, need(3, &ctx(Pouches, &all), &[]));
-        let form = |mode| Need::All(vec![Need::Setting(word(mode)), asks(3, mode, &[])]);
-        let each = vec![Need::Setting(word(Vanilla)), form(Shuffled), form(Pouches)];
+        let form = |mode| Need::All(vec![behind(mode), asks(3, mode, &[])]);
+        let each = vec![behind(Vanilla), form(Shuffled), form(Pouches)];
         assert_eq!(open, Need::Any(each));
         // Left closed, the seed's own value.
         assert_eq!(need(3, &ctx(Pouches, &[]), &[]), asks(3, Pouches, &[]));
@@ -546,13 +548,13 @@ mod tests {
         };
         let at = |folder: &str, text: &str| load(&[(&format!("areas/{folder}/place.toml"), text)]);
         assert!(at("fake-temple", &entry(1)).is_err());
-        assert!(at("ice-cavern", &entry(1).repeat(2)).is_err());
+        assert!(at(Area::IceCavern.word(), &entry(1).repeat(2)).is_err());
         assert_eq!(
-            at("ice-cavern", &entry(1)).unwrap()[0].slug,
+            at(Area::IceCavern.word(), &entry(1)).unwrap()[0].slug,
             "ice-cavern-fake-room"
         );
         // The castle's folder isn't its puzzles' slug.
-        let castle = at("inside-ganons-castle", &entry(1)).unwrap();
+        let castle = at(Area::InsideGanonsCastle.word(), &entry(1)).unwrap();
         assert_eq!(castle[0].slug, "inside-ganon-castle-fake-room");
     }
 
@@ -587,7 +589,7 @@ mod tests {
             return;
         };
         let mut settings = crate::settings::Settings::new();
-        settings.insert(crate::settings::POTS.into(), true.into());
+        settings.set(Setting::Pots, true);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = crate::settings::NewGame::from_settings(&settings, &[]).unwrap();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

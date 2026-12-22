@@ -84,7 +84,7 @@ pub fn ticked(pack: &Sarc) -> Result<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::GLOBAL_AI;
+    use crate::known::GLOBAL_AI;
     use ounce_formats::ainb::{Graph, Link, check};
 
     #[test]

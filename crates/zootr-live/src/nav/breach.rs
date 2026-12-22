@@ -9,7 +9,8 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use oot_api::Ability;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::act::{self, footed};
@@ -26,7 +27,7 @@ use crate::play::Input;
 use crate::warp::{Placement, Side};
 
 /// The rule's words a bomb answers.
-const BOMBS: [&str; 3] = ["smash", "explosives", "bombs"];
+const BOMBS: [Ability; 3] = [Ability::Smash, Ability::Explosives, Ability::Bombs];
 
 /// How long a wall has to load once Link lands by it. Still not live after
 /// that, it's broken.
@@ -108,7 +109,7 @@ impl fmt::Display for Breach {
 
 /// Whether a bomb answers `rule`, any one of its `or`s.
 fn bombed(rule: &str) -> bool {
-    rule.split(" or ").any(|word| BOMBS.contains(&word))
+    (rule.split(" or ")).any(|word| BOMBS.iter().any(|b| b.word() == word))
 }
 
 /// The wall every spot Link could use `placed` from is lost to, one of

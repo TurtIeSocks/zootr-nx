@@ -2,10 +2,11 @@
 //! one: the library's, by the names the commands here call them.
 
 pub(super) use crate::settings::Asked as NewGame;
-pub(crate) use crate::settings::{favorite, setting};
 
 #[cfg(test)]
-use crate::settings::Settings;
+use crate::settings::{
+    At, Bridge, DoorOfTime, GerudoFortress, OpenForest, Setting, Settings, Trials, setting,
+};
 #[cfg(test)]
 use crate::{presets, settings};
 
@@ -23,9 +24,9 @@ mod tests {
             .iter()
             .flat_map(|(_, extra)| BASE.iter().chain(*extra));
         for entry in entries {
-            let arg = match entry.contains('=') {
-                true => entry.to_string(),
-                false => format!("{entry}=true"),
+            let arg = match entry {
+                At::On(id) => format!("{id}=true"),
+                other => other.to_string(),
             };
             setting(&arg).unwrap();
         }
@@ -44,25 +45,28 @@ mod tests {
             let args = [&["zootr"], extra].concat();
             Flags::try_parse_from(args).unwrap().new_game.settings()
         };
-        let is = |id: &str, v: &str| Settings::from([(id.into(), v.into())]);
-        let bridge = settings::BRIDGE;
+        let bridge = |pick: Bridge| Settings::new().with(Setting::RainbowBridge, pick);
         assert_eq!(
             settings(&["--preset", "rainbow-bridge"]),
-            is(bridge, "open")
+            bridge(Bridge::Open)
         );
         let trials = settings(&["--preset", "trials-done"]);
-        assert_eq!(trials, is(settings::TRIALS, "done"));
+        let done = Settings::new().with(Setting::GanonsTrials, Trials::Done);
+        assert_eq!(trials, done);
         let six = settings(&["--setting", "bridge-medallions=true"]);
-        assert_eq!(six, is(bridge, "six-medallions"));
+        assert_eq!(six, bridge(Bridge::SixMedallions));
         assert!(setting("bridge-medallions=maybe").is_err());
         let open = settings(&["--setting", "rainbow-bridge=open"]);
-        assert_eq!(open, is(bridge, "open"));
+        assert_eq!(open, bridge(Bridge::Open));
         let save = ["zootr", "save", "set", "1", "--preset", "trials-done"];
         let Command::Save(_) = Cli::try_parse_from(save).unwrap().command else {
             panic!()
         };
         let err = presets::for_save(&["trials-done".into()], &[]).unwrap_err();
-        assert!(err.to_string().contains("ganons-trials=done"), "{err}");
+        assert!(
+            err.to_string().contains(&*Trials::Done.at().word()),
+            "{err}"
+        );
     }
 
     #[test]
@@ -71,25 +75,31 @@ mod tests {
             let args = [&["zootr"], extra].concat();
             Flags::try_parse_from(args).unwrap().new_game.settings()
         };
-        let is = |v: &str| Settings::from([(settings::DOOR_OF_TIME.into(), v.into())]);
-        assert_eq!(settings(&["--preset", "door-of-time"]), is("open"));
+        let is = |door: DoorOfTime| Settings::new().with(Setting::DoorOfTime, door);
+        assert_eq!(
+            settings(&["--preset", "door-of-time"]),
+            is(DoorOfTime::Open)
+        );
         let closed = settings(&["--setting", "open-door-of-time=false"]);
-        assert_eq!(closed, is("closed"));
+        assert_eq!(closed, is(DoorOfTime::Closed));
         assert_eq!(
             settings(&["--setting", "door-of-time=closed"]),
-            is("closed")
+            is(DoorOfTime::Closed)
         );
-        let fortress = |v: &str| Settings::from([(settings::GERUDO_FORTRESS.into(), v.into())]);
+        let fortress = |mode: GerudoFortress| Settings::new().with(Setting::GerudoFortress, mode);
         let both = [
             "--preset",
             "carpenters-fast",
             "--preset",
             "carpenters-freed",
         ];
-        assert_eq!(settings(&both), fortress("freed"));
-        assert_eq!(settings(&["--preset", "carpenters-fast"]), fortress("fast"));
+        assert_eq!(settings(&both), fortress(GerudoFortress::Freed));
+        assert_eq!(
+            settings(&["--preset", "carpenters-fast"]),
+            fortress(GerudoFortress::Fast)
+        );
         assert_eq!(settings(&["--preset", "claim-check"]), Settings::new());
-        let met = Settings::from([(settings::MET_ZELDA.into(), true.into())]);
+        let met = Settings::from([(Setting::MetZelda, true.into())]);
         assert_eq!(settings(&["--preset", "zelda-done"]), met);
     }
 
@@ -101,8 +111,8 @@ mod tests {
         };
         let mut want = settings::favorites::randomizer();
         assert_eq!(settings(&["--favorite", "randomizer"]), want);
-        want.insert(settings::OPEN_FOREST.into(), "open".into());
-        want.insert(settings::CHESTS.into(), false.into());
+        want.set(Setting::OpenForest, OpenForest::Open);
+        want.set(Setting::Chests, false);
         let over = [
             "--favorite",
             "Randomizer",
@@ -134,7 +144,7 @@ mod tests {
     /// A toggle also takes `on` and `off`, as rules name its values.
     #[test]
     fn a_toggle_takes_on_and_off() {
-        let on = (settings::TRICK_NO_LENS.to_owned(), true.into());
+        let on = (Setting::TrickNoLens.to_string(), true.into());
         assert_eq!(setting("trick-no-lens=on").unwrap(), on);
         assert_eq!(setting("chests=off").unwrap().1, false);
         assert!(setting("keys=on").is_err());

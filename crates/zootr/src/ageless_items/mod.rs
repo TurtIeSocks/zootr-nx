@@ -34,7 +34,8 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{ActorPack, Byml, BymlMap, ModBuilder, Romfs, pack_file};
+use ounce_formats::{Byml, BymlMap};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::known::{Name, actor, field, item};
 use crate::standins::{Edit, component_edited};
@@ -44,7 +45,7 @@ mod files;
 mod fska;
 mod sounds;
 
-pub use files::{BANKS, FILES, SOUNDS};
+pub use files::FILES;
 
 /// RESTBL room past a holder, shooter or animation file's new size (research
 /// note, "The multi-copy limit was the RESTBL").
@@ -290,8 +291,9 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 }
 
 /// Lend child Link the adult's archives and effects and nothing else: the
-/// clips his graph names for the boots (`Heavy_*`, `Hover*`) and the
-/// Hover Boots' dust are only the adult's. [`write`] lends them too, so
+/// clips his graph names for the boots (`Heavy_*`, `Hover*`) and for a
+/// silver rock's lift (`Lift_*_RockM`), and the Hover Boots' dust, are only
+/// the adult's. [`write`] lends them too, so
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let link = &CHILD;
@@ -312,6 +314,11 @@ pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// The child's boots sounds, for both settings: see [`sounds::write_boots`].
 pub fn lend_boot_sounds(builder: &mut ModBuilder) -> Result<()> {
     sounds::write_boots(builder)
+}
+
+/// The child's yells as he lifts a silver rock: see [`sounds::write_lift`].
+pub fn lend_lift_sounds(builder: &mut ModBuilder) -> Result<()> {
+    sounds::write_lift(builder)
 }
 
 /// The animation graph `pack` plays, by its path in the romfs.
@@ -440,6 +447,7 @@ fn own_array<'a>(m: &'a mut BymlMap, key: &Name) -> Result<&'a mut Vec<Byml>> {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::Words;
     use std::collections::HashSet;
 
     use ounce_formats::BymlDoc;
@@ -582,7 +590,7 @@ mod tests {
                 ]);
             }
         }
-        read.extend([SOUNDS, BANKS].map(String::from));
+        read.extend([crate::known::SOUNDS, crate::known::BANKS].map(String::from));
         read.extend(files::GRAPHS.map(String::from));
         let files: HashSet<&str> = FILES.into_iter().collect();
         let read: HashSet<&str> = read.iter().map(String::as_str).collect();
@@ -777,7 +785,7 @@ mod tests {
             .iter()
             .find(|t| t.part == crate::ageless::toggles::Part::Clips)
             .unwrap();
-        let on = crate::ageless::toggles::Enabled::of(&[clips.id.to_owned()].into());
+        let on = crate::ageless::toggles::Enabled::of(&Words::of([clips.id]));
         let mut builder = ModBuilder::new(&romfs, &root.join("mod")).unwrap();
         let mut tables = crate::standins::Tables::load(&romfs).unwrap();
         on.write(&romfs, &mut builder, &mut tables, &Default::default())

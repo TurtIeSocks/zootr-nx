@@ -1,11 +1,14 @@
 //! The settings the hook acts on, as the table's flag bits.
 
+use crate::ageless::lift::Grade;
 use crate::ageless::toggles::Enabled;
 use crate::ice_traps;
-use crate::settings::{Bombchus, NewGame};
+use crate::settings::{Bombchus, NewGame, Setting};
 
 /// The settings the hook acts on, as the table's flag bits.
 pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
+    let both_ages = Enabled::of(&new_game.on);
+    let lifts = both_ages.grades();
     [
         (
             new_game.bombchus == Bombchus::Free,
@@ -23,18 +26,20 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             zootr_hook::MENU_CYCLE,
         ),
         (
-            new_game.on.contains(crate::settings::RANDOMIZER_TAB),
+            new_game.on.has(Setting::RandomizerTab),
             zootr_hook::RANDOMIZER_TAB,
         ),
-        (Enabled::of(&new_game.on).gear(), zootr_hook::CHILD_GEAR),
+        (both_ages.gear(), zootr_hook::CHILD_GEAR),
+        (lifts.contains(&Grade::Middle), zootr_hook::CHILD_SILVER),
+        (lifts.contains(&Grade::High), zootr_hook::CHILD_GOLDEN),
         (
-            new_game.on.contains(crate::settings::ONE_TAP_SONGS),
+            new_game.on.has(Setting::OneTapSongs),
             zootr_hook::ONE_TAP_SONGS,
         ),
         (new_game.returns(), zootr_hook::WARP),
         (new_game.difficulty.one_hit_ko, zootr_hook::ONE_HIT_KO),
         (
-            new_game.on.contains(crate::settings::FULL_WALLETS),
+            new_game.on.has(Setting::FullWallets),
             zootr_hook::FULL_WALLETS,
         ),
     ]
@@ -81,26 +86,38 @@ mod tests {
             assert_eq!(hook_flags(&game), plain | want);
         }
         assert_eq!(plain & zootr_hook::CHILD_GEAR, 0);
-        let with = |id: &str| {
+        let with = |id: Setting| {
             hook_flags(&NewGame {
                 on: [id.to_string()].into_iter().collect(),
                 ..Default::default()
             })
         };
-        // Any boots or tunic, and nothing else.
+        // Any boots or tunic, each pair of gauntlets, and nothing else.
         for toggle in &crate::ageless::toggles::TOGGLES {
-            let gear = Enabled::of(&[toggle.id.to_string()].into_iter().collect()).gear();
-            let want = [plain, plain | zootr_hook::CHILD_GEAR][usize::from(gear)];
+            let alone = Enabled::of(&[toggle.id.to_string()].into_iter().collect());
+            let want = match alone.grades()[..] {
+                [Grade::Middle] => plain | zootr_hook::CHILD_SILVER,
+                [Grade::High] => plain | zootr_hook::CHILD_GOLDEN,
+                _ if alone.gear() => plain | zootr_hook::CHILD_GEAR,
+                _ => plain,
+            };
             assert_eq!(with(toggle.id), want, "{}", toggle.id);
         }
-        assert_eq!(with("both-ages-iron-boots"), plain | zootr_hook::CHILD_GEAR);
-        assert_eq!(with("both-ages-hammer"), plain);
-        let songs = crate::settings::ONE_TAP_SONGS;
+        assert_eq!(
+            with(Setting::BothAgesIronBoots),
+            plain | zootr_hook::CHILD_GEAR
+        );
+        assert_eq!(with(Setting::BothAgesHammer), plain);
+        assert_eq!(
+            with(Setting::BothAgesGoldenGauntlets),
+            plain | zootr_hook::CHILD_GOLDEN
+        );
+        let songs = Setting::OneTapSongs;
         assert_eq!(plain & zootr_hook::ONE_TAP_SONGS, 0);
         assert_eq!(with(songs), plain | zootr_hook::ONE_TAP_SONGS);
-        assert_eq!(with(crate::settings::MENU_CYCLING), plain | MENU_CYCLE);
+        assert_eq!(with(Setting::MenuCycling), plain | MENU_CYCLE);
         assert_eq!(
-            with(crate::settings::HOOKSHOT_SELECT),
+            with(Setting::HookshotSelect),
             plain | MENU_CYCLE,
             "its own slot alone"
         );
@@ -110,14 +127,11 @@ mod tests {
         };
         assert_eq!(hook_flags(&randomizer), plain | MENU_CYCLE);
         assert_eq!(
-            with(crate::settings::RANDOMIZER_TAB),
+            with(Setting::RandomizerTab),
             plain | zootr_hook::RANDOMIZER_TAB
         );
         assert_eq!(plain & zootr_hook::WARP, 0);
-        assert_eq!(
-            with(crate::settings::RETURN_TO_START),
-            plain | zootr_hook::WARP
-        );
+        assert_eq!(with(Setting::ReturnToStart), plain | zootr_hook::WARP);
         let one_hit = NewGame {
             difficulty: Difficulty {
                 one_hit_ko: true,
@@ -126,7 +140,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(hook_flags(&one_hit), plain | zootr_hook::ONE_HIT_KO);
-        let wallets = crate::settings::FULL_WALLETS;
+        let wallets = Setting::FullWallets;
         assert_eq!(plain & zootr_hook::FULL_WALLETS, 0);
         assert_eq!(with(wallets), plain | zootr_hook::FULL_WALLETS);
     }

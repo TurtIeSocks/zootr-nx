@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use anyhow::Result;
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 use zootr_hook::ui::znx::{self, FAR};
 
 use crate::entrances::{Entrances, Table, folder};

@@ -120,10 +120,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gifts;
-    use crate::settings::{
-        BEANS_SHUFFLED, BEGGAR, FISHERMANS_HAT, FROGS_ALL, MASTER_SWORD, MERCHANTS, NPC_GIFTS,
-        TRADE_CHAIN,
-    };
+    use crate::settings::{At, Beans, Frogs, Setting, Words};
 
     #[test]
     fn the_chest_games_prize_ticks_by_the_games_clear_flag() {
@@ -148,18 +145,16 @@ mod tests {
         for (h, f) in MIDO {
             assert_eq!(t.flags[&h], Flag::Bool(f));
         }
-        let on = [
-            MERCHANTS,
-            BEANS_SHUFFLED,
-            NPC_GIFTS,
-            TRADE_CHAIN,
-            MASTER_SWORD,
-            BEGGAR,
-            FISHERMANS_HAT,
-            FROGS_ALL,
-        ]
-        .map(String::from)
-        .into();
+        let on = Words::of([
+            At::On(Setting::Merchants),
+            Beans::Shuffled.at(),
+            At::On(Setting::NpcGifts),
+            At::On(Setting::TradeChain),
+            At::On(Setting::MasterSwordShuffle),
+            At::On(Setting::Beggar),
+            At::On(Setting::FishermansHat),
+            Frogs::All.at(),
+        ]);
         let added = gifts::flags(&on);
         for (g, found) in GIFTS.iter().filter_map(|g| Some((g, g.found()?))) {
             let f = t.flags[&g.hash()];
@@ -227,12 +222,8 @@ mod tests {
     fn checks_given_at_the_start_tick_once_the_opening_ends() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let met = [
-            crate::settings::MET_ZELDA,
-            NPC_GIFTS,
-            crate::settings::SONGS,
-        ];
-        let given = gifts::pocket(&met.map(String::from).into());
+        let met = [Setting::MetZelda, Setting::NpcGifts, Setting::Songs];
+        let given = gifts::pocket(&Words::of(met));
         let kept = MIDO[0].0;
         let mut spots: Vec<Spot> = (given.iter())
             .map(|&h| Spot {

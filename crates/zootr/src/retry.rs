@@ -20,7 +20,7 @@
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Node, Value};
-use ounce_formats::{ModBuilder, Romfs};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{field, flag, menu};
 use crate::text::{Copies, CopyLine, Piece, Says};

@@ -7,7 +7,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
@@ -26,7 +26,7 @@ use crate::names::slug;
 use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
 use crate::nav::graph::dist;
-use crate::nav::{self, Level};
+use crate::nav::{self, Level, here};
 use crate::play::Input;
 use crate::savefile::Change;
 use crate::shops;
@@ -455,7 +455,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         if let Some(halt) = &halt {
             self.halt(halt)?;
         }
-        let level = Level::read(self.dev, self.romfs, self.game)?;
+        let level = here::level(self.dev, self.romfs, self.game)?;
         let graph = level.graph();
         let stopped: Placement;
         let holder = match &halt {

@@ -13,7 +13,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, ModBuilder, bars, crc32};
+use ounce_formats::{Byml, BymlDoc, bars, crc32};
+use ounce_romfs::ModBuilder;
 
 use super::{TRACKS, Track, VOICE_PACKS, Via};
 use crate::rng::Rng;
@@ -207,8 +208,8 @@ fn dict(doc: &BymlDoc) -> Result<&ounce_formats::BymlMap> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ageless_items::SOUNDS;
     use crate::audio::{Audio, CHAOS, track};
+    use crate::known::SOUNDS;
 
     /// Every pack of a voice slot's type names the donor's, and a voice-only
     /// seed leaves the sounds file alone.
@@ -231,7 +232,7 @@ mod tests {
         for (slot, donor) in &audio {
             let (slot, donor) = (track(slot).unwrap(), track(donor).unwrap());
             for (_, pack, param) in VOICE_PACKS.iter().filter(|(k, ..)| *k == slot.graph) {
-                let rel = ounce_formats::pack_file(pack);
+                let rel = ounce_romfs::pack_file(pack);
                 let built = crate::game::read_built(&romfs, &dir, &rel);
                 let sarc = roead::sarc::Sarc::new(&built).unwrap();
                 let member =

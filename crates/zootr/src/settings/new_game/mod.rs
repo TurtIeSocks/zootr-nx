@@ -3,7 +3,6 @@
 
 use super::choices::carried;
 use super::*;
-use crate::filler::Fillers;
 use crate::packs::Packs;
 use crate::world::Era;
 use edits::choice_edits;
@@ -184,7 +183,7 @@ pub struct NewGame {
     pub difficulty: Difficulty,
     /// The enemy families Shuffled draws, by id
     /// ([`crate::enemies::shuffle::FAMILIES`]).
-    pub enemy_kinds: Vec<&'static str>,
+    pub enemy_kinds: Vec<Setting>,
     /// How many cuccos Anju wants in her pen, when not all of them.
     pub anju_cuccos: Option<i32>,
     /// How many Big Poes the Poe collector's last check takes, when not the
@@ -222,7 +221,7 @@ pub struct NewGame {
     pub entrance_hints: usize,
     pub logic: Logic,
     /// Every toggle that's on, by id, for rules that read settings.
-    pub on: BTreeSet<String>,
+    pub on: Words,
     /// Where a new game starts, as `MAP/SPOT`, instead of Link's house.
     pub spawn: Option<String>,
     /// A test course's ladder or gaps of blocks, built in the Iron Knuckle's
@@ -269,9 +268,9 @@ impl NewGame {
         crate::prices::Pricing::carried(prices, self.seed, self.carried_prices.clone())
     }
 
-    /// Whether Link can warp back to his start ([`super::RETURN_TO_START`]).
+    /// Whether Link can warp back to his start ([`Setting::ReturnToStart`]).
     pub fn returns(&self) -> bool {
-        self.on.contains(super::RETURN_TO_START)
+        self.on.has(Setting::ReturnToStart)
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.
@@ -335,8 +334,8 @@ mod tests {
 
     #[test]
     fn a_shuffled_ability_is_found_not_handed_over() {
-        let on = |id: &str| Settings::from([(id.into(), true.into())]);
-        let game = NewGame::from_settings(&on(SHUFFLE_LIFT), &[]).unwrap();
+        let on = |id: Setting| Settings::from([(id, true.into())]);
+        let game = NewGame::from_settings(&on(Setting::ShuffleLift), &[]).unwrap();
         assert!(
             !game
                 .give
@@ -353,7 +352,7 @@ mod tests {
         assert!(of(&Settings::new()));
         let mut randomizer = super::super::favorites::randomizer();
         assert!(of(&randomizer));
-        randomizer.insert(LOGIC.into(), choice_id(Logic::NoLogic).into());
+        randomizer.set(Setting::Logic, Logic::NoLogic);
         assert!(!of(&randomizer));
     }
 

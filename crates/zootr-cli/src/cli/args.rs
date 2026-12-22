@@ -13,7 +13,6 @@ use crate::vision::{Api, Effort};
 use crate::{generate, presets};
 
 pub(super) use super::new_game::NewGame;
-pub(crate) use super::new_game::{favorite, setting};
 
 #[derive(Parser)]
 #[command(
@@ -242,7 +241,7 @@ pub(super) enum Command {
     },
     /// Quick questions about the game's data, for research.
     #[command(subcommand)]
-    Probe(crate::probe::Probe),
+    Probe(zootr_devtools::probe::Probe),
     /// Archipelago: the data the `znx` world loads.
     #[command(subcommand)]
     Ap(ApCommand),
@@ -778,8 +777,7 @@ impl Install {
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
-    use crate::settings::{self, Settings};
-    use crate::starting;
+    use crate::settings::{ChestSize, Setting, Settings, Skip};
 
     #[test]
     fn start_none_starts_with_nothing_and_no_start_leaves_the_default() {
@@ -788,7 +786,11 @@ mod tests {
             let Command::Shuffle(s) = Cli::try_parse_from(args).unwrap().command else {
                 panic!()
             };
-            s.asked.new_game.settings().get(starting::SETTING).cloned()
+            s.asked
+                .new_game
+                .settings()
+                .get(Setting::StartInventory)
+                .cloned()
         };
         assert_eq!(start(&[]), None);
         assert_eq!(start(&["--start", "none"]), Some(serde_json::json!({})));
@@ -828,15 +830,15 @@ mod tests {
         assert_eq!(
             s.asked.new_game.settings(),
             Settings::from([
-                ("kakariko-gate".into(), true.into()),
+                (Setting::KakarikoGate, true.into()),
                 (
-                    starting::SETTING.into(),
+                    Setting::StartInventory,
                     serde_json::json!({ "hookshot": 1, "longshot": 1, "bombs": 20 }),
                 ),
-                (settings::SKIP_INTRO.into(), false.into()),
-                ("skip-owl".into(), true.into()),
-                (settings::SKIP_ALL.into(), true.into()),
-                (settings::CHEST_SIZE.into(), "small".into()),
+                (Setting::Skip(Skip::Intro), false.into()),
+                (Setting::Skip(Skip::Owl), true.into()),
+                (Setting::Skip(Skip::All), true.into()),
+                (Setting::ChestSize, ChestSize::Small.into()),
             ])
         );
         assert_eq!(

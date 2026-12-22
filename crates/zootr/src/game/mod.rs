@@ -7,7 +7,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use anyhow::{Context, Result, anyhow, bail};
 use nup_format::{Kind, Node, Nup};
-use ounce_formats::{Romfs, files_with_suffix, murmur3, stamped_among};
+use ounce_formats::{murmur3, stamped_among};
+use ounce_romfs::{Romfs, files_with_suffix};
 
 use crate::plain::Plain;
 use crate::platform::{Folder, user_dir};
@@ -173,7 +174,7 @@ fn romfs(nup: &Nup, release: Option<Release>) -> Result<(nup_format::Dir, Releas
 }
 
 /// `rel` as the romfs `dir` in `nup` names it, its version stamp looked up
-/// as [`ounce_formats::stamped`] does in a folder.
+/// as [`ounce_romfs::stamped`] does in a folder.
 fn stamped_in(nup: &Nup, dir: nup_format::Dir, rel: &str) -> String {
     if nup.find(dir, rel).is_some() {
         return rel.into();
@@ -628,7 +629,7 @@ pub fn after_merge() -> bool {
     std::env::var_os("ZOOTR_AFTER_MERGE").is_some()
 }
 
-/// The file at `rel` a test's [`ModBuilder`](ounce_formats::ModBuilder)
+/// The file at `rel` a test's [`ModBuilder`](ounce_romfs::ModBuilder)
 /// wrote under `dir`, decompressed.
 #[cfg(test)]
 pub(crate) fn read_built(romfs: &Romfs, dir: &Path, rel: &str) -> Vec<u8> {
@@ -649,7 +650,7 @@ pub fn no_names() -> bool {
 pub(crate) fn packs_holding(romfs: &Romfs, file: &str) -> Vec<String> {
     let mut found = crate::flags::pack_actors(romfs).unwrap();
     found.retain(|pack| {
-        ounce_formats::ActorPack::load(romfs, pack).is_ok_and(|p| p.raw(file).is_some())
+        ounce_romfs::ActorPack::load(romfs, pack).is_ok_and(|p| p.raw(file).is_some())
     });
     found
 }

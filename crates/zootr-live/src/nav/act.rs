@@ -7,17 +7,17 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde::Serialize;
 
-use ounce_formats::Romfs;
+use ounce_romfs::Romfs;
 
 use super::drive::{Drive, SLIDE, Sense, TAP_MS};
 use super::graph::{Graph, dist};
 use super::kinds::{self, Act, Blow};
 use super::route;
 use super::went::{Done, Reason, Went};
-use super::{Level, flat_dir};
-use crate::around::clockwise;
+use super::{Level, flat_dir, here};
 use crate::dev::{Dev, aim};
 use crate::live::Memory;
+use crate::nav::clockwise;
 use crate::play::Input;
 use crate::target::Target;
 use crate::warp::{self, Placement, Side};
@@ -364,7 +364,7 @@ pub fn used<M: Memory, I: Input>(
     game: &Path,
     hash: u64,
 ) -> Result<Used> {
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let placement = level.placement(hash)?;
     used_in(dev, input, &level, placement, Some(frame(hash)?))
 }
@@ -442,7 +442,7 @@ pub fn faced<M: Memory, I: Input>(
     target: &Target,
 ) -> Result<Faced> {
     let at = target.spot(dev, romfs, game)?;
-    let level = Level::read(dev, romfs, game)?;
+    let level = here::level(dev, romfs, game)?;
     let mut drive = Drive::new(dev, input);
     let swimming = !dev.boots()? && drive.afloat(&level.graph())?;
     let before = drive.yaw()?;

@@ -15,6 +15,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, bail, ensure};
+use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -226,12 +227,12 @@ impl Via {
     pub fn tool(self) -> Option<&'static str> {
         match self {
             Via::Crawl => Some("child"),
-            Via::Hover => Some("hover-boots"),
-            Via::Hookshot => Some("hookshot"),
-            Via::Longshot => Some("longshot"),
-            Via::Swim => Some("swim"),
-            Via::Sink => Some("iron-boots"),
-            Via::Jump => Some("jump"),
+            Via::Hover => Some(Ability::HoverBoots.word()),
+            Via::Hookshot => Some(Ability::Hookshot.word()),
+            Via::Longshot => Some(Ability::Longshot.word()),
+            Via::Swim => Some(Ability::Swim.word()),
+            Via::Sink => Some(Ability::IronBoots.word()),
+            Via::Jump => Some(Ability::Jump.word()),
             _ => None,
         }
     }

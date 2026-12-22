@@ -2,7 +2,6 @@
 //! a randomizer's checks hold.
 
 use super::*;
-use crate::filler::{Pick, USUAL};
 
 /// What drops and how often it comes back, then what the pool's checks hold.
 pub(super) fn resource_defs() -> Vec<SettingDef> {
@@ -15,13 +14,13 @@ pub(super) fn resource_defs() -> Vec<SettingDef> {
 fn drop_defs() -> Vec<SettingDef> {
     vec![
         always(toggle(
-            BOMBCHU_DROPS,
+            Setting::BombchuDrops,
             place::RESOURCE_DROPS,
             "Bombchu Drops",
             "Pots, crates, rocks, grass and trees that can drop bombs can drop Bombchus too, once Link has found some. Always on in a randomizer, where he can need more",
         )),
         toggle(
-            BREAKABLES_RESPAWN,
+            Setting::BreakablesRespawn,
             place::RESOURCE_DROPS,
             "Breakables Respawn",
             "Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area",
@@ -32,7 +31,7 @@ fn drop_defs() -> Vec<SettingDef> {
 /// What a randomizer's checks hold.
 fn pool_defs() -> Vec<SettingDef> {
     let mut all = vec![in_randomizer(choice(
-        PACK_SIZES,
+        Setting::PackSizes,
         place::RESOURCE_POOL,
         "Pack Sizes",
         "How much ammo one check gives. Sparse is 1 bomb, Bombchu, Deku Nut or Deku Stick and 3 arrows or Deku Seeds. Normal is 3 bombs or Bombchus, 6 arrows or Deku Seeds and 2 Deku Nuts or Deku Sticks. Plentiful is 5, 9 and 3, and every magic jar is a large one. Vanilla leaves each check what the game has there",
@@ -41,21 +40,21 @@ fn pool_defs() -> Vec<SettingDef> {
     all.extend(custom_packs());
     all.extend([
         in_randomizer(choice(
-            UNUSABLE_AMMO,
+            Setting::UnusableAmmo,
             place::RESOURCE_POOL,
             "Unusable Ammo Gives",
             "What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee",
             UnusableAmmo::label,
         )),
         in_randomizer(choice(
-            STAND_IN_RUPEE,
+            Setting::StandInRupee,
             place::RESOURCE_POOL,
             "Stand-in Rupee",
             "The rupee that stands in for ammo Link can't use yet",
             StandInRupee::label,
         )),
         in_randomizer(number(
-            RUPEES_FOR_AMMO,
+            Setting::RupeesForAmmo,
             place::RESOURCE_POOL,
             "Rupees Traded for Ammo",
             "The share of the pool's Green, Blue and Red Rupees, in percent, that become ammo packs instead. The cheapest go first, and a Purple or Gold Rupee never goes. Logic doesn't count rupees, so a high share can leave Link short at a shop",
@@ -101,9 +100,9 @@ fn fillers() -> impl Iterator<Item = SettingDef> {
             "What fills the pool where an item Link starts with was, or a bottle past the last he can carry",
         ),
     ];
-    let rows = FILLERS.into_iter().zip(LABELS).zip(USUAL);
+    let rows = FILLERS.into_iter().zip(LABELS).zip(Fillers::USUAL);
     rows.map(|((id, (label, description)), usual)| {
-        let def = choice(id, place::RESOURCE_POOL, label, description, Pick::label);
+        let def = choice(id, place::RESOURCE_POOL, label, description, Brings::label);
         in_randomizer(starting_at(def, usual))
     })
 }
@@ -128,7 +127,7 @@ fn custom_packs() -> impl Iterator<Item = SettingDef> {
     let rows = PACKS.into_iter().zip(LABELS).zip(&crate::packs::AMMO);
     rows.map(|((id, (label, description)), ammo)| {
         any_of(
-            &[Requires::is(PACK_SIZES, CUSTOM_PICK)],
+            &[Requires::is(Sizes::Custom)],
             number(
                 id,
                 place::RESOURCE_POOL,
@@ -158,14 +157,18 @@ mod tests {
         };
         assert_eq!(
             ids(place::RESOURCE_DROPS),
-            [BOMBCHU_DROPS, BREAKABLES_RESPAWN]
+            [Setting::BombchuDrops, Setting::BreakablesRespawn]
         );
         assert_eq!(
             ids(place::RESOURCE_POOL),
             [
-                &[PACK_SIZES],
+                &[Setting::PackSizes],
                 &PACKS[..],
-                &[UNUSABLE_AMMO, STAND_IN_RUPEE, RUPEES_FOR_AMMO],
+                &[
+                    Setting::UnusableAmmo,
+                    Setting::StandInRupee,
+                    Setting::RupeesForAmmo,
+                ],
                 &FILLERS,
             ]
             .concat()
@@ -176,10 +179,10 @@ mod tests {
     /// changes nothing.
     #[test]
     fn the_pool_rows_wait_for_a_randomizer() {
-        let gold = (STAND_IN_RUPEE.to_owned(), "gold".into());
+        let gold = (Setting::StandInRupee, StandInRupee::Gold.into());
         let plain = Settings::from([gold.clone()]);
-        let custom = (PACK_SIZES.to_owned(), CUSTOM_PICK.into());
-        let random = Settings::from([gold, custom, (CHESTS.to_owned(), true.into())]);
+        let custom = (Setting::PackSizes, Sizes::Custom.into());
+        let random = Settings::from([gold, custom, (Setting::Chests, true.into())]);
         let schema = schema();
         for d in (schema.iter()).filter(|d| d.section == place::RESOURCE_POOL.section) {
             assert!(waits(&schema, &plain, d), "{}", d.id);
@@ -194,8 +197,8 @@ mod tests {
     fn rupees_leave_a_randomizer_no_stand_ins() {
         let stand_ins = |pick: &str| {
             let settings = Settings::from([
-                (UNUSABLE_AMMO.to_owned(), pick.into()),
-                (CHESTS.to_owned(), true.into()),
+                (Setting::UnusableAmmo, pick.into()),
+                (Setting::Chests, true.into()),
             ]);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();
             crate::progressive::Lines::of(&new_game).stand_ins
@@ -206,14 +209,17 @@ mod tests {
 
     #[test]
     fn bombchu_drops_is_a_choice_until_a_seed_shuffles() {
-        let drops = |settings: &[(&str, bool)]| {
-            let settings = (settings.iter()).map(|&(id, on)| (id.to_owned(), on.into()));
+        let drops = |settings: &[(Setting, bool)]| {
+            let settings = (settings.iter()).map(|&(id, on)| (id, on.into()));
             let new_game = NewGame::from_settings(&settings.collect(), &[]).unwrap();
-            new_game.on.contains(BOMBCHU_DROPS)
+            new_game.on.has(Setting::BombchuDrops)
         };
         assert!(!drops(&[]));
-        assert!(drops(&[(BOMBCHU_DROPS, true)]));
-        assert!(drops(&[(CHESTS, true)]));
-        assert!(drops(&[(CHESTS, true), (BOMBCHU_DROPS, false)]));
+        assert!(drops(&[(Setting::BombchuDrops, true)]));
+        assert!(drops(&[(Setting::Chests, true)]));
+        assert!(drops(&[
+            (Setting::Chests, true),
+            (Setting::BombchuDrops, false)
+        ]));
     }
 }
