@@ -225,16 +225,9 @@ fn game_gate() -> std::sync::MutexGuard<'static, ()> {
     GAME_GATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Change history and save it, giving what the change gave.
+/// [`History::edit`], its error as text.
 fn edit_history<T>(f: impl FnOnce(&mut History) -> anyhow::Result<T>) -> Res<T> {
-    // Tick times write from the watcher's thread while commands write
-    // marks: one at a time, or one's save drops the other's change.
-    static EDITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _one = EDITING.lock().unwrap_or_else(|e| e.into_inner());
-    let mut history = History::load().map_err(text)?;
-    let done = f(&mut history).map_err(text)?;
-    history.save().map_err(text)?;
-    Ok(done)
+    History::edit(f).map_err(text)
 }
 
 /// A seed's spots with their logic, and the checks logic can't show a way into.
