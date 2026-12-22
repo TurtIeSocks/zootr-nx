@@ -15,6 +15,7 @@ use crate::known::Name;
 use crate::presets::{self, PRESETS};
 use crate::starting;
 
+mod access;
 mod archipelago;
 mod asked;
 mod choices;
@@ -29,14 +30,14 @@ mod number;
 mod schema;
 mod upgrade;
 mod words;
+pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
 pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
-    AdultJabu, Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DoorOfTime,
-    DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey,
-    GerudoFortress, GoalPreset, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic,
-    MapsCompasses, OpenForest, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials,
-    WinCondition, part,
+    Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DungeonEntrances, DungeonKeys,
+    Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey, GoalPreset, HintClarity,
+    HintDistribution, IceTrapNames, IceTraps, Keys, Logic, MapsCompasses, Scrubs, ShopSlots,
+    SilverRupees, StartingAge, StoneHints, Trials, WinCondition, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
