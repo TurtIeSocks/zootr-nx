@@ -138,8 +138,17 @@ impl Picked {
 fn loose(name: &str, live: Vec<Actor>, link: [f32; 3]) -> Option<Actor> {
     (live.into_iter())
         .filter(|a| a.name == name && a.hash.is_none() && a.hidden == Hidden::Shown)
-        .filter(|a| kinds::is_item(&a.name))
+        .filter(|a| kinds::is_pickup(&a.name))
         .min_by(|a, b| distance(link, a.pos).total_cmp(&distance(link, b.pos)))
+}
+
+/// How far from `link` the nearest placement a name `found` stands.
+fn nearest(found: &Result<Placement, Refused>, link: [f32; 3]) -> f32 {
+    match found {
+        Ok(p) => distance(link, p.pose.at),
+        Err(Refused::Several { matches, .. }) => matches[0].distance.unwrap_or(f32::INFINITY),
+        Err(_) => f32::INFINITY,
+    }
 }
 
 /// Why a target names no one placement.
@@ -326,23 +335,23 @@ impl Target {
     }
 
     /// This in the map Link is in: a name looked up to its placement's
-    /// hash, or, when the map places none, to the nearest drop lying loose
-    /// under that name. A hash is taken as it is, for the verb to check.
+    /// hash, or to a drop lying loose under that name when it's the nearest
+    /// to Link. A hash is taken as it is, for the verb to check.
     pub fn picked<M: Memory>(&self, dev: &Dev<M>, romfs: &Romfs) -> Result<Picked> {
         Ok(match self.read {
             Read::Hash(hash) => Picked::Hash(hash),
             Read::Point(at) => Picked::Point(at),
             Read::Name => {
                 let map = dev.state()?.map;
-                let placed = warp::placements_in(romfs, &map)?;
-                let found = match self.placement(&map, placed, self.link(dev)?) {
-                    Err(refused @ Refused::Unplaced { .. }) => {
-                        let drop = loose(&self.text, evidence::scene(dev)?, dev.link()?);
-                        return drop.map(Picked::Loose).ok_or_else(|| refused.into());
-                    }
-                    found => found?,
-                };
-                let hash = (found.hash).with_context(|| format!("{self} has no hash in {map}"))?;
+                let link = dev.link()?;
+                let found = self.placement(&map, warp::placements_in(romfs, &map)?, Some(link));
+                if kinds::is_pickup(&self.text)
+                    && let Some(drop) = loose(&self.text, evidence::scene(dev)?, link)
+                    && distance(link, drop.pos) < nearest(&found, link)
+                {
+                    return Ok(Picked::Loose(drop));
+                }
+                let hash = (found?.hash).with_context(|| format!("{self} has no hash in {map}"))?;
                 Picked::Hash(hash)
             }
         })
@@ -531,6 +540,17 @@ mod tests {
         assert_eq!(which.hash(), None);
         assert!(loose(SIGN, live(), [0.0; 3]).is_none(), "no pickup");
         assert!(loose("Obj_Rando_008", live(), [0.0; 3]).is_none());
+    }
+
+    #[test]
+    fn the_nearest_a_name_is_placed_at_is_told_apart_from_nowhere() {
+        let near = |text: &str| {
+            let found = target(text).placement(MAP, map(), Some([0.0; 3]));
+            nearest(&found, [0.0; 3])
+        };
+        assert_eq!(near(SIGN), 9.0, "placed once");
+        assert_eq!(near(POT), 2.0, "the nearest of three");
+        assert_eq!(near("Obj_FakeRock"), f32::INFINITY, "any drop is nearer");
     }
 
     #[test]

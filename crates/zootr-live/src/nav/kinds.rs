@@ -179,6 +179,28 @@ pub fn is_item(name: &str) -> bool {
     word(name) == Some(ITEM)
 }
 
+/// What the game drops (a pot's rupee, a scrub's nuts), by the part after
+/// `Obj_`. No [`KINDS`]: a placed one is told and walked to by its name.
+const DROPS: &[&str] = &[
+    "Rupee",
+    "RupeeToken",
+    "Heart",
+    "MagicJar",
+    "ArrowBundle",
+    "DekuSeed",
+    "DekuNut",
+    "DekuStick",
+    "Bomb",
+    "Bombchu",
+];
+
+/// Whether Link picks up an actor named `name`: an item lying out, or what
+/// the game drops.
+pub fn is_pickup(name: &str) -> bool {
+    let drop = (name.strip_prefix("Obj_")).and_then(|n| n.split('_').next());
+    is_item(name) || drop.is_some_and(|d| DROPS.contains(&d))
+}
+
 /// Whether Link swims in a placement named `name`: a water plane. Effect
 /// locators (`EftLoc_`) only play ripples, and cutscene copies (`Dm_`)
 /// are never placed for play.
@@ -314,5 +336,28 @@ mod tests {
         assert_eq!(act("Item_G"), Some(Act::Over));
         assert_eq!(act(actor::OBJ_BOTTLE_LETTER), Some(Act::Over));
         assert_eq!(act("Tree_FakeKokiri"), None);
+    }
+
+    #[test]
+    fn a_drop_is_picked_up_and_what_shares_its_word_isnt() {
+        for name in [
+            "Obj_Rando_073",
+            "Obj_RandoStep_163_0",
+            "Obj_FakeHeartPiece",
+            "Item_FakeRupee",
+            actor::OBJ_RUPEE_RED,
+            actor::OBJ_HEART,
+            actor::OBJ_BOMB,
+        ] {
+            assert!(is_pickup(name), "{name}");
+        }
+        for name in [
+            "Obj_Rando_FakeDoor_Lock",
+            "Obj_FakeTBox",
+            "Npc_FakeKid",
+            actor::OBJ_BOMB_FLOWER_A_01,
+        ] {
+            assert!(!is_pickup(name), "{name}");
+        }
     }
 }

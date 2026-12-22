@@ -20,7 +20,6 @@ use crate::live::Memory;
 use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
-use crate::pickups::taken::PREFIX;
 use crate::play::Input;
 
 /// How far from the pickup each try starts, in m.
@@ -41,14 +40,13 @@ pub enum Try {
 impl Try {
     const ALL: [Try; 3] = [Try::RunThrough, Try::JumpThrough, Try::PressA];
 
-    /// The tries at `pickup`, first to last. A loose stand-in lies under
-    /// "Take" until A, and may be gone before two runs through it end.
+    /// The tries at `pickup`, first to last. A loose drop may lie under
+    /// "Take" until A, and be gone before two runs through it end. The warp
+    /// onto it for the A takes one that wants only touching.
     fn order(pickup: &Which) -> [Try; 3] {
         match pickup {
-            Which::Loose { name, .. } if name.starts_with(PREFIX) => {
-                [Try::PressA, Try::RunThrough, Try::JumpThrough]
-            }
-            _ => Self::ALL,
+            Which::Loose { .. } => [Try::PressA, Try::RunThrough, Try::JumpThrough],
+            Which::Placed(_) => Self::ALL,
         }
     }
 
@@ -326,14 +324,10 @@ mod tests {
     }
 
     #[test]
-    fn a_loose_stand_in_is_taken_with_a_before_it_goes() {
-        let loose = |name: &str| Which::Loose {
-            at: 1,
-            name: name.into(),
-        };
-        let stand_in = Try::order(&loose(&format!("{PREFIX}_007")));
-        assert_eq!(stand_in[0], Try::PressA);
-        assert_eq!(Try::order(&loose("Item_FakeRupee")), Try::ALL);
+    fn a_loose_drop_is_taken_with_a_before_it_goes() {
+        let name = "Item_FakeRupee".into();
+        let loose = Try::order(&Which::Loose { at: 1, name });
+        assert_eq!(loose[0], Try::PressA);
         assert_eq!(Try::order(&Which::Placed(7)), Try::ALL);
     }
 

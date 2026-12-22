@@ -112,11 +112,6 @@ impl fmt::Display for Touched {
     }
 }
 
-/// Whether an actor named `name` is a pickup, which `collect` takes.
-fn pickup(name: &str) -> bool {
-    kinds::is_item(name)
-}
-
 /// The word for a use of `name` that came to `touch`, Link having got
 /// close enough to act (`reached`) or not, from what was seen after:
 /// whether a flag moved, and whether its live actor went. Only what the
@@ -185,14 +180,14 @@ pub fn touched_in<M: Memory, I: Input>(
     let picked = target.picked(dev, romfs)?;
     let which = picked.which().ok_or_else(|| target.refused_point())?;
     let live = which.live(dev)?;
-    if !under && live.as_ref().is_some_and(|a| pickup(&a.name)) {
+    if !under && live.as_ref().is_some_and(|a| kinds::is_pickup(&a.name)) {
         return collected(dev, gd, input, &which, shot, opened);
     }
     let level = Level::read(dev, romfs, game)?;
     let placement = &picked.placement(&level)?;
     let name = placement.name.clone();
     // Gone or not loaded: collect says which.
-    if !under && pickup(&name) {
+    if !under && kinds::is_pickup(&name) {
         return collected(dev, gd, input, &which, shot, opened);
     }
     let window = match kinds::is_chest(&name) {
@@ -333,17 +328,6 @@ mod tests {
         assert!(took(true, true, true, false), "its get opened");
         assert!(took(true, true, false, true), "a count moved");
         assert!(!took(false, true, true, true), "still there");
-    }
-
-    #[test]
-    fn a_pickup_is_collected_and_the_rest_used() {
-        assert!(pickup("Obj_Rando_073"));
-        assert!(pickup("Obj_RandoStep_163_0"));
-        assert!(!pickup("Obj_Rando_FakeDoor_Lock"), "a door's copy");
-        assert!(pickup("Obj_FakeHeartPiece"));
-        assert!(pickup("Item_FakeRupee"));
-        assert!(!pickup("Obj_FakeTBox"));
-        assert!(!pickup("Npc_FakeKid"));
     }
 
     #[test]
