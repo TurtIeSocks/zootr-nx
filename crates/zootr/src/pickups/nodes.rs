@@ -25,6 +25,9 @@
 //! has to be named there: the module out of its group is what frees it, once
 //! the boulder over it breaks.
 //!
+//! A copy named here also joins the lists of what comes and goes together
+//! its holder is in ([`stand_together`]).
+//!
 //! A picked twin named here stands on an eager gate
 //! ([`crate::checks::gate_eager`]): a group naming a placement whose lazy
 //! gate reads false at load hung the map's load with Link nearby, at Goron
@@ -77,9 +80,6 @@ impl Wiring {
         creators: &HashMap<u64, Vec<(String, usize)>>,
         unbound: &HashSet<u64>,
     ) -> Result<bool> {
-        let Some(Byml::Array(groups)) = root.as_mut_map()?.get_mut(field::AI_GROUPS.get()) else {
-            return Ok(false);
-        };
         let mut changed = false;
         let mut nth: HashMap<u64, usize> = HashMap::new();
         let wired = copies.iter().filter(|(_, copy)| !unbound.contains(copy));
@@ -88,6 +88,10 @@ impl Wiring {
             *k += 1;
             let tail = suffix(*k);
             let mut named_any = false;
+            let Some(Byml::Array(groups)) = root.as_mut_map()?.get_mut(field::AI_GROUPS.get())
+            else {
+                return Ok(false);
+            };
             for group in groups.iter_mut() {
                 let Some(Byml::Array(refs)) = group.as_mut_map()?.get_mut(REFERENCES) else {
                     continue;
@@ -113,7 +117,10 @@ impl Wiring {
                 refs.push(named);
                 named_any = true;
             }
-            changed |= named_any;
+            if named_any {
+                changed = true;
+                stand_together(root, *of, *copy)?;
+            }
             // A node no group names would never be bound to the copy.
             let creating = creators.get(of).filter(|_| named_any);
             for (graph, node) in creating.into_iter().flatten() {
@@ -141,6 +148,26 @@ impl Wiring {
         }
         Ok(())
     }
+}
+
+/// Adds `copy` to each of `root`'s lists of placements that come and go
+/// together holding the holder it copies, `of`: the game's own maps list
+/// every placement a group names with the rest of its group.
+fn stand_together(root: &mut Byml, of: u64, copy: u64) -> Result<()> {
+    let root = root.as_mut_map()?;
+    for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
+        let Some(Byml::Array(lists)) = root.get_mut(key.get()) else {
+            continue;
+        };
+        for list in lists {
+            let Byml::Array(list) = list else { continue };
+            let at = |h: u64| list.binary_search_by_key(&h, |b| b.as_int().unwrap_or(0));
+            if let (Ok(_), Err(to)) = (at(of), at(copy)) {
+                list.insert(to, Byml::U64(copy));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Each loud holder's creating nodes, by its hash: graph and node.
@@ -430,6 +457,31 @@ mod tests {
                 .refer(&mut root, &[(2, 22)], &creators, &HashSet::new())
                 .unwrap()
         );
+    }
+
+    /// A copy a group names joins its holder's lists of what comes and goes
+    /// together, in order, and no other list. Left out of them, the map
+    /// never finished loading: the Lost Woods' Gold Skulltula, dealt a
+    /// progressive item (load test, 2026-12-21).
+    #[test]
+    fn a_named_copy_stands_with_its_holder() {
+        let list = |hs: &[u64]| Byml::Array(hs.iter().map(|h| Byml::U64(*h)).collect());
+        let mut root = group();
+        let map = root.as_mut_map().unwrap();
+        let keys = [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS];
+        for key in keys {
+            let lists = vec![list(&[1, 2, 40]), list(&[5, 6])];
+            map.insert(key.get().into(), Byml::Array(lists));
+        }
+        let creators = HashMap::from([(1, vec![("FakeRoom".to_owned(), 3)])]);
+        let copies = [(1, 11), (2, 22)];
+        Wiring::default()
+            .refer(&mut root, &copies, &creators, &HashSet::new())
+            .unwrap();
+        for key in keys {
+            let lists = root.as_map().unwrap()[key.get()].as_array().unwrap();
+            assert_eq!(lists, &[list(&[1, 2, 11, 40]), list(&[5, 6])]);
+        }
     }
 
     /// A Gold Skulltula a nested module makes has its copy named beside it,
