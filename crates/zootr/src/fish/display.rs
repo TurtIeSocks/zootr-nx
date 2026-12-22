@@ -21,6 +21,7 @@ use super::{Fish, VANILLA};
 use crate::checks::{Drop, GYAML, TRANSLATE, actors_mut, hash_of, triple};
 use crate::gamedata::Op;
 use crate::gifts;
+use crate::known::Name;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::progressive::Lines;
 use crate::settings::NewGame;
@@ -239,6 +240,13 @@ impl Display {
     /// Each placement past a holder's own, by the placement it copies.
     pub fn copies(&self) -> &[(u64, u64)] {
         &self.copies
+    }
+
+    /// Each look's actor, by the fish it copies.
+    pub fn looks(&self) -> Vec<(&'static Name, &str)> {
+        (self.clones.iter())
+            .map(|c| (c.host.actor, c.actor.as_str()))
+            .collect()
     }
 
     /// Each clone's files: its look, read as the mod has it so far (a key
