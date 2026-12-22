@@ -33,6 +33,20 @@ pub(super) const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
 /// Bombchus among the drops ([`crate::bombchu_drops`]).
 pub(crate) const BOMBCHU_DROPS: &str = "bombchu-drops";
+/// How much an ammo pack gives ([`crate::packs`]).
+pub(crate) const PACK_SIZES: &str = "pack-sizes";
+/// What each kind of ammo's pack gives at Custom, in
+/// [`crate::packs::AMMO`]'s order.
+pub(crate) const PACKS: [&str; crate::packs::KINDS] = [
+    "pack-bombs",
+    "pack-bombchus",
+    "pack-arrows",
+    "pack-seeds",
+    "pack-nuts",
+    "pack-sticks",
+];
+pub(crate) const UNUSABLE_AMMO: &str = "unusable-ammo";
+pub(crate) const STAND_IN_RUPEE: &str = "stand-in-rupee";
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the
 /// meter on. Off, the first magic item does, as in the game.
 pub(crate) const SHUFFLE_MAGIC_METER: &str = "shuffle-magic-meter";

@@ -14,6 +14,7 @@ import {
   markedChips,
   numberOf,
   patched,
+  RANDOMIZER,
   settingsChanges,
   startForcers,
   startGivers,
@@ -240,6 +241,16 @@ test("a setting is left out while the toggle it needs is off", () => {
   expect(summary(schema, {})).toBe("Nothing extra");
   expect(unmet(reward, { s0: true }, schema)).toBeUndefined();
   expect(summary(schema, { s0: true })).toBe("S0, S1");
+});
+
+test("a setting that needs a randomizer waits until something makes one", () => {
+  const chests = def("chests", { randomizes: true });
+  const packs = def("packs", {
+    also: [{ id: RANDOMIZER, not: null, is: null, holds: null }],
+  });
+  const schema = [chests, packs];
+  expect(unmet(packs, {}, schema)?.[0]?.id).toBe(RANDOMIZER);
+  expect(unmet(packs, { chests: true }, schema)).toBeUndefined();
 });
 
 test("a setting is left out while the choice it needs sits at its pick", () => {

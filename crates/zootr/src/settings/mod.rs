@@ -35,15 +35,15 @@ pub use choices::{
     AdultJabu, Beans, Bombchus, BossEntrances, BossKeys, Bridge, ChestSize, DoorOfTime,
     DungeonEntrances, DungeonKeys, Enemies, EnemyOdds, FortressKeys, Frogs, GanonsBossKey,
     GerudoFortress, GoalPreset, HintClarity, HintDistribution, IceTrapNames, IceTraps, Keys, Logic,
-    MapsCompasses, Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints, Trials, WinCondition,
-    part,
+    MapsCompasses, Scrubs, ShopSlots, SilverRupees, Sizes, StandInRupee, StartingAge, StoneHints,
+    Trials, UnusableAmmo, WinCondition, part,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::Requires;
-use needs::{and_unless, any_of, requires, unless, waits};
+use needs::{and_unless, any_of, in_randomizer, requires, unless, waits};
 pub use new_game::NewGame;
 pub use number::snap;
 pub(crate) use number::{number_moved, number_of};
@@ -51,7 +51,7 @@ pub use schema::schema;
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
-pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts};
+pub(crate) use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts, keep_packs};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub(crate) use words::{is_on, value_word};
 pub(crate) use words::{toggles, toggles_on, valued};

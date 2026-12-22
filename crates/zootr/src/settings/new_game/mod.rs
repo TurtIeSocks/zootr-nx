@@ -3,6 +3,7 @@
 
 use super::choices::carried;
 use super::*;
+use crate::packs::Packs;
 use crate::world::Era;
 use edits::choice_edits;
 
@@ -24,6 +25,12 @@ pub struct NewGame {
     pub vanilla: bool,
     /// A randomizer, not a Vanilla+ game ([`super::randomized`]).
     pub randomized: bool,
+    /// How much each ammo pack gives. The game's own in no randomizer.
+    pub packs: Packs,
+    /// What a check holding ammo Link can't use yet gives.
+    pub unusable_ammo: UnusableAmmo,
+    /// The rupee it gives when no supply stands in.
+    pub stand_in_rupee: StandInRupee,
     /// Leave each chest's item where it is, and shuffle the other checks.
     pub keep_chests: bool,
     /// Leave Saria's and Zelda's ocarinas where they are: NPC Gifts off.

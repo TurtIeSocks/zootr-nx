@@ -253,6 +253,7 @@ fn deals(
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<()> {
+    crate::packs::scrubs(romfs, rewrites, &new_game.packs)?;
     if new_game.on.contains(TRADE_CHAIN) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
@@ -407,6 +408,7 @@ pub fn write_mod(
         Some(_) => shops::slots(romfs)?,
     };
     let mut tables = standins::Tables::load(romfs)?;
+    crate::packs::write(&mut tables, &new_game.packs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
@@ -416,11 +418,7 @@ pub fn write_mod(
     pickups::taken::put(&mut dealt, &stand_ins);
     let page = match new_game.on.contains(crate::settings::RANDOMIZER_TAB) {
         true => Some(crate::znx_menu::page_text(
-            romfs,
-            &gd,
-            &dealt,
-            &new_game.entrances,
-            hints,
+            romfs, &gd, &dealt, new_game, hints,
         )?),
         false => None,
     };
@@ -595,7 +593,13 @@ fn write_text(
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
-    let mut copies = vec![key_lines, silver, foreign::captions(&new_game.foreign)];
+    let packs = crate::packs::captions(&new_game.packs);
+    let mut copies = vec![
+        packs,
+        key_lines,
+        silver,
+        foreign::captions(&new_game.foreign),
+    ];
     if new_game.shop_slots.is_some() {
         copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
     }

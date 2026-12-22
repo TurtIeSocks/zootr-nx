@@ -185,6 +185,7 @@ pub(super) fn spotted(
         .flat_map(|p| [p.check.item.as_str(), p.item])
         .chain(have.items.keys().map(String::as_str));
     let names = (Names::load(romfs, actors)?)
+        .packs(&new_game.packs)?
         .progressive(crate::progressive::Lines::of(&new_game))
         .keys(new_game.key_modes())
         .foreign(&new_game.foreign);

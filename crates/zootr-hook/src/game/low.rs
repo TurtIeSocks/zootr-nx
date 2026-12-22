@@ -8,7 +8,7 @@ use super::refill::{cap, get_int};
 use super::shared;
 use crate::low::{ROOM, RULE, Rule, SUPPLIES, SUPPLY, Stock, lowest};
 use crate::slots::CHILDHOOD;
-use crate::switches::{REFILLS, Refill, WALLET};
+use crate::switches::{REFILLS, Refill};
 use crate::{List, Table};
 
 /// A map has started loading: work it out before the map's placements ask.
@@ -59,8 +59,7 @@ unsafe fn work_out(main: usize, table: &Table) -> Option<()> {
                 *into = now;
             }
         }
-        let rupees = REFILLS.get(WALLET).and_then(stock)?;
-        let low = lowest(&stocks, rupees, rule.under);
+        let low = lowest(&stocks);
         for (i, s) in SUPPLY.iter().enumerate() {
             set_bool(main, o, gd, s.low, low == Some(i));
         }

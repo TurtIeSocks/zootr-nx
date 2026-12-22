@@ -43,8 +43,13 @@ pub const NEEDS: [(&Name, &Name); 18] = [
     (actor::OBJ_MAGIC_JAR_LARGE, METER),
     (actor::TBOX_MAGIC_JAR_LARGE, METER),
 ];
-/// Given instead until then, as the Gerudo Training Ground's chests do.
-pub const WITHOUT: &Name = actor::T_BOX_RUPEE_RED;
+
+/// Given instead until then, when no supply stands in: the seed's rupee,
+/// a Red one as the Gerudo Training Ground's chests give, unless the player
+/// picks another.
+pub fn without(lines: Lines) -> &'static Name {
+    lines.rupee.actor()
+}
 
 /// `item`'s row, if it's a resource `lines`' seed holds back: one whose
 /// firing item the seed has ([`Lines::has`]), or a magic jar.
@@ -79,7 +84,7 @@ pub fn swap(item: &str, lines: Lines) -> Option<Swap> {
         })
 }
 
-/// The Red Rupee copy a chest holding `item` drops where the hook gives
+/// The rupee copy a chest holding `item` drops where the hook gives
 /// it ([`by_hook`]), as a prize chest does ([`line`]).
 pub fn chest_copy(item: &str, lines: Lines) -> Option<String> {
     need(item, lines).filter(|(_, fires)| by_hook(fires, lines))?;
@@ -99,7 +104,7 @@ pub fn pouches(fires: &'static Name, lines: Lines) -> Vec<&'static Name> {
     }
 }
 
-/// The Red Rupee copy a minigame prize chest drops for `item`, a chest of
+/// The rupee copy a minigame prize chest drops for `item`, a chest of
 /// a minigame being no substitute chest, and any the hook gives
 /// ([`chest_copy`]). The hook swaps it for `item` once Link owns what fires
 /// it ([`line`]). As long as `item`'s name, since the hook writes the swap
@@ -116,7 +121,7 @@ fn number(item: &str) -> Option<usize> {
     Some(NEEDS.iter().position(|(a, _)| *a == item)? + 1)
 }
 
-/// The ammo `name` is the Red Rupee copy of, if it's one.
+/// The ammo `name` is the rupee copy of, if it's one.
 pub fn copied(name: &str) -> Option<&'static str> {
     let of = NEEDS
         .iter()
@@ -154,7 +159,7 @@ pub(crate) fn owns(fires: &'static Name, lines: Lines) -> Vec<Op> {
     shows::any(pouches.iter().map(|p| shows::owned(p.get())))
 }
 
-/// The Red Rupee copies `drops` name, each once, in order.
+/// The rupee copies `drops` name, each once, in order.
 pub fn copies<'a>(drops: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut copies: Vec<String> = drops
         .filter(|d| copied(d).is_some())
@@ -165,19 +170,20 @@ pub fn copies<'a>(drops: impl Iterator<Item = &'a str>) -> Vec<String> {
     copies
 }
 
-/// Writes each Red Rupee copy: the Red Rupee's pack under its name, with
-/// the Red Rupee's rows, so the game gives and names a Red Rupee, as a
-/// small key copy counts as a small key.
+/// Writes each rupee copy: the seed's rupee's pack ([`without`]) under its
+/// name, with that rupee's rows, so the game gives and names that rupee, as
+/// a small key copy counts as a small key.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     copies: &[String],
+    lines: Lines,
 ) -> Result<()> {
     if copies.is_empty() {
         return Ok(());
     }
-    let template = ActorPack::load(romfs, WITHOUT.get())?;
+    let template = ActorPack::load(romfs, without(lines).get())?;
     let like = actor_path(&template.name);
     for copy in copies {
         let param = BymlDoc::parse(&raw(&template, &like)?)?;
@@ -216,7 +222,7 @@ mod tests {
         }
         let unique: std::collections::HashSet<_> = copies.iter().collect();
         assert_eq!(unique.len(), copies.len());
-        assert_eq!(copied(WITHOUT.get()), None);
+        assert_eq!(copied(without(Lines::default()).get()), None);
         assert_eq!(copy(item::HOOKSHOT.get(), Lines::widest(false)), None);
     }
 

@@ -127,10 +127,15 @@ pub mod place {
         "Gameplay",
         "Changes to what Link can do",
     );
-    pub const RESOURCES: Place = rows(
+    pub const RESOURCE_DROPS: Place = rows(
         group::ENHANCEMENTS,
-        "Resources",
-        "What Link finds as he goes, and how much of it",
+        "Resource Drops",
+        "What pots, grass and the like drop, in any game",
+    );
+    pub const RESOURCE_POOL: Place = rows(
+        group::ENHANCEMENTS,
+        "Resource Pool",
+        "The ammo and rupees a randomizer's checks hold",
     );
     pub const DIFFICULTY: Place = rows(
         group::ENHANCEMENTS,
@@ -161,7 +166,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 23] = [
+    pub const ALL: [Place; 24] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -179,7 +184,8 @@ pub mod place {
         COMFORT,
         TIME_SAVERS,
         GAMEPLAY,
-        RESOURCES,
+        RESOURCE_DROPS,
+        RESOURCE_POOL,
         DIFFICULTY,
         CUTSCENES,
         CUTSCENE_AREAS,

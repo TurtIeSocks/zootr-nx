@@ -19,6 +19,7 @@ use crate::hints::{self, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
 use crate::known::flag;
 use crate::names::Names;
+use crate::packs::Packs;
 use crate::settings::DUNGEON_REWARDS;
 use crate::tracker::Tracker;
 
@@ -32,6 +33,7 @@ pub fn lines(
     gd: &GameData,
     spots: &[Spot],
     hints: &[Hint],
+    packs: &Packs,
 ) -> Result<Vec<(String, String)>> {
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
@@ -40,7 +42,7 @@ pub fn lines(
     let items = hints.iter().filter(|h| h.kind == hints::Kind::Item);
     let actors =
         (items.map(|h| h.item.as_str())).chain(rewards.iter().flatten().map(|g| g.item.get()));
-    let names = Names::load(romfs, actors)?;
+    let names = Names::load(romfs, actors)?.packs(packs)?;
 
     let mut lines = vec![];
     let mut dungeons = String::new();
@@ -202,7 +204,7 @@ mod tests {
             item: item::HOOKSHOT.get().into(),
             hash: Some(1),
         }];
-        let lines: BTreeMap<String, String> = lines(&romfs, &gd, &spots, &hints)
+        let lines: BTreeMap<String, String> = lines(&romfs, &gd, &spots, &hints, &Packs::default())
             .unwrap()
             .into_iter()
             .collect();
@@ -250,9 +252,10 @@ mod tests {
             item: item::HOOKSHOT.get().into(),
             hash: Some(1),
         }];
-        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints).unwrap())
-            .into_iter()
-            .collect();
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &Packs::default())
+            .unwrap())
+        .into_iter()
+        .collect();
         assert_eq!(lines["H0"], "Progressive Hookshot");
     }
 }

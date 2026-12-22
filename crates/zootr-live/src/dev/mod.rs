@@ -460,7 +460,9 @@ impl<M: Memory> Dev<M> {
             Request::Give(actor, equip) => (Ask::Give, u32::from(*equip), Some([&**actor, "", ""])),
             Request::Take(actor) => (Ask::Take, 0, Some([&**actor, "", ""])),
             Request::GiveLevel(actor, swap) => {
-                let (check, then) = swap.map_or(("", ""), |s| (s.check, ammo::WITHOUT.get()));
+                let (check, then) = swap.map_or(("", ""), |s| {
+                    (s.check, ammo::without(Default::default()).get())
+                });
                 (Ask::GiveLevel, 0, Some([&**actor, check, then]))
             }
             Request::Play(event) => (Ask::Play, 0, Some([&**event, "", ""])),

@@ -137,6 +137,7 @@ pub fn decode(code: &str) -> Result<Shared> {
         false => shared.settings_version,
     };
     shared.extras.vanilla |= crate::settings::upgrade(&mut shared.settings, from);
+    crate::settings::keep_packs(&mut shared.settings, from);
     shared.settings_version = SettingsVersion::CURRENT;
     // Codes from before [`encode`] left the build out.
     shared.extras.release = None;
@@ -298,6 +299,7 @@ mod tests {
         assert!(is_code(&old));
         let mut want = crate::settings::before_vanilla();
         want.insert("chests".into(), false.into());
+        want.insert(crate::settings::PACK_SIZES.into(), "vanilla".into());
         assert_eq!(decode(&old).unwrap().settings, want);
     }
 

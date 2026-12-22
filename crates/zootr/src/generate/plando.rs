@@ -176,7 +176,9 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
     let actors = (listed.iter().map(|c| c.item.as_str()))
         .chain(pool.iter().chain(outside.keys()).map(String::as_str))
         .chain(levels);
-    let names = Names::load(romfs, actors)?.progressive(lines);
+    let names = Names::load(romfs, actors)?
+        .packs(&new_game.packs)?
+        .progressive(lines);
     let at = |c| Placement {
         check: c,
         item: keys::pooled(c),

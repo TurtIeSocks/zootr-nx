@@ -279,7 +279,10 @@ use guide::guides;
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use crate::progressive;
+    use crate::settings::{NewGame, Sizes};
     use zootr_hook::{FREE_BOMBCHUS, HEADER, Header, ICE_TRAPS, MAGIC, Table, fnv};
 
     use super::*;
@@ -339,30 +342,49 @@ mod tests {
             .collect()
     }
 
+    /// The most keyed lines a seed with packs of `sizes` can write: one for
+    /// each ammo a chest can hold, the supplies', and the longest the spinning
+    /// pot can have. A chest holds what a pool deals, or its own item when it
+    /// stays out of the shuffle. Their names come from the dump: without one
+    /// there are none.
+    fn fullest_lines(sizes: Sizes) -> Vec<Vec<(String, String)>> {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return Vec::new();
+        };
+        let lines = crate::progressive::Lines {
+            packs: sizes,
+            ..crate::progressive::Lines::widest(false)
+        };
+        let new_game = NewGame::from_settings(&crate::ledger::every_shuffle(), &[]).unwrap();
+        let own: BTreeSet<_> = (crate::checks::dealt(&romfs, &new_game).unwrap().into_iter())
+            .filter(|c| crate::checks::is_chest(&c.holder))
+            .flat_map(|c| [Some(c.item), c.substitute])
+            .flatten()
+            .collect();
+        let forms = || crate::ammo::NEEDS.iter().map(|(a, _)| a.get());
+        let packed = |a| crate::packs::given(sizes, a).map_or(a, |pack| pack.get());
+        let dealt: BTreeSet<_> = forms().map(packed).collect();
+        let held = forms().filter(|&a| own.contains(a) || dealt.contains(a));
+        let ammo = held.map(|a| crate::ammo::line(a, lines).unwrap());
+        let size =
+            |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
+        // Dealt any item shown a step at a time.
+        let steps = (crate::progressive::LINES.iter()).map(|l| l[0].0.get());
+        let pot = steps.chain(dealt.iter().copied()).filter_map(|i| {
+            let dealt = crate::checks::Drop::from(i.to_owned());
+            let drops = [(crate::goron_pot::HASH.hash(), dealt)].into();
+            crate::goron_pot::line(&drops, lines)
+        });
+        let pot = pot.max_by_key(size);
+        ammo.chain(crate::low::line(lines)).chain(pot).collect()
+    }
+
     #[test]
     fn the_fullest_table_fits() {
         use crate::copies::as_credits;
         use crate::settings::{DungeonKeys, SilverRupees};
-        // Every ammo's line, which any chest can ask for, and the
-        // supplies'. Their names come from the dump.
-        let widest = crate::progressive::Lines::widest(false);
-        let named = crate::game::dev_dump().is_some();
-        let ammo = (crate::ammo::NEEDS.iter()).filter(|_| named);
-        let ammo = ammo.map(|(a, _)| crate::ammo::line(a, widest).unwrap());
-        let supplies = named.then(|| crate::low::line(widest).unwrap());
-        let size =
-            |l: &Vec<(String, String)>| -> usize { l.iter().map(|(a, b)| a.len() + b.len()).sum() };
-        // The spinning pot's longest, dealt any item shown a step at a time.
-        let deals = (crate::progressive::LINES.iter().map(|l| l[0].0))
-            .chain(crate::ammo::NEEDS.iter().map(|(a, _)| *a))
-            .filter(|_| named);
-        let pot = deals.filter_map(|i| {
-            let dealt = crate::checks::Drop::from(i.get().to_owned());
-            let drops = [(crate::goron_pot::HASH.hash(), dealt)].into();
-            crate::goron_pot::line(&drops, widest)
-        });
-        let pot = pot.max_by_key(size);
-        let keyed: Vec<_> = ammo.chain(supplies).chain(pot).collect();
+        let sizes = <Sizes as clap::ValueEnum>::value_variants();
+        let fullest: Vec<_> = sizes.iter().map(|&s| (s, fullest_lines(s))).collect();
         // An Archipelago seed's ice traps: a look sized by its shells.
         let ice_trap_look = LookSpec {
             sizes: zootr_hook::look::Sizes {
@@ -405,24 +427,26 @@ mod tests {
                 let hunt = crate::hunt::Hunt::new(1, 1).unwrap();
                 credits.extend(as_credits(crate::hunt::piece::sets(Some(hunt))));
                 let credits: Vec<_> = credits.iter().map(|(n, c)| (n.as_str(), *c)).collect();
-                let p = h.patches(
-                    &progressive::LINES,
-                    &keyed,
-                    ALL,
-                    &credits,
-                    &[SPOT],
-                    Some(&ice_trap_look),
-                    &starts,
-                    &every_dream_chest(),
-                    &menu_slots::Cycled::every(),
-                    150,
-                );
-                assert!(
-                    p.is_ok(),
-                    "{} {keys:?} {silver:?}: {}",
-                    h.release.name(),
-                    p.unwrap_err()
-                );
+                for (packs, keyed) in &fullest {
+                    let p = h.patches(
+                        &progressive::LINES,
+                        keyed,
+                        ALL,
+                        &credits,
+                        &[SPOT],
+                        Some(&ice_trap_look),
+                        &starts,
+                        &every_dream_chest(),
+                        &menu_slots::Cycled::every(),
+                        150,
+                    );
+                    assert!(
+                        p.is_ok(),
+                        "{} {keys:?} {silver:?} {packs:?}: {}",
+                        h.release.name(),
+                        p.unwrap_err()
+                    );
+                }
             }
         }
     }

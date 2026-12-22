@@ -14,7 +14,7 @@
 use crate::bombchu_bags;
 use crate::known::{Name, actor, item};
 use crate::magic::meter;
-use crate::settings::{Bombchus, NewGame};
+use crate::settings::{Bombchus, NewGame, Sizes, StandInRupee, UnusableAmmo};
 
 /// Each line lowest level first: the actor a chest drops, then the pouch
 /// name Link owns it as, under the name every surface calls the line by.
@@ -241,8 +241,13 @@ pub struct Lines {
     pub magic_apart: bool,
     pub progressive: bool,
     /// Ammo Link can't fire yet gives the supply he's lowest on, not
-    /// always a Red Rupee ([`crate::low`]): any randomized seed's.
+    /// always [`Self::rupee`] ([`crate::low`]): any randomized seed's,
+    /// unless its player asks for rupees.
     pub stand_ins: bool,
+    /// What it gives when no supply does ([`crate::ammo::without`]).
+    pub rupee: StandInRupee,
+    /// Which packs the pool's ammo comes in ([`crate::packs::given`]).
+    pub packs: Sizes,
 }
 
 impl Default for Lines {
@@ -268,7 +273,9 @@ impl Lines {
             magic_meter: new_game.shuffle_magic_meter || new_game.progressive,
             magic_apart: new_game.shuffle_magic_meter,
             progressive: new_game.progressive,
-            stand_ins: new_game.randomized,
+            stand_ins: new_game.randomized && new_game.unusable_ammo == UnusableAmmo::AsNeeded,
+            rupee: new_game.stand_in_rupee,
+            packs: new_game.packs.sizes,
         }
     }
 
@@ -287,6 +294,9 @@ impl Lines {
             magic_apart: false,
             progressive,
             stand_ins: true,
+            // The longest name, for what has to fit.
+            rupee: StandInRupee::Purple,
+            packs: Sizes::Plentiful,
         }
     }
 

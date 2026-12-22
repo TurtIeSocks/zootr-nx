@@ -459,7 +459,7 @@ impl<'a> Parts<'a> {
             &new_game.foreign,
             &new_game.key_modes(),
         )?;
-        ammo::write(romfs, builder, tables, &self.rupees)
+        ammo::write(romfs, builder, tables, &self.rupees, Lines::of(new_game))
     }
 }
 

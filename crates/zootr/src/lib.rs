@@ -130,6 +130,7 @@ pub mod nearest;
 pub mod notes;
 pub mod notice;
 pub mod overlay;
+pub mod packs;
 pub mod patch;
 pub mod per_dump;
 mod per_seed;

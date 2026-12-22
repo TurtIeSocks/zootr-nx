@@ -132,6 +132,19 @@ test("a setting greys out while the toggle it needs, in another section, is off"
   expect(screen.queryByText(/Needs/)).toBeNull();
 });
 
+test("a setting that needs a randomizer says so until there is one", () => {
+  const chests = { ...toggle("chests", "Fake chests"), randomizes: true };
+  const packs = {
+    ...choice("packs", "Fake packs", ["One", "All"]),
+    also: [{ id: "randomizer", not: null, is: null, holds: null }],
+  };
+  show({ defs: [chests, packs] });
+  expect(screen.getByText(/Needs/).textContent).toBe("Needs a randomizer");
+  cleanup();
+  show({ defs: [chests, packs], settings: { chests: true } });
+  expect(screen.queryByText(/Needs/)).toBeNull();
+});
+
 test("a setting greys out while the choice it needs, in another section, sits at a pick", () => {
   const fort = choice("fort", "Fake Fort", ["Normal", "Fast", "Freed"]);
   const keys = {

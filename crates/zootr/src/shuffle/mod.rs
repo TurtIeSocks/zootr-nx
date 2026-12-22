@@ -12,7 +12,7 @@ use crate::progressive::Lines;
 use crate::settings::{MET_ZELDA, MapsCompasses, NewGame};
 use crate::starter_bags;
 use crate::starting;
-use crate::{bottles, cows, gifts, map_copies, presets};
+use crate::{bottles, cows, gifts, map_copies, packs, presets};
 
 mod drops;
 mod plando;
@@ -214,8 +214,13 @@ impl<'a> Dealer<'a, '_> {
     fn pooled(&self, c: &'a ItemCheck) -> &'a str {
         match self.open.maps {
             MapsCompasses::Start if map_copies::pooled(c).is_some() => starting::FILLER,
-            _ => pooled(c),
+            _ => self.packed(pooled(c)),
         }
+    }
+
+    /// `item` as the pool holds it at the seed's Pack Sizes.
+    fn packed(&self, item: &'a str) -> &'a str {
+        packs::given(self.new_game.packs.sizes, item).map_or(item, |pack| pack.get())
     }
 
     /// `c`'s own item as it's dealt. Gifts come in a fixed order, Saria's

@@ -17,7 +17,7 @@ pub fn drop(item: &str, lines: Lines) -> Drop {
     }
     match ammo::swap(item, lines) {
         Some(swap) => Drop {
-            item: ammo::WITHOUT.to_string(),
+            item: ammo::without(lines).to_string(),
             swap: Some(swap),
         },
         None => Drop::from(item.to_owned()),
@@ -124,9 +124,9 @@ mod tests {
         assert_eq!(d.get(&pot.hash), None);
         let box_ = chest(2, "Item_A");
         let d = drops(std::slice::from_ref(&box_), &placed(&box_), lines);
-        assert_eq!(d[&box_.hash].item, ammo::WITHOUT);
+        assert_eq!(d[&box_.hash].item, *ammo::without(lines));
         assert!(d[&box_.hash].swap.is_some());
-        // The swap knows only the Red Rupee: a seed whose ammo gives what
+        // The swap knows only the one rupee: a seed whose ammo gives what
         // Link is low on drops the copy, which the hook gives by.
         let d = drops(std::slice::from_ref(&box_), &placed(&box_), stand_ins);
         let copy = ammo::copy(arrows, stand_ins).unwrap();
@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(
             drop(bombs, Lines::default()),
             Drop {
-                item: ammo::WITHOUT.to_string(),
+                item: ammo::without(Lines::default()).to_string(),
                 swap: Some(swap)
             }
         );
@@ -267,6 +267,6 @@ mod tests {
         let p = shuffle(&checks, 7, &none, &game(true, &[])).unwrap();
         let d = drops(&checks, &p, Lines::default());
         assert_eq!(d, HashMap::from([(1, drop(bombs, Lines::default()))]));
-        assert_eq!(d[&1].item, ammo::WITHOUT);
+        assert_eq!(d[&1].item, *ammo::without(Lines::default()));
     }
 }

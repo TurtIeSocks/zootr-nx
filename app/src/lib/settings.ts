@@ -264,11 +264,16 @@ export function forcedPick(
   return def.kind.options.find((o) => o.id === id);
 }
 
+/** What a setting's needs name for a randomizer, whatever makes the game one
+ * (`RANDOMIZER` in the seed's `settings/needs.rs`). */
+export const RANDOMIZER = "randomizer";
+
 /** Whether requirement `needs` holds: a toggle on, a choice at any pick
  * but `not` or at `is`, or the starting inventory holding a word. A
  * setting that itself waits meets nothing, so a price waits on its mode
  * and on the seller that mode needs. One naming no setting holds. */
 function met(needs: Requires, settings: Settings, schema: SettingDef[]) {
+  if (needs.id === RANDOMIZER) return randomized(settings, schema);
   const needed = schema.find((d) => d.id === needs.id);
   if (!needed) return true;
   if (unmet(needed, settings, schema)) return false;

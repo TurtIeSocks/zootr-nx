@@ -79,8 +79,9 @@ zootr builds each model from your dump when it writes a seed.
 Comfort skips the cutscenes and tutorials, opens every chest the quick way,
 and keeps Navi quiet unless you ask her. Time Savers win each minigame's
 prize on the first try. Gameplay speeds Link up in the Bunny Hood and
-brings out the night Gold Skulltulas by day. Resources adds Bombchus to what
-pots and grass drop, and makes them come back each time Link enters an area.
+brings out the night Gold Skulltulas by day. Resource Drops adds Bombchus to
+what pots and grass drop, and makes them come back each time Link enters an
+area. Resource Pool sets how much ammo a randomizer's checks give.
 Both Ages, under Logic & Access, lets either Link use each item, one toggle
 per item, and logic follows it.
 

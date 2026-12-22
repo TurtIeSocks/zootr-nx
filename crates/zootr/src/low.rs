@@ -1,7 +1,7 @@
 //! The supplies that stand in for ammo Link can't fire yet
 //! ([`zootr_hook::low`]): the pickup each is given as, its Bool, and the
-//! rule the hook picks one by. Only a randomized seed has them
-//! ([`Lines::stand_ins`]).
+//! rule the hook picks one by. Only a randomized seed has them, unless its
+//! player asks for rupees ([`Lines::stand_ins`]).
 
 use std::collections::BTreeSet;
 
@@ -10,15 +10,14 @@ use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
 use crate::ammo;
 use crate::gamedata::IS_GET;
 use crate::known::{Name, actor, item};
+use crate::packs;
 use crate::progressive::Lines;
-
-/// A supply is low under this share of what Link can hold, in percent.
-const UNDER: u8 = 50;
 
 /// Each supply's pickup and pouch name, in [`zootr_hook::low::SUPPLY`]'s
 /// order. Its Bool goes by [`IS_GET`] and the pouch name, so whatever asks
-/// for an item asks for it the same way. No pouch holds it. Bombchus come as
-/// the pool's pack of five: a shop sells one Bombchu of the loose five.
+/// for an item asks for it the same way. No pouch holds it. Each comes as
+/// the pool's pack ([`packs::given`]), as Bombchus always do: a loose one is a
+/// drop's.
 const SUPPLY: [(&Name, &str); SUPPLIES] = [
     (item::BOMBCHU_BUNDLE_SMALL, "Lo0"),
     (actor::OBJ_BOMB, "Lo1"),
@@ -39,9 +38,12 @@ const ONE_AGE: [(usize, bool, &str); 3] = [
 ];
 
 /// Each supply a seed with `lines` can give in place of ammo, and its
-/// pouch name: none outside a randomizer.
+/// pouch name: none where rupees stand in.
 pub(crate) fn supplies(lines: Lines) -> impl Iterator<Item = (&'static Name, &'static str)> {
-    SUPPLY.into_iter().filter(move |_| lines.stand_ins)
+    let packed = move |item: &'static Name| packs::given(lines.packs, item).unwrap_or(item);
+    (SUPPLY.into_iter())
+        .filter(move |_| lines.stand_ins)
+        .map(move |(item, pouch)| (packed(item), pouch))
 }
 
 /// Whether `pouch` names a supply, which a flow asks its Bool.
@@ -63,7 +65,6 @@ pub(crate) fn rule(lines: Lines, on: &BTreeSet<String>) -> Vec<(String, i64)> {
         closed.fold(u8::MAX, |all, (i, ..)| all & !(1 << i))
     };
     let rule = Rule {
-        under: UNDER,
         child: ages(true),
         adult: ages(false),
     };
@@ -77,8 +78,8 @@ pub(crate) fn rule(lines: Lines, on: &BTreeSet<String>) -> Vec<(String, i64)> {
 /// copy defers to ([`zootr_hook::low::LOW`]).
 pub(crate) fn line(lines: Lines) -> Option<Vec<(String, String)>> {
     let supplies = supplies(lines).map(|(item, pouch)| (item.to_string(), pouch.to_owned()));
-    // Found by its own name, then what it gives with nothing low.
-    let bottom = [LOW, ammo::WITHOUT.get()].map(|drop| (drop.to_owned(), LOW.to_owned()));
+    // Found by its own name, then what it gives with him full on them all.
+    let bottom = [LOW, ammo::without(lines).get()].map(|drop| (drop.to_owned(), LOW.to_owned()));
     (lines.stand_ins).then(|| bottom.into_iter().chain(supplies).collect())
 }
 
@@ -184,24 +185,25 @@ mod tests {
     }
 
     /// A pot, a gift and a chest dealt the same ammo give the same thing,
-    /// whatever Link is low on: the supply while he can't fire it, a Red
-    /// Rupee with nothing low, and the ammo once he can.
+    /// whatever Link is low on: the supply while he can't fire it, a
+    /// rupee with him full on them all, and the ammo once he can.
     #[test]
     fn every_holder_gives_the_same_stand_in() {
         needs_names!();
         let lines = Lines::widest(false);
+        let supplies: Vec<_> = supplies(lines).collect();
         for (item, fires) in ammo::NEEDS {
             let pouch = ammo::pouches(fires, lines)[0].to_string();
             let fired = [pouch, ammo::any(fires)];
             for low in [None].into_iter().chain((0..SUPPLIES).map(Some)) {
                 for fires in [false, true] {
                     let mut owned: BTreeSet<String> =
-                        low.map(|i| SUPPLY[i].1.to_owned()).into_iter().collect();
+                        low.map(|i| supplies[i].1.to_owned()).into_iter().collect();
                     owned.extend(fired.iter().filter(|_| fires).cloned());
                     let want = match (fires, low) {
                         (true, _) => item.get(),
-                        (false, Some(i)) => SUPPLY[i].0.get(),
-                        (false, None) => ammo::WITHOUT.get(),
+                        (false, Some(i)) => supplies[i].0.get(),
+                        (false, None) => ammo::without(lines).get(),
                     };
                     let steps = crate::shows::steps(item, lines).unwrap();
                     let stands: Vec<_> = (steps.iter())

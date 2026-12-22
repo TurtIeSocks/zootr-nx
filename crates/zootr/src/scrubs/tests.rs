@@ -910,7 +910,10 @@ fn a_scrub_dealt_arrows_offers_a_red_rupee_without_the_bow() {
     let ask = sale(&after, arrows);
     let sales = sales_from(&after, ask);
     let named = |i: &str| (i.to_string(), seller(i));
-    assert!(sales.contains(&named(crate::ammo::WITHOUT)), "{sales:?}");
+    assert!(
+        sales.contains(&named(crate::ammo::without(Default::default()))),
+        "{sales:?}"
+    );
     assert!(sales.contains(&named(arrows)), "{sales:?}");
     let asked = flows::reachable_from(&after, Some(ask));
     let bow = actor::WEAPON_RANGE_BOW;
