@@ -60,8 +60,8 @@ const EVENT: Duration = Duration::from_secs(60);
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum Fished {
     /// A fish was landed: the one asked for, or another that bit first.
-    /// `hash` is None for a fish landed again (its plain copy), which
-    /// only the catch's size shows.
+    /// `hash` is None for a fish with no check (a plain bass, or one
+    /// whose check was taken before), which only the catch's size shows.
     Landed {
         hash: Option<u64>,
         target: bool,
@@ -97,7 +97,7 @@ impl fmt::Display for Fished {
             Fished::Landed {
                 hash: None, casts, ..
             } => {
-                write!(f, "landed a fish already landed, after {casts} casts")
+                write!(f, "landed a fish with no check, after {casts} casts")
             }
             Fished::NoFish => write!(f, "no fish: no live fish has that placement here"),
             Fished::NoBite { casts } => write!(f, "no bite in {casts} casts"),

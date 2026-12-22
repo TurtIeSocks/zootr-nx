@@ -164,7 +164,7 @@ impl Server {
     }
 
     #[tool(
-        description = "Land a pond fish by its placement's hash, as `dev fish` does: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another, no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them."
+        description = "Land a pond fish by its placement's hash, as `dev fish` does: Link rents the rod from the fishman when he holds none (10 rupees), then casts from the shore toward the fish, strikes on a bite and reels it in, cast after cast, for up to `minutes`. It can take most of them. Any fish that bites is landed, so the one landed may not be the one asked for: the answer names it. Says landed, landed another (a fish with a check of its own, not the one asked for), no fish (no live fish has that placement), no bite, escaped (hooked, then lost) or event. After a landing the get, then the fishman's tips, keep the screen busy: dismiss them."
     )]
     async fn fish(
         &self,
@@ -213,8 +213,12 @@ fn fished(game: Reached, _: &Runner, (target, budget): (Target, Duration)) -> an
 /// `fish`'s answer: done once a fish is landed, given up otherwise.
 fn caught(fished: &Fished) -> Said {
     let word = match fished {
-        Fished::Landed { target: true, .. } => "landed",
-        Fished::Landed { .. } => "landed another",
+        Fished::Landed {
+            hash: Some(_),
+            target: false,
+            ..
+        } => "landed another",
+        Fished::Landed { .. } => "landed",
         Fished::NoFish => "no fish",
         Fished::NoBite { .. } => "no bite",
         Fished::Escaped { .. } => "escaped",
@@ -652,6 +656,15 @@ mod tests {
         let cases = [
             (landed(true), Kind::Done, "landed"),
             (landed(false), Kind::Done, "landed another"),
+            (
+                Fished::Landed {
+                    hash: None,
+                    target: false,
+                    casts: 1,
+                },
+                Kind::Done,
+                "landed",
+            ),
             (Fished::NoBite { casts: 7 }, Kind::GaveUp, "no bite"),
             (Fished::Escaped { casts: 2 }, Kind::GaveUp, "escaped"),
             (Fished::NoFish, Kind::GaveUp, "no fish"),
