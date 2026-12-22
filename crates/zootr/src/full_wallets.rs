@@ -2,7 +2,7 @@
 //! each wallet arrives full. The fill on get is the hook's
 //! ([`zootr_hook::FULL_WALLETS`]), which `hook_flags` turns on.
 
-use crate::shops::CAPS;
+use crate::prices::CAPS;
 use crate::starting::Start;
 use crate::vocab::Item;
 

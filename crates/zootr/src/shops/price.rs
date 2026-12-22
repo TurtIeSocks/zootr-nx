@@ -5,13 +5,9 @@ use crate::gifts;
 use crate::known::{Name, flag, item, scene};
 use anyhow::Result;
 
+use crate::prices::CAPS;
 use crate::progressive::Lines;
 use crate::rules::Need;
-
-/// What each wallet holds, lowest first: the Kokiri Wallet 200, the
-/// Adult's 500 and the Giant's 1,000 (their captions, and 300 rupees given
-/// from 0 leave 200 in the Kokiri Wallet).
-pub const CAPS: [i32; 3] = [200, 500, 1000];
 
 /// Each wallet, lowest first, with what it holds.
 const WALLETS: [(&Name, i32); 3] = [

@@ -5,11 +5,11 @@
 # takes no new one.
 
 # our words and plain types
-zootr-ids: ammo bottles low prices progressive settings shows spawn starting steps typed vocab
+zootr-ids: ammo bottles low packs prices progressive settings shows spawn starting steps typed vocab
 # rules, places and the engine
 zootr-logic: check_names damage entrances fill gates goals impossible key_rooms keys logic places return_start rules shape tools
 # what we invented: items, events, notices, our menu
-zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant heights held hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay packs picked power_bracelet rocs_feather seed_names songbook souls sprites standins starter_bags text twins znx_menu
+zootr-content: ageless ageless_items beans bombchu_bags bronze_scale door_keys foreign goal_key grant heights held hunt ice_traps icons made magic map_copies marks menu_slots notes notice overlay pack_rows picked power_bracelet rocs_feather seed_names songbook souls sprites standins starter_bags text twins znx_menu
 # sounds, colors, models
 zootr-cosmetics: audio colors key_tints model
 # the shuffles and the time savers

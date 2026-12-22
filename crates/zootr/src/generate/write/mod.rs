@@ -253,7 +253,7 @@ fn deals(
     drops: &HashMap<u64, Drop>,
     reads: &Reads,
 ) -> Result<()> {
-    crate::packs::scrubs(romfs, rewrites, &new_game.packs)?;
+    crate::pack_rows::scrubs(romfs, rewrites, &new_game.packs)?;
     if new_game.on.has(Setting::TradeChain) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
@@ -411,7 +411,7 @@ pub fn write_mod(
         Some(_) => shops::slots(romfs)?,
     };
     let mut tables = actors::Tables::load(romfs)?;
-    crate::packs::write(&mut tables, &new_game.packs)?;
+    crate::pack_rows::write(&mut tables, &new_game.packs)?;
     let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let stand_ins: Vec<(u64, String)> = (parts.stand_ins.iter())
@@ -596,7 +596,7 @@ fn write_text(
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
     let silver = crate::silver::items::captions(new_game.silver_rupees)?;
-    let packs = crate::packs::captions(&new_game.packs);
+    let packs = crate::pack_rows::captions(&new_game.packs);
     let mut copies = vec![
         packs,
         key_lines,

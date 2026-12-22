@@ -219,7 +219,7 @@ mod tests {
     fn read(program: &[Op]) -> String {
         let name = |h: u32| {
             let pouches = progressive::LINES.iter().flat_map(|l| l.iter());
-            let magic = crate::magic::givers(false).iter().map(|g| g.get());
+            let magic = crate::ammo::givers(false).iter().map(|g| g.get());
             (pouches.map(|(_, p)| p.get()).chain(magic))
                 .find(|p| murmur3(format!("{IS_GET}.{p}").as_bytes()) == h)
                 .unwrap_or("?")
@@ -324,7 +324,7 @@ mod tests {
         let steps: Vec<_> = shown.iter().map(|(s, _)| *s).collect();
         assert_eq!(steps, [ammo::without(Default::default()).get(), jar]);
         let made = |g: &&&crate::known::Name| !crate::known::is_ours(g.get());
-        for giver in crate::magic::givers(false).iter().filter(made) {
+        for giver in crate::ammo::givers(false).iter().filter(made) {
             assert!(shown[1].1.contains(giver.get()), "{giver}: {}", shown[1].1);
         }
     }

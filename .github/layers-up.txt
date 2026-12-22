@@ -4,9 +4,6 @@
 ageless/gear.rs colors
 ageless/toggles.rs colors
 ageless/tunics.rs colors
-ammo.rs bombchu_bags
-ammo.rs bombchus
-ammo.rs magic
 ap/there.rs config
 audio/pick.rs build
 audio/voice.rs build
@@ -93,7 +90,6 @@ logic/start.rs gifts
 logic/why.rs ledger
 logic/why.rs shops
 logic/why.rs standing
-low.rs packs
 made.rs key_tints
 made.rs silver
 magic/meter.rs colors
@@ -112,12 +108,6 @@ pickups/taken.rs generate
 places.rs generate
 power_bracelet/mod.rs colors
 power_bracelet/mod.rs key_tints
-prices.rs shops
-progressive.rs bombchu_bags
-progressive.rs bronze_scale
-progressive.rs magic
-progressive.rs power_bracelet
-progressive.rs starter_bags
 rescue/record.rs generate
 return_start.rs autosave
 return_start.rs rescue
@@ -143,7 +133,6 @@ settings/asked.rs presets
 settings/favorites.rs audio
 settings/favorites.rs colors
 settings/favorites.rs shuffle
-settings/ids.rs packs
 settings/mod.rs entrances
 settings/mod.rs keys
 settings/mod.rs presets
@@ -160,7 +149,6 @@ settings/new_game/mod.rs hints
 settings/new_game/mod.rs hunt
 settings/new_game/mod.rs inventory
 settings/new_game/mod.rs keys
-settings/new_game/mod.rs packs
 settings/new_game/mod.rs shops
 settings/new_game/read.rs beans
 settings/new_game/read.rs carpenters
@@ -177,7 +165,6 @@ settings/schema/mod.rs ageless
 settings/schema/mod.rs ap
 settings/schema/mod.rs enemies
 settings/schema/mod.rs time_savers
-settings/schema/resources.rs packs
 settings/upgrade.rs time_savers
 silver/items.rs ap
 souls/mini.rs fish

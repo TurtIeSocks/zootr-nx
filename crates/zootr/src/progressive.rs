@@ -11,9 +11,8 @@
 //! doesn't come with the first magic item have, and every seed with
 //! progressive items, so a progressive seed never gives the double before
 //! the meter.
-use crate::bombchu_bags;
+use crate::known::ours::name as ours;
 use crate::known::{Name, actor, item};
-use crate::magic::meter;
 use crate::settings::{Bombchus, NewGame, Sizes, StandInRupee, UnusableAmmo};
 
 /// Each line lowest level first: the actor a chest drops, then the pouch
@@ -28,7 +27,7 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Strength Upgrade",
         levels: &[
-            same(crate::power_bracelet::BRACELET),
+            same(ours::POWER_BRACELET),
             (item::GAUNTLET_GORON, actor::ARMOR_CHILD_GAUNTLET_GORON),
             (item::GAUNTLET_SILVER, actor::ARMOR_ADULT_GAUNTLET_SILVER),
             (item::GAUNTLET_GOLD, actor::ARMOR_ADULT_GAUNTLET_GOLD),
@@ -41,7 +40,7 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Scale",
         levels: &[
-            same(crate::bronze_scale::SCALE),
+            same(ours::BRONZE_SCALE),
             same(item::SCALE_SILVER),
             same(item::SCALE_GOLD),
         ],
@@ -49,7 +48,7 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Wallet",
         levels: &[
-            same(crate::starter_bags::WALLET),
+            same(ours::KOKIRI_WALLET),
             same(item::WALLET_MEDIUM),
             same(item::WALLET_LARGE),
         ],
@@ -97,14 +96,14 @@ pub const NAMED: [Line; 12] = [
     Line {
         label: "Progressive Bombchu Bag",
         levels: &[
-            same(bombchu_bags::SMALL),
-            same(bombchu_bags::MEDIUM),
-            same(bombchu_bags::LARGE),
+            same(ours::BOMBCHU_BAG_SMALL),
+            same(ours::BOMBCHU_BAG_MEDIUM),
+            same(ours::BOMBCHU_BAG_LARGE),
         ],
     },
     Line {
         label: "Progressive Magic Meter",
-        levels: &[same(meter::METER), same(item::FAIRY_BLESS_MP_DOUBLE)],
+        levels: &[same(ours::MAGIC_METER), same(item::FAIRY_BLESS_MP_DOUBLE)],
     },
 ];
 
@@ -204,19 +203,6 @@ pub fn by_word(word: &str) -> Option<&'static Line> {
 /// One level of a line: the actor a chest drops, then its pouch name.
 pub type Level = (&'static Name, &'static Name);
 
-/// The game actor a level of our own wears: the model and the pose it shows
-/// are that one's, so a holder showing it measures against it. `None` for a
-/// level the game ships.
-pub fn worn(level: &str) -> Option<&'static Name> {
-    (bombchu_bags::copies().into_iter())
-        .find(|(bag, _)| *bag == level)
-        .map(|(_, bag)| bag)
-        .or(match level == meter::NAME {
-            true => Some(meter::LIKE),
-            false => None,
-        })
-}
-
 /// The levels a seed's lines hold: [`LINES`] less the small nut or stick
 /// bag the first nut or stick brings, less the Kokiri Wallet a new game
 /// holds, less the Power Bracelet where Link lifts from the start, less
@@ -233,11 +219,11 @@ pub struct Lines {
     pub power_bracelet: bool,
     pub bronze_scale: bool,
     /// What caps Bombchus: Bombchu Bags make a line of their own, and
-    /// whatever caps them holds Bombchus back ([`crate::bombchus::fires`]).
+    /// whatever caps them holds Bombchus back (`ammo::caps_bombchus`).
     pub bombchus: Bombchus,
     pub magic_meter: bool,
     /// Magic comes with a Magic Meter or Doubled Magic alone, not the
-    /// first magic item ([`crate::magic::givers`]).
+    /// first magic item ([`crate::ammo::givers`]).
     pub magic_apart: bool,
     pub progressive: bool,
     /// Ammo Link can't fire yet gives the supply he's lowest on, not
@@ -317,9 +303,9 @@ impl Lines {
     /// Whether a new game holds `actor`: the Kokiri Wallet, the Power
     /// Bracelet (lifting) or the Bronze Scale (swimming), unshuffled.
     pub fn held_from_start(self, actor: &str) -> bool {
-        (actor == crate::starter_bags::WALLET.get() && !self.kokiri_wallet)
-            || (actor == crate::power_bracelet::BRACELET.get() && !self.power_bracelet)
-            || (actor == crate::bronze_scale::SCALE.get() && !self.bronze_scale)
+        (actor == ours::KOKIRI_WALLET.get() && !self.kokiri_wallet)
+            || (actor == ours::POWER_BRACELET.get() && !self.power_bracelet)
+            || (actor == ours::BRONZE_SCALE.get() && !self.bronze_scale)
     }
 
     /// `line` as this seed has it, or none.
@@ -327,11 +313,11 @@ impl Lines {
         let first = line[0].0;
         let unshuffled = (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
-            || (first == crate::starter_bags::WALLET && !self.kokiri_wallet)
-            || (first == crate::power_bracelet::BRACELET && !self.power_bracelet)
-            || (first == crate::bronze_scale::SCALE && !self.bronze_scale)
-            || (first == meter::METER && !self.magic_meter);
-        let gone = first == bombchu_bags::SMALL && self.bombchus != Bombchus::Bag;
+            || (first == ours::KOKIRI_WALLET && !self.kokiri_wallet)
+            || (first == ours::POWER_BRACELET && !self.power_bracelet)
+            || (first == ours::BRONZE_SCALE && !self.bronze_scale)
+            || (first == ours::MAGIC_METER && !self.magic_meter);
+        let gone = first == ours::BOMBCHU_BAG_SMALL && self.bombchus != Bombchus::Bag;
         (!gone).then_some(&line[usize::from(unshuffled)..])
     }
 
@@ -412,15 +398,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_level_of_our_own_wears_the_actor_it_copies() {
-        needs_names!();
-        assert_eq!(worn(bombchu_bags::LARGE.get()), Some(item::BOMB_BAG_LARGE));
-        assert_eq!(worn(meter::NAME), Some(meter::LIKE));
-        // A level the game ships.
-        assert_eq!(worn(item::OCARINA_TIME.get()), None);
-    }
-
-    #[test]
     fn a_climbed_level_is_named_by_its_line() {
         needs_names!();
         let strength = Some("Progressive Strength Upgrade");
@@ -484,7 +461,7 @@ mod tests {
     fn every_strength_level_names_the_strength_upgrade_line() {
         needs_names!();
         for strength in [
-            crate::power_bracelet::BRACELET,
+            ours::POWER_BRACELET,
             item::GAUNTLET_GORON,
             actor::ARMOR_ADULT_GAUNTLET_SILVER,
             item::GAUNTLET_GOLD,
