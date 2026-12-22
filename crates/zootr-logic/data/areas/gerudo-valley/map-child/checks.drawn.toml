@@ -1,0 +1,153 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 6693656883402690485
+guess = true
+
+[[check]]
+hash = 11208975108919442439
+guess = true
+
+[[check]]
+hash = 13241287171005251470
+guess = true
+
+[[check]]
+hash = 14087790011470090944
+guess = true
+
+# Gerudo Valley. OoTR's name wherever the remake keeps the spot: matched
+# by position, the landmarks nearby, the rule comments and the remake
+# guides for the Gold Skulltulas and heart pieces. Hyrule Field is to the
+# east, the fortress to the west.
+#
+# The child and adult maps each hold their own copy of many pots, rocks
+# and chests, as separate checks. Where both ages have one at the same
+# spot, the name says which, as OoTR's Market Guard House Child Pot does.
+# Numbers count west to east within one spot.
+# The Hyrule Field side, by the small log bridge: the child's Skulltula
+# under it and each age's rocks.
+[[check]]
+hash = 15265071047503310220
+evidence = [
+    "guide (research/guides/gerudo-valley.md:6, the Wayfinder): GS-047 Small Bridge by the Waterfall needs Child Link, Night, Boomerang",
+    "both references: can_use(Boomerang) and at_night",
+    "play (2026-12-06, gv-bridge-gs-child, frames f002 f005 f007): a child under it stood in the river, 2.1 to 3.6 m below the live Skulltula; slashes and a jump attack never hit, and the bridge top lies 7 m off",
+]
+
+[[check]]
+hash = 239101719535991464
+part = "b"
+guess = true
+
+[[check]]
+hash = 2810966902921961370
+part = "b"
+guess = true
+
+[[check]]
+hash = 5749619480272599461
+part = "b"
+guess = true
+
+[[check]]
+hash = 5968807343188866308
+part = "b"
+guess = true
+
+[[check]]
+hash = 8621559146002641352
+part = "b"
+guess = true
+
+[[check]]
+hash = 7456892186485218710
+needs = "bean:10857724324414230743 and song-of-storms"
+why = "Song of Storms at the grown bean sprout calls its fairy"
+part = "c"
+evidence = [
+    "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
+]
+
+[[check]]
+hash = 8326970197618554626
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "c"
+guess = true
+
+[[check]]
+hash = 18014964102650084104
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "c"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 8414723300021904225
+part = "e"
+guess = true
+
+[[check]]
+hash = 946934829814115422
+part = "g"
+guess = true
+
+[[check]]
+hash = 6205043616869463865
+needs = "lens"
+why = "broken from the floor beside it; TBox Glass Truth A 01 6205043616869463865 in front: lens"
+part = "g"
+guess = true
+
+[[check]]
+hash = 9231973890535833762
+part = "g"
+guess = true
+
+[[check]]
+hash = 13179280208744162657
+part = "g"
+guess = true
+
+# The Storms Grotto by the tent: the Song of Storms clears its cover.
+# Its invisible chests want the Lens.
+[[check]]
+hash = 17750686910716887133
+needs = "song-of-storms"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "g"
+evidence = [
+    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
+]
+
+[[check]]
+hash = 16129198288828948135
+part = "c"
+guess = true
+
+# The ledge across the river, below the bridge. Child Link glides to it
+# with the cucco, which only his map has. Adult Link takes the Longshot,
+# as in the original game.
+[[check]]
+hash = 15856256242099990922
+needs = "child or longshot"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "p"
+guess = true
+
+[[check]]
+hash = 14928885472468269852
+part = "ac"
+guess = true
+
+# The Octorok Grotto, under the silver rock on the ledge below the bridge.
+[[check]]
+hash = 6463521162691873710
+needs = "silver-gauntlets"
+why = "the hand rule from before the area went live, laid over derive's"
+part = "ae"
+guess = true
