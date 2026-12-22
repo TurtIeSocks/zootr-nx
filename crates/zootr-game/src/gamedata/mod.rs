@@ -21,6 +21,19 @@ pub const PATH: &str = "GameData/GameDataList.Product.110.byml.zs";
 /// The Struct holding whether Link has each item, `IsGet.ITEM`.
 pub const IS_GET: &str = "IsGet";
 
+/// Link's health in quarter hearts (`PlayerStatus.Life`).
+pub const LIFE: u32 = zootr_hook::switches::HEARTS;
+
+/// Link's heart containers, in quarter hearts.
+pub const MAX_LIFE: u32 = 0xfbe01da1;
+
+/// Link's rupees.
+pub const RUPEES: u32 = 0xa77921d7;
+
+const POUCH: &str = "PouchData";
+
+const STOCK: &Name = flag::STOCK_NUM;
+
 /// A GameData name's hash, or a hash as given: `0x612320f9`, or
 /// `#612320f9` as `probe data` and the live log print it.
 pub fn hash(name: &str) -> Result<u32> {
@@ -578,6 +591,59 @@ impl GameData {
 
 mod edit;
 pub use edit::*;
+
+/// The value that says Link holds an actor: its pouch's `StockNum`, or
+/// `IsGet` for what the pouch doesn't keep.
+pub fn held_key(gd: &GameData) -> Result<impl Fn(&str) -> u32 + use<>> {
+    let stock: HashMap<u32, u32> = stock_keys(gd)?.into_iter().collect();
+    Ok(
+        move |actor: &str| match stock.get(&murmur3(actor.as_bytes())) {
+            Some(&k) => k,
+            None => got_key(actor),
+        },
+    )
+}
+
+/// Each pouch actor's hash and the hash of its `StockNum` Int.
+pub fn stock_keys(gd: &GameData) -> Result<Vec<(u32, u32)>> {
+    let stock = murmur3(STOCK.as_bytes());
+    let mut keys = Vec::new();
+    for (actor, entry) in gd.members(murmur3(POUCH.as_bytes()))? {
+        let found = gd.members(entry)?.into_iter().find(|&(m, _)| m == stock);
+        keys.push((
+            actor,
+            found
+                .with_context(|| format!("{actor:08x} has no {STOCK}"))?
+                .1,
+        ));
+    }
+    Ok(keys)
+}
+
+/// The hash of `actor`'s pouch count, when it has one. Songs and the like
+/// are owned by their `IsGet` alone.
+pub fn stock(gd: &GameData, actor: &str) -> Result<Option<u32>> {
+    let hash = murmur3(actor.as_bytes());
+    Ok((stock_keys(gd)?.into_iter()).find_map(|(a, s)| (a == hash).then_some(s)))
+}
+
+/// The hash of `actor`'s `IsGet`, which says Link has had one.
+pub fn got_key(actor: &str) -> u32 {
+    murmur3(format!("{IS_GET}.{actor}").as_bytes())
+}
+
+/// Whether the game has an `IsGet` flag for `actor`.
+pub fn has_flag(gd: &GameData, actor: &str) -> bool {
+    gd.kind(got_key(actor)).is_some()
+}
+
+/// `gd` with a pouch of no stocks and an `IsGet` flag for each of
+/// `items`, so a give takes each, for a fake game.
+#[cfg(any(test, feature = "fixture"))]
+pub fn givable(gd: GameData, items: &[&str]) -> GameData {
+    let pouched = gd.with_struct(POUCH, &[]);
+    (items.iter()).fold(pouched, |gd, item| gd.with_bool(&format!("IsGet.{item}")))
+}
 
 #[cfg(test)]
 mod tests {

@@ -9,8 +9,8 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Tables, actor_path, clone_pack, pouch_actor, raw, write_clone};
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
+use crate::gamedata::got_key;
 use crate::gamedata::{self, GameData};
-use crate::inventory::got_key;
 use crate::known::{Name, field, flag, item, ours};
 use crate::rsdb;
 use crate::settings::Beans;

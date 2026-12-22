@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use super::counted::{Counted, HEARTS, counted};
 use super::{Goal, Part};
-use crate::inventory::{below, pickups};
+use crate::grid::below;
+use crate::inventory::pickups;
 use crate::known::Name;
 use crate::vocab::Item;
 

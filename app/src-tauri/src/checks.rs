@@ -15,7 +15,6 @@ use zootr::ap::client::{Elsewhere, Note, RoomHint};
 use zootr::config::Config;
 use zootr::generate::{Held, Report};
 use zootr::history::{Entry, History, Mark};
-use zootr::inventory;
 use zootr::savefile::Change;
 use zootr::standing::{CheckStatus, Details, Standing};
 use zootr::tracker::stones::{self, Stone, StoneRead};
@@ -25,6 +24,7 @@ use zootr_live::live::Baseline;
 use crate::live_tab::Live;
 use crate::tracked::{self, Source, Tracked};
 use crate::{Res, blocking, edit_history, romfs};
+use zootr::savefile;
 
 /// A spot checked or unchecked in the seed playing.
 #[derive(Clone, Serialize, Type)]
@@ -387,7 +387,7 @@ impl Checks {
             unreached: Unreached::default(),
         };
         s.stand(app, entry, |h| {
-            save.as_ref().and_then(|save| inventory::in_save(save)(h))
+            save.as_ref().and_then(|save| savefile::in_save(save)(h))
         });
         if let Some(standing) = &mut s.standing {
             standing.update(&s.report.start.items, &s.report.spots, s.tracker.checked());

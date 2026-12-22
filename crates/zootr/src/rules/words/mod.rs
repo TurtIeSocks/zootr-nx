@@ -589,9 +589,7 @@ fn keys_of(actor: &str) -> Option<&'static str> {
     let n = (1..=crate::keys::DUNGEONS.len())
         .find(|&n| actor == crate::key_tints::ring(n) || actor == crate::key_tints::chest_key(n))?;
     let flag = crate::keys::dungeon(n).name;
-    let (_, name, _) = crate::inventory::DUNGEONS
-        .iter()
-        .find(|(f, ..)| *f == flag)?;
+    let (_, name, _) = crate::grid::DUNGEONS.iter().find(|(f, ..)| *f == flag)?;
     Some(name)
 }
 

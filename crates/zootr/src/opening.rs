@@ -271,7 +271,7 @@ mod tests {
         let opening = |hearts: i32| {
             let mut start = Start::of(&[Item::KokiriSword]);
             start.add_word("heart-containers", hearts).unwrap();
-            let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
+            let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
             let mut rewrites = Rewrites::new();
             grant(&romfs, &mut rewrites, &start.grants(&pouch)).unwrap();
             flows::current(&romfs, &rewrites, OPENING).unwrap()
@@ -313,7 +313,7 @@ mod tests {
         start.add(Item::Bombs, 20).unwrap();
         start.add(Item::BombBag, 1).unwrap();
         start.add(Item::KokiriSword, 1).unwrap();
-        let pouch = crate::inventory::Pouch::load(&romfs).unwrap();
+        let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
         let (template, pouch_flow) = inline::Models::load(&romfs).unwrap();
         let wait = inline::frame(&pouch_flow).unwrap();
         chain(&mut flow, &template, &wait, &start.grants(&pouch)).unwrap();

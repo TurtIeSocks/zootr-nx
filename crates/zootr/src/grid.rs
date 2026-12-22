@@ -1,38 +1,98 @@
 //! The tracker's grid: its cells, row by row, and what reads them.
 
-use super::Section;
-use crate::bombchu_bags;
-use crate::door_keys::{
-    TIERS,
-    doors::{BUILDINGS, COUNT},
-};
+use serde::{Deserialize, Serialize};
+
+use crate::buildings::{BUILDINGS, COUNT, TIERS};
 use crate::joined::joined;
-use crate::known::{Name, actor, field, item};
+use crate::known::{Name, actor, field, flag, flow, item, ours};
+
+use Section::*;
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub enum Section {
+    Inventory,
+    Trade,
+    Masks,
+    Equipment,
+    Upgrades,
+    Quest,
+    Songs,
+    Stones,
+    Medallions,
+    Souls,
+    DoorKeys,
+    Dungeons,
+    /// The bosses a goal can ask beaten: the goal builder's alone, never
+    /// in the tracker's layout ([`Section::ALL`]).
+    Bosses,
+}
+
+impl Section {
+    pub const ALL: [Section; 12] = [
+        Section::Inventory,
+        Section::Trade,
+        Section::Masks,
+        Section::Equipment,
+        Section::Upgrades,
+        Section::Quest,
+        Section::Songs,
+        Section::Stones,
+        Section::Medallions,
+        Section::Souls,
+        Section::DoorKeys,
+        Section::Dungeons,
+    ];
+}
+
+/// The dungeons the Dungeons section has a row for, in game order: the
+/// `DungeonInfo` member, which is also the dungeon's Banc folder, its name,
+/// and the short name randomizer players use.
+pub(crate) const DUNGEONS: [(&Name, &str, &str); 12] = [
+    (flag::INSIDE_THE_DEKU_TREE, "Deku Tree", "DT"),
+    (flag::DODONGO_CAVERN, "Dodongo's Cavern", "DC"),
+    (flag::INSIDE_JABU_JABU_BELLY, "Jabu-Jabu's Belly", "JB"),
+    (flag::FOREST_TEMPLE, "Forest Temple", "FoT"),
+    (flag::FIRE_TEMPLE, "Fire Temple", "FiT"),
+    (flag::WATER_TEMPLE, "Water Temple", "WaT"),
+    (flag::SHADOW_TEMPLE, "Shadow Temple", "ShT"),
+    (flag::SPIRIT_TEMPLE, "Spirit Temple", "SpT"),
+    (flow::BOTTOM_OF_THE_WELL, "Bottom of the Well", "BotW"),
+    (flag::ICE_CAVERN, "Ice Cavern", "IC"),
+    (
+        flag::GERUDO_TRAINING_GROUND,
+        "Gerudo Training Ground",
+        "GTG",
+    ),
+    (flag::INSIDE_GANON_CASTLE, "Ganon's Castle", "GC"),
+];
+
+/// The key ring's icon, which the icon builder paints: the dump has none.
+pub const KEY_RING: &str = "Item_Rando_KeyRing";
 
 /// Counted from the checks alone: no pouch entry holds it, and a new game
 /// gets it as hearts, never as a grid item. Drawn only with counts.
-pub(super) const CHECKS_ONLY: &Name = actor::OBJ_HEART_CONTAINER;
+pub(crate) const CHECKS_ONLY: &Name = actor::OBJ_HEART_CONTAINER;
 
 /// A tier the game holds as an item of our own wherever the save has it,
 /// and that item: a shuffled Kokiri Wallet is our copy, and the game's own
 /// then holds no rupees.
-pub(super) const STAND_INS: [(&Name, &Name); 1] =
-    [(item::WALLET_SMALL, crate::starter_bags::WALLET)];
+pub(crate) const STAND_INS: [(&Name, &Name); 1] = [(item::WALLET_SMALL, ours::name::KOKIRI_WALLET)];
 
 /// One cell of the grid.
 #[derive(Clone, Copy)]
-pub(super) struct Slot {
-    pub(super) section: Section,
-    pub(super) label: &'static str,
+pub(crate) struct Slot {
+    pub(crate) section: Section,
+    pub(crate) label: &'static str,
     /// What fills it, lowest tier first. Held is a `StockNum` above 0, or
     /// `IsGet` for what the pouch doesn't keep.
-    pub(super) tiers: &'static [&'static Name],
+    pub(crate) tiers: &'static [&'static Name],
     /// Drawn instead of the held tier.
-    pub(super) icon: Option<&'static Name>,
+    pub(crate) icon: Option<&'static Name>,
     /// Shown as a number.
-    pub(super) count: Option<&'static Name>,
+    pub(crate) count: Option<&'static Name>,
     /// Held one tier at a time: an egg or what hatches from it.
-    pub(super) exclusive: bool,
+    pub(crate) exclusive: bool,
 }
 
 const fn slot(section: Section, label: &'static str, tiers: &'static [&'static Name]) -> Slot {
@@ -74,24 +134,22 @@ const fn bottle(label: &'static str, tiers: &'static [&'static Name]) -> Slot {
     }
 }
 
-use Section::*;
-
-pub(super) const OCARINAS: &[&Name] = &[item::OCARINA_FAIRY, item::OCARINA_TIME];
+pub(crate) const OCARINAS: &[&Name] = &[item::OCARINA_FAIRY, item::OCARINA_TIME];
 /// The strength line: the Power Bracelet lifts nothing by grade.
-pub(super) const STRENGTH: &[&Name] = &[
-    crate::power_bracelet::BRACELET,
+pub(crate) const STRENGTH: &[&Name] = &[
+    ours::name::POWER_BRACELET,
     actor::ARMOR_CHILD_GAUNTLET_GORON,
     actor::ARMOR_ADULT_GAUNTLET_SILVER,
     actor::ARMOR_ADULT_GAUNTLET_GOLD,
 ];
-pub(super) const SCALES: &[&Name] = &[
-    crate::bronze_scale::SCALE,
+pub(crate) const SCALES: &[&Name] = &[
+    ours::name::BRONZE_SCALE,
     item::SCALE_SILVER,
     item::SCALE_GOLD,
 ];
 
 /// The pause screen's order, row by row, then the buildings' keys.
-pub(super) const GRID: &[Slot] = &joined::<_, { PAUSE.len() + COUNT }>(PAUSE, &DOOR_KEYS);
+pub(crate) const GRID: &[Slot] = &joined::<_, { PAUSE.len() + COUNT }>(PAUSE, &DOOR_KEYS);
 
 const DOOR_KEYS: [Slot; COUNT] = {
     let mut slots = [PAUSE[0]; COUNT];
@@ -167,19 +225,19 @@ const PAUSE: &[Slot] = &[
     slot(Upgrades, "Scale", SCALES),
     slot(Upgrades, "Wallet", &[item::WALLET_SMALL, item::WALLET_MEDIUM, item::WALLET_LARGE]),
     slot(Upgrades, "Bomb Bag", &[item::BOMB_BAG_SMALL, item::BOMB_BAG_MEDIUM, item::BOMB_BAG_LARGE]),
-    slot(Upgrades, "Bombchu Bag", &[bombchu_bags::SMALL, bombchu_bags::MEDIUM, bombchu_bags::LARGE]),
+    slot(Upgrades, "Bombchu Bag", &[ours::name::BOMBCHU_BAG_SMALL, ours::name::BOMBCHU_BAG_MEDIUM, ours::name::BOMBCHU_BAG_LARGE]),
     slot(Upgrades, "Quiver", &[item::QUIVER_SMALL, item::QUIVER_MEDIUM, item::QUIVER_LARGE]),
     slot(Upgrades, "Bullet Bag", &[item::BULLET_BAG_SMALL, item::BULLET_BAG_MEDIUM, item::BULLET_BAG_LARGE]),
     slot(Upgrades, "Stick Capacity", &[item::STICK_BAG_SMALL, item::STICK_BAG_MEDIUM, item::STICK_BAG_LARGE]),
     slot(Upgrades, "Nut Capacity", &[item::NUT_BAG_SMALL, item::NUT_BAG_MEDIUM, item::NUT_BAG_LARGE]),
     Slot { count: Some(actor::OBJ_HEART_PIECE), ..slot(Quest, "Heart Pieces", &[actor::OBJ_HEART_PIECE]) },
     Slot { count: Some(CHECKS_ONLY), ..slot(Quest, "Heart Containers", &[CHECKS_ONLY]) },
-    slot(Quest, "Magic", &[crate::magic::meter::METER, item::FAIRY_BLESS_MP_DOUBLE]),
+    slot(Quest, "Magic", &[ours::name::MAGIC_METER, item::FAIRY_BLESS_MP_DOUBLE]),
     slot(Quest, "Improved Spin", &[item::FAIRY_BLESS_MP]),
     slot(Quest, "Double Defense", &[item::FAIRY_BLESS_DEFENSE_DOUBLE]),
     slot(Quest, "Gerudo Card", &[item::TOKEN_GERUDO]),
     slot(Quest, "Stone of Agony", &[item::AGONY_STONE]),
-    slot(Quest, "Roc's Feather", &[crate::rocs_feather::FEATHER]),
+    slot(Quest, "Roc's Feather", &[ours::name::ROCS_FEATHER]),
     Slot { count: Some(item::TOKEN_GOLD), ..slot(Quest, "Gold Skulltulas", &[item::TOKEN_GOLD]) },
     slot(Songs, "Zelda's Lullaby", &[item::MELODY_ZELDA_LULLABY]),
     slot(Songs, "Epona's Song", &[item::MELODY_EPONA_SONG]),
@@ -203,15 +261,15 @@ const PAUSE: &[Slot] = &[
     slot(Medallions, "Spirit", &[item::MEDAL_SPIRIT]),
     slot(Medallions, "Shadow", &[item::MEDAL_SHADOW]),
     slot(Medallions, "Light", &[item::MEDAL_LIGHT]),
-    slot(Souls, "Gohma's Soul", &[crate::souls::GOHMA]),
-    slot(Souls, "King Dodongo's Soul", &[crate::souls::KING_DODONGO]),
-    slot(Souls, "Barinade's Soul", &[crate::souls::BARINADE]),
-    slot(Souls, "Phantom Ganon's Soul", &[crate::souls::PHANTOM_GANON]),
-    slot(Souls, "Volvagia's Soul", &[crate::souls::VOLVAGIA]),
-    slot(Souls, "Morpha's Soul", &[crate::souls::MORPHA]),
-    slot(Souls, "Bongo Bongo's Soul", &[crate::souls::BONGO_BONGO]),
-    slot(Souls, "Twinrova's Soul", &[crate::souls::TWINROVA]),
-    slot(Souls, "Ganon's Soul", &[crate::souls::GANON]),
+    slot(Souls, "Gohma's Soul", &[ours::name::SOUL_GOHMA]),
+    slot(Souls, "King Dodongo's Soul", &[ours::name::SOUL_KING_DODONGO]),
+    slot(Souls, "Barinade's Soul", &[ours::name::SOUL_BARINADE]),
+    slot(Souls, "Phantom Ganon's Soul", &[ours::name::SOUL_PHANTOM_GANON]),
+    slot(Souls, "Volvagia's Soul", &[ours::name::SOUL_VOLVAGIA]),
+    slot(Souls, "Morpha's Soul", &[ours::name::SOUL_MORPHA]),
+    slot(Souls, "Bongo Bongo's Soul", &[ours::name::SOUL_BONGO_BONGO]),
+    slot(Souls, "Twinrova's Soul", &[ours::name::SOUL_TWINROVA]),
+    slot(Souls, "Ganon's Soul", &[ours::name::SOUL_GANON]),
 ];
 
 /// The tiers of grid cell `at`, lowest first: none past the grid.

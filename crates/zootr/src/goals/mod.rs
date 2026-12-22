@@ -483,13 +483,13 @@ fn held_term(gd: &GameData, word: &str, item: &str, n: i64) -> Result<Term> {
     // Lens of Truth's), which alone has the count or the flag.
     let held = crate::inventory::pickups::grid_actor(item).map(|a| a.get());
     for actor in std::iter::once(item).chain(held) {
-        if let Some(hash) = crate::inventory::stock(gd, actor)? {
+        if let Some(hash) = crate::gamedata::stock(gd, actor)? {
             return Ok(Term {
                 hash,
                 above: Some(n - 1),
             });
         }
-        if crate::inventory::has_flag(gd, actor) {
+        if crate::gamedata::has_flag(gd, actor) {
             ensure!(n == 1, "`{word}`: the game only says whether Link has it");
             return Ok(Term {
                 hash: murmur3(format!("IsGet.{actor}").as_bytes()),

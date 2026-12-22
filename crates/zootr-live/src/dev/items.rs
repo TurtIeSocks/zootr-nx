@@ -8,7 +8,8 @@ use anyhow::{Result, ensure};
 use ounce_formats::murmur3;
 
 use crate::carpenters::{CLEARED, guards};
-use crate::inventory::{Intent, Inventory, Move, Pouch};
+use crate::inventory::{Intent, Inventory, Move};
+use crate::pouch::Pouch;
 use crate::save_editor::{self, ItemsView};
 use crate::steps;
 

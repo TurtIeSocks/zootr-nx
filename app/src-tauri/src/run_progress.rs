@@ -11,12 +11,13 @@ use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::generate::Spot;
 use zootr::history::History;
-use zootr::inventory::{self, Inventory};
+use zootr::inventory::Inventory;
 use zootr::playthroughs::{Progress, progress};
 use zootr::tracker::{self, Tracker};
 
 use crate::live_tab::Live;
 use crate::{Res, blocking, romfs, runs};
+use zootr::savefile;
 
 /// Each run's last progress, by the seed, slot and save stamp it was read
 /// from: a page of rows asks for every run, a save only changes when its
@@ -55,7 +56,7 @@ fn read(app: &AppHandle, id: &str) -> anyhow::Result<Option<Progress>> {
     let gd = app.state::<Live>().gamedata(&config)?;
     let checks = checked(&gd, &report.spots, &save)?;
     let mut grid = Inventory::new(&romfs(&config)?)?;
-    grid.load(inventory::in_save(&save));
+    grid.load(savefile::in_save(&save));
     let marks = &history.get(seed)?.marks;
     let read = progress(&report.spots, checks.checked(), marks, &grid.cells(), &save);
     READ.lock()

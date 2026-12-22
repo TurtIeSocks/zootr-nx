@@ -5,11 +5,12 @@ use crate::known::{Name, actor, flag};
 
 mod inventory;
 pub use inventory::{
-    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, Start, chest_item, click, given,
-    granted, grid_actor, items as view, onto, parse, seed_gives, startable, ungiven, upgrade,
-    word_list,
+    ARSENAL, BARRED, DEFAULT, Given, Grant, NONE, NotAnItem, Start, chest_item, given, granted,
+    grid_actor, parse, seed_gives, startable, ungiven, upgrade, word_list,
 };
-pub(crate) use inventory::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
+pub(crate) use inventory::{
+    BASE_HEARTS, CONTAINERS, HEARTS, LIFE_PER_HEART, MAX_PIECES, PER_HEART, RUPEE_WORD, item_of,
+};
 
 /// What a starting item's chest holds instead.
 pub const FILLER: &Name = actor::T_BOX_RUPEE_BLUE;
@@ -59,7 +60,7 @@ mod tests {
 
     /// What a new game starting with `items` is granted.
     fn starting(items: &[Item]) -> Vec<Grant> {
-        Start::of(items).grants(&crate::inventory::Pouch::default())
+        Start::of(items).grants(&crate::pouch::Pouch::default())
     }
 
     #[test]

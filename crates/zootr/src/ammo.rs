@@ -63,17 +63,6 @@ pub fn need(item: &str, lines: Lines) -> Option<(&'static Name, &'static Name)> 
     (by_magic(fires) || lines.has(fires)).then_some((ammo, fires))
 }
 
-/// What Link owns before a holder gives Bombchus in a seed with
-/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
-/// ([`NEEDS`]). Free Bombchus need nothing.
-fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
-    match bombchus {
-        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
-        Bombchus::Free => None,
-        Bombchus::Bag => Some(BOMBCHU_BAG_SMALL),
-    }
-}
-
 /// The items owning any of which means Link has a magic meter, as their
 /// `IsGet` names: with magic apart the Magic Meter and Doubled Magic. The
 /// Magic Meter is in every seed's GameData, so it stays in the list where
@@ -238,6 +227,25 @@ pub fn write(
         tables.copy_item(copy, &template.name)?;
     }
     Ok(())
+}
+
+/// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
+/// the end of its name, as it does the game's bags.
+pub const BOMBCHU_BAGS: [&str; 3] = [
+    crate::known::ours::BOMBCHU_BAG_SMALL,
+    crate::known::ours::BOMBCHU_BAG_MEDIUM,
+    crate::known::ours::BOMBCHU_BAG_LARGE,
+];
+
+/// What Link owns before a holder gives Bombchus in a seed with
+/// `bombchus`: whatever caps them. Until then it gives a Red Rupee
+/// ([`NEEDS`]). Free Bombchus need nothing.
+fn caps_bombchus(bombchus: Bombchus) -> Option<&'static Name> {
+    match bombchus {
+        Bombchus::BombBag => Some(item::BOMB_BAG_SMALL),
+        Bombchus::Free => None,
+        Bombchus::Bag => Some(BOMBCHU_BAG_SMALL),
+    }
 }
 
 #[cfg(test)]

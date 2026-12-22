@@ -9,12 +9,12 @@ use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::doors::{Building, building_of};
-use super::front::{self, ADDED};
+use super::front;
 use super::lines;
 use super::logic::{POTION_BACK_GRAPH, own_graph};
 use crate::actors;
 use crate::actors::{PARENT, Tables, actor_path, work};
+use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, TRANSLATE, hash_of, str_field};
 use crate::known::{Name, actor, field};
@@ -372,7 +372,7 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
-    use crate::door_keys::doors::BUILDINGS;
+    use crate::buildings::BUILDINGS;
     use crate::game::dev_dump;
 
     /// Every door lands in one map half, of a kind that can be locked, with

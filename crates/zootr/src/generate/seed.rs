@@ -464,7 +464,7 @@ pub(super) fn settled(
     seed: u64,
 ) -> Result<NewGame> {
     let mut new_game = new_game(settings, extras, seed)?;
-    let pouch = crate::inventory::Pouch::load(romfs)?.seeded(&new_game);
+    let pouch = crate::inventory::seeded(crate::pouch::Pouch::load(romfs)?, &new_game);
     for note in new_game.settle_start(&pouch) {
         eprintln!("starting inventory, no room for it in this seed: {note}");
     }

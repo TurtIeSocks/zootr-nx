@@ -7,7 +7,6 @@ ageless/tunics.rs colors
 ap/there.rs config
 audio/pick.rs build
 audio/voice.rs build
-beans/mod.rs inventory
 beans/rides.rs ledger
 beans/rides.rs roster
 bombchu_bags/look.rs colors
@@ -50,7 +49,6 @@ generate/stamp.rs config
 goal_key.rs key_tints
 goals/cards.rs inventory
 goals/counted.rs hunt
-goals/counted.rs save_editor
 goals/grid.rs inventory
 goals/grid.rs save_editor
 goals/grid.rs souls
@@ -125,7 +123,6 @@ rules/quest_gates.rs gifts
 rules/quest_gates.rs ledger
 rules/quest_gates.rs roster
 rules/schema/values.rs ap
-rules/words/mod.rs inventory
 rules/words/mod.rs key_tints
 rules/words/places.rs ledger
 settings/asked.rs config
@@ -147,7 +144,6 @@ settings/new_game/mod.rs entrances
 settings/new_game/mod.rs foreign
 settings/new_game/mod.rs hints
 settings/new_game/mod.rs hunt
-settings/new_game/mod.rs inventory
 settings/new_game/mod.rs keys
 settings/new_game/mod.rs shops
 settings/new_game/read.rs beans
@@ -171,19 +167,9 @@ souls/mini.rs fish
 souls/mini.rs model
 souls/mod.rs colors
 sprites/mod.rs inventory
-sprites/ring.rs inventory
 standing/mod.rs generate
 starter_bags/mod.rs carpenters
-starter_bags/mod.rs inventory
 starter_bags/mod.rs masks
-starting/inventory/mod.rs bombchu_bags
-starting/inventory/mod.rs door_keys
-starting/inventory/mod.rs inventory
-starting/inventory/mod.rs save_editor
-starting/inventory/mod.rs souls
-starting/inventory/panel.rs inventory
-starting/inventory/panel.rs save_editor
-starting/inventory/words.rs inventory
 tracker/mod.rs ap
 tracker/mod.rs history
 trap_chests.rs tracker
@@ -196,5 +182,4 @@ znx_menu/page.rs colors
 znx_menu/panel.rs generate
 znx_menu/panel.rs gifts
 znx_menu/panel.rs hints
-znx_menu/panel.rs inventory
 znx_menu/panel.rs tracker

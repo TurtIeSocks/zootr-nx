@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
+use crate::gamedata;
 use crate::gamedata::GameData;
-use crate::inventory::{self, Pouch};
+use crate::pouch::Pouch;
 use crate::progressive;
 use crate::sweep::watch::Watch;
 use crate::{keys, live};
@@ -64,11 +65,11 @@ impl Checks {
                     vec![murmur3(format!("CurrentExpansionActor_{group}").as_bytes())]
                 }
                 Effect::Ammo(counted) => {
-                    let stock = inventory::stock(gd, counted.get())?;
+                    let stock = gamedata::stock(gd, counted.get())?;
                     vec![stock.with_context(|| format!("{counted} has no count"))?]
                 }
                 Effect::Level => (progressive::line(&item).into_iter().flatten())
-                    .filter(|(_, pouch)| inventory::has_flag(gd, pouch.get()))
+                    .filter(|(_, pouch)| gamedata::has_flag(gd, pouch.get()))
                     .map(|(_, pouch)| live::hash(&format!("IsGet.{pouch}")))
                     .collect::<Result<_>>()?,
             };

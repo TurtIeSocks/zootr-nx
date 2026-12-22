@@ -11,7 +11,7 @@ use anyhow::{Result, anyhow, bail, ensure};
 use tokio::sync::mpsc;
 use zootr::config::TestSetup;
 use zootr::gamedata::GameData;
-use zootr::inventory::givable;
+use zootr::gamedata::givable;
 use zootr_live::dev::arrive;
 use zootr_live::dev::collect::Dismissed;
 use zootr_live::dev::status::Stated;

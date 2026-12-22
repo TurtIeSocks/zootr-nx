@@ -184,7 +184,7 @@ pub(crate) fn put_on<M: Memory, I: Input>(
 ) -> Result<()> {
     let item = named(item);
     let stock = match keep {
-        true => crate::inventory::stock(gd, item)?,
+        true => crate::gamedata::stock(gd, item)?,
         false => None,
     };
     keeping(dev.game(), dev.global(), stock, || dev.give(gd, item, 1))?;
@@ -287,7 +287,7 @@ fn tops(cells: &[Vec<&'static Name>], held: &[bool]) -> Vec<&'static Name> {
 /// What Link holds that the menu puts on, each cell's top tier, read in
 /// one request.
 pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static Name>> {
-    let key = crate::inventory::held_key(gd)?;
+    let key = crate::gamedata::held_key(gd)?;
     let cells = crate::inventory::menu();
     let keys: Vec<_> = cells.iter().flatten().map(|a| key(a.get())).collect();
     let on = live::nonzero(dev.game(), dev.global(), &keys)?;
@@ -297,7 +297,7 @@ pub fn menu_held<M: Memory>(dev: &Dev<M>, gd: &GameData) -> Result<Vec<&'static 
 /// The hash of Link's count of `item` and its value as read: `None` for
 /// what has no count.
 fn stock<M: Memory>(dev: &Dev<M>, gd: &GameData, item: &str) -> Result<Option<(u32, String)>> {
-    let Some(hash) = crate::inventory::stock(gd, item)? else {
+    let Some(hash) = crate::gamedata::stock(gd, item)? else {
         return Ok(None);
     };
     Ok(Some((

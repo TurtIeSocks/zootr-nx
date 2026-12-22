@@ -6,21 +6,17 @@ use ounce_formats::{Save, murmur3};
 use serde::Serialize;
 
 use crate::gamedata::GameData;
-use crate::inventory::Pouch;
+use crate::gamedata::{LIFE, MAX_LIFE, RUPEES};
 use crate::known::{Name, actor, flag, item};
 use crate::names;
+use crate::pouch::Pouch;
 use crate::value::{self, Input};
 
-/// Link's health in quarter hearts (`PlayerStatus.Life`).
-pub(crate) const LIFE: u32 = zootr_hook::switches::HEARTS;
-/// Link's heart containers, in quarter hearts.
-pub(crate) const MAX_LIFE: u32 = 0xfbe01da1;
 /// Link's magic.
 const MP: u32 = 0x76b18200;
 /// The size of Link's magic meter.
 const MP_MAX: u32 = 0x12d63a97;
-/// Link's rupees.
-pub(crate) const RUPEES: u32 = 0xa77921d7;
+
 /// The sword Link has out, an actor name.
 const SWORD: u32 = 0xa95a3521;
 /// The shield Link carries.

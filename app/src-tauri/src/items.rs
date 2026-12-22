@@ -9,9 +9,10 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 use zootr::config::Config;
 use zootr::goals::{GoalLine, Strip};
+use zootr::grid::Section;
 use zootr::hearts::{self, Hearts};
 use zootr::history::History;
-use zootr::inventory::{self, Cell, Inventory, Section, TrackerOptions};
+use zootr::inventory::{Cell, Inventory, TrackerOptions};
 use zootr::savefile::Change;
 use zootr::tracker::{self, Flag};
 use zootr_live::live::Baseline;
@@ -19,6 +20,7 @@ use zootr_live::live::Baseline;
 use crate::live_tab::Live;
 use crate::tracked::{self, Source, Tracked};
 use crate::{Res, blocking, game_art, romfs};
+use zootr::savefile;
 
 /// What the Items tab and the pop out draw.
 #[derive(Clone, Serialize, Type)]
@@ -94,7 +96,7 @@ impl Grid {
             strip,
         };
         match tracked.map(Tracked::last_save).transpose()?.flatten() {
-            Some((_, save)) => built.fill(tracker::in_save(&save), inventory::in_save(&save)),
+            Some((_, save)) => built.fill(tracker::in_save(&save), savefile::in_save(&save)),
             None => _ = built.inv.set_counts(built.hearts.counts()),
         }
         Ok(built)

@@ -7,8 +7,8 @@
 
 use ounce_formats::murmur3;
 
-use super::grid::{OCARINAS, SCALES, STRENGTH};
 use super::{GRID, Inventory};
+use crate::grid::{OCARINAS, SCALES, STRENGTH};
 use crate::known::Name;
 use crate::savefile::Edit;
 

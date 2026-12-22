@@ -13,9 +13,10 @@ use tauri::{AppHandle, Manager};
 use zootr::config::Config;
 use zootr::gamedata::GameData;
 use zootr::history::History;
-use zootr::inventory::{Intent, Inventory, Pouch};
+use zootr::inventory::{self, Intent, Inventory};
+use zootr::pouch::Pouch;
 use zootr::save_editor::{
-    self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged,
+    self as editor, FlagQuery, FlagsView, ItemsView, Opened, Pending, SlotRow, Staged, new_game,
 };
 use zootr::savefile::Edit;
 use zootr::settings::{NewGame, Settings};
@@ -218,7 +219,7 @@ pub(crate) async fn start_items(
             .iter()
             .map(items)
             .collect::<anyhow::Result<Vec<_>>>()?;
-        starting::view(gd, &grid.inv, &pouch, &start, &given, &barred)
+        new_game::items(gd, &grid.inv, &pouch, &start, &given, &barred)
     })
     .await
 }
@@ -235,16 +236,15 @@ pub(crate) async fn start_click(
 ) -> Res<Start> {
     with_layout(app, move |_, gd, grid| {
         let pouch = seeded(&grid.pouch, &settings)?;
-        starting::click(gd, &grid.inv, &pouch, &start, at as usize, intent)
+        new_game::click(gd, &grid.inv, &pouch, &start, at as usize, intent)
     })
     .await
 }
 
 /// The pouch table as a seed with `settings` writes it.
 pub(crate) fn seeded(pouch: &Pouch, settings: &Settings) -> anyhow::Result<Pouch> {
-    Ok(pouch
-        .clone()
-        .seeded(&NewGame::from_settings(settings, &[])?))
+    let new_game = NewGame::from_settings(settings, &[])?;
+    Ok(inventory::seeded(pouch.clone(), &new_game))
 }
 
 /// `start` holding all of Link's gear too (`--start arsenal`), less what

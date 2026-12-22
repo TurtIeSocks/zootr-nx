@@ -8,9 +8,9 @@ use anyhow::Result;
 use super::Term;
 use crate::bottles;
 use crate::gamedata::GameData;
+use crate::gamedata::MAX_LIFE;
 use crate::known::{actor, item};
 use crate::rules::Need;
-use crate::save_editor::MAX_LIFE;
 use crate::starting::{BASE_HEARTS, CONTAINERS, LIFE_PER_HEART, MAX_PIECES, PER_HEART};
 
 /// The hearts word, counted as `item:hearts*N`.

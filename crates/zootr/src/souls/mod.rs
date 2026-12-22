@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn a_new_game_starts_with_a_soul_only_while_its_shuffled() {
         let Some(romfs) = dev_dump() else { return };
-        let base = crate::inventory::Pouch::load(&romfs).unwrap();
+        let base = crate::pouch::Pouch::load(&romfs).unwrap();
         let starts = |on: &[Setting]| {
             let mut pouch = base.clone();
             crate::starter_bags::seed(&mut pouch, &game(on));

@@ -12,9 +12,9 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, NodeKind, Patch, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 
-use super::doors::{BUILDINGS, Building, building_of};
 use super::flag;
 use super::locks::{GRAVE, POTION_BACK, alone};
+use crate::buildings::{BUILDINGS, Building, building_of};
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
 use crate::known::{Name, field};
