@@ -348,8 +348,9 @@ impl Checks {
         let mut report = history.report(id)?;
         let unplaced = report.spots.iter().all(|s| s.place.is_empty());
         if unplaced || report.spots.iter().any(|s| s.kind.is_none()) {
-            history.place(id, &romfs(&config)?)?;
-            history.save()?;
+            let romfs = romfs(&config)?;
+            History::edit(|h| h.place(id, &romfs))?;
+            *history = History::load()?;
             report = history.report(id)?;
         }
         let gd = app.state::<Live>().gamedata(&config)?;

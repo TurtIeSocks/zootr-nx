@@ -6,9 +6,11 @@
 //! ```text
 //! history/
 //!   index.json        the history without reports
+//!   lock              held while one edit loads, changes and saves
 //!   reports/<id>.json.zst
 //! ```
 
+use std::fs::File;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -51,12 +53,25 @@ fn old_file(dir: &Path) -> PathBuf {
     dir.with_extension("json")
 }
 
+/// The lock an edit holds, on a file beside the index, until it's dropped.
+/// A process that dies lets go of it.
+pub(super) fn lock(dir: &Path) -> Result<File> {
+    let path = dir.join("lock");
+    let held = || {
+        std::fs::create_dir_all(dir)?;
+        let file = File::create(&path)?;
+        file.lock()?;
+        std::io::Result::Ok(file)
+    };
+    held().with_context(|| format!("locking {}", path.display()))
+}
+
 /// Seed `id`'s report, with readable names for a seed saved before they
 /// were kept.
 pub(super) fn read_report(dir: &Path, id: u32) -> Result<Report> {
     let path = report_path(dir, id);
     let read = || -> Result<Report> {
-        let json = zstd::decode_all(std::fs::File::open(&path)?)?;
+        let json = zstd::decode_all(File::open(&path)?)?;
         let mut report: Report = serde_json::from_slice(&json)?;
         report.spots.iter_mut().for_each(Spot::fill_names);
         Ok(report)
@@ -170,7 +185,7 @@ pub(crate) mod tests {
 
     /// Backdates `path` past [`SETTLING`].
     pub(crate) fn settle(path: &Path) {
-        let file = std::fs::File::options().write(true).open(path).unwrap();
+        let file = File::options().write(true).open(path).unwrap();
         file.set_modified(SystemTime::now() - SETTLING * 2).unwrap();
     }
 

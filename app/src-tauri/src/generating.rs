@@ -120,9 +120,9 @@ impl Generating {
         }
         if let Err(e) = &report
             && progress::took_off(e)
-            && let Err(e) = History::load().and_then(|mut history| {
+            && let Err(e) = History::edit(|history| {
                 history.install(None);
-                history.save()
+                Ok(())
             })
         {
             log::warn!("Couldn't clear the installed seed: {e:#}");

@@ -214,8 +214,9 @@ impl History {
     }
 
     /// Writes the new reports, then the index, then removes the reports
-    /// of seeds gone from it: an index never names a missing report.
-    pub fn save(&self) -> Result<()> {
+    /// of seeds gone from it: an index never names a missing report. Only
+    /// [`Self::edit`] saves outside tests.
+    pub(crate) fn save(&self) -> Result<()> {
         let dir = (self.dir.as_deref()).context("a history only in memory can't be saved")?;
         let ids: Vec<u32> = self.ids().collect();
         for (id, report) in self.unsaved.iter().filter(|(id, _)| ids.contains(id)) {
@@ -277,6 +278,27 @@ impl History {
         compat::set_aside(&Self::folder()?, now())
     }
 
+    /// Changes the history and saves it, giving what `f` gave. One edit at
+    /// a time, over every thread and process: two at once would each save
+    /// what they loaded, the last dropping the other's change. An edit
+    /// inside `f` waits on itself for ever.
+    pub fn edit<T>(f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let game = crate::turn::slot(&Config::load_all()?.turn);
+        Self::edit_in(store::dir()?, |history| {
+            history.game = game;
+            f(history)
+        })
+    }
+
+    /// [`Self::edit`] on the history in `dir`.
+    fn edit_in<T>(dir: PathBuf, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let _one = store::lock(&dir)?;
+        let mut history = Self::load_from(dir)?;
+        let done = f(&mut history)?;
+        history.save()?;
+        Ok(done)
+    }
+
     /// Record a seed in the history, as the installed one if `installed`.
     pub fn record(
         settings: Settings,
@@ -285,14 +307,14 @@ impl History {
         report: Report,
         installed: bool,
     ) -> Result<Summary> {
-        let mut history = Self::load()?;
-        let entry = history.add(settings, extras, label, report);
-        let (id, summary) = (entry.id, Summary::from(entry));
-        if installed {
-            history.install(Some(id));
-        }
-        history.save()?;
-        Ok(summary)
+        Self::edit(|history| {
+            let entry = history.add(settings, extras, label, report);
+            let (id, summary) = (entry.id, Summary::from(entry));
+            if installed {
+                history.install(Some(id));
+            }
+            Ok(summary)
+        })
     }
 
     /// Record a seed. Installing it is up to the caller. Its extras keep
@@ -552,6 +574,29 @@ pub mod tests {
         assert_eq!(back.report(2).unwrap().seed, 6);
         assert!(back.report(1).is_err(), "gone with its entry");
         assert!(History::default().save().is_err(), "only in memory");
+    }
+
+    #[test]
+    fn edits_at_once_all_land() {
+        let dir = store::tests::temp("edits-at-once");
+        let add = |seed| {
+            let new = (Settings::new(), Extras::default(), Label::default());
+            History::edit_in(dir.to_path_buf(), |h| {
+                Ok(h.add(new.0, new.1, new.2, report(seed)).id)
+            })
+        };
+        std::thread::scope(|s| {
+            for thread in 0..4 {
+                s.spawn(move || {
+                    for n in 0..5 {
+                        add(thread * 5 + n).unwrap();
+                    }
+                });
+            }
+        });
+        let back = History::load_from(dir.to_path_buf()).unwrap();
+        let seeds: BTreeSet<u64> = back.entries.iter().map(|e| e.brief.seed).collect();
+        assert_eq!(seeds, (0..20).collect());
     }
 
     #[test]

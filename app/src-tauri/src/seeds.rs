@@ -173,10 +173,11 @@ fn reinstall(app: &AppHandle, steps: Channel<progress::StepEvent>, id: u32) -> a
     let built = generating.build(steps, seed, &settings, &extras, Some(&report), place, None);
     // Loaded again: History may have changed during the build.
     let done = built.and_then(|_| {
-        let mut history = History::load()?;
-        history.get(id)?;
-        history.install(Some(id));
-        history.save()
+        History::edit(|history| {
+            history.get(id)?;
+            history.install(Some(id));
+            Ok(())
+        })
     });
     // A stopped install that took the mod off changed it too.
     app.state::<archipelago::Ap>().reset(app);
@@ -203,9 +204,10 @@ pub(crate) async fn rebuild(
 pub(crate) async fn uninstall(app: AppHandle) -> Res<()> {
     blocking(move || {
         generate::uninstall(&Config::load()?.targets)?;
-        let mut history = History::load()?;
-        history.install(None);
-        history.save()?;
+        History::edit(|history| {
+            history.install(None);
+            Ok(())
+        })?;
         log::info!("Took the mod off every target");
         app.state::<archipelago::Ap>().reset(&app);
         app.state::<items::Items>().emit(&app);
