@@ -1,0 +1,364 @@
+# Moved from derive by `zootr logic move` (hand-owned places spec).
+# Edit it here; checks.toml overrides it.
+
+[[check]]
+hash = 3512162152062029293
+guess = true
+
+[[check]]
+hash = 9587346236695312499
+guess = true
+
+[[check]]
+hash = 10981256749588857721
+guess = true
+
+[[check]]
+hash = 16994919311159696078
+guess = true
+
+[[check]]
+hash = 5321285816867041493
+part = "b"
+guess = true
+
+[[check]]
+hash = 10324626920382966851
+part = "b"
+guess = true
+
+[[check]]
+hash = 15844472277169991248
+part = "b"
+guess = true
+
+[[check]]
+hash = 201205598754057614
+part = "c"
+guess = true
+
+[[check]]
+hash = 1144847674319821543
+part = "c"
+guess = true
+
+[[check]]
+hash = 2504148361865537705
+part = "c"
+guess = true
+
+[[check]]
+hash = 3009822989781876601
+part = "c"
+guess = true
+
+[[check]]
+hash = 3721220525082878677
+part = "c"
+guess = true
+
+# Settled by the hand rules, kept as they were.
+# Maze chest 1 opens from its east front, which a hammer rock all but
+# blocks; derive reaches only its back.
+[[check]]
+hash = 4402942101476009858
+needs = "hammer or silver-gauntlets"
+why = "its front faces east, 0.2 m from the hammer rock at -45.2, 113.7, 2.0; the strip reaches only its back, where A opens nothing"
+part = "c"
+evidence = [
+    "play (2026-12-01, gc-round3, child and adult, no items): Link reached -49.0, 113.7, 1.9, the chest 0.6 m ahead at its west side, its back; A opened nothing; its front at -47.4, 2.0 was never reached; chest 3 beside it opened only from its east front",
+    "play (2026-12-01, gc-round1, child and adult, no items): the strip west of the maze is walkable, but the maze's rocks stand between it and the chests' fronts",
+    "game data: the chest's yaw turns its front to +x, toward the hammer rock (Broken Rock A 02) whose west face stands at x -47.2, and the silver rock at -46.3, -0.2 lies south of it",
+    "Ship: the maze's left chest asks the Megaton Hammer or the Silver Gauntlets",
+]
+
+[[check]]
+hash = 5027760269036258092
+part = "c"
+guess = true
+
+[[check]]
+hash = 6224093172612549845
+part = "c"
+guess = true
+
+[[check]]
+hash = 6278492438802004667
+part = "c"
+guess = true
+
+[[check]]
+hash = 7233425345132106189
+part = "c"
+guess = true
+
+[[check]]
+hash = 8438942300162055419
+part = "c"
+guess = true
+
+[[check]]
+hash = 9364468317723295924
+part = "c"
+guess = true
+
+[[check]]
+hash = 16954699510563627060
+part = "c"
+guess = true
+
+[[check]]
+hash = 5019133693822726830
+part = "d"
+guess = true
+
+[[check]]
+hash = 8189258299741917296
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "d"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 569390966671955163
+needs = "kill-gold-skulltula"
+why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+part = "e"
+guess = true
+
+[[check]]
+hash = 1176975953041865014
+part = "e"
+guess = true
+
+[[check]]
+hash = 1632991845137831542
+part = "e"
+guess = true
+
+[[check]]
+hash = 8694345348366441423
+part = "e"
+guess = true
+
+[[check]]
+hash = 9001524868718833088
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy"
+part = "e"
+evidence = [
+    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+]
+
+[[check]]
+hash = 10821248355098448742
+part = "e"
+guess = true
+
+[[check]]
+hash = 11492358040392662459
+part = "e"
+guess = true
+
+[[check]]
+hash = 14647422914070455120
+part = "e"
+guess = true
+
+[[check]]
+hash = 2540830164358535343
+part = "f"
+guess = true
+
+[[check]]
+hash = 5465750003560413462
+part = "f"
+guess = true
+
+[[check]]
+hash = 9081723785715040392
+part = "f"
+guess = true
+
+[[check]]
+hash = 14612795868360326117
+part = "f"
+guess = true
+
+[[check]]
+hash = 9159710900681116662
+needs = "(flag:#7416e5c6) and (flag:#18b018c1)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7416e5c6; its graph waits on flag #18b018c1"
+part = "k"
+guess = true
+
+[[check]]
+hash = 10944569637726152230
+needs = "(flag:#0bc2dc95) and (flag:#18b018c1)"
+why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #0bc2dc95; its graph waits on flag #18b018c1"
+part = "k"
+guess = true
+
+[[check]]
+hash = 1326474780527120523
+part = "l"
+guess = true
+
+[[check]]
+hash = 16561044195918001352
+part = "n"
+guess = true
+
+[[check]]
+hash = 15677699532769498187
+part = "o"
+guess = true
+
+[[check]]
+hash = 11484764291747851444
+part = "r"
+guess = true
+
+[[check]]
+hash = 6498511388530733920
+part = "u"
+guess = true
+
+[[check]]
+hash = 7556337954071136043
+part = "u"
+guess = true
+
+[[check]]
+hash = 12963031563960909618
+part = "u"
+guess = true
+
+[[check]]
+hash = 6958775698257163131
+part = "v"
+guess = true
+
+[[check]]
+hash = 1916559377689826651
+part = "w"
+guess = true
+
+[[check]]
+hash = 12350172607562201215
+part = "w"
+guess = true
+
+[[check]]
+hash = 12491554049947605427
+part = "x"
+guess = true
+
+[[check]]
+hash = 38670353231231228
+part = "af"
+guess = true
+
+[[check]]
+hash = 350218654240957402
+part = "af"
+guess = true
+
+[[check]]
+hash = 1493583863851704702
+part = "af"
+guess = true
+
+[[check]]
+hash = 2214331431043654664
+part = "af"
+guess = true
+
+[[check]]
+hash = 2422338022893952129
+part = "af"
+guess = true
+
+[[check]]
+hash = 2748115100431371354
+part = "af"
+guess = true
+
+[[check]]
+hash = 3559172832032073716
+part = "af"
+guess = true
+
+[[check]]
+hash = 6785494683290852906
+part = "af"
+guess = true
+
+[[check]]
+hash = 11637168303145778371
+part = "af"
+guess = true
+
+[[check]]
+hash = 14465858715163701812
+part = "af"
+guess = true
+
+[[check]]
+hash = 14579027738236428127
+part = "af"
+guess = true
+
+[[check]]
+hash = 16175312741172529423
+part = "af"
+guess = true
+
+[[check]]
+hash = 16929684490549965748
+part = "af"
+guess = true
+
+[[check]]
+hash = 17416500912328700779
+part = "af"
+guess = true
+
+[[check]]
+hash = 545076192133350996
+part = "an"
+guess = true
+
+[[check]]
+hash = 3870071239709713434
+needs = "always"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+part = "an"
+guess = true
+
+[[check]]
+hash = 11305720140610233108
+part = "an"
+guess = true
+
+[[check]]
+hash = 13404489088146365032
+part = "ao"
+guess = true
+
+[[check]]
+hash = 15781396066988928273
+part = "ao"
+guess = true
+
+[[check]]
+hash = 568594831719413463
+part = "av"
+guess = true
+
+[[check]]
+hash = 13752329688808041417
+part = "az"
+guess = true
