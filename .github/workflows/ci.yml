@@ -244,6 +244,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: .github/scripts/file-size.sh
 
+  # The library is coming apart into crates (.github/layers.txt). Until a
+  # module moves out, only this shows a new use of a crate above its own.
+  # A PR alone, and only the files it changes: one merged on an old run can
+  # leave a use off the list, which is no other PR's to fix.
+  layers:
+    name: Layers
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: The script's own examples
+        run: python3 -m doctest .github/scripts/layers.py
+      # The merge commit's first parent: main as the PR merges into it.
+      - run: .github/scripts/layers.py --since HEAD^1
+
   app:
     name: App
     runs-on: ubuntu-24.04
