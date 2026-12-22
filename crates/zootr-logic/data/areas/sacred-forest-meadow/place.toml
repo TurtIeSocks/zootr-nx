@@ -1,5 +1,6 @@
 name = "Sacred Forest Meadow"
 derived = true
+drawn = true
 
 [maps]
 map-adult = "sacred-forest-meadow-adult"
