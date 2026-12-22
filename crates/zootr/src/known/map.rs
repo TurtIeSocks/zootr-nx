@@ -18,6 +18,7 @@ pub const DESERT_COLOSSUS_CHILD: &Name = &n!(0x982859adf2a0ddfc);
 pub const DODONGO_CAVERN: &Name = &n!(0xd8d44ca517b7ce52);
 pub const DODONGO_STAGE: &Name = &n!(0x62eae4e5002525fb);
 pub const DREAM_WORLD: &Name = &n!(0x2aed1fccdaedc6c8);
+pub const DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6: &Name = &n!(0xf831b9c98cf3219f);
 pub const ENEMY_DUNGEON_BOSS_MORPHA_PREFAB_870E: &Name = &n!(0x7be88f5a8f173c43);
 pub const ENEMY_DUNGEON_BOSS_VOLVAGIA_MAIN_E0CF: &Name = &n!(0xb80f8d3e98092c86);
 pub const ENEMY_SKULL_KID_5A60: &Name = &n!(0xe332a946b0ad9de4);

@@ -8,6 +8,13 @@
 //! while it hangs. In vanilla Link breaks it on his way in. Here he can come
 //! in by another dungeon's boss door, so the chain goes once he has been in
 //! the room. From the hallway it still wants the key.
+//!
+//! A chain taken away that way never reads dead, and only a dead one lets the
+//! door offer Open (Volvagia's, played 2026-12-21). So the door's own module
+//! also takes an input's word that no chain hangs: `IsNotChain`, which every
+//! graph of the game leaves off and the module asked nothing with. The Fire
+//! Temple's chain, which doesn't hang before Darunia's scene, still keeps its
+//! door shut from the hallway.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::ainb::{File, Graph, Value};
@@ -68,6 +75,10 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     for (graph, input) in LOCKS {
         edit(graph, &|g| opened(g, input))?;
     }
+    edit(
+        map::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6,
+        &told_of_no_chain,
+    )?;
     let parts = romfs.read(&logic(map::BIG_POE_SET))?;
     for (_, graph) in CHAINS {
         edit(graph, &|g| unchained(g, &parts))?;
@@ -90,6 +101,37 @@ fn opened(graph: &[u8], input: &str) -> Result<Vec<u8>> {
     f.to_bytes()
 }
 
+/// The chained door's module, `graph`, offering Open once its chain is dead
+/// or [`field::IS_NOT_CHAIN`] says there's none.
+fn told_of_no_chain(graph: &[u8]) -> Result<Vec<u8>> {
+    let (mut f, own) = (File::parse(graph)?, File::parse(graph)?);
+    let g = Graph::parse(graph)?;
+    let chain = find(&own, field::ACTOR_LOGIC_DOOR_CHAIN_LOCK)?;
+    let multi: &str = field::BOOL_MULTI;
+    let offers: Vec<usize> = (g.nodes.iter().enumerate())
+        .filter(|(_, n)| n.name == field::OPERATE_AND.get())
+        .filter(|(_, n)| {
+            let fed = n.input(multi).map(|i| &i.sources[..]).unwrap_or_default();
+            fed.iter().any(|s| s.node == chain && s.output == "Dead")
+        })
+        .map(|(at, _)| at)
+        .collect();
+    let [offer] = offers[..] else {
+        anyhow::bail!("{} nodes offer Open on a dead chain", offers.len());
+    };
+    let told = (g.nodes.iter())
+        .find_map(|n| {
+            let from = n.input("Bool")?.sources.first()?.node;
+            (g.nodes[from].str("Name") == Some(field::IS_NOT_CHAIN.get())).then_some(from)
+        })
+        .context("no input says there's no chain")?;
+    let either = f.copy_node(&own, find(&own, field::OPERATE_OR)?)?;
+    f.link(either, multi, chain, "Dead")?;
+    f.add_source(either, multi, told, "Bool")?;
+    f.swap_source(offer, multi, (chain, "Dead"), (either, "True"))?;
+    f.to_bytes()
+}
+
 /// `graph` with its boss door's chain gone once Link has been in the room,
 /// or for whatever reason it went before. `parts` holds the nodes it asks
 /// with.
@@ -102,6 +144,7 @@ fn unchained(graph: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
     let gone = (g.nodes[door].input(delete)).context("a chain nothing takes away")?;
     let (inside, been) = latched(&mut f, &File::parse(parts)?)?;
     f.link(been, "Bool", inside, field::IS_HIT)?;
+    f.link(door, field::IS_NOT_CHAIN, been, "True")?;
     match &gone.sources[..] {
         [] => f.link(door, delete, been, "True")?,
         [was] => {
@@ -206,6 +249,47 @@ mod tests {
         }
     }
 
+    /// The door offers Open on a dead chain, as it did, or on its input's
+    /// word that there's none. Nothing else in the module changes.
+    #[test]
+    fn a_chained_door_takes_word_there_is_no_chain() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let module = map::DUNGEON_SWITCH_SHUTTER_BOSS_WITH_CHAIN_LOCK_SET_15E6;
+        let was = romfs.read(&logic(module)).unwrap();
+        let now = Graph::parse(&told_of_no_chain(&was).unwrap()).unwrap();
+        let was = Graph::parse(&was).unwrap();
+        assert_eq!(now.nodes.len(), was.nodes.len() + 1);
+        let multi = field::BOOL_MULTI.get();
+        let mut moved = Vec::new();
+        for (at, node) in was.nodes.iter().enumerate() {
+            for input in &node.inputs {
+                let (a, b) = (feeds(&was, at, &input.name), feeds(&now, at, &input.name));
+                if a != b {
+                    moved.push((at, input.name.clone(), a, b));
+                }
+            }
+        }
+        let [(offer, input, a, b)] = &moved[..] else {
+            panic!("{moved:?}");
+        };
+        assert_eq!(input, multi);
+        assert_eq!(was.nodes[*offer].name, field::OPERATE_AND.get());
+        let chain = field::ACTOR_LOGIC_DOOR_CHAIN_LOCK.get();
+        assert!(a.contains(&format!("{chain}.Dead")));
+        assert!(b.contains(&format!("{}.True", field::OPERATE_OR.get())));
+        let either = now.nodes.last().unwrap().input(multi).unwrap();
+        let from: Vec<_> = (either.sources.iter())
+            .map(|s| {
+                now.nodes[s.node]
+                    .str("Name")
+                    .unwrap_or(&now.nodes[s.node].name)
+            })
+            .collect();
+        assert_eq!(from, [chain, field::IS_NOT_CHAIN.get()]);
+    }
+
     #[test]
     fn a_chain_goes_once_link_has_been_in_the_room() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -229,6 +313,8 @@ mod tests {
                 }
                 _ => assert_eq!(feeds(&g, at(class), delete), [been]),
             }
+            let told = field::IS_NOT_CHAIN.get();
+            assert_eq!(feeds(&g, at(class), told), [format!("{latch}.True")]);
             let inside = field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO.get();
             let hit = field::IS_HIT.get();
             assert_eq!(
