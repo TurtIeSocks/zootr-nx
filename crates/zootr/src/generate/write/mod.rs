@@ -473,7 +473,7 @@ pub fn write_mod(
     builder.write(gamedata::PATH, &data.to_binary())?;
     bombs::write(&mut builder)?;
     if new_game.fast_fishing {
-        crate::fishing::write_fast(&mut builder)?;
+        crate::fishing::write_fast(&mut builder, &parts.fish.looks())?;
     }
     crate::time_savers::write(romfs, &mut builder, new_game)?;
     let cycled = crate::menu_slots::Cycled::of(new_game);

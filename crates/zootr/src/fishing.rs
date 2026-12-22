@@ -88,10 +88,16 @@ fn fast(param: &[u8]) -> Result<Vec<u8>> {
     Ok(doc.to_binary())
 }
 
-/// Write each pond fish's pack with its params fast.
-pub fn write_fast(builder: &mut ModBuilder) -> Result<()> {
+/// Write each pond fish's pack with its params fast, and each of
+/// `copies` (a fishsanity look, by the fish it copies): a copy's pack
+/// carries its fish's params at the same paths, so a fish drawn as a
+/// copy reads them from there.
+pub fn write_fast(builder: &mut ModBuilder, copies: &[(&Name, &str)]) -> Result<()> {
     PARAMS.iter().try_for_each(|(whose, packs)| {
-        let packs: Vec<&str> = packs.iter().map(|p| &***p).collect();
+        let copied = (copies.iter())
+            .filter(|(of, _)| packs.contains(of))
+            .map(|(_, copy)| *copy);
+        let packs: Vec<&str> = packs.iter().map(|p| &***p).chain(copied).collect();
         builder.edit_param(&packs, &param(whose), fast)
     })
 }
@@ -188,10 +194,19 @@ mod tests {
         };
         let dir = scratch::dir("zootr-fishing");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        write_fast(&mut builder).unwrap();
+        let bass = actor::ANIMAL_FISH_BASS;
+        let copy = "Animal_Fish_Bass_FakeLook";
+        let (shipped, look) = (
+            ounce_formats::pack_file(bass),
+            ounce_formats::pack_file(copy),
+        );
+        let bytes = builder.read(&shipped).unwrap();
+        builder.add(&look, &bytes, &shipped).unwrap();
+        write_fast(&mut builder, &[(bass, copy)]).unwrap();
         builder.finish().unwrap();
         for (whose, packs) in PARAMS {
-            for pack in packs {
+            let copied = packs.contains(&bass).then_some(copy);
+            for pack in packs.iter().map(|p| &***p).chain(copied) {
                 let data = crate::game::read_built(&romfs, &dir, &ounce_formats::pack_file(pack));
                 let sarc = roead::sarc::Sarc::new(data).unwrap();
                 let param = sarc.get_data(&param(whose)).unwrap();
