@@ -101,6 +101,7 @@ const PLAYED: &[Tool] = &[
     things::PUSH,
     things::CLIMB,
     things::SLAY,
+    things::FISH,
     writes::APPLY,
     writes::PLAY,
 ];
