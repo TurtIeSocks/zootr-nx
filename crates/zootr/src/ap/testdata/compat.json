@@ -1026,6 +1026,7 @@
     ],
     "jabu-open": "toggle",
     "kakariko-gate": "toggle",
+    "kakariko-gate-letter": "toggle",
     "keep-progress": "toggle",
     "key-colors": "toggle",
     "keys": [

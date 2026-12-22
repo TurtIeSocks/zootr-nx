@@ -73,6 +73,7 @@ pub fn goal() -> String {
 pub const OPTIONS: &[Setting] = &[
     Setting::OpenForest,
     Setting::KakarikoGate,
+    Setting::KakarikoGateLetter,
     Setting::MetZelda,
     Setting::DoorOfTime,
     Setting::JabuOpen,

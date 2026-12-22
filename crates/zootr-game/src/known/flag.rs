@@ -98,6 +98,7 @@ pub const GREAT_FAIRY_PRICE3: &Name = &n!(0xccf2901119c78a4a);
 pub const GREAT_FAIRY_PRICE4: &Name = &n!(0xccf28b1119c781cb);
 pub const GREAT_FAIRY_PRICE5: &Name = &n!(0xccf28a1119c78018);
 pub const GREAT_FAIRY_PRICE6: &Name = &n!(0xccf28d1119c78531);
+pub const HAPPY_MASK_SHOP_APPEAR_MASK_KEATON: &Name = &n!(0x5d978883217e7dc8);
 pub const HAPPY_MASK_SHOP_FIRST_TIME_TALK: &Name = &n!(0x376512f7cd70b923);
 pub const HAS_ANY_SELLABLE_BOTTLE_NPC_HYLIA_048: &Name = &n!(0xca82268c3ceaae04);
 pub const HAVE_DEFEATED_ENEMY_ENEMY_DUNGEON_BOSS_BARINADE: &Name = &n!(0x5fe7c28e3a66471f);

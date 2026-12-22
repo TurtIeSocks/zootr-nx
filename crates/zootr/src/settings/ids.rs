@@ -189,6 +189,8 @@ words! {
         /// [`Self::OpenForest`].
         OpenForestAdult = "open-forest-adult";
         KakarikoGate = "kakariko-gate";
+        /// The preset that opens the Kakariko gate once Link has Zelda's Letter.
+        KakarikoGateLetter = "kakariko-gate-letter";
         OpenWaterfall = "open-waterfall";
         /// The preset whose Deku Tree takes adult Link in.
         AdultDekuTree = "adult-deku-tree";

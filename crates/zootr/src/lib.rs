@@ -73,6 +73,7 @@ pub mod foreign;
 mod fountain;
 mod full_wallets;
 mod ganon_refill;
+mod gate_letter;
 pub mod gates;
 pub mod generate;
 pub mod gifts;

@@ -314,7 +314,7 @@ pub(crate) fn forest_progress(pick: OpenForest) -> Vec<(String, String)> {
     }
 }
 
-pub const PRESETS: [Preset; 14] = [
+pub const PRESETS: [Preset; 15] = [
     Preset {
         name: Setting::OpenForestAdult,
         label: "Open Forest (Adult)",
@@ -334,6 +334,17 @@ pub const PRESETS: [Preset; 14] = [
         give: &[],
         // The step the letter moves it to: the trail's Goron and the one at
         // Darunia's door each talk only at their own step.
+        progress: &[GetStoneOfFire::DeathMtTrailIn],
+        fields: Vec::new,
+    },
+    Preset {
+        name: Setting::KakarikoGateLetter,
+        label: "Kakariko Gate Opens With the Letter",
+        what: "The Kakariko gate and the Happy Mask Shop open as soon as Link has Zelda's Letter, wherever he got it, without showing it to the guard",
+        place: place::AREA_ACCESS,
+        edits: Vec::new,
+        give: &[],
+        // As Open Kakariko Gate's: only showing the letter moves it here.
         progress: &[GetStoneOfFire::DeathMtTrailIn],
         fields: Vec::new,
     },
@@ -588,10 +599,14 @@ pub fn give(presets: &[Setting], start: &mut Start) -> Result<()> {
     })
 }
 
-/// Every quest step `presets` move on in a new game's opening.
+/// Every quest step `presets` move on in a new game's opening, once each:
+/// both of the Kakariko gate's name the same one.
 pub fn progress(presets: &[Setting]) -> Vec<(String, String)> {
+    let mut seen = BTreeSet::new();
     let steps = each(presets).flat_map(|p| p.progress);
-    steps.map(|&s| steps::named(s)).collect()
+    (steps.map(|&s| steps::named(s)))
+        .filter(|s| seen.insert(s.clone()))
+        .collect()
 }
 
 /// Every placement field `presets` set in the seed's maps. Jabu-Jabu's

@@ -12,6 +12,7 @@ pub const ACTOR_HOLDER_REF: &Name = &n!(0x0047602f1fbeba9d);
 pub const ACTOR_HOLD_SETTINGS: &Name = &n!(0x7e6429084df0252e);
 pub const ACTOR_LOGIC: &Name = &n!(0x9729cfe363a8bec8);
 pub const ACTOR_LOGIC_AREA_ACTOR: &Name = &n!(0xc9be540a6c53516e);
+pub const ACTOR_LOGIC_ATTACK_BOOT_UP_ACTOR: &Name = &n!(0x61df535fa4913dc6);
 pub const ACTOR_LOGIC_DOOR: &Name = &n!(0x44994c4c255939d8);
 pub const ACTOR_LOGIC_DOOR_CHAIN_LOCK: &Name = &n!(0x8263127dd4931d4e);
 pub const ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD: &Name = &n!(0x91a09447beced047);
