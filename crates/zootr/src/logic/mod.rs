@@ -212,11 +212,9 @@ impl World {
             cows,
             rooms,
             regions,
-            moved_holes: (0..crate::entrances::grottos::GROTTOS.len())
-                .filter(|&i| {
-                    (table.grotto(crate::entrances::Role::Into(i)))
-                        .is_some_and(|x| exits::moves(ctx, table, x))
-                })
+            moved_doors: (table.exits().iter().enumerate())
+                .filter(|(x, e)| rooms::is_made(e.kind) && exits::moves(ctx, table, *x))
+                .map(|(_, e)| e.kind)
                 .collect(),
         };
         let at = |node: &str, era: Era| b.at(node, era);
@@ -335,10 +333,9 @@ struct Build<'a> {
     creation_ages: &'a HashMap<String, HashMap<u64, Era>>,
     shop_slots: &'a [shops::Slot],
     cows: &'a [cows::Cow],
-    /// The grottos whose hole the seed's roll moves, by index in
-    /// [`crate::entrances::grottos::GROTTOS`]: their falls lead nowhere,
-    /// and their holes where the table says.
-    moved_holes: HashSet<usize>,
+    /// The made doors the seed's roll moves: their rooms' own links through
+    /// them lead nowhere, and the doors where the table says.
+    moved_doors: HashSet<crate::entrances::Kind>,
 }
 
 impl Build<'_> {
@@ -411,12 +408,12 @@ impl Build<'_> {
             let levels = self.rooms.levels(&room.node);
             // A boss doorway's links are doors of the entrance table.
             for link in (room.file.link.iter()).filter(|l| !doorways::crosses(room, l)) {
-                let fall = (self.rooms).fall(
+                let door = (self.rooms).through(
                     &room.node,
                     (room.file.room, link.from),
                     (link.to, link.to_part),
                 );
-                if fall.is_some_and(|site| self.moved_holes.contains(&site)) {
+                if door.is_some_and(|kind| self.moved_doors.contains(&kind)) {
                     continue;
                 }
                 for &level in &levels {
@@ -627,7 +624,13 @@ pub(super) mod tests {
         assert_eq!(start.0, map::MARKET_ADULT.get());
         // Adult forces open forest, so the child start gets it too.
         let (start, child) = reached((Setting::OpenForest, OpenForest::Open.into()));
-        assert_eq!(start, start_of(&Spawns::default(), Era::Child));
+        // His bed: the part his house is of the forest's map.
+        let (map, era) = start_of(&Spawns::default(), Era::Child);
+        assert_eq!(
+            (start.0.split('#').next(), start.1),
+            (Some(map.as_str()), era)
+        );
+        assert_ne!(start.0, map, "in the forest, not his house");
         assert!(!adult.is_empty());
         assert_eq!(adult, child);
     }

@@ -80,7 +80,7 @@ impl<'a> Data<'a> {
             scan: Arc::new(scan),
             exits: (world::exits(romfs)?.into_iter())
                 .chain(crate::entrances::boss::exits())
-                .chain(grotto_exits(&table, &alternatives))
+                .chain(made_exits(&table, &alternatives))
                 .collect(),
             alternatives,
             table,
@@ -106,9 +106,8 @@ impl<'a> Data<'a> {
         use crate::entrances::Kind;
         let mut wrong = Vec::new();
         for (i, t) in self.table.exits().iter().enumerate() {
-            // Logic doesn't follow a room's door yet, and a grotto lands Link
-            // only in the maps whose files place it.
-            if matches!(t.kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_)) {
+            // A grotto lands Link only in the maps whose files place it.
+            if matches!(t.kind, Kind::Fixed | Kind::Grotto(_)) {
                 continue;
             }
             let arrives = self.arrives(i);
@@ -133,16 +132,17 @@ impl<'a> Data<'a> {
     }
 }
 
-/// Each grotto's hole and leaf as the exits the game's data would have
-/// for them, in each era's map of its folder and that map's
-/// `_Alternative`, leading where the table's exit does.
-fn grotto_exits<'t>(
+/// Each door the writer makes, a grotto's hole and leaf and a house's two
+/// ways, as the exits the game's data would have for them: in each era's map
+/// of its folder and that map's `_Alternative`, leading where the table's
+/// exit does. A house one age's map lacks has them there too, for the spot
+/// outside its door: its room file places no door to take.
+fn made_exits<'t>(
     table: &'t crate::entrances::Table,
     alternatives: &'t BTreeMap<String, String>,
 ) -> impl Iterator<Item = world::Exit> + 't {
-    let ways = crate::entrances::grottos::ways();
-    let exits = ways.filter_map(|way| Some((way, table.exit(table.grotto(way)?))));
-    exits.flat_map(move |(way, exit)| {
+    let made = (table.exits().iter()).filter(|e| super::rooms::is_made(e.kind));
+    made.flat_map(move |exit| {
         let leads = Era::BOTH
             .into_iter()
             .filter_map(move |era| Some((era, exit.leads(era)?)));
@@ -156,7 +156,7 @@ fn grotto_exits<'t>(
                 era,
                 to: to.to_owned(),
                 to_start: start.to_owned(),
-                name: Some(crate::entrances::grottos::door_name(way)),
+                name: Some(exit.name.clone()),
                 presence: None,
             })
         })
@@ -196,12 +196,12 @@ mod tests {
         };
         let data = Data::every(&romfs).unwrap();
         let made: BTreeSet<_> = (crate::entrances::boss::exits())
+            .chain(made_exits(&data.table, &data.alternatives))
             .map(|e| (e.to, e.to_start))
             .collect();
         let mut missing = Vec::new();
-        // Logic doesn't follow a room's door yet, and a grotto lands Link
-        // only in the maps whose files place it.
-        let shuffles = |kind| !matches!(kind, Kind::Fixed | Kind::Interior(_) | Kind::Grotto(_));
+        // A grotto lands Link only in the maps whose files place it.
+        let shuffles = |kind| !matches!(kind, Kind::Fixed | Kind::Grotto(_));
         for t in data.table.exits().iter().filter(|t| shuffles(t.kind)) {
             for era in Era::BOTH {
                 let (map, spot) = t.lands_at(era, era).unwrap();

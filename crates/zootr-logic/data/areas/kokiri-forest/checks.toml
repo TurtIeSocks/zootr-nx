@@ -48,7 +48,10 @@ setting = "npc-gifts"
 [[check]]
 hash = 11142894434822030727
 name = "KF Links House Cow"
+place = "kokiri-forest-adult"
+era = "adult"
 needs = "eponas-song"
+region = "inside-links-house"
 setting = "cows"
 
 # Kokiri Forest's corner past the bridge, in either age's map.
@@ -186,6 +189,7 @@ name = "KF Shopkeeper Gift"
 place = "kokiri-forest-child"
 era = "child"
 needs = "always"
+region = "inside-kokiri-shop"
 quest-gate-ok = "the seed asks its own Bool ahead of the quest's window, so the gift is given at any step (kokiri_shop.rs)"
 
 # Saria's house: three hearts on the roof, four inside.

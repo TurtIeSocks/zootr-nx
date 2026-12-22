@@ -36,7 +36,7 @@ const USUAL: Doorway = Doorway {
     wide: 2.0,
     zones: [[2.0, 2.8], [-2.8, -2.0]],
     lands: [-4.0, 7.6],
-    room_floor: None,
+    floors: [None; 2],
 };
 
 /// Each boss doorway, in [`DUNGEONS`]' order. Ganondorf's isn't one: the
@@ -74,7 +74,7 @@ const DOORWAYS: [Doorway; 8] = [
     Doorway {
         at: [-39.0, 105.0, 0.0],
         way: [-1.0, 0.0],
-        room_floor: Some(103.0),
+        floors: [None, Some(103.0)],
         ..USUAL
     },
     // Morpha's.
@@ -90,7 +90,7 @@ const DOORWAYS: [Doorway; 8] = [
         at: [-138.5, 42.0, 19.1],
         way: [0.0, 1.0],
         lands: [-3.0, 6.2],
-        room_floor: Some(40.1),
+        floors: [None, Some(40.1)],
         ..USUAL
     },
     // The Iron Knuckle's, with Twinrova's past it.
@@ -219,7 +219,7 @@ fn made(way: Role) -> Result<Way<'static>> {
         block: block(way),
         hash: BASE + (way.dungeon() * RUN + side.index() * 8) as u64,
         module: made::module(kind.module())?,
-        inside: true,
+        areas: vec![(blows::INSIDE, doorway.inside(side))],
         circle: kind == blows::Kind::Open,
         event: leave::EVENT,
     })

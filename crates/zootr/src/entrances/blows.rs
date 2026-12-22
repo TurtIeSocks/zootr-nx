@@ -65,34 +65,50 @@ pub(super) fn find(f: &File, name: &str) -> Result<usize> {
 /// Adds to `f` whether Link stands [`INSIDE`], then a latch nothing sets
 /// yet, and gives both. `parts` holds the nodes.
 pub(super) fn latched(f: &mut File, parts: &File) -> Result<(usize, usize)> {
+    Ok((stands_in(f, parts, INSIDE)?, latch(f, parts)?))
+}
+
+/// Adds to `f` a latch nothing sets yet. `parts` holds the node.
+pub(super) fn latch(f: &mut File, parts: &File) -> Result<usize> {
     let latch = field::OPERATE_OR_FIX_INPUT_TRUE_WITH_RESET_MODULE;
-    let area = f.copy_node(parts, find(parts, field::ACTOR_LOGIC_AREA_ACTOR)?)?;
-    f.set_property(area, field::INSTANCE_NAME, &Value::String(INSIDE.into()))?;
-    let observer = find(parts, field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO)?;
-    let inside = f.copy_node(parts, observer)?;
-    let info = field::SENSOR_HIT_INFO;
-    f.link(inside, field::SENSOR_HIT_INFO_MULTI, area, info)?;
     let held = f.copy_node(parts, find(parts, latch)?)?;
     f.add_module(&format!("{latch}.ainb"), "Logic")?;
-    Ok((inside, held))
+    Ok(held)
+}
+
+/// Adds to `f` whether Link stands in the area its group names `slot`.
+/// `parts` holds the nodes.
+pub(super) fn stands_in(f: &mut File, parts: &File, slot: &str) -> Result<usize> {
+    let area = f.copy_node(parts, find(parts, field::ACTOR_LOGIC_AREA_ACTOR)?)?;
+    f.set_property(area, field::INSTANCE_NAME, &Value::String(slot.into()))?;
+    let observer = find(parts, field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO)?;
+    let stands = f.copy_node(parts, observer)?;
+    let info = field::SENSOR_HIT_INFO;
+    f.link(stands, field::SENSOR_HIT_INFO_MULTI, area, info)?;
+    Ok(stands)
+}
+
+/// Has `f`, the entrance set's graph, take Link only while `open` (a node
+/// and its output) says so too. `parts` holds the node it asks with.
+pub(super) fn takes_if(f: &mut File, parts: &File, open: (usize, &str)) -> Result<()> {
+    let hit = find(f, field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO)?;
+    let request = find(f, field::ACTOR_LOGIC_EVENT_REQUEST_ACTOR)?;
+    let walks = f.copy_node(parts, find(parts, field::OPERATE_AND)?)?;
+    f.link(walks, field::BOOL_MULTI, hit, field::IS_HIT)?;
+    f.add_source(walks, field::BOOL_MULTI, open.0, open.1)?;
+    let trigger = field::EVENT_REQUEST_TRIGGER;
+    f.swap_source(request, trigger, (hit, field::IS_HIT), (walks, "True"))
 }
 
 /// The entrance set's graph, taking Link only as `kind` says. `parts` holds
 /// the nodes it asks with.
 fn walked(kind: Kind, set: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
     let (mut f, parts) = (File::parse(set)?, File::parse(parts)?);
-    let observer = field::HOLD_ACTOR_OBSERVER_BY_SENSOR_HIT_INFO;
-    let hit = find(&f, observer)?;
-    let request = find(&f, field::ACTOR_LOGIC_EVENT_REQUEST_ACTOR)?;
     let add = |f: &mut File, name| f.copy_node(&parts, find(&parts, name)?);
 
     let (inside, latch) = latched(&mut f, &parts)?;
-    let walks = add(&mut f, field::OPERATE_AND)?;
-    f.link(walks, field::BOOL_MULTI, hit, field::IS_HIT)?;
     let takes = if kind == Kind::Door { "True" } else { "False" };
-    f.add_source(walks, field::BOOL_MULTI, latch, takes)?;
-    let trigger = field::EVENT_REQUEST_TRIGGER;
-    f.swap_source(request, trigger, (hit, field::IS_HIT), (walks, "True"))?;
+    takes_if(&mut f, &parts, (latch, takes))?;
 
     match kind {
         Kind::In | Kind::Door => f.link(latch, "Bool", inside, field::IS_HIT)?,
@@ -110,18 +126,19 @@ fn walked(kind: Kind, set: &[u8], parts: &[u8]) -> Result<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use ounce_formats::ainb::Graph;
 
     use super::*;
 
-    /// `kind`'s graph, each linked input as `node.input <- source.output`
-    /// beside the vanilla one's.
-    fn links(kind: Kind) -> Option<Vec<String>> {
+    /// The graph `make` makes of the entrance set's and the nodes' graphs,
+    /// each linked input as `node.input <- source.output` beside the
+    /// vanilla one's.
+    pub fn made_links(make: impl Fn(&[u8], &[u8]) -> Vec<u8>) -> Option<Vec<String>> {
         let romfs = crate::game::dev_dump()?;
         let read = |name| romfs.read(&logic(name)).unwrap();
         let set = read(field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1);
-        let made = walked(kind, &set, &read(map::BIG_POE_SET)).unwrap();
+        let made = make(&set, &read(map::BIG_POE_SET));
         let of = |bytes: &[u8]| -> Vec<String> {
             let g = Graph::parse(bytes).unwrap();
             let name = |n: usize| format!("{}#{n}", g.nodes[n].name);
@@ -138,6 +155,10 @@ mod tests {
                 .filter(|l| !vanilla.contains(l))
                 .collect(),
         )
+    }
+
+    fn links(kind: Kind) -> Option<Vec<String>> {
+        made_links(|set, parts| walked(kind, set, parts).unwrap())
     }
 
     #[test]

@@ -1,17 +1,13 @@
 //! A grotto as two doors (total entrance spec, stage 5): its hole leaves
 //! from the field part beside it, asking for its cover, and lands in its
 //! room's first part, and its leaf leaves from that part and lands beside
-//! the hole. Each is an exit of the table at the arrival point the writer
-//! puts in every map of the grotto's folder ([`entrances::grottos::name`]),
-//! so a moved hole or leaf leads like any other door.
+//! the hole ([`super::made`]).
 
-use std::collections::HashMap;
-
-use crate::entrances::{self, Role, grottos::GROTTOS};
-use crate::rules::Expr;
-use crate::rules::rooms::{Room, Via, spot};
+use crate::entrances::{self, Kind, Role, grottos::GROTTOS};
+use crate::rules::rooms::{Room, Via};
 
 use super::Part;
+use super::made::Made;
 
 /// How far a derived grotto's mouth may stand from its hole's event actor,
 /// across the floor, in m: Hyrule Field's storms grotto stands 9.2 m off,
@@ -19,45 +15,11 @@ use super::Part;
 /// octorok grotto's event actor stands 84 m under its mouth.
 const MOUTH: f32 = 10.0;
 
-/// A grotto of [`GROTTOS`] as one map's room file places it.
-#[derive(Clone, Debug)]
-pub(in crate::logic) struct Hole {
-    /// Its index in [`GROTTOS`].
-    pub site: usize,
-    /// The part the hole is dropped into from.
-    pub field: Part,
-    /// The part Link lands in under it.
-    pub room: Part,
-    /// The rule of its fall from `field`: the cover.
-    pub cover: Expr,
-    /// Every fall into its room, from parts outside it: derive's, or a
-    /// drawn map's drop.
-    pub falls: Vec<(Part, Part)>,
-}
-
-/// The holes of [`GROTTOS`] in map `node`'s live rooms ([`find`]), each
-/// with its two doors' spots added to the map's `arrivals` and `exits`
-/// ([`spots`]).
-pub(super) fn holes(
-    node: &str,
-    rooms: &[&Room],
-    arrivals: &mut HashMap<u32, Part>,
-    exits: &mut HashMap<u32, Part>,
-) -> Vec<Hole> {
-    let holes = find(node, rooms);
-    for hole in &holes {
-        let (lands, leaves) = spots(node, hole);
-        arrivals.extend(lands);
-        exits.extend(leaves);
-    }
-    holes
-}
-
 /// The holes of [`GROTTOS`] in map `node`'s live rooms: each the grotto
 /// whose mouth stands nearest its event actor, and that one's fall in. A
 /// grotto derive found no room or fall for is left out, and logic leads
 /// its hole and leaf nowhere.
-fn find(node: &str, rooms: &[&Room]) -> Vec<Hole> {
+pub(super) fn find(node: &str, rooms: &[&Room]) -> Vec<Made> {
     let folder = entrances::folder(node);
     let found = (rooms.iter()).flat_map(|r| r.file.grotto.iter().map(move |g| (r.file.room, g)));
     let found: Vec<_> = found.collect();
@@ -89,64 +51,18 @@ fn find(node: &str, rooms: &[&Room]) -> Vec<Hole> {
         let Some(&(from, first)) = falls.iter().find(|(_, l)| (l.to, l.to_part) == landing) else {
             continue;
         };
-        out.push(Hole {
-            site,
+        out.push(Made {
+            into: Kind::Grotto(Role::Into(site)),
             field: (from, first.from),
             room: landing,
             cover: first.expr.clone(),
-            falls: (falls.iter())
+            ins: (falls.iter())
                 .map(|(from, l)| ((*from, l.from), (l.to, l.to_part)))
                 .collect(),
+            outs: vec![],
         });
     }
     out
-}
-
-/// A spot's key and the part it stands in.
-type Spot = (u32, Part);
-
-/// Where a hole's two doors land and leave from in map `node`, by spot
-/// key: its room's arrival (`_In`) stands in the room, and the hole that
-/// leads there is left from the field; the field's (`_Out`) the other way
-/// round. A leaving spot is keyed by the map it leads to, an
-/// `_Alternative` map's plain one.
-fn spots(node: &str, hole: &Hole) -> ([Spot; 2], [Spot; 2]) {
-    let plain = node.strip_suffix("_Alternative").unwrap_or(node);
-    let room = entrances::grottos::name(Role::OutOf(hole.site));
-    let beside = entrances::grottos::name(Role::Into(hole.site));
-    let arrivals = [
-        (spot(node, &room), hole.room),
-        (spot(node, &beside), hole.field),
-    ];
-    let leaves = [
-        (spot(plain, &room), hole.field),
-        (spot(plain, &beside), hole.room),
-    ];
-    (arrivals, leaves)
-}
-
-impl super::RoomPlaces {
-    /// The cover a door from `from` to `to`'s spot `start` asks for, when
-    /// it is a grotto's hole.
-    pub fn cover(&self, from: &str, to: &str, start: &str) -> Option<&Expr> {
-        let plain = from.strip_suffix("_Alternative").unwrap_or(from);
-        let hole = (self.holes.get(from)?.iter())
-            .find(|h| to == plain && entrances::grottos::name(Role::OutOf(h.site)) == start)?;
-        Some(&hole.cover)
-    }
-
-    /// The grotto whose fall in a link of `node` from `from` to `to` is.
-    pub fn fall(&self, node: &str, from: Part, to: Part) -> Option<usize> {
-        let mut holes = self.holes.get(node)?.iter();
-        holes
-            .find(|h| h.falls.contains(&(from, to)))
-            .map(|h| h.site)
-    }
-
-    /// Whether `node`'s rooms place grotto `site`'s hole and room.
-    pub fn has_hole(&self, node: &str, site: usize) -> bool {
-        (self.holes.get(node)).is_some_and(|h| h.iter().any(|h| h.site == site))
-    }
 }
 
 #[cfg(test)]
@@ -188,7 +104,11 @@ mod tests {
             for (site, s) in GROTTOS.iter().enumerate() {
                 let here =
                     entrances::grottos::folder_of(Role::Into(site)) == entrances::folder(node);
-                if here && !holes.iter().any(|h| h.site == site) {
+                if here
+                    && !holes
+                        .iter()
+                        .any(|h| h.into == Kind::Grotto(Role::Into(site)))
+                {
                     missing.push(format!("{node} {}", s.label));
                 }
             }
@@ -215,7 +135,7 @@ mod tests {
                     for l in &r.file.link {
                         let (from, to) = ((r.file.room, l.from), (l.to, l.to_part));
                         let (inside, into) = (grotto.contains(&from), grotto.contains(&to));
-                        if inside != into && !hole.falls.contains(&(from, to)) {
+                        if inside != into && !hole.ins.contains(&(from, to)) {
                             wrong.push(format!("{node} {:?} to {:?} by {:?}", from, to, l.via));
                         }
                     }

@@ -392,10 +392,9 @@ const TRIFORCE_HUNT: &str = "Triforce Hunt";
 /// Warp songs and owl drops: the world would carry each rolled landing, as
 /// it does the starts.
 const WARPS: &str = "warp songs and owls";
-/// Interior entrances: logic doesn't follow a room's door yet, so the
-/// world has nothing to read.
+/// Interior entrances: the Python world doesn't roll a room's doors yet.
 const INTERIORS: &str = "interior entrances";
-/// Grotto entrances: logic doesn't follow a grotto's hole yet either.
+/// Grotto entrances: nor a grotto's hole.
 const GROTTOS: &str = "grotto entrances";
 /// The Resource Pool: the world's item names carry their counts, and its
 /// pool the game's own amounts.

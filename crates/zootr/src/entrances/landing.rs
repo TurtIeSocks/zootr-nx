@@ -124,6 +124,7 @@ pub fn flows(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entrances::interiors;
     use crate::entrances::table::by_age::{BORROWED, MERGED};
 
     #[test]
@@ -144,7 +145,14 @@ mod tests {
         };
         let table = Table::read(&romfs).unwrap();
         let slots = slots(&table);
-        assert_eq!(slots.len(), MERGED.len() + BORROWED.len());
+        let rooms = (interiors::ways())
+            .filter(|&w| {
+                Era::BOTH
+                    .iter()
+                    .any(|&e| interiors::lent_by(w, e).is_some())
+            })
+            .count();
+        assert_eq!(slots.len(), MERGED.len() + BORROWED.len() + rooms);
         let (texts, flags) = rows(&table).unwrap();
         assert_eq!(texts.len(), slots.len() * 2 * 4);
         assert_eq!(flags.len(), slots.len() * 2);

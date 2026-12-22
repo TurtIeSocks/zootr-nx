@@ -7,17 +7,20 @@ use anyhow::{Context, Result};
 use zootr_hook::starts::From;
 
 use super::Part;
+use super::made::Made;
 use crate::entrances::DUNGEONS;
 use crate::rules::rooms::spot;
 use crate::world;
 
 /// The entrance part of `node`, among the parts its `arrivals` stand in:
 /// its front door's, else an age's vanilla start's, else the landing of
-/// one of `exits` from another map.
+/// one of `exits` from another map. A start in one of `houses`, Link's bed,
+/// counts as the part outside its door: the map's place is its field.
 pub(super) fn of(
     node: &str,
     arrivals: &HashMap<u32, Part>,
     exits: &BTreeSet<world::Exit>,
+    houses: &[Made],
 ) -> Result<Part> {
     // The front door's part, not a boss stage's way back: the place
     // `logic sample` starts in, and what a rule's bare dungeon names.
@@ -31,7 +34,8 @@ pub(super) fn of(
         .filter(|s| matches!(s.from, From::Child | From::Adult))
         .filter_map(|s| s.to)
         .filter(|to| to.map == node)
-        .find_map(|to| arrivals.get(&spot(node, to.spot)).copied());
+        .find_map(|to| arrivals.get(&spot(node, to.spot)).copied())
+        .map(|part| (houses.iter().find(|h| h.room == part)).map_or(part, |h| h.field));
     // Else an exit's, from another area before a dungeon's front
     // exit, which lands on its doorstep: the Forest Temple's ledge,
     // not the meadow Saria and Sheik stand in. An `_Alternative`

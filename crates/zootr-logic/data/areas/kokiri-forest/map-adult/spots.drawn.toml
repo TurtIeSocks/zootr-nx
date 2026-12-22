@@ -127,6 +127,42 @@ key = "aj"
 at = "-47.48405,111.913734,-29.990885"
 why = "derived: a walk of 13 faces"
 
+[[part]]
+key = "ak"
+at = "-42.818,118.409,14.588"
+why = "behind door 4596472621437963436, 7293327904430987967: its room, by a flood of the navmesh from its doorway"
+region = "inside-links-house"
+
+[[part]]
+key = "al"
+at = "-51.618,112.203,-35.706"
+why = "behind door 13110787887302112811, 8585408856009283687: its room, by a flood of the navmesh from its doorway"
+region = "inside-midos-house"
+
+[[part]]
+key = "am"
+at = "-1.806,110.138,-20.266"
+why = "behind door 17836626771118606706, 5804775346851610730: its room, by a flood of the navmesh from its doorway"
+region = "inside-kokiri-shop"
+
+[[part]]
+key = "an"
+at = "-9.869,111.763,15.056"
+why = "behind door 10439327091125911943, 964374030105247784: its room, by a flood of the navmesh from its doorway"
+region = "inside-sarias-house"
+
+[[part]]
+key = "ao"
+at = "-75.608,117.177,-15.571"
+why = "behind door 15342162657346061647, 8383175772391263414: its room, by a flood of the navmesh from its doorway"
+region = "inside-know-it-all-brothers-house"
+
+[[part]]
+key = "ap"
+at = "12.886,109.960,16.146"
+why = "behind door 17607753051924074947, 3720226228232543486: its room, by a flood of the navmesh from its doorway"
+region = "inside-twins-house"
+
 [[arrival]]
 hash = 0x03650c6d
 name = "Kokiri Forest Adult Entrance Pos"
@@ -160,12 +196,12 @@ part = "c"
 [[arrival]]
 hash = 0x91c57013
 name = "Kokiri Forest Adult Return From Dream World"
-part = "c"
+part = "ak"
 
 [[arrival]]
 hash = 0xc55db9d6
 name = "Kokiri Forest Adult Link Bed"
-part = "c"
+part = "ak"
 
 [[exit]]
 hash = 0x92be92ae
