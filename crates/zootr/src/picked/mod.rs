@@ -25,8 +25,8 @@
 //! Bottom of the Well's camera wall pot, Forest Temple's Pot 1 and Kokiri
 //! Forest's rock circle).
 //!
-//! A leafy plant's twin is the exception, gated lazily: read eagerly, it
-//! crashed Kokiri Forest's load (Mac, 2026-12-22), and no group names one.
+//! A leafy plant's twin is the exception ([`crate::marks::lazy_only`]),
+//! gated lazily, and no group names one.
 //!
 //! A Gold Skulltula gets no twin either, as a vanilla one never comes
 //! back. Its key is set only by a token or a heart piece taken from it,
@@ -56,7 +56,7 @@ use crate::checks::{self, Drop, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::gamedata::Op;
 use crate::graphs::logic;
-use crate::known::{actor, field, flag, map};
+use crate::known::{field, flag, map};
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
@@ -437,11 +437,12 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor, h.look)?;
         crate::shows::rehash(&mut twin, twin_hash)?;
-        let gate = match checks::str_field(&twin, checks::GYAML) {
-            Some(a) if a == *actor::LAND_KOKIRI_PLANT_G_01 => checks::gate,
-            _ => checks::gate_eager,
-        };
-        gate(&mut twin, &grown(hash), false)?;
+        let read =
+            match checks::str_field(&twin, checks::GYAML).is_some_and(crate::marks::lazy_only) {
+                true => checks::gate,
+                false => checks::gate_eager,
+            };
+        read(&mut twin, &grown(hash), false)?;
         twins.push(twin);
     }
     let changed = twins.len() + gated;
@@ -478,7 +479,7 @@ mod tests {
     use crate::gamedata;
     use crate::generate::Spot as Row;
     use crate::known::Name;
-    use crate::known::item;
+    use crate::known::{actor, item};
     use crate::pickups;
     use crate::settings::NewGame;
     use crate::world::presence_of;

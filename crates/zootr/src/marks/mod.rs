@@ -498,6 +498,18 @@ pub(crate) fn marked_actor(actor: &str) -> Option<String> {
     found.then(|| marked(actor).ok()).flatten()
 }
 
+/// The breakables an eager gate crashes. It keeps an actor that's off
+/// loaded and asleep, and a leafy plant's foliage points at nothing, which
+/// going to sleep reads (Mac, 2026-12-22). A lazy gate makes the actor and
+/// takes it away instead, so a swap beside Link leaves the spot bare for a
+/// few seconds. A field shrub's foliage is there, and it sleeps fine.
+const LAZY_ONLY: [&Name; 1] = [actor::LAND_KOKIRI_PLANT_G_01];
+
+/// Whether `name` is one of [`LAZY_ONLY`], marked or not.
+pub(crate) fn lazy_only(name: &str) -> bool {
+    (LAZY_ONLY.iter()).any(|a| *a == name || marked(a).is_ok_and(|copy| copy == name))
+}
+
 /// Texture `name`'s file.
 pub(crate) fn texture_file(name: &str) -> String {
     format!("Tex/{name}.bntx.zs")

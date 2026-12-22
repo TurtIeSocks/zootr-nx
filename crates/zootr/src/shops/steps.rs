@@ -243,7 +243,7 @@ impl<'a> Shelves<'a> {
                 linked = true;
             }
         }
-        let gated = gate(root, &self.gates)?;
+        let gated = gate(root, &self.gates, |_| false)?;
         Ok(boarded || copied || signed || linked || gated)
     }
 }
