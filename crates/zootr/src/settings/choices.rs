@@ -3,108 +3,61 @@
 use clap::ValueEnum;
 use serde_json::Value;
 
-use super::{Id, Settings};
+use super::{At, DoorOfTime, Id, OpenForest, Settings, picks};
 use crate::rules::vocab::Item;
 use crate::settings::Setting;
 
-/// How big each chest is.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum ChestSize {
-    /// As the game has them
-    #[default]
-    Vanilla,
-    /// Every big chest becomes a small one
-    Small,
-    /// Big for an item the seed needs, the boss key chest for a boss key,
-    /// small otherwise
-    Matches,
-    /// Every small chest becomes a big one: for the sweep that checks each
-    /// spot fits a big chest. Not offered as a setting
-    #[value(hide = true)]
-    Big,
-}
-
-impl ChestSize {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::Small => "All small",
-            Self::Matches => "Matches contents",
-            Self::Big => "All big",
-        }
+picks! {
+    /// How big each chest is.
+    ChestSize for Setting::ChestSize {
+        /// As the game has them
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Every big chest becomes a small one
+        Small = "small": "All small";
+        /// Big for an item the seed needs, the boss key chest for a boss key,
+        /// small otherwise
+        Matches = "matches": "Matches contents";
+        /// Every small chest becomes a big one: for the sweep that checks each
+        /// spot fits a big chest. Not offered as a setting
+        #[value(hide = true)]
+        Big = "big": "All big";
     }
 }
 
-/// How items are placed.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Logic {
-    /// Every check Link can be shown to reach is reachable, without tricks
-    #[default]
-    Glitchless,
-    /// Items anywhere, so a seed may be unbeatable
-    NoLogic,
-}
-
-impl Logic {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Glitchless => "Glitchless",
-            Self::NoLogic => "No logic",
-        }
+picks! {
+    /// How items are placed.
+    Logic for Setting::Logic {
+        /// Every check Link can be shown to reach is reachable, without tricks
+        #[default]
+        Glitchless = "glitchless": "Glitchless";
+        /// Items anywhere, so a seed may be unbeatable
+        NoLogic = "no-logic": "No logic";
     }
 }
 
-/// Whether Link starts with keys he'd otherwise find.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Keys {
-    /// Found in their chests, as in the game
-    #[default]
-    Vanilla,
-    /// Held from the start, so the chests that held them are checks
-    Start,
-}
-
-impl Keys {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::Start => "Start with them",
-        }
+picks! {
+    /// Where each dungeon's map and compass are: in the chest that held them,
+    /// held from the start, or shuffled to the checks of their own dungeon, of
+    /// any dungeon, outside every dungeon, or anywhere.
+    MapsCompasses for Setting::MapsCompasses {
+        /// In the chest that held them, as in the game
+        #[default]
+        Vanilla = "vanilla": DungeonKeys::Vanilla.label();
+        /// Held from the start, so the chests that held them are checks
+        Start = "start": DungeonKeys::Start.label();
+        /// Each at a check in its own dungeon
+        OwnDungeon = "own-dungeon": "Own Dungeon";
+        /// Each at a check in any dungeon
+        AnyDungeon = "any-dungeon": "Any Dungeon";
+        /// Each at a check outside every dungeon
+        Overworld = "overworld": "Overworld";
+        /// Each at any check
+        Anywhere = "anywhere": "Anywhere";
     }
-}
-
-/// Where each dungeon's map and compass are: in the chest that held them,
-/// held from the start, or shuffled to the checks of their own dungeon, of
-/// any dungeon, outside every dungeon, or anywhere.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum MapsCompasses {
-    /// In the chest that held them, as in the game
-    #[default]
-    Vanilla,
-    /// Held from the start, so the chests that held them are checks
-    Start,
-    /// Each at a check in its own dungeon
-    OwnDungeon,
-    /// Each at a check in any dungeon
-    AnyDungeon,
-    /// Each at a check outside every dungeon
-    Overworld,
-    /// Each at any check
-    Anywhere,
 }
 
 impl MapsCompasses {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => Keys::Vanilla.label(),
-            Self::Start => Keys::Start.label(),
-            Self::OwnDungeon => "Own Dungeon",
-            Self::AnyDungeon => "Any Dungeon",
-            Self::Overworld => "Overworld",
-            Self::Anywhere => "Anywhere",
-        }
-    }
-
     /// Whether the chests that held the maps and compasses are checks.
     pub fn moved(self) -> bool {
         self != Self::Vanilla
@@ -129,34 +82,26 @@ impl MapsCompasses {
     }
 }
 
-/// Where a dungeon's keys are: [`Keys`], or shuffled.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum DungeonKeys {
-    /// Found in their chests, as in the game
-    #[default]
-    Vanilla,
-    /// Held from the start, so the chests that held them are checks
-    Start,
-    /// Each dungeon's small keys as one ring, and its boss key, in any chest
-    Rings,
-    /// Each small key and boss key on its own, in any chest
-    Singles,
-    /// Each dungeon rolls its own from the seed: a ring, or its keys one
-    /// by one
-    Mixed,
+picks! {
+    /// Where a dungeon's keys are: in their chests, held from the start, or
+    /// shuffled.
+    DungeonKeys for Setting::Keys {
+        /// Found in their chests, as in the game
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Held from the start, so the chests that held them are checks
+        Start = "start": "Start with them";
+        /// Each dungeon's small keys as one ring, and its boss key, in any chest
+        Rings = "rings": "Key rings";
+        /// Each small key and boss key on its own, in any chest
+        Singles = "singles": "Keysanity";
+        /// Each dungeon rolls its own from the seed: a ring, or its keys one
+        /// by one
+        Mixed = "mixed": "Rings or Keysanity";
+    }
 }
 
 impl DungeonKeys {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Rings => "Key rings",
-            Self::Singles => "Keysanity",
-            Self::Mixed => "Rings or Keysanity",
-            Self::Vanilla => Keys::Vanilla.label(),
-            Self::Start => Keys::Start.label(),
-        }
-    }
-
     /// Whether the chests that held keys are checks.
     pub fn moved(self) -> bool {
         self != Self::Vanilla
@@ -169,34 +114,23 @@ impl DungeonKeys {
     }
 }
 
-/// Where the temples' boss keys are: [`Keys`], or each copy at any check.
-/// Ganon's Castle's follows [`DungeonKeys`] until it has a setting of its
-/// own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum BossKeys {
-    /// Found in their chests, as in the game
-    #[default]
-    Vanilla,
-    /// Held from the start, so the chests that held them are checks
-    Start,
-    /// Each one at any check, and the chests that held them are checks
-    Shuffled,
-    /// Ganon's Castle's alone, with a goal: given once it's met, so out of
-    /// the pool, and its chest a check (`ganons-boss-key`)
-    #[value(skip)]
-    Goal,
+picks! {
+    /// Where the temples' boss keys are: as [`DungeonKeys`], or each copy at any
+    /// check.
+    /// Ganon's Castle's follows [`DungeonKeys`] until it has a setting of its
+    /// own.
+    BossKeys for Setting::BossKeys {
+        /// Found in their chests, as in the game
+        #[default]
+        Vanilla = "vanilla": DungeonKeys::Vanilla.label();
+        /// Held from the start, so the chests that held them are checks
+        Start = "start": DungeonKeys::Start.label();
+        /// Each one at any check, and the chests that held them are checks
+        Shuffled = "shuffled": "Shuffled";
+    }
 }
 
 impl BossKeys {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => Keys::Vanilla.label(),
-            Self::Start => Keys::Start.label(),
-            Self::Shuffled => "Shuffled",
-            Self::Goal => "Goal",
-        }
-    }
-
     /// Where the boss keys were when `keys` dealt them too: held with
     /// Start, shuffled with any copies. Settings saved before this one
     /// read so, as does Ganon's Castle's boss key.
@@ -214,35 +148,26 @@ impl BossKeys {
     }
 }
 
-/// Where the Gerudo thieves' keys are, one for each cell left jailed:
-/// [`Keys`], or shuffled as a ring or one by one, as [`DungeonKeys`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum FortressKeys {
-    /// Carried by the thieves, as in the game
-    #[default]
-    Vanilla,
-    /// Held from the start, so the keys the thieves carry are checks
-    Start,
-    /// One ring for every cell, at any check, and the thieves' keys are
-    /// checks
-    Rings,
-    /// Each key on its own, at any check, and the thieves' keys are checks
-    Singles,
-    /// The seed rolls a ring or the keys one by one
-    Mixed,
+picks! {
+    /// Where the Gerudo thieves' keys are, one for each cell left jailed:
+    /// as [`DungeonKeys`].
+    FortressKeys for Setting::FortressKeys {
+        /// Carried by the thieves, as in the game
+        #[default]
+        Vanilla = "vanilla": DungeonKeys::Vanilla.label();
+        /// Held from the start, so the keys the thieves carry are checks
+        Start = "start": DungeonKeys::Start.label();
+        /// One ring for every cell, at any check, and the thieves' keys are
+        /// checks
+        Rings = "rings": DungeonKeys::Rings.label();
+        /// Each key on its own, at any check, and the thieves' keys are checks
+        Singles = "singles": DungeonKeys::Singles.label();
+        /// The seed rolls a ring or the keys one by one
+        Mixed = "mixed": DungeonKeys::Mixed.label();
+    }
 }
 
 impl FortressKeys {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => Keys::Vanilla.label(),
-            Self::Start => Keys::Start.label(),
-            Self::Rings => DungeonKeys::Rings.label(),
-            Self::Singles => DungeonKeys::Singles.label(),
-            Self::Mixed => DungeonKeys::Mixed.label(),
-        }
-    }
-
     /// Whether the keys the thieves carry are checks.
     pub fn moved(self) -> bool {
         self != Self::Vanilla
@@ -254,28 +179,21 @@ impl FortressKeys {
     }
 }
 
-/// Where the silver rupees are: in their rooms, each one in the pool, or
-/// each puzzle's five as one pouch in the pool.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum SilverRupees {
-    /// In their rooms, counted as the game counts them
-    #[default]
-    Vanilla,
-    /// Each one an item in the pool, its spot a check
-    Shuffled,
-    /// Each puzzle's five as one pouch in the pool, every spot a check
-    Pouches,
+picks! {
+    /// Where the silver rupees are: in their rooms, each one in the pool, or
+    /// each puzzle's five as one pouch in the pool.
+    SilverRupees for Setting::SilverRupees {
+        /// In their rooms, counted as the game counts them
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Each one an item in the pool, its spot a check
+        Shuffled = "shuffled": "Shuffled";
+        /// Each puzzle's five as one pouch in the pool, every spot a check
+        Pouches = "pouches": "Pouches";
+    }
 }
 
 impl SilverRupees {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::Shuffled => "Shuffled",
-            Self::Pouches => "Pouches",
-        }
-    }
-
     /// Whether the rupees' spots are checks and their counters count what
     /// Link holds.
     pub fn moved(self) -> bool {
@@ -283,38 +201,24 @@ impl SilverRupees {
     }
 }
 
-/// How many slots of each shop sell a check, with shopsanity on.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum ShopSlots {
-    #[value(name = "1")]
-    One,
-    #[value(name = "2")]
-    Two,
-    #[value(name = "3")]
-    Three,
-    #[default]
-    #[value(name = "4")]
-    Four,
-    #[value(name = "5")]
-    Five,
-    #[value(name = "6")]
-    Six,
-    #[value(name = "7")]
-    Seven,
-    #[value(name = "8")]
-    Eight,
-    /// Each shop rolls its own count, 1 to 8, from the seed.
-    Random,
+picks! {
+    /// How many slots of each shop sell a check, with shopsanity on.
+    ShopSlots for Setting::ShopSlots {
+        One = "1": "1";
+        Two = "2": "2";
+        Three = "3": "3";
+        #[default]
+        Four = "4": "4";
+        Five = "5": "5";
+        Six = "6": "6";
+        Seven = "7": "7";
+        Eight = "8": "8 (every slot)";
+        /// Each shop rolls its own count, 1 to 8, from the seed.
+        Random = "random": "Random (1-8 each shop)";
+    }
 }
 
 impl ShopSlots {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Random => "Random (1-8 each shop)",
-            n => ["1", "2", "3", "4", "5", "6", "7", "8 (every slot)"][n as usize],
-        }
-    }
-
     /// How many check slots shop number `shop` has on seed `seed`.
     pub fn count(self, shop: usize, seed: u64) -> usize {
         match self {
@@ -327,134 +231,97 @@ impl ShopSlots {
     }
 }
 
-/// Which Business Scrubs sell a check, once.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum Scrubs {
-    /// Every scrub sells what it always did.
-    #[default]
-    Off,
-    /// The scrubs that sell once in the vanilla game: the bag upgrades and
-    /// the heart pieces. The rest sell their ammo on repeat.
-    OneTime,
-    /// Every scrub outside the Dream World.
-    All,
-}
-
-impl Scrubs {
-    pub(super) fn label(self) -> &'static str {
-        ["Off", "One-Time Only", "All"][self as usize]
+picks! {
+    /// Which Business Scrubs sell a check, once.
+    Scrubs for Setting::Scrubs {
+        /// Every scrub sells what it always did.
+        #[default]
+        Off = "off": "Off";
+        /// The scrubs that sell once in the vanilla game: the bag upgrades and
+        /// the heart pieces. The rest sell their ammo on repeat.
+        OneTime = "one-time": "One-Time Only";
+        /// Every scrub outside the Dream World.
+        All = "all": "All";
     }
 }
 
-/// Which of the Zora's River frogs' rewards are checks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum Frogs {
-    /// They give what they always did.
-    #[default]
-    Off,
-    /// The Song of Storms' heart piece and their own game's.
-    HeartPieces,
-    /// Those two, and one for each song they pay rupees for.
-    All,
-}
-
-impl Frogs {
-    pub(super) fn label(self) -> &'static str {
-        ["Off", "Heart Pieces", "All Seven"][self as usize]
+picks! {
+    /// Which of the Zora's River frogs' rewards are checks.
+    Frogs for Setting::Frogs {
+        /// They give what they always did.
+        #[default]
+        Off = "off": "Off";
+        /// The Song of Storms' heart piece and their own game's.
+        HeartPieces = "heart-pieces": "Heart Pieces";
+        /// Those two, and one for each song they pay rupees for.
+        All = "all": "All Seven";
     }
 }
 
-/// Where the three stones and six medallions are.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum DungeonRewards {
-    /// With the giver the game has for each.
-    #[default]
-    Vanilla,
-    /// Shuffled among the eight bosses and Rauru.
-    Bosses,
-    /// Each at any check.
-    Anywhere,
-}
-
-impl DungeonRewards {
-    pub(super) fn label(self) -> &'static str {
-        ["Vanilla", "Bosses", "Anywhere"][self as usize]
+picks! {
+    /// Where the three stones and six medallions are.
+    DungeonRewards for Setting::DungeonRewards {
+        /// With the giver the game has for each.
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Shuffled among the eight bosses and Rauru.
+        Bosses = "bosses": "Bosses";
+        /// Each at any check.
+        Anywhere = "anywhere": "Anywhere";
     }
 }
 
-/// What Link finds in his pocket as a new game starts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum LinksPocket {
-    /// Nothing: it's no check.
-    #[default]
-    Off,
-    /// One of the nine rewards.
-    StoneOrMedallion,
-    /// One of the three Spiritual Stones.
-    Stone,
-    /// One of the six medallions.
-    Medallion,
-    /// Any item of the pool.
-    Anything,
+picks! {
+    /// What Link finds in his pocket as a new game starts.
+    LinksPocket for Setting::LinksPocket {
+        /// Nothing: it's no check.
+        #[default]
+        Off = "off": "Off";
+        /// One of the nine rewards.
+        StoneOrMedallion = "stone-or-medallion": "Stone or Medallion";
+        /// One of the three Spiritual Stones.
+        Stone = "stone": "Stone";
+        /// One of the six medallions.
+        Medallion = "medallion": "Medallion";
+        /// Any item of the pool.
+        Anything = "anything": "Anything";
+    }
 }
 
 impl LinksPocket {
-    pub(super) fn label(self) -> &'static str {
-        [
-            "Off",
-            "Stone or Medallion",
-            "Stone",
-            "Medallion",
-            "Anything",
-        ][self as usize]
-    }
-
     /// Whether the pick is of the nine rewards, so it waits on them moving.
     pub(super) fn is_reward(self) -> bool {
         matches!(self, Self::StoneOrMedallion | Self::Stone | Self::Medallion)
     }
 }
 
-/// Whether the bean seller's first sale is a check.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Beans {
-    /// He sells beans one at a time, as in the game.
-    #[default]
-    Vanilla,
-    /// His first sale is a check, and a pack of ten beans is in the pool.
-    Shuffled,
-}
-
-impl Beans {
-    pub(super) fn label(self) -> &'static str {
-        ["Vanilla", "Shuffled"][self as usize]
+picks! {
+    /// Whether the bean seller's first sale is a check.
+    Beans for Setting::Beans {
+        /// He sells beans one at a time, as in the game.
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// His first sale is a check, and a pack of ten beans is in the pool.
+        Shuffled = "shuffled": "Shuffled";
     }
 }
 
-/// How much of the seed's junk becomes ice traps.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum IceTraps {
-    /// None
-    #[default]
-    Off,
-    /// One in ten
-    Some,
-    /// Half
-    Lots,
-    /// All of it
-    Mayhem,
+picks! {
+    /// How much of the seed's junk becomes ice traps.
+    IceTraps for Setting::IceTraps {
+        /// None
+        #[default]
+        Off = "off": "Off";
+        /// One in ten
+        Some = "some": "Some (1 in 10)";
+        /// Half
+        Lots = "lots": "Lots (half)";
+        /// All of it
+        Mayhem = "mayhem": "Mayhem (all junk)";
+    }
 }
 
 impl IceTraps {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::Some => "Some (1 in 10)",
-            Self::Lots => "Lots (half)",
-            Self::Mayhem => "Mayhem (all junk)",
-        }
-    }
-
     /// How many of `junk` pieces become traps: a tenth and a half rounded
     /// up, so a seed with any junk gets at least one.
     pub fn of(self, junk: usize) -> usize {
@@ -473,130 +340,86 @@ impl IceTraps {
     }
 }
 
-/// What a disguised ice trap is called on a shelf and in an offer.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum IceTrapNames {
-    /// A look-alike of its disguise's name, from the game's own words
-    #[default]
-    Similar,
-    /// Its disguise's name with one vowel changed
-    Misspelled,
-    /// Its disguise's name
-    Identical,
-    /// Ice Trap
-    Revealed,
-}
-
-impl IceTrapNames {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Similar => "Similar",
-            Self::Misspelled => "Misspelled",
-            Self::Identical => "Identical",
-            Self::Revealed => "Revealed",
-        }
+picks! {
+    /// What a disguised ice trap is called on a shelf and in an offer.
+    IceTrapNames for Setting::IceTrapNames {
+        /// A look-alike of its disguise's name, from the game's own words
+        #[default]
+        Similar = "similar": "Similar";
+        /// Its disguise's name with one vowel changed
+        Misspelled = "misspelled": "Misspelled";
+        /// Its disguise's name
+        Identical = "identical": "Identical";
+        /// Ice Trap
+        Revealed = "revealed": "Revealed";
     }
 }
 
-/// Which dungeon doors lead to another dungeon.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum DungeonEntrances {
-    /// Every door leads where it always does
-    #[default]
-    Off,
-    /// The eleven dungeons swap doors
-    On,
-    /// The eleven dungeons and Ganon's Castle swap doors
-    OnGanon,
+picks! {
+    /// Which dungeon doors lead to another dungeon.
+    DungeonEntrances for Setting::ShuffleDungeonEntrances {
+        /// Every door leads where it always does
+        #[default]
+        Off = "off": "Off";
+        /// The eleven dungeons swap doors
+        On = "on": "On";
+        /// The eleven dungeons and Ganon's Castle swap doors
+        OnGanon = "on-ganon": "On, with Ganon's Castle";
+    }
 }
 
 impl DungeonEntrances {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::On => "On",
-            Self::OnGanon => "On, with Ganon's Castle",
-        }
-    }
-
     /// Any door can lead adult Link to the Deku Tree, so its debris goes.
     pub(super) fn forces(self) -> Forces {
         match self {
             Self::Off => NOTHING,
-            Self::On | Self::OnGanon => (&[Forced::On(Setting::AdultDekuTree)], &[]),
+            Self::On | Self::OnGanon => (&[At::On(Setting::AdultDekuTree)], &[]),
         }
     }
 }
 
-/// Whether the boss doors lead to each other's rooms.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum BossEntrances {
-    /// Every boss door leads to its own boss
-    #[default]
-    Off,
-    /// The eight boss doors swap rooms
-    On,
+picks! {
+    /// Whether the boss doors lead to each other's rooms.
+    BossEntrances for Setting::ShuffleBossEntrances {
+        /// Every boss door leads to its own boss
+        #[default]
+        Off = "off": "Off";
+        /// The eight boss doors swap rooms
+        On = "on": "On";
+    }
 }
 
 impl BossEntrances {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::On => "On",
-        }
-    }
-
     /// As [`DungeonEntrances::forces`]: adult Link may need Gohma's door.
     pub(super) fn forces(self) -> Forces {
         match self {
             Self::Off => NOTHING,
-            Self::On => (&[Forced::On(Setting::AdultDekuTree)], &[]),
-        }
-    }
-}
-
-/// What a pick makes of another setting: a toggle on, or a choice's pick.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Forced {
-    On(Setting),
-    Pick(Setting, &'static str),
-}
-
-/// As the app reads it: the toggle's id, or `id=option`.
-impl serde::Serialize for Forced {
-    fn serialize<S: serde::Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
-        match *self {
-            Self::On(id) => to.serialize_str(id.word()),
-            Self::Pick(id, option) => to.collect_str(&format_args!("{id}={option}")),
+            Self::On => (&[At::On(Setting::AdultDekuTree)], &[]),
         }
     }
 }
 
 /// What a choice's pick makes of others, then the items it starts Link with.
-pub(super) type Forces = (&'static [Forced], &'static [Item]);
+pub(super) type Forces = (&'static [At], &'static [Item]);
 const NOTHING: Forces = (&[], &[]);
 
-/// How old Link is on a new file.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum StartingAge {
-    /// A child in Link's house, as the game starts
-    #[default]
-    Child,
-    /// An adult in the Temple of Time
-    Adult,
-    /// Child or adult, rolled from the seed. An adult roll opens the Door of Time and the forest
-    Random,
+picks! {
+    /// How old Link is on a new file.
+    StartingAge for Setting::StartingAge {
+        /// A child in Link's house, as the game starts
+        #[default]
+        Child = "child": "Child";
+        /// An adult in the Temple of Time
+        Adult = "adult": "Adult";
+        /// Child or adult, rolled from the seed. An adult roll opens the Door of Time and the forest
+        Random = "random": "Random";
+    }
 }
 
-impl StartingAge {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Child => "Child",
-            Self::Adult => "Adult",
-            Self::Random => "Random",
-        }
-    }
+/// What an adult start forces ([`StartingAge::forces`]).
+const ADULT: [At; 2] = [DoorOfTime::Open.at(), OpenForest::Open.at()];
 
+impl StartingAge {
     /// Adult goes back to child at the pedestal, which only the open door
     /// swaps at once, and a child sent back mustn't be shut in the forest.
     /// Adult Mido stays where the player's own setting leaves him: his
@@ -606,13 +429,7 @@ impl StartingAge {
     /// child roll plays the game's own forest and door.
     pub(super) fn forces(self) -> Forces {
         match self {
-            Self::Adult => (
-                &[
-                    Forced::Pick(Setting::DoorOfTime, "open"),
-                    Forced::Pick(Setting::OpenForest, "open"),
-                ],
-                &[],
-            ),
+            Self::Adult => (&ADULT, &[]),
             Self::Child | Self::Random => NOTHING,
         }
     }
@@ -629,139 +446,88 @@ impl StartingAge {
     }
 }
 
-/// What caps the Bombchus Link can hold.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Bombchus {
-    /// The bomb bag's cap, as in the game
-    #[default]
-    BombBag,
-    /// Their own cap, the Biggest Bomb Bag's
-    Free,
-    /// Three Bombchu Bags in the pool, each a size up
-    Bag,
-}
-
-impl Bombchus {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::BombBag => "The bomb bag's",
-            Self::Free => "Their own, 40",
-            Self::Bag => "Bombchu Bags",
-        }
+picks! {
+    /// What caps the Bombchus Link can hold.
+    Bombchus for Setting::Bombchus {
+        /// The bomb bag's cap, as in the game
+        #[default]
+        BombBag = "bomb-bag": "The bomb bag's";
+        /// Their own cap, the Biggest Bomb Bag's
+        Free = "free": "Their own, 40";
+        /// Three Bombchu Bags in the pool, each a size up
+        Bag = "bag": "Bombchu Bags";
     }
 }
 
-/// What a gossip stone will tell Link when he reads it.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum StoneHints {
-    /// Nothing: the stones read as in the game
-    #[default]
-    Off,
-    /// Its hint, with no mask and no small talk
-    Always,
-    /// Its hint only while Link holds the Echo Gem
-    AgonyStone,
-    /// Its hint only while Link wears the Mask of Truth
-    MaskTruth,
+picks! {
+    /// What a gossip stone will tell Link when he reads it.
+    StoneHints for Setting::Hints {
+        /// Nothing: the stones read as in the game
+        #[default]
+        Off = "off": "Off";
+        /// Its hint, with no mask and no small talk
+        Always = "always": "Always";
+        /// Its hint only while Link holds the Echo Gem
+        AgonyStone = "agony-stone": "With the Echo Gem";
+        /// Its hint only while Link wears the Mask of Truth
+        MaskTruth = "mask-truth": "With the Mask of Truth";
+    }
 }
 
 impl StoneHints {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Off => "Off",
-            Self::Always => "Always",
-            Self::AgonyStone => "With the Echo Gem",
-            Self::MaskTruth => "With the Mask of Truth",
-        }
-    }
-
     /// Whether a stone reads its hint at all.
     pub fn on(self) -> bool {
         self != Self::Off
     }
 }
 
-/// Which checks the gossip stones' item hints are drawn from.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum HintDistribution {
-    /// Every shuffled check, whatever it holds
-    Everything,
-    /// Every check holding an item some rule asks for
-    #[default]
-    Needed,
-    /// Every check on the Way of the Hero, the earliest first
-    TheWay,
-}
-
-impl HintDistribution {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Everything => "Everything",
-            Self::Needed => "Needed",
-            Self::TheWay => "Way of the Hero",
-        }
+picks! {
+    /// Which checks the gossip stones' item hints are drawn from.
+    HintDistribution for Setting::HintDistribution {
+        /// Every shuffled check, whatever it holds
+        Everything = "everything": "Everything";
+        /// Every check holding an item some rule asks for
+        #[default]
+        Needed = "needed": "Needed";
+        /// Every check on the Way of the Hero, the earliest first
+        TheWay = "the-way": "Way of the Hero";
     }
 }
 
-/// How closely a gossip stone says where an item is.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum HintClarity {
-    /// The check itself, and its area
-    Place,
-    /// Its area alone
-    #[default]
-    Area,
-}
-
-impl HintClarity {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Place => "Check",
-            Self::Area => "Area",
-        }
+picks! {
+    /// How closely a gossip stone says where an item is.
+    HintClarity for Setting::HintClarity {
+        /// The check itself, and its area
+        Place = "place": "Check";
+        /// Its area alone
+        #[default]
+        Area = "area": "Area";
     }
 }
 
-/// Which enemy stands at each enemy placement.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum Enemies {
-    /// As the game places them
-    #[default]
-    Vanilla,
-    /// Each placement draws a kind of its habitat
-    Shuffled,
-    /// None, but those a check or a gate needs: for the play harness's
-    /// seeds. Not offered in the app
-    #[value(hide = true)]
-    None,
-}
-
-impl Enemies {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Vanilla => "Vanilla",
-            Self::Shuffled => "Shuffled",
-            Self::None => "None",
-        }
+picks! {
+    /// Which enemy stands at each enemy placement.
+    Enemies for Setting::Enemies {
+        /// As the game places them
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Each placement draws a kind of its habitat
+        Shuffled = "shuffled": "Shuffled";
+        /// None, but those a check or a gate needs: for the play harness's
+        /// seeds. Not offered in the app
+        #[value(hide = true)]
+        None = "none": "None";
     }
 }
 
-/// How Shuffled enemies weigh the kinds they draw.
-#[derive(Clone, Copy, Debug, Default, PartialEq, ValueEnum)]
-pub enum EnemyOdds {
-    /// Each kind as often as the game places it
-    #[default]
-    Weighted,
-    /// Every kind left on as often as any other
-    Uniform,
-}
-
-impl EnemyOdds {
-    pub(super) fn label(self) -> &'static str {
-        match self {
-            Self::Weighted => "Weighted",
-            Self::Uniform => "Uniform",
-        }
+picks! {
+    /// How Shuffled enemies weigh the kinds they draw.
+    EnemyOdds for Setting::EnemyOdds {
+        /// Each kind as often as the game places it
+        #[default]
+        Weighted = "weighted": "Weighted";
+        /// Every kind left on as often as any other
+        Uniform = "uniform": "Uniform";
     }
 }
 

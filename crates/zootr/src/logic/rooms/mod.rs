@@ -220,7 +220,7 @@ mod tests {
     use super::*;
     use crate::rules::rooms::RoomFile;
     use crate::rules::vocab::Item;
-    use crate::settings::Setting;
+    use crate::settings::{At, Beans, Frogs, Setting, Words};
     use crate::world::Era;
 
     pub(super) fn room(node: &str, text: &str) -> Room {
@@ -379,7 +379,7 @@ mod tests {
         let book = crate::rules::Book::load().unwrap();
         // The Door of Time open, so the adult reaches the meadow.
         let new_game = crate::settings::NewGame {
-            on: [crate::settings::DOOR_OPEN.into()].into(),
+            on: Words::of([crate::settings::DoorOfTime::Open]),
             ..Default::default()
         };
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
@@ -529,8 +529,11 @@ mod tests {
             ..new_game
         };
         let jump = Setting::ShuffleJump;
-        (new_game.on).retain(|id| !id.starts_with(jump.word()));
-        (new_game.on).insert(format!("{jump}=on"));
+        new_game.on = (new_game.on.iter())
+            .filter(|id| !id.starts_with(jump.word()))
+            .cloned()
+            .chain([format!("{jump}=on")])
+            .collect();
         let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
         let ctx = crate::rules::Ctx::new(&new_game);
         let world = super::super::World::build(&romfs, &book, &ctx, &checks).unwrap();
@@ -604,9 +607,7 @@ mod tests {
         .map(|p| p.hash());
         let got = |trick: bool, tunic: bool| {
             let new_game = crate::settings::NewGame {
-                on: (trick.then(|| Setting::TrickNoGoronTunic.word().into()))
-                    .into_iter()
-                    .collect(),
+                on: Words::of(trick.then_some(Setting::TrickNoGoronTunic)),
                 ..Default::default()
             };
             let checks = crate::checks::dealt(&romfs, &new_game).unwrap();
@@ -813,8 +814,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
-        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
+        let world =
+            super::super::tests::world(&romfs, &[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
         let river = map::ZORA_RIVER_CHILD.get();
         let in_river = |i: usize| {
             let (node, era) = &world.places[i];
@@ -867,8 +868,8 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        use crate::settings::{BEANS_SHUFFLED, FROGS_HEARTS};
-        let world = super::super::tests::world(&romfs, &[FROGS_HEARTS, BEANS_SHUFFLED]);
+        let world =
+            super::super::tests::world(&romfs, &[Frogs::HeartPieces.at(), Beans::Shuffled.at()]);
         let river = map::ZORA_RIVER_CHILD.get();
         let woods = map::LOST_WOOD_CHILD.get();
         let dive = (world.edges.iter())
@@ -921,7 +922,7 @@ mod tests {
             return;
         };
         use crate::known::{item, map};
-        let world = super::super::tests::world(&romfs, &[Setting::NpcGifts.word()]);
+        let world = super::super::tests::world(&romfs, &[At::On(Setting::NpcGifts)]);
         let city = map::GORON_CITY_CHILD.get();
         let in_city = |i: usize| {
             let (node, era) = &world.places[i];

@@ -252,7 +252,7 @@ fn deals(
     reads: &Reads,
 ) -> Result<()> {
     crate::packs::scrubs(romfs, rewrites, &new_game.packs)?;
-    if new_game.on.contains(Setting::TradeChain.word()) {
+    if new_game.on.has(Setting::TradeChain) {
         trade_chain::deal(romfs, rewrites, drops)?;
     }
     // First: the race swaps its own questions about the Hookshot for its
@@ -322,7 +322,7 @@ fn deals(
         ice_traps::one_page(romfs, rewrites, &traps)?;
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
-    if new_game.on.contains(Setting::AdultDekuTree.word()) {
+    if new_game.on.has(Setting::AdultDekuTree) {
         blue_warps::keep_age(romfs, rewrites)?;
     }
     if let Some(d) = &reads.doors {
@@ -417,7 +417,7 @@ pub fn write_mod(
         .collect();
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &stand_ins);
-    let page = match new_game.on.contains(Setting::RandomizerTab.word()) {
+    let page = match new_game.on.has(Setting::RandomizerTab) {
         true => Some(crate::znx_menu::page_text(
             romfs, &gd, &dealt, new_game, hints,
         )?),
@@ -479,13 +479,13 @@ pub fn write_mod(
     crate::time_savers::write(romfs, &mut builder, new_game)?;
     let cycled = crate::menu_slots::Cycled::of(new_game);
     crate::menu_slots::write(&mut builder, &cycled)?;
-    if new_game.on.contains(Setting::RandomizerTab.word()) {
+    if new_game.on.has(Setting::RandomizerTab) {
         crate::znx_menu::write(&mut builder)?;
     }
     dig::write(romfs, &mut builder, drops, new_game)?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
-    if new_game.on.contains(Setting::BombchuDrops.word()) {
+    if new_game.on.has(Setting::BombchuDrops) {
         crate::bombchu_drops::write(&mut builder)?;
     }
     // After the seed's own files, which win over every mod, and before the
@@ -621,13 +621,13 @@ fn write_text(
         new_game.returns(),
     ));
     copies.extend(crate::entrances::warp_captions(&new_game.entrances.warps));
-    if new_game.on.contains(Setting::KeepProgress.word()) {
+    if new_game.on.has(Setting::KeepProgress) {
         copies.push(crate::retry::caption());
     }
-    if new_game.on.contains(Setting::OneTapSongs.word()) {
+    if new_game.on.has(Setting::OneTapSongs) {
         copies.push(crate::songbook::captions());
     }
-    if new_game.on.contains(Setting::RandomizerTab.word()) {
+    if new_game.on.has(Setting::RandomizerTab) {
         copies.push(crate::znx_menu::captions());
     }
     copies.extend(crate::time_savers::captions(new_game));
@@ -659,7 +659,7 @@ fn given<'a>(
 /// by the hook, which every seed carries.
 fn key_copies(new_game: &NewGame, drops: &HashMap<u64, Drop>) -> bool {
     let mut items = given(new_game, drops);
-    new_game.on.contains(Setting::KeyColors.word())
+    new_game.on.has(Setting::KeyColors)
         || new_game.key_modes().copies()
         || new_game.fortress_keys.copies()
         || items.any(|i| key_tints::key_dungeon(i).is_some())
@@ -721,6 +721,7 @@ mod tests {
     use super::*;
     use crate::entrances::{Spawns, Start};
     use crate::known::actor;
+    use crate::settings::StartingAge;
 
     /// A new file wakes in the bed unless its age starts elsewhere: an
     /// adult start, a rolled start, or a test's `--spawn` over both. It
@@ -829,7 +830,7 @@ mod tests {
         let sword = actor::WEAPON_SWORD_MASTER.get();
         let opening = |start: serde_json::Value| {
             let settings = crate::settings::Settings::from([
-                (Setting::StartingAge, "adult".into()),
+                (Setting::StartingAge, StartingAge::Adult.into()),
                 (Setting::StartInventory, start),
             ]);
             let new_game = NewGame::from_settings(&settings, &[]).unwrap();

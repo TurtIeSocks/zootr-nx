@@ -14,8 +14,7 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             IceTraps::label,
         ),
         unless(
-            Setting::IceTraps,
-            ICE_TRAPS_OFF_PICK,
+            IceTraps::Off,
             choice(
                 Setting::IceTrapNames,
                 place::CHECKS,

@@ -373,7 +373,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::rules::vocab::{self, Beat};
-    use crate::settings::{Setting, Settings};
+    use crate::settings::{DungeonEntrances, Setting, Settings};
     use oot_api::{Ability, Check, GetStoneOfFire, Step};
     use ounce_formats::murmur3;
 
@@ -872,7 +872,10 @@ mod tests {
 
     #[test]
     fn a_hidden_door_closes_its_dungeon_and_a_known_one_opens_it() {
-        let shuffled = Settings::from([(Setting::ShuffleDungeonEntrances, "on".into())]);
+        let shuffled = Settings::from([(
+            Setting::ShuffleDungeonEntrances,
+            DungeonEntrances::On.into(),
+        )]);
         let deku = crate::entrances::DUNGEONS[0].id;
         let map_chest = |known: &[(&str, &str)]| {
             let mut s = standing(&shuffled, known)?;

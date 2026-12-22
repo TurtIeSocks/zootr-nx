@@ -69,9 +69,7 @@ use crate::flows::{
 use crate::grant::POUCH;
 use crate::known::{Name, actor, field, flag, flow, item, scene};
 use crate::prices::Asking;
-use crate::settings::{
-    BEANS_SHUFFLED, FROGS_ALL, FROGS_HEARTS, POCKET_ANYTHING, REWARDS_ANYWHERE, Setting, past_rauru,
-};
+use crate::settings::{Setting, past_rauru};
 use crate::{cows, dampe, grant, pickups, scrubs, shops, starting};
 
 /// The weeding Kokiri's flow (`weeding`).
@@ -165,7 +163,7 @@ pub fn give_all(
     merchants: Asking,
 ) -> Result<()> {
     let on = rules.on;
-    if on.contains(Setting::NpcGifts.word()) {
+    if on.has(Setting::NpcGifts) {
         kokiri_shop::once(romfs, rewrites)?;
     }
     let mut marks = found::Marks::default();
@@ -230,7 +228,7 @@ pub fn give_all(
         };
         mine.extend(&took);
         // Her shop opens early only while her sale is a check.
-        if matches!(gift.how, How::Shop) && given && on.contains(Setting::EarlyGranny.word()) {
+        if matches!(gift.how, How::Shop) && given && on.has(Setting::EarlyGranny) {
             flows::edit(romfs, rewrites, gift.flow, granny::early)?;
         }
         marks.mark(romfs, rewrites, gift, &took, on)?;
@@ -290,7 +288,7 @@ pub fn give_all(
         }
     }
     pedestal::swords(romfs, rewrites, rules)?;
-    if on.contains(Setting::NpcGifts.word()) {
+    if on.has(Setting::NpcGifts) {
         rules::paid_late(romfs, rewrites)?;
     }
     // The windmill man teaches only while Link holds the Song of Storms, so a

@@ -11,7 +11,7 @@ use super::show;
 use crate::checks::{banc_files, load_banc, str_field};
 use crate::gamedata::GameData;
 use crate::known::field;
-use crate::settings::{Setting, Settings};
+use crate::settings::{DungeonEntrances, Setting, Settings};
 use crate::tools::Tools;
 
 pub(super) fn shops(romfs: &Romfs, seed: u64) -> Result<()> {
@@ -248,7 +248,7 @@ pub(super) fn entrances(
         Setting::ShuffleBossEntrances,
     ];
     if !shuffles.iter().any(|id| settings.has(*id)) {
-        settings.set(Setting::ShuffleDungeonEntrances, "on");
+        settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
     }
     let new_game = NewGame::from_settings(&settings, &[])?;
     let shuffle = Shuffle::of(&new_game);

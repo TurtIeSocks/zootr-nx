@@ -338,7 +338,7 @@ pub fn dealt_of(
 ) -> Result<Vec<ItemCheck>> {
     // The Boss Rush's rest room chests, the remix's only checks, wait on
     // their setting.
-    let boss_rush = new_game.on.contains(Setting::BossRushChests.word());
+    let boss_rush = new_game.on.has(Setting::BossRushChests);
     out.retain(|c| {
         (boss_rush || !c.file.starts_with(crate::pickups::REMIX))
             && crate::scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
@@ -618,7 +618,7 @@ mod tests {
         };
         let mut game = crate::settings::NewGame::default();
         assert_eq!(remix(&game), (0, 0));
-        game.on.insert(Setting::BossRushChests.word().into());
+        game.on.insert(Setting::BossRushChests);
         assert_eq!(remix(&game).1, 10);
     }
 

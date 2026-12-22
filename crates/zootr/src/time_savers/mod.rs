@@ -4,15 +4,13 @@
 //! logic graph's or a write in the opening. See
 //! `docs/superpowers/specs/2026-12-09-time-savers-design.md`.
 
-use std::collections::BTreeSet;
-
 use anyhow::{Result, bail};
 use oot_api::GetEpona;
 use ounce_formats::{EventKind, Flowchart, Link, ModBuilder, Romfs, Value};
 
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{Name, actor, field, flow};
-use crate::settings::{NewGame, Setting};
+use crate::settings::{NewGame, Setting, Words};
 use crate::starting;
 use crate::steps;
 
@@ -63,8 +61,8 @@ const EDITS: [(Setting, Edit); 7] = [
 /// Epona's Race starts with Epona won, and [`opening`] makes her Link's.
 /// Malon's song moves the quest back, so [`crate::steps::hold`] steps over
 /// that move.
-pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
-    match on.contains(Setting::SkipEponaRace.word()) {
+pub fn progress(on: &Words) -> Vec<(String, String)> {
+    match on.has(Setting::SkipEponaRace) {
         true => vec![steps::named(GetEpona::Complete)],
         false => Vec::new(),
     }
@@ -75,8 +73,8 @@ pub fn progress(on: &BTreeSet<String>) -> Vec<(String, String)> {
 /// (live, 2026-12-17). With the quest over and the list empty, she hides at
 /// the ranch and her song calls no horse. The game reads the list as a map
 /// loads, so she comes from the first map after the opening.
-pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    if !on.contains(Setting::SkipEponaRace.word()) {
+pub fn opening(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()> {
+    if !on.has(Setting::SkipEponaRace) {
         return Ok(());
     }
     let epona = (
@@ -127,7 +125,7 @@ pub fn flows(romfs: &Romfs, rewrites: &mut Rewrites, game: &NewGame) -> Result<(
 /// The placement fields of each time saver `game` has, as
 /// `HASH.PATH=VALUE` ([`crate::checks::set_fields`]).
 pub fn fields(romfs: &Romfs, game: &NewGame) -> Result<Vec<String>> {
-    match game.on.contains(Setting::ChestGameSureWin.word()) {
+    match game.on.has(Setting::ChestGameSureWin) {
         true => chest::fields(romfs),
         false => Ok(vec![]),
     }

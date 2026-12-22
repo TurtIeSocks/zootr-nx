@@ -210,8 +210,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::generate::Spot;
     use crate::known::{actor, item};
-    use crate::settings::Setting;
-    use std::collections::BTreeSet;
+    use crate::settings::{Setting, Words};
 
     #[test]
     fn the_altar_frame_keeps_the_legend_and_adds_the_place() {
@@ -389,7 +388,7 @@ mod tests {
     #[test]
     fn the_altar_names_each_medallion_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([Setting::AltarHint.word().to_owned()]);
+        let on = Words::of([Setting::AltarHint]);
         let answered = dedicated(&medals(), &on);
         assert_eq!(answered.len(), 5);
         for rel in text::archives(&romfs).unwrap() {
@@ -566,7 +565,7 @@ mod tests {
             Setting::MaskShopHint,
             Setting::StoneBirdHint,
         ] {
-            on.insert(id.to_string());
+            on.insert(id);
         }
         let answered = dedicated(&spots, &on);
         assert_eq!(
@@ -625,7 +624,7 @@ mod tests {
             .unwrap();
         let data = romfs.read(&rel).unwrap();
         let mut on = token_settings();
-        on.insert(Setting::MidoHint.word().to_owned());
+        on.insert(Setting::MidoHint);
         let answered = dedicated(&swords(), &on);
         let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
         let mido = spec(Setting::MidoHint).file;
@@ -656,7 +655,7 @@ mod tests {
     #[test]
     fn the_mask_shop_sign_gives_each_theater_reward_a_page() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([Setting::MaskShopHint.word().to_owned()]);
+        let on = Words::of([Setting::MaskShopHint]);
         let file = spec(Setting::MaskShopHint).file;
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
@@ -688,7 +687,7 @@ mod tests {
     #[test]
     fn the_stone_bird_tells_the_hour_then_where_the_sun_s_song_is() {
         let Some(romfs) = dev_dump() else { return };
-        let on = BTreeSet::from([Setting::StoneBirdHint.word().to_owned()]);
+        let on = Words::of([Setting::StoneBirdHint]);
         let answered = dedicated(&sun(), &on);
         let bird = spec(Setting::StoneBirdHint);
         let song = item::MELODY_SUN_SONG.get();

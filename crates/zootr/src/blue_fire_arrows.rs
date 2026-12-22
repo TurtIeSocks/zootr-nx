@@ -142,7 +142,6 @@ fn child(f: &File, node: usize, plug: &str) -> Result<usize> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
 
     use oot_api::Ability;
 
@@ -150,7 +149,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::{NewGame, Setting};
+    use crate::settings::{NewGame, Setting, Words};
     use crate::world::Era;
     use ounce_formats::ainb::{Node, check};
 
@@ -255,8 +254,8 @@ mod tests {
         let book = Book::load().unwrap();
         let at = |on: &[Setting]| {
             // With the meter shuffled, the arrows alone bring no magic.
-            let mut on: BTreeSet<String> = on.iter().map(|s| s.to_string()).collect();
-            on.insert("shuffle-magic-meter=on".into());
+            let mut on = Words::of(on.iter().copied());
+            on.insert(Setting::ShuffleMagicMeter);
             let ctx = Ctx::new(&NewGame {
                 on,
                 ..Default::default()

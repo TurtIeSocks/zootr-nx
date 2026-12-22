@@ -111,7 +111,7 @@ impl<'a> Dealer<'a, '_> {
     /// What Link owns from the start.
     pub(super) fn owned(&self) -> Vec<&'static str> {
         let mut owned = self.new_game.start.owned();
-        if self.new_game.on.contains(Setting::MetZelda.word()) {
+        if self.new_game.on.has(Setting::MetZelda) {
             // Met Zelda leaves nothing for the cucco to wake.
             owned.push(item::ALARM_CUCCO.get());
         }
@@ -156,7 +156,7 @@ impl<'a> Dealer<'a, '_> {
         let started = (owned.into_iter().zip(slots))
             .filter_map(|(item, at)| Some((item, all.from[at?])))
             .collect();
-        if new_game.on.contains(Setting::KingZoraMoved.word()) {
+        if new_game.on.has(Setting::KingZoraMoved) {
             // Nothing reads the letter once King Zora has moved, so it's dealt
             // as the bottle it comes in, as Ship does.
             for i in all
@@ -176,7 +176,7 @@ impl<'a> Dealer<'a, '_> {
             .collect();
         let bottles = bottles::Deal {
             started: new_game.start.bottles(),
-            letter: !new_game.on.contains(Setting::KingZoraMoved.word()),
+            letter: !new_game.on.has(Setting::KingZoraMoved),
             roll: (!new_game.vanilla).then_some(new_game.seed),
         };
         let cow = |i: usize| cows.contains(&from[i]);
@@ -198,6 +198,7 @@ mod tests {
     use super::*;
     use crate::narrowing::tests::chest;
     use crate::rules::vocab::Item;
+    use crate::settings::Words;
 
     /// A full shuffle's slot items (three bottles, the letter, Talon's
     /// milk), eight cows and some others.
@@ -227,7 +228,7 @@ mod tests {
         let checks = bottle_checks();
         let none = Fixed::new();
         let moved = |start: &[Item]| NewGame {
-            on: [Setting::KingZoraMoved.word().to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..game(false, start)
         };
         let slots = |d: &Deal| d.items.iter().filter(|i| bottles::is_bottle(i)).count();
@@ -281,7 +282,7 @@ mod tests {
         let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
         assert_eq!(count(&dealt, item::BOTTLE_LETTER), 1);
         let moved = NewGame {
-            on: [Setting::KingZoraMoved.word().to_owned()].into(),
+            on: Words::of([Setting::KingZoraMoved]),
             ..game(false, &[])
         };
         let dealt = deal(&checks, &none, &moved).unwrap();

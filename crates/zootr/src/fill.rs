@@ -306,7 +306,10 @@ pub(crate) mod tests {
     use crate::rules::Need;
     use crate::rules::vocab::Item;
     use crate::rules::{Book, Ctx};
-    use crate::settings::{Setting, Settings};
+    use crate::settings::{
+        Bombchus, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, Setting,
+        Settings,
+    };
     use crate::shuffle::{Deal, Fixed, deal, deal_keeping};
     use crate::starting::{self, Start};
     use crate::world::Era;
@@ -422,7 +425,7 @@ pub(crate) mod tests {
                 let settings = Settings::from([
                     (Setting::ProgressiveItems, progressive.into()),
                     // So a starting Bombchu Bag stays in the seed.
-                    (Setting::Bombchus, "bag".into()),
+                    (Setting::Bombchus, Bombchus::Bag.into()),
                     // And a starting soul.
                     (Setting::ShuffleBossSouls, true.into()),
                     (Setting::ShuffleGanonsSoul, true.into()),
@@ -445,7 +448,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let book = Book::load().unwrap();
         let chus = |items: &[Item]| {
-            let settings = Settings::from([(Setting::Bombchus, "bomb-bag".into())]);
+            let settings = Settings::from([(Setting::Bombchus, Bombchus::BombBag.into())]);
             starts_meeting(
                 &book,
                 &starting_with(&romfs, items, settings),
@@ -731,28 +734,31 @@ pub(crate) mod tests {
             (Setting::Chests, false.into()),
             (Setting::ProgressiveItems, false.into()),
             (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
             (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn closed_door_seeds_reach_every_provable_check() {
-        seeds_fill(&Settings::from([(Setting::DoorOfTime, "closed".into())]));
+        seeds_fill(&Settings::from([(
+            Setting::DoorOfTime,
+            DoorOfTime::Closed.into(),
+        )]));
     }
 
     #[test]
     fn seeds_with_every_gift_dealt_reach_every_provable_check() {
         seeds_fill(&Settings::from([
             (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
             (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn seeds_with_every_junk_a_trap_reach_every_provable_check() {
-        let mayhem = || (Setting::IceTraps, "mayhem".into());
+        let mayhem = || (Setting::IceTraps, IceTraps::Mayhem.into());
         let traps = |filled: &Filled| {
             let traps = filled
                 .placements
@@ -764,14 +770,14 @@ pub(crate) mod tests {
         seeds_fill(&Settings::from([
             mayhem(),
             (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
             (Setting::Songs, true.into()),
         ]));
     }
 
     #[test]
     fn fortress_keysanity_seeds_fill_with_no_copy_at_the_card_s_check() {
-        let fortress = || (Setting::FortressKeys, "singles".into());
+        let fortress = || (Setting::FortressKeys, FortressKeys::Singles.into());
         let dealt = |filled: &Filled| {
             let copy = key_tints::fortress();
             let copies: Vec<_> = (filled.placements.iter())
@@ -807,7 +813,7 @@ pub(crate) mod tests {
         let Some(romfs) = dev_dump() else { return };
         let fewest =
             crate::logic::benchmark::keys::by_check(&romfs, &Book::load().unwrap()).unwrap();
-        let rings = || (Setting::Keys, "rings".into());
+        let rings = || (Setting::Keys, DungeonKeys::Rings.into());
         let at_home = std::sync::atomic::AtomicU32::new(0);
         let outside = |filled: &Filled| {
             for p in filled.placements.iter() {
@@ -834,7 +840,7 @@ pub(crate) mod tests {
         seeds_fill(&Settings::from([
             rings(),
             (Setting::NpcGifts, true.into()),
-            (Setting::DungeonRewards, "anywhere".into()),
+            (Setting::DungeonRewards, DungeonRewards::Anywhere.into()),
             (Setting::Songs, true.into()),
         ]));
     }

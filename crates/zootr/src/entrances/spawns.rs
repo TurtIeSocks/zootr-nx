@@ -339,7 +339,7 @@ mod tests {
     use super::*;
     use crate::entrances::DUNGEONS;
     use crate::known::Name;
-    use crate::settings::Setting;
+    use crate::settings::{Setting, StartingAge};
 
     fn pool(romfs: &Romfs) -> Pool {
         Pool::read(romfs, &Table::read(romfs).unwrap(), &Book::load().unwrap()).unwrap()
@@ -495,7 +495,7 @@ mod tests {
             let settings = favorites::randomizer_and(
                 [
                     (Setting::ShuffleSpawns, true.into()),
-                    (Setting::StartingAge, "adult".into()),
+                    (Setting::StartingAge, StartingAge::Adult.into()),
                     (Setting::OpenForestAdult, open.into()),
                 ]
                 .into(),

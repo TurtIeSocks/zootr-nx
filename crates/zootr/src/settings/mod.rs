@@ -29,11 +29,12 @@ mod layout;
 mod needs;
 mod new_game;
 mod number;
+mod pick;
 mod saved;
 mod schema;
 pub mod skip;
 mod upgrade;
-mod words;
+pub(crate) mod words;
 pub(crate) use access::past_rauru;
 pub use access::{AdultJabu, DoorOfTime, GerudoFortress, OpenForest};
 pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
@@ -41,9 +42,9 @@ pub use archipelago::Archipelago;
 pub use asked::{Asked, favorite, list_names, option_names, read_options, setting};
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
-    DungeonRewards, Enemies, EnemyOdds, Forced, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, Keys, LinksPocket, Logic, MapsCompasses, Scrubs, ShopSlots,
-    SilverRupees, StartingAge, StoneHints,
+    DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
+    IceTrapNames, IceTraps, LinksPocket, Logic, MapsCompasses, Scrubs, ShopSlots, SilverRupees,
+    StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub use fit::{barred, fit_bottles, fit_start};
@@ -55,6 +56,8 @@ use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
 pub use number::snap;
 pub(crate) use number::{number_moved, number_of};
+pub(crate) use pick::picks;
+pub use pick::{At, Pick};
 pub use saved::{Id, Settings};
 pub use schema::schema;
 pub use skip::{Skip, Skips};
@@ -65,6 +68,7 @@ pub(crate) use upgrade::{
     OLD_PRESETS, dropped, frogs_with_gifts, keep_packs, old_toggles, was_toggle,
 };
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
+pub use words::Words;
 pub(crate) use words::{is_on, value_word};
 pub(crate) use words::{toggles, toggles_on, valued};
 
@@ -211,7 +215,7 @@ pub struct Choice {
     /// Toggles this pick turns on, and other choices' picks it makes as
     /// `id=option`, shown locked.
     #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
-    pub forces: Vec<Forced>,
+    pub forces: Vec<At>,
     /// Starting items this pick gives, shown held.
     #[cfg_attr(feature = "specta", specta(type = Vec<String>))]
     pub starts: Vec<Item>,
@@ -296,7 +300,7 @@ fn forcing<T: ValueEnum>(mut def: SettingDef, forces: fn(T) -> choices::Forces) 
 }
 
 /// What the picks in `settings` force, then the items they start Link with.
-pub(crate) fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<Forced>, Vec<Item>) {
+pub(crate) fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<At>, Vec<Item>) {
     let picks = schema.iter().filter_map(|d| match &d.kind {
         Kind::Choice {
             default, options, ..
@@ -325,12 +329,7 @@ pub(crate) fn forced(schema: &[SettingDef], settings: &Settings) -> (Vec<Forced>
 /// ([`Choice::requires`]) put back to its setting's base.
 pub(crate) fn with_picks(schema: &[SettingDef], settings: &Settings) -> Settings {
     let mut out = settings.clone();
-    for forced in forced(schema, settings).0 {
-        match forced {
-            Forced::On(id) => out.set(id, true),
-            Forced::Pick(id, option) => out.set(id, option),
-        }
-    }
+    (forced(schema, settings).0.into_iter()).for_each(|at| out.choose(at));
     for def in schema {
         let Kind::Choice {
             default,
@@ -449,12 +448,16 @@ fn randomized_in(schema: &[SettingDef], settings: &Settings) -> bool {
 }
 
 /// The items a setting's value starts Link with by its own path, not the
-/// start inventory, as rule word ([`value_word`], or a toggle's id), the
-/// items, and the toggle that shuffles them instead: Met Zelda's letter, and
-/// Gerudo Fortress Freed's membership card while NPC Gifts is off.
-const GIVES: [(&str, &[Item], Option<Setting>); 2] = [
-    (Setting::MetZelda.word(), &[Item::ZeldasLetter], None),
-    (FORTRESS_FREED, &[Item::GerudoCard], Some(Setting::NpcGifts)),
+/// start inventory: the value, the items, and the toggle that shuffles them
+/// instead. Met Zelda's letter, and Gerudo Fortress Freed's membership card
+/// while NPC Gifts is off.
+const GIVES: [(At, &[Item], Option<Setting>); 2] = [
+    (At::On(Setting::MetZelda), &[Item::ZeldasLetter], None),
+    (
+        GerudoFortress::Freed.at(),
+        &[Item::GerudoCard],
+        Some(Setting::NpcGifts),
+    ),
 ];
 
 /// The abilities a seed can shuffle, each with its item. Off, a
@@ -470,9 +473,9 @@ pub(crate) const ABILITIES: [(Setting, Item); 3] = [
 
 /// The items of the abilities a seed whose setting words are `on`
 /// ([`toggles_on`]) leaves unshuffled, which a randomizer's new game holds.
-pub(crate) fn unshuffled(on: &BTreeSet<String>) -> Vec<&'static Name> {
+pub(crate) fn unshuffled(on: &Words) -> Vec<&'static Name> {
     (ABILITIES.iter())
-        .filter(|(id, _)| on.contains(&value_word(*id, words::OFF)))
+        .filter(|(id, _)| on.has(At::Off(*id)))
         .filter_map(|(_, item)| item.slot())
         .collect()
 }
@@ -494,15 +497,16 @@ fn gives(def: &SettingDef) -> Vec<Given> {
         Kind::Toggle { .. } if value == words::ON => def.id.word().to_owned(),
         _ => value_word(def.id, value),
     };
-    let off = |&(id, item): &(Setting, Item)| (value_word(id, words::OFF), vec![item], None, true);
+    let off = |&(id, item): &(Setting, Item)| (At::Off(id), vec![item], None, true);
     let all: Vec<_> = (GIVES.iter())
-        .map(|&(w, items, unless)| (w.to_owned(), items.to_vec(), unless, false))
+        .map(|&(at, items, unless)| (at, items.to_vec(), unless, false))
         .chain(ABILITIES.iter().map(off))
-        .chain(handed().map(|p| (p.name.word().to_owned(), p.give.to_vec(), None, false)))
+        .chain(handed().map(|p| (At::On(p.name), p.give.to_vec(), None, false)))
         .collect();
     (values.into_iter())
         .filter_map(|value| {
-            let (_, words, unless, randomizer) = all.iter().find(|(w, ..)| *w == word(&value))?;
+            let (_, words, unless, randomizer) =
+                all.iter().find(|(at, ..)| at.word() == word(&value))?;
             Some(Given {
                 value,
                 words: words.clone(),
@@ -561,11 +565,16 @@ mod tests {
                 randomizer,
             }]
         };
-        let met = given("on", Item::ZeldasLetter, None, false);
+        let met = given(words::ON, Item::ZeldasLetter, None, false);
         assert_eq!(gives(Setting::MetZelda), met);
-        let freed = given("freed", Item::GerudoCard, Some(Setting::NpcGifts), false);
+        let freed = given(
+            GerudoFortress::Freed.word(),
+            Item::GerudoCard,
+            Some(Setting::NpcGifts),
+            false,
+        );
         assert_eq!(gives(Setting::GerudoFortress), freed);
-        let lift = given("off", Item::PowerBracelet, None, true);
+        let lift = given(words::OFF, Item::PowerBracelet, None, true);
         assert_eq!(gives(Setting::ShuffleLift), lift);
         let total: usize = schema().iter().map(|d| d.gives.len()).sum();
         assert_eq!(total, GIVES.len() + ABILITIES.len() + handed().count());
@@ -738,17 +747,17 @@ mod tests {
     #[test]
     fn the_running_race_and_the_hundred_token_reward_start_off() {
         let on = toggles_on(&Settings::new());
-        assert!(!on.contains(Setting::RunningRace.word()));
-        assert!(!on.contains(Setting::HundredTokenReward.word()));
+        assert!(!on.has(Setting::RunningRace));
+        assert!(!on.has(Setting::HundredTokenReward));
     }
 
     #[test]
     fn a_new_game_reads_each_seller_s_prices() {
         let mut settings = Settings::new();
-        settings.set(Seller::Scrub.id(Part::Mode), "range");
+        settings.set(Seller::Scrub.id(Part::Mode), Mode::Range);
         settings.set(Seller::Scrub.id(Part::Low), 300);
         settings.set(Seller::Scrub.id(Part::High), 300);
-        settings.set(Seller::Merchant.id(Part::Mode), "fixed");
+        settings.set(Seller::Merchant.id(Part::Mode), Mode::Fixed);
         settings.set(Seller::Merchant.id(Part::Fixed), 905);
         let prices = NewGame::from_settings(&settings, &[]).unwrap().prices;
         assert_eq!(prices.scrubs.mode, Mode::Range);

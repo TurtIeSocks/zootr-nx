@@ -3,12 +3,13 @@
 //! randomizer: a Vanilla+ game's gifts are the game's own.
 
 use super::*;
+use crate::settings::Words;
 
 /// What a new game's settings ask of the gifts, beside the items dealt.
 #[derive(Clone, Copy)]
 pub struct Rules<'a> {
     /// The toggles that are on.
-    pub on: &'a BTreeSet<String>,
+    pub on: &'a Words,
     /// A randomizer, not a Vanilla+ game ([`crate::settings::randomized`]).
     pub randomized: bool,
     /// Learning Songs is skipped: each song's scene is cut to its grant.
@@ -26,7 +27,7 @@ impl<'a> Rules<'a> {
 
     /// A randomizer's with Learning Songs skipped, as most seeds are.
     #[cfg(test)]
-    pub(crate) fn usual(on: &'a BTreeSet<String>) -> Self {
+    pub(crate) fn usual(on: &'a Words) -> Self {
         Self {
             on,
             randomized: true,

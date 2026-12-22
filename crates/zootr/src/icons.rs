@@ -59,7 +59,7 @@ pub fn icons(seed: u64, settings: &Settings, extras: &Extras) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::Setting;
+    use crate::settings::{OpenForest, Setting};
 
     #[test]
     fn same_inputs_same_icons_and_settings_count() {
@@ -68,7 +68,7 @@ mod tests {
         assert_eq!(a.len(), COUNT);
         assert_eq!(a, icons(7, &none, &Extras::default()));
         assert_ne!(a, icons(8, &none, &Extras::default()));
-        let forest = Settings::from([(Setting::OpenForest, "open".into())]);
+        let forest = Settings::from([(Setting::OpenForest, OpenForest::Open.into())]);
         assert_ne!(a, icons(7, &forest, &Extras::default()));
     }
 }

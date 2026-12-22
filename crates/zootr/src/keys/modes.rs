@@ -3,16 +3,18 @@
 //! Fortress's keys after them.
 
 use super::*;
+use crate::settings::picks;
 
-/// How one dungeon's small keys come: as its ring, or one key at a time.
-#[derive(Clone, Copy, Debug, Default, PartialEq, clap::ValueEnum)]
-pub enum KeyMode {
-    /// One copy, which fills the dungeon's counter at once
-    Rings,
-    /// One copy for each key, each adding one to the counter. Keys left in
-    /// their chests or held from the start ask the same counts.
-    #[default]
-    Singles,
+picks! {
+    /// How one dungeon's small keys come: as its ring, or one key at a time.
+    KeyMode {
+        /// One copy, which fills the dungeon's counter at once
+        Rings = "rings";
+        /// One copy for each key, each adding one to the counter. Keys left in
+        /// their chests or held from the start ask the same counts.
+        #[default]
+        Singles = "singles";
+    }
 }
 
 impl KeyMode {
@@ -92,8 +94,8 @@ impl KeyModes {
         Self { ganon_goal, ..self }
     }
 
-    /// Where dungeon `n`'s boss key is.
-    pub fn boss(&self, n: usize) -> BossKeys {
+    /// Where dungeon `n`'s boss key is, `None` when a goal gives it.
+    pub fn boss(&self, n: usize) -> Option<BossKeys> {
         boss_of(n, self.setting, self.bosses, self.ganon_goal)
     }
 
@@ -192,7 +194,7 @@ impl KeyModes {
             let count = self.mode(n).count(copies_of(n)) as usize;
             (0..count).map(move |_| RINGS[n - 1].as_str())
         });
-        let boss = n.filter(|&n| has_boss(n) && self.boss(n) == bosses);
+        let boss = n.filter(|&n| has_boss(n) && self.boss(n) == Some(bosses));
         small.chain(boss.map(|n| BOSSES[n - 1].as_str())).collect()
     }
 

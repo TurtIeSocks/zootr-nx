@@ -63,7 +63,8 @@ mod tests {
     use crate::rules::Ctx;
     use crate::rules::Have;
 
-    use crate::settings::{NewGame, Setting};
+    use crate::settings::Skip;
+    use crate::settings::{At, NewGame, Setting};
     use crate::world::Era;
 
     /// Kaepora Gaebora on the trail's summit flies the child to Impa's roof
@@ -83,7 +84,7 @@ mod tests {
         din.add(item::DIN_FIRE.get());
         // The owl's ride: the trail's one way down to the village whose
         // rule names Din's Fire.
-        let ride = |on: &[&str]| {
+        let ride = |on: &[At]| {
             let world = world(&romfs, on);
             let names_din = |e: &&Edge| {
                 (e.words.as_ref()).is_some_and(|w| w.to_string().contains(item::DIN_FIRE.get()))
@@ -99,11 +100,11 @@ mod tests {
             ride.need.clone()
         };
         let nothing = Have::default();
-        for on in [&[][..], &["skip-owl", "skip-owl=on"]] {
+        for on in [&[][..], &[At::On(Setting::Skip(Skip::Owl))]] {
             let need = ride(on);
             assert!(need.met(&din, Era::Child) && !need.met(&nothing, Era::Child));
         }
-        assert!(ride(&[Setting::OwlAlwaysFlies.word()]).met(&nothing, Era::Child));
+        assert!(ride(&[At::On(Setting::OwlAlwaysFlies)]).met(&nothing, Era::Child));
     }
 
     /// A world on `on` whose warps roll from seed 7, with them.

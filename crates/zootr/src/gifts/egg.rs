@@ -9,8 +9,6 @@
 //! off it all stays the game's own.
 //! Spec: the cucco takes the Weird Egg's place (2026-11-25).
 
-use std::collections::BTreeSet;
-
 use anyhow::{Context, Result};
 use oot_api::{GotoHyruleCastle, Step};
 use ounce_formats::{Flowchart, Romfs};
@@ -23,7 +21,7 @@ use crate::flows;
 use crate::known::{Name, flow, item, scene};
 use crate::rules::vocab::Item;
 
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 use crate::starting::Start;
 use crate::steps;
 
@@ -56,9 +54,9 @@ pub(super) fn unhatched(flow: &mut Flowchart) -> Result<()> {
 
 /// The new-game edit marking the hatch played, with NPC gifts on: its
 /// trigger deletes itself as the castle loads.
-pub fn hatched(on: &BTreeSet<String>) -> Option<String> {
+pub fn hatched(on: &Words) -> Option<String> {
     let hatch = flow::GOTO_HYRULE_CASTLE_EGGHATCH_AREABOOT;
-    (on.contains(Setting::NpcGifts.word())).then(|| format!("{}=true", played_flag(hatch)))
+    (on.has(Setting::NpcGifts)).then(|| format!("{}=true", played_flag(hatch)))
 }
 
 /// Whether `gift` is Weird Egg ✅.
@@ -92,6 +90,7 @@ pub fn start_hatched(start: &mut Start, gifts: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use crate::settings::At;
     use std::collections::HashMap;
 
     use super::super::tests::written;
@@ -100,8 +99,8 @@ mod tests {
     use crate::events::Flows;
     use crate::known::actor;
 
-    fn on(ids: &[&str]) -> BTreeSet<String> {
-        ids.iter().map(|s| (*s).to_owned()).collect()
+    fn on(ids: &[At]) -> Words {
+        Words::of(ids.iter().copied())
     }
 
     /// The flows `give_all` writes with Malon's check dealt `item`, or none.
@@ -111,7 +110,7 @@ mod tests {
             .collect::<HashMap<_, _>>();
         let mut rewrites = Rewrites::default();
         let on = match item {
-            Some(_) => on(&[Setting::NpcGifts.word()]),
+            Some(_) => on(&[At::On(Setting::NpcGifts)]),
             None => on(&[]),
         };
         give_all(
@@ -203,7 +202,7 @@ mod tests {
     #[test]
     fn only_gifts_mark_the_hatch_played() {
         needs_names!();
-        let played = hatched(&on(&[Setting::NpcGifts.word()])).unwrap();
+        let played = hatched(&on(&[At::On(Setting::NpcGifts)])).unwrap();
         assert!(played.ends_with("_Areaboot=true"), "{played}");
         assert_eq!(hatched(&on(&[])), None);
     }

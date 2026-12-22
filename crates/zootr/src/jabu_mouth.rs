@@ -39,7 +39,7 @@ pub const ADULT: &str = "ZootrAdultJabuMouth";
 /// Jabu-Jabu on, writes [`ADULT`] as well: the vanilla group, its mouth
 /// areas made too under the preset.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
-    let open = new_game.on.contains(Setting::JabuOpen.word());
+    let open = new_game.on.has(Setting::JabuOpen);
     let module = logic(map::ZORA_FOUNTAIN_CHILD_PREFAB_41C4);
     let vanilla = romfs.read(&module)?;
     if new_game.randomized {

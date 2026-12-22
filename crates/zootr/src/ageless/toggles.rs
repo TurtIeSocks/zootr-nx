@@ -13,7 +13,7 @@ use crate::ageless_items;
 use crate::colors::Colors;
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, item};
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 use crate::standins::Tables;
 
 /// What a toggle needs beyond its rows.
@@ -193,7 +193,7 @@ pub const TOGGLES: [Toggle; 19] = [
 pub struct Enabled(Vec<&'static Toggle>);
 
 impl Enabled {
-    pub fn of(on: &BTreeSet<String>) -> Self {
+    pub fn of(on: &Words) -> Self {
         Self(
             TOGGLES
                 .iter()

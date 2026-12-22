@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::flows::Model;
-use crate::settings::Setting;
+use crate::settings::{At, Setting};
 
 /// Either ocarina will do for a lesson.
 const OCARINAS: [&Name; 2] = [item::OCARINA_FAIRY, item::OCARINA_TIME];
@@ -24,7 +24,7 @@ pub(super) fn settle(
     };
     for song in GIFTS
         .iter()
-        .filter(|g| g.setting == Some(Setting::Songs.word()))
+        .filter(|g| g.setting == Some(At::On(Setting::Songs)))
     {
         let scene = (TAUGHT.iter())
             .find(|t| t.0 == song.flow)
@@ -115,11 +115,12 @@ fn with_ocarina(flow: &mut Flowchart, held: &Model) -> Result<()> {
 mod tests {
     use super::*;
     use crate::gifts::tests::written;
+    use crate::settings::Words;
 
     fn scenes() -> Vec<&'static Name> {
         (GIFTS
             .iter()
-            .filter(|g| g.setting == Some(Setting::Songs.word())))
+            .filter(|g| g.setting == Some(At::On(Setting::Songs))))
         .map(|g| {
             (TAUGHT.iter())
                 .find(|t| t.0 == g.flow)
@@ -135,14 +136,14 @@ mod tests {
         let drops = (GIFTS.iter())
             .filter(|g| {
                 moved
-                    && (g.setting == Some(Setting::Songs.word())
+                    && (g.setting == Some(At::On(Setting::Songs))
                         || matches!(g.how, How::Cut { .. }))
             })
             .map(|g| (g.hash(), Drop::from(item::BOTTLE.to_string())))
             .collect();
         let on = match randomized {
-            true => [Setting::Songs.word().to_string()].into(),
-            false => BTreeSet::new(),
+            true => Words::of([Setting::Songs]),
+            false => Words::default(),
         };
         let rules = Rules {
             on: &on,
@@ -174,7 +175,7 @@ mod tests {
         }
         // Zelda's ocarina too, in the scene that teaches the Song of Time.
         let given = GIFTS.iter().filter(|g| {
-            g.setting == Some(Setting::Songs.word()) || matches!(g.how, How::Cut { .. })
+            g.setting == Some(At::On(Setting::Songs)) || matches!(g.how, How::Cut { .. })
         });
         for song in given {
             let text = flows::render(&written(&rewrites, song.flow));

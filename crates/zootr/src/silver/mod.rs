@@ -481,7 +481,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::map;
     use crate::names::pretty;
-    use crate::settings::{choice_id, value_word};
+    use crate::settings::Words;
 
     #[test]
     fn each_map_goes_by_its_pretty_name() {
@@ -494,18 +494,18 @@ mod tests {
     #[test]
     fn an_open_silver_door_asks_each_value_s_form_behind_its_word() {
         use SilverRupees::{Pouches, Shuffled, Vanilla};
-        let word = |mode| value_word(Setting::SilverRupees, &choice_id(mode));
         let ctx = |silver, open: &[SilverRupees]| Ctx {
             silver,
-            open: open.iter().map(|m| word(*m)).collect(),
+            open: Words::of(open.iter().copied()),
             ..Ctx::for_checks()
         };
+        let behind = |mode: SilverRupees| Need::Setting(mode.at().to_string());
         let all = [Vanilla, Shuffled, Pouches];
         let open = need(3, &ctx(Vanilla, &all), &[]);
         // The same whichever the seed deals, so the export's edge is too.
         assert_eq!(open, need(3, &ctx(Pouches, &all), &[]));
-        let form = |mode| Need::All(vec![Need::Setting(word(mode)), asks(3, mode, &[])]);
-        let each = vec![Need::Setting(word(Vanilla)), form(Shuffled), form(Pouches)];
+        let form = |mode| Need::All(vec![behind(mode), asks(3, mode, &[])]);
+        let each = vec![behind(Vanilla), form(Shuffled), form(Pouches)];
         assert_eq!(open, Need::Any(each));
         // Left closed, the seed's own value.
         assert_eq!(need(3, &ctx(Pouches, &[]), &[]), asks(3, Pouches, &[]));

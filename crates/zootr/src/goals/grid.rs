@@ -260,6 +260,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::goals::cards::text;
+    use crate::settings::Bridge;
 
     /// The grid, read from the dump, and a pouch for default settings.
     fn grid() -> Option<(GameData, Inventory, Pouch)> {
@@ -278,7 +279,7 @@ mod tests {
     fn a_goal_that_doesnt_read_still_deals_the_grid() {
         use crate::settings::NewGame;
         let settings: Settings = [
-            (Setting::RainbowBridge, "custom".into()),
+            (Setting::RainbowBridge, Bridge::Custom.into()),
             (Setting::BridgeGoal, "\"".into()),
         ]
         .into();

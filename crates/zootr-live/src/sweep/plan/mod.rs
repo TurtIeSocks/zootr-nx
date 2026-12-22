@@ -509,7 +509,7 @@ mod tests {
 
     use super::*;
     use crate::generate::{Extras, generate};
-    use crate::settings::{self, Setting, Settings, Skip};
+    use crate::settings::{self, OpenForest, Setting, Settings, Skip};
 
     /// A seed with every shuffle setting on: its spots, and each planned
     /// once for all the tests.
@@ -535,15 +535,11 @@ mod tests {
                 Setting::KakarikoGate,
             ];
             let mut settings = Settings::from(ids.map(|id| (id, true.into())));
-            settings.set(Setting::OpenForest, "open");
-            let all = settings::choice_id(settings::Scrubs::All);
-            settings.set(Setting::Scrubs, all);
-            let frogs = settings::choice_id(settings::Frogs::All);
-            settings.set(Setting::Frogs, frogs);
-            let rewards = settings::choice_id(settings::DungeonRewards::Anywhere);
-            settings.set(Setting::DungeonRewards, rewards);
-            let anywhere = settings::choice_id(settings::MapsCompasses::Anywhere);
-            settings.set(Setting::MapsCompasses, anywhere);
+            settings.set(Setting::OpenForest, OpenForest::Open);
+            settings.set(Setting::Scrubs, settings::Scrubs::All);
+            settings.set(Setting::Frogs, settings::Frogs::All);
+            settings.set(Setting::DungeonRewards, settings::DungeonRewards::Anywhere);
+            settings.set(Setting::MapsCompasses, settings::MapsCompasses::Anywhere);
             let settings = crate::settings::favorites::randomizer_and(settings);
             let dir = scratch::dir("zootr-sweep-plan");
             let report = generate(

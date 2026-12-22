@@ -1,62 +1,48 @@
 //! The Resource Pool's choices: how much ammo a check gives, and what stands in
 //! for ammo Link can't use.
 
-use clap::ValueEnum;
-
+use super::picks;
 use crate::known::{Name, actor};
 
-/// How much one of a supply gives, by its kind ([`crate::packs`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum Sizes {
-    /// As the game has it.
-    Vanilla,
-    Sparse,
-    #[default]
-    Normal,
-    Plentiful,
-    /// A number for each kind.
-    Custom,
-}
-
-impl Sizes {
-    pub(super) fn label(self) -> &'static str {
-        ["Vanilla", "Sparse", "Normal", "Plentiful", "Custom"][self as usize]
+picks! {
+    /// How much one of a supply gives, by its kind ([`crate::packs`]).
+    Sizes for Setting::PackSizes {
+        /// As the game has it.
+        Vanilla = "vanilla": "Vanilla";
+        Sparse = "sparse": "Sparse";
+        #[default]
+        Normal = "normal": "Normal";
+        Plentiful = "plentiful": "Plentiful";
+        /// A number for each kind.
+        Custom = "custom": "Custom";
     }
 }
 
-/// What a check holding ammo Link can't use yet gives.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum UnusableAmmo {
-    /// The supply he's lowest on ([`crate::low`]).
-    #[default]
-    AsNeeded,
-    /// Always the [`StandInRupee`].
-    Rupees,
-}
-
-impl UnusableAmmo {
-    pub(super) fn label(self) -> &'static str {
-        ["As Needed", "Rupees"][self as usize]
+picks! {
+    /// What a check holding ammo Link can't use yet gives.
+    UnusableAmmo for Setting::UnusableAmmo {
+        /// The supply he's lowest on ([`crate::low`]).
+        #[default]
+        AsNeeded = "as-needed": "As Needed";
+        /// Always the [`StandInRupee`].
+        Rupees = "rupees": "Rupees";
     }
 }
 
-/// The rupee a check gives in place of ammo Link can't use yet, when no
-/// supply stands in ([`crate::ammo::without`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
-pub enum StandInRupee {
-    Green,
-    Blue,
-    #[default]
-    Red,
-    Purple,
-    Gold,
+picks! {
+    /// The rupee a check gives in place of ammo Link can't use yet, when no
+    /// supply stands in ([`crate::ammo::without`]).
+    StandInRupee for Setting::StandInRupee {
+        Green = "green": "Green";
+        Blue = "blue": "Blue";
+        #[default]
+        Red = "red": "Red";
+        Purple = "purple": "Purple";
+        Gold = "gold": "Gold";
+    }
 }
 
 impl StandInRupee {
-    pub(super) fn label(self) -> &'static str {
-        ["Green", "Blue", "Red", "Purple", "Gold"][self as usize]
-    }
-
     /// The chest's rupee of this color.
     pub fn actor(self) -> &'static Name {
         match self {

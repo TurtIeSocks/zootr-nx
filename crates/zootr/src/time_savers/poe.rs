@@ -16,7 +16,7 @@
 //! His English lines naming 500 points and 1,000 name the points the
 //! bottle and the gold now come at.
 
-use std::collections::BTreeSet;
+use crate::settings::Words;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, bail, ensure};
@@ -184,7 +184,7 @@ fn gold_flag() -> Result<String> {
 
 /// The once-flag a new game with `on` adds to its save data, if the gift
 /// itself doesn't: the gold isn't dealt, yet [`once`] asks and sets it.
-pub(super) fn flags(on: &BTreeSet<String>) -> Result<Vec<String>> {
+pub(super) fn flags(on: &Words) -> Result<Vec<String>> {
     match gold_gift()?.dealt(on) {
         true => Ok(Vec::new()),
         false => Ok(vec![gold_flag()?]),

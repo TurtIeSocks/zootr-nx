@@ -34,7 +34,7 @@ use crate::generate::{self, Extras};
 use crate::names::slug;
 use crate::play::Input;
 use crate::rules::vocab::Item;
-use crate::settings::{NewGame, Setting, Settings};
+use crate::settings::{DungeonKeys, IceTraps, NewGame, Setting, Settings};
 use crate::{checks, narrowing, starting};
 
 /// What a gauntlet runs, and how it fails.
@@ -82,8 +82,8 @@ pub fn settings() -> Result<Settings> {
         .collect();
     let start = serde_json::to_value(starting::Start::of(&start))?;
     s.set(Setting::StartInventory, start);
-    s.set(Setting::Keys, "singles");
-    s.set(Setting::IceTraps, "some");
+    s.set(Setting::Keys, DungeonKeys::Singles);
+    s.set(Setting::IceTraps, IceTraps::Some);
     for id in [
         // Keys one by one take the place of the key chests' rupees.
         Setting::Chests,

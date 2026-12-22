@@ -3,8 +3,6 @@
 //! rule the hook picks one by. Only a randomized seed has them, unless its
 //! player asks for rupees ([`Lines::stand_ins`]).
 
-use std::collections::BTreeSet;
-
 use zootr_hook::low::{LOW, RULE_NAME, Rule, SUPPLIES};
 
 use crate::ammo;
@@ -12,7 +10,7 @@ use crate::gamedata::IS_GET;
 use crate::known::{Name, actor, item};
 use crate::packs;
 use crate::progressive::Lines;
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 
 /// Each supply's pickup and pouch name, in [`zootr_hook::low::SUPPLY`]'s
 /// order. Its Bool goes by [`IS_GET`] and the pouch name, so whatever asks
@@ -58,7 +56,7 @@ pub(crate) fn flags(lines: Lines) -> impl Iterator<Item = String> {
 }
 
 /// The rule the hook picks a supply by in a seed with the settings `on`.
-pub(crate) fn rule(lines: Lines, on: &BTreeSet<String>) -> Vec<(String, i64)> {
+pub(crate) fn rule(lines: Lines, on: &Words) -> Vec<(String, i64)> {
     let ages = |child: bool| {
         let closed = ONE_AGE
             .iter()
@@ -86,6 +84,8 @@ pub(crate) fn line(lines: Lines) -> Option<Vec<(String, String)>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::gamedata::Op;
     use ounce_formats::murmur3;
@@ -224,7 +224,7 @@ mod tests {
     fn a_game_that_isnt_randomized_has_no_stand_ins() {
         let plain = Lines::default();
         assert_eq!(supplies(plain).count(), 0);
-        assert_eq!(rule(plain, &BTreeSet::new()), []);
+        assert_eq!(rule(plain, &Words::default()), []);
         assert_eq!(line(plain), None);
     }
 }

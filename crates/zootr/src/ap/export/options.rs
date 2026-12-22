@@ -33,7 +33,7 @@ pub(super) fn options() -> Value {
                         }
                         // The world rolls each part, as `ap::SPLIT` says.
                         if let Some((.., parts, among)) =
-                            SPLIT.iter().find(|s| (s.0, s.1) == (d.id, &o.id))
+                            SPLIT.iter().find(|s| s.0.is(d.id, &o.id))
                         {
                             row["parts"] = json!({ "count": parts, "among": among });
                         }
@@ -61,7 +61,7 @@ pub(super) fn options() -> Value {
         };
         // A YAML from when this choice was a toggle still says true or false.
         if let (Some(on), Some(off)) = (was_toggle(d.id, true), was_toggle(d.id, false)) {
-            row["toggle"] = json!({ "true": option_name(&on), "false": option_name(&off) });
+            row["toggle"] = json!({ "true": option_name(on), "false": option_name(off) });
         }
         // The group of options whose combinations the world's tests run.
         if let Some(group) = JOINT.iter().position(|g| g.contains(&d.id)) {

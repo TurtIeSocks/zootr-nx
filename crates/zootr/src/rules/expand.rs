@@ -94,11 +94,7 @@ impl Book {
             "never" => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
-            "adult-jabu-jabu"
-                if ctx
-                    .open
-                    .contains(&value_word(Setting::AdultJabuJabu, "always")) =>
-            {
+            "adult-jabu-jabu" if ctx.open.has(AdultJabu::Always) => {
                 // Each value behind its word, so the edge is there whichever.
                 let at = |option| Need::Setting(value_word(Setting::AdultJabuJabu, option));
                 let morpha = self.resolve(Beat::Morpha.id(), ctx)?;
@@ -203,7 +199,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::progressive::Lines;
-    use crate::settings::SilverRupees;
+    use crate::settings::{At, Bombchus, Setting, SilverRupees, Words};
     use clap::ValueEnum;
 
     #[test]
@@ -368,17 +364,16 @@ mod tests {
         needs_names!();
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
-        let words =
-            ["off", "always", "after-morpha"].map(|o| value_word(Setting::AdultJabuJabu, o));
-        c.open.extend(words.iter().cloned());
+        let picks = [AdultJabu::Off, AdultJabu::Always, AdultJabu::AfterMorpha];
+        c.open = Words::of(picks);
         let Need::Any(forms) = book.resolve("adult-jabu-jabu", &c).unwrap() else {
             panic!("adult Jabu-Jabu left open is an any of its values");
         };
-        assert_eq!(forms[0], Need::Setting(words[1].clone()));
+        assert_eq!(forms[0], Need::Setting(picks[1].at().to_string()));
         let Need::All(after) = &forms[1] else {
             panic!("after Morpha is an all")
         };
-        assert_eq!(after[0], Need::Setting(words[2].clone()));
+        assert_eq!(after[0], Need::Setting(picks[2].at().to_string()));
     }
 
     /// The six medallions, `drop` of them left out.
@@ -436,23 +431,17 @@ mod tests {
         let book = Book::load().unwrap();
         let mut c = ctx(true, &[]);
         for &b in Bridge::value_variants() {
-            c.open.insert(value_word(
-                Setting::RainbowBridge,
-                &crate::settings::choice_id(b),
-            ));
+            c.open.insert(b);
         }
         for &k in GanonsBossKey::value_variants() {
-            c.open.insert(value_word(
-                Setting::GanonsBossKey,
-                &crate::settings::choice_id(k),
-            ));
+            c.open.insert(k);
         }
         let forms = |word: Setting| match book.resolve(word.word(), &c).unwrap() {
             Need::Any(forms) => forms,
             other => panic!("{word} left open is {other:?}"),
         };
         // Custom and Random never reach logic: the world rolls Random.
-        let open = Need::Setting(value_word(Setting::RainbowBridge, "open"));
+        let open = Need::Setting(Bridge::Open.at().to_string());
         assert!(forms(Setting::RainbowBridge).contains(&open));
         assert_eq!(
             forms(Setting::RainbowBridge).len(),
@@ -489,28 +478,32 @@ mod tests {
         let chus: &[&str] = &[item::BOMBCHU_BUNDLE_SMALL];
         let bag = &[chus[0], crate::bombchu_bags::SMALL.get()];
         let bombs = &[chus[0], item::BOMB_BAG_SMALL.get()];
-        let chus_in = |mode: &str| {
-            book.resolve(Ability::Bombchus, &ctx(true, &[mode]))
+        let chus_in = |mode: Bombchus| {
+            book.resolve(Ability::Bombchus, &ctx(true, &[mode.at()]))
                 .unwrap()
         };
         let (bomb_bag, free, bags) = (
-            chus_in("bombchus=bomb-bag"),
-            chus_in("bombchus=free"),
-            chus_in("bombchus=bag"),
+            chus_in(Bombchus::BombBag),
+            chus_in(Bombchus::Free),
+            chus_in(Bombchus::Bag),
         );
         assert!(!bomb_bag.met(&have(chus), Era::Child));
         assert!(bomb_bag.met(&have(bombs), Era::Child));
         assert!(free.met(&have(chus), Era::Child));
         assert!(!bags.met(&have(bombs), Era::Child));
         assert!(bags.met(&have(bag), Era::Child));
-        let sticks = |on: &[&str], items: &[&str]| {
-            let need = book.resolve(Ability::Sticks, &ctx(true, on)).unwrap();
+        let sticks = |bag: At, items: &[&str]| {
+            let need = book.resolve(Ability::Sticks, &ctx(true, &[bag])).unwrap();
             need.met(&have(items), Era::Child)
         };
         let bag = item::STICK_BAG_SMALL.get();
-        assert!(sticks(&["shuffle-stick-bag=off"], &[]));
-        assert!(!sticks(&["shuffle-stick-bag=on"], &[]));
-        assert!(sticks(&["shuffle-stick-bag=on"], &[bag]));
+        let (off, on) = (
+            At::Off(Setting::ShuffleStickBag),
+            At::On(Setting::ShuffleStickBag),
+        );
+        assert!(sticks(off, &[]));
+        assert!(!sticks(on, &[]));
+        assert!(sticks(on, &[bag]));
         assert!(
             book.resolve("setting:no-such-toggle", &ctx(true, &[]))
                 .is_err()
@@ -521,22 +514,22 @@ mod tests {
     fn epona_takes_the_race_until_it_is_skipped() {
         needs_names!();
         let book = Book::load().unwrap();
-        let rides = |skip: &str, items: &[&str]| {
+        let rides = |skip: At, items: &[&str]| {
             let shuffled = Ctx {
                 lines: Lines {
                     kokiri_wallet: true,
                     ..Default::default()
                 },
-                ..ctx(true, &["shuffle-kokiri-wallet=on", skip])
+                ..ctx(true, &[At::On(Setting::ShuffleKokiriWallet), skip])
             };
             let need = book.resolve(Ability::Epona, &shuffled).unwrap();
             need.met(&have(items), Era::Adult)
         };
         let song = [item::OCARINA_FAIRY.get(), item::MELODY_EPONA_SONG.get()];
-        assert!(!rides("skip-epona-race=off", &song));
-        assert!(rides("skip-epona-race", &song));
+        assert!(!rides(At::Off(Setting::SkipEponaRace), &song));
+        assert!(rides(At::On(Setting::SkipEponaRace), &song));
         // The skip gives no song.
-        assert!(!rides("skip-epona-race", &song[..1]));
+        assert!(!rides(At::On(Setting::SkipEponaRace), &song[..1]));
     }
 
     #[test]

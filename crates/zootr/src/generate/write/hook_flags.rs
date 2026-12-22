@@ -26,20 +26,20 @@ pub(super) fn hook_flags(new_game: &NewGame) -> u32 {
             zootr_hook::MENU_CYCLE,
         ),
         (
-            new_game.on.contains(Setting::RandomizerTab.word()),
+            new_game.on.has(Setting::RandomizerTab),
             zootr_hook::RANDOMIZER_TAB,
         ),
         (both_ages.gear(), zootr_hook::CHILD_GEAR),
         (lifts.contains(&Grade::Middle), zootr_hook::CHILD_SILVER),
         (lifts.contains(&Grade::High), zootr_hook::CHILD_GOLDEN),
         (
-            new_game.on.contains(Setting::OneTapSongs.word()),
+            new_game.on.has(Setting::OneTapSongs),
             zootr_hook::ONE_TAP_SONGS,
         ),
         (new_game.returns(), zootr_hook::WARP),
         (new_game.difficulty.one_hit_ko, zootr_hook::ONE_HIT_KO),
         (
-            new_game.on.contains(Setting::FullWallets.word()),
+            new_game.on.has(Setting::FullWallets),
             zootr_hook::FULL_WALLETS,
         ),
     ]

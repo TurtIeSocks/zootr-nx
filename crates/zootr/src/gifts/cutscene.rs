@@ -123,7 +123,7 @@ mod tests {
     use super::*;
     use crate::gifts::tests::*;
     use crate::known::{field, flag, flow, item, scene};
-    use crate::settings::{Setting, Skip};
+    use crate::settings::{At, Setting, Skip};
     use oot_api::GetStoneOfFire;
 
     #[test]
@@ -215,7 +215,7 @@ mod tests {
         };
         let all = Flows::shared(&romfs).unwrap();
         let cut_songs = GIFTS.iter().filter(|g| matches!(g.how, How::Cut { .. }));
-        for gift in cut_songs.filter(|g| g.setting == Some(Setting::Songs.word())) {
+        for gift in cut_songs.filter(|g| g.setting == Some(At::On(Setting::Songs))) {
             let mut flow = flows::load(&romfs, gift.flow).unwrap().unwrap();
             cut(&mut flow, &all, gift.item, "Item_A", None).unwrap();
             let flow = Flowchart::parse(&flow.to_bytes()).unwrap().unwrap();

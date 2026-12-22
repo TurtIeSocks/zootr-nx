@@ -226,8 +226,7 @@ mod tests {
     use crate::logic::World;
     use crate::rules::vocab::Beat;
     use crate::rules::{Book, Ctx, Have};
-    use crate::settings::SilverRupees;
-    use crate::settings::{NewGame, Setting};
+    use crate::settings::{NewGame, Setting, SilverRupees, Words};
     use crate::silver::PUZZLES;
     use crate::tools::Tools;
     use crate::world::Era;
@@ -355,9 +354,7 @@ mod tests {
         let asks = |mode: SilverRupees| {
             let new_game = NewGame {
                 silver_rupees: mode,
-                on: [Setting::NpcGifts, Setting::Songs]
-                    .map(|id| id.to_string())
-                    .into(),
+                on: Words::of([Setting::NpcGifts, Setting::Songs]),
                 ..Default::default()
             };
             let checks = crate::checks::dealt(&romfs, &new_game).unwrap();

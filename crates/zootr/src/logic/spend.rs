@@ -195,7 +195,7 @@ mod tests {
 
     use super::*;
     use crate::known::map::BOTTOM_OF_THE_WELL;
-    use crate::settings::{NewGame, Setting, Settings};
+    use crate::settings::{NewGame, Setting, Settings, SilverRupees};
 
     /// A Bottom of the Well token in room 5, the skulltula cell, behind
     /// one of the well's three locks.
@@ -212,8 +212,8 @@ mod tests {
             return;
         };
         let settings = Settings::from([
-            (Setting::Keys, "singles".into()),
-            (Setting::SilverRupees, "pouches".into()),
+            (Setting::Keys, DungeonKeys::Singles.into()),
+            (Setting::SilverRupees, SilverRupees::Pouches.into()),
         ]);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
@@ -258,7 +258,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let settings = Settings::from([(Setting::Keys, "singles".into())]);
+        let settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
         let settings = crate::settings::favorites::randomizer_and(settings);
         let new_game = NewGame::from_settings(&settings, &[]).unwrap();
         let ctx = Ctx::new(&new_game);

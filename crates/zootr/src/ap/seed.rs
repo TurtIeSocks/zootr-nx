@@ -18,8 +18,8 @@ use crate::logic::{Data, Got, Play, World};
 use crate::progressive::Lines;
 use crate::rules::{Book, Ctx, Have};
 use crate::settings::{
-    BossEntrances, DungeonEntrances, IceTraps, Id, Kind, NewGame, Scrubs, Setting, Settings, Sizes,
-    choice_id, schema, value_word,
+    At, Bombchus, BossEntrances, DungeonEntrances, IceTraps, Id, Kind, NewGame, Pick, Scrubs,
+    Setting, Settings, Sizes, Words, schema, value_word,
 };
 use crate::shuffle::{self, Fixed};
 
@@ -170,18 +170,18 @@ impl Dealt {
 /// `new_game`'s upgrade lines, each a setting in `open` can lengthen at
 /// its longest, so every value reads the rules the same way. A longer line
 /// only lets a higher level stand in for a lower one.
-fn lines(new_game: &NewGame, open: &BTreeSet<String>) -> Lines {
+fn lines(new_game: &NewGame, open: &Words) -> Lines {
     let mut lines = Lines::of(new_game);
-    lines.nut_bag |= open.contains(Setting::ShuffleNutBag.word());
-    lines.stick_bag |= open.contains(Setting::ShuffleStickBag.word());
-    lines.kokiri_wallet |= open.contains(Setting::ShuffleKokiriWallet.word());
-    lines.power_bracelet |= open.contains(Setting::ShuffleLift.word());
-    lines.bronze_scale |= open.contains(Setting::ShuffleSwim.word());
-    if open.contains(&value_word(Setting::Bombchus, "bag")) {
+    lines.nut_bag |= open.has(Setting::ShuffleNutBag);
+    lines.stick_bag |= open.has(Setting::ShuffleStickBag);
+    lines.kokiri_wallet |= open.has(Setting::ShuffleKokiriWallet);
+    lines.power_bracelet |= open.has(Setting::ShuffleLift);
+    lines.bronze_scale |= open.has(Setting::ShuffleSwim);
+    if open.has(Bombchus::Bag) {
         lines.bombchus = crate::settings::Bombchus::Bag;
     }
-    lines.magic_meter |= open.contains(Setting::ShuffleMagicMeter.word());
-    lines.magic_apart &= !open.contains(Setting::ShuffleMagicMeter.word());
+    lines.magic_meter |= open.has(Setting::ShuffleMagicMeter);
+    lines.magic_apart &= !open.has(Setting::ShuffleMagicMeter);
     lines
 }
 
@@ -235,12 +235,12 @@ impl<'a> Dump<'a> {
 impl Seed {
     /// `settings` resolved as a normal seed would, with `open` left open.
     #[cfg(test)]
-    pub fn build(romfs: &Romfs, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
+    pub fn build(romfs: &Romfs, settings: &Settings, open: &Words) -> Result<Self> {
         Self::build_in(&Dump::new(romfs)?, settings, open)
     }
 
     /// [`Seed::build`] from game data read once.
-    pub fn build_in(dump: &Dump, settings: &Settings, open: &BTreeSet<String>) -> Result<Self> {
+    pub fn build_in(dump: &Dump, settings: &Settings, open: &Words) -> Result<Self> {
         // Archipelago rolls the doors, so each shuffled one might lead to
         // any target its pool has.
         Self::build_with(dump, settings, open, Entrances::opened)
@@ -250,7 +250,7 @@ impl Seed {
     /// `seed`, and where each door leads as `EXIT=TARGET`, and each start.
     pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
         let mut rolled = Rolled::default();
-        let built = Self::build_with(dump, settings, &BTreeSet::new(), |table, shuffle| {
+        let built = Self::build_with(dump, settings, &Words::default(), |table, shuffle| {
             let rng = &mut crate::rng::Rng::new(seed);
             let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
             rolled.doors = doors.pins(table, shuffle)?;
@@ -267,7 +267,7 @@ impl Seed {
     fn build_with(
         dump: &Dump,
         settings: &Settings,
-        open: &BTreeSet<String>,
+        open: &Words,
         doors: impl FnOnce(&Table, Shuffle) -> Result<Entrances>,
     ) -> Result<Self> {
         let romfs = dump.romfs;
@@ -368,9 +368,9 @@ impl Seed {
 pub(super) fn pinned() -> Settings {
     Settings::from([
         (Setting::Chests, Value::Bool(true)),
-        (Setting::Scrubs, choice_id(Scrubs::All).into()),
+        (Setting::Scrubs, Scrubs::All.into()),
         (Setting::RunningRace, Value::Bool(true)),
-        (Setting::PackSizes, choice_id(Sizes::Vanilla).into()),
+        (Setting::PackSizes, Sizes::Vanilla.into()),
         (Setting::StartInventory, Value::Object(Default::default())),
     ])
 }
@@ -379,8 +379,8 @@ pub(super) fn pinned() -> Settings {
 /// boss doors, and each of `pools`' entrance toggles on.
 fn doors_at(dungeons: DungeonEntrances, bosses: BossEntrances, pools: &[Setting]) -> Settings {
     let mut s = base();
-    s.set(Setting::ShuffleDungeonEntrances, choice_id(dungeons));
-    s.set(Setting::ShuffleBossEntrances, choice_id(bosses));
+    s.set(Setting::ShuffleDungeonEntrances, dungeons);
+    s.set(Setting::ShuffleBossEntrances, bosses);
     s.extend(pools.iter().map(|&id| (id, Value::Bool(true))));
     s
 }
@@ -448,7 +448,7 @@ pub(super) fn base() -> Settings {
 /// Each [`SPLIT`]'s parts, with what each takes.
 pub(super) fn parts() -> impl Iterator<Item = (Id, &'static [&'static str])> {
     (SPLIT.iter())
-        .flat_map(|&(id, _, parts, among)| (1..=parts).map(move |n| (Id::Part(id, n), among)))
+        .flat_map(|&(Pick(id, _), parts, among)| (1..=parts).map(move |n| (Id::Part(id, n), among)))
 }
 
 /// The value `id` needs of a setting: a split's part its option.
@@ -669,9 +669,9 @@ pub(super) fn paired() -> Result<Vec<Settings>> {
 /// The setting words of the exposed options, which rules can read: each
 /// toggle's id and its `on` and `off`, each choice's offered options, and
 /// the on words of each preset that follows one.
-pub(super) fn open() -> BTreeSet<String> {
+pub(super) fn open() -> Words {
     let defs = schema();
-    let mut out = BTreeSet::new();
+    let mut out = Words::default();
     for def in exposed()
         .into_iter()
         .filter(|id| !world_reads(*id))
@@ -680,8 +680,8 @@ pub(super) fn open() -> BTreeSet<String> {
         let id = def.id;
         match &def.kind {
             Kind::Toggle { .. } => {
-                out.insert(id.word().to_owned());
-                out.extend(["on", "off"].map(|v| value_word(id, v)));
+                out.insert(id);
+                out.insert(At::Off(id));
             }
             Kind::Choice { .. } => {
                 let dealt = offered(id, &def.kind).filter(|o| rolls(id, &o.id).is_none());
@@ -692,8 +692,7 @@ pub(super) fn open() -> BTreeSet<String> {
     }
     out.extend(parts().flat_map(|(id, among)| among.iter().map(move |v| value_word(id, v))));
     for &(preset, ..) in super::FOLLOWS {
-        out.insert(preset.word().to_owned());
-        out.insert(value_word(preset, "on"));
+        out.insert(preset);
     }
     out
 }
@@ -818,7 +817,7 @@ mod tests {
         for id in [Setting::Chests, Setting::RunningRace] {
             assert_eq!(base.get(id), Some(&Value::Bool(true)), "{id}");
         }
-        let all = Value::from(choice_id(Scrubs::All));
+        let all = Value::from(Scrubs::All);
         assert_eq!(base.get(Setting::Scrubs), Some(&all));
         let scrubs = domains()
             .unwrap()
@@ -832,7 +831,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let seed = Seed::build(&romfs, &base(), &BTreeSet::new()).unwrap();
+        let seed = Seed::build(&romfs, &base(), &Words::default()).unwrap();
         assert!(!seed.needs().contains("setting:"));
     }
 }

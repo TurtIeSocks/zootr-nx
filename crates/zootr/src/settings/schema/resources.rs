@@ -77,7 +77,7 @@ fn custom_packs() -> impl Iterator<Item = SettingDef> {
     let rows = PACKS.into_iter().zip(LABELS).zip(&crate::packs::AMMO);
     rows.map(|((id, (label, description)), ammo)| {
         any_of(
-            &[Requires::is(Setting::PackSizes, CUSTOM_PICK)],
+            &[Requires::is(Sizes::Custom)],
             number(
                 id,
                 place::RESOURCE_POOL,
@@ -124,9 +124,9 @@ mod tests {
     /// changes nothing.
     #[test]
     fn the_pool_rows_wait_for_a_randomizer() {
-        let gold = (Setting::StandInRupee, "gold".into());
+        let gold = (Setting::StandInRupee, StandInRupee::Gold.into());
         let plain = Settings::from([gold.clone()]);
-        let custom = (Setting::PackSizes, CUSTOM_PICK.into());
+        let custom = (Setting::PackSizes, Sizes::Custom.into());
         let random = Settings::from([gold, custom, (Setting::Chests, true.into())]);
         let schema = schema();
         for d in (schema.iter()).filter(|d| d.section == place::RESOURCE_POOL.section) {
@@ -157,7 +157,7 @@ mod tests {
         let drops = |settings: &[(Setting, bool)]| {
             let settings = (settings.iter()).map(|&(id, on)| (id, on.into()));
             let new_game = NewGame::from_settings(&settings.collect(), &[]).unwrap();
-            new_game.on.contains(Setting::BombchuDrops.word())
+            new_game.on.has(Setting::BombchuDrops)
         };
         assert!(!drops(&[]));
         assert!(drops(&[(Setting::BombchuDrops, true)]));

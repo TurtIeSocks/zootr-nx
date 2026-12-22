@@ -12,7 +12,7 @@ use crate::flows::Rewrites;
 use crate::known::{actor, flag, flow, item};
 use crate::progress::{Run, Step, StepEvent};
 use crate::rules::vocab::Item;
-use crate::settings::{NewGame, Setting, Settings};
+use crate::settings::{At, DungeonRewards, NewGame, Setting, Settings, Words};
 use crate::shuffle::Fixed;
 use crate::standins;
 use crate::{cows, gamedata, gifts, hints, keys, pickups, scrubs, shops, starting};
@@ -526,7 +526,7 @@ fn the_lake_pickups_are_checks_only_with_npc_gifts_on() {
         r.spots.iter().filter(|s| hashes.contains(&s.hash)).count()
     };
     let on = NewGame {
-        on: [Setting::NpcGifts.word().into()].into(),
+        on: Words::of([Setting::NpcGifts]),
         ..Default::default()
     };
     let report = shuffle(
@@ -555,7 +555,7 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::{BEANS_SHUFFLED, Beans};
+    use crate::settings::Beans;
     let dir = scratch::dir("merchants-gen");
     let sales: Vec<_> = gifts::GIFTS.iter().filter(|g| g.is_sale()).collect();
     assert_eq!(sales.len(), 4);
@@ -577,7 +577,7 @@ fn the_merchants_sell_their_checks_only_with_merchants_and_beans_on() {
     ]
     .map(crate::flows::rel);
     let on = NewGame {
-        on: [Setting::Merchants.word().into(), BEANS_SHUFFLED.into()].into(),
+        on: Words::of([At::On(Setting::Merchants), Beans::Shuffled.at()]),
         beans: Beans::Shuffled,
         ..Default::default()
     };
@@ -645,7 +645,6 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     let Some(romfs) = crate::game::dev_dump() else {
         return;
     };
-    use crate::settings::REWARDS_ANYWHERE;
     // With every option off, one seed answers for each setting.
     let off_dir = scratch::dir("gifts-off");
     let off = shuffle(
@@ -659,10 +658,10 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
     .unwrap();
     // Each setting's seed builds on its own, so they build at once.
     let settings = [
-        Setting::NpcGifts.word(),
-        REWARDS_ANYWHERE,
-        Setting::Songs.word(),
-        Setting::TradeChain.word(),
+        At::On(Setting::NpcGifts),
+        DungeonRewards::Anywhere.at(),
+        At::On(Setting::Songs),
+        At::On(Setting::TradeChain),
     ];
     ounce_formats::par_map(&settings, |&setting| {
         let dir = scratch::dir(&format!("gifts-{setting}"));
@@ -678,9 +677,7 @@ fn dealt_gifts_are_checks_only_with_their_option_on() {
         let first = Fixed::from([(ours[0].hash(), item::HOOKSHOT.to_string())]);
         // With the 100-token reward on, as it is unless turned off.
         let on = NewGame {
-            on: [setting, Setting::HundredTokenReward.word()]
-                .map(String::from)
-                .into(),
+            on: Words::of([setting, At::On(Setting::HundredTokenReward)]),
             ..Default::default()
         };
         let report = shuffle(&romfs, &dir, 7, &first, &on, &Run::silent()).unwrap();
@@ -928,7 +925,7 @@ fn blue_warps_keep_age_with_the_adult_deku_tree() {
     };
     let mut new_game = NewGame::default();
     let off = warp(&new_game);
-    new_game.on.insert(Setting::AdultDekuTree.word().into());
+    new_game.on.insert(Setting::AdultDekuTree);
     assert_ne!(warp(&new_game), off);
 }
 

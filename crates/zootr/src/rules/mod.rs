@@ -192,13 +192,13 @@ mod tests {
     use crate::gifts;
     use crate::known::{actor, item, map};
 
-    use crate::settings::Setting;
+    use crate::settings::{At, Bombchus, Setting, Words};
     use crate::world::Era;
 
-    pub(super) fn ctx(progressive: bool, on: &[&str]) -> Ctx {
+    pub(super) fn ctx(progressive: bool, on: &[At]) -> Ctx {
         Ctx {
             progressive,
-            on: on.iter().map(|s| s.to_string()).collect(),
+            on: Words::of(on.iter().copied()),
             ..Ctx::for_checks()
         }
     }
@@ -292,22 +292,21 @@ mod tests {
             Ability::GoldGauntlets => "golden-gauntlets",
             other => other.word(),
         };
-        let every: Vec<&str> = crate::ageless::toggles::TOGGLES
-            .map(|t| t.id.word())
-            .to_vec();
+        let every = crate::ageless::toggles::TOGGLES.map(|t| t.id);
         for (ability, item, home) in cases {
-            let id = format!("both-ages-{}", toggle(ability));
-            assert!(every.contains(&id.as_str()), "no toggle {id}");
-            let others: Vec<&str> = every.iter().copied().filter(|t| *t != id).collect();
+            let word = format!("both-ages-{}", toggle(ability));
+            let (ours, others): (Vec<_>, Vec<_>) = every.iter().partition(|t| t.word() == word);
+            assert_eq!(ours.len(), 1, "no toggle {word}");
             let held = Have::of(&[item]);
-            let eras = |on: &[&str]| {
-                let need = book.resolve(ability, &ctx(false, on)).unwrap();
+            let eras = |on: Vec<Setting>| {
+                let on: Vec<At> = on.into_iter().map(At::On).collect();
+                let need = book.resolve(ability, &ctx(false, &on)).unwrap();
                 [Era::Child, Era::Adult].map(|era| need.met(&held, era))
             };
             let home_only = [home == Era::Child, home == Era::Adult];
-            assert_eq!(eras(&[]), home_only, "{ability} off");
-            assert_eq!(eras(&others), home_only, "{ability} off, the rest on");
-            assert_eq!(eras(&[id.as_str()]), [true, true], "{ability} on");
+            assert_eq!(eras(vec![]), home_only, "{ability} off");
+            assert_eq!(eras(others), home_only, "{ability} off, the rest on");
+            assert_eq!(eras(ours), [true, true], "{ability} on");
         }
     }
 
@@ -356,7 +355,7 @@ mod tests {
             let strict = book.resolve(word, &ctx(true, &[])).unwrap();
             assert!(!strict.met(&have(&[]), Era::Adult), "{word}");
             assert!(strict.met(&have(&[tunic]), Era::Adult), "{word}");
-            let free = book.resolve(word, &ctx(true, &[trick.word()])).unwrap();
+            let free = book.resolve(word, &ctx(true, &[At::On(trick)])).unwrap();
             assert!(free.met(&have(&[]), Era::Adult), "{word}");
             assert!(free.met(&have(&[]), Era::Child), "{word}");
         }
@@ -376,7 +375,7 @@ mod tests {
         assert!(!strict.met(&have(&[item::GLASS_TRUTH]), Era::Child));
         assert!(strict.met(&have(lens), Era::Child));
         let trick = Setting::TrickNoLens;
-        let blind = need_at(&book, chest, &ctx(true, &[trick.word()]));
+        let blind = need_at(&book, chest, &ctx(true, &[At::On(trick)]));
         assert!(blind.met(&have(&[]), Era::Child));
     }
 
@@ -450,7 +449,7 @@ mod tests {
                 power_bracelet: true,
                 ..Default::default()
             },
-            ..ctx(false, &["shuffle-lift=on"])
+            ..ctx(false, &[At::On(Setting::ShuffleLift)])
         }
         .at_water(Some("low"));
         let way = book.need(&way.expr, &lift).unwrap();
@@ -486,7 +485,10 @@ mod tests {
     fn the_dodongo_switch_ledge_waits_on_the_torch_rooms_fire() {
         needs_names!();
         let book = Book::load().unwrap();
-        let c = ctx(true, &["shuffle-stick-bag=on", "shuffle-jump=on"]);
+        let c = ctx(
+            true,
+            &[Setting::ShuffleStickBag, Setting::ShuffleJump].map(At::On),
+        );
         let rooms = || (book.rooms.iter()).filter(|r| r.node == map::DODONGO_CAVERN.get());
         let ways: Vec<_> = (rooms().flat_map(|r| &r.file.link))
             .filter(|l| l.to == 9)
@@ -593,7 +595,7 @@ mod tests {
     fn shuffled_masks_come_only_from_the_pool() {
         needs_names!();
         let book = Book::load().unwrap();
-        let c = ctx(true, &["shuffle-masks", "shuffle-masks=on"]);
+        let c = ctx(true, &[At::On(Setting::ShuffleMasks)]);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
         let skull = book.resolve(Ability::SkullMask, &c).unwrap();
         assert!(!skull.met(&have(&[letter]), Era::Child));
@@ -653,8 +655,14 @@ mod tests {
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
         let book = Book::load().unwrap();
-        let off = ["shuffle-masks=off", "lock-overworld-doors=off"];
-        let c = ctx(true, &[&["bombchus=bomb-bag"], &off[..]].concat());
+        let c = ctx(
+            true,
+            &[
+                Bombchus::BombBag.at(),
+                At::Off(Setting::ShuffleMasks),
+                At::Off(Setting::LockOverworldDoors),
+            ],
+        );
         let bow = item::RANGE_BOW;
         let (sling, gerudo) = (item::RANGE_SLING_SHOT, item::TOKEN_GERUDO);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
@@ -714,7 +722,7 @@ mod tests {
                 kokiri_wallet: true,
                 ..Default::default()
             },
-            ..ctx(true, &[Setting::ShuffleKokiriWallet.word()])
+            ..ctx(true, &[At::On(Setting::ShuffleKokiriWallet)])
         };
         let none = have(&[]);
         for giver in ["Market shooting gallery", "Diving game", "Dampe's dig"] {
@@ -939,40 +947,40 @@ mod tests {
             }
         };
         let lullaby: &[&str] = &[item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
-        let ways: [(&str, &str, &str, &[&str], Era); 4] = [
+        let ways: [(&str, &str, Setting, &[&str], Era); 4] = [
             (
                 "zora-domain",
                 "zora-domain-behind-king",
-                "king-zora-moved",
+                Setting::KingZoraMoved,
                 &[item::BOTTLE_LETTER],
                 Era::Child,
             ),
             (
                 "zora-fountain-child",
                 "jabu-jabu",
-                "jabu-open",
+                Setting::JabuOpen,
                 &[item::BOTTLE],
                 Era::Child,
             ),
             (
                 "zora-river-child",
                 "zora-domain-child",
-                "open-waterfall",
+                Setting::OpenWaterfall,
                 lullaby,
                 Era::Child,
             ),
             (
                 "zora-river-adult",
                 "zora-domain-adult",
-                "open-waterfall",
+                Setting::OpenWaterfall,
                 lullaby,
                 Era::Adult,
             ),
         ];
         for (from, to, setting, item, era) in ways {
             let expr = rule(from, to);
-            let need = |on: &[&str]| book.need(expr, &ctx(true, on)).unwrap();
-            assert!(need(&[setting]).met(&have(&[]), era), "{setting}");
+            let need = |on: &[At]| book.need(expr, &ctx(true, on)).unwrap();
+            assert!(need(&[At::On(setting)]).met(&have(&[]), era), "{setting}");
             assert!(!need(&[]).met(&have(&[]), era), "{from} without {setting}");
             assert!(need(&[]).met(&have(item), era), "{from} with {item:?}");
         }

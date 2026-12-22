@@ -218,7 +218,7 @@ pub struct NewGame {
     pub entrance_hints: usize,
     pub logic: Logic,
     /// Every toggle that's on, by id, for rules that read settings.
-    pub on: BTreeSet<String>,
+    pub on: Words,
     /// Where a new game starts, as `MAP/SPOT`, instead of Link's house.
     pub spawn: Option<String>,
     /// A test course's ladder or gaps of blocks, built in the Iron Knuckle's
@@ -267,7 +267,7 @@ impl NewGame {
 
     /// Whether Link can warp back to his start ([`Setting::ReturnToStart`]).
     pub fn returns(&self) -> bool {
-        self.on.contains(Setting::ReturnToStart.word())
+        self.on.has(Setting::ReturnToStart)
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.
@@ -349,7 +349,7 @@ mod tests {
         assert!(of(&Settings::new()));
         let mut randomizer = super::super::favorites::randomizer();
         assert!(of(&randomizer));
-        randomizer.set(Setting::Logic, choice_id(Logic::NoLogic));
+        randomizer.set(Setting::Logic, Logic::NoLogic);
         assert!(!of(&randomizer));
     }
 

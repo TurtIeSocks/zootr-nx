@@ -4,7 +4,7 @@
 //! his scene again, and Link plays Epona's Song at the windmill for nothing.
 
 use super::*;
-use crate::settings::Setting;
+use crate::settings::{Setting, Words};
 
 /// The man in the windmill, whose own flow starts his song's scene.
 const MAN: &Name = actor::NPC_HYLIA_009_ADULT;
@@ -13,8 +13,8 @@ const MAN: &Name = actor::NPC_HYLIA_009_ADULT;
 /// where he asked for the song he teaches. Left vanilla his check isn't one,
 /// and a Link who starts the seed holding the song shouldn't be shown a get
 /// for it.
-pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &BTreeSet<String>) -> Result<()> {
-    if !on.contains(Setting::Songs.word()) {
+pub(super) fn teach(romfs: &Romfs, rewrites: &mut Rewrites, on: &Words) -> Result<()> {
+    if !on.has(Setting::Songs) {
         return Ok(());
     }
     flows::edit(romfs, rewrites, MAN, |f| {
@@ -91,9 +91,9 @@ mod tests {
             .find(|g| g.flow == scene::MELODY_GET_STORM)
             .unwrap();
         let drops = HashMap::from([(gift.hash(), Drop::from(item.to_owned()))]);
-        let on: BTreeSet<String> = match shuffled {
-            true => [Setting::Songs.word()].map(String::from).into(),
-            false => BTreeSet::new(),
+        let on = match shuffled {
+            true => Words::of([Setting::Songs]),
+            false => Words::default(),
         };
         give_all(
             romfs,

@@ -50,7 +50,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             WinCondition::DefeatGanon,
         ),
         any_of(
-            &[Requires::is(Setting::WinCondition, HUNT_PICK)],
+            &[Requires::is(WinCondition::TriforceHunt)],
             number(
                 Setting::TriforcePieces,
                 place::WIN_CONDITION,
@@ -61,7 +61,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             ),
         ),
         any_of(
-            &[Requires::is(Setting::WinCondition, HUNT_PICK)],
+            &[Requires::is(WinCondition::TriforceHunt)],
             number(
                 Setting::TriforcePiecesNeeded,
                 place::WIN_CONDITION,
@@ -82,7 +82,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Bridge::Vanilla,
         ),
         any_of(
-            &[Requires::is(Setting::RainbowBridge, CUSTOM_PICK)],
+            &[Requires::is(Bridge::Custom)],
             goal(
                 Setting::BridgeGoal,
                 place::WIN_CONDITION,

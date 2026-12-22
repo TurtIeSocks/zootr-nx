@@ -183,7 +183,7 @@ impl<'a> Parts<'a> {
         if self.new_game.freestanding {
             exps.extend(goron_pot::exps(self.drops, Lines::of(self.new_game)));
         }
-        if self.new_game.on.contains(Setting::GateShopShields.word()) {
+        if self.new_game.on.has(Setting::GateShopShields) {
             exps.extend(shops::gate::exps());
         }
         Ok(exps)
@@ -203,7 +203,7 @@ impl<'a> Parts<'a> {
         if trade_chain::untimed(&new_game.on) {
             trade_chain::never_counting(root)?;
         }
-        if new_game.on.contains(Setting::TradeChain.word()) {
+        if new_game.on.has(Setting::TradeChain) {
             trade_chain::by_pouch(root)?;
         }
         // Each Great Fairy's lines show her price by an Int's default.
@@ -345,13 +345,13 @@ impl<'a> Parts<'a> {
             fields.extend(shelved);
             cursors = entries;
         }
-        if new_game.on.contains(Setting::GateShopShields.word()) {
+        if new_game.on.has(Setting::GateShopShields) {
             shops::gate::write(romfs, builder, &shelves.sold)?;
         }
         if new_game.day_skulltulas {
             day_skulltulas::write(romfs, builder)?;
         }
-        if new_game.on.contains(Setting::BlueFireArrows.word()) {
+        if new_game.on.has(Setting::BlueFireArrows) {
             crate::blue_fire_arrows::write(romfs, builder)?;
         }
         if new_game.randomized {
@@ -371,7 +371,7 @@ impl<'a> Parts<'a> {
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }
-        if new_game.on.contains(Setting::KeepProgress.word()) {
+        if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;
         }
         let pieces = &self.reads.pieces;

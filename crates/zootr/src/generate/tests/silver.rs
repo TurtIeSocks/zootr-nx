@@ -2,7 +2,7 @@
 //! open, the copies they deal, and where the fill may put them.
 
 use super::*;
-use crate::settings::{Setting, SilverRupees};
+use crate::settings::{DungeonKeys, Setting, SilverRupees};
 use crate::silver::{PER_PUZZLE, PUZZLES, copy_of, spots};
 
 /// Each mode's seed: every spot a check, the copies it deals, five a
@@ -120,7 +120,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
         return;
     };
     let book = Book::load().unwrap();
-    let hearts = crate::settings::choice_id(crate::settings::Frogs::HeartPieces);
+    let hearts = crate::settings::Frogs::HeartPieces;
     for (mode, id) in [
         (SilverRupees::Shuffled, "shuffled"),
         (SilverRupees::Pouches, "pouches"),
@@ -134,15 +134,15 @@ fn rupees_come_before_their_doors(seeds: u64) {
             Setting::GoldSkulltulas,
         ];
         for (keys, extra) in [
-            ("vanilla", &[][..]),
-            ("singles", &[][..]),
-            ("singles", &more[..]),
+            (DungeonKeys::Vanilla, &[][..]),
+            (DungeonKeys::Singles, &[][..]),
+            (DungeonKeys::Singles, &more[..]),
         ] {
             let mut settings = Settings::new();
             for name in [Setting::NpcGifts, Setting::Songs].iter().chain(extra) {
                 settings.set(*name, true);
             }
-            settings.set(Setting::Frogs, hearts.clone());
+            settings.set(Setting::Frogs, hearts);
             settings.set(Setting::SilverRupees, id);
             settings.set(Setting::Keys, keys);
             let settings = crate::settings::favorites::randomizer_and(settings);
@@ -160,7 +160,7 @@ fn rupees_come_before_their_doors(seeds: u64) {
                 PER_PUZZLE
             };
             let one = |&seed: &u64| -> Vec<String> {
-                let at = format!("{mode:?} keys {keys} +{} seed {seed}", extra.len());
+                let at = format!("{mode:?} keys {keys:?} +{} seed {seed}", extra.len());
                 let deal = crate::shuffle::deal(&checks, &fixed, &new_game).unwrap();
                 let run = Run::silent();
                 let filled = match fill(

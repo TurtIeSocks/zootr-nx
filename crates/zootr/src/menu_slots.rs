@@ -12,8 +12,6 @@
 //! can use, so each item gets its own. The rows share the slot's pane, each
 //! with its own cell, which the hook keeps on the pick.
 
-use std::collections::BTreeSet;
-
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap, ModBuilder};
 use zootr_hook::SlotSpec;
@@ -21,7 +19,7 @@ use zootr_hook::ui::{Age, Page};
 
 use crate::game::POUCH_TABLE;
 use crate::known::{Name, actor, field, item};
-use crate::settings::{NewGame, Setting};
+use crate::settings::{NewGame, Setting, Words};
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -158,7 +156,7 @@ fn several(new_game: &NewGame) -> bool {
 impl Default for Cycled {
     /// The trade and mask slots, with no toggle on.
     fn default() -> Self {
-        Self::with(true, &BTreeSet::new())
+        Self::with(true, &Words::default())
     }
 }
 
@@ -170,12 +168,10 @@ impl Cycled {
 
     /// The slots and toggles in `on`, a seed's settings on, the trade and
     /// mask slots among them where Link holds `several`.
-    fn with(several: bool, on: &BTreeSet<String>) -> Self {
+    fn with(several: bool, on: &Words) -> Self {
         Self {
             slots: (ALL.into_iter())
-                .filter(|s| {
-                    on.contains(s.setting.word()) || several && s.setting == Setting::MenuCycling
-                })
+                .filter(|s| on.has(s.setting) || several && s.setting == Setting::MenuCycling)
                 .collect(),
             opened: crate::ageless::toggles::Enabled::of(on).rows(),
         }
@@ -457,7 +453,7 @@ mod tests {
 
     #[test]
     fn the_hookshot_slot_is_hookshot_select_s() {
-        let on = |ids: &[Setting]| Cycled::with(true, &ids.iter().map(|s| s.to_string()).collect());
+        let on = |ids: &[Setting]| Cycled::with(true, &Words::of(ids.iter().copied()));
         assert_eq!(on(&[]).slots.len(), 2);
         assert_eq!(on(&[Setting::HookshotSelect]).slots.len(), 3);
     }
@@ -465,8 +461,8 @@ mod tests {
     #[test]
     fn a_both_ages_toggle_opens_its_item_in_the_slot_to_the_child() {
         let on = |ids: &[Setting]| {
-            let mut ids: BTreeSet<String> = ids.iter().map(|s| s.to_string()).collect();
-            ids.insert(Setting::HookshotSelect.word().into());
+            let mut ids = Words::of(ids.iter().copied());
+            ids.insert(Setting::HookshotSelect);
             Cycled::with(true, &ids).actors()[2]
                 .iter()
                 .map(|a| a.1)

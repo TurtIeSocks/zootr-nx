@@ -357,7 +357,9 @@ pub(super) mod tests {
 
     use crate::rules::vocab::Item;
     use crate::rules::{Ctx, Have};
-    use crate::settings::{AdultJabu, DOOR_OPEN, DungeonEntrances, NewGame, Setting};
+    use crate::settings::{
+        AdultJabu, At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
+    };
     use crate::world::Era;
 
     /// A world whose dungeon doors shuffle, with `doors` rolled.
@@ -484,19 +486,16 @@ pub(super) mod tests {
     /// `adult_jabu`. The bridge is the game's own, and Bombchus have their
     /// default cap, for the Spirit trial.
     fn jabu_seed(doors: Entrances, adult_jabu: AdultJabu) -> NewGame {
-        let bridge = crate::settings::value_word(Setting::RainbowBridge, "vanilla");
-        let chus = crate::settings::value_word(Setting::Bombchus, "free");
         NewGame {
             dungeon_entrances: DungeonEntrances::On,
             entrances: doors,
             adult_jabu,
-            on: [
-                Setting::JabuOpen.word().into(),
-                DOOR_OPEN.into(),
-                bridge,
-                chus,
-            ]
-            .into(),
+            on: Words::of([
+                At::On(Setting::JabuOpen),
+                DoorOfTime::Open.at(),
+                Bridge::Vanilla.at(),
+                Bombchus::Free.at(),
+            ]),
             ..Default::default()
         }
     }

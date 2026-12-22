@@ -5,7 +5,7 @@
 use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 
-use super::{Bombchus, DoorOfTime, DungeonEntrances, Scrubs, Settings, choice_id};
+use super::{Bombchus, DoorOfTime, DungeonEntrances, Scrubs, Settings};
 use crate::rules::vocab::Item;
 use crate::settings::{Setting, Skip};
 use crate::shuffle::Fixed;
@@ -78,9 +78,9 @@ pub fn randomizer() -> Settings {
     settings.lay(time_savers());
     settings.lay(on(&COMFORTS));
     settings.extend([
-        (Setting::DoorOfTime, choice_id(DoorOfTime::Open).into()),
-        (Setting::Bombchus, choice_id(Bombchus::Free).into()),
-        (Setting::Scrubs, choice_id(Scrubs::All).into()),
+        (Setting::DoorOfTime, DoorOfTime::Open.into()),
+        (Setting::Bombchus, Bombchus::Free.into()),
+        (Setting::Scrubs, Scrubs::All.into()),
         (Setting::BunnyHoodSpeed, FAVORITE_HOOD_SPEED.into()),
         (
             Setting::StartInventory,
@@ -163,8 +163,7 @@ fn total_entrances() -> Settings {
         Setting::MixedEntrancePools,
         Setting::DecoupledEntrances,
     ]));
-    let dungeons = choice_id(DungeonEntrances::OnGanon);
-    settings.set(Setting::ShuffleDungeonEntrances, dungeons);
+    settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::OnGanon);
     settings
 }
 

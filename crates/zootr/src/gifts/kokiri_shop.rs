@@ -135,6 +135,7 @@ fn sets(f: &Flowchart, name: &Name) -> Result<u16> {
 mod tests {
     use super::*;
     use crate::events::Flows;
+    use crate::settings::Words;
 
     /// The shopkeeper's flow as `give_all` writes it with his gift dealt
     /// `item`, rendered, beside vanilla's.
@@ -148,7 +149,7 @@ mod tests {
             &mut rewrites,
             &drops,
             crate::progressive::Lines::default(),
-            crate::gifts::Rules::usual(&[Setting::NpcGifts.to_string()].into()),
+            crate::gifts::Rules::usual(&Words::of([Setting::NpcGifts])),
             crate::prices::Asking::vanilla(),
         )
         .unwrap();
@@ -223,7 +224,7 @@ mod tests {
 
     #[test]
     fn the_shopkeepers_bool_comes_with_npc_gifts() {
-        let on = |s: &[Setting]| s.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        let on = |s: &[Setting]| Words::of(s.iter().copied());
         assert!(flags(&on(&[Setting::NpcGifts])).contains(&GIVEN.to_string()));
         assert!(!flags(&on(&[])).contains(&GIVEN.to_string()));
     }

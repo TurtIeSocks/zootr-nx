@@ -777,7 +777,7 @@ impl Install {
 mod tests {
     use super::*;
     use crate::known::{field, flow, item};
-    use crate::settings::{Setting, Settings, Skip};
+    use crate::settings::{ChestSize, Setting, Settings, Skip};
 
     #[test]
     fn start_none_starts_with_nothing_and_no_start_leaves_the_default() {
@@ -838,7 +838,7 @@ mod tests {
                 (Setting::Skip(Skip::Intro), false.into()),
                 (Setting::Skip(Skip::Owl), true.into()),
                 (Setting::Skip(Skip::All), true.into()),
-                (Setting::ChestSize, "small".into()),
+                (Setting::ChestSize, ChestSize::Small.into()),
             ])
         );
         assert_eq!(

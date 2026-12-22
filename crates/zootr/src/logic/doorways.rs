@@ -393,9 +393,7 @@ mod tests {
             return;
         };
         let mut new_game = swapped(&romfs, 0, DODONGO);
-        new_game
-            .on
-            .insert(Setting::ReturnToStart.word().to_string());
+        new_game.on.insert(Setting::ReturnToStart);
         let world = built(&romfs, &new_game);
         let place = |node: &str| {
             let at = |(n, era): &(String, Era)| n == node && *era == Era::Child;
@@ -421,7 +419,7 @@ mod tests {
         // The warp is on there, and the Door of Time open, for adult Link to
         // clear the temple's way first.
         let mut settings = settings::favorite("randomizer").unwrap();
-        settings.set(Setting::ShuffleBossEntrances, "on");
+        settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         let new_game = NewGame {
             entrances: led(&romfs, rooms).entrances,
             ..NewGame::from_settings(&settings, &[]).unwrap()

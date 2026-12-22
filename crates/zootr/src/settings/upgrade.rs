@@ -6,8 +6,7 @@ use serde_json::Value;
 use super::difficulty::Percent;
 use super::{
     Beans, Bombchus, BossKeys, Bridge, DoorOfTime, DungeonKeys, DungeonRewards, Enemies, Frogs,
-    GerudoFortress, MapsCompasses, OpenForest, Scrubs, Settings, Sizes, StoneHints, Trials,
-    choice_id,
+    GerudoFortress, MapsCompasses, OpenForest, Pick, Scrubs, Settings, Sizes, StoneHints, Trials,
 };
 
 use crate::prices::{Mode, Part, Seller};
@@ -190,20 +189,16 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
         true => DoorOfTime::Open,
         false => DoorOfTime::Closed,
     };
-    let chose = |id, option: String| Some((id, Value::from(option)));
+    let chose = |Pick(id, option)| Some((id, Value::from(option)));
     match (old, on) {
         (ZELDA_DONE, true) => Some((Setting::MetZelda, true.into())),
-        (BRIDGE_MEDALLIONS, true) => {
-            chose(Setting::RainbowBridge, choice_id(Bridge::SixMedallions))
-        }
-        (TRIALS_DONE, true) => chose(Setting::GanonsTrials, choice_id(Trials::Done)),
-        (OPEN_DOOR, on) => chose(Setting::DoorOfTime, choice_id(door(on))),
-        (CARPENTERS_FREED, true) => {
-            chose(Setting::GerudoFortress, choice_id(GerudoFortress::Freed))
-        }
-        (CARPENTERS_FAST, true) => chose(Setting::GerudoFortress, choice_id(GerudoFortress::Fast)),
-        (QUIET_ENEMIES, true) => chose(Setting::Enemies, choice_id(Enemies::None)),
-        (QUIET_ENEMIES, false) => chose(Setting::Enemies, choice_id(Enemies::Vanilla)),
+        (BRIDGE_MEDALLIONS, true) => chose(Bridge::SixMedallions.pick()),
+        (TRIALS_DONE, true) => chose(Trials::Done.pick()),
+        (OPEN_DOOR, on) => chose(door(on).pick()),
+        (CARPENTERS_FREED, true) => chose(GerudoFortress::Freed.pick()),
+        (CARPENTERS_FAST, true) => chose(GerudoFortress::Fast.pick()),
+        (QUIET_ENEMIES, true) => chose(Enemies::None.pick()),
+        (QUIET_ENEMIES, false) => chose(Enemies::Vanilla.pick()),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((Setting::ShuffleMagicMeter, (!on).into())),
         (BUNNY_HOOD, on) => Some((Setting::BunnyHoodSpeed, if on { 150 } else { 100 }.into())),
         (ONE_BIG_POE, on) => Some((
@@ -220,27 +215,27 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
 
 /// The option choice `id` reads an old `on` or off as, when it took over a
 /// toggle's or a preset's id.
-pub(crate) fn was_toggle(id: Setting, on: bool) -> Option<String> {
+pub(crate) fn was_toggle(id: Setting, on: bool) -> Option<&'static str> {
     Some(match (id, on) {
         // The preset cleared Mido and the exit. Off is Closed, so it still
         // wins over a favorite's pick.
-        (Setting::OpenForest, true) => choice_id(OpenForest::Open),
-        (Setting::OpenForest, false) => choice_id(OpenForest::Closed),
-        (Setting::RainbowBridge, true) => choice_id(Bridge::Open),
-        (Setting::DoorOfTime, true) => choice_id(DoorOfTime::Open),
+        (Setting::OpenForest, true) => OpenForest::Open.word(),
+        (Setting::OpenForest, false) => OpenForest::Closed.word(),
+        (Setting::RainbowBridge, true) => Bridge::Open.word(),
+        (Setting::DoorOfTime, true) => DoorOfTime::Open.word(),
         // Business Scrubs picks which scrubs now: on was all of them.
-        (Setting::Scrubs, true) => choice_id(Scrubs::All),
-        (Setting::Scrubs, false) => choice_id(Scrubs::Off),
+        (Setting::Scrubs, true) => Scrubs::All.word(),
+        (Setting::Scrubs, false) => Scrubs::Off.word(),
         // Gossip stones pick how they speak now: on was always.
-        (Setting::Hints, true) => choice_id(StoneHints::Always),
-        (Setting::Hints, false) => choice_id(StoneHints::Off),
+        (Setting::Hints, true) => StoneHints::Always.word(),
+        (Setting::Hints, false) => StoneHints::Off.word(),
         // Maps and compasses pick where each copy lands now: on moved them to
         // any check.
-        (Setting::MapsCompasses, true) => choice_id(MapsCompasses::Anywhere),
-        (Setting::MapsCompasses, false) => choice_id(MapsCompasses::Vanilla),
+        (Setting::MapsCompasses, true) => MapsCompasses::Anywhere.word(),
+        (Setting::MapsCompasses, false) => MapsCompasses::Vanilla.word(),
         // Dungeon rewards pick where they land now: on dealt them to any check.
-        (Setting::DungeonRewards, true) => choice_id(DungeonRewards::Anywhere),
-        (Setting::DungeonRewards, false) => choice_id(DungeonRewards::Vanilla),
+        (Setting::DungeonRewards, true) => DungeonRewards::Anywhere.word(),
+        (Setting::DungeonRewards, false) => DungeonRewards::Vanilla.word(),
         _ => return None,
     })
 }
@@ -359,7 +354,7 @@ pub fn before_vanilla() -> Settings {
 /// the setting takes today's default instead.
 pub(crate) fn keep_packs(settings: &mut Settings, from: SettingsVersion) {
     if from < SettingsVersion::PACKS && super::randomized(settings) {
-        settings.or_set(Setting::PackSizes, choice_id(Sizes::Vanilla));
+        settings.or_set(Setting::PackSizes, Sizes::Vanilla);
     }
 }
 
@@ -379,7 +374,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             true => Bombchus::Free,
             false => Bombchus::BombBag,
         };
-        settings.or_set(Setting::Bombchus, choice_id(chosen));
+        settings.or_set(Setting::Bombchus, chosen);
     }
     // Left out, the first magic item didn't turn the meter on.
     if from < SettingsVersion::MAGIC_METER && settings.old(MAGIC_WITH_FIRST_ITEM).is_none() {
@@ -419,18 +414,18 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
             .and_then(Value::as_str)
             .and_then(|p| p.parse::<i32>().ok())
         {
-            settings.or_set(seller.id(Part::Mode), choice_id(Mode::Fixed));
+            settings.or_set(seller.id(Part::Mode), Mode::Fixed);
             settings.or_set(seller.id(Part::Fixed), n);
         }
     }
     // Merchants dealt the bean seller's check too.
     if from < SettingsVersion::BEANS && settings.get(Setting::Merchants) == Some(&true.into()) {
-        settings.or_set(Setting::Beans, choice_id(Beans::Shuffled));
+        settings.or_set(Setting::Beans, Beans::Shuffled);
     }
     // Keys dealt the boss keys too.
     let bosses = BossKeys::following(super::chosen::<DungeonKeys>(settings, Setting::Keys));
     if from < SettingsVersion::BOSS_KEYS && bosses != BossKeys::default() {
-        settings.or_set(Setting::BossKeys, choice_id(bosses));
+        settings.or_set(Setting::BossKeys, bosses);
     }
     // Merchants opened Granny's shop from the start.
     if from < SettingsVersion::EARLY_GRANNY
@@ -481,7 +476,7 @@ pub(crate) fn old_toggles(settings: &mut Settings) {
 /// NPC Gifts dealt the frogs' heart pieces too, before [`Setting::Frogs`].
 pub(crate) fn frogs_with_gifts(settings: &mut Settings) {
     if settings.get(Setting::NpcGifts) == Some(&true.into()) {
-        let hearts = choice_id(Frogs::HeartPieces);
+        let hearts = Frogs::HeartPieces.word();
         settings.or_set(Setting::Frogs, hearts);
     }
 }
@@ -495,10 +490,7 @@ mod tests {
         for (on, pick) in [(true, Scrubs::All), (false, Scrubs::Off)] {
             let mut s = Settings::from([(Setting::Scrubs, on.into())]);
             upgrade(&mut s, SettingsVersion::CURRENT);
-            assert_eq!(
-                s,
-                Settings::from([(Setting::Scrubs, choice_id(pick).into())])
-            );
+            assert_eq!(s, Settings::from([(Setting::Scrubs, pick.into())]));
         }
     }
 
@@ -654,7 +646,7 @@ mod tests {
             upgrade(&mut s, from);
             s.get(Setting::Beans).cloned()
         };
-        let shuffled = Some(choice_id(Beans::Shuffled).into());
+        let shuffled = Some(Beans::Shuffled.into());
         assert_eq!(saved(SettingsVersion::SHUFFLED), shuffled);
         assert_eq!(saved(SettingsVersion::BEANS), None);
         let mut off = Settings::from([(Setting::Merchants, false.into())]);
@@ -671,7 +663,7 @@ mod tests {
             upgrade(&mut s, from);
             s.get(Setting::Frogs).cloned()
         };
-        let hearts = Some(choice_id(Frogs::HeartPieces).into());
+        let hearts = Some(Frogs::HeartPieces.into());
         assert_eq!(saved(true, SettingsVersion::RETURN), hearts);
         assert_eq!(saved(false, SettingsVersion::RETURN), None);
         assert_eq!(saved(true, SettingsVersion::FROGS), None);
@@ -711,12 +703,12 @@ mod tests {
     #[test]
     fn old_keys_take_the_boss_keys_along() {
         let saved = |keys: DungeonKeys, from| {
-            let mut s = Settings::from([(Setting::Keys, choice_id(keys).into())]);
+            let mut s = Settings::from([(Setting::Keys, keys.into())]);
             upgrade(&mut s, from);
             s.get(Setting::BossKeys).cloned()
         };
         let old = SettingsVersion::BEANS;
-        let is = |b: BossKeys| Some(choice_id(b).into());
+        let is = |b: BossKeys| Some(b.into());
         assert_eq!(saved(DungeonKeys::Rings, old), is(BossKeys::Shuffled));
         assert_eq!(saved(DungeonKeys::Singles, old), is(BossKeys::Shuffled));
         assert_eq!(saved(DungeonKeys::Mixed, old), is(BossKeys::Shuffled));
@@ -725,8 +717,8 @@ mod tests {
         assert_eq!(saved(DungeonKeys::Rings, SettingsVersion::BOSS_KEYS), None);
         // A Boss Keys already saved stays.
         let mut kept = Settings::from([
-            (Setting::Keys, choice_id(DungeonKeys::Rings).into()),
-            (Setting::BossKeys, choice_id(BossKeys::Vanilla).into()),
+            (Setting::Keys, DungeonKeys::Rings.into()),
+            (Setting::BossKeys, BossKeys::Vanilla.into()),
         ]);
         upgrade(&mut kept, old);
         let vanilla = is(BossKeys::Vanilla);
@@ -736,7 +728,7 @@ mod tests {
     /// Every word an old starting toggle became is one `--start` takes.
     #[test]
     fn quiet_enemies_becomes_the_enemies_choice() {
-        let is = |e: Enemies| Settings::from([(Setting::Enemies, choice_id(e).into())]);
+        let is = |e: Enemies| Settings::from([(Setting::Enemies, e.into())]);
         assert_eq!(up(&[(QUIET_ENEMIES, true)]), is(Enemies::None));
         assert_eq!(up(&[(QUIET_ENEMIES, false)]), is(Enemies::Vanilla));
         assert_eq!(renamed(QUIET_ENEMIES).unwrap(), "--setting enemies=none");
@@ -809,10 +801,7 @@ mod tests {
             renamed(Setting::OpenForest.word()).unwrap(),
             "--setting open-forest=open"
         );
-        assert_eq!(
-            was_toggle(Setting::OpenForest, false).as_deref(),
-            Some("closed")
-        );
+        assert_eq!(was_toggle(Setting::OpenForest, false), Some("closed"));
         let moved = Setting::from_word(OPEN_DOOR);
         assert_eq!(moved, None, "its id moved");
     }

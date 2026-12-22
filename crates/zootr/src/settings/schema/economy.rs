@@ -67,7 +67,7 @@ pub(super) fn economy_defs() -> Vec<SettingDef> {
         ),
         any_of(
             &[
-                Requires::not(Setting::Beans, BEANS_VANILLA_PICK),
+                Requires::not(Beans::Vanilla),
                 Requires::holds(Item::MagicBeans),
             ],
             toggle(
@@ -136,7 +136,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
             "Scrub Prices",
             "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
             Mode::Fixed,
-            &[Requires::not(Setting::Scrubs, SCRUBS_OFF_PICK)],
+            &[Requires::not(Scrubs::Off)],
         ),
         Seller::Merchant => (
             "Merchant Prices",
@@ -144,7 +144,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
             Mode::Vanilla,
             &[
                 Requires::on(Setting::Merchants),
-                Requires::not(Setting::Beans, BEANS_VANILLA_PICK),
+                Requires::not(Beans::Vanilla),
             ],
         ),
         Seller::Fairy => (
@@ -155,7 +155,7 @@ fn price_block(seller: Seller) -> Vec<SettingDef> {
         ),
     };
     let id = |part| seller.id(part);
-    let at = |mode: Mode| Requires::is(id(Part::Mode), mode.pick());
+    let at = |mode: Mode| Requires::is(Pick(id(Part::Mode), mode.word()));
     let price = |part, label, description, default| {
         number(
             id(part),
