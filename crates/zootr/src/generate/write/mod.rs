@@ -486,7 +486,7 @@ pub fn write_mod(
     dig::write(romfs, &mut builder, drops, new_game)?;
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
-    if new_game.randomized {
+    if new_game.on.contains(crate::settings::BOMBCHU_DROPS) {
         crate::bombchu_drops::write(&mut builder)?;
     }
     // After the seed's own files, which win over every mod, and before the

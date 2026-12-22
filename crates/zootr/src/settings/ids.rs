@@ -31,6 +31,8 @@ pub const SHUFFLE_BOSS_SOULS: &str = "shuffle-boss-souls";
 pub const SHUFFLE_GANONS_SOUL: &str = "shuffle-ganons-soul";
 pub(super) const DAY_SKULLTULAS: &str = "day-skulltulas";
 pub(crate) const BREAKABLES_RESPAWN: &str = "breakables-respawn";
+/// Bombchus among the drops ([`crate::bombchu_drops`]).
+pub(crate) const BOMBCHU_DROPS: &str = "bombchu-drops";
 /// The Magic Meter in the pool, and only it or Doubled Magic turns the
 /// meter on. Off, the first magic item does, as in the game.
 pub(crate) const SHUFFLE_MAGIC_METER: &str = "shuffle-magic-meter";

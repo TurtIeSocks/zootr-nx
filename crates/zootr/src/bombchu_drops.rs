@@ -5,7 +5,8 @@
 //! a drop type and an unlock of their own: they drop once Link has found
 //! some. Every supply table with bombs in it takes Bombchus beside them,
 //! at the same chance, and Bombchus count as short where bombs do, by share
-//! of what Link can hold.
+//! of what Link can hold. A setting of its own
+//! ([`crate::settings::BOMBCHU_DROPS`]), on in every randomizer.
 
 use std::collections::BTreeSet;
 

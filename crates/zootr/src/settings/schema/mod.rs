@@ -10,10 +10,12 @@ use checks::{breakable_defs, check_defs};
 use difficulty::difficulty_defs;
 mod hints;
 mod logic;
+mod resources;
 use economy::economy_defs;
 use entrances::entrance_defs;
 use hints::hint_defs;
 use logic::logic_defs;
+use resources::resource_defs;
 
 /// Every setting, each panel's sections in the order they show.
 pub fn schema() -> Vec<SettingDef> {
@@ -35,6 +37,7 @@ pub fn schema() -> Vec<SettingDef> {
     all.extend(dream_world_defs());
     all.extend(enemy_defs());
     all.extend(enhancement_defs());
+    all.extend(resource_defs());
     all.extend(difficulty_defs());
     all.push(start_def());
     all.extend(cutscene_defs());
@@ -438,12 +441,6 @@ fn enhancement_defs() -> Vec<SettingDef> {
             place::GAMEPLAY,
             "Gold Skulltulas by Day",
             "Gold Skulltulas that only come out at night show at any hour",
-        ),
-        toggle(
-            BREAKABLES_RESPAWN,
-            place::GAMEPLAY,
-            "Breakables Respawn",
-            "Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area",
         ),
         toggle(
             BLUE_FIRE_ARROWS,
