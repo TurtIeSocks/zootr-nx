@@ -480,6 +480,7 @@ pub const IS_NO_PLAY_ANIME: &Name = &n!(0x30579bb8fc219594);
 pub const IS_NPC_SCRUB_BUSINESS: &Name = &n!(0xf3e4e2a798d3bc12);
 pub const IS_OPEN_ACTION_GUIDE: &Name = &n!(0xb377c428deec8201);
 pub const IS_OPEN_DOOR: &Name = &n!(0xc4ab2db6387d9ea5);
+pub const IS_OPENED: &Name = &n!(0x97f37509ce7cc410);
 pub const IS_OVERRIDE_STYLE: &Name = &n!(0xda808d17ba5d538e);
 pub const IS_OVERRIDE_TRAVERSE_BASE_POS: &Name = &n!(0x2961a73a7b5e5f94);
 pub const IS_PLAYING_EVENT: &Name = &n!(0xff1ce3fd18466cff);

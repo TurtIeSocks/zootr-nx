@@ -152,6 +152,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         let cowed = crate::cows::place(root, &parts.reads.cows)?;
+        // Before the signs, one of which it moves to the map's other file.
+        let rehung = entrances::Shuffle::of(new_game).interiors
+            && entrances::let_out::place(romfs, &rel, root)?;
         // Before the fields too, so each sign's twin keeps its vanilla read.
         let signed = crate::signs::place(root, &parts.reads.signs)? > 0;
         // Before the step gates and the fields, which give each seat its
@@ -259,6 +262,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             || looked
             || bossed
             || roomed
+            || rehung
             || grottoed
             || coursed
             || doors
