@@ -3,7 +3,7 @@
 //! the owl's and Saria's skips make.
 
 use anyhow::{Context, Result, bail, ensure};
-use oot_api::{Placement, placement};
+use oot_api::Placement;
 use ounce_formats::{EventKind, Flowchart, Link, Romfs, Value};
 
 use super::{BANC_CHANGE, FIELD_ARRIVAL, TRANSITION, played_flag, played_set, transition};
@@ -232,7 +232,7 @@ fn event_start(f: &Flowchart, at: u16) -> Result<u16> {
 /// The forest's door into the field, its child copy: the placement, its
 /// folder and its name.
 const BRIDGE_DOOR: (Placement, &Name, &Name) = (
-    placement!(6926381327103603486),
+    Placement::LWBridgeToFieldChildDoor,
     flag::KOKIRI_FOREST,
     field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD,
 );
@@ -242,7 +242,7 @@ const BRIDGE_DOOR: (Placement, &Name, &Name) = (
 /// first-visit setup, Navi's ocarina guide and the field skip's copy
 /// ([`field_entry`]), and its plain arrival after.
 pub(super) fn bridge_door() -> Vec<String> {
-    arrivals::first(BRIDGE_DOOR.0.hash, FIELD_ARRIVE.1)
+    arrivals::first(BRIDGE_DOOR.0.hash(), FIELD_ARRIVE.1)
 }
 
 /// [`bridge_door`] in the door table, so a shuffled door that leads to
@@ -838,7 +838,7 @@ mod tests {
             ..Default::default()
         };
         let fields = crate::cutscenes::fields(&on);
-        let (door, arrival) = (BRIDGE_DOOR.0.hash, FIELD_ARRIVE.1);
+        let (door, arrival) = (BRIDGE_DOOR.0.hash(), FIELD_ARRIVE.1);
         use crate::checks::DYNAMIC;
         assert_eq!(
             fields,

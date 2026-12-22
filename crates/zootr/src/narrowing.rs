@@ -481,7 +481,7 @@ pub(crate) mod tests {
             .chain(pickups::seats::OVER_GROTTOS)
         {
             let repeat = ItemCheck {
-                hash: placed.hash,
+                hash: placed.hash(),
                 ..game.clone()
             };
             assert_eq!(why(&repeat), Some(LeftOut::Maintainer));

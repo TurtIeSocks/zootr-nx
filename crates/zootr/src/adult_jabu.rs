@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
-use oot_api::{Holds, Placement, placement};
+use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, ModBuilder, Romfs};
 
 use crate::known::{field, flag, map};
@@ -18,17 +18,15 @@ use crate::{checks, foliage, start_pos, warp};
 /// mouth never opens and the door never fires.
 const PIECES: [Placement; 8] = [
     // Jabu, and the door's event request actor.
-    placement!(9239523456607912768),
-    placement!(4228704915231375030),
-    // Where the door's camera and Link stand.
-    placement!(3372489875717634129),
-    placement!(14553022542402878271),
+    Placement::ZFJabu,
+    Placement::ZFJabuDoor,
+    Placement::ZFJabuDoorWalkInSpot,
+    Placement::ZFJabuDoorHorseSpot,
     // Link's arrival from the belly, and the belly's preload.
-    placement!(578417708135220760),
-    placement!(6879349138535148736),
-    // The mouth's air wall and look target.
-    placement!(12260267020908237353),
-    placement!(7976482752136033709),
+    Placement::ZFJabuArrival,
+    Placement::ZFJabuPreload,
+    Placement::ZFJabuMouthWall,
+    Placement::ZFJabuMouthLookTarget,
 ];
 
 /// What stands inside Jabu at [`SPOT`]: the adult fountain's ruined arch
@@ -36,40 +34,35 @@ const PIECES: [Placement; 8] = [
 /// the bird on it). Gone in both modes: it's only in open water off the ice,
 /// and the arch's pieces already carry a gate of their own.
 const INSIDE: [Placement; 20] = [
-    // The pillars and the arch, and the rubble on top.
-    placement!(3842539641451415813),
-    placement!(6157457917480935380),
-    placement!(14734606843902991473),
-    placement!(16386602682060958005),
-    placement!(3116079511899512267),
+    Placement::ZFArchPillar1,
+    Placement::ZFArchPillar2,
+    Placement::ZFArchPillar3,
+    Placement::ZFArchPillar4,
+    Placement::ZFArchRubble,
     // Their rock under the water.
-    placement!(14906850302399543825),
-    placement!(6514813006399998093),
-    placement!(17986971035168378473),
-    // Moss.
-    placement!(1884835471922331659),
-    placement!(2833940166543067386),
-    placement!(5040705624368652861),
-    placement!(6568009078182563173),
-    placement!(10586363024981577611),
-    placement!(11787932250316574784),
-    placement!(13068366260814417931),
-    placement!(13847096215753232196),
-    placement!(14879023508391645629),
-    placement!(15485030191422503411),
-    placement!(16814576077885727546),
-    // A bird perched on the arch.
-    placement!(6333070843951403617),
+    Placement::ZFArchRock1,
+    Placement::ZFArchRock2,
+    Placement::ZFArchRock3,
+    Placement::ZFArchMoss1,
+    Placement::ZFArchMoss2,
+    Placement::ZFArchMoss3,
+    Placement::ZFArchMoss4,
+    Placement::ZFArchMoss5,
+    Placement::ZFArchMoss6,
+    Placement::ZFArchMoss7,
+    Placement::ZFArchMoss8,
+    Placement::ZFArchMoss9,
+    Placement::ZFArchMoss10,
+    Placement::ZFArchMoss11,
+    Placement::ZFArchBird,
 ];
 
 /// The Octoroks Jabu would swallow at [`SPOT`], moved to open water the
 /// maintainer picked, each kept at its own height. The fountain keeps all
 /// four.
 const MOVED: [(u64, [f32; 2]); 2] = [
-    // The one by his head.
-    (placement!(3305620433631243129).hash, [36.93, -45.94]),
-    // The one in his body.
-    (placement!(10454006740117513252).hash, [32.06, -8.83]),
+    (Placement::ZFOctorokByJabusHead.hash(), [36.93, -45.94]),
+    (Placement::ZFOctorokInJabusBody.hash(), [32.06, -8.83]),
 ];
 
 /// Where the arch stood, low corner and high corner. The moss, turf, stones
@@ -119,7 +112,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     }
     let razed = make_room(root)?;
     let child = checks::load_banc(romfs, &rel.replace(adult, map::ZORA_FOUNTAIN_CHILD.get()))?;
-    let mut wanted: HashSet<u64> = PIECES.iter().map(|p| p.hash).collect();
+    let mut wanted: HashSet<u64> = PIECES.iter().map(|p| p.hash()).collect();
     let groups: Vec<Byml> = (child.root.as_map()?.get("AiGroups"))
         .map(|g| g.as_array())
         .transpose()?
@@ -158,7 +151,7 @@ pub fn copy(romfs: &Romfs, rel: &str, root: &mut Byml, mode: AdultJabu) -> Resul
     }
     let centre = centre(romfs)?;
     for actor in &mut copies {
-        match checks::hash_of(actor) == Some(ARRIVAL.hash) {
+        match checks::hash_of(actor) == Some(ARRIVAL.hash()) {
             true => land(actor, "Translate", "Rotate")?,
             false => place(actor, "Translate", "Rotate", centre, &SPOT)?,
         }
@@ -215,7 +208,7 @@ pub fn placed(romfs: &Romfs) -> Result<Vec<warp::Placement>> {
         .with_context(|| format!("no {child}"))?;
     pieces.retain(|p| p.hash.is_some_and(|h| PIECES.holds(h)));
     for p in &mut pieces {
-        p.pose.at = match p.hash == Some(ARRIVAL.hash) {
+        p.pose.at = match p.hash == Some(ARRIVAL.hash()) {
             true => LANDING.0,
             false => moved(p.pose.at, centre, &SPOT),
         };
@@ -231,7 +224,7 @@ fn centre(romfs: &Romfs) -> Result<[f32; 3]> {
         .with_context(|| format!("no {child}"))?;
     let doc = checks::load_banc(romfs, &rel)?;
     (checks::actors(&doc.root)?.iter())
-        .find(|a| checks::hash_of(a) == Some(PIECES[0].hash))
+        .find(|a| checks::hash_of(a) == Some(PIECES[0].hash()))
         .and_then(|a| checks::vec3(a, checks::TRANSLATE))
         .with_context(|| format!("no Jabu in {rel}"))
 }
@@ -434,7 +427,7 @@ mod tests {
         let (_, dynamic_root) = copied(&romfs, &dynamic, AdultJabu::Always);
         let have: HashSet<u64> = &hashes(&root) | &hashes(&dynamic_root);
         assert!(
-            PIECES.iter().all(|p| have.contains(&p.hash)),
+            PIECES.iter().all(|p| have.contains(&p.hash())),
             "every piece copied"
         );
         let groups = root.as_map().unwrap().get("AiGroups").unwrap();
@@ -443,7 +436,7 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .iter()
-                .any(|g| references(g).contains(&PIECES[1].hash))
+                .any(|g| references(g).contains(&PIECES[1].hash()))
         );
         // Copying twice brings the same hashes again.
         let mut twice = root.clone();
@@ -510,7 +503,7 @@ mod tests {
                 let presence = actor.as_map().unwrap().get("Presence").unwrap();
                 let flag = checks::str_field(presence, field::FLAG_NAME).unwrap();
                 // The mouth's air wall keeps its own gate.
-                let mouth = checks::hash_of(actor) == Some(PIECES[6].hash);
+                let mouth = checks::hash_of(actor) == Some(PIECES[6].hash());
                 assert_eq!(flag == sage, !mouth, "{rel}: {actor:?}");
             }
         }
@@ -553,10 +546,10 @@ mod tests {
             razed.extend(hashes(&copied(&romfs, &rel, AdultJabu::Always).1));
         }
         assert!(
-            INSIDE.iter().all(|h| kept.contains(&h.hash)),
+            INSIDE.iter().all(|h| kept.contains(&h.hash())),
             "a hash in INSIDE isn't in the map"
         );
-        assert!(!INSIDE.iter().any(|h| razed.contains(&h.hash)));
+        assert!(!INSIDE.iter().any(|h| razed.contains(&h.hash())));
     }
 
     #[test]

@@ -11,6 +11,9 @@ use crate::files;
 
 /// The logic data's areas, from the workspace's root.
 const AREAS: &str = "crates/zootr-logic/data/areas";
+/// The hand-written names of what's placed and is no check, from the
+/// workspace's root.
+pub const PLACEMENTS: &str = "crates/oot-api/placements.toml";
 
 /// A check with a name for players.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,10 +57,7 @@ pub fn checks(root: &Path) -> Result<Checks> {
         for Entry { hash, name } in file.check {
             let Some(name) = name else { continue };
             let ours = variant(&name);
-            ensure!(
-                ours.starts_with(|c: char| c.is_ascii_alphabetic()) && ours.is_ascii(),
-                "{name:?} can't be a name in our code: it takes a letter, then letters and digits"
-            );
+            spelled(&name, &ours)?;
             let check = Check { name, hash };
             if let Some(other) = found.named.insert(ours.clone(), check.clone()) {
                 bail!("{:?} and {:?} would both be {ours}", other.name, check.name);
@@ -66,6 +66,37 @@ pub fn checks(root: &Path) -> Result<Checks> {
         found.files.push(rel);
     }
     Ok(found)
+}
+
+/// Each placement the workspace at `root` lists by hand, by its name. None is
+/// one of `checks`, which have theirs.
+pub fn placements(root: &Path, checks: &Checks) -> Result<BTreeMap<String, u64>> {
+    let read = || {
+        let listed: BTreeMap<String, u64> =
+            toml::from_str(&std::fs::read_to_string(root.join(PLACEMENTS))?)?;
+        let mut names: BTreeMap<u64, &str> = BTreeMap::new();
+        for (name, &hash) in &listed {
+            spelled(name, name)?;
+            if let Some((ours, check)) = checks.named.iter().find(|(_, c)| c.hash == hash) {
+                bail!("{name} is the check {:?}: use `Check::{ours}`", check.name);
+            }
+            if let Some(other) = names.insert(hash, name) {
+                bail!("{other} and {name} are both {hash}");
+            }
+        }
+        Ok(listed)
+    };
+    read().context(PLACEMENTS)
+}
+
+/// That `ours`, our code's spelling of `name`, can name a variant.
+fn spelled(name: &str, ours: &str) -> Result<()> {
+    ensure!(
+        ours.starts_with(|c: char| c.is_ascii_uppercase())
+            && ours.chars().all(|c| c.is_ascii_alphanumeric()),
+        "{name:?} can't be a name in our code: it takes a letter, then letters and digits"
+    );
+    Ok(())
 }
 
 /// What our code calls the check `name`: its words run together, each one's
@@ -174,5 +205,55 @@ mod tests {
             found.starts_with(&format!("{AREAS}/fake-hill/checks.toml: ")),
             "{found}"
         );
+    }
+
+    /// A workspace whose one check is hash 335 and whose list is `text`.
+    fn listed(name: &str, text: &str) -> Result<BTreeMap<String, u64>> {
+        let chest = "[[check]]\nhash = 335\nname = \"FH Fake Chest\"\n";
+        let ws = workspace(name, &[("fake-hill/checks.toml", chest)]);
+        std::fs::create_dir_all(ws.join(PLACEMENTS).parent().unwrap()).unwrap();
+        std::fs::write(ws.join(PLACEMENTS), text).unwrap();
+        placements(&ws, &checks(&ws)?)
+    }
+
+    #[test]
+    fn every_listed_placement_is_read_by_its_name() {
+        let text = "# Fake Hill\nFHFakeDoor = 12345678901234567890\nFakeBoss = 336\n";
+        assert_eq!(
+            listed("names-listed", text).unwrap(),
+            [
+                ("FHFakeDoor".to_owned(), 12345678901234567890),
+                ("FakeBoss".to_owned(), 336)
+            ]
+            .into()
+        );
+    }
+
+    #[test]
+    fn a_listed_placement_with_another_name_is_refused() {
+        for (text, scratch, want) in [
+            (
+                "FakeBox = 335\n",
+                "names-check",
+                "FakeBox is the check \"FH Fake Chest\": use `Check::FHFakeChest`",
+            ),
+            (
+                "FakeBox = 336\nFakeDoor = 336\n",
+                "names-both",
+                "FakeBox and FakeDoor are both 336",
+            ),
+        ] {
+            let err = listed(scratch, text).unwrap_err();
+            assert_eq!(format!("{err:#}"), format!("{PLACEMENTS}: {want}"));
+        }
+    }
+
+    #[test]
+    fn a_listed_name_reads_like_a_checks() {
+        for (name, scratch) in [("fakeBox", "names-lower"), ("Fake-Box", "names-dash")] {
+            let err = listed(scratch, &format!("{name} = 336\n")).unwrap_err();
+            let want = format!("{PLACEMENTS}: {name:?} can't be a name in our code");
+            assert!(format!("{err:#}").starts_with(&want), "{err:#}");
+        }
     }
 }

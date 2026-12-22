@@ -15,7 +15,7 @@
 use std::collections::HashMap;
 
 use anyhow::Result;
-use oot_api::placement;
+use oot_api::Placement;
 use ounce_formats::{ModBuilder, Romfs};
 
 use super::display::Prop;
@@ -37,7 +37,7 @@ pub(super) const CLEARED: &Name = flag::IS_CLEAR_MINIGAME_FIND_OUT_CUCCO;
 /// The milk on the crate, in the field's child static file.
 pub(super) const PROP: Prop = Prop {
     actor: actor::ITEM_ORNAMENTAL_BOTTLE_MILK,
-    hash: placement!(11457557478267217151).hash,
+    hash: Placement::LLRCuccoGameMilk.hash(),
     stand_in: "Obj_Rando_CuccoGift",
 };
 

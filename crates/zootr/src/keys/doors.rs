@@ -4,7 +4,6 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
-use oot_api::placement;
 use ounce_formats::murmur3;
 
 use super::DUNGEONS;
@@ -19,7 +18,7 @@ use crate::warp::Placement;
 /// placement. The loop holds no key, so with the temple's keys in their
 /// chests a first key spent there strands the rest: a new game opens it
 /// then, as Ship does, and logic counts the key it saves ([`spent`]).
-const FIRE_LOOP: oot_api::Placement = placement!(4189300454150217955);
+const FIRE_LOOP: oot_api::Placement = oot_api::Placement::FireTempleLoopDoor;
 
 /// How near two chain locks stand to be one door's, in m: a door's two
 /// stand 0 to 0.4 m apart, and the nearest two doors (the Water Temple's,
@@ -73,7 +72,7 @@ pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<Stri
     match keys == DungeonKeys::Vanilla && chests {
         true => Ok(vec![format!(
             "#{:08x}=true",
-            open_flag(gd, FIRE_LOOP.hash)?
+            open_flag(gd, FIRE_LOOP.hash())?
         )]),
         false => Ok(Vec::new()),
     }
@@ -135,7 +134,7 @@ mod tests {
             return;
         };
         let gd = GameData::load(&romfs).unwrap();
-        let flag = open_flag(&gd, FIRE_LOOP.hash).unwrap();
+        let flag = open_flag(&gd, FIRE_LOOP.hash()).unwrap();
         let edit = format!("#{flag:08x}=true");
         assert_eq!(opened(&gd, DungeonKeys::Vanilla, true).unwrap(), [edit]);
         assert!(opened(&gd, DungeonKeys::Vanilla, false).unwrap().is_empty());
@@ -158,8 +157,14 @@ mod tests {
     /// link across each and no check behind it.
     const UNNAMED: &[(&str, u64)] = &[
         // Water's derive is level-blind until the Water levels PR.
-        ("WaterTemple", placement!(2038425833565516354).hash),
-        ("WaterTemple", placement!(2619204632418175456).hash),
+        (
+            "WaterTemple",
+            oot_api::Placement::WaterTempleLowerChainLock.hash(),
+        ),
+        (
+            "WaterTemple",
+            oot_api::Placement::WaterTempleUpperChainLock.hash(),
+        ),
     ];
 
     /// The `lock:` ids `expr` names.

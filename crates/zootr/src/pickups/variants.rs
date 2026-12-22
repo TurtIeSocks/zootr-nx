@@ -4,53 +4,53 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result};
-use oot_api::{Check, Holds, Placement, placement};
+use oot_api::{Check, Holds, Placement};
 
 use crate::checks::{Drop, ItemCheck};
 
 /// Alternate actor, then the actor whose check ID and vanilla item we keep.
 #[rustfmt::skip]
 pub(crate) const LINKED: &[(Placement, Check)] = &[
-    (placement!(10656348214587939196), Check::KFRockCircleChildRock1), // KF Rock Circle Adult Rock 1
-    (placement!(5853846732169153879), Check::KFRockCircleChildRock3), // KF Rock Circle Adult Rock 3
-    (placement!(8931631613049749371), Check::KFRockCircleChildRock4), // KF Rock Circle Adult Rock 4
-    (placement!(13164882936498639212), Check::KFRockCircleChildRock6), // KF Rock Circle Adult Rock 6
-    (placement!(802407974539353270), Check::KFRockCircleChildRock8), // KF Rock Circle Adult Rock 8
-    (placement!(15388836867476865988), Check::KFRockCircleChildRock10), // KF Rock Circle Adult Rock 10
-    (placement!(2657789777104100407), Check::KFRockCircleChildRock11), // KF Rock Circle Adult Rock 11
-    (placement!(5675403228854574159), Check::KFRockCircleChildRock13), // KF Rock Circle Adult Rock 13
-    (placement!(6087670250388905572), Check::DMTAboveSignpostsRock2), // DMT Above Signposts Rock 1
-    (placement!(11074416093858939225), Check::DMTAboveSignpostsRock3), // DMT Above Signposts Rock 4
-    (placement!(8668774813841012997), Check::GCMiddleFloorChildBoulder), // GC Middle Floor Adult Boulder
+    (Placement::KFRockCircleAdultRock1, Check::KFRockCircleChildRock1),
+    (Placement::KFRockCircleAdultRock3, Check::KFRockCircleChildRock3),
+    (Placement::KFRockCircleAdultRock4, Check::KFRockCircleChildRock4),
+    (Placement::KFRockCircleAdultRock6, Check::KFRockCircleChildRock6),
+    (Placement::KFRockCircleAdultRock8, Check::KFRockCircleChildRock8),
+    (Placement::KFRockCircleAdultRock10, Check::KFRockCircleChildRock10),
+    (Placement::KFRockCircleAdultRock11, Check::KFRockCircleChildRock11),
+    (Placement::KFRockCircleAdultRock13, Check::KFRockCircleChildRock13),
+    (Placement::DMTAboveSignpostsLateRock2, Check::DMTAboveSignpostsRock2),
+    (Placement::DMTAboveSignpostsLateRock3, Check::DMTAboveSignpostsRock3),
+    (Placement::GCMiddleFloorAdultBoulder, Check::GCMiddleFloorChildBoulder),
 ];
 
 pub(crate) const EXCLUDED: &[Placement] = &[
     // These four child rocks never spawn. Their adult counterparts
     // disappear after Phantom Ganon and have no late replacement.
-    placement!(16780156705177292663), // KF Rock Circle Child Rock 2
-    placement!(4164292104786619976),  // KF Rock Circle Child Rock 5
-    placement!(12045642716728132811), // KF Rock Circle Child Rock 9
-    placement!(13219695470225186387), // KF Rock Circle Child Rock 12
-    placement!(13817169663978116369), // KF Rock Circle Adult Rock 2
-    placement!(15732862253800965646), // KF Rock Circle Adult Rock 5
-    placement!(4738397009648900238),  // KF Rock Circle Adult Rock 9
-    placement!(5312950394209176374),  // KF Rock Circle Adult Rock 12
+    Placement::KFRockCircleChildRock2,
+    Placement::KFRockCircleChildRock5,
+    Placement::KFRockCircleChildRock9,
+    Placement::KFRockCircleChildRock12,
+    Placement::KFRockCircleAdultRock2,
+    Placement::KFRockCircleAdultRock5,
+    Placement::KFRockCircleAdultRock9,
+    Placement::KFRockCircleAdultRock12,
     // Killing the child Skullwalltula replaces the adult regular crate.
-    placement!(14654205574115276454),
+    Placement::HFMarshGrottoAdultCrate,
     // Escape pots are only reachable during the final sequence.
-    placement!(13784984248963672668),
-    placement!(7806434487081634021),
-    placement!(15046736084248795685),
-    placement!(2995876338500118652),
-    placement!(7057323129962538362),
-    placement!(5547511959614762973),
-    placement!(10448158396041431760),
-    placement!(1337254747199514230),
-    placement!(16158747032522515754),
+    Placement::GanonsCastleEscapePot1,
+    Placement::GanonsCastleEscapePot2,
+    Placement::GanonsCastleEscapePot3,
+    Placement::GanonsCastleEscapePot4,
+    Placement::GanonsCastleEscapePot5,
+    Placement::GanonsCastleEscapePot6,
+    Placement::GanonsCastleEscapePot7,
+    Placement::GanonsCastleEscapePot8,
+    Placement::GanonsCastleEscapePot9,
     // The arrow refill pot that takes Pot 1's spot once Pot 1 breaks while
     // Link has a quiver and no arrows. It has no placement key, so the hook
     // counts it broken and ticks it on Pot 1's break (#1367).
-    placement!(18069611988256927347),
+    Placement::ForestTempleUpperStalfosRefillPot,
 ];
 
 pub(crate) fn canonical(hash: u64) -> u64 {
@@ -63,7 +63,7 @@ pub(crate) fn canonical(hash: u64) -> u64 {
 pub(super) fn alternate_of(hash: u64) -> Option<u64> {
     LINKED
         .iter()
-        .find_map(|&(alternate, main)| (hash == main).then_some(alternate.hash))
+        .find_map(|&(alternate, main)| (hash == main).then_some(alternate.hash()))
 }
 
 pub(crate) fn excluded(hash: u64) -> bool {
@@ -101,7 +101,7 @@ pub(crate) fn drops(pieces: &[ItemCheck], drops: &HashMap<u64, Drop>) -> HashMap
                 .get(&main.hash())
                 .cloned()
                 .unwrap_or_else(|| Drop::from(original.item.clone()));
-            out.insert(alternate.hash, item);
+            out.insert(alternate.hash(), item);
         }
     }
     out

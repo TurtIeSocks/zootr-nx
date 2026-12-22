@@ -6,7 +6,7 @@
 //! and without it the door stays shut.
 
 use anyhow::{Context, Result};
-use oot_api::{Placement, placement};
+use oot_api::Placement;
 use ounce_formats::{Flowchart, Link, Romfs};
 
 use super::{SOULS, Soul, flag};
@@ -18,25 +18,18 @@ use crate::settings::NewGame;
 /// the box that starts its intro.
 #[rustfmt::skip]
 const WAITS: [&[Placement]; SOULS.len()] = [
-    // Gohma, her box.
-    &[placement!(15302759724049838417), placement!(1077111507546134363)],
-    // King Dodongo, his box.
-    &[placement!(14111865264241563730), placement!(12000721168715970456)],
+    &[Placement::Gohma, Placement::GohmaBox],
+    &[Placement::KingDodongo, Placement::KingDodongoBox],
     // Barinade: his door asks instead of a box.
-    &[placement!(5378347645760126735)],
-    // Phantom Ganon, his box.
-    &[placement!(576026214364883467), placement!(4341048162824362828)],
-    // Volvagia, her box.
-    &[placement!(2161486807533192031), placement!(12507043200103143928)],
-    // Morpha, its box.
-    &[placement!(18432514281933120131), placement!(10288466369365142841)],
-    // Bongo Bongo's two hands and body, its box.
-    &[placement!(14348441388673023512), placement!(13112551109176772166), placement!(12744954271284998681), placement!(1706625098359353664)],
-    // Koume, Kotake, Twinrova fused, their box.
-    &[placement!(9701282887062769813), placement!(5726548152459125545), placement!(18108843817355996044), placement!(12872101461929980203)],
+    &[Placement::Barinade],
+    &[Placement::PhantomGanon, Placement::PhantomGanonBox],
+    &[Placement::Volvagia, Placement::VolvagiaBox],
+    &[Placement::Morpha, Placement::MorphaBox],
+    &[Placement::BongoBongoRightHand, Placement::BongoBongo, Placement::BongoBongoLeftHand, Placement::BongoBongoBox],
+    &[Placement::Koume, Placement::Kotake, Placement::Twinrova, Placement::TwinrovaBox],
     // Ganondorf (his door asks), Ganon's two halves, and the box in the
     // final battle's field.
-    &[placement!(15798214583796164285), placement!(17036659268350394533), placement!(6419752995561535374), placement!(4702981707390979947)],
+    &[Placement::Ganondorf, Placement::GanonSecondHalf, Placement::GanonFirstHalf, Placement::GanonBox],
 ];
 
 /// Where in [`SOULS`] Barinade's and Ganon's are.
@@ -59,7 +52,7 @@ pub fn fields(new_game: &NewGame) -> Vec<String> {
             let owned = flag(soul.name);
             hashes
                 .iter()
-                .map(move |h| format!("{}.Presence.{}={owned}", h.hash, field::FLAG_NAME))
+                .map(move |h| format!("{}.Presence.{}={owned}", h.hash(), field::FLAG_NAME))
         })
         .collect()
 }
@@ -126,7 +119,7 @@ mod tests {
     use crate::flows::{GAME_DATA, IS_BOOL, param};
     use crate::game::dev_dump;
     use crate::settings::{SHUFFLE_BOSS_SOULS, SHUFFLE_GANONS_SOUL};
-    use oot_api::placement;
+    use oot_api::Placement;
     use ounce_formats::EventKind;
 
     fn with(on: &[&str]) -> NewGame {
@@ -145,7 +138,7 @@ mod tests {
         let bosses = fields(&with(&[SHUFFLE_BOSS_SOULS]));
         let gohma = format!(
             "{}.Presence.{}={}",
-            placement!(15302759724049838417).hash,
+            Placement::Gohma.hash(),
             field::FLAG_NAME,
             flag(SOULS[0].name)
         );

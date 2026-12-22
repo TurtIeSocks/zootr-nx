@@ -1,8 +1,7 @@
-//! Where the macros' answers come from: the dump, or the lock on a machine
+//! Where the macro's answers come from: the dump, or the lock on a machine
 //! with none.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 
@@ -21,10 +20,7 @@ pub fn root(from: &Path) -> Result<PathBuf> {
 
 /// The dump, or the lock standing in for it.
 pub enum Source {
-    Dump {
-        dump: Box<Dump>,
-        placed: OnceLock<Placements>,
-    },
+    Dump(Box<Dump>),
     Lock(Lock),
 }
 
@@ -34,8 +30,7 @@ impl Source {
     pub fn open(root: &Path, dump: &str) -> Result<Self> {
         let dump = root.join(dump);
         if dump.try_exists()? {
-            let (dump, placed) = (Box::new(Dump::open(&dump)?), OnceLock::new());
-            return Ok(Self::Dump { dump, placed });
+            return Ok(Self::Dump(Box::new(Dump::open(&dump)?)));
         }
         let text = std::fs::read_to_string(root.join(LOCK)).context(LOCK)?;
         Ok(Self::Lock(Lock::parse(&text).context(LOCK)?))
@@ -44,49 +39,35 @@ impl Source {
     /// Each quest: the game's every one, or the lock's.
     pub fn quests(&self) -> Result<Quests> {
         match self {
-            Self::Dump { dump, .. } => dump.quests(),
+            Self::Dump(dump) => dump.quests(),
             Self::Lock(lock) => Ok(lock.quests.clone()),
         }
     }
 
-    /// The actor placed as `hash`, by its name's hash.
-    pub fn actor(&self, hash: u64) -> Result<u64> {
-        let (placed, miss) = match self {
-            Self::Dump { dump, placed } => {
-                if placed.get().is_none() {
-                    let _ = placed.set(dump.placements()?);
-                }
-                (placed.get().context("set above")?, "the game")
-            }
-            Self::Lock(lock) => (
-                &lock.placements,
-                "oot-api.lock: run `zootr api lock` on a machine with the dump",
-            ),
-        };
-        let actor = placed.get(&hash).copied();
-        actor.with_context(|| format!("placement {hash} isn't in {miss}"))
+    /// Every placement in the game. `None` from the lock, which can't say.
+    pub fn placements(&self) -> Result<Option<Placements>> {
+        match self {
+            Self::Dump(dump) => dump.placements().map(Some),
+            Self::Lock(_) => Ok(None),
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{fixture, hash};
+    use crate::fixture;
 
-    /// A workspace whose lock holds one placement, and its dump if `with`.
+    /// A workspace whose lock holds one quest, and its dump if `with`.
     fn workspace(name: &str, with: Option<&[u8]>) -> scratch::Scratch {
         let root = scratch::dir(name);
         std::fs::create_dir_all(root.join("crates/oot-api/src")).unwrap();
         std::fs::create_dir_all(root.join("dump")).unwrap();
-        std::fs::write(root.join(LOCK), "placement 7 00000000000000ff\n").unwrap();
+        std::fs::write(root.join(LOCK), "quest SageOfFake ab 7\n").unwrap();
         if let Some(bytes) = with {
             std::fs::write(root.join("dump/oot.nup"), bytes).unwrap();
         }
         root
-    }
-
-    fn error(source: &Source, hash: u64) -> String {
-        source.actor(hash).unwrap_err().to_string()
     }
 
     #[test]
@@ -98,14 +79,11 @@ mod tests {
     }
 
     #[test]
-    fn without_a_dump_the_lock_answers_and_its_misses_name_the_fix() {
+    fn without_a_dump_the_lock_answers_and_knows_no_placement() {
         let ws = workspace("source-lock", None);
         let source = Source::open(&ws, "dump/oot.nup").unwrap();
-        assert_eq!(source.actor(7).unwrap(), 0xff);
-        assert_eq!(
-            error(&source, 335),
-            "placement 335 isn't in oot-api.lock: run `zootr api lock` on a machine with the dump"
-        );
+        assert_eq!(source.quests().unwrap()["SageOfFake"].steps.len(), 1);
+        assert_eq!(source.placements().unwrap(), None);
     }
 
     #[test]
@@ -114,9 +92,8 @@ mod tests {
         let ws = workspace("source-dump", Some(&bytes));
         std::fs::write(ws.join(LOCK), "<<<<<<< HEAD\n").unwrap();
         let source = Source::open(&ws, "dump/oot.nup").unwrap();
-        assert_eq!(source.actor(335).unwrap(), hash("Enemy_FakeThief"));
         assert_eq!(source.quests().unwrap().len(), 2);
-        assert_eq!(error(&source, 7), "placement 7 isn't in the game");
+        assert_eq!(source.placements().unwrap().unwrap().len(), 3);
     }
 
     #[test]

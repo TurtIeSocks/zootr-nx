@@ -1,16 +1,18 @@
-//! The game's quests and placements, for `oot-api`'s macros and for
-//! `zootr api lock`.
+//! The game's quests and our names for its placements, for `oot-api`'s macro
+//! and for `zootr api lock`.
 //!
-//! They come from the player's dump ([`Dump`]), or from the committed lock
-//! ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds only
-//! what our source uses ([`uses`]), and names in words only what our source
-//! already names. The checks' names ([`names`]) are ours, and need neither.
+//! The quests come from the player's dump ([`Dump`]), or from the committed
+//! lock ([`Lock`]) on a machine with none: [`Source`] picks. The lock holds
+//! only what our source uses ([`uses`]), and names in words only what our
+//! source already names. The names of checks and placements ([`names`]) are
+//! ours, and need neither.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+mod code;
 mod dump;
 #[cfg(test)]
 mod fixture;
@@ -29,9 +31,8 @@ pub const SAVED: &str = "Step_";
 /// Each quest, by the name our code gives it ([`ident`]).
 pub type Quests = BTreeMap<String, Quest>;
 
-/// Each placement's actor, both by hash: the actor's name as [`hash`]
-/// makes it.
-pub type Placements = BTreeMap<u64, u64>;
+/// The hash of each placement.
+pub type Placements = BTreeSet<u64>;
 
 /// A quest and its steps, in the game's order.
 #[derive(Clone, Debug, PartialEq, Eq)]

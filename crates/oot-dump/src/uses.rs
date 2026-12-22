@@ -1,10 +1,10 @@
-//! What our source uses of the game: each `placement!(HASH)` and each
-//! `Quest::Step`.
+//! What our source uses of the game's quests: each `Quest::Step`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
 
+use crate::code::{code, line, word_after, word_before};
 use crate::{Dump, Lock, Quest, Quests, Step, files};
 
 /// What to scan, under the workspace's root.
@@ -12,102 +12,54 @@ const SCANNED: [&str; 2] = ["crates", "app/src-tauri"];
 /// The crates that make the API, whose tests use made-up names.
 const OURS: [&str; 3] = ["crates/oot-api", "crates/oot-api-macros", "crates/oot-dump"];
 
-/// A use and the line it's on.
-#[derive(Debug, PartialEq, Eq)]
-enum Use {
-    Placement(u64),
-    /// A quest and its step, in our spelling.
-    Step(String, String),
+/// Our Rust source under the workspace's `root`, by its path from there.
+pub(crate) fn sources(root: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let ours = |rel: &str| !rel.ends_with("/target") && !OURS.contains(&rel);
+    let mut found = Vec::new();
+    for dir in SCANNED {
+        found.extend(files(root, dir, ours)?);
+    }
+    found.retain(|(rel, _)| rel.ends_with(".rs"));
+    Ok(found)
 }
 
-/// Each use in the Rust source `text`, with its line. A comment holds none.
-fn uses(text: &str, quests: &Quests) -> Vec<(usize, Use)> {
-    // Comments go, newlines stay, so a use's line is the newlines before it.
-    let code: Vec<&str> = (text.lines())
-        .map(|line| line.split_once("//").map_or(line, |(code, _)| code))
-        .collect();
-    let code = code.join("\n");
-    let mut found = Vec::new();
-    for (at, _) in code.match_indices(PLACEMENT) {
-        let digits = code[at + PLACEMENT.len()..].trim_start();
-        let end = digits.find(|c: char| !c.is_ascii_digit());
-        let hash = digits[..end.unwrap_or(digits.len())].parse();
-        if let Ok(hash) = hash
-            && word_before(&code[..at]).is_empty()
-        {
-            found.push((at, Use::Placement(hash)));
-        }
-    }
-    for (at, _) in code.match_indices("::") {
+/// Each quest step the Rust source `text` uses, in our spelling, with its
+/// line. A comment holds none.
+fn uses(text: &str, quests: &Quests) -> Vec<(usize, String, String)> {
+    let code = code(text);
+    let step = |(at, _)| {
         let quest = word_before(&code[..at]);
         let step = word_after(&code[at + 2..]);
         // A lowercase word is a function's name, not a step's.
-        if quests.contains_key(quest) && step.starts_with(|c: char| c.is_ascii_uppercase()) {
-            found.push((at, Use::Step(quest.into(), step.into())));
-        }
-    }
-    found.sort_by_key(|(at, _)| *at);
-    (found.into_iter())
-        .map(|(at, used)| (code[..at].matches('\n').count() + 1, used))
-        .collect()
-}
-
-/// How a placement's use starts.
-const PLACEMENT: &str = "placement!(";
-
-fn in_word(c: char) -> bool {
-    c.is_ascii_alphanumeric() || c == '_'
-}
-
-/// The word `text` ends in, empty when it ends in none.
-fn word_before(text: &str) -> &str {
-    &text[text.trim_end_matches(in_word).len()..]
-}
-
-/// The word `text` starts with, empty when it starts with none.
-fn word_after(text: &str) -> &str {
-    &text[..text.len() - text.trim_start_matches(in_word).len()]
+        let used = quests.contains_key(quest) && step.starts_with(|c: char| c.is_ascii_uppercase());
+        used.then(|| (line(&code, at), quest.to_owned(), step.to_owned()))
+    };
+    code.match_indices("::").filter_map(step).collect()
 }
 
 /// A lock holding what the source under `root` uses, read from `dump`. A
-/// use the game doesn't have is an error, by its file and line: a step only
+/// step the game doesn't have is an error, by its file and line, only
 /// where the file names `oot_api`, since elsewhere it's another type's.
 pub fn lock(root: &Path, dump: &Dump) -> Result<Lock> {
-    let (quests, placed) = (dump.quests()?, dump.placements()?);
-    let ours = |rel: &str| !rel.ends_with("/target") && !OURS.contains(&rel);
-    let mut sources = Vec::new();
-    for rel in SCANNED {
-        sources.extend(files(root, rel, ours)?);
-    }
-    sources.retain(|(rel, _)| rel.ends_with(".rs"));
+    let quests = dump.quests()?;
     let mut lock = Lock::default();
-    for (rel, path) in sources {
+    for (rel, path) in sources(root)? {
         let text = std::fs::read_to_string(path)?;
-        for (line, used) in uses(&text, &quests) {
-            match used {
-                Use::Placement(hash) => {
-                    let Some(actor) = placed.get(&hash) else {
-                        bail!("{rel}:{line}: placement {hash} isn't in the game");
-                    };
-                    lock.placements.insert(hash, *actor);
+        for (line, quest, step) in uses(&text, &quests) {
+            let steps = &quests[&quest].steps;
+            let named = |s: &Step| s.name.as_ref() == Some(&step);
+            let Some(at) = steps.iter().position(named) else {
+                // A type of our own can have a quest's name, as the Door of
+                // Time setting does.
+                if !text.contains("oot_api") {
+                    continue;
                 }
-                Use::Step(quest, step) => {
-                    let steps = &quests[&quest].steps;
-                    let named = |s: &Step| s.name.as_ref() == Some(&step);
-                    let Some(at) = steps.iter().position(named) else {
-                        // A type of our own can have a quest's name, as the
-                        // Door of Time setting does.
-                        if !text.contains("oot_api") {
-                            continue;
-                        }
-                        bail!("{rel}:{line}: {quest} has no step {step}");
-                    };
-                    let locked = (lock.quests)
-                        .entry(quest)
-                        .or_insert_with_key(|q| nameless(&quests[q]));
-                    locked.steps[at].name = Some(step);
-                }
-            }
+                bail!("{rel}:{line}: {quest} has no step {step}");
+            };
+            let locked = (lock.quests)
+                .entry(quest)
+                .or_insert_with_key(|q| nameless(&quests[q]));
+            locked.steps[at].name = Some(step);
         }
     }
     Ok(lock)
@@ -123,45 +75,32 @@ fn nameless(quest: &Quest) -> Quest {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{fixture, hash};
+    use crate::fixture;
 
-    fn found(name: &str, text: &str) -> Vec<(usize, Use)> {
+    fn found(name: &str, text: &str) -> Vec<(usize, String, String)> {
         let quests = Dump::open(&fixture::dump(name)).unwrap().quests().unwrap();
         uses(text, &quests)
-    }
-
-    fn step(quest: &str, step: &str) -> Use {
-        Use::Step(quest.into(), step.into())
     }
 
     #[test]
     fn each_use_is_found_with_its_line() {
         let text = "\
-thief: placement!(335),
-doors: &[placement!(336), oot_api::placement!(
-    12345678901234567890
-)],
+thief: 335,
 (\"event:fake\", SageOfFake::Step02), oot_api::GetFakeStone::Complete,
 ";
-        let want = [
-            (1, Use::Placement(335)),
-            (2, Use::Placement(336)),
-            (2, Use::Placement(12345678901234567890)),
-            (5, step("SageOfFake", "Step02")),
-            (5, step("GetFakeStone", "Complete")),
-        ];
+        let want = [("SageOfFake", "Step02"), ("GetFakeStone", "Complete")]
+            .map(|(quest, step)| (2, quest.to_owned(), step.to_owned()));
         assert_eq!(found("uses-found", text), want);
     }
 
     #[test]
     fn what_only_looks_like_a_use_is_not_one() {
         let text = "\
-// placement!(335) and SageOfFake::Step02
 let x = 1; // SageOfFake::Step02
 /// [`SageOfFake::Step02`]
+let y = \"SageOfFake::Step02\";
 use oot_api::SageOfFake;
 MySageOfFake::Step02; SageOfFake::saved(3); Other::Step02;
-my_placement!(335); placement!($hash);
 ";
         assert_eq!(found("uses-none", text), []);
     }
@@ -171,9 +110,9 @@ my_placement!(335); placement!($hash);
         let root = scratch::dir(name);
         for (rel, text) in [
             ("crates/fake/src/a/b.rs", text),
-            ("crates/fake/src/notes.txt", "placement!(1)"),
-            ("crates/fake/target/x.rs", "placement!(1)"),
-            ("crates/oot-api/src/lib.rs", "placement!(1)"),
+            ("crates/fake/src/notes.txt", "SageOfFake::Step09"),
+            ("crates/fake/target/x.rs", "SageOfFake::Step09"),
+            ("crates/oot-api/src/lib.rs", "SageOfFake::Step09"),
         ] {
             let path = root.join(rel);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -184,13 +123,9 @@ my_placement!(335); placement!($hash);
 
     #[test]
     fn the_lock_names_only_the_steps_in_use() {
-        let ws = workspace(
-            "uses-lock",
-            "placement!(335); SageOfFake::Step01; SageOfFake::Step01",
-        );
+        let ws = workspace("uses-lock", "SageOfFake::Step01; SageOfFake::Step01");
         let dump = Dump::open(&fixture::dump("uses-lock-dump")).unwrap();
         let lock = lock(&ws, &dump).unwrap();
-        assert_eq!(lock.placements, [(335, hash("Enemy_FakeThief"))].into());
         assert_eq!(lock.quests.keys().collect::<Vec<_>>(), ["SageOfFake"]);
         let named: Vec<_> = lock.quests["SageOfFake"]
             .steps
@@ -213,18 +148,11 @@ my_placement!(335); placement!($hash);
     #[test]
     fn a_use_the_game_does_not_have_is_an_error_by_its_line() {
         let dump = Dump::open(&fixture::dump("uses-wrong-dump")).unwrap();
-        for (text, want) in [
-            (
-                "\nplacement!(9)",
-                "crates/fake/src/a/b.rs:2: placement 9 isn't in the game",
-            ),
-            (
-                "oot_api::SageOfFake::Step09",
-                "crates/fake/src/a/b.rs:1: SageOfFake has no step Step09",
-            ),
-        ] {
-            let err = lock(&workspace("uses-wrong", text), &dump).unwrap_err();
-            assert_eq!(err.to_string(), want);
-        }
+        let ws = workspace("uses-wrong", "\noot_api::SageOfFake::Step09");
+        let err = lock(&ws, &dump).unwrap_err().to_string();
+        assert_eq!(
+            err,
+            "crates/fake/src/a/b.rs:2: SageOfFake has no step Step09"
+        );
     }
 }

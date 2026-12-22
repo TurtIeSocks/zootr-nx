@@ -5,16 +5,15 @@ use std::fmt;
 
 use anyhow::{Context, Result, ensure};
 
-use crate::{Placements, Quest, Quests, Step};
+use crate::{Quest, Quests, Step};
 
 const HEAD: &str = "# Written by `zootr api lock`. Never edit by hand.";
 
-/// What the lock holds. As text ([`fmt::Display`]) it's a line per quest and
-/// per placement, sorted.
+/// What the lock holds. As text ([`fmt::Display`]) it's a line per quest,
+/// sorted.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Lock {
     pub quests: Quests,
-    pub placements: Placements,
 }
 
 impl Lock {
@@ -33,21 +32,11 @@ impl Lock {
     fn line(&mut self, line: &str) -> Result<()> {
         let mut words = line.split(' ');
         let mut word = || words.next().context("cut short");
-        match word()? {
-            "quest" => {
-                let quest = word()?.to_owned();
-                let name = u64::from_str_radix(word()?, 16)?;
-                let steps = words.map(step).collect::<Result<_>>()?;
-                self.quests.insert(quest, Quest { name, steps });
-            }
-            "placement" => {
-                let at = word()?.parse()?;
-                let actor = u64::from_str_radix(word()?, 16)?;
-                ensure!(words.next().is_none(), "too long");
-                self.placements.insert(at, actor);
-            }
-            _ => anyhow::bail!("neither a quest nor a placement"),
-        }
+        ensure!(word()? == "quest", "not a quest");
+        let quest = word()?.to_owned();
+        let name = u64::from_str_radix(word()?, 16)?;
+        let steps = words.map(step).collect::<Result<_>>()?;
+        self.quests.insert(quest, Quest { name, steps });
         Ok(())
     }
 }
@@ -75,9 +64,6 @@ impl fmt::Display for Lock {
             }
             writeln!(f)?;
         }
-        for (at, actor) in &self.placements {
-            writeln!(f, "placement {at} {actor:016x}")?;
-        }
         Ok(())
     }
 }
@@ -98,19 +84,16 @@ mod tests {
         };
         Lock {
             quests: [("SageOfFake".to_owned(), fake)].into(),
-            placements: [(336, 0x2), (335, 0x59bb50ac7cbe341d)].into(),
         }
     }
 
     const TEXT: &str = "\
 # Written by `zootr api lock`. Never edit by hand.
 quest SageOfFake 00000000000000ab 7 5=Step01 9
-placement 335 59bb50ac7cbe341d
-placement 336 0000000000000002
 ";
 
     #[test]
-    fn a_lock_is_a_line_per_quest_and_placement() {
+    fn a_lock_is_a_line_per_quest() {
         assert_eq!(sample().to_string(), TEXT);
     }
 
@@ -121,15 +104,10 @@ placement 336 0000000000000002
     }
 
     #[test]
-    fn a_line_that_is_neither_is_refused_by_its_number() {
-        for bad in [
-            "<<<<<<< HEAD",
-            "quest SageOfFake",
-            "placement x 1",
-            "placement 335 1 2",
-        ] {
+    fn a_line_that_is_no_quest_is_refused_by_its_number() {
+        for bad in ["<<<<<<< HEAD", "quest SageOfFake", "quest SageOfFake ab x"] {
             let err = Lock::parse(&format!("{TEXT}{bad}\n")).unwrap_err();
-            assert!(err.to_string().starts_with("line 5 "), "{bad}: {err:#}");
+            assert!(err.to_string().starts_with("line 3 "), "{bad}: {err:#}");
         }
     }
 }

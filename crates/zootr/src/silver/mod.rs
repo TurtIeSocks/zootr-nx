@@ -473,7 +473,7 @@ fn graph_path(pack: &ActorPack) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, placement};
+    use oot_api::{Check, Placement};
 
     use super::*;
     use crate::checks::TRANSLATE;
@@ -518,12 +518,15 @@ mod tests {
         assert_eq!(
             (first.counter, first.map),
             (
-                placement!(16625183292448018016).hash,
+                Placement::BotWBasementSilverRupeeCounter.hash(),
                 map::BOTTOM_OF_THE_WELL.get()
             )
         );
         assert_eq!(first.slug, "bottom-of-the-well-basement");
-        assert_eq!(last.counter, placement!(1049310672076278794).hash);
+        assert_eq!(
+            last.counter,
+            Placement::GanonsCastleSpiritTrialSilverRupeeCounter.hash()
+        );
         assert_eq!(last.slug, "inside-ganon-castle-spirit-trial-armos-room");
         assert_eq!(
             by_slug("gerudo-training-ground-boulder-room-wolfos-door")

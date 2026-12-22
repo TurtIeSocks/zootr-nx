@@ -24,11 +24,13 @@ Read the rules first. A pull request that breaks one can't be merged.
   Links House Cow`), never by its hash. The names come from the
   `checks.toml` files: rename a check there and the code that uses it has to
   follow before it compiles.
-- A quest step (`DoorOfTime::Step02`) or a placement that's no named check
-  (`placement!(HASH)`) comes from `oot-api` too, checked against the dump
-  as the code compiles. After using a new one, run `zootr api lock` on a
-  machine with the dump and commit the lock: a machine without one builds
-  from it.
+- Any other placement goes by its name too (`Placement::GohmaBox`), from
+  `crates/oot-api/placements.toml`. A new one is a line there: its name,
+  then its hash.
+- A quest step (`DoorOfTime::Step02`) comes from `oot-api` too, checked
+  against the dump as the code compiles. After using a new one, run `zootr
+  api lock` on a machine with the dump and commit the lock: a machine
+  without one builds from it.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
   `crate::game::dev_dump()` and returns early when that's `None`:
@@ -78,8 +80,8 @@ and signs it, and `make live` runs `zootr live`.
 | `crates/ounce-formats` | Readers and writers for the game engine's file formats |
 | `crates/nup-format` | Reader for `.nup` game dumps |
 | `crates/oot-api` | The game's quest steps, checks and placements as types |
-| `crates/oot-api-macros` | The macros that make them, from the dump or `oot-api.lock` and the `checks.toml` files |
-| `crates/oot-dump` | What those macros and `zootr api lock` read |
+| `crates/oot-api-macros` | The macro that makes them, from the dump or `oot-api.lock`, the `checks.toml` files and `placements.toml` |
+| `crates/oot-dump` | What that macro and `zootr api lock` read |
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 
 ## The gate

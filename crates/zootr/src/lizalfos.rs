@@ -16,7 +16,7 @@
 //! the exit gains the entrance's.
 
 use anyhow::{Context, Result, ensure};
-use oot_api::{Placement, placement};
+use oot_api::Placement;
 use ounce_formats::ainb::{File, Graph};
 use ounce_formats::{Byml, ModBuilder, Romfs};
 
@@ -27,12 +27,12 @@ use crate::known::{Name, field, map};
 /// Each fight's doors, the lower room's first: its entrance and its exit.
 const DOORS: [(Placement, Placement); 2] = [
     (
-        placement!(5859121431558704523),
-        placement!(9415944883117694992),
+        Placement::DodongosCavernLowerLizalfosEntrance,
+        Placement::DodongosCavernLowerLizalfosExit,
     ),
     (
-        placement!(955735929808822097),
-        placement!(2644993904249439673),
+        Placement::DodongosCavernUpperLizalfosEntrance,
+        Placement::DodongosCavernUpperLizalfosExit,
     ),
 ];
 
@@ -85,7 +85,7 @@ pub fn place(root: &mut Byml) -> Result<bool> {
     let mut any = false;
     for (entrance, exit) in DOORS {
         let door = |hash| actors(root).map(|a| a.iter().find(|a| hash_of(a) == Some(hash)));
-        let Some(entrance) = door(entrance.hash)? else {
+        let Some(entrance) = door(entrance.hash())? else {
             continue;
         };
         let event = (entrance.as_map()?.get(DYNAMIC))
@@ -94,7 +94,7 @@ pub fn place(root: &mut Byml) -> Result<bool> {
             .to_owned();
         // Each door has shutters and camera marks of its own, by the same
         // names.
-        let theirs = linked(root, door(exit.hash)?.context("no exit")?)?;
+        let theirs = linked(root, door(exit.hash())?.context("no exit")?)?;
         let mut gained = Vec::new();
         for (link, name) in linked(root, entrance)? {
             if name.is_none() || theirs.iter().any(|(_, theirs)| *theirs == name) {
@@ -102,11 +102,11 @@ pub fn place(root: &mut Byml) -> Result<bool> {
             }
             let mut link = link.clone();
             link.as_mut_map()?
-                .insert("Src".into(), Byml::U64(exit.hash));
+                .insert("Src".into(), Byml::U64(exit.hash()));
             gained.push(link);
         }
 
-        let exit = (actors_mut(root)?.iter_mut()).find(|a| hash_of(a) == Some(exit.hash));
+        let exit = (actors_mut(root)?.iter_mut()).find(|a| hash_of(a) == Some(exit.hash()));
         let exit = exit.context("no exit")?.as_mut_map()?;
         let dynamic = exit.get_mut(DYNAMIC).context("an exit with no Dynamic")?;
         let key = field::SHUTTER_EVENT.get().into();
@@ -173,11 +173,11 @@ mod tests {
                     names.sort();
                     names
                 };
-                let (was, now) = (door(&before, exit.hash), door(&root, exit.hash));
+                let (was, now) = (door(&before, exit.hash()), door(&root, exit.hash()));
                 assert_eq!(event(&was), None);
                 assert!(event(&now).is_some());
-                assert_eq!(event(&now), event(&door(&root, entrance.hash)));
-                assert_eq!(names(exit.hash), names(entrance.hash));
+                assert_eq!(event(&now), event(&door(&root, entrance.hash())));
+                assert_eq!(names(exit.hash()), names(entrance.hash()));
                 let links =
                     |door: &Byml| door.as_map().unwrap()[LINKS].as_array().unwrap().to_vec();
                 let (was, now) = (links(&was), links(&now));

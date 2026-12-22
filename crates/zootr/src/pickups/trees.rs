@@ -13,7 +13,7 @@
 //! behind would lose the check (maintainer, 2026-12-19).
 
 use anyhow::Result;
-use oot_api::{Check, Placement, placement};
+use oot_api::{Check, Placement};
 use ounce_formats::ainb::Patch;
 use ounce_formats::{ModBuilder, Romfs};
 
@@ -43,7 +43,7 @@ const EMPTY: &str = "None";
 pub const RUPEE_TREE: Check = Check::HFStoneBridgeChildTree;
 
 /// The plain tree the Blue Rupee tree's module makes in its place.
-const AFTER: Placement = placement!(11354987278416404894);
+const AFTER: Placement = Placement::HFStoneBridgeChildPlainTree;
 
 /// The module that swaps the Blue Rupee tree for [`AFTER`].
 const SWAP: &crate::known::Name = map::HYRULE_FIELD_CHILD_PREFAB_F06D;

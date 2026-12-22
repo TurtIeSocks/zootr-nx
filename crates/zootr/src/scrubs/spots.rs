@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use oot_api::{Check, Placement, placement};
+use oot_api::{Check, Placement};
 
 use super::{FLOW, HOLDER};
 use crate::checks::{Drop, ItemCheck};
@@ -130,7 +130,7 @@ pub const SCRUBS: [Scrub; 15] = [
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
     )
-    .with_copy(placement!(7488448334396031424))
+    .with_copy(Placement::KFDekuScrubNearBridgeAdult)
     .asking(40),
     pouch(
         flag::LOST_WOOD,
@@ -141,7 +141,7 @@ pub const SCRUBS: [Scrub; 15] = [
         flag::LOST_WOOD_ENEMY_SCRUB_BUSINESS_DEKU_STICK_POUCH_01,
         false,
     )
-    .with_copy(placement!(11192313919554167152))
+    .with_copy(Placement::LWDekuScrubNearBridgeAdult)
     .asking(40),
     pouch(
         flag::LOST_WOOD,
@@ -152,7 +152,7 @@ pub const SCRUBS: [Scrub; 15] = [
         flag::LOSTWOOD_ENEMY_SCRUB_BUSINESS_DEKU_NUTS_POUCH_01,
         false,
     )
-    .with_copy(placement!(5764461665617243979))
+    .with_copy(Placement::LWDekuScrubGrottoFrontAdult)
     .asking(40),
     pouch(
         flag::DEATH_MOUNTAIN_CRATER,
@@ -169,7 +169,7 @@ pub const SCRUBS: [Scrub; 15] = [
         area: flag::HYRULE_FIELD,
         name: "heart piece",
         check: Check::HFDrawbridgeGrottoDekuScrub,
-        copy: Some(placement!(1888007325063123154)),
+        copy: Some(Placement::HFDrawbridgeGrottoDekuScrubAdult),
         branch: Branch::Secret,
         item: actor::OBJ_HEART_PIECE,
         sold: Some(flag::HYRULE_FIELD_ENEMY_SCRUB_BUSINESS_HEART_PIECE_01),
@@ -203,7 +203,7 @@ pub const SCRUBS: [Scrub; 15] = [
         Check::LWDekuScrubGrottoRear,
         false,
     )
-    .with_copy(placement!(14619830301496284497))
+    .with_copy(Placement::LWDekuScrubGrottoRearAdult)
     .asking(15),
     shop(
         flag::LOST_WOOD,
@@ -211,7 +211,7 @@ pub const SCRUBS: [Scrub; 15] = [
         Check::LWDekuScrubNearDekuTheaterRight,
         true,
     )
-    .with_copy(placement!(11385057993574159532))
+    .with_copy(Placement::LWDekuScrubNearDekuTheaterRightChild)
     .asking(30),
     shop(
         flag::LOST_WOOD,
@@ -251,7 +251,7 @@ impl Scrub {
 
     /// Each of the spot's placements by its hash.
     pub fn hashes(&self) -> impl Iterator<Item = u64> + use<> {
-        std::iter::once(self.hash()).chain(self.copy.map(|p| p.hash))
+        std::iter::once(self.hash()).chain(self.copy.map(|p| p.hash()))
     }
 
     /// The Bool set once Link buys here, shared by every copy of the spot.
